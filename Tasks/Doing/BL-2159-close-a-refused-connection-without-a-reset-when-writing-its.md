@@ -33,3 +33,4 @@ Found while working BL-2120 (2026-11-28). ADR-0006 section 5 says every limit hi
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
