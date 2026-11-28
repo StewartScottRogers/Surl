@@ -193,8 +193,9 @@ stay `404`, like `/v1/files/` (ADR-0136 decision 8).
 ### Documents this amendment changes (edited by BL-1601)
 
 ADR-0136 decisions 7 and 8, ADR-0161's `remove_account` row, and ADR-0124 decision 7's route table and decision 8's
-tool table, each with a pointer here. The code follows in BL-1602 (control endpoint) and BL-1603 (`surl-mcp`);
-`Surl.Api` needs no change (BL-1604 proves it).
+tool table, each with a pointer here. The code is built (read in the source on 2026-11-28, not run): BL-1602
+(control endpoint) and BL-1603 (`surl-mcp`), both done on 2026-11-22. `Surl.Api` needed no change, which BL-1604's
+tests, done the same day, pin.
 
 ## Amendment 3 (2026-11-27, BL-1840): what a snapshot holds of each password
 
@@ -272,7 +273,8 @@ This promises nothing about the rest of the process: whoever gave the book an `A
 
 ADR-0124 decision 3, ADR-0036 (context, decision 7 and its "Keeping the clear password for Digest" alternative),
 ADR-0158's directory snapshot, ADR-0170 decision 12 and the index rows of ADR-0124 and ADR-0132, each with a
-pointer here. The XML documents, the library's `CLAUDE.md` and `Surl.Api`'s README are BL-1841's to correct.
+pointer here. BL-1841, done on 2026-11-27, corrected the XML documents, the library's `CLAUDE.md` and `Surl.Api`'s
+README (read on 2026-11-28).
 
 ## Amendment 4 (2026-11-27, BL-1839): removing the last proxy account does not open the proxy
 
@@ -415,7 +417,7 @@ reset, lets it back in.
   | 4, every other login and request | yes, every row | `AuthenticationPolicy`, its HTTP and SASL checks, `AccountBook.TryFindPreSharedKey`, `OciAccessCheck`, `McpAuthorizationGrants`; the servers of the last row are composed with no login |
   | 5, `--allow-anonymous` | yes | the policy, the HTTP session and `CoapAccessRules` read it first, but for the checks the decision lists |
   | 6, `--user-ldap` | yes | `IsLoginRequiredToRead` counts the directory; a password login asks it for a name `AccountBook.HoldsAccountNamed` does not find |
-  | 7, how the instance differs from one with no account | yes, as far as it states a rule of its own; the empty mail view of ADR-0185 Amendment 1, which it points to, is not built (BL-2129) | `ServerTlsComposition`, `ComposedStores.RemoveAccount` calling `MailboxStore.RetireOwner` |
+  | 7, how the instance differs from one with no account | yes, the empty mail view of ADR-0185 Amendment 1, which it points to, included (BL-2129, done 2026-11-28): outside `--allow-anonymous`, a view opened for a removed name, a `--mailbox` account's included, holds no mailbox of the name's own and no shared folder, until an account of that name that may log in on a mail scheme is added, or a reset, or a restore of a snapshot without the removal, forgets it | `ServerTlsComposition`; `ComposedStores.RemoveAccount` calling `MailboxStore.RetireOwner`; `MailboxStore.ViewFor` |
   | 8, the warning | yes: its condition, the three texts, the tool description and the documents of `HasAccounts` | `ComposedControlTarget`, `SurlServerAccounts`, `RemoveAccountTool` |
   | 9, the seam | yes | `AccountSnapshot`, `IsLoginRequiredToRead`, `CoapAccessRules.IsLoginRequiredToRead`, `AccountBook.HasAccounts` |
   | 10, upstream curl | yes: no status is new to a server with accounts | the servers' own `401`, `403` and `4.01` answers |

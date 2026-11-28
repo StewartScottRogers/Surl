@@ -12,8 +12,8 @@
   does the MQTT 3.1.1 server, see the BL-1705 amendment.
 - **Amended by:**
   [ADR-0185 Amendment 1](ADR-0185-the-mail-store-reaches-an-account-added-while-the-server-runs-and-retires-one-removed.md#amendment-1-2026-11-28-bl-2123-a-removed-account-keeps-no-mail-view-shared-folders-included)
-  (2026-11-28, BL-2123), which amends decision 1.6: being listed as a shared-folder member is to admit no one while
-  the server has removed the account of that name. Built by BL-2129 (2026-11-28).
+  (2026-11-28, BL-2123), which amends decision 1.6: being listed as a shared-folder member does not admit a name
+  while the server has removed the account of that name. Built by BL-2129 (2026-11-28).
 - **Builds on:** [ADR-0100](ADR-0100-the-stores-synergetic-protocols-share-files-mail-the-message-bus-and-accounts.md)
   (BL-622: the shared stores and their three layer-2 seams, `IContentShareLookup`,
   `ITopicNameLookup` and the account extensions) and
