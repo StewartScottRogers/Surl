@@ -74,9 +74,15 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// <c>DISCONNECT</c> <c>0x82</c>. Silence for one and a half times the Keep Alive in force is
 /// answered <c>DISCONNECT</c> <c>0x8D</c>. A second <c>CONNECT</c> and a packet only a server sends
 /// are answered <c>DISCONNECT</c> <c>0x82</c>; a refused packet <c>DISCONNECT</c> with its fault's
-/// reason code. Each of those <c>DISCONNECT</c>s closes the connection. When the server stops (the
-/// exchange's cancellation token), each connection is sent <c>DISCONNECT</c> <c>0x8B</c> Server
-/// shutting down before it closes.
+/// reason code. Each of those <c>DISCONNECT</c>s closes the connection.
+/// </para>
+/// <para>
+/// <b>A cancelled exchange.</b> When the server stops (<see cref="ExchangeContext.ShutdownToken"/>),
+/// each connection is sent <c>DISCONNECT</c> <c>0x8B</c> Server shutting down before it closes.
+/// When the exchange is cancelled for a limit, the idle timeout or the maximum duration, as
+/// <see cref="ExchangeContext.IsCancelledForALimit"/> says, nothing is written and the connection
+/// closes. Either way the sending of deliveries ends with the cancellation, the Will is settled as
+/// for any abnormal close, and the exchange ends by throwing.
 /// </para>
 /// <para>
 /// <b>The write deadline</b> (ADR-0006 section 5). A refusing <c>CONNACK</c> and each

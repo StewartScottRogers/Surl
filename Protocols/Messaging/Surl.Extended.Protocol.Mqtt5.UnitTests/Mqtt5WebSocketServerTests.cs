@@ -195,7 +195,7 @@ public sealed class Mqtt5WebSocketServerTests
         var clock = new ManualTimeProvider();
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var connection = StalledAfterConnackOverWebSocket();
-        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, Context(clock, stopping.Token));
+        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, ServerStoppingContext(clock, stopping.Token));
         await connection.NextStalledWriteAsync(TestContext.CancellationToken);
         clock.Advance(Mqtt5BrokerConnection.FarewellWriteDeadline);
         await connection.NextStalledWriteAsync(TestContext.CancellationToken);
@@ -203,6 +203,19 @@ public sealed class Mqtt5WebSocketServerTests
         await stopping.CancelAsync();
 
         await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledForALimit_WritesNeitherADisconnectNorAClose()
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = ConnectionSending(staysOpen: true, UpgradeRequest(), BinaryFrame(Connect()));
+        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, Context(new ManualTimeProvider(), limit.Token));
+
+        await limit.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken));
+        CollectionAssert.AreEqual(ConnackSuccessFrame, AfterHead(connection.WrittenBytes));
     }
 
     // A client that upgrades, sends CONNECT twice and reads only the 101 and the CONNACK.

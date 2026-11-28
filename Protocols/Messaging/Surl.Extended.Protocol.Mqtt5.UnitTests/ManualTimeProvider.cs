@@ -31,6 +31,17 @@ internal sealed class ManualTimeProvider : TimeProvider
         }
     }
 
+    /// <summary>
+    /// Whether a timer is waiting to fire exactly <paramref name="dueTime"/> from now.
+    /// </summary>
+    public bool HasTimerDueIn(TimeSpan dueTime)
+    {
+        lock (gate)
+        {
+            return timers.Any(timer => timer.DueAt == utcNow + dueTime);
+        }
+    }
+
     public override DateTimeOffset GetUtcNow()
     {
         lock (gate)

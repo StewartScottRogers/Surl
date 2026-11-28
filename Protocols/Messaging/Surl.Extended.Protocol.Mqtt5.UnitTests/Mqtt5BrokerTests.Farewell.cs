@@ -56,7 +56,7 @@ public sealed partial class Mqtt5BrokerTests
         var log = new RecordingExchangeLog();
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var connection = new Mqtt5StalledAfterConnackConnection(Connect("c"));
-        var serving = Broker().ServeAsync(connection, Context(clock, stopping.Token, log: log));
+        var serving = Broker().ServeAsync(connection, ServerStoppingContext(clock, stopping.Token, log));
         await connection.ConnectAcknowledged.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
         await stopping.CancelAsync();
         await connection.NextStalledWriteAsync(TestContext.CancellationToken);
@@ -74,7 +74,7 @@ public sealed partial class Mqtt5BrokerTests
         var log = new RecordingExchangeLog();
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var connection = new Mqtt5StalledAfterConnackConnection([.. Connect("c"), .. Connect("c")]);
-        var serving = Broker().ServeAsync(connection, Context(clock, stopping.Token, log: log));
+        var serving = Broker().ServeAsync(connection, ServerStoppingContext(clock, stopping.Token, log));
         await connection.NextStalledWriteAsync(TestContext.CancellationToken);
         await stopping.CancelAsync();
         await connection.NextStalledWriteAsync(TestContext.CancellationToken);
@@ -95,7 +95,7 @@ public sealed partial class Mqtt5BrokerTests
         var published = PublishedBy(out var state, clock);
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var connection = new Mqtt5StuckDeliveryConnection();
-        var serving = Broker(state).ServeAsync(connection, Context(clock, stopping.Token, log: log));
+        var serving = Broker(state).ServeAsync(connection, ServerStoppingContext(clock, stopping.Token, log));
         connection.Client.Send(Connect("c", will: Will()));
         CollectionAssert.AreEqual(ConnackSuccess, await connection.Client.ReadPacketAsync(TestContext.CancellationToken));
         connection.Client.Send(Subscribe(1, ("t", 0)));
@@ -112,6 +112,7 @@ public sealed partial class Mqtt5BrokerTests
         }
 
         await connection.StopRequested.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        await WaitForFarewellDeadlineTimerAsync(clock);
 
         var failure = await CaptureAsync(AssertEndsAfterOneSecondAsync(serving, clock));
 
@@ -137,6 +138,17 @@ public sealed partial class Mqtt5BrokerTests
 
         Assert.Contains("The DISCONNECT 0x00 was not written within its 1-second write deadline; the connection is closed without it.", log.Notes);
         Assert.IsEmpty(published);
+    }
+
+    // Waits for the broker to have started the one-second deadline, so advancing the clock fires it.
+    private async Task WaitForFarewellDeadlineTimerAsync(ManualTimeProvider clock)
+    {
+        using var giveUp = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        giveUp.CancelAfter(TimeSpan.FromSeconds(30));
+        while (!clock.HasTimerDueIn(Mqtt5BrokerConnection.FarewellWriteDeadline))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(10), giveUp.Token);
+        }
     }
 
     // The exchange has not ended a millisecond short of one second, and has at one second.

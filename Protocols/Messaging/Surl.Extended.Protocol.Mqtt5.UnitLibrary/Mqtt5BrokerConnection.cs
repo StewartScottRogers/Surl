@@ -87,7 +87,7 @@ internal sealed partial class Mqtt5BrokerConnection
         if (failure?.SourceException is OperationCanceledException && context.CancellationToken.IsCancellationRequested)
         {
             // A notice that cannot be written is thrown in the cancellation's place, once settled.
-            failure = await CaptureFailureAsync(async () => await SayServerShuttingDownAsync()) ?? failure;
+            failure = await CaptureFailureAsync(async () => await AnswerCancellationAsync()) ?? failure;
         }
 
         await StopDeliveriesAsync(CancellationToken.None);
@@ -426,8 +426,12 @@ internal sealed partial class Mqtt5BrokerConnection
 
     // A delivery that throws ends the sending only. What it threw is kept for ServeClientAsync to
     // throw, so that stopping the deliveries never throws before the session and Will are settled.
-    private async Task RunDeliveriesKeepingFailureAsync(Mqtt5OutboundDeliveries sending) =>
-        deliveryFailure = await CaptureFailureAsync(() => sending.RunAsync(deliveriesCancellation.Token));
+    // The exchange's cancellation ends the sending at once, so nothing is sent after it.
+    private async Task RunDeliveriesKeepingFailureAsync(Mqtt5OutboundDeliveries sending)
+    {
+        using var stoppedOrCancelled = CancellationTokenSource.CreateLinkedTokenSource(deliveriesCancellation.Token, context.CancellationToken);
+        deliveryFailure = await CaptureFailureAsync(() => sending.RunAsync(stoppedOrCancelled.Token));
+    }
 
     // Ends the sending, so nothing follows the broker's DISCONNECT; what is in flight stays in the session.
     // The token ends the wait for it, not the sending.

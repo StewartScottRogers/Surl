@@ -238,7 +238,7 @@ public sealed partial class Mqtt5BrokerTests
     {
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var connection = new Mqtt5TestPipeConnection();
-        var serving = Broker().ServeAsync(connection, Context(new ManualTimeProvider(), stopping.Token));
+        var serving = Broker().ServeAsync(connection, ServerStoppingContext(new ManualTimeProvider(), stopping.Token));
         connection.Send(Connect("c"));
         CollectionAssert.AreEqual(ConnackSuccess, await connection.ReadPacketAsync(TestContext.CancellationToken));
 

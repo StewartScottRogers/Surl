@@ -94,7 +94,7 @@ public sealed partial class Mqtt5BrokerTests
         var published = PublishedBy(out var state);
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var connection = new Mqtt5FailingDeliveryConnection();
-        var serving = Broker(state).ServeAsync(connection, Context(new ManualTimeProvider(), stopping.Token));
+        var serving = Broker(state).ServeAsync(connection, ServerStoppingContext(new ManualTimeProvider(), stopping.Token));
         connection.Client.Send(Connect("c", will: Will()));
         CollectionAssert.AreEqual(ConnackSuccess, await connection.Client.ReadPacketAsync(TestContext.CancellationToken));
         connection.EveryWriteFails = true;
@@ -110,7 +110,10 @@ public sealed partial class Mqtt5BrokerTests
     // Client c, with a Will, subscribes to t; a message published on t then fails to be written.
     private async Task<Task> ServeUntilADeliveryFailsAsync(Mqtt5BrokerState state, Mqtt5FailingDeliveryConnection connection, CancellationToken? serverStopping = null)
     {
-        var serving = Broker(state).ServeAsync(connection, Context(new ManualTimeProvider(), serverStopping ?? TestContext.CancellationToken));
+        var context = serverStopping is { } stopping
+            ? ServerStoppingContext(new ManualTimeProvider(), stopping)
+            : Context(new ManualTimeProvider(), TestContext.CancellationToken);
+        var serving = Broker(state).ServeAsync(connection, context);
         connection.Client.Send(Connect("c", will: Will()));
         CollectionAssert.AreEqual(ConnackSuccess, await connection.Client.ReadPacketAsync(TestContext.CancellationToken));
         connection.Client.Send(Subscribe(1, ("t", 0)));
