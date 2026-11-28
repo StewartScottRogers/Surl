@@ -32,3 +32,4 @@ BL-2148 marked the row `Draft`: `ServingEngine` reset a refused connection whose
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
