@@ -21,6 +21,9 @@ internal sealed class NatsControlLineReader(IConnection connection, long maxLine
     private int start;
     private int end;
 
+    // How many bytes from start are already known to hold no line feed.
+    private int searched;
+
     /// <summary>
     /// Reads the next line, without its ending; null once the client has closed its side (a
     /// part line it left is dropped).
@@ -66,22 +69,26 @@ internal sealed class NatsControlLineReader(IConnection connection, long maxLine
 
         var payload = buffer.AsSpan(start, count).ToArray();
         start += count + 2;
+        searched = 0;
         return payload;
     }
 
     private byte[]? TryTakeLine()
     {
         var pending = buffer.AsSpan(start, end - start);
-        var lineFeed = pending.IndexOf((byte)'\n');
-        if (lineFeed < 0)
+        var found = pending[searched..].IndexOf((byte)'\n');
+        if (found < 0)
         {
+            searched = pending.Length;
             // Without its line feed yet, the line is already at least one byte longer than this.
             ThrowIfOverLimit(pending.Length + 1);
             return null;
         }
 
+        var lineFeed = searched + found;
         ThrowIfOverLimit(lineFeed + 1);
         start += lineFeed + 1;
+        searched = 0;
         var content = pending[..lineFeed];
         return (content.EndsWith((byte)'\r') ? content[..^1] : content).ToArray();
     }
@@ -102,9 +109,13 @@ internal sealed class NatsControlLineReader(IConnection connection, long maxLine
 
     private async ValueTask<bool> FillAsync(CancellationToken cancellationToken)
     {
-        Array.Copy(buffer, start, buffer, 0, end - start);
-        end -= start;
-        start = 0;
+        if (start > 0)
+        {
+            Array.Copy(buffer, start, buffer, 0, end - start);
+            end -= start;
+            start = 0;
+        }
+
         if (end == buffer.Length)
         {
             Array.Resize(ref buffer, GrownBufferBytes(buffer.Length));
