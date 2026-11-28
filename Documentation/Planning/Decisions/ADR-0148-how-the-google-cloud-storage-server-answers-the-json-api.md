@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-11
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-11-11, in BL-719.
-  The build is filed as BL-1045 to BL-1044 (decision 9). Amends ADR-0110 decisions 1, 1.1, 3 and 7 (the JSON paths are no
+  The build is filed as BL-1041 to BL-1045 (decision 9). Amends ADR-0110 decisions 1, 1.1, 3 and 7 (the JSON paths are no
   longer unlisted, `x-goog-metageneration` can pass 1, the Bearer rules carry over, the staging
   bound is shared) and ADR-0100 decision 2.3 (the object metadata index records a metageneration).
 - **Builds on:** [ADR-0110](ADR-0110-how-the-google-cloud-storage-server-answers-gs.md) (the XML API, its
@@ -299,8 +299,9 @@ Costs and caveats:
 - Bucket creation and deletion are `501`; a test seeds its buckets.
 - `fields`, `projection` and `prettyPrint` are ignored, so a partial-response request gets a whole resource.
 - Three bucket names are reachable over the XML API by virtual-hosted style only (decision 1).
-- BL-1045 to BL-1044 are all in one library, so they run one after another, and BL-1045 changes ADR-0100's index
-  record (a metageneration), which the other file servers read and ignore.
+- BL-1041 to BL-1043 and BL-1045 all change the one GoogleCloudStorage library, so they run one after another
+  (BL-1044, which changes `Surl.Cli`, runs after them), and BL-1045 changes ADR-0100's index record (a
+  metageneration), which the other file servers read and ignore.
 - The matrix is `Documentation/Conformance/Extended/GoogleCloudStorage-Json.md` (ADR-0083 decision 9).
 
 ## Amendment 1 (BL-1041, 2026-11-11): media and multipart insert, patch and update
