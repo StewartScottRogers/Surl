@@ -380,7 +380,8 @@ public sealed class Http2ProxyStreamHandlerTests
         var stream = new Http2TestStream(head, isBodyAnnounced: body is not null, CancellationToken.None);
         body?.Invoke(stream);
         var context = Context(log ?? new RecordingExchangeLog(), limits, clock);
-        using var handler = new Http2ProxyStreamHandler(context, origins, (policy ?? new AnonymousAuthenticationPolicy()).StartHttpConnection(null));
+        using var abandonment = new CancellationTokenSource();
+        using var handler = new Http2ProxyStreamHandler(context, origins, (policy ?? new AnonymousAuthenticationPolicy()).StartHttpConnection(null), abandonment);
 
         await handler.ServeStreamAsync(stream.Stream, CancellationToken.None);
 

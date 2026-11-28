@@ -15,7 +15,9 @@ namespace Surl.Protocol.HttpProxy;
 /// </summary>
 /// <remarks>
 /// Every stream is first judged by the connection's proxy login, as on HTTP/1.1, one at a time.
-/// Each forwarded stream opens its own origin connection and closes it when the stream ends.
+/// Each forwarded stream opens its own origin connection and closes it when the stream ends. A
+/// limit's answer (<c>413</c>, <c>504</c>) that misses <see cref="LimitAnswerWriteDeadline"/>
+/// abandons the whole connection.
 /// </remarks>
 internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
 {
@@ -23,6 +25,7 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
     private readonly IOriginConnector originConnector;
     private readonly IHttpAuthenticationSession authenticationSession;
     private readonly SemaphoreSlim loginGate = new(1, 1);
+    private readonly CancellationTokenSource abandonment;
 
     /// <summary>
     /// Creates the handler for one HTTP/2 connection to the proxy.
@@ -30,11 +33,13 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
     /// <param name="context">The exchange: its clock, limits, log and cancellation.</param>
     /// <param name="originConnector">How origins are reached.</param>
     /// <param name="authenticationSession">The connection's proxy login session.</param>
-    public Http2ProxyStreamHandler(ExchangeContext context, IOriginConnector originConnector, IHttpAuthenticationSession authenticationSession)
+    /// <param name="abandonment">Cancelled when a limit's answer is given up on; the caller then ends the connection.</param>
+    public Http2ProxyStreamHandler(ExchangeContext context, IOriginConnector originConnector, IHttpAuthenticationSession authenticationSession, CancellationTokenSource abandonment)
     {
         this.context = context;
         this.originConnector = originConnector;
         this.authenticationSession = authenticationSession;
+        this.abandonment = abandonment;
     }
 
     private enum BodySendOutcome
@@ -108,9 +113,10 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
     /// <summary>
     /// Writes an answer the proxy makes itself on the stream, as on HTTP/1.1 but without
     /// <c>Connection</c>: <c>:status</c>, <c>date</c>, <c>server: surl</c>, a
-    /// <c>proxy-authenticate</c> per challenge, and the fixed-text body that ends the stream.
+    /// <c>proxy-authenticate</c> per challenge, and the fixed-text body that ends the stream. A
+    /// limit's answer, unless a fault rule chose it, has <see cref="LimitAnswerWriteDeadline"/>.
     /// </summary>
-    private async Task<bool> AnswerAsync(Http2RequestStream stream, HttpStatus status, string why, IReadOnlyList<string>? challenges = null)
+    private async Task<bool> AnswerAsync(Http2RequestStream stream, HttpStatus status, string why, IReadOnlyList<string>? challenges = null, bool isFaultChosen = false)
     {
         var body = HttpProxyExchange.FixedText(status);
         List<HpackHeaderField> fields =
@@ -123,10 +129,35 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
             new("content-length", body.Length.ToString(CultureInfo.InvariantCulture)),
         ];
         context.Log.Note($"Stream {stream.Id}: {stream.Head.Method} {stream.Head.Target}: answered {status.Code}: {why}.");
-        await stream.WriteHeadersAsync(fields, endStream: false);
-        await stream.WriteDataAsync(body, endStream: true);
+        if (!isFaultChosen && LimitAnswerWriteDeadline.Covers(status))
+        {
+            await WriteLimitAnswerAsync(stream, status, fields, body);
+        }
+        else
+        {
+            await SendAnswerAsync(stream, fields, body);
+        }
 
         return true;
+    }
+
+    private static async Task SendAnswerAsync(Http2RequestStream stream, List<HpackHeaderField> fields, byte[] body)
+    {
+        await stream.WriteHeadersAsync(fields, endStream: false);
+        await stream.WriteDataAsync(body, endStream: true);
+    }
+
+    // The stream's writes take no token, so the deadline cuts off the wait, and abandoning the
+    // connection then cuts off the write itself, or the wait for the client's window.
+    private async Task WriteLimitAnswerAsync(Http2RequestStream stream, HttpStatus status, List<HpackHeaderField> fields, byte[] body)
+    {
+        if (await LimitAnswerWriteDeadline.TryWriteAsync(_ => SendAnswerAsync(stream, fields, body), context))
+        {
+            return;
+        }
+
+        context.Log.Note(LimitAnswerWriteDeadline.MissedNote($"Stream {stream.Id}: the {status.Code}"));
+        await abandonment.CancelAsync();
     }
 
     // Asks the fault plan about a stream the proxy let in (ADR-0160 decisions 1, 3 and 4): a drop resets
@@ -142,7 +173,7 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
         }
         else if (fault.ChosenStatus is { } status)
         {
-            await AnswerAsync(stream, status, "a fault rule chose the error", await CreateChosenStatusChallengesAsync(fault));
+            await AnswerAsync(stream, status, "a fault rule chose the error", await CreateChosenStatusChallengesAsync(fault), isFaultChosen: true);
         }
 
         return fault.Drops || fault.ChosenStatus is not null;

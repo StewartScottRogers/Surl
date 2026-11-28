@@ -150,9 +150,10 @@ internal sealed partial class HttpProxyExchange : IAsyncDisposable
     /// Writes an answer the proxy makes itself: the status, <c>Date</c>, <c>Server: surl</c>,
     /// one <c>Proxy-Authenticate</c> per challenge, a fixed-text body naming the status
     /// (ADR-0006 section 3), and <c>Connection: close</c> when the connection closes after it;
-    /// notes it in the log.
+    /// notes it in the log. A limit's answer, unless a fault rule chose it, has
+    /// <see cref="LimitAnswerWriteDeadline"/>: given up on, it ends the connection.
     /// </summary>
-    private async Task<bool> AnswerAsync(HttpStatus status, string why, bool closes, IReadOnlyList<string>? challenges = null)
+    private async Task<bool> AnswerAsync(HttpStatus status, string why, bool closes, IReadOnlyList<string>? challenges = null, bool isFaultChosen = false)
     {
         var body = FixedText(status);
         var head = NewHead(status);
@@ -165,7 +166,11 @@ internal sealed partial class HttpProxyExchange : IAsyncDisposable
             .AddField("Content-Length", body.Length.ToString(CultureInfo.InvariantCulture))
             .AddField("Connection", closes ? "close" : null);
 
-        return await WriteAnswerAsync(head, body, $"Answered {status.Code}: {why}.", closes);
+        var note = $"Answered {status.Code}: {why}.";
+
+        return !isFaultChosen && LimitAnswerWriteDeadline.Covers(status)
+            ? await WriteLimitAnswerAsync(status, head, body, note, closes)
+            : await WriteAnswerAsync(head, body, note, closes);
     }
 
     private HttpResponseHead NewHead(HttpStatus status) =>
@@ -176,14 +181,34 @@ internal sealed partial class HttpProxyExchange : IAsyncDisposable
     private async Task<bool> WriteAnswerAsync(HttpResponseHead head, byte[] body, string note, bool closes)
     {
         context.Log.Note(note);
-        await client.WriteAsync(head.ToBytes(), Cancellation);
-        await client.WriteAsync(body, Cancellation);
-        if (closes)
-        {
-            await client.CompleteWritesAsync(Cancellation);
-        }
+        await SendAnswerAsync(head, body, closes, Cancellation);
 
         return !closes;
+    }
+
+    // False, ending the connection without an abort, when the answer misses its deadline.
+    private async Task<bool> WriteLimitAnswerAsync(HttpStatus status, HttpResponseHead head, byte[] body, string note, bool closes)
+    {
+        context.Log.Note(note);
+        if (await LimitAnswerWriteDeadline.TryWriteAsync(token => SendAnswerAsync(head, body, closes, token), context))
+        {
+            return !closes;
+        }
+
+        context.Log.Note(LimitAnswerWriteDeadline.MissedNote($"The {status.Code}"));
+
+        return false;
+    }
+
+    // The head, the body and, when the connection closes after them, the completion of writes.
+    private async Task SendAnswerAsync(HttpResponseHead head, byte[] body, bool closes, CancellationToken cancellationToken)
+    {
+        await client.WriteAsync(head.ToBytes(), cancellationToken);
+        await client.WriteAsync(body, cancellationToken);
+        if (closes)
+        {
+            await client.CompleteWritesAsync(cancellationToken);
+        }
     }
 
     /// <summary>
@@ -204,7 +229,7 @@ internal sealed partial class HttpProxyExchange : IAsyncDisposable
         }
 
         return fault.ChosenStatus is { } status
-            ? await AnswerAsync(status, $"{head.Method} {head.RequestTarget}: a fault rule chose the error", closes, fault.CreateChosenStatusChallenges(context, authenticationSession))
+            ? await AnswerAsync(status, $"{head.Method} {head.RequestTarget}: a fault rule chose the error", closes, fault.CreateChosenStatusChallenges(context, authenticationSession), isFaultChosen: true)
             : null;
     }
 
