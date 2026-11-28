@@ -21,7 +21,11 @@ and 6), and the server with its connection commands (BL-489, decisions 1, 2, 4, 
   counts, and returns a `RedisCommandReadOutcome`: the command's arguments; a protocol error with
   its `-ERR Protocol error: …` reply (invalid bulk or multibulk length, `expected '$'`, too big
   inline request, unbalanced quotes) for the server to write before closing; `CommandTooLarge`
-  past `--max-filesize` plus 64 KiB, closed with no bytes; or `ConnectionClosed`. With
+  past `--max-filesize` plus 64 KiB (a line still waiting for its LF included), closed with no
+  bytes; or `ConnectionClosed`. 0 is no limit (ADR-0006 section 1; BL-2149): `--max-filesize 0`
+  removes the bulk-string and whole-command bounds, `--max-line 0` the line bound but not the
+  whole-command one, and a bulk string and a line must each still fit in one array. The read
+  buffer grows only as bytes arrive, not to a declared length. With
   `AppliesUnauthenticatedLimits` set it refuses more than 10 elements or a bulk string over
   16384 bytes, as Redis 7 does before a login; `WaitForCommandStartAsync` waits for a command's
   first byte so the server can time the command from it.
