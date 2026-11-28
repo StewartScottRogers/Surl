@@ -1,5 +1,5 @@
 ---
-id: BL-2163
+id: BL-2169
 title: Judge a STOMP body against the bus message bound before reading it under any --max-message
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-014
 created: 2026-11-28
 completed:
 ---
-# BL-2163 — Judge a STOMP body against the bus message bound before reading it under any --max-message
+# BL-2169 — Judge a STOMP body against the bus message bound before reading it under any --max-message
 
 ## Goal
 

@@ -41,7 +41,7 @@ ADR-0118 decision 8 gives the body bound as the smaller of `--max-message` and t
   the buffer's doubling is capped at `Array.MaxLength`.
 - `StompServerConnection.MaxBodyBytes`: `--max-message`, or with 0 the bus's `MaxMessageBytes`, passed to the reader
   literally (ADR-0118 decision 8; no new ADR). Non-zero limits behave as before: a bus bound below `--max-message`
-  is still enforced by the bus at publish, with its `receipt-id`. Judging that case in the reader too is BL-2163.
+  is still enforced by the bus at publish, with its `receipt-id`. Judging that case in the reader too is BL-2169.
 - `StompServerConnection.Routing.cs` already guards `MaxUploadBytes`; the passcode redactor reads neither limit.
 - Gates: solution build 0 warnings, `dotnet format --verify-no-changes` clean, fast tests 30958 passed, 3 skipped,
   0 failed; the STOMP library at 100% line and branch coverage.
