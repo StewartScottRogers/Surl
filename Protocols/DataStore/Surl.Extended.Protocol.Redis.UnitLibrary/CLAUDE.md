@@ -30,6 +30,10 @@ and 6), and the server with its connection commands (BL-489, decisions 1, 2, 4, 
   runs one connection: it asks the policy once whether an anonymous caller is let in, applies
   `--head-timeout` to the first command from accept and to each later one from its first byte,
   writes a reader protocol error then closes, and closes with no bytes on `CommandTooLarge`.
+  The error and the half-close, the wait for a message's write under way included, get
+  `RedisServer.ProtocolErrorWriteDeadline` (one second, on the exchange's `TimeProvider`; BL-2139,
+  ADR-0006 section 5), cut off by shutdown but not by a limit's cancellation (ADR-0059); past it
+  the log says so and the exchange ends without an abort.
 - `RedisCommandTable` finds a command case-insensitively and answers an unknown command or
   subcommand and a wrong argument count before the login check, as Redis does; `RedisCommand`
   (and `RedisCommandContainer` for `CLIENT`) carries Redis's arity and whether it runs before a
@@ -86,6 +90,10 @@ Hashes, lists, sets and pub/sub (BL-491, decisions 1, 2 and 6):
   and messages other connections publish, which the publisher does not wait for. Past 32 MiB
   of unsent messages, or when one cannot be written, it cancels its `Token`, which every read
   and write of the connection uses, so the connection closes with no more bytes.
+  `WriteLastReplyAsync` (BL-2139) writes a protocol error and half-closes under one hold of the
+  gate and a token of the caller's in place of the exchange's: a message published after it takes
+  the gate is dropped, one a limit cancels while it waits behind it leaves the reply its time, and
+  one cut short before it still closes the connection with no more bytes.
 
 Faults (BL-985, ADR-0124 decisions 4 and 9):
 

@@ -77,6 +77,24 @@ public sealed class RedisReplyWriterTests
     }
 
     [TestMethod]
+    public async Task WriteLastReplyAsync_AMessageDeliveredWhileItIsWritten_IsNeverWritten()
+    {
+        var connection = new WriteStallingConnection(writesBeforeStalling: 0);
+        var writer = new RedisReplyWriter(connection, 100, TestContext.CancellationToken);
+
+        var lastReply = writer.WriteLastReplyAsync("-ERR x\r\n"u8.ToArray(), TestContext.CancellationToken);
+        writer.Deliver("message"u8.ToArray());
+        connection.ResumeReading();
+        await lastReply;
+        // Waits for the writer's gate behind the message.
+        await writer.CompleteWritesAsync();
+
+        Assert.AreEqual("-ERR x\r\n", connection.Written);
+        Assert.IsTrue(connection.WritesCompleted);
+        Assert.IsFalse(writer.IsClosedByWriter);
+    }
+
+    [TestMethod]
     public void Deliver_PastTheBound_ClosesTheConnectionWithoutWriting()
     {
         var connection = Connection([], peerHalfCloses: false);

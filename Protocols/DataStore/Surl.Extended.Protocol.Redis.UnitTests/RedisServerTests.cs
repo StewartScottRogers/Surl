@@ -11,6 +11,16 @@ namespace Surl.Extended.Protocol.Redis;
 [TestClass]
 public sealed class RedisServerTests
 {
+    private const string ProtocolErrorNotWritten =
+        "A command could not be framed, and the protocol error was not written within the one-second write deadline; closed.";
+
+    private const string TooLongInlineLine = "PING 0123456789abcdef0123456789abcdef0123456789abcdef\r\n";
+
+    private static readonly TimeSpan OneSecond = TimeSpan.FromSeconds(1);
+
+    // Long enough for SUBSCRIBE news as an array, too short for TooLongInlineLine.
+    private static readonly ExchangeLimits ShortLines = ExchangeLimits.Default with { MaxLineBytes = 32 };
+
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
@@ -83,6 +93,185 @@ public sealed class RedisServerTests
         Assert.AreEqual("-ERR Protocol error: invalid bulk length\r\n", Written(connection));
         Assert.IsTrue(connection.WritesCompleted);
         Assert.AreEqual("A command could not be framed; answered the protocol error and closed.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ProtocolErrorNeverTaken_EndsAfterOneSecondWithoutAborting()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new WriteStallingConnection(writesBeforeStalling: 0);
+        connection.Send(TooLongInlineLine);
+
+        var serving = new RedisServer(Anonymous()).ServeAsync(connection, Context(TestContext.CancellationToken, clock, ShortLines, log));
+        Assert.AreEqual("-ERR Protocol error: too big inline request\r\n", await connection.WriteStalled.WaitAsync(TestContext.CancellationToken));
+        clock.Advance(OneSecond - TimeSpan.FromMilliseconds(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        await serving.WaitAsync(TestContext.CancellationToken);
+
+        Assert.IsFalse(connection.Aborted);
+        Assert.IsEmpty(connection.Written);
+        Assert.AreEqual(ProtocolErrorNotWritten, log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ProtocolErrorBehindADeliveryNeverTaken_EndsAfterOneSecondWithoutAborting()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new WriteStallingConnection(writesBeforeStalling: 1);
+        var server = new RedisServer(Anonymous());
+        using var exchange = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        var serving = server.ServeAsync(connection, Context(exchange.Token, clock, ShortLines, log));
+        await SubscribeThenStallAMessageAsync(server, connection, "hi");
+        var deadlineStarted = clock.TimerCreated(OneSecond);
+        connection.Send(TooLongInlineLine);
+        await deadlineStarted.WaitAsync(TestContext.CancellationToken);
+        clock.Advance(OneSecond - TimeSpan.FromMilliseconds(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        await serving.WaitAsync(TestContext.CancellationToken);
+
+        Assert.IsFalse(connection.Aborted);
+        Assert.IsFalse(connection.WritesCompleted);
+        Assert.AreEqual("*3\r\n$9\r\nsubscribe\r\n$4\r\nnews\r\n:1\r\n", connection.Written);
+        Assert.AreEqual(ProtocolErrorNotWritten, log.Notes.Single());
+        await exchange.CancelAsync();
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_HalfCloseAfterAProtocolErrorNeverCompletes_EndsAfterOneSecondWithoutAborting()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new WriteStallingConnection(writesBeforeStalling: 1, halfCloseStalls: true);
+        connection.Send(TooLongInlineLine);
+
+        var serving = new RedisServer(Anonymous()).ServeAsync(connection, Context(TestContext.CancellationToken, clock, ShortLines, log));
+        await connection.FirstWrite.WaitAsync(TestContext.CancellationToken);
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(OneSecond);
+        await serving.WaitAsync(TestContext.CancellationToken);
+
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("-ERR Protocol error: too big inline request\r\n", connection.Written);
+        Assert.AreEqual(ProtocolErrorNotWritten, log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledForALimitWhileTheProtocolErrorIsWritten_StillGivesItItsSecond()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new WriteStallingConnection(writesBeforeStalling: 0);
+        connection.Send(TooLongInlineLine);
+
+        var serving = new RedisServer(Anonymous()).ServeAsync(connection, Context(idleTimeout.Token, clock, ShortLines, log));
+        await connection.WriteStalled.WaitAsync(TestContext.CancellationToken);
+        await idleTimeout.CancelAsync();
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(OneSecond);
+        await serving.WaitAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(ProtocolErrorNotWritten, log.Notes.Single());
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ServeAsync_ExchangeCancelledForALimitWithAMessageBehindTheProtocolError_StillGivesItItsSecond(bool isPublishedBeforeTheLimit)
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new WriteStallingConnection(writesBeforeStalling: 1);
+        var server = new RedisServer(Anonymous());
+
+        var serving = server.ServeAsync(connection, Context(idleTimeout.Token, clock, ShortLines, log));
+        connection.Send(Command("SUBSCRIBE", "news"));
+        await connection.FirstWrite.WaitAsync(TestContext.CancellationToken);
+        connection.Send(TooLongInlineLine);
+        await connection.WriteStalled.WaitAsync(TestContext.CancellationToken);
+        if (isPublishedBeforeTheLimit)
+        {
+            await PublishNewsAsync(server, "hi");
+            await idleTimeout.CancelAsync();
+        }
+        else
+        {
+            await idleTimeout.CancelAsync();
+            await PublishNewsAsync(server, "hi");
+        }
+
+        clock.Advance(OneSecond - TimeSpan.FromMilliseconds(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        await serving.WaitAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(ProtocolErrorNotWritten, log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledForALimitWhileAMessageIsMidWrite_WritesNoProtocolErrorAfterIt()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new WriteStallingConnection(writesBeforeStalling: 1);
+        var server = new RedisServer(Anonymous());
+
+        var serving = server.ServeAsync(connection, Context(idleTimeout.Token, clock, ShortLines, log));
+        await SubscribeThenStallAMessageAsync(server, connection, "hi");
+        var deadlineStarted = clock.TimerCreated(OneSecond);
+        connection.Send(TooLongInlineLine);
+        await deadlineStarted.WaitAsync(TestContext.CancellationToken);
+        await idleTimeout.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving.WaitAsync(TestContext.CancellationToken));
+        Assert.AreEqual("*3\r\n$9\r\nsubscribe\r\n$4\r\nnews\r\n:1\r\n", connection.Written);
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ShutdownWhileTheProtocolErrorIsWritten_CutsItOff()
+    {
+        var log = new RecordingExchangeLog();
+        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new WriteStallingConnection(writesBeforeStalling: 0);
+        connection.Send(TooLongInlineLine);
+        var context = Context(shutdown.Token, limits: ShortLines, log: log) with { ShutdownToken = shutdown.Token };
+
+        var serving = new RedisServer(Anonymous()).ServeAsync(connection, context);
+        await connection.WriteStalled.WaitAsync(TestContext.CancellationToken);
+        await shutdown.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_UnsentMessagesPassTheBoundWhileTheProtocolErrorWaits_ClosesWithNoMoreBytes()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new WriteStallingConnection(writesBeforeStalling: 1);
+        var pubSub = new RedisPubSub(new MessageBus.MessageBus(TimeProvider.System), 10, maxUnsentMessageBytes: 40);
+        var server = new RedisServer(Anonymous(), new RedisKeyspace(), pubSub);
+        using var exchange = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        var serving = server.ServeAsync(connection, Context(exchange.Token, clock, ShortLines, log));
+        await SubscribeThenStallAMessageAsync(server, connection, "hi");
+        var deadlineStarted = clock.TimerCreated(OneSecond);
+        connection.Send(TooLongInlineLine);
+        await deadlineStarted.WaitAsync(TestContext.CancellationToken);
+        await PublishNewsAsync(server, "hi");
+        await serving.WaitAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual("*3\r\n$9\r\nsubscribe\r\n$4\r\nnews\r\n:1\r\n", connection.Written);
+        Assert.AreEqual("A subscriber's messages could not be sent in time; closed with no more bytes.", log.Notes.Single());
     }
 
     [TestMethod]
@@ -238,6 +427,20 @@ public sealed class RedisServerTests
         Assert.AreEqual("-ERR max number of clients reached\r\n", Encoding.Latin1.GetString(connection.WrittenBytes));
         Assert.IsTrue(connection.WritesCompleted);
     }
+
+    // Subscribes the connection to "news" and publishes to it, so the message's write stalls
+    // holding the writer's gate.
+    private async Task SubscribeThenStallAMessageAsync(RedisServer server, WriteStallingConnection connection, string message)
+    {
+        connection.Send(Command("SUBSCRIBE", "news"));
+        await connection.FirstWrite.WaitAsync(TestContext.CancellationToken);
+        await PublishNewsAsync(server, message);
+        await connection.WriteStalled.WaitAsync(TestContext.CancellationToken);
+    }
+
+    // Publishes on "news" from another connection.
+    private Task PublishNewsAsync(RedisServer server, string message) =>
+        server.ServeAsync(Connection([Command("PUBLISH", "news", message)]), Context(TestContext.CancellationToken));
 
     private static UnitTestRedisAuthenticationPolicy LoginRequired() => new(false);
 

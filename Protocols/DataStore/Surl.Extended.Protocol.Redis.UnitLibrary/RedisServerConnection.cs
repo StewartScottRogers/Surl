@@ -102,15 +102,32 @@ internal sealed class RedisServerConnection(
             case RedisCommandReadOutcomeKind.Command:
                 return await AnswerCommandAsync(subscriber, outcome.Arguments);
             case RedisCommandReadOutcomeKind.ProtocolError:
-                context.Log.Note("A command could not be framed; answered the protocol error and closed.");
-                await writer.WriteAsync(outcome.ErrorReply!.Encode());
-                await writer.CompleteWritesAsync();
+                await AnswerProtocolErrorAsync(outcome.ErrorReply!);
                 return false;
             case RedisCommandReadOutcomeKind.CommandTooLarge:
                 context.Log.Note("A command passed --max-filesize plus 64 KiB; closed with no reply.");
                 return false;
             default:
                 return false;
+        }
+    }
+
+    // A protocol error gets RedisServer.ProtocolErrorWriteDeadline to be written and the connection
+    // half-closed; a peer that does not read it in time is closed all the same, never aborted
+    // (ADR-0006, section 5). The deadline is linked to shutdown, never to the exchange's token, so
+    // an error being written when the exchange is cancelled for a limit still gets its time (ADR-0059).
+    private async ValueTask AnswerProtocolErrorAsync(RespValue error)
+    {
+        using var deadline = new CancellationTokenSource(RedisServer.ProtocolErrorWriteDeadline, context.TimeProvider);
+        using var deadlineOrShutdown = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, context.ShutdownToken);
+        try
+        {
+            await writer.WriteLastReplyAsync(error.Encode(), deadlineOrShutdown.Token);
+            context.Log.Note("A command could not be framed; answered the protocol error and closed.");
+        }
+        catch (OperationCanceledException) when (!context.ShutdownToken.IsCancellationRequested && !writer.IsClosedByWriter)
+        {
+            context.Log.Note("A command could not be framed, and the protocol error was not written within the one-second write deadline; closed.");
         }
     }
 

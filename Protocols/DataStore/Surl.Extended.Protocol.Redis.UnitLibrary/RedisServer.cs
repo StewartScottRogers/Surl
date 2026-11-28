@@ -39,7 +39,8 @@ namespace Surl.Extended.Protocol.Redis;
 /// </para>
 /// <para>
 /// <b>Limits</b> (ADR-0106 decision 6). A framing error is answered with its
-/// <c>-ERR Protocol error: …</c> and the connection closed; a command too large closes it with no
+/// <c>-ERR Protocol error: …</c> and the connection closed, without it being aborted when the
+/// error is not written within <see cref="ProtocolErrorWriteDeadline"/>; a command too large closes it with no
 /// bytes; so does no complete first command within <see cref="ExchangeLimits.HeadTimeout"/> of
 /// accept, or no complete later command within it of that command's first byte. A connection
 /// past the connection limits is answered <c>-ERR max number of clients reached</c>. A connection
@@ -49,6 +50,12 @@ namespace Surl.Extended.Protocol.Redis;
 /// </remarks>
 public sealed class RedisServer : IConnectionProtocolServer, IConnectionRefusalWriter, IExchangeBytesRedactingServer
 {
+    /// <summary>
+    /// The longest a protocol error reply, one for a limit included, waits to be written and the
+    /// connection half-closed before the connection is closed anyway (ADR-0006 section 5).
+    /// </summary>
+    public static readonly TimeSpan ProtocolErrorWriteDeadline = TimeSpan.FromSeconds(1);
+
     private readonly IAuthenticationPolicy authenticationPolicy;
     private readonly RedisKeyspace keyspace;
     private readonly RedisPubSub pubSub;

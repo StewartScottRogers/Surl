@@ -15,6 +15,7 @@ internal sealed class ManualTimeProvider : TimeProvider
 {
     private readonly Lock gate = new();
     private readonly List<ManualTimer> timers = [];
+    private readonly List<(TimeSpan DueTime, TaskCompletionSource Created)> awaitedTimers = [];
     private DateTimeOffset utcNow = new(2026, 9, 29, 8, 0, 0, TimeSpan.Zero);
 
     /// <summary>
@@ -46,9 +47,28 @@ internal sealed class ManualTimeProvider : TimeProvider
         {
             timer.Change(dueTime, period);
             timers.Add(timer);
+            foreach (var awaited in awaitedTimers.Where(awaited => awaited.DueTime == dueTime))
+            {
+                awaited.Created.TrySetResult();
+            }
         }
 
         return timer;
+    }
+
+    /// <summary>
+    /// Completes when a timer due <paramref name="dueTime"/> after its creation is created, from
+    /// this call on.
+    /// </summary>
+    public Task TimerCreated(TimeSpan dueTime)
+    {
+        var created = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (gate)
+        {
+            awaitedTimers.Add((dueTime, created));
+        }
+
+        return created.Task;
     }
 
     /// <summary>
