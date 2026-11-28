@@ -33,3 +33,4 @@ Found while working BL-2120 (2026-11-28), in `Protocols/Messaging/Surl.Extended.
 
 - 2026-11-28: Created.
 - 2026-11-28: Renumbered from BL-2130 to BL-2152; an archived task holds BL-2130.
+- 2026-11-28: Backlog -> Doing.
