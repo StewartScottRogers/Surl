@@ -189,6 +189,45 @@ public sealed partial class Amqp0BrokerConnectionTests
     }
 
     [TestMethod]
+    public async Task QueueUnbind_DescribedQueueFromAmqTopic_ClosesTheChannelWith403AndKeepsTheBinding()
+    {
+        var bus = NewBus();
+        using var host = bus.Connect();
+        DeclareDescribedQueue(host, "subscription", "t/#");
+
+        var written = await ServeAsync(NewBroker(bus), QueueUnbind(1, "subscription", "amq.topic", "t.#"), ChannelCloseOk(1));
+
+        AssertAnswered(written, BrokerChannelClose(1, 403, "ACCESS_REFUSED - access refused", 50, 50));
+        bus.Publish(new BusMessage("t/u", "x"u8.ToArray()));
+        Assert.AreEqual(1, host.InspectQueue("subscription").ReadyMessageCount);
+    }
+
+    [TestMethod]
+    public async Task QueueBind_DescribedQueueOnAmqTopic_AnswersBindOkForItsFilterAndClosesTheChannelWith403ForASecond()
+    {
+        var bus = NewBus();
+        using var host = bus.Connect();
+        DeclareDescribedQueue(host, "subscription", "t/#");
+
+        var written = await ServeAsync(
+            NewBroker(bus),
+            QueueBind(1, "subscription", "amq.topic", "t.#"),
+            QueueBind(1, "subscription", "amq.topic", "u.#"),
+            ChannelCloseOk(1));
+
+        AssertAnswered(written, QueueBindOk(1), BrokerChannelClose(1, 403, "ACCESS_REFUSED - access refused", 50, 20));
+        bus.Publish(new BusMessage("u/v", "x"u8.ToArray()));
+        Assert.AreEqual(0, host.InspectQueue("subscription").ReadyMessageCount);
+    }
+
+    // A queue carrying a subscription description, bound to its one filter, as a test host makes it.
+    private static void DeclareDescribedQueue(BusConnection host, string queue, string filter)
+    {
+        Assert.AreEqual(MessageBusOutcome.Succeeded, host.DeclareQueue(queue, default, "a subscription description").Outcome);
+        Assert.AreEqual(MessageBusOutcome.Succeeded, host.BindQueue(queue, filter));
+    }
+
+    [TestMethod]
     public async Task QueueBind_PastTheBound_IsClosedWith506()
     {
         var written = await ServeAsync(
