@@ -133,6 +133,8 @@ One-shot read (BL-976, ADR-0093 decision 9): `Mqtt5Broker`'s `disconnectsAfterRe
 
 Write deadline (BL-2142, ADR-0006 section 5): every refusing `CONNACK` and every broker `DISCONNECT` (`0x00` and `0x8B` included) goes through `SendFarewellAsync` in `Mqtt5BrokerConnection.Farewell.cs`, which gives it one second on `context.TimeProvider` to stop the deliveries, take the write gate and write; past it the packet is noted as given up on, a delivery still writing is not waited for again, and the exchange ends without an abort, the Will settled as before. Send a new connection-ending packet through it, never through `WriteAsync`. `Mqtt5WebSocketServer` gives the close that follows its own one second. A connection past a connection limit is closed with no bytes.
 
+Failed writes (BL-2166): a delivery that throws (a reset peer) ends that connection's sending only; reading goes on until the connection ends. Stopping the deliveries never throws, so the session is closed, the Will settled and the registration ended as for any close - also when the `DISCONNECT` `0x8B` of a stopping server throws - and then `ServeAsync` throws the delivery's exception, or else what ended the connection.
+
 Faults (BL-1186, ADR-0141): `Mqtt5BrokerConnection.Faults.cs` asks `CommandStageFaults.FindAndApplyAsync` for each PUBLISH and each SUBSCRIBE filter: a `delay` rule holds the packet, a `drop` rule aborts the connection with no answer (the rest of a SUBSCRIBE is not asked), an `error` rule's reason code is answered as before.
 
 The command line (BL-501) builds on it.

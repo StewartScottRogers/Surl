@@ -31,6 +31,7 @@ internal sealed partial class Mqtt5BrokerConnection
     private Mqtt5OutboundDeliveries? deliveries;
     private Mqtt5EnhancedAuthentication? reauthentication;
     private Task deliveriesRunning = Task.CompletedTask;
+    private ExceptionDispatchInfo? deliveryFailure;
 
     /// <summary>
     /// Prepares to answer <paramref name="connection"/>.
@@ -60,7 +61,8 @@ internal sealed partial class Mqtt5BrokerConnection
     }
 
     /// <summary>
-    /// Answers the connection until it ends, then settles the client's session and Will.
+    /// Answers the connection until it ends, then settles the client's session and Will. What a
+    /// delivery or a read or write threw is thrown once they are settled.
     /// </summary>
     /// <returns>A task that completes when the exchange is over.</returns>
     public async Task ServeAsync()
@@ -84,11 +86,13 @@ internal sealed partial class Mqtt5BrokerConnection
         var failure = await CaptureFailureAsync(async () => end = await ServeConnectedAsync(client));
         if (failure?.SourceException is OperationCanceledException && context.CancellationToken.IsCancellationRequested)
         {
-            await SayServerShuttingDownAsync();
+            // A notice that cannot be written is thrown in the cancellation's place, once settled.
+            failure = await CaptureFailureAsync(async () => await SayServerShuttingDownAsync()) ?? failure;
         }
 
         await StopDeliveriesAsync(CancellationToken.None);
         EndConnection(client, end);
+        deliveryFailure?.Throw();
         failure?.Throw();
     }
 
@@ -417,8 +421,13 @@ internal sealed partial class Mqtt5BrokerConnection
     {
         inbound = new Mqtt5InboundPublishes(state.Bus.Names, context.Scheme, session!.AwaitingRelease);
         deliveries = new Mqtt5OutboundDeliveries(session, client, state.Bus.Names, context, WriteBytesAsync);
-        deliveriesRunning = deliveries.RunAsync(deliveriesCancellation.Token);
+        deliveriesRunning = RunDeliveriesKeepingFailureAsync(deliveries);
     }
+
+    // A delivery that throws ends the sending only. What it threw is kept for ServeClientAsync to
+    // throw, so that stopping the deliveries never throws before the session and Will are settled.
+    private async Task RunDeliveriesKeepingFailureAsync(Mqtt5OutboundDeliveries sending) =>
+        deliveryFailure = await CaptureFailureAsync(() => sending.RunAsync(deliveriesCancellation.Token));
 
     // Ends the sending, so nothing follows the broker's DISCONNECT; what is in flight stays in the session.
     // The token ends the wait for it, not the sending.
