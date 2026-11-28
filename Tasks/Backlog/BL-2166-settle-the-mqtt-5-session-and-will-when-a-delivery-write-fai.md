@@ -1,5 +1,5 @@
 ---
-id: BL-2160
+id: BL-2166
 title: Settle the MQTT 5 session and Will when a delivery write fails
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2160 — Settle the MQTT 5 session and Will when a delivery write fails
+# BL-2166 — Settle the MQTT 5 session and Will when a delivery write fails
 
 ## Goal
 

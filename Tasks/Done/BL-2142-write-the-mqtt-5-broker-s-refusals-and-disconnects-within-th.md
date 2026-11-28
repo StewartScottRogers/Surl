@@ -47,8 +47,8 @@ ADR: ADR-0006 section 5 and ADR-0093 decision 6 already decide the one second.
   deadline starts when the `DISCONNECT` `0x00` after them is decided.
 - Verified: whole solution builds with `-warnaserror`, format check clean, fast tests 30,953 passed, 0 failed,
   3 skipped; the 14 MQTT 5 integration tests pass; the library measured 100% line and branch coverage.
-- Filed as follow-ups, found by reading the code: BL-2160 (a failed delivery write skips settling the
-  session and Will), BL-2161 (a one-shot read past the Receive Maximum waits for the idle timeout), BL-2162
+- Filed as follow-ups, found by reading the code: BL-2166 (a failed delivery write skips settling the
+  session and Will), BL-2167 (a one-shot read past the Receive Maximum waits for the idle timeout), BL-2168
   (a limit's cancellation is answered `0x8B`, where ADR-0093 says close with no bytes).
 
 ## Log

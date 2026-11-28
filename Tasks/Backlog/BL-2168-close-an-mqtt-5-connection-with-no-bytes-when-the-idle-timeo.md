@@ -1,5 +1,5 @@
 ---
-id: BL-2162
+id: BL-2168
 title: Close an MQTT 5 connection with no bytes when the idle timeout or maximum duration cancels it
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2162 — Close an MQTT 5 connection with no bytes when the idle timeout or maximum duration cancels it
+# BL-2168 — Close an MQTT 5 connection with no bytes when the idle timeout or maximum duration cancels it
 
 ## Goal
 
