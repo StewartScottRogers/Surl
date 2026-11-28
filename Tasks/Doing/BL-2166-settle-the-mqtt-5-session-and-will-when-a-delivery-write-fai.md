@@ -41,3 +41,4 @@ waits for a registration that never ends, then closes with no reply after its he
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
