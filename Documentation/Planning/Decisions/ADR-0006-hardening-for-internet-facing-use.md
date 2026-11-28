@@ -9,6 +9,7 @@
 - **Amended by:** [ADR-0088](ADR-0088-how-surl-serves-the-http-connect-proxy-and-the-https-proxy.md) (section 1: `--max-request-head` is also enforced by `Surl.Protocol.HttpProxy`, on curl's request head and on the origin's response head; each limit's answer on the proxy is ADR-0088 decision 7's)
 - **Amended by:** [ADR-0092](ADR-0092-how-the-dns-server-answers-dns-and-its-encrypted-transports.md) (section 1: `--max-message` also bounds a DNS message over TCP, DNS over TLS and DNS over QUIC; section 5: the DNS server's answer to each limit on each transport is ADR-0092 decision 6's)
 - **Amended by:** [ADR-0097](ADR-0097-how-the-coap-server-answers-coap-and-coaps.md) (section 5: the CoAP server's answer to each limit, `5.03` with Max-Age for a refused `coap` flow and `4.13` with Size1 for a message or upload too large, is ADR-0097 decision 7's)
+- **Amended by:** [Amendment 3](#amendment-3-bl-2138-2026-11-28) of this record (section 5: the NATS and STOMP slow-consumer errors have the one-second write deadline too, not five seconds)
 
 ## Context
 
@@ -314,3 +315,41 @@ engine's `TimeProvider`) before its refusal is written. Evidence: Release runs 4
 `Failed to connect ... Undefined error: 0` (exit 7, not 28 or 8): the refusal and close reached curl before its
 non-blocking connect check. The listener and backlog were fine. Shutdown ends the wait; a delay of zero (the
 default for a limit built any other way) writes at once. No test tolerates exit 7.
+
+## Amendment 3 (BL-2138, 2026-11-28)
+
+Decided by Claude under Stewart's delegation: the slow-consumer error of `nats`, `natss`, `stomp` and `stomps`
+(`-ERR 'Slow Consumer'`, and `ERROR` `message:Resource limit exceeded`) is no exception to section 5. Its write
+deadline is **one second** on the exchange's `TimeProvider`, as for every other limit. It replaces the five
+seconds [ADR-0113](ADR-0113-how-the-nats-server-answers-nats-and-natss.md) decision 8 first gave the NATS
+server, and gives [ADR-0118](ADR-0118-how-the-stomp-broker-answers-stomp-and-stomps.md) decision 8, which named
+no time, the same number. At the time of this amendment both servers still wait five seconds; BL-2140 (NATS) and
+BL-2141 (STOMP) change them.
+
+- **When the second starts and what it covers.** For a slow consumer it starts when the server cuts the consumer
+  off: the write in progress has been cancelled and the bytes still queued are discarded. It covers writing the
+  error and completing the writes. For any other limit it starts at the violation and also covers the bytes queued
+  ahead of the error.
+- **Past it** the server gives up on the error, notes that in the exchange log, and closes without aborting the
+  connection. The STOMP broker's linger (ADR-0118 decision 6) exists so that a written `ERROR` is read before the
+  close, so it follows only an `ERROR` written, and writes completed, within the deadline; as for the HTTP
+  server's drain (ADR-0024 decision 1), none follows a missed one.
+
+What the code must do:
+
+- **NATS:** the server must give up on writing any `-ERR` it closes the connection for at a limit, `'Slow Consumer'`
+  included, and on completing its writes, once one second has passed on `context.TimeProvider` as timed above, and
+  then close the connection without aborting it.
+- **STOMP:** the broker must give up on writing any `ERROR` it closes the connection for at a limit,
+  `Resource limit exceeded` for a slow consumer included, and on completing its writes, once one second has passed
+  on `context.TimeProvider` as timed above, and then close the connection without aborting it and without lingering.
+
+For a stand-in, a test that forces a slow consumer and keeps its reads stalled advances its clock by one second,
+and the exchange ends.
+
+Rejected: **a named exception to section 5 that keeps five seconds**, on the ground that a consumer slow by
+definition needs longer to take the error. A consumer cut off here already has 64 MiB unwritten ahead of the error,
+so a transport that does not take one short line within a second is unlikely to take it within five, and the four
+extra seconds hold a connection that counts against `--max-connections`. The error is best effort either way
+(ADR-0113 decision 7's table, ADR-0118 decision 8's), and a second number would make one rule, and NFR-017,
+carry an exception that no client or test needs.

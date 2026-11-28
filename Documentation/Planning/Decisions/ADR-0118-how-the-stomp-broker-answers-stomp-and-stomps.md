@@ -22,6 +22,10 @@
   and [ADR-0010](ADR-0010-the-server-side-tls-contract.md) (TLS through the listener seam).
 - **Amends:** ADR-0100 decision 3.6's STOMP cell for `TooManySubscriptions` (`ERROR` becomes `ERROR`
   then close, decision 6 below).
+- **Amended by:** [ADR-0006 amendment 3](ADR-0006-hardening-for-internet-facing-use.md#amendment-3-bl-2138-2026-11-28)
+  (BL-2138: decision 8's slow-consumer `ERROR`, for which this record named no time, has a
+  one-second write deadline; decision 6's linger does not follow an `ERROR` that missed its write
+  deadline).
 
 ## Context
 
@@ -239,6 +243,10 @@ this ADR applies it after the header is unescaped:
   3.6's `TooManySubscriptions` cell for STOMP. The close is graceful (ADR-0006 section 5), and the
   server lingers ("Connection Lingering") up to 1 s on the `TimeProvider`, reading and discarding
   what the client still sends, so the ERROR is read before the close rather than lost to a reset.
+  *Amended by BL-2138* ([ADR-0006 amendment
+  3](ADR-0006-hardening-for-internet-facing-use.md#amendment-3-bl-2138-2026-11-28)): an ERROR sent
+  at a limit is given up on, with the completion of writes, after one second, and no linger follows
+  one that missed it; BL-2141 builds this.
 - **Every `message` text** is one of this ADR's fixed texts: `Unsupported protocol version`,
   `Authentication failed`, `Not connected`, `Already connected`, `Unknown command`,
   `Malformed frame`, `Missing destination header`, `Missing id header`,
@@ -284,7 +292,7 @@ this ADR applies it after the header is unescaped:
   | a malformed frame (a header line without `:`, an undefined escape, invalid UTF-8, a bad `content-length`, no NUL after the body, a body on a frame that has none) | — | ERROR `message:Malformed frame`, then close |
   | subscriptions | the bus's `DefaultMaxSubscriptionsPerConnection` (1000) | ERROR `message:Too many subscriptions`, then close |
   | the bus's stores (`StoreFull`, `TooManyTopics`, `QueueFull`, `TooManyQueues`) | ADR-0100 decision 3.6 | ERROR `message:Resource limit exceeded`, then close |
-  | a slow consumer | 64 MiB of frames written to the connection and not yet taken by the transport | ERROR `message:Resource limit exceeded` (best effort), then close; undelivered queue messages are redelivered |
+  | a slow consumer | 64 MiB of frames written to the connection and not yet taken by the transport | ERROR `message:Resource limit exceeded` (best effort, written within one second: [ADR-0006 amendment 3](ADR-0006-hardening-for-internet-facing-use.md#amendment-3-bl-2138-2026-11-28); the broker still waits five until BL-2141), then close; undelivered queue messages are redelivered |
   | `--max-connections`, `--max-connections-per-address` | `Surl.Core`'s, through the server's refusal writer | ERROR `message:Too many connections`, then close, before CONNECT is read |
   | no CONNECT by `--head-timeout` | decision 3 | close with no bytes |
   | `--idle-timeout` (120 s), `--max-time` (3600 s) | `Surl.Core`'s; decision 7's check bites first when heart-beating | close with no bytes |

@@ -20,6 +20,8 @@
   error text) and [ADR-0010](ADR-0010-the-server-side-tls-contract.md) (TLS
   through the listener seam).
 - **Amends:** nothing.
+- **Amended by:** [ADR-0006 amendment 3](ADR-0006-hardening-for-internet-facing-use.md#amendment-3-bl-2138-2026-11-28)
+  (BL-2138: decision 8's wait to write `-ERR 'Slow Consumer'` is one second, not five).
 
 ## Context
 
@@ -233,7 +235,7 @@ connection).
 | an unknown operation, or INFO, MSG or HMSG from a client | — | `-ERR 'Unknown Protocol Operation'`, then close |
 | malformed arguments, a payload not followed by CR LF | — | `-ERR 'Parser Error'`, then close |
 | no CONNECT by `--head-timeout` | decision 2 | `-ERR 'Authorization Timeout'`, then close |
-| a slow consumer | 64 MiB of messages written to the connection and not yet taken by the transport (the NATS server's default `max_pending`) | `-ERR 'Slow Consumer'` (best effort), then close; the publisher counts it as delivered |
+| a slow consumer | 64 MiB of messages written to the connection and not yet taken by the transport (the NATS server's default `max_pending`) | `-ERR 'Slow Consumer'` (best effort, written within one second: decision 8), then close; the publisher counts it as delivered |
 | subscriptions | the bus's `DefaultMaxSubscriptionsPerConnection` (1000) | `-ERR 'Maximum Subscriptions Exceeded'`, the connection kept, nothing subscribed (this ADR's own text; ADR-0100 decision 3.6 says `-ERR`) |
 | the bus's stores (`StoreFull`, `TooManyTopics`) | ADR-0100 decision 3.6 | `-ERR 'Resource Limit Exceeded'`, then close (this ADR's own text; the page lists none) |
 | `--max-connections`, `--max-connections-per-address` | `Surl.Core`'s, through the server's refusal writer | `-ERR 'Maximum Connections Exceeded'`, then close, with no INFO |
@@ -253,9 +255,11 @@ a choice open:
 
 - **The slow consumer's `-ERR` is bounded.** Every byte a connection sends is queued in one
   outbox, in order; past 64 MiB unwritten the write in progress is cancelled and the server tries
-  for 5 seconds to write `-ERR 'Slow Consumer'`, then closes whether or not it went. A transport
+  for one second to write `-ERR 'Slow Consumer'`, then closes whether or not it went. A transport
   that cannot take 64 MiB will not take the error quickly either, and an unbounded try would hold
-  the connection until `--max-time`.
+  the connection until `--max-time`. *Amended by BL-2138* ([ADR-0006 amendment
+  3](ADR-0006-hardening-for-internet-facing-use.md#amendment-3-bl-2138-2026-11-28)): this said
+  five seconds, which the server still waits until BL-2140 changes it.
 - **The `503` goes to matching subscriptions in ordinal order of `sid`**, so the answer is the
   same every time; the headers ADR names no order.
 - **Headers from another protocol** that a `NATS/1.0` block cannot carry - an empty name, a name
