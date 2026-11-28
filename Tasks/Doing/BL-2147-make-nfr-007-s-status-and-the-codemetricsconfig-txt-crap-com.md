@@ -36,3 +36,4 @@ Re-check the copied NFR-007 text against `Directory.Packages.props`, `Directory.
 
 - 2026-11-28: Created.
 - 2026-11-28: Renumbered from BL-2125 to BL-2147; an archived task holds BL-2125.
+- 2026-11-28: Backlog -> Doing.
