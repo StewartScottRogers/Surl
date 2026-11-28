@@ -32,3 +32,4 @@ Noticed while working BL-2151. `StompServerConnection.MaxBodyBytes` gives `Stomp
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
