@@ -33,7 +33,7 @@ Found while working BL-2120 (2026-11-28). `Protocols/Http/Surl.Extended.Protocol
 - Tests: `ServeAsync_MaxMessageZeroOrPastIntMaxValue_CompletesTheHandshakeAndAnswersTheGet` (rows 0 and `int.MaxValue + 1`; row 0 failed before the fix) and the new `ServeAsync_HandshakeMessagePastMaxMessage_IsRefusedWithHandshakeFailure` (limit 6, under the 7-byte PSK `ClientKeyExchange`).
 - The library's other uses of the limit (`CoapFlowSession`, `CoapRefusals`) already treat 0 correctly; no other change.
 - Verified 2026-11-28: `dotnet build -warnaserror` clean, `dotnet format --verify-no-changes` clean, fast tests 30720 passed, 0 failed, 3 skipped. Integration tests not run: no network or file-system code changed.
-- Filed BL-2169: `Surl.Dtls` buffers fragments for any later `message_seq`, contrary to ADR-0087 decision 9, which matters most with the limit off.
+- Filed BL-2170: `Surl.Dtls` buffers fragments for any later `message_seq`, contrary to ADR-0087 decision 9, which matters most with the limit off.
 
 ## Log
 

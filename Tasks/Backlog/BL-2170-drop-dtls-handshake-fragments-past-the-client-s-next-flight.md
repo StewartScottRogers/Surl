@@ -1,5 +1,5 @@
 ---
-id: BL-2169
+id: BL-2170
 title: Drop DTLS handshake fragments past the client's next flight instead of buffering them
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2169 — Drop DTLS handshake fragments past the client's next flight instead of buffering them
+# BL-2170 — Drop DTLS handshake fragments past the client's next flight instead of buffering them
 
 ## Goal
 
