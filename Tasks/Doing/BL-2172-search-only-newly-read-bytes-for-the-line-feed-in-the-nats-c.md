@@ -31,3 +31,4 @@ Found in review of BL-2150 (2026-11-28). In `NatsControlLineReader`, `TryTakeLin
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
