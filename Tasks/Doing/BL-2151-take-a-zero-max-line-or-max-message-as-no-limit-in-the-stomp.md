@@ -38,3 +38,4 @@ ADR-0118 decision 8 gives the body bound as the smaller of `--max-message` and t
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
