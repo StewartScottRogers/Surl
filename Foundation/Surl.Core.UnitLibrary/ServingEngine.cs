@@ -47,7 +47,9 @@ public sealed partial class ServingEngine
 
     /// <summary>
     /// How long a protocol server has to write its refusal to a connection past a connection
-    /// limit before the engine closes the connection anyway (ADR-0006, section 5).
+    /// limit before the engine closes the connection anyway (ADR-0006, section 5). When the
+    /// refusal writer throws anything but an <see cref="OperationCanceledException"/>, completing
+    /// the connection's writes before that close has as long again.
     /// </summary>
     public static readonly TimeSpan RefusalWriteDeadline = TimeSpan.FromSeconds(1);
 
@@ -670,9 +672,11 @@ public sealed partial class ServingEngine
     }
 
     // A plaintext connection gets the server's refusal, if it writes one, within the refusal
-    // deadline; a secure one is closed before any handshake (ADR-0006, section 5). The
-    // connection is aborted only when the refusal writer failed for a reason other than the
-    // deadline or shutdown.
+    // deadline; a secure one is closed before any handshake (ADR-0006, section 5). A limit never
+    // resets a connection: whatever the writer did, the connection is closed gracefully by
+    // disposing it. When the writer threw anything but an OperationCanceledException (which is how
+    // the deadline and shutdown end it), the engine notes why and first completes the writes, best
+    // effort, within a refusal deadline of its own (ADR-0004, section 2).
     private async Task RefuseAsync(IConnection connection, AcceptedConnectionRoute route, ConnectionRefusal refusal)
     {
         NoteRefusal("a connection", connection.RemoteEndPoint, refusal);
@@ -681,14 +685,16 @@ public sealed partial class ServingEngine
         {
             await SettleBeforeRefusalAsync(route.StopAcceptingToken);
 
-            var failure = await CaptureFailureAsync(() => WriteRefusalWithinDeadlineAsync(
+            var failure = await CaptureFailureAsync(() => WaitWithinRefusalDeadlineAsync(
                 token => writer.WriteRefusalAsync(connection, refusal, route.ListenUrl.Scheme, token), route.ShutdownToken));
 
             if (failure is { SourceException: not OperationCanceledException and var writeFailure })
             {
                 NoteOutsideExchange(
-                    $"The refusal for {connection.RemoteEndPoint} could not be written ({writeFailure.GetType().Name}: {writeFailure.Message}); the connection was reset.");
-                connection.Abort();
+                    $"The refusal for {connection.RemoteEndPoint} could not be written ({writeFailure.GetType().Name}: {writeFailure.Message}); closing the connection gracefully.");
+
+                // A failure to complete the writes is ignored: the connection is disposed next either way.
+                await CaptureFailureAsync(() => WaitWithinRefusalDeadlineAsync(connection.CompleteWritesAsync, route.ShutdownToken));
             }
         }
 
@@ -729,15 +735,16 @@ public sealed partial class ServingEngine
         }
     }
 
-    // The engine stops waiting at the deadline or shutdown even for a writer that ignores the
-    // token, so a refused connection or flow is never held longer than that.
-    private async Task WriteRefusalWithinDeadlineAsync(
-        Func<CancellationToken, ValueTask> writeRefusalAsync, CancellationToken shutdownToken)
+    // Runs one step of a refusal - writing it, or completing the writes after its writer threw -
+    // for at most RefusalWriteDeadline. The engine stops waiting at the deadline or shutdown even
+    // for a step that ignores the token, so no step holds a refused connection or flow longer.
+    private async Task WaitWithinRefusalDeadlineAsync(
+        Func<CancellationToken, ValueTask> refusalStepAsync, CancellationToken shutdownToken)
     {
         using var deadline = new CancellationTokenSource(RefusalWriteDeadline, timeProvider);
         using var deadlineOrShutdown = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, shutdownToken);
 
-        await writeRefusalAsync(deadlineOrShutdown.Token).AsTask().WaitAsync(deadlineOrShutdown.Token);
+        await refusalStepAsync(deadlineOrShutdown.Token).AsTask().WaitAsync(deadlineOrShutdown.Token);
     }
 
     // Whatever the server or the log throws, the connection is disposed, and aborted first when

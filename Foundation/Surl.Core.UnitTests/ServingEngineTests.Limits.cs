@@ -264,26 +264,27 @@ public sealed partial class ServingEngineTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_RefusalWriterThatThrows_HasTheConnectionAbortedAndClosed()
+    public async Task ServeAsync_RefusalWriterThatThrows_CompletesTheWritesThenDisposesWithoutAbort()
     {
-        using var harness = new Harness(
-            OneConnection, "http", (_, _, _) => Task.FromException(new IOException("The refusal could not be written.")));
+        using var harness = new Harness(OneConnection, "http", ThrowingRefusalWriter);
         harness.Listener.Connect(HeldConnection(PeerAddress(1)));
         await harness.Server.Inner.NextExchangeAsync();
 
         var refused = HeldConnection(PeerAddress(2));
-        harness.Listener.Connect(refused);
+        var scripted = new WriteCompletionScriptedConnection(refused);
+        harness.Listener.Connect(scripted);
         await WaitUntilDisposedAsync(refused);
 
-        Assert.IsTrue(refused.Aborted);
+        Assert.IsFalse(refused.Aborted);
+        Assert.IsTrue(refused.WritesCompleted);
+        CollectionAssert.AreEqual(new[] { "complete writes", "dispose" }, scripted.Calls);
         await harness.StopAsync();
     }
 
     [TestMethod]
-    public async Task ServeAsync_RefusalWriterThatThrows_NotesWhyTheConnectionWasReset()
+    public async Task ServeAsync_RefusalWriterThatThrows_NotesWhyAndThatTheConnectionIsClosedGracefully()
     {
-        using var harness = new Harness(
-            OneConnection, "http", (_, _, _) => Task.FromException(new IOException("The refusal could not be written.")));
+        using var harness = new Harness(OneConnection, "http", ThrowingRefusalWriter);
         harness.Listener.Connect(HeldConnection(PeerAddress(1)));
         await harness.Server.Inner.NextExchangeAsync();
 
@@ -292,8 +293,51 @@ public sealed partial class ServingEngineTests
         await WaitUntilDisposedAsync(refused);
 
         Assert.HasCount(2, harness.Logs.NotesOutsideExchanges);
-        StringAssert.Contains(harness.Logs.NotesOutsideExchanges.Last(), "IOException: The refusal could not be written.");
-        StringAssert.Contains(harness.Logs.NotesOutsideExchanges.Last(), "the connection was reset");
+        Assert.AreEqual(
+            "The refusal for 10.0.0.2:50000 could not be written (IOException: The refusal could not be written.); closing the connection gracefully.",
+            harness.Logs.NotesOutsideExchanges.Last());
+        await harness.StopAsync();
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RefusalWriterThatThrows_WhoseCompletionOfWritesThrows_IsStillDisposedWithoutAbort()
+    {
+        using var harness = new Harness(OneConnection, "http", ThrowingRefusalWriter);
+        harness.Listener.Connect(HeldConnection(PeerAddress(1)));
+        await harness.Server.Inner.NextExchangeAsync();
+
+        var refused = HeldConnection(PeerAddress(2));
+        var scripted = new WriteCompletionScriptedConnection(
+            refused, _ => throw new IOException("The writes could not be completed."));
+        harness.Listener.Connect(scripted);
+        await WaitUntilDisposedAsync(refused);
+
+        Assert.IsFalse(refused.Aborted);
+        CollectionAssert.AreEqual(new[] { "complete writes", "dispose" }, scripted.Calls);
+        await harness.StopAsync();
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RefusalWriterThatThrows_WhoseWritesNeverComplete_IsDisposedAtTheDeadlineWithoutAbort()
+    {
+        using var harness = new Harness(OneConnection, "http", ThrowingRefusalWriter);
+        harness.Listener.Connect(HeldConnection(PeerAddress(1)));
+        await harness.Server.Inner.NextExchangeAsync();
+        var refused = HeldConnection(PeerAddress(2));
+        var scripted = new WriteCompletionScriptedConnection(refused, _ => new ValueTask(new TaskCompletionSource().Task));
+        harness.Listener.Connect(scripted);
+        var completionToken = await scripted.CompletionAsked;
+
+        harness.Time.Advance(ServingEngine.RefusalWriteDeadline - Tick);
+
+        Assert.IsFalse(completionToken.IsCancellationRequested);
+        Assert.IsFalse(refused.Disposed);
+
+        harness.Time.Advance(Tick);
+        await WaitUntilDisposedAsync(refused);
+
+        Assert.IsTrue(completionToken.IsCancellationRequested);
+        Assert.IsFalse(refused.Aborted);
         await harness.StopAsync();
     }
 
@@ -493,6 +537,9 @@ public sealed partial class ServingEngineTests
             "Exchange 1 ended because the protocol server threw IOException: Own failure.");
         await harness.StopAsync();
     }
+
+    private static Task ThrowingRefusalWriter(IConnection connection, ConnectionRefusal refusal, CancellationToken cancellationToken) =>
+        Task.FromException(new IOException("The refusal could not be written."));
 
     private static Task ReadOnceAsync(IConnection connection, ExchangeContext context) =>
         connection.ReadAsync(new byte[1], context.CancellationToken).AsTask();
