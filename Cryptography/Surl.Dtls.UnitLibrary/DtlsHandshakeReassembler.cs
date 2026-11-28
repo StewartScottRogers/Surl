@@ -5,13 +5,21 @@ namespace Surl.Dtls;
 /// <summary>
 /// Reassembles incoming handshake fragments, in any order and with any overlap, into whole
 /// messages, and hands them over in <c>message_seq</c> order (RFC 6347 sections 4.2.2 and 4.2.3).
-/// The bodies being reassembled together never exceed the largest-message limit (ADR-0087
-/// decision 9, <c>--max-message</c>).
+/// Only the messages of the one flight awaited are held: a fragment of a later <c>message_seq</c> is
+/// dropped (ADR-0087 decision 9). The bodies being reassembled together never exceed the
+/// largest-message limit (<c>--max-message</c>).
 /// </summary>
 public sealed class DtlsHandshakeReassembler
 {
+    /// <summary>
+    /// The messages of the longest flight a client sends after its hello: <c>Certificate</c>,
+    /// <c>ClientKeyExchange</c>, <c>CertificateVerify</c> and <c>Finished</c> (RFC 6347 section 4.2.4).
+    /// </summary>
+    public const int LongestClientFlightMessageCount = 4;
+
     private readonly Dictionary<ushort, PartialMessage> partialMessages = [];
     private readonly int maximumBufferedLength;
+    private readonly int firstMessageSeqPastTheFlight;
     private int bufferedLength;
 
     /// <summary>Creates a reassembler that expects <paramref name="nextMessageSeq"/> first.</summary>
@@ -20,15 +28,28 @@ public sealed class DtlsHandshakeReassembler
     /// message not yet handed over.
     /// </param>
     /// <param name="nextMessageSeq">The <c>message_seq</c> of the first message to hand over.</param>
-    public DtlsHandshakeReassembler(int maximumBufferedLength, ushort nextMessageSeq = 0)
+    /// <param name="flightMessageCount">
+    /// How many messages the awaited flight has at most. Fragments are held for the
+    /// <c>message_seq</c> values from <paramref name="nextMessageSeq"/> to
+    /// <paramref name="nextMessageSeq"/> + <paramref name="flightMessageCount"/> - 1; this window does
+    /// not move as messages are handed over.
+    /// </param>
+    public DtlsHandshakeReassembler(
+        int maximumBufferedLength, ushort nextMessageSeq = 0, int flightMessageCount = LongestClientFlightMessageCount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maximumBufferedLength);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(flightMessageCount);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(flightMessageCount, ushort.MaxValue + 1);
         this.maximumBufferedLength = maximumBufferedLength;
         NextMessageSeq = nextMessageSeq;
+        firstMessageSeqPastTheFlight = nextMessageSeq + flightMessageCount;
     }
 
-    /// <summary>The <c>message_seq</c> of the next message <see cref="TryTakeNext"/> hands over.</summary>
-    public ushort NextMessageSeq { get; private set; }
+    /// <summary>
+    /// The <c>message_seq</c> of the next message <see cref="TryTakeNext"/> hands over. It never wraps:
+    /// it is 65536, which no message has, once message 65535 has been handed over.
+    /// </summary>
+    public int NextMessageSeq { get; private set; }
 
     /// <summary>
     /// Takes the handshake fragment at the start of <paramref name="source"/>, one of possibly
@@ -55,6 +76,11 @@ public sealed class DtlsHandshakeReassembler
             return DtlsHandshakeFragmentOutcome.Stale;
         }
 
+        if (header.MessageSeq >= firstMessageSeqPastTheFlight)
+        {
+            return DtlsHandshakeFragmentOutcome.PastTheFlight;
+        }
+
         return partialMessages.TryGetValue(header.MessageSeq, out var partial)
             ? AddToPartial(partial, header, body)
             : StartPartial(header, body);
@@ -65,15 +91,17 @@ public sealed class DtlsHandshakeReassembler
     /// <returns><see langword="true"/> when a message was handed over.</returns>
     public bool TryTakeNext([NotNullWhen(true)] out DtlsHandshakeMessage? message)
     {
-        if (!partialMessages.TryGetValue(NextMessageSeq, out var partial) || !partial.IsComplete)
+        // At 65536 the cast gives 0, which holds nothing: every message_seq is then stale.
+        var messageSeq = (ushort)NextMessageSeq;
+        if (!partialMessages.TryGetValue(messageSeq, out var partial) || !partial.IsComplete)
         {
             message = null;
             return false;
         }
 
-        partialMessages.Remove(NextMessageSeq);
+        partialMessages.Remove(messageSeq);
         bufferedLength -= partial.Body.Length;
-        message = new DtlsHandshakeMessage(partial.MessageType, NextMessageSeq, partial.Body);
+        message = new DtlsHandshakeMessage(partial.MessageType, messageSeq, partial.Body);
         NextMessageSeq++;
         return true;
     }

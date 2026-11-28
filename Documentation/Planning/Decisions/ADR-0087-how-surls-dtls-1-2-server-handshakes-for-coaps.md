@@ -364,6 +364,24 @@ handshake reports who the peer is (decision 3) and how much one record carries (
   old association as soon as the cookie verifies (an off-path sender replaying a stale cookie hello
   inside the cookie's lifetime could then cut an association off).
 
+**Amendment (2026-11-28, BL-2170; decided by Claude under Stewart's delegation).** Which fragments
+decision 9's "later flight than the next one" drops:
+
+- **The window.** After the verified hello, whose `message_seq` is S, the server holds fragments only of
+  the client's next flight: S+1 and S+2 (`ClientKeyExchange`, `Finished`), or S+1 to S+4 when it sent
+  `CertificateRequest` (`Certificate`, `ClientKeyExchange`, `CertificateVerify`, `Finished`). The window
+  is fixed when the server's flight is built and does not move as messages are taken.
+- **Past it**, a fragment is dropped: nothing is reserved, it does not count against `--max-message`,
+  and no alert or retransmission follows. RFC 6347 section 4.2.2 says a message past the next expected
+  one should be queued but may be discarded. A fragment that is truncated or runs past its own
+  message's length is still `decode_error`, whatever its `message_seq`.
+- **Why.** The first fragment of a message reserves the whole length it claims, up to 2^24 - 1 bytes,
+  so with `--max-message 0` a peer past the cookie exchange could reserve gigabytes by naming many
+  `message_seq` values. The window holds one handshake to at most four messages.
+- Rejected: a window of four that slides with the next expected message, because it holds messages of
+  flights that do not exist; and four whether or not a certificate was asked for, because decision 9
+  names the next flight, which without `CertificateRequest` is two messages.
+
 ## Alternatives considered
 
 - **The client's suite order.** Rejected: CoAP clients often list the mandated CCM_8 first, and the

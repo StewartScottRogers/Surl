@@ -19,6 +19,21 @@ internal static class UnitTestRecords
         return records;
     }
 
+    /// <summary>Each record of a datagram with its header, as bytes that can be sent on their own.</summary>
+    public static List<byte[]> WholeRecords(byte[] datagram)
+    {
+        var records = new List<byte[]>();
+        var offset = 0;
+        foreach (var (header, _) in Split(datagram))
+        {
+            var length = DtlsRecordHeader.Size + header.Length;
+            records.Add(datagram[offset..(offset + length)]);
+            offset += length;
+        }
+
+        return records;
+    }
+
     /// <summary>The handshake message types the epoch 0 handshake records of a datagram start with.</summary>
     public static List<DtlsHandshakeType> HandshakeTypes(byte[] datagram) =>
         [.. Split(datagram)

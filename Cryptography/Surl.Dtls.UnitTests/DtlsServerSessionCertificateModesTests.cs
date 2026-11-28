@@ -87,6 +87,40 @@ public sealed class DtlsServerSessionCertificateModesTests
     }
 
     [TestMethod]
+    public async Task HandshakeAsync_ClientCertificateFlightWithItsMessagesInReverseOrder_Completes()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        List<DtlsHandshakeType> sentOrder = [];
+        var client = new UnitTestDtlsClient
+        {
+            ClientCertificateChain = [UnitTestCertificates.IssueClientCertificate(key)],
+            ClientCertificateKey = key,
+            SplitsFinalFlight = true,
+            ReplacesFinalFlight = c =>
+            {
+                // One datagram per record: CertificateVerify, ClientKeyExchange, Certificate,
+                // then ChangeCipherSpec and Finished.
+                var flight = c.BuildFinalFlight();
+                var records = UnitTestRecords.WholeRecords(flight[0]);
+                byte[][] reordered = [records[2], records[1], records[0], records[3], flight[1]];
+                sentOrder.AddRange(reordered.Take(3).SelectMany(UnitTestRecords.HandshakeTypes));
+                return reordered;
+            },
+        };
+        var (session, flow) = StartWithAuthority(client);
+        using var _ = session;
+
+        var outcome = await session.HandshakeAsync(flow.Exhausted.Token);
+
+        Assert.AreEqual(DtlsHandshakeResult.Completed, outcome.Result);
+        Assert.IsTrue(client.IsEstablished);
+        Assert.AreEqual(TimeSpan.Zero, flow.Elapsed, "Nothing was retransmitted.");
+        CollectionAssert.AreEqual(
+            new[] { DtlsHandshakeType.CertificateVerify, DtlsHandshakeType.ClientKeyExchange, DtlsHandshakeType.Certificate },
+            sentOrder);
+    }
+
+    [TestMethod]
     public async Task HandshakeAsync_ClientCertificateFromAnotherAuthority_SendsUnknownCa()
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);

@@ -20,6 +20,13 @@ public enum DtlsHandshakeFragmentOutcome
     /// </summary>
     Stale,
 
+    /// <summary>
+    /// The fragment's <c>message_seq</c> is past the flight awaited: it was dropped, nothing was
+    /// reserved for it and it does not count against the largest-message limit (ADR-0087 decision 9;
+    /// RFC 6347 section 4.2.2 lets an implementation discard it).
+    /// </summary>
+    PastTheFlight,
+
     /// <summary>The fragment is truncated or runs past its message's length: the fatal alert <c>decode_error</c>.</summary>
     Malformed,
 
