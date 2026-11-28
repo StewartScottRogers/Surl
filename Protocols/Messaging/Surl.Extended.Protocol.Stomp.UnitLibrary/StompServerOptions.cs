@@ -23,9 +23,11 @@ public sealed record StompServerOptions
     public static readonly TimeSpan HeartBeatWantedWithoutIdleTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// How long the server tries to write the slow consumer's ERROR before it gives up: 5 seconds.
+    /// The longest an ERROR the server closes the connection for, the slow consumer's included,
+    /// and the completion of writes after it may take before the connection is closed without
+    /// them: 1 second (ADR-0006 section 5 and amendment 3).
     /// </summary>
-    public static readonly TimeSpan SlowConsumerErrorTimeout = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan ErrorWriteDeadline = TimeSpan.FromSeconds(1);
 
     /// <summary>The options when nothing is given: an idle timeout of 120 seconds.</summary>
     public static StompServerOptions Default { get; } = new();

@@ -7,7 +7,8 @@ namespace Surl.Extended.Protocol.Stomp.UnitTests;
 /// <summary>
 /// One client connected to a <see cref="StompServer"/> on a shared bus while the test drives it:
 /// CONNECT is sent and CONNECTED awaited on start, <see cref="Send"/> writes frames, and
-/// <see cref="Answers"/> is what the server wrote after CONNECTED.
+/// <see cref="Answers"/> is what the server wrote after CONNECTED. Unless the test passes a clock,
+/// no timer ever fires, so a busy machine cannot make an ERROR miss its write deadline.
 /// </summary>
 internal sealed partial class StompTestSession
 {
@@ -52,11 +53,12 @@ internal sealed partial class StompTestSession
         int failWritesAfter = int.MaxValue,
         IFaultPlan? faults = null,
         ISurlEventPublisher? events = null,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default,
+        int holdWritesAfter = int.MaxValue)
     {
         var log = new RecordingExchangeLog();
-        var connection = new UnitTestStompClientConnection { FailWritesAfter = failWritesAfter };
-        var context = Context(clock ?? TimeProvider.System, log, cancellation) with { Limits = limits ?? ExchangeLimits.Default };
+        var connection = new UnitTestStompClientConnection { FailWritesAfter = failWritesAfter, HoldsWritesAfter = holdWritesAfter };
+        var context = Context(clock ?? new ManualTimeProvider(), log, cancellation) with { Limits = limits ?? ExchangeLimits.Default };
         context = faults is null ? context : context with { Faults = faults };
         context = events is null ? context : context with { Events = events };
         var serving = new StompServer(new UnitTestStompAuthenticationPolicy(), bus, options).ServeAsync(connection, context);

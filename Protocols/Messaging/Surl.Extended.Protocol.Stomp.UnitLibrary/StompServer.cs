@@ -26,7 +26,9 @@ namespace Surl.Extended.Protocol.Stomp;
 /// </para>
 /// <para>
 /// Each of these is answered ERROR and the connection closed after lingering up to a second
-/// (decisions 6 and 8): no common version (the specification's version ERROR), refused
+/// (decisions 6 and 8); an ERROR not written, with the writes completed, within
+/// <see cref="StompServerOptions.ErrorWriteDeadline"/> is given up on and the connection closed
+/// with no linger, never aborted (ADR-0006 amendment 3): no common version (the specification's version ERROR), refused
 /// credentials, any frame before CONNECT, a second CONNECT, an unknown command, a malformed frame,
 /// an invalid <c>heart-beat</c>, a line over <c>--max-line</c>, more than 128 headers, a body
 /// over <c>--max-message</c>, a missing header, an unknown destination, a refusal by topic access,

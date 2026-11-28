@@ -20,8 +20,21 @@ internal sealed class UnitTestStompClientConnection : IConnection
 
     public int FailWritesAfter { get; init; } = int.MaxValue;
 
-    /// <summary>Whether every write waits until it is cancelled, as a transport that takes nothing.</summary>
-    public bool HoldsWrites { get; init; }
+    /// <summary>
+    /// How many writes succeed before every later one waits until it is cancelled, as a transport
+    /// that takes nothing more.
+    /// </summary>
+    public int HoldsWritesAfter { get; init; } = int.MaxValue;
+
+    /// <summary>
+    /// Whether completing the writes never ends, not even when cancelled, as a TLS close_notify
+    /// that takes no token.
+    /// </summary>
+    public bool HoldsCompleteWrites { get; init; }
+
+    public bool AreWritesCompleted { get; private set; }
+
+    public bool IsAborted { get; private set; }
 
     public EndPoint LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 61613);
 
@@ -65,14 +78,14 @@ internal sealed class UnitTestStompClientConnection : IConnection
     public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (HoldsWrites)
-        {
-            // A transport that never takes the bytes: the write ends only when it is cancelled.
-            return new ValueTask(Task.Delay(Timeout.Infinite, cancellationToken));
-        }
-
         lock (gate)
         {
+            if (writes >= HoldsWritesAfter)
+            {
+                // A transport that never takes the bytes: the write ends only when it is cancelled.
+                return new ValueTask(Task.Delay(Timeout.Infinite, cancellationToken));
+            }
+
             if (writes++ >= FailWritesAfter)
             {
                 throw new IOException("The connection was reset.");
@@ -84,9 +97,23 @@ internal sealed class UnitTestStompClientConnection : IConnection
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (HoldsCompleteWrites)
+        {
+            return new ValueTask(new TaskCompletionSource().Task);
+        }
 
-    public void Abort() => Close();
+        AreWritesCompleted = true;
+        return ValueTask.CompletedTask;
+    }
+
+    public void Abort()
+    {
+        IsAborted = true;
+        Close();
+    }
 
     public ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 

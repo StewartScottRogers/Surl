@@ -22,6 +22,12 @@ Frame codec and connection negotiation (BL-531, ADR-0118 decisions 0 to 3, 6 and
   silent heart-beating client, a slow consumer or an ERROR. Every ERROR is written escaped by
   the negotiated version, writes are completed, and the server lingers up to `Linger` (1 s) on
   the `TimeProvider`, discarding what the client still sends.
+- The write deadline (ADR-0006 amendment 3; BL-2141): every ERROR the connection closes for has
+  `StompServerOptions.ErrorWriteDeadline` (1 s) on the `TimeProvider`, from the violation (bytes
+  queued ahead included; it cancels the outbox's writer) or from the slow consumer's cut-off, to
+  be written and the writes completed. Past it the log says so and the connection closes with no
+  linger, never aborted. The exchange's cancellation still ends the write at once. The
+  connection-limit refusal's deadline is the engine's.
 - `StompFrameReader` reads frames: LF or CR LF, EOLs between frames skipped, any split across
   reads; headers decoded by `Version` (never on CONNECT or STOMP; nothing before a version), the
   first of a repeated name kept; `content-length` bodies with NULs; limits `--max-line` (EOL
