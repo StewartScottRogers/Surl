@@ -1,16 +1,16 @@
 ---
-id: BL-2202
+id: BL-2205
 title: Prove pinned curl exits 70 when surl refuses a large FTP upload past --max-filesize
 priority: Low
 assignee: Claude
 pipeline: direct
-depends-on: [BL-2201]
+depends-on: [BL-2204]
 touches: [Conformance/Surl.Conformance.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2202 — Prove pinned curl exits 70 when surl refuses a large FTP upload past --max-filesize
+# BL-2205 — Prove pinned curl exits 70 when surl refuses a large FTP upload past --max-filesize
 
 ## Goal
 

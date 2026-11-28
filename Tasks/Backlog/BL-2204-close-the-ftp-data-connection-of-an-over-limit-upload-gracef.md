@@ -1,5 +1,5 @@
 ---
-id: BL-2201
+id: BL-2204
 title: Close the FTP data connection of an over-limit upload gracefully and write its 552 within one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2201 — Close the FTP data connection of an over-limit upload gracefully and write its 552 within one second
+# BL-2204 — Close the FTP data connection of an over-limit upload gracefully and write its 552 within one second
 
 ## Goal
 

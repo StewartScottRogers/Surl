@@ -589,7 +589,7 @@ Not changed: item 5's reset after `451`, and the reset after a failed `RETR` or 
 limit.
 
 At the time of this amendment the server still resets the data connection and writes `552` with no deadline of its
-own; BL-2201 changes both, and BL-2202 then proves a large upload against `surl` with pinned curl.
+own; BL-2204 changes both, and BL-2205 then proves a large upload against `surl` with pinned curl.
 
 ### What upstream curl does (measured)
 
@@ -621,7 +621,7 @@ which does not tell the two closes apart. Linux and macOS were not measured.
 
 ### What a test sees (stand-in)
 
-`--max-filesize` or `out-of-space`, once BL-2201 is built:
+`--max-filesize` or `out-of-space`, once BL-2204 is built:
 
 | The client, after the server refuses its upload | Observes |
 | --- | --- |

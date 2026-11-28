@@ -44,6 +44,6 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
-- 2026-11-28: Code must change. Filed BL-2201 (FTP server) and BL-2202 (pinned-curl proof); both added to
+- 2026-11-28: Code must change. Filed BL-2204 (FTP server) and BL-2205 (pinned-curl proof); both added to
   BL-2189's `depends-on`.
-- 2026-11-28: Doing -> Done. ADR-0052 Amendment 1 decides an over-limit FTP upload closes its data connection gracefully, never with a reset; BL-2201 and BL-2202 build and prove it.
+- 2026-11-28: Doing -> Done. ADR-0052 Amendment 1 decides an over-limit FTP upload closes its data connection gracefully, never with a reset; BL-2204 and BL-2205 build and prove it.
