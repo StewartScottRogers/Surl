@@ -1,4 +1,6 @@
+using System.Text;
 using Surl.MessageBus;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Amqp1.UnitTests;
 
@@ -289,6 +291,44 @@ public sealed partial class Amqp1ContainerConnectionTests
         var returned = LeftIn(bus);
         Assert.IsNotNull(returned);
         Assert.IsTrue(returned.Redelivered);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RollBackOfAcquiredKeptSubscriptionDelivery_ReturnsItToTheSubscriptionsQueueRedelivered()
+    {
+        var bus = Bus();
+        await ServeOnBusAsync(bus, Open(), Begin(), BusFrame(DurableAttach(0, "/topic/news", "never")), BusFrame(new Amqp1Detach(0)));
+        bus.Publish(new BusMessage("news", "kept"u8.ToArray()));
+
+        var connection = new InMemoryConnection(
+            [
+                Open(),
+                Begin(),
+                BusFrame(CoordinatorAttach(0)),
+                Control(0, 0, DeclareHex),
+                BusFrame(DurableAttach(1, "/topic/news", "never")),
+                BusFrame(Credit(1, deliveryCount: 0, credit: 1) with { Properties = AcquireInFirstTransaction }),
+                Control(0, 1, DischargeRollBackHex),
+            ],
+            peerHalfClosesWhenExhausted: false);
+        BusQueueDelivery? returned = null;
+
+        // Read while the link is still attached: the connection's end would return the delivery by itself. The
+        // second disposition answers the discharge, and the link's one credit is used, so nothing takes it again.
+        var rolledBack = await InspectOnceWrittenAsync(bus, connection, frame => frame is Amqp1Disposition, 2, () =>
+        {
+            var observer = bus.Connect("alice");
+            var inspected = observer.InspectQueue(DurableQueue);
+            returned = observer.GetFromQueue(DurableQueue).Delivery;
+            return inspected;
+        });
+
+        var written = await ReadWrittenWithPayloadsAsync(connection.WrittenBytes);
+        AssertSameState(TransactionalState(FirstTransactionId), Transfers(written).Single().Transfer.State);
+        Assert.AreEqual(1, rolledBack.ReadyMessageCount);
+        Assert.IsNotNull(returned);
+        Assert.IsTrue(returned.Redelivered);
+        Assert.AreEqual("kept", Encoding.UTF8.GetString(returned.Message.Payload.Span));
     }
 
     [TestMethod]
