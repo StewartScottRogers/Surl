@@ -77,14 +77,19 @@ namespace Surl.Protocol.Ssh;
 /// <b>Limits.</b> A packet longer than <see cref="ExchangeLimits.MaxMessageBytes"/> with its
 /// length field, or badly framed, is <c>DISCONNECT</c> 2 before its body is read. Everything
 /// from accept to <c>USERAUTH_SUCCESS</c> runs under <see cref="ExchangeLimits.HeadTimeout"/>, which
-/// closes with no bytes (ADR-0006 section 5, ADR-0051 decision 9). Every <c>DISCONNECT</c> is
-/// given <see cref="DisconnectWriteDeadline"/> to be written, and writes are then completed.
+/// closes with no bytes (ADR-0006 section 5, ADR-0051 decision 9). A connection closed with a
+/// <c>DISCONNECT</c> has <see cref="DisconnectWriteDeadline"/> from the violation for its channel
+/// handlers to return, the <c>DISCONNECT</c> to be written and writes to be completed; past it
+/// every handler still running is cancelled, the server gives up on the <c>DISCONNECT</c>, notes
+/// that, and closes without aborting the connection (ADR-0006 amendment 3).
 /// </para>
 /// </remarks>
 public sealed class SshProtocolServer : IConnectionProtocolServer
 {
     /// <summary>
-    /// How long a <c>DISCONNECT</c> may take to write (ADR-0006, section 5).
+    /// How long a connection closed with a <c>DISCONNECT</c> may take to close, from the violation
+    /// until the <c>DISCONNECT</c> is written and writes are completed (ADR-0006, section 5 and
+    /// amendment 3).
     /// </summary>
     public static readonly TimeSpan DisconnectWriteDeadline = TimeSpan.FromSeconds(1);
 
@@ -183,7 +188,8 @@ public sealed class SshProtocolServer : IConnectionProtocolServer
         ArgumentNullException.ThrowIfNull(context);
 
         using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
+        using var closeDeadline = new SshCloseDeadline(context.TimeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token, closeDeadline.Token);
         using var transport = new SshTransportHandshake(connection, context, offer, hostKeys, randomSource, reExchangeLimits);
         try
         {
@@ -202,6 +208,7 @@ public sealed class SshProtocolServer : IConnectionProtocolServer
             // the loop's outcome - its exception included - is taken up below.
             var answering = AnswerMessagesAsync(transport, authentication, connectionProtocol, cancellation.Token);
             await Task.WhenAny(answering);
+            StartCloseDeadlineIfRefused(answering, closeDeadline);
             await connectionProtocol.EndChannelsAsync();
             connectionProtocol.Dispose();
             await answering;
@@ -216,7 +223,7 @@ public sealed class SshProtocolServer : IConnectionProtocolServer
         catch (SshDisconnectRequiredException refusal)
         {
             context.Log.Note(refusal.Message);
-            await WriteDisconnectAsync(connection, transport.PacketWriter, context, refusal);
+            await WriteDisconnectAsync(connection, transport.PacketWriter, context, closeDeadline, refusal);
         }
         catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
         {
@@ -301,14 +308,30 @@ public sealed class SshProtocolServer : IConnectionProtocolServer
         return connectionProtocol.WriteAsync(unimplemented.ToArray(), cancellationToken);
     }
 
-    // The DISCONNECT gets one second to be written, sealed with the server's keys in force, and
-    // then writes are completed; a peer that does not read it in time is closed all the same
-    // (ADR-0006, section 5).
-    private static async Task WriteDisconnectAsync(IConnection connection, SshPacketWriter packetWriter, ExchangeContext context, SshDisconnectRequiredException refusal)
+    // A refusal is the violation the close's deadline runs from, so it starts before the wait for
+    // the channel handlers: one still running when it passes, such as one stalled in a write, is
+    // cancelled. Any other end of the message loop starts none.
+    private static void StartCloseDeadlineIfRefused(Task answering, SshCloseDeadline closeDeadline)
+    {
+        if (answering.Exception?.InnerException is SshDisconnectRequiredException)
+        {
+            closeDeadline.Start();
+        }
+    }
+
+    // The DISCONNECT, sealed with the server's keys in force, and the completion of writes get
+    // what is left of the one second since the violation; a peer that does not read it in time is
+    // closed all the same (ADR-0006, section 5 and amendment 3).
+    private static async Task WriteDisconnectAsync(
+        IConnection connection,
+        SshPacketWriter packetWriter,
+        ExchangeContext context,
+        SshCloseDeadline closeDeadline,
+        SshDisconnectRequiredException refusal)
     {
         context.Log.Note($"SSH disconnect sent: {(uint)refusal.Reason} {refusal.Description}");
-        using var deadline = new CancellationTokenSource(DisconnectWriteDeadline, context.TimeProvider);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, deadline.Token);
+        closeDeadline.Start();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, closeDeadline.Token);
         try
         {
             await packetWriter.WriteAsync(DisconnectPayload(refusal), cancellation.Token);

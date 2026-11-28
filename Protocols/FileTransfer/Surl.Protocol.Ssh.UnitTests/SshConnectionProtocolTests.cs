@@ -521,6 +521,47 @@ public sealed class SshConnectionProtocolTests
     }
 
     [TestMethod]
+    public async Task PacketOverMaxMessageBytes_WhileAHandlerWriteIsStalled_ClosesAfterTheWriteDeadlineWithoutAborting()
+    {
+        var clock = new ManualTimeProvider();
+        var stalling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handlers = new SshTestChannelHandlers
+        {
+            Run = async (channel, cancellationToken) =>
+            {
+                await stalling.Task.WaitAsync(cancellationToken);
+                await channel.WriteAsync(Ascii("never read"), cancellationToken);
+
+                return 0;
+            },
+        };
+        var limits = ExchangeLimits.Default with { MaxMessageBytes = 32768 };
+        var (client, serving) = await OpenSessionAsync(handlers, timeProvider: clock, limits: limits);
+        client.Send(ChannelRequest("exec", wantsReply: true, String("scp -f /x")));
+        CollectionAssert.AreEqual(Concat([99], UInt32(ClientChannel)), await client.ReceiveAsync());
+        client.Connection.StallWrites();
+        stalling.SetResult();
+        await client.Connection.WriteStalled.WaitAsync(TestContext.CancellationToken);
+
+        client.Send(Data(new byte[40000]));
+        await WaitForAPendingTimerAsync(clock);
+        clock.Advance(SshProtocolServer.DisconnectWriteDeadline - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TestContext.CancellationToken);
+
+        Assert.IsFalse(client.Connection.Aborted);
+        Assert.IsFalse(client.Connection.WritesCompleted);
+        CollectionAssert.IsSubsetOf(
+            new[]
+            {
+                "SSH disconnect sent: 2 Protocol error",
+                "The DISCONNECT was not written within the one-second write deadline; the connection was closed.",
+            },
+            client.Log.Notes.ToArray());
+    }
+
+    [TestMethod]
     public async Task ReplyToARequestTheServerNeverSent_IsUnimplemented()
     {
         var (client, serving) = await OpenSessionAsync(new SshTestChannelHandlers());
@@ -582,9 +623,23 @@ public sealed class SshConnectionProtocolTests
         await serving;
     }
 
+    // Waits, for ten real seconds at most, until the server has started a timer on the clock.
+    private async Task WaitForAPendingTimerAsync(ManualTimeProvider clock)
+    {
+        using var giveUp = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        giveUp.CancelAfter(TimeSpan.FromSeconds(10));
+        while (clock.PendingTimerCount == 0)
+        {
+            Assert.IsFalse(giveUp.IsCancellationRequested, "The server started no deadline for its close.");
+            await Task.Yield();
+        }
+    }
+
     private async Task<(SshTestTransportClient Client, Task Serving)> LogInAsync(
         SshTestChannelHandlers? handlers,
-        CancellationToken? cancellationToken = null)
+        CancellationToken? cancellationToken = null,
+        TimeProvider? timeProvider = null,
+        ExchangeLimits? limits = null)
     {
         var client = new SshTestTransportClient("aes128-ctr", "hmac-sha2-256", cancellationToken ?? TestContext.CancellationToken);
         var server = new SshProtocolServer(
@@ -594,7 +649,7 @@ public sealed class SshConnectionProtocolTests
             new FixedRandomSource(),
             SshReExchangeLimits.Default,
             handlers);
-        var serving = await client.OpenAsync(server, TimeProvider.System);
+        var serving = await client.OpenAsync(server, timeProvider ?? TimeProvider.System, limits);
         client.Send(Concat([5], String("ssh-userauth")));
         CollectionAssert.AreEqual(Concat([6], String("ssh-userauth")), await client.ReceiveAsync());
         client.Send(Concat([50], String("alice"), String("ssh-connection"), String("none")));
@@ -607,9 +662,11 @@ public sealed class SshConnectionProtocolTests
         SshTestChannelHandlers? handlers,
         uint clientWindow = 2097152,
         uint clientMaxPacket = 32768,
-        CancellationToken? cancellationToken = null)
+        CancellationToken? cancellationToken = null,
+        TimeProvider? timeProvider = null,
+        ExchangeLimits? limits = null)
     {
-        var (client, serving) = await LogInAsync(handlers, cancellationToken);
+        var (client, serving) = await LogInAsync(handlers, cancellationToken, timeProvider, limits);
         client.Send(OpenSession(window: clientWindow, maxPacket: clientMaxPacket));
         Assert.AreEqual(91, (await client.ReceiveAsync())[0]);
 

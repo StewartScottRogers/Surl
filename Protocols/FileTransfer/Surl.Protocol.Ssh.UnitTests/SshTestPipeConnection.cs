@@ -18,6 +18,14 @@ internal sealed class SshTestPipeConnection : IConnection
     private int pendingInboundOffset;
     private byte[] pendingOutbound = [];
     private int pendingOutboundOffset;
+    private readonly TaskCompletionSource writeStalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private volatile bool stallsWrites;
+
+    /// <summary>Completes when the first write starts to wait after <see cref="StallWrites"/>.</summary>
+    public Task WriteStalled => writeStalled.Task;
+
+    /// <summary>Whether the server aborted the connection.</summary>
+    public bool Aborted { get; private set; }
 
     public EndPoint LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 47301);
 
@@ -84,11 +92,21 @@ internal sealed class SshTestPipeConnection : IConnection
         return taken;
     }
 
-    public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
-    {
-        outbound.Writer.TryWrite(bytes.ToArray());
+    /// <summary>
+    /// The client stops reading: every later write waits until it is cancelled, as a write to a
+    /// full socket buffer does.
+    /// </summary>
+    public void StallWrites() => stallsWrites = true;
 
-        return ValueTask.CompletedTask;
+    public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    {
+        if (stallsWrites)
+        {
+            writeStalled.TrySetResult();
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
+
+        outbound.Writer.TryWrite(bytes.ToArray());
     }
 
     public ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
@@ -101,6 +119,7 @@ internal sealed class SshTestPipeConnection : IConnection
 
     public void Abort()
     {
+        Aborted = true;
         inbound.Writer.TryComplete();
         outbound.Writer.TryComplete();
     }
