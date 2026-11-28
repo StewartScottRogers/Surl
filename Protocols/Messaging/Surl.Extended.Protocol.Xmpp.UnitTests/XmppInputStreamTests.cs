@@ -51,6 +51,21 @@ public sealed class XmppInputStreamTests
     }
 
     [TestMethod]
+    public async Task ReadAsync_BoundOfZero_RaisesNoPolicyViolation()
+    {
+        var input = Input(0, new string('a', 10000));
+        var buffer = new byte[XmppInputStream.MaxReadBytes];
+        var total = 0;
+
+        while (await input.ReadAsync(buffer, TestContext.CancellationToken) is var count and > 0)
+        {
+            total += count;
+        }
+
+        Assert.AreEqual(10000, total);
+    }
+
+    [TestMethod]
     public void UnsupportedMembers_Throw()
     {
         var input = Input();

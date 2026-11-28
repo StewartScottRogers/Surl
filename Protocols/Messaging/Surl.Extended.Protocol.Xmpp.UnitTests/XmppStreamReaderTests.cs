@@ -251,6 +251,34 @@ public sealed class XmppStreamReaderTests
         }
     }
 
+    [TestMethod]
+    public async Task ReadElementAsync_BoundOfZero_ReadsAHeaderAndAStanzaOver1048576Bytes()
+    {
+        var to = new string('a', 1048577);
+        var header = "<stream:stream xmlns='jabber:client' xmlns:stream='http://etherx.jabber.org/streams' to='" + to + "'>";
+        var message = "<message>" + string.Concat(Enumerable.Repeat("<body>Art thou not Romeo, and a Montague?</body>", 25000)) + "</message>";
+        var reader = Reader(0, header, message);
+
+        var read = await reader.ReadHeaderAsync(TestContext.CancellationToken);
+        var element = await reader.ReadElementAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(to, read!.To);
+        Assert.HasCount(25000, element!.Elements());
+    }
+
+    [TestMethod]
+    public async Task ReadElementAsync_BoundOfZero_ReadsAnAttributeValueAndATextNodeOver1048576Bytes()
+    {
+        var attribute = new string('a', 1048577);
+        var text = new string('t', 1048577);
+        var reader = await OpenedReaderAsync(0, Header, "<message id='" + attribute + "'><body>" + text + "</body></message>");
+
+        var element = await reader.ReadElementAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(attribute, (string?)element!.Attribute("id"));
+        Assert.AreEqual(text, element.Value);
+    }
+
     // The bytes before a first-level start tag is reported count toward the element before it, so
     // a value split across reads around that start tag passes the stream's count and is caught as
     // a value.

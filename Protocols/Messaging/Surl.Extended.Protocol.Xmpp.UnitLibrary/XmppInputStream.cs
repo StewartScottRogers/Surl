@@ -15,7 +15,7 @@ namespace Surl.Extended.Protocol.Xmpp;
 /// are not counted.
 /// </remarks>
 /// <param name="connection">The connection read.</param>
-/// <param name="maxElementBytes">The size bound, <c>--max-message</c>.</param>
+/// <param name="maxElementBytes">The size bound, <c>--max-message</c>; 0 means no limit.</param>
 internal sealed class XmppInputStream(IConnection connection, long maxElementBytes) : Stream
 {
     /// <summary>The most one read hands the XML reader.</summary>
@@ -114,7 +114,7 @@ internal sealed class XmppInputStream(IConnection connection, long maxElementByt
         }
 
         elementBytes += bytes.Length;
-        if (elementBytes > maxElementBytes)
+        if (maxElementBytes > 0 && elementBytes > maxElementBytes)
         {
             throw new XmppStreamErrorException(
                 XmppStreamErrors.PolicyViolation, $"An element passed the size bound of {maxElementBytes} bytes");
