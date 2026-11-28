@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Terminal/Surl.Protocol.Telnet.UnitLibrary, Protocols/Terminal/Surl.Protocol.Telnet.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
-completed:
+completed: 2026-11-28
 ---
 # BL-2184 — Bound the write of the Telnet line-too-long reply by one second
 
@@ -22,13 +22,26 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
 
 ## Acceptance criteria
 
-- [ ] A test with a connection whose write never completes shows an over-long line ends the exchange once one second has passed on a fake `TimeProvider`, and not before, without aborting the connection, with an exchange-log note that the deadline passed.
-- [ ] The existing line-too-long tests still send the same bytes and close as before.
-- [ ] `dotnet build Protocols/Terminal/Surl.Protocol.Telnet.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
+- [x] A test with a connection whose write never completes shows an over-long line ends the exchange once one second has passed on a fake `TimeProvider`, and not before, without aborting the connection, with an exchange-log note that the deadline passed.
+- [x] The existing line-too-long tests still send the same bytes and close as before.
+- [x] `dotnet build Protocols/Terminal/Surl.Protocol.Telnet.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
 
 ## Notes
+
+- Failing test first: with `TelnetProtocolServer.cs` and `TelnetSession.cs` as at the claim commit,
+  `ServeAsync_LineTooLongReplyNeverWritten_EndsAfterOneSecondWithoutAborting` fails with a `TimeoutException`
+  after 30 s; with the change it passes.
+- Design: `TelnetSession.IsClosingForLineTooLong` marks the one answer that is written under
+  `TelnetProtocolServer.LimitReplyWriteDeadline`; every other write stays on the exchange's token alone.
+- The Telnet server completes no writes itself (`telnet` is plaintext, and the close belongs to the connection),
+  so there is no completion wait of its own to cut off.
+- No new ADR: ADR-0006 section 5 and amendment 3 already decide the deadline.
+- Verified 2026-11-28: solution build `-warnaserror` 0 warnings, `dotnet format --verify-no-changes` clean, fast
+  tests green (Telnet 99 of 99), `Measure-CodeQuality.ps1 -Library Surl.Protocol.Telnet.UnitLibrary` 0 failing
+  members.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
+- 2026-11-28: Doing -> Done. Telnet's line-too-long reply is written within one second or given up on with a note, and the connection closes without an abort
