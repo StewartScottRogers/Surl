@@ -9,6 +9,9 @@
   gains a member. [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) section 5's FTP column
   and [ADR-0032](ADR-0032-secure-by-default-authentication-accounts-and-self-signed.md)'s "Protocol
   servers not yet built" FTP row are applied as written.
+- **Amended by:** [Amendment 1](#amendment-1-bl-2187-2026-11-28-an-upload-past-a-limit-closes-its-data-connection-gracefully)
+  of this record (BL-2187: an upload answered `552` closes its data connection gracefully, never with a reset, and
+  the `552` has ADR-0006 section 5's one-second write deadline).
 
 ## Context
 
@@ -330,7 +333,8 @@ answered `550 Not permitted` (ADR-0006 section 2), before any data connection is
 - **Upload past `--max-filesize`** (ADR-0006 section 5): the server stops reading at the limit,
   closes the data connection, deletes the partial upload (the temporary file is never renamed)
   and replies `552 Upload exceeds the size limit` (curl exits 70, row 17). An `APPE` counts the
-  existing length plus the appended bytes.
+  existing length plus the appended bytes. The close is graceful (Amendment 1, which says when curl
+  exits 70 and when 55).
 - A data connection that ends with a reset or a TLS failure mid-upload: the partial upload is
   deleted and the reply is `426 Connection closed; transfer aborted`.
 - A path under `/.surl`, or a dot-file without `--serve-dot-files`, is answered as absent, or
@@ -553,3 +557,92 @@ pinned per platform in its own test (root `CLAUDE.md`), and recorded against thi
   BL-180 depends on it.
 - The recordings behind every row can be made again with the arguments in the table; BL-177 to
   BL-181 record their own fixtures from them.
+
+## Amendment 1 (BL-2187, 2026-11-28): an upload past a limit closes its data connection gracefully
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"). Decision 8 says the server
+"closes the data connection" of an upload past `--max-filesize`; the code resets it
+(`FtpCommandResponder.AnswerUploadResult` calls `DataConnectionUploadStream.AbortConnection`), and
+[ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) section 5 says surl never resets a connection for a
+limit.
+
+### Decision
+
+ADR-0006 section 5 holds, with **no exception for FTP**. For `STOR` or `APPE` answered `552`, because the upload
+grew past `--max-filesize` or because an `out-of-space` rule refused it:
+
+1. **The data connection is closed gracefully, never aborted.** The server disposes it: close_notify under
+   `PROT P` and then FIN, given up on after one second (`StreamConnection.GracefulCloseTime`), then the lingering
+   close every TCP connection has ([ADR-0021](ADR-0021-a-lingering-close-for-every-tcp-connection.md)): what the
+   client still sends is read and discarded, never stored, until it closes or two seconds pass. FTP gets no drain
+   of its own and no other bound.
+2. **Then `552`**, in decision 8's order: the partial upload is already deleted, and the reply follows the data
+   connection's close.
+3. **`552` has section 5's write deadline**: one second on the exchange's `TimeProvider`, starting when the reply's
+   write starts. The control connection stays open when it is written; past the deadline the server notes that in
+   the exchange log and closes the control connection without aborting it.
+4. **The log note** ends `the partial upload was deleted and the data connection was closed.` in place of `... was
+   reset.`, for both causes ([ADR-0129](ADR-0129-what-the-content-store-publishes-and-how-it-runs-out-of-space.md)
+   amendment 1, item 2).
+
+Not changed: item 5's reset after `451`, and the reset after a failed `RETR` or a broken upload (`426`). None is a
+limit.
+
+At the time of this amendment the server still resets the data connection and writes `552` with no deadline of its
+own; BL-2201 changes both, and BL-2202 then proves a large upload against `surl` with pinned curl.
+
+### What upstream curl does (measured)
+
+The Windows reference build (`curl 8.21.0`, Schannel, SHA-256
+`0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`) against `Record-CurlExchange.ps1`, which
+BL-2187 gave `-FtpUploadCapClose Close|Reset|Graceful` and `-FtpUploadLingerMilliseconds`, on Windows loopback,
+2026-11-28, three runs of each row, with the same exit code in all three:
+
+```
+.\Record-CurlExchange.ps1 -Port <p> -Ftp -FtpMaxUploadBytes 4 -FtpUploadCapClose <Reset|Graceful>
+  -FtpUploadLingerMilliseconds <2000|-1> -FtpReply 'STORDONE=552 Upload exceeds the size limit'
+  -CurlArgs '-sS',<more>,'-T',<file>,'ftp://127.0.0.1:<p>/b.txt' -OutDirectory <directory>
+```
+
+| File | `<more>` | Recorder's close after 4 bytes | Exit, plain | Exit, `-k --ssl-reqd` | stderr |
+| --- | --- | --- | --- | --- | --- |
+| 11 bytes | none | reset | 70 | not run | `curl: (70) Exceeded storage allocation` |
+| 11 bytes | none | graceful, 2 s | 70 | not run | the same |
+| 64 MiB | none | reset | **55** | **55** | `curl: (55) Send failure: Connection was reset` |
+| 64 MiB | none | graceful, 2 s | 70 | 70 | `(70)`; curl closed within 57 ms (plain), 159 ms (TLS) |
+| 64 MiB | none | graceful, no bound | 70 | not run | `(70)` |
+| 4 MiB | `--limit-rate 512k` | reset | **55** | not run | `curl: (55) Send failure: Connection was reset` |
+| 4 MiB | `--limit-rate 512k` | graceful, 2 s (curl still sending) | **55** | **55** | `curl: (55) Send failure: Connection was aborted` |
+| 4 MiB | `--limit-rate 512k` | graceful, no bound (about 7 s) | 70 | 70 | `(70)` |
+
+So after a reset curl reports a send failure and never reads the `552`; it reads it only when it can finish
+sending. A FIN does not stop curl sending. Row 17's earlier exit 70 was an 11-byte upload curl had sent whole,
+which does not tell the two closes apart. Linux and macOS were not measured.
+
+### What a test sees (stand-in)
+
+`--max-filesize` or `out-of-space`, once BL-2201 is built:
+
+| The client, after the server refuses its upload | Observes |
+| --- | --- |
+| Finishes sending and closes within 2 s | A clean end of the data connection, then `552`; curl exits 70 |
+| Is still sending after 2 s | The data connection closes with bytes arriving, which the operating system may answer with a reset (curl exits 55 on Windows); `552` is still sent on the control connection |
+| Stops sending but keeps the data connection open | close_notify (under `PROT P`) and FIN at once; `552` after the 2 s linger |
+| Does not read the data connection | No difference: only close_notify and FIN go that way, given up on after one second |
+| Does not read the control connection | One second after the `552` write starts, on the instance's clock, the control connection closes without a reset |
+
+A test that must see `552` from curl keeps the over-limit upload small enough to be sent within two seconds of the
+refusal. An in-memory connection has no linger: the data connection simply completes its writes and is disposed,
+not aborted.
+
+### Rejected
+
+- **A named exception in ADR-0006 that keeps the reset.** It stops the client's bytes at once, but curl exits 55,
+  "send failure", for every upload it is still sending: the user is not told of the limit, and a test cannot tell
+  the refusal from a broken network.
+- **Discarding until the client closes, so curl always exits 70.** A peer could then push bytes past the limit for
+  as long as `--max-time` (3600 s by default). The limit exists to bound that.
+- **A longer linger for FTP data connections.** It moves the point where a slow upload gets 55 without removing
+  it, and gives one protocol a second constant; ADR-0021 decision 2 leaves an option to a measured need.
+- **Writing `552` before closing the data connection.** It changes decision 8's order, and no measurement shows
+  curl reading the reply while it is still sending.
