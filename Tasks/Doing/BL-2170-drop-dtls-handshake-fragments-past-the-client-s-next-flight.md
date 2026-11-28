@@ -32,3 +32,4 @@ Found while working BL-2153 (2026-11-28). ADR-0087 decision 9's `--max-message` 
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
