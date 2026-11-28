@@ -38,3 +38,4 @@ ADR-0113 decision 7 gives the bound as the smaller of `--max-message` and the bu
 
 - 2026-11-28: Created.
 - 2026-11-28: Renumbered from BL-2128 to BL-2150; an archived task holds BL-2128.
+- 2026-11-28: Backlog -> Doing.
