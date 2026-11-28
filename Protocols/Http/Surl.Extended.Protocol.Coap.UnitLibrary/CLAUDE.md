@@ -91,7 +91,8 @@ block-wise transfers (BL-473) and observation (BL-474), ADR-0097 decisions 0 to 
   access rules, the shared `CoapObservations` and `CoapDtlsCredentials` (certificate, PSK lookup,
   `--cacert` anchors; neither of the first two is `ArgumentException`), runs `Surl.Dtls`'s
   `DtlsServerSession` handshake per flow (one cookie secret per server, from the first flow's clock;
-  head timeout and `--max-message` from `ExchangeLimits`), and then serves each application data
+  head timeout and `--max-message` from `ExchangeLimits`; a `--max-message` of 0 is no limit, passed as
+  `int.MaxValue`), and then serves each application data
   record as a CoAP message through `CoapDtlsFlow`, which sends one record at a time. A datagram
   before the handshake completes is the DTLS session's alone. A PSK identity (noted
   `Login accepted: psk <identity>`) or a verified client certificate authenticates the peer; a
