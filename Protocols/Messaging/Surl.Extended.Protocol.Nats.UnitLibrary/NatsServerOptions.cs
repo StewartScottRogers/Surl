@@ -14,8 +14,9 @@ public sealed record NatsServerOptions
 
     /// <summary>
     /// The most bytes written to one connection and not yet taken by its transport, 64 MiB (the
-    /// NATS server's default <c>max_pending</c>): past it the connection is a slow consumer, cut off
-    /// with <c>-ERR 'Slow Consumer'</c> (ADR-0113 decision 7).
+    /// NATS server's default <c>max_pending</c>). One delivery or line at a time may pass it
+    /// uncounted (ADR-0113 amendment 1); past it while that one waits, the connection is a slow
+    /// consumer, cut off with <c>-ERR 'Slow Consumer'</c> (ADR-0113 decision 7).
     /// </summary>
     public const long MaxPendingBytes = 64L * 1024 * 1024;
 
@@ -69,4 +70,10 @@ public sealed record NatsServerOptions
     /// The slow-consumer bound in force: <see cref="MaxPendingBytes"/>, lowered only by unit tests.
     /// </summary>
     internal long PendingBytesLimit { get; init; } = MaxPendingBytes;
+
+    /// <summary>
+    /// The longest MSG or HMSG, message line and CR LF included, that is delivered:
+    /// <see cref="Array.MaxLength"/>, lowered only by unit tests.
+    /// </summary>
+    internal int LongestDeliveryBytes { get; init; } = Array.MaxLength;
 }

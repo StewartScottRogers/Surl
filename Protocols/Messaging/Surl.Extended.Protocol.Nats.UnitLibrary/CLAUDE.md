@@ -41,10 +41,13 @@ INFO, CONNECT and keep-alive (BL-525, ADR-0113 decisions 0, 1, 2, 3, 5 and 7):
 Publishing and subscribing through the shared bus (BL-526, ADR-0113 decisions 4 and 7):
 
 - Every byte a connection sends goes through its `NatsOutbox`, in order, written by one writer.
-  A bus delivery is queued there without blocking; past `NatsServerOptions.MaxPendingBytes`
-  (64 MiB) unwritten the outbox overflows, the write in progress is cancelled, reading stops,
+  A bus delivery is queued there without blocking. One entry at a time may take the unwritten
+  bytes past `NatsServerOptions.MaxPendingBytes` (64 MiB) uncounted, so a reading subscriber
+  receives a delivery of `max_payload` or more (ADR-0113 amendment 1); the next entry past the
+  bound while it waits overflows the outbox, the write in progress is cancelled, reading stops,
   and the server writes `-ERR 'Slow Consumer'` before it closes. However the writing ends,
-  reading and pinging stop with it.
+  reading and pinging stop with it. A delivery that does not fit in one array with its message
+  line is not sent or counted, only noted (`NatsMessageLine.Encode` returns null).
 - Every `-ERR` that closes the connection has `NatsServerOptions.ClosingErrorWriteDeadline` (one
   second, on the exchange's `TimeProvider`; BL-2140, ADR-0006 section 5 and amendment 3) to be
   written and the writes completed; past it the log says so and the exchange ends without an
@@ -55,7 +58,7 @@ Publishing and subscribing through the shared bus (BL-526, ADR-0113 decisions 4 
   arguments through `NatsOperationFields`; the wrong field count or a size that is not a
   non-negative decimal integer is `-ERR 'Parser Error'`, then close. A PUB or HPUB total over
   `max_payload` (the smallest of `--max-message`, 0 being no bound of its own, the bus's
-  `MaxMessageBytes` and `Array.MaxLength - 2`) is
+  `MaxMessageBytes` and `Array.MaxLength` less `NatsMessageLine.ReservedLineBytes`, 64 KiB) is
   `-ERR 'Maximum Payload Violation'`, then close, before the payload is read;
   `NatsControlLineReader.ReadPayloadAsync` then reads it by count and requires CR LF after it.
 - Subjects map through `MessageBus.Names` for the connection's scheme. An unmappable PUB or HPUB

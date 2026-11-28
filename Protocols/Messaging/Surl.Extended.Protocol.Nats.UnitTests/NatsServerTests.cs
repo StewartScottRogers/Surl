@@ -34,8 +34,8 @@ public sealed class NatsServerTests
 
     [TestMethod]
     [DataRow(104857600L, 104857600L)]
-    [DataRow(long.MaxValue, 2147483589L)]
-    public async Task ServeAsync_NoMaxMessage_InfoMaxPayloadIsTheBusBoundCappedAtOneArray(long busBound, long maxPayload)
+    [DataRow(long.MaxValue, 2147418055L)]
+    public async Task ServeAsync_NoMaxMessage_InfoMaxPayloadIsTheBusBoundCappedAtOneArrayLessTheLineReserve(long busBound, long maxPayload)
     {
         var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), new Surl.MessageBus.MessageBus(TimeProvider.System, maxMessageBytes: busBound));
         var connection = new InMemoryConnection([], new IPEndPoint(IPAddress.Loopback, 4222));

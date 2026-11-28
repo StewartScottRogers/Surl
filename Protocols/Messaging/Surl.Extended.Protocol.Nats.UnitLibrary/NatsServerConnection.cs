@@ -535,10 +535,8 @@ internal sealed partial class NatsServerConnection : IDisposable
             .OrderBy(subscription => subscription.Sid, StringComparer.Ordinal);
         foreach (var subscription in matching)
         {
-            if (subscription.TryCountDelivery())
-            {
-                outbox.Enqueue(NatsMessageLine.Encode(replyTo, subscription.Sid, null, NatsHeaderBlock.NoResponders.Span, withHeaders: true, []));
-            }
+            QueueDelivery(subscription, NatsMessageLine.Encode(
+                replyTo, subscription.Sid, null, NatsHeaderBlock.NoResponders.Span, withHeaders: true, [], options.LongestDeliveryBytes));
         }
     }
 
@@ -594,19 +592,40 @@ internal sealed partial class NatsServerConnection : IDisposable
     private void Deliver(NatsClientSubscription subscription, BusMessage message)
     {
         var subject = bus.Names.FromCanonicalTopic(context.Scheme, message.Topic);
-        if (!subject.IsMapped || !subscription.TryCountDelivery())
+        if (!subject.IsMapped)
         {
             return;
         }
 
+        var headerBlock = HeaderBlockFor(message);
+        QueueDelivery(subscription, NatsMessageLine.Encode(
+            subject.Name,
+            subscription.Sid,
+            ReplyToOf(message),
+            headerBlock,
+            headerBlock is not null,
+            message.Payload.Span,
+            options.LongestDeliveryBytes));
         if (subscription.HasEnded)
         {
             subscriptions.TryRemove(new KeyValuePair<string, NatsClientSubscription>(subscription.Sid, subscription));
         }
+    }
 
-        var headerBlock = HeaderBlockFor(message);
-        outbox.Enqueue(NatsMessageLine.Encode(
-            subject.Name, subscription.Sid, ReplyToOf(message), headerBlock, headerBlock is not null, message.Payload.Span));
+    // Queues one MSG or HMSG and counts it toward UNSUB's max_msgs. A delivery too large for one
+    // array (ADR-0113 amendment 1) is noted and neither sent nor counted.
+    private void QueueDelivery(NatsClientSubscription subscription, byte[]? delivery)
+    {
+        if (delivery is null)
+        {
+            context.Log.Note($"A message for sid {subscription.Sid} did not fit in one array with its message line; not delivered.");
+            return;
+        }
+
+        if (subscription.TryCountDelivery())
+        {
+            outbox.Enqueue(delivery);
+        }
     }
 
     private byte[]? HeaderBlockFor(BusMessage message) =>

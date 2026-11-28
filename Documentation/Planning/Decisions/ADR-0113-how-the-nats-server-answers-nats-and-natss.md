@@ -21,7 +21,9 @@
   through the listener seam).
 - **Amends:** nothing.
 - **Amended by:** [ADR-0006 amendment 3](ADR-0006-hardening-for-internet-facing-use.md#amendment-3-bl-2138-2026-11-28)
-  (BL-2138: decision 8's wait to write `-ERR 'Slow Consumer'` is one second, not five).
+  (BL-2138: decision 8's wait to write `-ERR 'Slow Consumer'` is one second, not five);
+  [amendment 1](#amendment-1-bl-2171-2026-11-28) (BL-2171: one entry at a time may pass the pending
+  bound of decisions 7 and 8, and `max_payload` leaves room for the message line below one array).
 
 ## Context
 
@@ -231,11 +233,11 @@ connection).
 | Limit | How the server applies it | Answer when hit |
 | --- | --- | --- |
 | a control line | `--max-line` (8192 bytes, line ending included; the NATS server's default is 4096) | `-ERR 'Maximum Control Line Exceeded'`, then close |
-| a payload (`max_payload`) | the smaller of `--max-message` (1048576, the NATS server's default too) and the bus's `MaxMessageBytes` (`--max-filesize`); for HPUB the total size, headers included | `-ERR 'Maximum Payload Violation'`, then close, judged from the control line before the payload is read |
+| a payload (`max_payload`) | the smaller of `--max-message` (1048576, the NATS server's default too) and the bus's `MaxMessageBytes` (`--max-filesize`), and never more than one array less 64 KiB ([amendment 1](#amendment-1-bl-2171-2026-11-28)); for HPUB the total size, headers included | `-ERR 'Maximum Payload Violation'`, then close, judged from the control line before the payload is read |
 | an unknown operation, or INFO, MSG or HMSG from a client | — | `-ERR 'Unknown Protocol Operation'`, then close |
 | malformed arguments, a payload not followed by CR LF | — | `-ERR 'Parser Error'`, then close |
 | no CONNECT by `--head-timeout` | decision 2 | `-ERR 'Authorization Timeout'`, then close |
-| a slow consumer | 64 MiB of messages written to the connection and not yet taken by the transport (the NATS server's default `max_pending`) | `-ERR 'Slow Consumer'` (best effort, written within one second: decision 8), then close; the publisher counts it as delivered |
+| a slow consumer | 64 MiB of messages written to the connection and not yet taken by the transport (the NATS server's default `max_pending`), one entry at a time uncounted ([amendment 1](#amendment-1-bl-2171-2026-11-28)) | `-ERR 'Slow Consumer'` (best effort, written within one second: decision 8), then close; the publisher counts it as delivered |
 | subscriptions | the bus's `DefaultMaxSubscriptionsPerConnection` (1000) | `-ERR 'Maximum Subscriptions Exceeded'`, the connection kept, nothing subscribed (this ADR's own text; ADR-0100 decision 3.6 says `-ERR`) |
 | the bus's stores (`StoreFull`, `TooManyTopics`) | ADR-0100 decision 3.6 | `-ERR 'Resource Limit Exceeded'`, then close (this ADR's own text; the page lists none) |
 | `--max-connections`, `--max-connections-per-address` | `Surl.Core`'s, through the server's refusal writer | `-ERR 'Maximum Connections Exceeded'`, then close, with no INFO |
@@ -267,6 +269,48 @@ a choice open:
   never break the framing; with none left the message goes as MSG.
 - **An HPUB with a header size of 0** carries no native form and is delivered as MSG: there is no
   block to keep.
+
+## Amendment 1 (BL-2171, 2026-11-28)
+
+Decided by Claude under Stewart's delegation, 2026-11-28, in BL-2171. It amends decisions 7 and 8.
+
+**The gap.** The outbox overflowed as soon as the unwritten bytes passed 64 MiB, even from empty.
+So a delivery over 64 MiB, which `--max-message 0` or a `--max-message` above 64 MiB advertises as
+`max_payload` (the bus's default bound is 100 MiB) and which another protocol can publish whatever
+NATS advertises, cut off a subscriber that was reading. A delivery of exactly 64 MiB did too: its
+message line takes it past the bound.
+
+The NATS server's configuration documentation (<https://docs.nats.io/running-a-nats-service/configuration>,
+read 2026-11-28) gives `max_pending`, default 64MB, as the "Maximum number of bytes buffered for a
+connection", and says of `max_payload`: "The max payload must be equal or smaller to the
+`max_pending` value." It does not say how the message line is counted.
+
+**The rule.**
+
+- **One entry at a time may pass the bound.** An entry (a delivery, or any other line the server
+  writes) that would take the counted unwritten bytes past 64 MiB is queued uncounted when no other
+  uncounted entry is waiting; it stops waiting when the transport has taken it. While it waits, the
+  next entry that would pass the bound overflows the outbox: `-ERR 'Slow Consumer'`, as before. So
+  a subscriber that is reading receives one delivery of any size the bus holds, with whatever small
+  lines are queued around it, and one connection holds at most 64 MiB plus one entry.
+- **A subscriber that does not read is still cut off**, one entry later than before: by the next
+  entry past the bound, or, when nothing more passes it, by `'Stale Connection'` (decision 5) or the
+  connection's timeouts.
+- **Two deliveries that each pass the bound**, the second arriving while the first is unwritten, are
+  still a slow consumer: 64 MiB is still the backlog allowed behind a large delivery.
+- **`max_payload` is not capped at the pending bound.** It stays decision 7's, with one change:
+  never more than `Array.MaxLength` less 64 KiB (2147418055), where it was `Array.MaxLength - 2`,
+  so a delivery of exactly `max_payload` fits in one array with its message line and CR LF.
+- **A delivery that does not fit in one array** with its message line (a payload another protocol
+  published near 2 GiB with both limits off, or a message line over 64 KiB on such a payload) is not
+  sent and does not count toward UNSUB's `max_msgs`; the exchange log notes it, the connection is
+  kept, and the publisher counts it as delivered, as for a slow consumer.
+
+**Alternative rejected: cap `max_payload` at what the outbox can carry** (64 MiB less the message
+line), as the documented "equal or smaller" rule suggests. The line's length depends on the subject,
+`sid` and reply-to, so no cap is exact; it would lower a bound the operator raised with
+`--max-message`; and it would not help with a larger message another protocol publishes to the
+shared bus, which a test using surl as a stand-in expects to receive over NATS.
 
 ## Alternatives considered
 
