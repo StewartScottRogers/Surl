@@ -82,7 +82,9 @@ Flow control, the session limit, authentication and the limits (BL-460, ADR-0117
   limit value). A client `WT_MAX_*` that does not raise its last, or a `WT_MAX_STREAMS` above 2^60, is a
   `WT_FLOW_CONTROL_ERROR`; `WT_MAX_STREAM_DATA` and `WT_STREAM_DATA_BLOCKED` are `H3_MESSAGE_ERROR`.
 - Whatever the flow control, a session whose stream payload and HTTP datagrams reach `--max-filesize`
-  is closed `WT_CLOSE_SESSION` code 1 `session data limit reached`, then FIN.
+  is closed `WT_CLOSE_SESSION` code 1 `session data limit reached`, then FIN. `--max-filesize 0` is no limit
+  (ADR-0006 section 1): no session is closed for its payload, and `WT_MAX_DATA` is raised with no cap but the
+  largest value a capsule carries (BL-2156).
 - `WebTransportDatagramEchoQueue` (BL-905, decision 8) holds at most 64 HTTP datagrams a session waiting for their echo and drops the newest past that, noting it in the log.
 
 Chosen-error fault (BL-1065, ADR-0124 decisions 4 and 9): `WebTransportConnectFaults` asks `ExchangeContext.Faults` for each CONNECT that passed the origin, login and path checks (point: scheme `webtransport`, command `CONNECT`, the request path, and the logged-in account's name when one logged in, so `account=` rules fire, BL-1242). An `error` rule whose reply is a status 400 to 599 and optional text answers that status with the text as a `text/plain` body and FIN, and publishes one `FaultAppliedEvent`; a `delay` rule holds the CONNECT, then it is served (BL-1182, ADR-0141); a `drop` rule resets the request stream `H3_INTERNAL_ERROR` with no response; any other rule is noted and the session is served.

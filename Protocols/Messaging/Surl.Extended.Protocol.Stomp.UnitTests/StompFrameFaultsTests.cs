@@ -25,7 +25,8 @@ public sealed class StompFrameFaultsTests
         var session = await StompTestSession.StartAsync(NewBus(), faults: faults, events: events);
 
         session.Send(Subscribe);
-        await session.EndAsync();
+        await session.WaitForAsync("\0");
+        await session.CloseAsync();
 
         Assert.AreEqual("ERROR\nmessage:Access refused\nreceipt-id:s\n\n\0", session.Answers);
         Assert.AreEqual(new FaultAppliedEvent("f1", FaultKind.Error, FaultStage.Command, 1, "/topic/t"), events.Events.Single());
@@ -66,8 +67,9 @@ public sealed class StompFrameFaultsTests
     public async Task Frame_UnderADelayRule_IsServedAfterTheHold()
     {
         var events = new RecordingSurlEventPublisher();
+        // The hold is a millisecond of the exchange's clock, so this one runs on the real clock.
         var session = await StompTestSession.StartAsync(
-            NewBus(), faults: new ScriptedFaultPlan(Rule(FaultKind.Delay)), events: events);
+            NewBus(), TimeProvider.System, faults: new ScriptedFaultPlan(Rule(FaultKind.Delay)), events: events);
 
         await session.SendAndWaitForReceiptAsync(Subscribe, "s");
         await session.CloseAsync();
@@ -100,7 +102,8 @@ public sealed class StompFrameFaultsTests
         var session = await StompTestSession.StartAsync(NewBus(), faults: new ScriptedFaultPlan(rule), events: events);
 
         session.Send("BEGIN\ntransaction:t\n\n\0");
-        await session.EndAsync();
+        await session.WaitForAsync("\0");
+        await session.CloseAsync();
 
         Assert.AreEqual(new FaultAppliedEvent("f1", FaultKind.Error, FaultStage.Command, 1, "BEGIN"), events.Events.Single());
     }

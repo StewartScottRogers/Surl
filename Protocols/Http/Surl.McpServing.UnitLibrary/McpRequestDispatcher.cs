@@ -71,7 +71,12 @@ public sealed class McpRequestDispatcher
     /// <param name="requestId">The discarded message's own <c>id</c> when the transport could read it, otherwise <see langword="null" />.</param>
     /// <returns>The <see cref="JsonRpcErrorCodes.InvalidRequest" /> response naming the limit, carrying <paramref name="requestId" /> or a null <c>id</c>.</returns>
     public byte[] AnswerMessageTooLong(JsonRpcRequestId? requestId = null) =>
-        JsonRpcResponseWriter.WriteError(requestId, JsonRpcError.MessageTooLong(_options.MaximumMessageBytes));
+        AnswerMessageTooLong(requestId, _options.MaximumMessageBytes);
+
+    // For a transport that accepts less than the limit: longestMessageBytes, the length the discarded message
+    // was longer than, is what the answer names (ADR-0103 amendment 8).
+    internal byte[] AnswerMessageTooLong(JsonRpcRequestId? requestId, int longestMessageBytes) =>
+        JsonRpcResponseWriter.WriteError(requestId, JsonRpcError.MessageTooLong(longestMessageBytes));
 
     private Task<byte[]?> AnswerRequestAsync(JsonRpcRequest request, CancellationToken cancellationToken)
     {

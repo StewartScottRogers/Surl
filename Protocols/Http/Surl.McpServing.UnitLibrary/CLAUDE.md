@@ -2,8 +2,8 @@
 
 A horizontal library: the transport-independent MCP core
 ([ADR-0103](../../../Documentation/Planning/Decisions/ADR-0103-surl-mcp-its-tools-and-the-mcp-core-it-shares-with-the-extended-mcp-server.md)
-decision 1), shared by the `Surl.Mcp` host (`Application/Surl.Mcp.UnitLibrary`, planned) and the extended
-MCP server `Surl.Extended.Protocol.McpServer` (planned), so the two never drift.
+decision 1), shared by the `Surl.Mcp` host (`Application/Surl.Mcp.UnitLibrary`) and the extended
+MCP server `Surl.Extended.Protocol.McpServer`, so the two never drift.
 
 What it holds, all in namespace `Surl.McpServing`, every type `public`:
 
@@ -45,7 +45,10 @@ What it holds, all in namespace `Surl.McpServing`, every type `public`:
   carrying the message's own `id`: `McpDiscardedRequestIdScanner` scans the bytes the reader discards
   for a top-level `id` member, first or last, keeping at most 256 bytes of it and nothing else, and the
   `id` is null only when none can be read - absent, only nested, not a string or number, malformed, over
-  256 bytes; ADR-0103 amendment 1). Each response is written as one line
+  256 bytes; ADR-0103 amendment 1). A line is held in one array, so the longest message the session accepts
+  is the limit or `Array.MaxLength - 1` (2147483590), whichever is less, and `<limit>` in that refusal is the
+  one that applied, so a limit of `int.MaxValue` discards a longer line the same way (ADR-0103 amendment 8).
+  Each response is written as one line
   ending in `\n`, a whole line per write behind one lock, flushed. Up to `MaximumConcurrentRequests` (16)
   requests run at once; a slot is taken before each message is read, so the 17th waits unread.
   `notifications/cancelled` cancels the named request's token (a string id and a number id never match);

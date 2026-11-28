@@ -305,6 +305,41 @@ public sealed class SecureCoapProtocolServerTests
         Assert.IsEmpty(served.Flow.ReceivedAlerts);
     }
 
+    // ADR-0006 section 1: 0 is no limit; a limit past int.MaxValue is more than any handshake holds.
+    [TestMethod]
+    [DataRow(0L)]
+    [DataRow(int.MaxValue + 1L)]
+    public async Task ServeAsync_MaxMessageZeroOrPastIntMaxValue_CompletesTheHandshakeAndAnswersTheGet(long maxMessageBytes)
+    {
+        var store = new CoapTestStore().WithFile("a.txt", "hello");
+        var server = new SecureCoapProtocolServer(store.Store, Private, new CoapObservations(), AliceOnly, new UnitTestCoapRandomSource(), cookieSecrets: null);
+        await using var served = Served.Start(
+            server, new UnitTestDtlsClient { CipherSuites = [0x00A8] }, limits: ExchangeLimits.Default with { MaxMessageBytes = maxMessageBytes });
+
+        await served.WaitUntilEstablishedAsync();
+        served.Flow.SendCoap(GetATxt);
+        var response = await served.ReceiveCoapAsync(1);
+
+        Assert.AreEqual(CoapCode.Content, response.Code);
+        Assert.AreEqual("hello", Encoding.UTF8.GetString(response.Payload.Span));
+    }
+
+    // ADR-0087 decision 9. The PSK ClientKeyExchange for "alice" is a 7-byte body (RFC 4279 section 2).
+    [TestMethod]
+    public async Task ServeAsync_HandshakeMessagePastMaxMessage_IsRefusedWithHandshakeFailure()
+    {
+        var server = new SecureCoapProtocolServer(new CoapTestStore().Store, Anonymous, new CoapObservations(), AliceOnly, new UnitTestCoapRandomSource(), cookieSecrets: null);
+        await using var served = Served.Start(
+            server, new UnitTestDtlsClient { CipherSuites = [0x00A8] }, limits: ExchangeLimits.Default with { MaxMessageBytes = 6 });
+
+        await served.Serving;
+
+        Assert.IsFalse(served.Flow.IsEstablished);
+        Assert.AreEqual(new DtlsAlert(IsFatal: true, DtlsAlertDescription.HandshakeFailure), served.Flow.ReceivedAlerts.Single());
+        CollectionAssert.Contains(served.Log.Notes.ToList(), "The DTLS handshake ended: AlertSent (HandshakeFailure).");
+        Assert.IsEmpty(served.Flow.ReceivedCoap);
+    }
+
     [TestMethod]
     public async Task ServeAsync_CloseNotifyBeforeAnyCoap_EndsTheFlow()
     {
@@ -445,11 +480,15 @@ public sealed class SecureCoapProtocolServerTests
         public Task Serving { get; private set; } = Task.CompletedTask;
 
         public static Served Start(
-            SecureCoapProtocolServer server, UnitTestDtlsClient client, byte[]? firstDatagram = null, IFaultPlan? faults = null, RecordingSurlEventPublisher? events = null, IDecryptedBytesSink? decryptedBytes = null)
+            SecureCoapProtocolServer server, UnitTestDtlsClient client, byte[]? firstDatagram = null, IFaultPlan? faults = null, RecordingSurlEventPublisher? events = null, IDecryptedBytesSink? decryptedBytes = null, ExchangeLimits? limits = null)
         {
             var served = new Served(new UnitTestDtlsDatagramFlow(client, firstDatagram));
-            served.Serving = Task.Run(() => server.ServeAsync(
-                served.Flow, WithPlanAndEvents(Context(served.Log, served.Clock, served.Exchange.Token, served.Shutdown.Token), faults, events) with { DecryptedBytes = decryptedBytes ?? DiscardingDecryptedBytesSink.Instance }));
+            var context = WithPlanAndEvents(Context(served.Log, served.Clock, served.Exchange.Token, served.Shutdown.Token), faults, events) with
+            {
+                DecryptedBytes = decryptedBytes ?? DiscardingDecryptedBytesSink.Instance,
+                Limits = limits ?? ExchangeLimits.Default,
+            };
+            served.Serving = Task.Run(() => server.ServeAsync(served.Flow, context));
             return served;
         }
 

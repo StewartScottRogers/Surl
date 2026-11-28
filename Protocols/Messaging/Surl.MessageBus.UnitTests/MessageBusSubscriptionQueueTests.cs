@@ -83,17 +83,28 @@ public sealed class MessageBusSubscriptionQueueTests
     [DataRow(new string[0], DisplayName = "no binding")]
     [DataRow(new[] { "sport/chess" }, DisplayName = "a narrower filter")]
     [DataRow(new[] { "news" }, DisplayName = "another filter")]
-    [DataRow(new[] { "sport/+", "news" }, DisplayName = "the filter and another")]
     public void ConsumeSubscriptionQueue_AQueueNotBoundToExactlyTheFilter_IsAccessDeniedAndAddsNoConsumer(string[] bound)
     {
         var bus = Bus();
         using var connection = bus.Connect("alice");
         using var binder = bus.Connect("binder");
-        connection.DeclareQueue(Queue, subscriptionDescription: Description);
+        binder.DeclareQueue(Queue, subscriptionDescription: Description);
         foreach (var filter in bound)
         {
             Assert.AreEqual(MessageBusOutcome.Succeeded, binder.BindQueue(Queue, filter));
         }
+
+        var consumed = connection.ConsumeSubscriptionQueue(Queue, Description, Filter, _ => { });
+
+        Assert.AreEqual(new BusConsumeResult(MessageBusOutcome.AccessDenied, null), consumed);
+        Assert.AreEqual(0, connection.InspectQueue(Queue).ConsumerCount);
+    }
+
+    [TestMethod]
+    public async Task ConsumeSubscriptionQueue_AQueueBoundToTheFilterAndAnother_IsAccessDeniedAndAddsNoConsumer()
+    {
+        var bus = await LoadedWithSubscriptionQueueAsync(Bus(), Filter, "news");
+        using var connection = bus.Connect("alice");
 
         var consumed = connection.ConsumeSubscriptionQueue(Queue, Description, Filter, _ => { });
 
@@ -292,13 +303,10 @@ public sealed class MessageBusSubscriptionQueueTests
     }
 
     [TestMethod]
-    public void DeleteAndPurgeQueue_ASubscriptionQueueWithSubOnOnlyOneOfItsFilters_AreAccessDenied()
+    public async Task DeleteAndPurgeQueue_ASubscriptionQueueWithSubOnOnlyOneOfItsFilters_AreAccessDenied()
     {
-        var bus = Bus();
+        var bus = await LoadedWithSubscriptionQueueAsync(Bus(), Filter, "news");
         using var connection = bus.Connect("alice");
-        using var binder = bus.Connect("binder");
-        DeclareSubscriptionQueue(connection);
-        binder.BindQueue(Queue, "news");
 
         var purged = connection.PurgeQueue(Queue);
         var deleted = connection.DeleteQueue(Queue);
@@ -311,16 +319,9 @@ public sealed class MessageBusSubscriptionQueueTests
     [TestMethod]
     [DataRow("alice", new[] { Filter }, DisplayName = "sub on its one filter")]
     [DataRow("binder", new[] { Filter, "news" }, DisplayName = "sub on each of its filters")]
-    public void DeleteAndPurgeQueue_ASubscriptionQueueWithSubOnEveryFilter_PurgeAndDeleteIt(string account, string[] bound)
+    public async Task DeleteAndPurgeQueue_ASubscriptionQueueWithSubOnEveryFilter_PurgeAndDeleteIt(string account, string[] bound)
     {
-        var bus = Bus();
-        using var binder = bus.Connect("binder");
-        binder.DeclareQueue(Queue, subscriptionDescription: Description);
-        foreach (var filter in bound)
-        {
-            binder.BindQueue(Queue, filter);
-        }
-
+        var bus = await LoadedWithSubscriptionQueueAsync(Bus(), bound);
         bus.Publish(new BusMessage("sport/chess", "kept"u8.ToArray()), "alice");
         using var connection = bus.Connect(account);
 
@@ -337,9 +338,8 @@ public sealed class MessageBusSubscriptionQueueTests
     {
         var bus = Bus();
         using var connection = bus.Connect("alice");
-        DeclareSubscriptionQueue(connection);
-        bus.Publish(new BusMessage("sport/chess", "kept"u8.ToArray()), "alice");
-        connection.UnbindQueue(Queue, Filter);
+        connection.DeclareQueue(Queue, subscriptionDescription: Description);
+        bus.SeedEnqueue(Queue, new BusMessage("sport/chess", "kept"u8.ToArray()));
 
         var purged = connection.PurgeQueue(Queue);
         var deleted = connection.DeleteQueue(Queue);
@@ -435,14 +435,11 @@ public sealed class MessageBusSubscriptionQueueTests
     [DataRow("binder", new[] { Filter, "weather" }, DisplayName = "sub on only one of its filters")]
     [DataRow(null, new[] { Filter }, DisplayName = "an anonymous caller")]
     [DataRow("alice", new string[0], DisplayName = "bound to nothing")]
-    public void ConsumeAndGetFromQueue_ASubscriptionQueueWithQueueRightsButNotSubOnEveryFilter_AreAccessDeniedAndTheMessagesStay(string? account, string[] bound)
+    public async Task ConsumeAndGetFromQueue_ASubscriptionQueueWithQueueRightsButNotSubOnEveryFilter_AreAccessDeniedAndTheMessagesStay(string? account, string[] bound)
     {
-        var bus = QueueGrantBus();
-        using var owner = bus.Connect("binder");
-        owner.DeclareQueue(Queue, subscriptionDescription: Description);
-        owner.BindQueue(Queue, Filter);
-        bus.Publish(new BusMessage("sport/chess", "kept"u8.ToArray()), "alice");
-        Rebind(bus, bound);
+        var bus = await LoadedWithSubscriptionQueueAsync(QueueGrantBus(), bound);
+        bus.SeedEnqueue(Queue, new BusMessage("sport/chess", "kept"u8.ToArray()));
+        using var inspector = bus.Connect("binder");
         using var other = bus.Connect(account);
 
         var consumed = other.Consume(Queue, _ => { });
@@ -450,7 +447,7 @@ public sealed class MessageBusSubscriptionQueueTests
 
         Assert.AreEqual(new BusConsumeResult(MessageBusOutcome.AccessDenied, null), consumed);
         Assert.AreEqual(new BusGetResult(MessageBusOutcome.AccessDenied, null, 0), got);
-        Assert.AreEqual(new BusQueueInspectResult(MessageBusOutcome.Succeeded, 1, 0, Description), owner.InspectQueue(Queue));
+        Assert.AreEqual(new BusQueueInspectResult(MessageBusOutcome.Succeeded, 1, 0, Description), inspector.InspectQueue(Queue));
     }
 
     [TestMethod]
@@ -532,7 +529,10 @@ public sealed class MessageBusSubscriptionQueueTests
         var bus = new MessageBus(clock);
         using var connection = bus.Connect();
         connection.DeclareQueue(Queue, subscriptionDescription: Description);
-        Rebind(bus, bound);
+        foreach (var filter in bound)
+        {
+            Assert.AreEqual(MessageBusOutcome.Succeeded, connection.BindQueue(Queue, filter));
+        }
 
         var got = connection.GetFromQueue(Queue);
         var consumed = connection.Consume(Queue, _ => { });
@@ -575,15 +575,14 @@ public sealed class MessageBusSubscriptionQueueTests
             ],
         });
 
-    // Leaves the test's queue bound to exactly the given filters, whoever may subscribe to them.
-    private static void Rebind(MessageBus bus, string[] bound)
+    // The bus, loaded with the test's queue carrying the description and bound to exactly the given
+    // filters: of the ways a test makes a subscription queue, only its files bind it to several.
+    private static async Task<MessageBus> LoadedWithSubscriptionQueueAsync(MessageBus bus, params string[] filters)
     {
-        using var binder = bus.Connect("alice");
-        binder.UnbindQueue(Queue, Filter);
-        foreach (var filter in bound)
-        {
-            Assert.AreEqual(MessageBusOutcome.Succeeded, binder.BindQueue(Queue, filter));
-        }
+        var fixture = new PersistedBusFixture();
+        fixture.WriteDescribedQueueIndex(Queue, Description, filters);
+        Assert.AreEqual(BusSaveResult.Saved, await bus.LoadAsync(fixture.Files));
+        return bus;
     }
 
     // alice publishes and subscribes on sport/#; the binder may bind any filter; nobody has a $queue grant.

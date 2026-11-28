@@ -115,6 +115,48 @@ public sealed class McpStdioCompositionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_MaxMessageZeroInitialize_AnswersItWithItsResult()
+    {
+        var lines = await ServeLinesAsync(InitializeLine, "--max-message", "0");
+
+        Assert.HasCount(1, lines);
+        Assert.StartsWith("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":", lines[0]);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_MaxMessageZeroLineLongerThanTheDefaultLimit_AnswersIt()
+    {
+        var longLine = PingLine(paddingCharacters: 1048576);
+
+        var lines = await ServeLinesAsync(InitializeLine + longLine, "--max-message", "0");
+
+        Assert.HasCount(2, lines);
+        Assert.AreEqual("{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}", lines[1]);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_MaxMessageOverIntMaxValue_AnswersTheRequest()
+    {
+        var lines = await ServeLinesAsync(InitializeLine + PingLine(paddingCharacters: 1), "--max-message", "3G");
+
+        Assert.HasCount(2, lines);
+        Assert.AreEqual("{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}", lines[1]);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_LineLongerThanMaxMessage_AnswersMessageTooLong()
+    {
+        var longLine = PingLine(paddingCharacters: 300);
+
+        var lines = await ServeLinesAsync(InitializeLine + longLine, "--max-message", "300");
+
+        Assert.HasCount(2, lines);
+        Assert.AreEqual(
+            "{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Invalid Request: the message is longer than 300 bytes\"}}",
+            lines[1]);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_NullLog_Throws()
     {
         using var input = new MemoryStream();
@@ -137,4 +179,19 @@ public sealed class McpStdioCompositionTests
     }
 
     public TestContext TestContext { get; set; } = null!;
+
+    private static string PingLine(int paddingCharacters) =>
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\",\"params\":{\"padding\":\"" + new string('a', paddingCharacters) + "\"}}\n";
+
+    // Runs one mcp+stdio: session over in-memory streams and returns the lines written to standard output.
+    private async Task<string[]> ServeLinesAsync(string inputText, params string[] options)
+    {
+        using var input = new MemoryStream(Encoding.UTF8.GetBytes(inputText));
+        using var output = new MemoryStream();
+
+        await McpStdioComposition.ServeAsync(
+            Parse(["mcp+stdio:", .. options]), TimeProvider.System, input, output, TextWriter.Null, TestContext.CancellationToken);
+
+        return Encoding.UTF8.GetString(output.ToArray()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    }
 }

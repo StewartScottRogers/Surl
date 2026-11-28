@@ -5,7 +5,7 @@ namespace Surl.McpServing;
 /// <summary>
 /// Reads newline-delimited messages from a stream for <see cref="McpStreamSession" /> (ADR-0103 decision 1):
 /// a trailing <c>\r</c> before the <c>\n</c> is dropped, an empty line is skipped, and a line longer than
-/// the message limit is read to its newline and discarded without being buffered.
+/// <see cref="LongestMessageBytes" /> is read to its newline and discarded, never buffered past it.
 /// </summary>
 internal sealed class McpInputLineReader
 {
@@ -14,8 +14,6 @@ internal sealed class McpInputLineReader
     private const byte CarriageReturn = (byte)'\r';
 
     private readonly Stream _input;
-
-    private readonly int _maximumMessageBytes;
 
     private readonly byte[] _buffer;
 
@@ -33,12 +31,22 @@ internal sealed class McpInputLineReader
     /// <param name="input">The stream the client writes its messages to.</param>
     /// <param name="maximumMessageBytes">The longest message accepted, in bytes, the line terminator excluded.</param>
     /// <param name="bufferBytes">How many bytes one read from <paramref name="input" /> asks for.</param>
-    internal McpInputLineReader(Stream input, int maximumMessageBytes, int bufferBytes = 16 * 1024)
+    /// <param name="maximumBufferedLineBytes">
+    /// The most bytes of one line the reader holds, a trailing <c>\r</c> included; at least 2.
+    /// <see langword="null" /> means <see cref="Array.MaxLength" />, the longest a line held in one array can be.
+    /// </param>
+    internal McpInputLineReader(Stream input, int maximumMessageBytes, int bufferBytes = 16 * 1024, int? maximumBufferedLineBytes = null)
     {
         _input = input;
-        _maximumMessageBytes = maximumMessageBytes;
         _buffer = new byte[bufferBytes];
+        LongestMessageBytes = Math.Min(maximumMessageBytes, (maximumBufferedLineBytes ?? Array.MaxLength) - 1);
     }
+
+    /// <summary>
+    /// Gets the longest message the reader returns, the line terminator excluded: the message limit, or one
+    /// byte under the most it holds of a line (room for a <c>\r</c>) when that is less (ADR-0103 amendment 8).
+    /// </summary>
+    internal int LongestMessageBytes { get; }
 
     /// <summary>
     /// Gets the <c>id</c> of the last line <see cref="ReadAsync" /> discarded for being too long, or
@@ -85,7 +93,8 @@ internal sealed class McpInputLineReader
         return newline < 0 ? null : EndLine();
     }
 
-    // The limit excludes the terminator, so one byte more is kept for a \r that may precede the newline.
+    // The longest message excludes the terminator, so one byte more is kept for a \r that may precede the
+    // newline. The sum is in long: what is held plus what has arrived may pass int.MaxValue.
     private void Append(ReadOnlySpan<byte> bytes)
     {
         if (_discarding)
@@ -94,7 +103,7 @@ internal sealed class McpInputLineReader
             return;
         }
 
-        if (_line.WrittenCount + bytes.Length > _maximumMessageBytes + 1)
+        if ((long)_line.WrittenCount + bytes.Length > LongestMessageBytes + 1)
         {
             _discarding = true;
             _idScanner.Feed(_line.WrittenSpan);
@@ -122,7 +131,7 @@ internal sealed class McpInputLineReader
             line = line[..^1];
         }
 
-        if (line.Length > _maximumMessageBytes)
+        if (line.Length > LongestMessageBytes)
         {
             _idScanner.Feed(line);
             _line.Clear();

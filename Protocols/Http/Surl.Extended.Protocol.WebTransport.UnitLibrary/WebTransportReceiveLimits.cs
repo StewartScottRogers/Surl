@@ -8,8 +8,9 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// <remarks>
 /// A stream limit is raised to the streams closed plus the initial credit once half of what is left
 /// is used; the data limit to the bytes read plus the window once half the window is read, never
-/// past <paramref name="maxData"/> (<c>--max-filesize</c>, decision 8). Every value raised is above
-/// the last. Safe to call from every stream of the session at once.
+/// past <paramref name="maxData"/> (<c>--max-filesize</c>, decision 8; when that is 0, the most a
+/// capsule can carry). Every value raised is above the last. Safe to call from every stream of the
+/// session at once.
 /// </remarks>
 /// <param name="settings">The initial credit and the window.</param>
 /// <param name="maxData">The most the data limit is ever raised to.</param>

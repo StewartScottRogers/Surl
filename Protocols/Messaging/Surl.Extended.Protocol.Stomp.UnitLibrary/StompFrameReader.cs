@@ -17,11 +17,14 @@ namespace Surl.Extended.Protocol.Stomp;
 /// <see cref="StompProtocolViolationException"/>: a line over the line limit (EOL included), more
 /// than <see cref="MaxHeaders"/> headers, a body over the body limit, and a malformed frame - a
 /// header line without <c>:</c>, an undefined escape, invalid UTF-8, a bad <c>content-length</c>,
-/// or no NUL after the body.
+/// or no NUL after the body. A body over the limit is refused from <c>content-length</c> before it
+/// is read, or as it is read without one, and its ERROR names the frame's <c>receipt</c> as
+/// <c>receipt-id</c>. A line, or a body with its NUL, is held in one byte array, so neither
+/// passes what an array holds, whatever the limits allow.
 /// </remarks>
 /// <param name="connection">The connection read from.</param>
-/// <param name="maxLineBytes">The longest command or header line, its EOL included (<c>--max-line</c>).</param>
-/// <param name="maxBodyBytes">The largest body (<c>--max-message</c>).</param>
+/// <param name="maxLineBytes">The longest command or header line, its EOL included (<c>--max-line</c>); 0 for no limit.</param>
+/// <param name="maxBodyBytes">The largest body; 0 allows only an empty one.</param>
 internal sealed class StompFrameReader(IConnection connection, long maxLineBytes, long maxBodyBytes)
 {
     /// <summary>The most headers one frame may carry, repeats included (ADR-0118 decision 8).</summary>
@@ -31,6 +34,8 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
+    private readonly long lineBound = maxLineBytes > 0 ? Math.Min(maxLineBytes, Array.MaxLength) : Array.MaxLength;
+    private readonly long bodyBound = Math.Min(maxBodyBytes, Array.MaxLength - 1);
     private byte[] buffer = new byte[InitialBufferBytes];
     private int start;
     private int end;
@@ -74,9 +79,13 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
             return null;
         }
 
-        var body = await ReadBodyAsync(ContentLength(headers), cancellationToken);
+        var receipt = Value(headers, "receipt");
+        var body = await ReadBodyAsync(ContentLength(headers, receipt), receipt, cancellationToken);
         return body is null ? null : new StompFrame(command, headers, body);
     }
+
+    private static string? Value(List<KeyValuePair<string, string>> headers, string name) =>
+        headers.Find(existing => existing.Key == name).Value;
 
     private async ValueTask<string?> ReadCommandAsync(CancellationToken cancellationToken)
     {
@@ -148,27 +157,26 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
             : throw Malformed("A header held an escape its version does not define");
     }
 
-    private long? ContentLength(List<KeyValuePair<string, string>> headers)
+    private long? ContentLength(List<KeyValuePair<string, string>> headers, string? receipt)
     {
-        var header = headers.Find(existing => existing.Key == "content-length");
-        if (header.Key is null)
+        if (Value(headers, "content-length") is not { } text)
         {
             return null;
         }
 
-        if (!long.TryParse(header.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var length))
+        if (!long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var length))
         {
             throw Malformed("A content-length header was not a non-negative decimal integer");
         }
 
-        ThrowIfBodyOverLimit(length);
+        ThrowIfBodyOverLimit(length, receipt);
         return length;
     }
 
-    private async ValueTask<byte[]?> ReadBodyAsync(long? contentLength, CancellationToken cancellationToken) =>
+    private async ValueTask<byte[]?> ReadBodyAsync(long? contentLength, string? receipt, CancellationToken cancellationToken) =>
         contentLength is { } length
             ? await ReadCountedBodyAsync((int)length, cancellationToken)
-            : await ReadBodyToNulAsync(cancellationToken);
+            : await ReadBodyToNulAsync(receipt, cancellationToken);
 
     private async ValueTask<byte[]?> ReadCountedBodyAsync(int length, CancellationToken cancellationToken)
     {
@@ -188,19 +196,19 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
         return Take(length);
     }
 
-    private async ValueTask<byte[]?> ReadBodyToNulAsync(CancellationToken cancellationToken)
+    private async ValueTask<byte[]?> ReadBodyToNulAsync(string? receipt, CancellationToken cancellationToken)
     {
         while (true)
         {
             var nul = buffer.AsSpan(start, end - start).IndexOf((byte)0);
             if (nul >= 0)
             {
-                ThrowIfBodyOverLimit(nul);
+                ThrowIfBodyOverLimit(nul, receipt);
                 return Take(nul);
             }
 
             // Without its NUL yet, the body is already at least this long.
-            ThrowIfBodyOverLimit(end - start);
+            ThrowIfBodyOverLimit(end - start, receipt);
             if (!await FillAsync(cancellationToken))
             {
                 return null;
@@ -216,12 +224,12 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
         return body;
     }
 
-    private void ThrowIfBodyOverLimit(long bodyBytes)
+    private void ThrowIfBodyOverLimit(long bodyBytes, string? receipt)
     {
-        if (bodyBytes > maxBodyBytes)
+        if (bodyBytes > bodyBound)
         {
             throw new StompProtocolViolationException(
-                StompErrors.FrameTooLarge, $"A frame's body was longer than {maxBodyBytes} bytes");
+                StompErrors.FrameTooLarge, $"A frame's body was longer than {bodyBound} bytes", receipt);
         }
     }
 
@@ -261,10 +269,10 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
 
     private void ThrowIfLineOverLimit(long lineBytes)
     {
-        if (lineBytes > maxLineBytes)
+        if (lineBytes > lineBound)
         {
             throw new StompProtocolViolationException(
-                StompErrors.HeaderLineTooLong, $"A command or header line was longer than {maxLineBytes} bytes");
+                StompErrors.HeaderLineTooLong, $"A command or header line was longer than {lineBound} bytes");
         }
     }
 
@@ -275,7 +283,8 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
         start = 0;
         if (end == buffer.Length)
         {
-            Array.Resize(ref buffer, buffer.Length * 2);
+            // The bounds refuse a frame before its array is full at the largest length.
+            Array.Resize(ref buffer, (int)Math.Min(buffer.Length * 2L, Array.MaxLength));
         }
 
         var read = await connection.ReadAsync(buffer.AsMemory(end), cancellationToken);

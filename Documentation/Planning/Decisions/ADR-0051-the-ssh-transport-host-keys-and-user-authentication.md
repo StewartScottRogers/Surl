@@ -821,7 +821,7 @@ memberships.
   sequence-number check.
 - Decision 2.2 records what BL-161 chose for transport messages and re-exchange; BL-237 replaced
   its fifth choice with ADR-0060 once channels existed.
-- Five tasks are filed: BL-224 to BL-223. `Surl.Cryptography.Rc4` and
+- Five tasks are filed: BL-220 to BL-224. `Surl.Cryptography.Rc4` and
   `Surl.Cryptography.BcryptPbkdf` join ADR-0002's table.
 - `--pass`'s help description becomes `Passphrase for --key and --hostkey` (BL-158).
 - `Requirements.md`'s FR-039 and FR-040 read this ADR when BL-171 and BL-172 land.

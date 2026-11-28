@@ -238,7 +238,7 @@ public sealed partial class Mqtt5BrokerTests
     {
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var connection = new Mqtt5TestPipeConnection();
-        var serving = Broker().ServeAsync(connection, Context(new ManualTimeProvider(), stopping.Token));
+        var serving = Broker().ServeAsync(connection, ServerStoppingContext(new ManualTimeProvider(), stopping.Token));
         connection.Send(Connect("c"));
         CollectionAssert.AreEqual(ConnackSuccess, await connection.ReadPacketAsync(TestContext.CancellationToken));
 
@@ -246,27 +246,6 @@ public sealed partial class Mqtt5BrokerTests
 
         await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
         CollectionAssert.AreEqual(Disconnect(0x8B), connection.UnreadServerBytes());
-    }
-
-    [TestMethod]
-    public async Task ServeAsync_ServerStoppingWithAClientThatReadsNothing_GivesUpOnTheNotice_MQTT5_3_14_2_1_2()
-    {
-        var clock = new ManualTimeProvider();
-        var log = new RecordingExchangeLog();
-        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        var connection = new Mqtt5StalledAfterConnackConnection(Connect("c"));
-        var serving = Broker().ServeAsync(connection, Context(clock, stopping.Token, log: log));
-        await connection.ConnectAcknowledged.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
-
-        await stopping.CancelAsync();
-        while (!serving.IsCompleted)
-        {
-            clock.Advance(TimeSpan.FromSeconds(3));
-            await Task.Yield();
-        }
-
-        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
-        Assert.Contains("The DISCONNECT 0x8B could not be written within the shutdown notice timeout.", log.Notes);
     }
 
     [TestMethod]

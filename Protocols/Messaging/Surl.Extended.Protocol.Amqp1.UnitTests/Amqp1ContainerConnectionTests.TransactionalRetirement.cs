@@ -1,4 +1,6 @@
+using System.Text;
 using Surl.MessageBus;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Amqp1.UnitTests;
 
@@ -9,7 +11,28 @@ namespace Surl.Extended.Protocol.Amqp1.UnitTests;
 /// </summary>
 public sealed partial class Amqp1ContainerConnectionTests
 {
+    // amqp-value holding discharge of txn-id 00 00 00 02, fail false.
+    private const string DischargeCommitSecondHex = "005377" + "005332" + "C00802" + "A00400000002" + "42";
+
+    // amqp-value holding discharge of txn-id 00 00 00 02, fail true.
+    private const string DischargeRollBackSecondHex = "005377" + "005332" + "C00802" + "A00400000002" + "41";
+
     private static Amqp1Map AcquireInFirstTransaction => new([new(new Amqp1Symbol("txn-id"), FirstTransactionId)]);
+
+    private static byte[] RetireInSecondTransaction(uint deliveryId, Amqp1Described outcome, bool settled = false) =>
+        BusFrame(new Amqp1Disposition(true, deliveryId) { Settled = settled, State = Amqp1DeliveryState.TransactionalState([0, 0, 0, 2], outcome) });
+
+    // Delivery 0 acquired in transaction 1, its outcome held in transaction 2, then 1 rolled back.
+    private static byte[][] RollBackFirstWhileSecondHolds(Amqp1Described outcome, bool settled = false, params byte[][] more) =>
+        AcquisitionFrames(
+            "orders",
+            more:
+            [
+                Control(0, 1, DeclareHex),
+                RetireInSecondTransaction(0, outcome, settled),
+                Control(0, 2, DischargeRollBackHex),
+                .. more,
+            ]);
 
     // A coordinator on handle 0 and transaction 00 00 00 01 declared, then a client receiver of the address on handle 1.
     private static byte[][] AcquisitionFrames(string address, byte receiverSettleMode = 0, uint credit = 10, bool acquire = true, params byte[][] more) =>
@@ -28,6 +51,12 @@ public sealed partial class Amqp1ContainerConnectionTests
 
     private static byte[] Retire(uint deliveryId, Amqp1Described outcome) =>
         BusFrame(new Amqp1Disposition(true, deliveryId) { Settled = true, State = outcome });
+
+    private static Amqp1Described UndeliverableHere() => new(Amqp1Descriptor.Modified, new List<object?> { null, true });
+
+    // Unsettled and outside any transaction, so under rcv-settle-mode first the delivery stays unsettled.
+    private static byte[] ModifyUndeliverableHere(uint deliveryId) =>
+        BusFrame(new Amqp1Disposition(true, deliveryId) { State = UndeliverableHere() });
 
     // Delivery states hold their fields in lists and arrays, which compare by reference: compare the bytes they encode to.
     private static void AssertSameState(Amqp1Described expected, object? actual) =>
@@ -265,6 +294,44 @@ public sealed partial class Amqp1ContainerConnectionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_RollBackOfAcquiredKeptSubscriptionDelivery_ReturnsItToTheSubscriptionsQueueRedelivered()
+    {
+        var bus = Bus();
+        await ServeOnBusAsync(bus, Open(), Begin(), BusFrame(DurableAttach(0, "/topic/news", "never")), BusFrame(new Amqp1Detach(0)));
+        bus.Publish(new BusMessage("news", "kept"u8.ToArray()));
+
+        var connection = new InMemoryConnection(
+            [
+                Open(),
+                Begin(),
+                BusFrame(CoordinatorAttach(0)),
+                Control(0, 0, DeclareHex),
+                BusFrame(DurableAttach(1, "/topic/news", "never")),
+                BusFrame(Credit(1, deliveryCount: 0, credit: 1) with { Properties = AcquireInFirstTransaction }),
+                Control(0, 1, DischargeRollBackHex),
+            ],
+            peerHalfClosesWhenExhausted: false);
+        BusQueueDelivery? returned = null;
+
+        // Read while the link is still attached: the connection's end would return the delivery by itself. The
+        // second disposition answers the discharge, and the link's one credit is used, so nothing takes it again.
+        var rolledBack = await InspectOnceWrittenAsync(bus, connection, frame => frame is Amqp1Disposition, 2, () =>
+        {
+            var observer = bus.Connect("alice");
+            var inspected = observer.InspectQueue(DurableQueue);
+            returned = observer.GetFromQueue(DurableQueue).Delivery;
+            return inspected;
+        });
+
+        var written = await ReadWrittenWithPayloadsAsync(connection.WrittenBytes);
+        AssertSameState(TransactionalState(FirstTransactionId), Transfers(written).Single().Transfer.State);
+        Assert.AreEqual(1, rolledBack.ReadyMessageCount);
+        Assert.IsNotNull(returned);
+        Assert.IsTrue(returned.Redelivered);
+        Assert.AreEqual("kept", Encoding.UTF8.GetString(returned.Message.Payload.Span));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_RollBackOfAcquiredDeliveryRetiredInTheTransaction_ReturnsItToo()
     {
         var bus = Bus();
@@ -285,6 +352,204 @@ public sealed partial class Amqp1ContainerConnectionTests
         await ServeOnBusAsync(bus, [.. AcquisitionFrames("orders", credit: 1), Retire(0, Amqp1DeliveryState.Accepted), Control(0, 1, DischargeRollBackHex)]);
 
         Assert.IsNull(LeftIn(bus));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RollBackOfAcquiredDeliveryModifiedUndeliverableHereOutsideTheTransaction_IsNotSentToTheLinkAgain()
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", "elsewhere");
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            [
+                .. AcquisitionFrames("orders"),
+                ModifyUndeliverableHere(0),
+                Control(0, 1, DischargeRollBackHex),
+                BusFrame(Credit(1, deliveryCount: 1, credit: 10)),
+            ]);
+
+        Assert.HasCount(1, Transfers(written));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RollBackOfAcquiredDeliveryModifiedUndeliverableHereOutsideTheTransaction_GoesBackRedeliveredWhenTheLinkEnds()
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", "elsewhere");
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            [
+                .. AcquisitionFrames("orders"),
+                ModifyUndeliverableHere(0),
+                Control(0, 1, DischargeRollBackHex),
+                BusFrame(ReceiverAttach(2, "orders")),
+                BusFrame(Credit(2, deliveryCount: 0, credit: 10)),
+                BusFrame(new Amqp1Detach(1) { Closed = true }),
+                BusFrame(Credit(2, deliveryCount: 0, credit: 10)),
+            ]);
+
+        var performatives = written.Select(frame => frame.Performative).ToList();
+        var detached = performatives.FindIndex(performative => performative is Amqp1Detach);
+        var sentAgain = Transfers(written)[1];
+        Assert.HasCount(2, Transfers(written));
+        Assert.IsGreaterThan(detached, performatives.IndexOf(sentAgain.Transfer));
+        Assert.AreEqual("elsewhere", DataOf(sentAgain.Payload));
+        Assert.AreEqual(1u, Amqp1Header.FromDescribed(Amqp1MessageSection.ReadAll(sentAgain.Payload)[0].Described).DeliveryCount);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_UndeliverableHereDeliverySettledWithNoStateAfterTheRollBack_IsStillNotSentToTheLinkAgain()
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", "elsewhere");
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            [
+                .. AcquisitionFrames("orders"),
+                ModifyUndeliverableHere(0),
+                Control(0, 1, DischargeRollBackHex),
+                BusFrame(new Amqp1Disposition(true, 0) { Settled = true }),
+                BusFrame(Credit(1, deliveryCount: 1, credit: 10)),
+            ]);
+
+        Assert.HasCount(1, Transfers(written));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RollBackOfAcquiredDeliveryWhoseUndeliverableHereWasHeldInTheTransaction_IsSentToTheLinkAgain()
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", "again");
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            [
+                .. AcquisitionFrames("orders"),
+                RetireInTransaction(0, UndeliverableHere(), settled: true),
+                Control(0, 1, DischargeRollBackHex),
+                BusFrame(Credit(1, deliveryCount: 1, credit: 10)),
+            ]);
+
+        Assert.HasCount(2, Transfers(written));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_CommitOfAnOutcomeStatedAfterUndeliverableHere_IsNotSentToTheLinkAgain()
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", "elsewhere");
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            [
+                .. AcquisitionFrames("orders", acquire: false),
+                ModifyUndeliverableHere(0),
+                RetireInTransaction(0, Released()),
+                Control(0, 1, DischargeCommitHex),
+                BusFrame(Credit(1, deliveryCount: 1, credit: 10)),
+            ]);
+
+        Assert.HasCount(1, Transfers(written));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RollBackAfterAnotherTransactionCommittedUndeliverableHere_IsNotSentToTheLinkAgain()
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", "elsewhere");
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            [
+                .. AcquisitionFrames("orders"),
+                Control(0, 1, DeclareHex),
+                RetireInSecondTransaction(0, UndeliverableHere()),
+                Control(0, 2, DischargeCommitSecondHex),
+                Control(0, 3, DischargeRollBackHex),
+                BusFrame(Credit(1, deliveryCount: 1, credit: 10)),
+            ]);
+
+        Assert.HasCount(1, Transfers(written));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ServeAsync_CommitAfterRollBackOfTheAcquiringTransaction_AppliesTheOutcomeAnotherTransactionHeld(bool settled)
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", "one");
+
+        var (written, _) = await ServeOnBusAsync(
+            bus, RollBackFirstWhileSecondHolds(Amqp1DeliveryState.Accepted, settled, Control(0, 3, DischargeCommitSecondHex)));
+
+        Assert.HasCount(1, Transfers(written));
+        Assert.IsNull(LeftIn(bus));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ServeAsync_RollBackOfAcquiredDeliveryWhoseUndeliverableHereAnotherTransactionHolds_IsNotSentToTheLinkAgain(bool settled)
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", "elsewhere");
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            RollBackFirstWhileSecondHolds(
+                UndeliverableHere(), settled, Control(0, 3, DischargeCommitSecondHex), BusFrame(Credit(1, deliveryCount: 1, credit: 10))));
+
+        Assert.HasCount(1, Transfers(written));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ServeAsync_RollBackOfBothTheAcquiringAndTheHoldingTransaction_LeavesTheDeliveryUnsettledOnItsLink(bool settled)
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", "one");
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            RollBackFirstWhileSecondHolds(
+                Amqp1DeliveryState.Accepted,
+                settled,
+                Control(0, 3, DischargeRollBackSecondHex),
+                BusFrame(Credit(1, deliveryCount: 1, credit: 10)),
+                Retire(0, Amqp1DeliveryState.Accepted)));
+
+        // Not sent again, and still the link's to retire: the client's own disposition removes the message.
+        Assert.HasCount(1, Transfers(written));
+        Assert.IsNull(LeftIn(bus));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RollBackOfAcquiredDeliveryAcceptedUnsettledOutsideTheTransaction_StillCountsItAsUnsettled()
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", [.. Enumerable.Range(0, Amqp1ContainerConnection.MaxWaitingDeliveries + 1).Select(index => $"message-{index}")]);
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            [
+                Open(),
+                BusFrame(new Amqp1Begin(0, 5000, 5000)),
+                BusFrame(CoordinatorAttach(0)),
+                Control(0, 0, DeclareHex),
+                BusFrame(ReceiverAttach(1, "orders")),
+                BusFrame(Credit(1, deliveryCount: 0, credit: 2000) with { IncomingWindow = 5000, Properties = AcquireInFirstTransaction }),
+                BusFrame(new Amqp1Disposition(true, 0) { State = Amqp1DeliveryState.Accepted }),
+                Control(0, 1, DischargeRollBackHex),
+                BusFrame(Credit(1, deliveryCount: 1000, credit: 2000) with { IncomingWindow = 5000 }),
+            ]);
+
+        // 1000 acquired, then one fewer than 1000 beside the delivery the link still holds.
+        Assert.HasCount((2 * Amqp1ContainerConnection.MaxWaitingDeliveries) - 1, Transfers(written));
     }
 
     [TestMethod]

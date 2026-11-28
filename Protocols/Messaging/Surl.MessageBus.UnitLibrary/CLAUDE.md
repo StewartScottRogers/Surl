@@ -29,6 +29,15 @@ What it holds now (BL-629):
   subscription made with `noLocal` is not handed such a message; `BusConnection.AfterMessageDelivered`
   is called once a live message has been handed to all of that connection's subscriptions it
   reached, so a server can send overlapping matches once. BL-721 adds these to ADR-0100.
+- **Publishing connections (BL-2117, ADR-0100 decision 3.11).** `MessageBus.PublishingConnections`
+  holds the client connections being served that may publish, oldest first: a server calls `Join` for
+  each connection and disposes the `PublishingConnectionProgress` when it ends. The server wraps each
+  read from its client, and a delay fault's hold, in `CountAsCaughtUpWhileAsync`: caught up while the
+  task is not complete, handling once it returns. `WaitForEarlierConnectionsAsync` completes once every
+  earlier one has caught up at least once, or answers `false` after
+  `PublishingConnections.MaxWaitForEarlierConnections` (2 seconds on the `TimeProvider` given). A
+  one-shot subscriber waits so before it reads what is retained. `mqtt`, `mqtts` and the MQTT 5 broker
+  join; no other server does.
 - **Retained messages.** One per topic: a `Retain` publish replaces it, an empty retained
   payload removes it, and a subscribe with `includeRetained` is offered the matching ones in
   ordinal order of topic. An expired message is never delivered and is dropped from the
@@ -120,8 +129,18 @@ What it holds now (BL-629):
   `UnknownQueue`, so a direct send (every AMQP 0-9-1 exchange but `amq.topic`: the default, direct,
   fanout, headers and declared topic exchanges; STOMP's `/queue/`) brings no message from outside its
   bindings. `SeedEnqueue`, the test host's own, still
-  fills it. The check at consume time reads the bindings as they are then: a message another client's
-  binding copied in, then unbound, stays in the queue.
+  fills it.
+- **A subscription queue's one filter (BL-2164, ADR-0146 Amendment 13).** `BindQueue` on a queue
+  carrying a description succeeds for a filter it already has, changing nothing, and is `AccessDenied`
+  for any other once it has one. While it has no filter, it takes a bind only from a connection that declared or
+  redeclared it naming its description (every such connection, not only the last); a declare naming
+  none does not count. What counts is kept in memory with that queue only: it goes when the queue is
+  deleted, when a restore gives the queue another description, and with the connection, and is neither
+  persisted nor snapshotted. `UnbindQueue` on a described queue is always `AccessDenied`. Both come
+  after `InvalidFilter`, a bind's missing `sub`, `UnknownQueue` and `QueueLocked`, with or without
+  grants. Loading the queue files and a restore set bindings directly, so either can leave a described
+  queue with several filters or none. The bus does not check the first filter against the opaque
+  description. A queue with no description binds and unbinds as ever.
 - **Deleting by description (BL-2010, ADR-0146 decision 3.4).**
   `BusConnection.DeleteQueueIfDescribed(name, description, ifUnused)` deletes a queue only while it
   carries exactly that description (`null` for a queue that must carry none), else
@@ -138,9 +157,8 @@ What it holds now (BL-629):
   nothing to judge, so it is `AccessDenied` whenever any grant is configured; with no grant, everyone
   may delete and purge it. The check comes after `UnknownQueue` and `QueueLocked` and before
   `QueueInUse` and `QueueNotEmpty`, under the lock the removal happens under. A queue with no
-  description asks for no grant. The bindings are judged as they are then, and `UnbindQueue` asks for
-  no grant, so a client with `sub` on a filter of its own can bind it, unbind the subscription's and
-  then take the queue's messages or delete it.
+  description asks for no grant. The bindings are judged as they are then; no client can swap them
+  (above, "A subscription queue's one filter").
 - **Getting from and consuming a subscription queue by name (BL-2047, ADR-0146 Amendment 5).**
   `GetFromQueue` and `Consume` - what AMQP 0-9-1's `basic.get` and `basic.consume` and a STOMP
   `SUBSCRIBE` to `/queue/<name>` call - on a queue carrying a description need both: `sub` on
@@ -164,6 +182,14 @@ What it holds now (BL-629):
   publish no `Deleted` change, and the queue's delivery tags keep rising. A restore that leaves the flags and description as they
   were keeps them, even if it changes the bindings or the excluded publisher. A queue the snapshot
   does not hold, and every queue on `Reset`, keeps its flags and owner.
+- **A restore may pass `MaxQueues` (BL-2110, ADR-0146 Amendment 14).** `Restore` keeps the live queues
+  the snapshot does not hold that are exclusive to a connection or have a consumer or get holder, and
+  puts back every snapshot queue without counting them, so the bus can end up holding more than
+  `MaxQueues`, by no more than the number kept. It refuses nothing and removes no kept queue. While the
+  count is at or past the bound, declaring a new name is `TooManyQueues` and everything on the queues held
+  goes on. No client's call passes the bound. A snapshot taken while past it is restored whole, so
+  repeated restores under live consumers have no fixed ceiling. `Reset` adds no queue, but can leave the
+  bus past the bound. `MaxMessagesPerQueue` and `MaxQueuedBytes` still hold.
 - **A queue's excluded publisher (BL-2038, ADR-0146 Amendment 3).** `BusConnection.PublisherName` is
   opaque text naming the client that publishes through the connection, `null` unless a server sets it
   (starting with its scheme family and `:`, so protocols never match each other's).

@@ -27,7 +27,7 @@ public sealed class DtlsHandshakeReassemblerTests
         Assert.AreEqual(DtlsHandshakeType.Certificate, message.MessageType);
         Assert.AreEqual((ushort)0, message.MessageSeq);
         CollectionAssert.AreEqual(CertificateBody, message.Body);
-        Assert.AreEqual((ushort)1, reassembler.NextMessageSeq);
+        Assert.AreEqual(1, reassembler.NextMessageSeq);
     }
 
     [TestMethod]
@@ -179,8 +179,72 @@ public sealed class DtlsHandshakeReassemblerTests
     }
 
     [TestMethod]
+    public void Accept_FragmentFarPastTheFlight_IsDroppedAndDoesNotCountAgainstTheLimit()
+    {
+        var reassembler = new DtlsHandshakeReassembler(CertificateBody.Length, nextMessageSeq: 2);
+        var farPast = new byte[DtlsHandshakeHeader.Size + 1];
+        new DtlsHandshakeHeader(DtlsHandshakeType.Certificate, 0xFFFFFF, 1000, 0, 1).Write(farPast);
+
+        var outcome = reassembler.Accept(farPast, out var consumed);
+        var awaited = reassembler.Accept(
+            new DtlsHandshakeMessage(DtlsHandshakeType.Certificate, 2, CertificateBody).ToUnfragmentedBytes(), out _);
+
+        Assert.AreEqual(DtlsHandshakeFragmentOutcome.PastTheFlight, outcome);
+        Assert.AreEqual(farPast.Length, consumed);
+        Assert.AreEqual(DtlsHandshakeFragmentOutcome.Completed, awaited);
+    }
+
+    [TestMethod]
+    [DataRow((ushort)5, DtlsHandshakeFragmentOutcome.Buffered)]
+    [DataRow((ushort)6, DtlsHandshakeFragmentOutcome.PastTheFlight)]
+    public void Accept_ByDefault_HoldsTheFourMessagesOfTheLongestClientFlight(ushort messageSeq, DtlsHandshakeFragmentOutcome expected)
+    {
+        var reassembler = new DtlsHandshakeReassembler(Limit, nextMessageSeq: 2);
+
+        var outcome = reassembler.Accept(ThreeFragments(messageSeq)[0], out _);
+
+        Assert.AreEqual(expected, outcome);
+    }
+
+    [TestMethod]
+    public void Accept_AfterAMessageIsHandedOver_TheFlightsWindowDoesNotMove()
+    {
+        var reassembler = new DtlsHandshakeReassembler(Limit, flightMessageCount: 2);
+        reassembler.Accept(new DtlsHandshakeMessage(DtlsHandshakeType.ClientKeyExchange, 0, [1]).ToUnfragmentedBytes(), out _);
+        Assert.IsTrue(reassembler.TryTakeNext(out _));
+
+        var outcome = reassembler.Accept(ThreeFragments(messageSeq: 2)[0], out _);
+
+        Assert.AreEqual(DtlsHandshakeFragmentOutcome.PastTheFlight, outcome);
+    }
+
+    [TestMethod]
+    public void Accept_AfterTheLastMessageSeqIsHandedOver_BuffersNothingMore()
+    {
+        var reassembler = new DtlsHandshakeReassembler(Limit, nextMessageSeq: ushort.MaxValue, flightMessageCount: 2);
+        reassembler.Accept(
+            new DtlsHandshakeMessage(DtlsHandshakeType.ClientKeyExchange, ushort.MaxValue, [1]).ToUnfragmentedBytes(), out _);
+        Assert.IsTrue(reassembler.TryTakeNext(out _));
+
+        var outcome = reassembler.Accept(ThreeFragments(messageSeq: 0)[0], out _);
+
+        Assert.AreEqual(DtlsHandshakeFragmentOutcome.Stale, outcome);
+        Assert.AreEqual(65536, reassembler.NextMessageSeq);
+        Assert.IsFalse(reassembler.TryTakeNext(out _));
+    }
+
+    [TestMethod]
     public void Constructor_NegativeLimit_Throws()
     {
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new DtlsHandshakeReassembler(-1));
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(65537)]
+    public void Constructor_FlightMessageCountOutOfRange_Throws(int flightMessageCount)
+    {
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+            () => new DtlsHandshakeReassembler(Limit, flightMessageCount: flightMessageCount));
     }
 }

@@ -517,3 +517,26 @@ large for the tool's type got the same answer.
    the two are the same double.
 3. `timeout_ms` keeps no schema bound (decision 3's tool check): any whole number outside 1 to 60000, however large,
    is `isError` `timeout_ms must be 1 to 60000, not <the number as the caller wrote it>`.
+
+## Amendment 8 — a line too long to hold in one array is discarded like any over-long line (BL-2162)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-11-28, in BL-2162. The stdio
+reader holds a line in one array, so it can hold at most `Array.MaxLength` (2147483591) bytes. With the message
+limit at `int.MaxValue` (`--max-message 0` on the extended server), a line of 2147483596 bytes threw
+`OutOfMemoryException` and ended the session with nothing written.
+
+**Decisions.**
+
+1. **The longest message the stdio session accepts is the limit or `Array.MaxLength - 1` (2147483590), whichever
+   is less.** The byte under `Array.MaxLength` is the room for a `\r` before the newline, so a message is accepted
+   or refused the same whichever line ending the client writes. This applies to every limit above 2147483590.
+2. **The refusal is amendment 1's, naming the number that applied.** Code `-32600`, message
+   `Invalid Request: the message is longer than <n> bytes`, where `<n>` is decision 1's longest accepted message:
+   the configured limit whenever that is 2147483590 or less, as before, and 2147483590 otherwise. `id` is read as
+   amendment 1 states, and the session continues.
+3. **No second wording and no new option.** One message is true for both causes, because `<n>` is always a length
+   the discarded line exceeded, and a client already understands it. Naming the configured limit would be false
+   for a line shorter than that limit.
+
+A shorter line that the machine has too little memory to hold is not covered: that is exhaustion of the machine,
+not a length the session can name in advance.

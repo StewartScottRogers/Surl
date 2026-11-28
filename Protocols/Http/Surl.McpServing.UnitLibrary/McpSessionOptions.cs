@@ -36,7 +36,10 @@ public sealed class McpSessionOptions
     /// <summary>Gets the <c>instructions</c> the <c>initialize</c> result carries, or <see langword="null" /> for none.</summary>
     public string? Instructions { get; }
 
-    /// <summary>Gets the longest message accepted, in bytes, the newline excluded.</summary>
+    /// <summary>
+    /// Gets the longest message accepted, in bytes, the newline excluded. <see cref="McpStreamSession" /> accepts
+    /// at most <see cref="Array.MaxLength" /> - 1 bytes when this is higher (ADR-0103 amendment 8).
+    /// </summary>
     public int MaximumMessageBytes { get; }
 
     /// <summary>Gets the most entries one page of a list holds.</summary>

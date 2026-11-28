@@ -22,8 +22,9 @@ namespace Surl.Extended.Protocol.Xmpp;
 /// <para>
 /// Limits (decision 7): an element over <c>--max-message</c> bytes, a value (attribute or text)
 /// over it, nesting past <see cref="MaxDepth"/> levels or more than <see cref="MaxAttributes"/>
-/// attributes on one element is <c>policy-violation</c>. Whitespace between first-level elements is
-/// a keepalive and skipped (4.6.1); other text there is <c>policy-violation</c>.
+/// attributes on one element is <c>policy-violation</c>; <c>--max-message 0</c> lifts the two size
+/// bounds only (ADR-0006 section 1). Whitespace between first-level elements is a keepalive and
+/// skipped (4.6.1); other text there is <c>policy-violation</c>.
 /// </para>
 /// </remarks>
 internal sealed class XmppStreamReader
@@ -54,7 +55,7 @@ internal sealed class XmppStreamReader
     /// Creates a reader of a stream from its first byte.
     /// </summary>
     /// <param name="connection">The connection read.</param>
-    /// <param name="maxElementBytes">The size bound on the header and each first-level element, and on any one value: <c>--max-message</c>.</param>
+    /// <param name="maxElementBytes">The size bound on the header and each first-level element, and on any one value: <c>--max-message</c>; 0 means no limit.</param>
     public XmppStreamReader(IConnection connection, long maxElementBytes)
     {
         input = new XmppInputStream(connection, maxElementBytes);
@@ -278,7 +279,7 @@ internal sealed class XmppStreamReader
 
     private string RequireValueWithinBound(string value)
     {
-        if (Encoding.UTF8.GetByteCount(value) > maxValueBytes)
+        if (maxValueBytes > 0 && Encoding.UTF8.GetByteCount(value) > maxValueBytes)
         {
             throw new XmppStreamErrorException(XmppStreamErrors.PolicyViolation, $"A value passed the size bound of {maxValueBytes} bytes");
         }

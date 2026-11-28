@@ -107,7 +107,10 @@ public sealed class MailboxStoreRunTimeOwnerTests
 
         Assert.AreEqual(MailRecipientLookup.NoSuchAccount, store.LookUpRecipient("<ann@x>", out _));
         Assert.AreEqual(MailRecipientLookup.NoSuchAccount, store.Seed("<ann@x>", "m"u8).Recipient);
-        Assert.IsNull(store.ViewFor("ann").OwnerName);
+        var view = store.ViewFor("ann");
+        Assert.IsNull(view.OwnerName);
+        Assert.IsEmpty(view.SharedFolders);
+        Assert.IsEmpty(store.ListMailboxes(view));
     }
 
     [TestMethod]
@@ -157,6 +160,114 @@ public sealed class MailboxStoreRunTimeOwnerTests
 
         Assert.AreEqual(MailStoreOutcome.StoreFull, Deliver(store, "more", "<bob@x>"));
     }
+
+    [TestMethod]
+    [DataRow("ann@example.com", "bob@example.com", DisplayName = "retired target listed first")]
+    [DataRow("bob@example.com", "ann@example.com", DisplayName = "retired target listed second")]
+    public void RetireOwner_OneOfTwoAliasTargets_LeavesTheOtherDeliverable(string first, string second)
+    {
+        var store = AliasStore(["ann", "bob"], [first, second]);
+
+        store.RetireOwner("ann");
+
+        CollectionAssert.AreEqual(new[] { "bob" }, Recipient(store, "<team@example.com>").OwnerNames.ToArray());
+    }
+
+    [TestMethod]
+    public void RetireOwner_EveryAliasTarget_LeavesTheAliasNoSuchAccount()
+    {
+        var store = AliasStore(["ann", "bob", "team"], ["ann@example.com", "bob@example.com"]);
+
+        store.RetireOwner("ann");
+        store.RetireOwner("bob");
+
+        Assert.AreEqual(MailRecipientLookup.NoSuchAccount, store.LookUpRecipient("<team@example.com>", out var recipient));
+        Assert.IsNull(recipient);
+    }
+
+    [TestMethod]
+    public void AddOwner_MakingOneAliasTargetAmbiguousByCase_LeavesTheOtherTargetsDeliverable()
+    {
+        var store = AliasStore(["Ann", "bob"], ["ann@example.com", "bob@example.com"]);
+
+        store.AddOwner("ANN");
+
+        CollectionAssert.AreEqual(new[] { "bob" }, Recipient(store, "<team@example.com>").OwnerNames.ToArray());
+    }
+
+    [TestMethod]
+    public void RetireOwner_AliasTargetWhoseCatchAllLeadsBackToTheAlias_LeavesTheOtherTargetsDeliverable()
+    {
+        var store = AliasStore(["ann", "bob"], ["ann@example.com", "bob@example.com"], catchAllTarget: "team@example.com");
+
+        store.RetireOwner("ann");
+
+        CollectionAssert.AreEqual(new[] { "bob" }, Recipient(store, "<team@example.com>").OwnerNames.ToArray());
+        CollectionAssert.AreEqual(new[] { "bob" }, Recipient(store, "<anyone@example.com>").OwnerNames.ToArray());
+    }
+
+    private static MailboxStore AliasStore(string[] accountNames, string[] targets, string? catchAllTarget = null) =>
+        new(
+            accountNames,
+            allowAnonymous: false,
+            new SettableTimeProvider(),
+            mailDomains: new MailDomainConfiguration(
+                ["example.com"],
+                [],
+                [new MailAlias("team@example.com", targets)],
+                catchAllTarget is null ? [] : [new MailCatchAll("example.com", catchAllTarget)]));
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "no mail domain")]
+    [DataRow(true, DisplayName = "mail domain")]
+    public async Task LookUpRecipientAndViewFor_WhileAnOwnerIsAddedAndRetiredOnAnotherThread_FindAConfiguredAccountEveryTime(bool withMailDomain)
+    {
+        // Retiring an owner rebuilds the account lookup in order, so the last of many accounts is absent longest.
+        string[] accountNames = [.. Enumerable.Range(0, 200).Select(index => $"account{index}"), "ann"];
+        var domains = withMailDomain ? new MailDomainConfiguration(["example.com"], [], [], []) : null;
+        var store = new MailboxStore(accountNames, allowAnonymous: false, new SettableTimeProvider(), mailDomains: domains);
+        using var churning = new ManualResetEventSlim();
+        using var readersDone = new CancellationTokenSource();
+        var churn = RunOnOwnThread(() =>
+        {
+            do
+            {
+                store.AddOwner("bob");
+                store.RetireOwner("bob");
+                churning.Set();
+            }
+            while (!readersDone.IsCancellationRequested);
+
+            return 0;
+        });
+        churning.Wait();
+
+        var readers = Enumerable.Range(0, 4).Select(_ => RunOnOwnThread(() => CountMissesOfAnn(store, lookups: 2000))).ToArray();
+        int[] misses;
+        try
+        {
+            misses = await Task.WhenAll(readers);
+        }
+        finally
+        {
+            await readersDone.CancelAsync();
+            await churn;
+        }
+
+        CollectionAssert.AreEqual(new[] { 0, 0, 0, 0 }, misses);
+    }
+
+    private static Task<int> RunOnOwnThread(Func<int> work) =>
+        Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+    /// <summary>
+    /// How many of <paramref name="lookups"/> rounds of <c>LookUpRecipient</c> and <c>ViewFor</c> did not find <c>ann</c>.
+    /// </summary>
+    private static int CountMissesOfAnn(MailboxStore store, int lookups) =>
+        Enumerable.Range(0, lookups).Count(_ =>
+            store.LookUpRecipient("<ann@example.com>", out var recipient) != MailRecipientLookup.Deliverable
+            || recipient!.OwnerNames.Single() != "ann"
+            || store.ViewFor("ann").OwnerName != "ann");
 
     [TestMethod]
     public void Reset_DropsRunTimeOwnersAndReachesRetiredConfiguredOnesEmpty()

@@ -48,7 +48,7 @@ public sealed partial class ServingEngine
 
         if (route.Server is IDatagramRefusalWriter writer)
         {
-            await CaptureFailureAsync(() => WriteRefusalWithinDeadlineAsync(
+            await CaptureFailureAsync(() => WaitWithinRefusalDeadlineAsync(
                 token => writer.WriteRefusalAsync(flow, refusal, token), route.ShutdownToken));
         }
 

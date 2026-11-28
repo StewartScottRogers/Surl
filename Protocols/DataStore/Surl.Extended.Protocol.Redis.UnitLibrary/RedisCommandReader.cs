@@ -24,6 +24,12 @@ namespace Surl.Extended.Protocol.Redis;
 /// unbalanced quotes <c>unbalanced quotes in request</c>. A <c>*</c> or <c>$</c> line longer than
 /// <c>--max-line</c> is the invalid length of its kind.
 /// </para>
+/// <para>
+/// 0 is no limit (ADR-0006 section 1). <c>--max-filesize 0</c> removes the bulk-string and
+/// whole-command bounds, leaving a bulk string what one array holds. <c>--max-line 0</c> removes
+/// the line bound, leaving a line what one array holds and the whole-command bound, which applies to
+/// a line before its LF arrives. <see cref="AppliesUnauthenticatedLimits"/> is not affected.
+/// </para>
 /// </remarks>
 public sealed class RedisCommandReader
 {
@@ -54,17 +60,20 @@ public sealed class RedisCommandReader
     /// <param name="connection">The connection read from.</param>
     /// <param name="limits">
     /// The exchange's limits: <see cref="ExchangeLimits.MaxUploadBytes"/> (<c>--max-filesize</c>)
-    /// bounds a bulk string and <see cref="ExchangeLimits.MaxLineBytes"/> (<c>--max-line</c>, CR LF
-    /// included) a line.
+    /// bounds a bulk string, and a whole command at <see cref="CommandFramingAllowance"/> bytes more;
+    /// <see cref="ExchangeLimits.MaxLineBytes"/> (<c>--max-line</c>, CR LF included) bounds a line.
+    /// 0 in either means no limit of that kind, though a bulk string and a line must each fit in one
+    /// array.
     /// </param>
     public RedisCommandReader(IConnection connection, ExchangeLimits limits)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(limits);
         this.connection = connection;
-        maxBulkBytes = Math.Min(limits.MaxUploadBytes, Array.MaxLength - 2);
-        maxLineBytes = limits.MaxLineBytes;
-        maxCommandBytes = limits.MaxUploadBytes + CommandFramingAllowance;
+        var maxUploadBytes = UnboundedWhenZero(limits.MaxUploadBytes);
+        maxBulkBytes = Math.Min(maxUploadBytes, Array.MaxLength - 2);
+        maxLineBytes = Math.Min(UnboundedWhenZero(limits.MaxLineBytes), Array.MaxLength);
+        maxCommandBytes = Math.Min(maxUploadBytes, long.MaxValue - CommandFramingAllowance) + CommandFramingAllowance;
     }
 
     /// <summary>
@@ -205,6 +214,10 @@ public sealed class RedisCommandReader
                 throw new CommandNotReadException(tooLong);
             }
 
+            // Checked before the LF arrives too, so a line --max-line does not bound is not buffered
+            // past the command's bound.
+            ThrowIfPastCommandBound(commandBytes + lineLength);
+
             if (lineFeed >= 0)
             {
                 CountCommandBytes(lineLength);
@@ -218,6 +231,9 @@ public sealed class RedisCommandReader
         }
     }
 
+    /// <summary>A limit of 0 means no limit (ADR-0006 section 1).</summary>
+    private static long UnboundedWhenZero(long limit) => limit == 0 ? long.MaxValue : limit;
+
     private void ThrowIfPastUnauthenticatedLimit(long value, int limit, ReadOnlySpan<byte> detail)
     {
         if (AppliesUnauthenticatedLimits && value > limit)
@@ -229,8 +245,12 @@ public sealed class RedisCommandReader
     private void CountCommandBytes(long count)
     {
         commandBytes += count;
+        ThrowIfPastCommandBound(commandBytes);
+    }
 
-        if (commandBytes > maxCommandBytes)
+    private void ThrowIfPastCommandBound(long bytes)
+    {
+        if (bytes > maxCommandBytes)
         {
             throw new CommandNotReadException(RedisCommandReadOutcome.CommandTooLarge);
         }
@@ -262,9 +282,11 @@ public sealed class RedisCommandReader
             start = 0;
         }
 
-        if (buffer.Length < count)
+        // Grows only when full of unread bytes (it is then shorter than count), so a declared length
+        // allocates nothing before its bytes arrive.
+        if (end == buffer.Length)
         {
-            Array.Resize(ref buffer, (int)Math.Min(Math.Max(count, 2L * buffer.Length), Array.MaxLength));
+            Array.Resize(ref buffer, (int)Math.Min(2L * buffer.Length, count));
         }
     }
 

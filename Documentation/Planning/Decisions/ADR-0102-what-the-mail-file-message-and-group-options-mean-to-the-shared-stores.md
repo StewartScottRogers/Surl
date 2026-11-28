@@ -10,6 +10,10 @@
 - **Amended:** refusal list kept by [ADR-0177](ADR-0177-surl-keeps-the-canonical-topic-filter-rule-for-topic-and-topic-access-so-a-hash-may-stand-at-any-level.md) (BL-1379); a map hides its source name's default topic from that scheme, see the
   BL-1703 amendment at the end; the AMQP 0-9-1 server applies maps, see the BL-1704 amendment; so
   does the MQTT 3.1.1 server, see the BL-1705 amendment.
+- **Amended by:**
+  [ADR-0185 Amendment 1](ADR-0185-the-mail-store-reaches-an-account-added-while-the-server-runs-and-retires-one-removed.md#amendment-1-2026-11-28-bl-2123-a-removed-account-keeps-no-mail-view-shared-folders-included)
+  (2026-11-28, BL-2123), which amends decision 1.6: being listed as a shared-folder member does not admit a name
+  while the server has removed the account of that name. Built by BL-2129 (2026-11-28).
 - **Builds on:** [ADR-0100](ADR-0100-the-stores-synergetic-protocols-share-files-mail-the-message-bus-and-accounts.md)
   (BL-622: the shared stores and their three layer-2 seams, `IContentShareLookup`,
   `ITopicNameLookup` and the account extensions) and
@@ -217,6 +221,17 @@ decision 5), the bounds and persistence of ADR-0050 decisions 6 and 7.
 
 #### 1.6 Shared folders
 
+*Amended by
+[ADR-0185 Amendment 1](ADR-0185-the-mail-store-reaches-an-account-added-while-the-server-runs-and-retires-one-removed.md#amendment-1-2026-11-28-bl-2123-a-removed-account-keeps-no-mail-view-shared-folders-included)
+(2026-11-28, BL-2123), built by BL-2129: for a name `MailboxStore.RetireOwner` was given, as the server gives it each
+removed account's, `MailboxStore.ViewFor` gives an empty view, no mailbox of the name's own and no shared folder, even
+one that lists the name as a member, and even when the name is a `--mailbox` address. The member lists are not edited.
+The removal lasts until `MailboxStore.AddOwner` is given the name again, as the server does when an account of that name
+that may log in on a mail scheme is added, or until `MailboxStore.Reset` forgets it; `MailboxStore.Restore` puts back
+exactly the removals its snapshot holds. A view given before the removal keeps what it had. Under `--allow-anonymous`
+every view is the anonymous owner's, which holds no shared folder; outside it, a name with no removal in force gets
+each shared folder whose members include it, whether or not it names an account or mailbox.*
+
 - **The store.** Shared folders are mailboxes of one **reserved owner** named `:shared`, which no
   account name can equal (`--user` and `--user-file` split at the first `:`, ADR-0032 section 1, and
   a `--mailbox` address may not hold one, decision 1.2) and no login reaches directly. A
@@ -313,7 +328,7 @@ The store has two outcomes, so no server gains a new reply and no new byte reach
 
 | Server | Read denied (missing) | Write denied (`NotPermitted`) |
 | --- | --- | --- |
-| HTTP (and HTTP/2, HTTP/3) | `404 Not Found` (ADR-0008) | `405` for every `PUT` (ADR-0008; the HTTP server takes no uploads) |
+| HTTP (and HTTP/2, HTTP/3) | `404 Not Found` (ADR-0008) | a `PUT` the login lets in: under `--allow-uploads`, `403 Forbidden` ([ADR-0133](ADR-0133-how-surl-http-answers-range-and-stores-put-uploads.md) decision 2.3); without it, `405` with `Allow: GET, HEAD`, as every `PUT` is then (ADR-0008, ADR-0133 decision 2) |
 | FTP | `550` on `SIZE`/`RETR`/`CWD`/`LIST` (ADR-0052; curl 78, 19 or 9) | `550` on `STOR` (ADR-0052 row 18; curl 25) |
 | SFTP, SCP | `NO_SUCH_FILE` (curl 78); ADR-0054's SCP download refusal (curl 78) | `PERMISSION_DENIED` (curl 9); `\x01scp: <target>: Permission denied` (ADR-0054; curl 25) |
 | SMB | tree connect `ERRSRV/ERRinvnetname` or create `ERRDOS/ERRbadfile` (ADR-0073 rows 11, 14; curl 78) | `ERRDOS/ERRnoaccess` (ADR-0073; curl 9) |
@@ -327,7 +342,10 @@ The store has two outcomes, so no server gains a new reply and no new byte reach
 | CoAP | `4.04 Not Found` (RFC 7252 section 5.9.2.5) | `4.03 Forbidden` (RFC 7252 section 5.9.2.4) |
 
 Every original-server row is a reply its own ADR already measured against pinned upstream curl, with
-the exit code given there; each extended row cites its specification (ADR-0083).
+the exit code given there, but for the HTTP row's `403`, of which ADR-0133 records no measurement:
+measured on 2026-11-28 with `Record-CurlExchange.ps1` and the reference win-x64 curl 8.21.0, a `-T`
+upload answered `403` with `Content-Length: 0` writes nothing and exits 0. Each extended row cites its
+specification (ADR-0083).
 
 #### 2.4 `--bucket <name>=<path>`
 
@@ -434,8 +452,15 @@ while building 3.1 to 3.4 into `Surl.MessageBus.UnitLibrary`; recorded here by B
   `/` included, so `$queue/+` grants every queue and no queue name can escape a literal grant.
 - **The schemes `TopicNameLookup` knows** are the messaging schemes of ADR-0083's table with their
   TLS twins: `mqtt`, `mqtts`, `mqtt5`, `mqtt5s`, `mqtt5+ws`, `amqp`, `amqps`, `amqp1`, `amqp1s`,
-  `kafka`, `kafkas`, `nats`, `natss`, `stomp` and `stomps`. Redis pub/sub is left to BL-678, until its
-  channel naming is decided.
+  `kafka`, `kafkas`, `nats`, `natss`, `stomp` and `stomps`. BL-664 left Redis pub/sub to BL-678, until its
+  channel naming was decided. [ADR-0126](ADR-0126-how-redis-pub-sub-rides-the-shared-message-bus.md) (BL-678)
+  decided it, and since BL-866 (2026-11-12) the lookup knows `redis` and `rediss` too. Their default mapping
+  changes nothing, in either direction: a channel name is the canonical topic of the same text when it is a
+  canonical topic name (non-empty, at most 65535 UTF-8 bytes, no U+0000, `+` or `#`), and `InvalidName`
+  otherwise; a channel so refused, like one whose bytes are not valid UTF-8, stays inside the Redis server
+  (`RedisChannelNames`). A `--topic-map` alias applies on top, both ways, and a topic whose default channel name
+  is aliased to another topic is `Unreachable` (the BL-1703 amendment). A `PSUBSCRIBE` pattern is not mapped:
+  the Redis server matches it against the channel name of each topic it is delivered.
 - **A STOMP or AMQP 1.0 alias names a topic address.** In `--topic-map`, a name on `stomp` or `amqp1`
   is a `/topic/<t>` destination or address; queues are not aliased.
 - **Of two aliases with one target, the first is sent back.** Inbound each alias reaches its target;

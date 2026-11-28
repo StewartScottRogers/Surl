@@ -287,6 +287,87 @@ public sealed class RedisCommandReaderTests
     }
 
     [TestMethod]
+    public async Task ReadCommandAsync_ZeroMaxLine_ReadsALongInlineCommandAndAMultibulkCommandWithALongBulkString()
+    {
+        var value = new string('v', 9000);
+        var reader = Reader(
+            $"ECHO {value}\r\n*2\r\n$4\r\nECHO\r\n$9000\r\n{value}\r\n",
+            ExchangeLimits.Default with { MaxLineBytes = 0 });
+
+        var inline = await reader.ReadCommandAsync(CancellationToken.None);
+        var multibulk = await reader.ReadCommandAsync(CancellationToken.None);
+
+        AssertCommand(inline, "ECHO", value);
+        AssertCommand(multibulk, "ECHO", value);
+    }
+
+    [TestMethod]
+    [DataRow(0L)]
+    [DataRow(long.MaxValue)]
+    public async Task ReadCommandAsync_NoMaxFilesizeOrTheLargestOne_ReadsABulkStringOver64KiB(long maxUploadBytes)
+    {
+        var value = new string('v', 70000);
+        var reader = Reader(
+            $"*2\r\n$4\r\nECHO\r\n$70000\r\n{value}\r\n",
+            ExchangeLimits.Default with { MaxUploadBytes = maxUploadBytes });
+
+        var outcome = await reader.ReadCommandAsync(CancellationToken.None);
+
+        AssertCommand(outcome, "ECHO", value);
+    }
+
+    [TestMethod]
+    public async Task ReadCommandAsync_ZeroMaxFilesizeAndABulkStringNoArrayHolds_IsInvalidBulkLength()
+    {
+        var reader = Reader(
+            $"*1\r\n${Array.MaxLength - 1}\r\n",
+            ExchangeLimits.Default with { MaxUploadBytes = 0 });
+
+        var outcome = await reader.ReadCommandAsync(CancellationToken.None);
+
+        AssertProtocolError(outcome, "-ERR Protocol error: invalid bulk length\r\n");
+    }
+
+    [TestMethod]
+    [DataRow("*11\r\n", "-ERR Protocol error: unauthenticated multibulk length\r\n")]
+    [DataRow("*1\r\n$16385\r\n", "-ERR Protocol error: unauthenticated bulk length\r\n")]
+    public async Task ReadCommandAsync_UnauthenticatedWithBothLimitsZero_StillRefuses(string bytes, string expected)
+    {
+        var reader = Reader(bytes, ExchangeLimits.Default with { MaxLineBytes = 0, MaxUploadBytes = 0 });
+        reader.AppliesUnauthenticatedLimits = true;
+
+        var outcome = await reader.ReadCommandAsync(CancellationToken.None);
+
+        AssertProtocolError(outcome, expected);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("*")]
+    public async Task ReadCommandAsync_ZeroMaxLineAndNoLineFeedPastTheCommandBound_IsCommandTooLarge(string lineStart)
+    {
+        var reader = Reader(lineStart + new string('1', 70000), SmallLimits with { MaxLineBytes = 0 });
+
+        var outcome = await reader.ReadCommandAsync(CancellationToken.None);
+
+        Assert.AreEqual(RedisCommandReadOutcomeKind.CommandTooLarge, outcome.Kind);
+    }
+
+    [TestMethod]
+    public async Task ReadCommandAsync_HugeDeclaredBulkStringThatNeverArrives_DoesNotAllocateItsLength()
+    {
+        var reader = Reader("*1\r\n$1000000000\r\nabc", ExchangeLimits.Default with { MaxUploadBytes = 0 });
+        var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+
+        var reading = reader.ReadCommandAsync(CancellationToken.None);
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
+        Assert.IsTrue(reading.IsCompleted);
+        Assert.AreSame(RedisCommandReadOutcome.ConnectionClosed, await reading);
+        Assert.IsLessThan(1048576L, allocated);
+    }
+
+    [TestMethod]
     public async Task WaitForCommandStartAsync_ByteArrived_IsTrueAndTheCommandIsStillRead()
     {
         var reader = Reader("PING\r\n");

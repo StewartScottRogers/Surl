@@ -23,6 +23,16 @@ public sealed class NatsControlLineReaderTests
     }
 
     [TestMethod]
+    public async Task ReadLineAsync_TwoLinesWhoseLineFeedsArriveInLaterReads_ReadsBoth()
+    {
+        var reader = Reader(8192, "SUB f", "oo ", "1\r\nPUB b", "ar ", "0\r\n");
+
+        Assert.AreEqual("SUB foo 1", await ReadAsync(reader));
+        Assert.AreEqual("PUB bar 0", await ReadAsync(reader));
+        Assert.IsNull(await ReadAsync(reader));
+    }
+
+    [TestMethod]
     public async Task ReadLineAsync_LineExactlyAtTheLimit_IsRead()
     {
         var reader = Reader(6, "PING\r\n");
@@ -58,6 +68,25 @@ public sealed class NatsControlLineReaderTests
 
         Assert.AreEqual(long1, await ReadAsync(reader));
         Assert.AreEqual("PING", await ReadAsync(reader));
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_NoLineLimit_ReadsALineLongerThan8192Bytes()
+    {
+        var longLine = new string('a', 10000);
+        var reader = Reader(0, longLine + "\r\nPING\r\n");
+
+        Assert.AreEqual(longLine, await ReadAsync(reader));
+        Assert.AreEqual("PING", await ReadAsync(reader));
+    }
+
+    [TestMethod]
+    [DataRow(4096, 8192)]
+    [DataRow(1073741824, 2147483591)]
+    [DataRow(2147483591, 2147483591)]
+    public void GrownBufferBytes_Doubling_StopsAtWhatOneArrayHolds(int bufferBytes, int expected)
+    {
+        Assert.AreEqual(expected, NatsControlLineReader.GrownBufferBytes(bufferBytes));
     }
 
     [TestMethod]

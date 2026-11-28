@@ -17,7 +17,8 @@ internal sealed class UnitTestDtlsClient
 
     private readonly DtlsRecordReader epoch0Reader = new(epoch: 0, protection: null);
     private readonly List<byte> transcript = [];
-    private readonly DtlsHandshakeReassembler serverMessages = new(1 << 20);
+    // The client keeps every message_seq: it takes the server's flights through one reassembler.
+    private readonly DtlsHandshakeReassembler serverMessages = new(1 << 20, flightMessageCount: ushort.MaxValue + 1);
     private readonly DtlsRecordWriter epoch0Writer;
     private DtlsRecordWriter? epoch1Writer;
     private DtlsRecordReader? epoch1Reader;

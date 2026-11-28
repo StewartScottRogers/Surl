@@ -11,6 +11,8 @@ internal sealed class NamedQueue(string name, BusQueueFlags flags, BusConnection
     private readonly SortedDictionary<long, QueuedMessage> readyNormalPriority = [];
     private readonly Dictionary<string, string[]> bindings = new(StringComparer.Ordinal);
     private readonly List<BusQueueConsumer> consumers = [];
+    private readonly HashSet<BusConnection> describingDeclarers = [];
+    private string? subscriptionDescription;
     private long nextSequence;
     private long nextDeliveryTag;
     private int nextConsumer;
@@ -34,8 +36,21 @@ internal sealed class NamedQueue(string name, BusQueueFlags flags, BusConnection
     public int ActiveConsumerCount => consumers.Count(consumer => consumer.TakesDeliveries);
 
     /// <summary>The subscription description the queue was declared with (ADR-0146, decision 3.2);
-    /// <see langword="null"/> for none. Opaque text to the bus.</summary>
-    public string? SubscriptionDescription { get; set; }
+    /// <see langword="null"/> for none. Opaque text to the bus. Setting another one forgets every
+    /// connection that declared the queue naming the one it had.</summary>
+    public string? SubscriptionDescription
+    {
+        get => subscriptionDescription;
+        set
+        {
+            if (!string.Equals(value, subscriptionDescription, StringComparison.Ordinal))
+            {
+                describingDeclarers.Clear();
+            }
+
+            subscriptionDescription = value;
+        }
+    }
 
     /// <summary>The <see cref="BusConnection.PublisherName"/> whose topic publishes are never copied
     /// into the queue (ADR-0146, Amendment 3); <see langword="null"/> for none. Opaque text to the
@@ -71,6 +86,26 @@ internal sealed class NamedQueue(string name, BusQueueFlags flags, BusConnection
         Flags = restoredFlags;
         Owner = null;
     }
+
+    /// <summary>Records that <paramref name="connection"/> declared the queue naming the
+    /// subscription description it carries, so it may bind the queue's first filter.</summary>
+    public void RememberDescribingDeclarer(BusConnection connection) => describingDeclarers.Add(connection);
+
+    /// <summary>Drops what <see cref="RememberDescribingDeclarer"/> recorded for a connection that
+    /// has closed.</summary>
+    public void ForgetDescribingDeclarer(BusConnection connection) => describingDeclarers.Remove(connection);
+
+    /// <summary>Whether <paramref name="connection"/> may bind <paramref name="filter"/> (ADR-0146,
+    /// Amendment 13): any filter on a queue with no <see cref="SubscriptionDescription"/>; on one with
+    /// a description a filter it already has, or its first from a connection that declared it naming
+    /// that description.</summary>
+    public bool TakesBinding(BusConnection connection, string filter) =>
+        SubscriptionDescription is null
+        || (bindings.Count == 0 ? describingDeclarers.Contains(connection) : bindings.ContainsKey(filter));
+
+    /// <summary>Whether a connection may unbind a filter: only from a queue with no
+    /// <see cref="SubscriptionDescription"/> (ADR-0146, Amendment 13).</summary>
+    public bool TakesUnbinding => SubscriptionDescription is null;
 
     public void Bind(string filter) => bindings.TryAdd(filter, CanonicalTopicName.SplitLevels(filter));
 

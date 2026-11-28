@@ -28,7 +28,9 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// <b>The broker.</b> It serves <see cref="Mqtt5WebSocketConnection"/> under a head timeout that
 /// is what the upgrade left of it, so the time from accept to <c>CONNACK</c> is one head timeout.
 /// When it is done, a close <c>1000</c> follows unless a close was already sent, the connection
-/// is half-closed and what the client still sends is read and thrown away for up to a second.
+/// is half-closed and what the client still sends is read and thrown away for up to a second. A
+/// close and half-close not done within a second are given up on, which is noted, with no
+/// lingering read.
 /// </para>
 /// </remarks>
 public sealed class Mqtt5WebSocketServer : IConnectionProtocolServer
@@ -41,6 +43,9 @@ public sealed class Mqtt5WebSocketServer : IConnectionProtocolServer
 
     /// <summary>How long a refusal has to be written before the server gives up on it.</summary>
     public static readonly TimeSpan RefusalWriteDeadline = TimeSpan.FromSeconds(1);
+
+    /// <summary>How long the close that follows the broker has to be written before the server gives up on it.</summary>
+    public static readonly TimeSpan CloseWriteDeadline = TimeSpan.FromSeconds(1);
 
     private static readonly Dictionary<HttpRequestHeadReadOutcome, HttpStatus> StatusesForHeadsNotRead = new()
     {
@@ -98,7 +103,24 @@ public sealed class Mqtt5WebSocketServer : IConnectionProtocolServer
         context.Log.Note($"WebSocket upgrade accepted for {Path} with subprotocol {Subprotocol}.");
         var framed = new Mqtt5WebSocketConnection(connection, reader.ReadAsync, context);
         await broker.ServeAsync(framed, context with { Limits = context.Limits with { HeadTimeout = HeadTimeoutLeft(context, acceptedAt) } });
-        await framed.CompleteWritesAsync(context.CancellationToken);
+        await CloseWebSocketAsync(framed, context, lingeringClose);
+    }
+
+    // A client the broker gave up on may still read nothing, so the close has a write deadline too.
+    private static async Task CloseWebSocketAsync(Mqtt5WebSocketConnection framed, ExchangeContext context, WebSocketLingeringClose lingeringClose)
+    {
+        using var deadline = new CancellationTokenSource(CloseWriteDeadline, context.TimeProvider);
+        using var deadlineOrExchange = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, deadline.Token);
+        try
+        {
+            await framed.CompleteWritesAsync(deadlineOrExchange.Token);
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+        {
+            context.Log.Note($"The WebSocket close was not written within its {CloseWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.");
+            return;
+        }
+
         await lingeringClose.LingerAsync(context.CancellationToken);
     }
 

@@ -204,11 +204,15 @@ public sealed class BusConnection : IDisposable
     /// <summary>
     /// Binds a queue to a canonical filter: every later publish on a matching topic is copied
     /// into it, once however many of its filters match. Binding the same filter again does nothing.
+    /// A queue carrying a subscription description takes one filter (ADR-0146, Amendment 13): once it
+    /// has one, only a bind of a filter it has succeeds; while it has none, only a connection that
+    /// declared or redeclared it naming its description may bind it.
     /// </summary>
     /// <param name="queueName">The queue's name.</param>
     /// <param name="filter">A canonical topic filter (<see cref="CanonicalTopicName.IsValidFilter"/>).</param>
     /// <returns><see cref="MessageBusOutcome.Succeeded"/>, <see cref="MessageBusOutcome.InvalidFilter"/>,
-    /// <see cref="MessageBusOutcome.AccessDenied"/> (no <c>sub</c> covering the filter),
+    /// <see cref="MessageBusOutcome.AccessDenied"/> (no <c>sub</c> covering the filter, or a binding
+    /// the queue's subscription description does not allow),
     /// <see cref="MessageBusOutcome.UnknownQueue"/> or <see cref="MessageBusOutcome.QueueLocked"/>.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ObjectDisposedException">The connection has been disposed.</exception>
@@ -220,12 +224,15 @@ public sealed class BusConnection : IDisposable
     }
 
     /// <summary>
-    /// Removes a queue's binding to a filter; a filter it is not bound to is no error.
+    /// Removes a queue's binding to a filter; a filter it is not bound to is no error. No filter is
+    /// removed from a queue carrying a subscription description, whoever asks (ADR-0146, Amendment 13).
     /// </summary>
     /// <param name="queueName">The queue's name.</param>
     /// <param name="filter">The filter it was bound with.</param>
     /// <returns><see cref="MessageBusOutcome.Succeeded"/>, <see cref="MessageBusOutcome.InvalidFilter"/>,
-    /// <see cref="MessageBusOutcome.UnknownQueue"/> or <see cref="MessageBusOutcome.QueueLocked"/>.</returns>
+    /// <see cref="MessageBusOutcome.UnknownQueue"/> or <see cref="MessageBusOutcome.QueueLocked"/>;
+    /// <see cref="MessageBusOutcome.AccessDenied"/> for a queue carrying a subscription
+    /// description.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ObjectDisposedException">The connection has been disposed.</exception>
     public MessageBusOutcome UnbindQueue(string queueName, string filter)

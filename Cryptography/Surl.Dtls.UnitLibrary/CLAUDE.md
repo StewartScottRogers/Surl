@@ -41,7 +41,16 @@ The handshake messages, fragmentation and the PRF (BL-413, ADR-0087 decisions 5,
   over in `message_seq` order, reporting each fragment's `DtlsHandshakeFragmentOutcome`:
   duplicates and stale retransmissions are ignored, malformed or contradictory fragments are
   `decode_error`, and bodies held together past the `--max-message` limit are
-  `handshake_failure`. Which flight a message belongs to is the handshake's concern, not its.
+  `handshake_failure`. It buffers only the `message_seq` values of the one flight awaited: from
+  the first one it is created for, for `flightMessageCount` values (default 4,
+  `LongestClientFlightMessageCount`), a window that does not move as messages are handed over. A
+  lower value is `Stale`; a higher one is `PastTheFlight`: dropped, with nothing reserved and
+  nothing counted against the limit (BL-2170, ADR-0087 decision 9; RFC 6347 section 4.2.2 allows
+  discarding it). `DtlsServerSession` awaits the client's one flight after its hello, so with `S`
+  the verified hello's `message_seq` it buffers `S`+1 and `S`+2 (`ClientKeyExchange`,
+  `Finished`), or `S`+1 to `S`+4 when it sent `CertificateRequest` (`Certificate`,
+  `ClientKeyExchange`, `CertificateVerify`, `Finished`). How many that is, is the handshake's to
+  say.
 - `DtlsPseudorandomFunction` is RFC 5246 section 5's PRF over HMAC-SHA256 or -SHA384, with the
   master secret, the extended master secret (RFC 7627), the key block and both `Finished`
   `verify_data`s.

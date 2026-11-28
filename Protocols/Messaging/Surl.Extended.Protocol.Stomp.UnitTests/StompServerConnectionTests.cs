@@ -219,6 +219,73 @@ public sealed partial class StompServerConnectionTests
     }
 
     [TestMethod]
+    [DataRow("content-length:1048577\n")]
+    [DataRow("")]
+    public async Task ServeAsync_MessageLimitOfZero_PublishesABodyLongerThanTheDefaultLimit(string contentLength)
+    {
+        var bus = NewBus();
+        var limits = new ExchangeLimits(TimeSpan.FromSeconds(30), 102400, 8192, maxMessageBytes: 0, 104857600);
+        var body = new string('x', 1048577);
+        var connection = Connection(AliceConnect + $"SEND\ndestination:/topic/big\n{contentLength}receipt:1\n\n{body}\0");
+
+        await new StompServer(new UnitTestStompAuthenticationPolicy(), bus).ServeAsync(
+            connection, Context(new ManualTimeProvider(), cancellation: TestContext.CancellationToken) with { Limits = limits });
+
+        Assert.AreEqual(Connected12 + "RECEIPT\nreceipt-id:1\n\n\0", Masked(connection));
+        Assert.AreEqual(body.Length, bus.ReadLog("big", 0, long.MaxValue).Records.Single().Message.Payload.Length);
+    }
+
+    [TestMethod]
+    [DataRow(2147483648L)]
+    [DataRow(long.MaxValue)]
+    public async Task ServeAsync_MessageLimitOfZeroAndAContentLengthAboveInt32_IsFrameTooLargeAndClosed(long contentLength)
+    {
+        var limits = new ExchangeLimits(TimeSpan.FromSeconds(30), 102400, 8192, maxMessageBytes: 0, 104857600);
+        var bus = new Surl.MessageBus.MessageBus(TimeProvider.System, maxMessageBytes: long.MaxValue);
+        var connection = Connection(AliceConnect + $"SEND\ndestination:/topic/a\ncontent-length:{contentLength}\n\n");
+
+        await new StompServer(new UnitTestStompAuthenticationPolicy(), bus).ServeAsync(
+            connection, Context(new ManualTimeProvider(), cancellation: TestContext.CancellationToken) with { Limits = limits });
+
+        Assert.AreEqual(Connected12 + "ERROR\nmessage:Frame too large\n\n\0", Masked(connection));
+    }
+
+    // The frame is cut off before its end, so only the bound judged as it is read can refuse it.
+    [TestMethod]
+    [DataRow(0L, "content-length:5\n\n")]
+    [DataRow(0L, "\nhello")]
+    [DataRow(1048576L, "content-length:5\n\n")]
+    [DataRow(1048576L, "\nhello")]
+    public async Task ServeAsync_ABodyPastTheBusBound_IsFrameTooLargeBeforeTheFrameEnds(long maxMessageBytes, string rest)
+    {
+        var answers = await AnswersToACutOffSendPastABusBoundOfFourAsync(maxMessageBytes, "SEND\ndestination:/topic/a\n" + rest);
+
+        Assert.AreEqual(Connected12 + "ERROR\nmessage:Frame too large\n\n\0", answers);
+    }
+
+    [TestMethod]
+    [DataRow("content-length:5\n\n")]
+    [DataRow("\nhello")]
+    public async Task ServeAsync_ABodyPastTheBusBoundOnAFrameWithAReceipt_IsFrameTooLargeWithItsReceiptId(string rest)
+    {
+        var answers = await AnswersToACutOffSendPastABusBoundOfFourAsync(1048576, "SEND\ndestination:/topic/a\nreceipt:r\\c1\n" + rest);
+
+        Assert.AreEqual(Connected12 + "ERROR\nmessage:Frame too large\nreceipt-id:r\\c1\n\n\0", answers);
+    }
+
+    private async Task<string> AnswersToACutOffSendPastABusBoundOfFourAsync(long maxMessageBytes, string send)
+    {
+        var limits = new ExchangeLimits(TimeSpan.FromSeconds(30), 102400, 8192, maxMessageBytes, 104857600);
+        var bus = new Surl.MessageBus.MessageBus(TimeProvider.System, maxMessageBytes: 4);
+        var connection = Connection(AliceConnect + send);
+
+        await new StompServer(new UnitTestStompAuthenticationPolicy(), bus).ServeAsync(
+            connection, Context(new ManualTimeProvider(), cancellation: TestContext.CancellationToken) with { Limits = limits });
+
+        return Masked(connection);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_HeaderLineOverTheLineLimit_IsHeaderLineTooLongAndClosed()
     {
         var (answers, _) = await ServeAsync(new UnitTestStompAuthenticationPolicy(), "CONNECT\nhost:" + new string('h', 9000) + "\n\n\0");

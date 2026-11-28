@@ -554,6 +554,41 @@ public sealed class WebTransportSessionTests
         Assert.IsFalse(client.OneRttFrames<QuicDatagramFrame>().Any(), "The datagram that reached the limit is not echoed.");
     }
 
+    [TestMethod]
+    public async Task ServeAsync_MaxFilesizeZero_ReceivesStreamPayloadAndDatagramsWithoutClosingTheSession()
+    {
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
+        await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 0 });
+        await UnitTestWebTransport.OpenSessionAsync(client, Token);
+
+        client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61626364"), fin: true);
+        await client.UntilAsync(() => client.StreamSent(4).Fin || client.StreamSent(0).Fin, Token);
+        UnitTestWebTransport.SendDatagram(client, "00" + "6869");
+        await client.UntilAsync(() => client.OneRttFrames<QuicDatagramFrame>().Any() || client.StreamSent(0).Fin, Token);
+
+        Assert.AreEqual("61626364", UnitTestWebTransport.SentHex(client, 4), "ADR-0006 section 1: 0 means no limit.");
+        Assert.AreEqual("006869", Convert.ToHexString(client.OneRttFrames<QuicDatagramFrame>().Single().Data.Span));
+        Assert.IsEmpty(client.Response(0).Body, "No WT_CLOSE_SESSION code 1.");
+        Assert.IsFalse(client.HasEnded(0));
+    }
+
+    [TestMethod]
+    public async Task ServeStreamAsync_PayloadPastTheInitialDataWindowWithMaxFilesizeZero_KeepsRaisingWtMaxData()
+    {
+        using var client = new Http3TestQuicClient();
+        await StartWithFlowControlAsync(client, ExchangeLimits.Default with { MaxUploadBytes = 0 });
+        client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "6162636465"));
+        await client.UntilAsync(() => (client.StreamSent(4).Data.Length == 5 && client.Response(0).Body.Count > 0) || client.HasEnded(0), Token);
+        var firstRaise = UnitTestWebTransport.LimitCapsuleHex("990B4D3D", 13);
+        Assert.AreEqual(firstRaise, Convert.ToHexString([.. client.Response(0).Body]), "WT_MAX_DATA 5 + 8, past the initial window 8.");
+
+        client.Send(4, "fghij"u8.ToArray());
+        await client.UntilAsync(() => (client.StreamSent(4).Data.Length == 10 && client.Response(0).Body.Count > firstRaise.Length / 2) || client.HasEnded(0), Token);
+
+        Assert.AreEqual(firstRaise + UnitTestWebTransport.LimitCapsuleHex("990B4D3D", 18), Convert.ToHexString([.. client.Response(0).Body]), "Raised again to 10 + 8.");
+        Assert.IsFalse(client.HasEnded(0));
+    }
+
     // Starts the server with WT_MAX_STREAMS 2 each way and an 8-byte WT_MAX_DATA window, the client turning flow control on, and opens session 0.
     private async Task<(RecordingExchangeLog Log, ManualTimeProvider Time)> StartWithFlowControlAsync(
         Http3TestQuicClient client, ExchangeLimits? limits = null, byte[]? clientSettings = null, bool openQpackStreams = true)

@@ -39,8 +39,10 @@
                every live task with that ID is renumbered; in its own file only the
                id field and the heading change, and a "Renumbered from" Log line names
                the old ID. If such a task is at -Since, no other file's mentions are
-               rewritten, only open tasks' depends-on entries. Dark factory lanes run
-               it after rebasing, before they push.
+               rewritten, only open tasks' depends-on entries. A task ID range (e.g.
+               "BL-001 to BL-004") with a rewritten end is not corrected: a WARNING
+               line names its file and line, to be checked by hand. Dark factory lanes
+               run it after rebasing, before they push.
 
     Keep this file ASCII only: Windows PowerShell 5.1 reads a script without a
     byte-order mark in the system code page, so a non-ASCII literal would be
@@ -122,6 +124,15 @@ $Template = Join-Path $PSScriptRoot 'TASK-TEMPLATE.md'
 $States = @('Backlog', 'Doing', 'Blocked', 'Deferred', 'Done')
 $Today = (Get-Date).ToString('yyyy-MM-dd')
 $PriorityRank = @{ 'High' = 0; 'Normal' = 1; 'Low' = 2 }
+$RenumberedLogLine = '^- \d{4}-\d{2}-\d{2}: Renumbered from BL-'
+# Two task IDs written as a range, 'first' and 'last', each bare, in backticks, bold or a
+# Markdown link. They are joined by "to", "through", "thru", dots or an ellipsis (U+2026),
+# which may wrap onto the next line, or by a hyphen or any other dash (\p{Pd}) that starts on
+# the first end's line (so two list items are not read as a range). The last end is looked
+# ahead at, so it can also start the next range.
+$TaskIdRange = '\b(?<first>BL-\d+)\b(?=(?:[`*]|\]\([^)\s]*\))*' +
+    '(?:[\s>]+(?:to|through|thru)[\s>]+|\s*(?:\.{2,3}|' + [char]0x2026 + ')\s*|[ \t]*\p{Pd}\s*)' +
+    '[`*\[]*(?<last>BL-\d+)\b)'
 $AllowedMoves = @{
     'Backlog'  = @('Doing', 'Blocked', 'Deferred')
     'Doing'    = @('Done', 'Blocked', 'Deferred', 'Backlog')
@@ -311,10 +322,30 @@ function Add-LogLine([string] $Text, [string] $Line) {
 # line, which records what the task was called and so keeps its IDs.
 function Rename-TaskIdMentions([string] $Text, [string] $Old, [string] $New) {
     $lines = $Text -split '(?<=\n)' | ForEach-Object {
-        if ($_ -match '^- \d{4}-\d{2}-\d{2}: Renumbered from BL-') { $_ }
+        if ($_ -match $RenumberedLogLine) { $_ }
         else { [regex]::Replace($_, "\b$Old\b", $New) }
     }
     return $lines -join ''
+}
+
+# One warning for each task ID range that Rename-TaskIdMentions changes an end of, given the
+# text before the rename: a renumbered end can leave the range backwards or taking in other
+# tasks, and only a reader can tell which tasks it meant. Each warning is one line holding
+# "<old> -> <new>", because the dark factory passes on only the 'dedupe' lines with "->".
+function Get-RenamedRangeWarnings([string] $Before, [string] $Old, [string] $New, [string] $Path) {
+    $relative = $Path.Substring($RepoRoot.Length).TrimStart('\', '/').Replace([string][char]92, '/')
+    $searched = [regex]::Replace($Before, "(?m)$RenumberedLogLine[^\r\n]*", '')
+    foreach ($range in [regex]::Matches($searched, $TaskIdRange)) {
+        $first = $range.Groups['first']
+        $last = $range.Groups['last']
+        if ($first.Value -eq $Old) { $renamedEnd = $first }
+        elseif ($last.Value -eq $Old) { $renamedEnd = $last }
+        else { continue }
+        $line = $searched.Substring(0, $renamedEnd.Index).Split("`n").Count
+        $written = $searched.Substring($first.Index, $last.Index + $last.Length - $first.Index) -replace '\s+', ' '
+        $now = [regex]::Replace($written, "\b$Old\b", $New)
+        "WARNING: $Old -> $New changed an end of a task ID range at ${relative}:$line, which now reads '$now'. Check that it names the tasks it meant."
+    }
 }
 
 # Whether a task file is live at a git ref, given the paths of the ref's live tasks: at
@@ -567,6 +598,8 @@ switch ($Command) {
                 $new = Get-NextId (Get-Tasks)
                 $leaf = Split-Path $task.Path -Leaf
                 $text = Read-Text $task.Path
+                $target = Join-Path (Split-Path $task.Path -Parent) ($leaf -replace "^$old", $new)
+                $rangeWarnings = @()
                 if ($archivedHoldsId) {
                     # The task's other mentions of the ID may mean the archived task.
                     $text = [regex]::Replace($text, "(?m)^id: $old\b", "id: $new")
@@ -574,13 +607,14 @@ switch ($Command) {
                     $text = Add-LogLine $text "- ${Today}: Renumbered from $old to $new; an archived task holds $old."
                 }
                 else {
+                    $rangeWarnings = @(Get-RenamedRangeWarnings $text $old $new $target)
                     $text = Rename-TaskIdMentions $text $old $new
                 }
                 Write-Text $task.Path $text
-                $target = Join-Path (Split-Path $task.Path -Parent) ($leaf -replace "^$old", $new)
                 Move-Item -LiteralPath $task.Path -Destination $target
                 $groupPaths += $target
                 Write-Output "$old -> $new  $($task.Title)"
+                $rangeWarnings | Write-Output
                 $renamed++
                 if ($atRef[$task.Path]) {
                     # Other mentions of a shared ID may mean either task, so only open
@@ -599,7 +633,10 @@ switch ($Command) {
                         if ($file -match '[\\/]Tasks[\\/]Done[\\/][^\\/]+[\\/]') { continue }
                         $body = Read-Text $file
                         $updated = Rename-TaskIdMentions $body $old $new
-                        if ($updated -ne $body) { Write-Text $file $updated }
+                        if ($updated -ne $body) {
+                            Write-Text $file $updated
+                            Get-RenamedRangeWarnings $body $old $new $file | Write-Output
+                        }
                     }
                 }
                 $changed = @($changed | ForEach-Object { if ($_ -eq $task.Path) { $target } else { $_ } })

@@ -111,6 +111,51 @@ but its flags and bindings.
    transfer is answered `rejected` with `amqp:resource-limit-exceeded`. A `txn-id` naming no open
    transaction is answered `rejected` with **`amqp:transaction:unknown-id`**, settled, outside any
    transaction.
+
+   *Amended 2026-11-28 (BL-2082), pointing at
+   [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md). Decided by Claude under Stewart's
+   delegation:* a connection's open transactions hold at most **100000** posted messages between
+   them (`MaxHeldMessages`, the number `Surl.MessageBus`'s `DefaultMaxMessagesPerQueue` gives), so
+   empty messages, which add no bytes, cannot be held without end. The bound is on their number:
+   each held message also keeps its node's name, which no byte bound counts. Messages posted from
+   one attached link share one copy of it; a link attached again has its own. A posting that would
+   be held past the bound is not held; it is refused with `amqp:resource-limit-exceeded` (`too many messages
+   held in open transactions`), the transaction and its link staying open, and, as ever, a
+   pre-settled posting is answered by nothing. Discharging or rolling back a transaction frees its
+   share. The bound applies under every `--max-filesize`, **0 included**: that 0 lifts the byte
+   bound on an upload, not the bounds on how many things a peer can make the server keep. It is a
+   named constant, not an option, as the other counts are (decision 1.3), and does not follow a
+   bus composed with another per-queue bound, which still judges the commit (decision 1.6). This
+   ends the BL-2064 note's "nothing caps the number of messages" under decision 1.7; their bytes
+   stay unbounded under 0.
+
+   The same note corrects this decision's wording: a posting refused for the byte bound or the
+   message bound is answered `transactional-state` with outcome `rejected` and
+   `amqp:resource-limit-exceeded`, as any other transfer the container would refuse, not with a
+   bare `rejected` (ADR-0107 decision 7's BL-2044 note).
+
+   Alternatives: a bound per transaction would let a connection hold 100 times as many
+   (decision 1.3). A smaller number, 10000 say, would refuse a bulk send that one queue of the bus
+   takes whole. Counting each message as some bytes against `--max-filesize` would bound nothing
+   under 0 and would make the byte bound mean something other than bytes.
+
+   *Amended 2026-11-28 (BL-2125), pointing at
+   [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md). Decided by Claude under Stewart's
+   delegation:* the node names the held messages keep are bounded too. A connection's open
+   transactions keep at most **16777216** characters (16 Mi, `MaxHeldNodeNameChars`) of node names
+   between them. Each name string is counted once in each transaction that holds a message keeping
+   it, so the postings of one attached link add its name once per transaction, and each link
+   attached again adds its own, the same name or not. A posting that would pass the bound is not
+   held; it is refused with `amqp:resource-limit-exceeded` (`too many node names held in open
+   transactions`), the transaction and its link staying open, and a pre-settled one is answered by
+   nothing. Discharging or rolling back a transaction frees its share. The bound applies under
+   every `--max-filesize`, 0 included, and is a named constant, as `MaxHeldMessages` is. The
+   message bound is judged first, then this one, then the byte bound.
+
+   Alternatives: counting each held message's name would refuse an ordinary bulk send to a long
+   name, whose one string they share. Keeping one string per address on the connection would need a
+   table of its own that a peer can fill, with its own bound. Counting names against
+   `--max-filesize` would bound nothing under 0.
 5. **Transactional retirement and acquisition (4.4.2, 4.4.3, 4.4.4).** A client `disposition`
    whose state is `transactional-state` holds its outcome (`accepted`, `rejected`, `released`,
    `modified`) in the transaction: the delivery stays acquired by its link and is neither
@@ -130,6 +175,44 @@ but its flags and bindings.
    one (Amendment 4), is sent queue deliveries. Their outcomes act on the queue, one stated in a
    transaction being held until the commit, and a rollback returns to the queue, marked
    redelivered, those acquired in the transaction that the link has not retired outside it.
+
+   *Amended 2026-11-28 (BL-2125), pointing at
+   [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md). Decided by Claude under Stewart's
+   delegation:* what a connection's open transactions keep of the container's deliveries is bounded,
+   in three ways.
+   - **Acquired deliveries: at most 100000** between them (`MaxAcquiredDeliveries`, the number
+     `Surl.MessageBus`'s `DefaultMaxMessagesPerQueue` gives). An unsettled delivery counts from when
+     it is sent until its transaction is discharged or its link ends, also after the client settles
+     it outside the transaction. At the bound a link whose `flow` names an open transaction has no
+     room, as one holding 1000 unsettled has none: it is sent nothing more, its bus consumer is given
+     credit 0, so a queue's messages stay ready for another link (Amendment 7), and a `drain` gives
+     its credit back. A live topic link has no consumer: up to 1000 messages wait on it and later ones
+     are dropped, as on any link that cannot send. It sends again when a discharge or a link's end
+     frees room, or a `flow` stops naming the transaction. A link whose deliveries are pre-settled adds none and is not stopped. A
+     delivery partly written is finished.
+   - **Held outcomes: at most 100000** between them (`MaxHeldOutcomes`). A transactional
+     `disposition` that would pass it is answered as one naming an unknown id is (Amendment 1), with
+     `rejected` and `amqp:resource-limit-exceeded` (`too many outcomes held in open transactions`):
+     none of its range is held, and the deliveries stay as they were, also when the client sent it
+     settled: they stay unsettled on the link, and the transaction can still be committed without
+     them. A delivery that already has a held outcome adds none, so stating it again is accepted at
+     the bound.
+   - **Nothing a peer sized.** An outcome is held bare: `accepted`, `rejected` and `released` with
+     no field, `modified` with only `delivery-failed` and `undeliverable-here`, and any other state,
+     `received` included, as no outcome. So the `error`, `message-annotations` and other fields a
+     client sends are not kept, and under `rcv-settle-mode` `second` a commit's settling
+     `disposition` states the bare outcome. A link's end drops its deliveries from every open
+     transaction, which neither a commit nor a rollback would change, so an ended link and its
+     address are not kept either.
+
+   All of this applies under every `--max-filesize`, with named constants, no option.
+
+   Alternatives: sending past the bound outside the transaction would retire for good a delivery the
+   client believes a rollback returns. Detaching the link or closing the connection would end work
+   the transaction can still commit. Holding part of a refused `disposition`'s range would leave the
+   client unable to tell which part. Dropping a delivery from the count when the client settles it
+   outside the transaction would not bound the held outcomes and needs a second path back from the
+   delivery to each transaction.
 
 6. **Discharge (4.3, 4.5.3, 4.5.8).** A transfer on a coordinator link holding a `discharge`
    (`0x32`):
@@ -357,9 +440,10 @@ delete and purge of a named queue judged no grant, so any client that knew or de
 
 Alternatives: asking for `$queue/<name>` rights would lock out the subscriber, who needs no queue grant
 (decision 3.7); refusing every delete by name would take away the clean-up an account with the filter's
-right may reasonably do. The check reads the bindings as they are at the delete, and an unbind asks for
-no grant, so an account with `sub` on another filter can still swap the bindings first; keeping other
-clients' bindings off a described queue is BL-2011.
+right may reasonably do. The check reads the bindings as they are at the delete. Until BL-2164 builds
+[Amendment 13](#amendment-13-bl-2163-2026-11-28-a-subscription-queue-takes-one-filter-and-no-unbind),
+an unbind asks for no grant, so an account with `sub` on another filter can still swap the bindings
+first; Amendment 13 keeps other clients' bindings off a described queue.
 
 ## Amendment 3 (BL-2037, 2026-11-27): no-local on a kept subscription
 
@@ -572,10 +656,10 @@ and none on a subscription's filter could so take its messages: AMQP 0-9-1 `basi
 - `ConsumeSubscriptionQueue` (decision 3.7) is unchanged: `sub` on the topic filter and no `$queue`
   grant. A queue with no description is read as before. The test host's own reads (ADR-0164's browse)
   ask for no grant.
-- The bindings are judged when the call is made. A consumer already added keeps receiving, and the
-  binding swap Amendment 2 names also opens a get and a consume; keeping other clients' bindings off a
-  described queue stays BL-2011. Amendment 8 says what a test host's restore that changes the queue's
-  description does to its consumers.
+- The bindings are judged when the call is made. A consumer already added keeps receiving. Until
+  BL-2164 builds Amendment 13, the binding swap Amendment 2 names also opens a get and a consume;
+  Amendment 13 keeps other clients' bindings off a described queue. Amendment 8 says what a test host's
+  restore that changes the queue's description does to its consumers.
 
 ### Alternatives considered (Amendment 5)
 
@@ -620,8 +704,8 @@ right does not cover.
 - Amendment 3 item 2's "Every other publish reaches it" is of topic publishes and the seed: a direct
   send from another protocol does not reach a subscription queue.
 - A topic publish still reaches the queue through whatever it is bound to (Amendment 3's excluded
-  publisher apart). This rule does not keep other clients' bindings off a described queue; that is
-  BL-2011.
+  publisher apart). This rule does not keep other clients' bindings off a described queue; Amendment 13
+  does.
 
 ### Alternatives considered (Amendment 6)
 
@@ -773,7 +857,8 @@ queue restored over it, though its `sub` on that subscription's filters was neve
   consumers, which are handed the restored messages as before. A reset changes no queue's description
   or flags, so it ends no consumer.
 - Descriptions are compared ordinally. A restore that changes only the bindings under the same
-  description ends nobody; keeping other clients' bindings off a described queue stays BL-2011.
+  description ends nobody. Amendment 13 keeps a client's bind and unbind off a described queue, not a
+  restore's bindings.
 
 ### Alternatives considered (Amendment 8)
 
@@ -823,3 +908,247 @@ queue likewise stayed auto-delete over a snapshot's durable one.
   and would go on taking the messages of one every caller shares.
 - **Refusing the restore.** A reset or restore between tests must not fail because a client is still
   attached (ADR-0124).
+
+## Amendment 10 (BL-2114, 2026-11-28): a rollback leaves a delivery retired outside the transaction as it is
+
+Decided by Claude under Stewart's delegation.
+
+AMQP 1.0 Part 4 section 4.4.4 says of an outcome the controller sends, before discharge, for a delivery
+acquired in a transaction that it "MUST be associated with the same transaction", and states no rule
+for a controller that sends one outside it. Decision 1.5 accepts such an outcome as retiring the
+delivery outside the transaction. Amendment 1 says both that a rollback returns every acquired delivery
+still unsettled on its link and that one settled outside the transaction stays retired, and under
+`rcv-settle-mode` `first` a `disposition` that states an outcome without settling is both unsettled and
+retired. A `modified` with `undeliverable-here` stated so leaves the delivery unacknowledged on the
+bus, so the rollback requeued it and the bus could assign it to the same link again, against Part 3
+section 3.4.5: "If the undeliverable-here is set, then any messages released MUST NOT be redelivered to
+the modifying link endpoint." The test
+`Amqp1ContainerConnectionTests.ServeAsync_RollBackOfAcquiredDeliveryModifiedUndeliverableHereOutsideTheTransaction_IsNotSentToTheLinkAgain`
+failed that way before BL-2114's fix.
+
+1. **The rule.** A rollback leaves as it is a delivery acquired in the transaction whose outcome has
+   been applied: one stated outside any transaction, or one another transaction's commit applied. Of
+   the acquired deliveries still unsettled, only those with no outcome applied leave the unsettled set
+   and, from a queue, go back to it.
+2. **`undeliverable-here`.** Such a delivery stays unacknowledged on the bus, exactly as outside any
+   transaction, and its message goes back to the queue, marked redelivered, when the link ends. One the
+   client left unsettled under `rcv-settle-mode` `first` also stays unsettled on its link through the
+   rollback: the client may settle it, and it counts toward the link's 1000 unsettled until then. One
+   the client settled, or one under `second`, left the unsettled set when the outcome was stated.
+3. **The other outcomes.** `accepted`, `rejected`, `released` and `modified` without
+   `undeliverable-here` have already acted on the bus. One the client left unsettled under `first` now
+   also stays in the link's unsettled set until the client settles it, where before this amendment the
+   rollback removed it.
+4. **A commit applies a held outcome only to a delivery with no outcome applied,** as a later
+   `disposition` outside a transaction does. So no later transaction acknowledges, drops or requeues a
+   delivery already modified `undeliverable-here`. Under `rcv-settle-mode` `second` the commit still
+   settles a delivery left unsettled.
+5. **What does not change.** An outcome held in the rolled back transaction is forgotten,
+   `undeliverable-here` included, so that message may be sent to the same link again.
+6. **This amends** decision 1.5, decision 6's applying of held outcomes, and Amendment 1's third and
+   last bullets.
+7. **Stand-in.** A test that refuses a message for one consumer, outside the transaction, does not see
+   it come back to that consumer when the transaction rolls back. No new option or fault.
+
+### Alternatives considered (Amendment 10)
+
+- **Skipping only `undeliverable-here` and removing the others as before.** Two rules for one thing:
+  whether a delivery retired outside the transaction stayed unsettled would depend on its outcome.
+- **Removing the `undeliverable-here` delivery from the unsettled set without requeueing it.** The bus
+  would hold a delivery the link no longer counts toward its 1000 unsettled, and the client's settle
+  would name nothing.
+- **Refusing a non-transactional outcome for an acquired delivery.** Decision 1.5 already lets the
+  link retire it outside the transaction, and a test may rely on that.
+
+## Amendment 11 (BL-2127, 2026-11-28): a rollback leaves a delivery whose outcome another transaction holds
+
+Decided by Claude under Stewart's delegation.
+
+A client may acquire a delivery in one transaction and state its outcome in a second. That breaks
+AMQP 1.0: Part 4 section 4.4.2 says the delivery must not be associated with a different undischarged
+transaction than the outcome, and 4.4.4 that the outcome must be in the acquiring transaction. The
+container accepts it all the same. When the client had left the delivery unsettled, the first
+transaction's rollback requeued it although the second held its outcome, so the second's commit
+changed nothing and a held `modified` with `undeliverable-here` did not keep the message from the
+link, against decision 1.5 ("neither redelivered nor dropped until the transaction is discharged").
+`Amqp1ContainerConnectionTests.ServeAsync_CommitAfterRollBackOfTheAcquiringTransaction_AppliesTheOutcomeAnotherTransactionHeld`
+and `ServeAsync_RollBackOfAcquiredDeliveryWhoseUndeliverableHereAnotherTransactionHolds_IsNotSentToTheLinkAgain`
+failed that way before BL-2127's fix. A delivery the client had settled was already left alone.
+
+1. **The rule.** The first transaction's rollback does nothing with such a delivery: it stays with its
+   link, unsettled if the client left it so, is not returned to its queue, and its outcome stays held
+   in the second transaction. This holds whatever the held state is, one with no outcome included.
+2. **The second transaction's discharge decides.** A commit applies the held outcome as it applies any
+   other (Amendment 10 item 4). A rollback forgets it, as any held outcome: the delivery is then
+   unsettled on its link (again, if the client had settled it) and acquired in no transaction, so the
+   client may retire it, and otherwise a queue delivery goes back to its queue, marked redelivered,
+   when the link ends.
+3. **Both rolled back at once** (one coordinator link ending) follows the order the container rolls
+   them back in: the delivery goes back to its queue if the second goes first, and stays with its link
+   if the acquiring one does.
+4. **This amends** decision 1.5, decision 6, Amendment 1's third bullet and Amendment 10 item 1: of the
+   acquired deliveries still unsettled, only those with no outcome applied **and none held by another
+   open transaction** leave the unsettled set.
+5. **Stand-in.** What a test stated in a transaction it commits happens, whatever another transaction
+   does first. No new option or fault.
+
+### Alternatives considered (Amendment 11)
+
+- **Refusing the second transaction's `disposition`,** as sections 4.4.2 and 4.4.4 would justify.
+  Decision 1.5 and Amendment 1 would need a new refusal, and a test client that works against the
+  container today would stop working, for no gain to the delivery's safety once the rule above holds.
+- **Moving the acquisition to the second transaction,** so that its rollback requeues the delivery.
+  The second would count an acquired delivery it never acquired against `MaxAcquiredDeliveries`, and
+  a rollback would then do more than forget the outcomes stated in it.
+
+## Amendment 12 (BL-2135, 2026-11-28): a rollback keeps a link within its 1000 unsettled
+
+Decided by Claude under Stewart's delegation, pointing at
+[ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) (every store a peer can fill is bounded).
+
+A transactional `disposition` that settles frees room under the link's 1000 unsettled, and a rollback
+put every such delivery back. A live topic link has no bus consumer whose 1000 unacknowledged would
+stop it, so a client could take 1000, settle them in a transaction, repeat up to `MaxHeldOutcomes`
+(100000) and discharge with `fail` true: the link then held 100000 unsettled until it ended, which the
+client, having settled them, never names again. A queue link could pass 1000 the same way by first
+stating outcomes outside the transaction without settling, which frees the bus's room.
+`Amqp1ContainerConnectionTests.ServeAsync_RoundsOfSettledRetirementAndRollBackOnALiveTopicLink_LeaveNoMoreThanMaxWaitingDeliveriesUnsettled`
+left 3000 unsettled before BL-2135's fix.
+
+1. **The bound.** After a rollback, as at any other time, a sending link holds **at most 1000**
+   deliveries unsettled (`MaxWaitingDeliveries`, ADR-0107 decision 7). A connection so keeps no more
+   unsettled deliveries after rollbacks than its links may hold without any transaction.
+2. **Which stay.** A rollback first does what Amendments 10 and 11 say. Then, while a link holds more
+   than 1000, the deliveries the rollback put back on it because the client had settled them are
+   **forgotten**, the earliest stated first: each stays settled, and a later `disposition` naming it
+   changes nothing. A delivery the client never settled is never forgotten.
+3. **A forgotten queue delivery** with no outcome applied goes back to its queue, marked redelivered,
+   at once: the transaction did not retire it and the client no longer holds it. One with an outcome
+   applied keeps what that outcome did, so one modified `undeliverable-here` stays unacknowledged on
+   the bus until the link ends. A live topic delivery has nothing to return.
+4. **This amends** decision 6, Amendment 1's second and third bullets and Amendment 11 item 2: a
+   settled delivery is unsettled again after a rollback only as far as its link's bound takes it.
+5. **Stand-in.** A test that settles up to 1000 deliveries of a link in a transaction and rolls it back
+   finds them unsettled again, as before. Past that, which ones remain is the same every run. A link
+   left holding 1000 is sent nothing more until the client settles one. No new option or fault.
+
+### Alternatives considered (Amendment 12)
+
+- **Counting a delivery settled in a transaction toward the 1000 until the discharge.** One transaction
+  could then take no more than 1000 messages from a live topic link, and later ones would be dropped
+  past 1000 waiting, where today a test can consume many more and commit them.
+- **Putting back no settled delivery.** Amendment 1 lets a client retire one again after the rollback,
+  and a test may rely on that.
+- **A separate, connection-wide bound.** A second number for what the link's bound already covers.
+- **Refusing the settling `disposition`, or detaching the link.** Either ends work the transaction can
+  still commit.
+
+## Amendment 13 (BL-2163, 2026-11-28): a subscription queue takes one filter and no unbind
+
+Decided by Claude under Stewart's delegation, pointing at
+[ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) (secure by default).
+
+`Surl.MessageBus`'s `BindQueue` asks only for `sub` on the filter being bound, and `UnbindQueue` asks
+for no grant. So an account with `sub` on a filter of its own can bind it to another subscriber's
+queue, whose messages the subscriber then receives, and any client can unbind the subscriber's filter,
+after which the queue takes nothing through it until it is bound again. This amendment is the rule
+against both, which Amendments 2, 5, 6 and 8 point to. BL-2164 builds the bus part below and BL-2165
+the container's redeclare. Until BL-2164 is done a client can still bind and unbind as just described.
+
+1. **One filter.** On a queue carrying a subscription description that has a filter, binding a filter it
+   already has succeeds and changes nothing, and binding any other is `AccessDenied`.
+2. **Its declarer binds it first.** On a described queue with no filter, a bind is taken only from a
+   connection that has declared or redeclared that queue naming its description; from any other it is
+   `AccessDenied`. A declare naming no description does not count. Every connection that so declared
+   counts, not only the last, so two shared links declaring at once can both bind. A declaration counts
+   only for the queue it was made of, while that queue carries the description named: one deleted and
+   made again under the name, or given another description by a restore, does not keep it. Nothing of it
+   is persisted or snapshotted, so a described queue loaded or restored with no filter is bound after a
+   new declare. The AMQP 1.0 container declares and binds on one connection, so its attaches go on as
+   before. When its bind is refused `AccessDenied`, as when the queue was made again between its declare
+   and its bind, it declares once more and binds once more (BL-2165). A queue now carrying its own
+   description is so bound and consumed. One carrying another refuses the attach with
+   `amqp:resource-locked` and stays. A second refused bind refuses the attach with
+   `amqp:unauthorized-access`. A non-durable queue is still deleted as Amendment 4, item 5 says.
+3. **No unbind.** Every `UnbindQueue` on a described queue is `AccessDenied`, whoever calls, the declarer
+   included, and whether or not the queue has the filter named. A subscription's filter goes with its
+   queue, or with a test host's restore (item 6).
+4. **What a client sees.** AMQP 0-9-1's `queue.unbind` of a described queue from `amq.topic`, and its
+   `queue.bind` there of any filter the queue does not have, are answered `403` (`ACCESS_REFUSED`), the
+   channel closing. A binding key with no canonical form still reaches no bus call and is answered as
+   before, as is a bind or unbind on any other exchange, which is that broker's own; Amendment 6 keeps
+   what it routes out of the queue. STOMP has no bind.
+5. **Order.** `InvalidFilter`, the `AccessDenied` of a bind's missing `sub`, `UnknownQueue` and
+   `QueueLocked` come first, as for any queue. Items 1 to 3 are then judged on the queue found, under the
+   lock the bindings change under, with or without `--topic-access` grants. A refused call changes
+   nothing.
+6. **What does not change.** A queue with no description binds and unbinds as before. Loading the queue
+   files and a test host's restore set bindings directly, so either can give a described queue several
+   filters or none. `ConsumeSubscriptionQueue` still takes only a queue bound to exactly its filter
+   (decision 3.7), and a delete or purge by name is Amendment 2's. A described queue loaded with another
+   filter than its subscription's cannot be mended by a bind or an unbind: it goes with a delete, or
+   with an attach whose description differs while no link consumes it (decision 3.3).
+7. **This amends** decision 3.2's binding, and ends the binding swap Amendments 2 and 5 name.
+8. **Stand-in.** No other client's bind or unbind changes what a test's subscription takes; the test
+   host's own seed (Amendment 6) and restore (item 6) still can. The bus keeps the description
+   opaque, so it does not check that the first filter bound is the one described: the AMQP 1.0 container,
+   which writes the description from the filter, binds that filter, and a test host that declares a
+   described queue chooses its filter itself. No new option or fault.
+
+### Alternatives considered (Amendment 13)
+
+- **Asking for a grant on an unbind, `sub` on the queue's filters.** An account with `sub` on both its
+  own filter and the subscription's could still swap them, and with no grants anyone could.
+- **Letting any connection bind the first filter.** Another client could bind between the container's
+  declare and its bind, and the subscriber's own bind would then be the refused one.
+- **Keeping only the last declaring connection.** Of two shared links declaring at once, the first's bind
+  would be refused although both name the same subscription.
+- **Counting the declaring account instead of the connection.** Every anonymous client would be one
+  declarer, and an account is not what named the description.
+- **Binding the filter in the declare.** It closes the window with no record of declarers, but needs a
+  further declare operation on the bus for the one caller that has this need.
+- **Dropping at delivery what the subscription's filter does not match.** The bus would have to be told
+  the filter apart from the opaque description, other filters' messages would still use the queue's
+  bounds, and an unbind would still starve the subscriber.
+- **Refusing a second bind of the filter the queue has.** The container binds again at every resume.
+
+## Amendment 14 (BL-2110, 2026-11-28): a restore may leave the bus past its most queues
+
+Decided by Claude under Stewart's delegation.
+
+A restore keeps every live queue the snapshot does not hold that is exclusive to a connection or has a
+consumer or get holder, and puts back every queue the snapshot holds without counting them against the
+bus's `MaxQueues` (ADR-0100 decision 3.6). A bus full of live queues, restored to a snapshot of other
+queues, so holds both.
+
+1. **A restore may pass `MaxQueues`.** The bus then holds the snapshot's queues and the live queues
+   kept, so it is past the bound by no more than the number kept. It refuses nothing, drops no snapshot
+   queue and removes no kept queue.
+2. **While at or past the bound, no new queue is declared.** A declare of a name the bus does not hold is
+   `TooManyQueues`. Every operation on a queue it holds, a redeclare included, goes on as ever. Once
+   deletes, ended connections, ended auto-delete queues or a later restore or reset bring the count below
+   `MaxQueues`, declares succeed again.
+3. **Only a test host's restore passes it.** No client's call makes a queue at or past the bound, so no
+   peer can pass it (ADR-0006). A snapshot taken while past it holds every queue then not exclusive to a
+   connection, and is restored whole, even when those alone number more than `MaxQueues`. So a host that
+   restores one snapshot after another while clients keep consuming the queues restored before can leave
+   more kept queues each time; no fixed multiple of `MaxQueues` bounds that.
+4. **A reset adds no queue.** The declared queues it puts back are never deleted, so the bus already holds
+   them; a reset after such a restore keeps the live queues and may leave the bus past the bound.
+5. **The other queue bounds hold.** A restore leaves no kept queue a message the snapshot does not hold,
+   so `MaxMessagesPerQueue` and `MaxQueuedBytes` hold as they did when the snapshot was taken. A bus on
+   disk refuses restore (ADR-0124 decision 3), so a load, which enforces `MaxQueues`, never reads a
+   queue index a restore left past it.
+6. **This amends** ADR-0100 decision 3.6's `MaxQueues` bound, for a restore only.
+7. **Stand-in.** A reset or restore between tests succeeds whatever clients are still attached
+   (ADR-0124). No new option or fault.
+
+### Alternatives considered (Amendment 14)
+
+- **Refusing the restore.** A reset or restore between tests must not fail because a client is still
+  attached (ADR-0124), and whether it did would depend on what clients had left open.
+- **Removing kept queues until the snapshot fits.** It would delete a live client's queue under it,
+  which neither a reset nor a restore otherwise does, and need a rule choosing which.
+- **Leaving out snapshot queues that do not fit.** A restore would silently not be the snapshot a test
+  asked for.
+- **Counting kept queues against a second, separate bound.** It only moves the question to that bound.

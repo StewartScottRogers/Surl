@@ -25,6 +25,9 @@ public sealed class DtlsServerSession(IDatagramFlow flow, DtlsServerOptions opti
 {
     private const int UnknownIdentityKeyLength = 32;
 
+    /// <summary>The client's next flight when no certificate is asked for: <c>ClientKeyExchange</c> and <c>Finished</c>.</summary>
+    private const int UnauthenticatedClientFlightMessageCount = 2;
+
     /// <summary>The client's handshake message each waiting state takes, and what takes it.</summary>
     private static readonly Dictionary<HandshakeState, (DtlsHandshakeType Type, Action<DtlsServerSession, DtlsHandshakeMessage> Accept)> ExpectedMessages = new()
     {
@@ -350,7 +353,12 @@ public sealed class DtlsServerSession(IDatagramFlow flow, DtlsServerOptions opti
         }
 
         AddServerMessage(DtlsHandshakeType.ServerHelloDone, DtlsServerHelloDone.Write());
-        handshaking.Reassembler = new DtlsHandshakeReassembler(options.MaximumMessageLength, (ushort)(opening.Message.MessageSeq + 1));
+        handshaking.Reassembler = new DtlsHandshakeReassembler(
+            options.MaximumMessageLength,
+            (ushort)(opening.Message.MessageSeq + 1),
+            state == HandshakeState.AwaitingClientCertificate
+                ? DtlsHandshakeReassembler.LongestClientFlightMessageCount
+                : UnauthenticatedClientFlightMessageCount);
         await handshaking.Records.SendFlightAsync(cancellationToken).ConfigureAwait(false);
     }
 

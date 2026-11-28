@@ -44,7 +44,7 @@ public sealed class StompOutboxTests
     public async Task Enqueue_PastTheBoundWhileTheWriterWaits_OverflowsAndEndsTheWriting()
     {
         using var outbox = new StompOutbox(4);
-        var connection = new UnitTestStompClientConnection { HoldsWrites = true };
+        var connection = new UnitTestStompClientConnection { HoldsWritesAfter = 0 };
         var writing = outbox.WriteAllAsync(connection, TestContext.CancellationToken);
         outbox.Enqueue("ab"u8.ToArray());
 

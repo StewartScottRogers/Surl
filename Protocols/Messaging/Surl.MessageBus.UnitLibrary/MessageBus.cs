@@ -150,7 +150,8 @@ public sealed partial class MessageBus
     /// <summary>The most bytes one message's payload and native form (<see cref="BusMessage.NativeForm"/>) hold together.</summary>
     public long MaxMessageBytes { get; }
 
-    /// <summary>The most named queues.</summary>
+    /// <summary>The most named queues a declare makes; <see cref="Restore"/> may leave the bus holding
+    /// more (ADR-0146, Amendment 14).</summary>
     public int MaxQueues { get; }
 
     /// <summary>The most messages one named queue holds, unacknowledged ones included.</summary>
@@ -158,6 +159,12 @@ public sealed partial class MessageBus
 
     /// <summary>The most payload and native-form bytes all named queues hold together, unacknowledged ones included.</summary>
     public long MaxQueuedBytes { get; }
+
+    /// <summary>
+    /// The client connections being served now that may publish on this bus, which a server joins
+    /// for each of its connections so that a one-shot subscriber can wait for those before it.
+    /// </summary>
+    public PublishingConnections PublishingConnections { get; } = new();
 
     /// <summary>
     /// Gives an anonymous server connection its place on the bus, through which it subscribes;

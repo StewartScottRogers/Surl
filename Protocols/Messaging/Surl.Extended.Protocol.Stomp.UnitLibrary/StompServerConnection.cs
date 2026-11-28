@@ -10,7 +10,9 @@ namespace Surl.Extended.Protocol.Stomp;
 /// One STOMP connection (ADR-0118): CONNECT or STOMP within the head timeout, CONNECTED or ERROR,
 /// then frames routed through the shared bus until DISCONNECT, the client's close, a silent
 /// heart-beating client, a slow consumer or an ERROR. Once connected, every byte the server sends
-/// goes through one <see cref="StompOutbox"/>, in order.
+/// goes through one <see cref="StompOutbox"/>, in order, but the slow consumer's ERROR, written
+/// after the outbox stopped. Every ERROR the server closes for has
+/// <see cref="StompServerOptions.ErrorWriteDeadline"/> to be written.
 /// </summary>
 internal sealed partial class StompServerConnection
 {
@@ -28,6 +30,9 @@ internal sealed partial class StompServerConnection
     private readonly StompOutbox outbox;
     private readonly CancellationTokenSource stopReading = new();
     private readonly CancellationTokenSource stopBeating = new();
+    private readonly CancellationTokenSource giveUpWriting = new();
+    private CancellationTokenSource? violationDeadline;
+    private CancellationTokenRegistration giveUpWritingAtDeadline;
     private StompVersion version;
     private StompHeartBeat clientHeartBeat;
     private string? account;
@@ -42,11 +47,16 @@ internal sealed partial class StompServerConnection
         this.policy = policy;
         this.bus = bus;
         this.options = options;
-        reader = new StompFrameReader(connection, context.Limits.MaxLineBytes, context.Limits.MaxMessageBytes) { Clock = context.TimeProvider };
+        reader = new StompFrameReader(connection, context.Limits.MaxLineBytes, MaxBodyBytes(context.Limits, bus)) { Clock = context.TimeProvider };
         outbox = new StompOutbox(options.PendingBytesLimit);
     }
 
     private BusConnection OnBus => busConnection!;
+
+    // ADR-0118 decision 8: the smaller of --max-message (0 is off) and the bus's own message bound.
+    // A SEND becomes a bus message of its body alone, so the bus never finds one too large.
+    private static long MaxBodyBytes(ExchangeLimits limits, Surl.MessageBus.MessageBus bus) =>
+        limits.MaxMessageBytes > 0 ? Math.Min(limits.MaxMessageBytes, bus.MaxMessageBytes) : bus.MaxMessageBytes;
 
     public async Task ServeAsync()
     {
@@ -59,16 +69,23 @@ internal sealed partial class StompServerConnection
         }
         catch (StompProtocolViolationException violation)
         {
-            context.Log.Note($"{violation.Message}; answered ERROR '{violation.Error.Header("message")}' and closed.");
-            await WriteAsync(violation.Error, reader.Version);
-            await connection.CompleteWritesAsync(context.CancellationToken);
-            await LingerAsync();
+            // Only a violation before CONNECTED gets here: later ones are answered through the outbox.
+            NoteViolation(violation);
+            await CloseAfterErrorAsync(StartErrorWriteDeadline(), async cancellationToken =>
+            {
+                await connection.WriteAsync(StompFrameWriter.Encode(violation.Error, reader.Version), cancellationToken);
+                return true;
+            });
         }
         finally
         {
             outbox.Dispose();
             stopReading.Dispose();
             stopBeating.Dispose();
+            // Waits for a deadline firing now, so it never cancels a disposed source.
+            giveUpWritingAtDeadline.Dispose();
+            violationDeadline?.Dispose();
+            giveUpWriting.Dispose();
         }
     }
 
@@ -174,38 +191,45 @@ internal sealed partial class StompServerConnection
 
     // Reading, writing and heart-beating run side by side; however the reading ends, the
     // subscriptions end (their unacknowledged queue messages go back), open transactions are
-    // aborted, the outbox drains, and an ERROR or a slow consumer is followed by lingering.
+    // aborted, the outbox drains - after a violation only until its deadline - and an ERROR
+    // written in time is followed by lingering.
     private async Task ServeConnectedAsync()
     {
         busConnection = bus.Connect(account);
         var writing = WriteThenStopReadingAsync();
         var beating = HeartBeatAsync(stopBeating.Token);
-        var (answeredError, failure) = await ReadAnsweringViolationAsync();
+        var failure = await ReadAnsweringViolationAsync();
         await StopAsync(beating, writing);
         failure?.Throw();
-        await FinishAsync(answeredError, writing);
+        await FinishAsync(writing);
     }
 
-    // Reads frames until the reading ends; a violation is answered ERROR through the outbox, and
-    // any other failure is handed back rather than thrown, so the connection stops before it leaves.
-    private async Task<(bool AnsweredError, ExceptionDispatchInfo? Failure)> ReadAnsweringViolationAsync()
+    // Reads frames until the reading ends; a violation starts its deadline, which stops the writer,
+    // and is answered ERROR through the outbox. Any other failure is handed back rather than thrown,
+    // so the connection stops before it leaves.
+    private async Task<ExceptionDispatchInfo?> ReadAnsweringViolationAsync()
     {
         try
         {
             await ReadFramesAsync();
-            return (false, null);
+            return null;
         }
         catch (StompProtocolViolationException violation)
         {
-            context.Log.Note($"{violation.Message}; answered ERROR '{violation.Error.Header("message")}' and closed.");
+            NoteViolation(violation);
+            violationDeadline = StartErrorWriteDeadline();
+            giveUpWritingAtDeadline = violationDeadline.Token.Register(giveUpWriting.Cancel);
             outbox.Enqueue(StompFrameWriter.Encode(violation.Error, version));
-            return (true, null);
+            return null;
         }
         catch (Exception exception)
         {
-            return (false, ExceptionDispatchInfo.Capture(exception));
+            return ExceptionDispatchInfo.Capture(exception);
         }
     }
+
+    private void NoteViolation(StompProtocolViolationException violation) =>
+        context.Log.Note($"{violation.Message}; answered ERROR '{violation.Error.Header("message")}' and closed.");
 
     // However the reading ended - cancelled or failed too - the subscriptions end, the
     // heart-beats stop, and the writer drains and stops before anything leaves the connection.
@@ -218,34 +242,42 @@ internal sealed partial class StompServerConnection
         await Task.WhenAny(writing);
     }
 
-    private async Task FinishAsync(bool answeredError, Task writing)
+    // A slow consumer's cut-off replaces a violation's ERROR, which its outbox dropped.
+    private async Task FinishAsync(Task writing)
     {
+        if (violationDeadline is not null && !outbox.HasOverflowed)
+        {
+            await CloseAfterErrorAsync(violationDeadline, async _ =>
+            {
+                await writing;
+                return true;
+            });
+            return;
+        }
+
         await writing;
         if (dropped)
         {
             connection.Abort();
-            return;
         }
-
-        if (outbox.HasOverflowed)
+        else if (outbox.HasOverflowed)
         {
             await CutOffSlowConsumerAsync();
         }
-
-        await connection.CompleteWritesAsync(context.CancellationToken);
-        if (answeredError || outbox.HasOverflowed)
+        else
         {
-            await LingerAsync();
+            await connection.CompleteWritesAsync(context.CancellationToken);
         }
     }
 
-    // However the writing ends - the outbox drained, a slow consumer or a failed write - reading
-    // stops with it.
+    // However the writing ends - the outbox drained, a slow consumer, a failed write or a
+    // violation's deadline - reading stops with it.
     private async Task WriteThenStopReadingAsync()
     {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, giveUpWriting.Token);
         try
         {
-            await outbox.WriteAllAsync(connection, context.CancellationToken);
+            await outbox.WriteAllAsync(connection, cancellation.Token);
         }
         finally
         {
@@ -289,19 +321,56 @@ internal sealed partial class StompServerConnection
         }
     }
 
-    // Decision 8: best effort and bounded; whatever happens, the connection then closes.
-    private async Task CutOffSlowConsumerAsync()
+    // Decision 8: best effort, its deadline starting at the cut-off (ADR-0006 amendment 3);
+    // whatever happens, the connection then closes.
+    private Task CutOffSlowConsumerAsync()
     {
         context.Log.Note($"More than {options.PendingBytesLimit} bytes waited unwritten; answered ERROR '{StompErrors.ResourceLimitExceeded}' and closed.");
-        using var timeout = new CancellationTokenSource(StompServerOptions.SlowConsumerErrorTimeout, context.TimeProvider);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, timeout.Token);
+        return CloseAfterErrorAsync(StartErrorWriteDeadline(), WriteSlowConsumerErrorAsync);
+    }
+
+    private async Task<bool> WriteSlowConsumerErrorAsync(CancellationToken cancellationToken)
+    {
         try
         {
-            await connection.WriteAsync(StompFrameWriter.Encode(StompErrors.Frame(StompErrors.ResourceLimitExceeded), version), cancellation.Token);
+            await connection.WriteAsync(StompFrameWriter.Encode(StompErrors.Frame(StompErrors.ResourceLimitExceeded), version), cancellationToken);
+            return true;
         }
-        catch (Exception exception) when (exception is IOException or OperationCanceledException)
+        catch (IOException exception)
         {
             context.Log.Note($"The slow consumer's ERROR was not written ({exception.GetType().Name}).");
+            return false;
+        }
+    }
+
+    private CancellationTokenSource StartErrorWriteDeadline() => new(StompServerOptions.ErrorWriteDeadline, context.TimeProvider);
+
+    // ADR-0006 section 5 and amendment 3: writing the ERROR, the bytes queued ahead of it included,
+    // and completing the writes end at the deadline; past it the connection is closed as it is,
+    // never aborted. The linger follows only an ERROR written, and writes completed, in time.
+    private async Task CloseAfterErrorAsync(CancellationTokenSource deadline, Func<CancellationToken, Task<bool>> writeErrorAsync)
+    {
+        bool written;
+        using (deadline)
+        using (var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, deadline.Token))
+        {
+            try
+            {
+                written = await writeErrorAsync(cancellation.Token);
+
+                // A TLS close_notify takes no token, so the wait for the half-close is cut off itself.
+                await connection.CompleteWritesAsync(cancellation.Token).AsTask().WaitAsync(cancellation.Token);
+            }
+            catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+            {
+                context.Log.Note("The ERROR and the end of writes missed the one-second write deadline; closed without lingering.");
+                return;
+            }
+        }
+
+        if (written)
+        {
+            await LingerAsync();
         }
     }
 

@@ -8,8 +8,9 @@ namespace Surl.Extended.Protocol.Amqp1;
 /// A topic subscription held in a bus named queue bound to the topic filter (ADR-0146 decision 3 and
 /// Amendment 4): either one the container keeps while no link is attached - a client receiver's topic source
 /// asking <c>durable</c> above none with an <c>expiry-policy</c> other than <c>link-detach</c> - or a
-/// non-durable shared one, which goes with its last link. This is the queue's name, flags and description and
-/// what the container answers.
+/// non-durable shared one, which goes with its last link unless a test host's restore that changed the queue's
+/// description or flags ended that link's consumer (ADR-0146 Amendments 8 and 9). This is the queue's name,
+/// flags and description and what the container answers.
 /// </summary>
 /// <param name="QueueName">The bus queue: <see cref="QueueNamePrefix"/>, or <see cref="NonDurableSharedQueueNamePrefix"/> for a non-durable shared one, and the hex SHA-256 of the key.</param>
 /// <param name="Description">The subscription description the bus keeps beside the queue (ADR-0146 decision 3.2).</param>
@@ -55,7 +56,7 @@ internal sealed record Amqp1SubscriptionQueue(
     public static bool IsAskedFor(Amqp1Terminus terminus) =>
         terminus.IsShared || AsksToBeKept(terminus);
 
-    /// <summary>Whether the container keeps the subscription while no link is attached; otherwise the bus removes it with its last link.</summary>
+    /// <summary>Whether the container keeps the subscription while no link is attached; otherwise the bus removes it with its last link, except that links whose consumers a restore ended, having changed the queue's description or flags, leave the queue (ADR-0146 Amendments 8 and 9).</summary>
     public bool IsKept => ExpiryPolicy != LinkDetachPolicy;
 
     /// <summary>Whether the subscription lasts until the container or its files go (<c>never</c>), rather than to the end of a session, connection or last link.</summary>

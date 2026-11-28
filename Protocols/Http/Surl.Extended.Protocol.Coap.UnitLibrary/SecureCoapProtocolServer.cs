@@ -209,11 +209,16 @@ public sealed class SecureCoapProtocolServer : IDatagramProtocolServer
             LazyInitializer.EnsureInitialized(ref cookieSecrets, () => new DtlsCookieSecrets(context.TimeProvider)),
             context.TimeProvider,
             context.Limits.HeadTimeout,
-            (int)Math.Min(context.Limits.MaxMessageBytes, int.MaxValue))
+            MaximumHandshakeMessageLength(context.Limits.MaxMessageBytes))
         {
             PreSharedKeys = credentials.PreSharedKeys,
             ClientCertificateAuthorities = credentials.ClientCertificateAuthorities,
             LoginJudge = new CoapPreSharedKeyLoginJudge(context),
             DecryptedBytes = context.DecryptedBytes,
         };
+
+    // ADR-0006 section 1: a --max-message of 0 is no limit. DtlsServerOptions has no such value, so
+    // it is given the largest it takes.
+    private static int MaximumHandshakeMessageLength(long maxMessageBytes) =>
+        maxMessageBytes == 0 ? int.MaxValue : (int)Math.Min(maxMessageBytes, int.MaxValue);
 }

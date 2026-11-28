@@ -123,6 +123,29 @@ public sealed class DtlsServerSessionTests
         Assert.IsEmpty(client.ReceivedAlerts);
     }
 
+    [TestMethod]
+    [DataRow((ushort)4)]
+    [DataRow((ushort)1000)]
+    [DataRow(ushort.MaxValue)]
+    public async Task HandshakeAsync_FragmentPastTheClientsNextFlight_IsDroppedAndNotCountedAgainstMaxMessage(ushort messageSeq)
+    {
+        // The two hellos are message_seq 0 and 1, so the client's next flight is 2 and 3.
+        var oneByteOfTheLongestMessage = new byte[DtlsHandshakeHeader.Size + 1];
+        new DtlsHandshakeHeader(DtlsHandshakeType.Certificate, 0xFFFFFF, messageSeq, 0, 1).Write(oneByteOfTheLongestMessage);
+        var client = new UnitTestDtlsClient
+        {
+            BeforeFinalFlight = c => [c.PlaintextRecord(DtlsContentType.Handshake, oneByteOfTheLongestMessage)],
+        };
+        var (session, flow) = Start(client);
+        using var _ = session;
+
+        var outcome = await session.HandshakeAsync(flow.Exhausted.Token);
+
+        Assert.AreEqual(DtlsHandshakeResult.Completed, outcome.Result);
+        Assert.AreEqual(TimeSpan.Zero, flow.Elapsed, "Nothing was retransmitted.");
+        Assert.IsEmpty(client.ReceivedAlerts);
+    }
+
     private async Task AssertHandshakeAndEchoAsync(ushort suite, DtlsCertificateKeyAlgorithm keyAlgorithm)
     {
         var client = new UnitTestDtlsClient { CipherSuites = [suite] };

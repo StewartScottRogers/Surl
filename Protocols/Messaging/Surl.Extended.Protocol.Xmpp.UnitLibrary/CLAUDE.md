@@ -38,7 +38,7 @@ Streams, the XML stream reader and stream errors (BL-536, ADR-0114 decisions 1, 
   `XmppParseFailures` names a parse failure from the most recent bytes: a DTD or undeclared
   entity is `restricted-xml`, another encoding `unsupported-encoding`, the rest
   `not-well-formed`. Limits: `--max-message` per header, element and value (counted to within
-  one 4096-byte read, never over), 32 levels of nesting, 64 attributes an element.
+  one 4096-byte read, never over; `--max-message 0` is no size limit), 32 levels of nesting, 64 attributes an element.
 - `XmppDomains` lists the domains served: the listen host, the connection's local address on a
   wildcard listen, `localhost` and the loopback literal on a loopback listen, then each mail domain.
 

@@ -230,13 +230,49 @@ public sealed partial class NatsServerConnectionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_NoMaxMessage_APubLongerThanTheDefaultLimitReachesTheBus()
+    {
+        var bus = UnitTestMessageBus.Create();
+        var received = new List<BusMessage>();
+        using var subscriber = bus.Connect();
+        _ = subscriber.Subscribe("foo", received.Add);
+
+        var answers = await ServeAsync(
+            bus,
+            Connect() + $"PUB foo 1048577\r\n{new string('a', 1048577)}\r\nPING\r\n",
+            ExchangeLimits.Default with { MaxMessageBytes = 0 });
+
+        Assert.AreEqual("PONG\r\n", answers);
+        Assert.HasCount(1, received);
+        Assert.AreEqual(1048577, received[0].Payload.Length);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoMaxMessage_PubOverTheBusBound_IsMaximumPayloadViolationAndClosed()
+    {
+        var bus = new Surl.MessageBus.MessageBus(TimeProvider.System, maxMessageBytes: 10);
+        var received = new List<BusMessage>();
+        using var subscriber = bus.Connect();
+        _ = subscriber.Subscribe("foo", received.Add);
+
+        var answers = await ServeAsync(
+            bus,
+            Connect() + "PUB foo 10\r\n0123456789\r\nPUB foo 11\r\nPING\r\n",
+            ExchangeLimits.Default with { MaxMessageBytes = 0 });
+
+        Assert.AreEqual("-ERR 'Maximum Payload Violation'\r\n", answers);
+        Assert.HasCount(1, received);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_SlowConsumer_IsCutOffWithSlowConsumer()
     {
         var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create(), new NatsServerOptions { PendingBytesLimit = 1000 });
         var subscriber = await OpenSubscribedAsync(server, Connect(), "SUB foo 1\r\n", new UnitTestNatsClientConnection { HoldWritesAfter = 2 });
         var publisher = Open(server, Connect());
 
-        // The first MSG (616 bytes) is held by the transport; the second takes the unwritten bytes past 1000.
+        // The first MSG (616 bytes) is held by the transport; the second is the one entry that may
+        // pass the bound of 1000, and the third passes it while that one waits.
         publisher.Connection.Send($"PUB foo 600\r\n{new string('a', 600)}\r\n");
         await WaitUntilAsync(() => subscriber.Connection.WriteAttempts == 3);
         publisher.Connection.Send($"PUB foo 600\r\n{new string('b', 600)}\r\nPUB foo 600\r\n{new string('c', 600)}\r\nPING\r\n");
@@ -252,28 +288,119 @@ public sealed partial class NatsServerConnectionTests
     public async Task ServeAsync_SlowConsumerWhoseErrorWriteFails_StillCloses()
     {
         var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create(), new NatsServerOptions { PendingBytesLimit = 1000 });
-        var subscriber = await OpenSubscribedAsync(server, Connect(), "SUB foo 1\r\n", new UnitTestNatsClientConnection { FailWritesAfter = 2 });
+        var subscriber = await OpenSubscribedAsync(server, Connect(), "SUB foo 1\r\n", new UnitTestNatsClientConnection { HoldWritesAfter = 2, FailWritesAfter = 2 });
 
-        subscriber.Connection.Send($"PUB foo 1001\r\n{new string('a', 1001)}\r\n");
+        await SendTwoDeliveriesPastTheBoundAsync(subscriber.Connection);
 
         await subscriber.Serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
         Assert.AreEqual("PONG\r\n", Answers(subscriber.Connection.Written));
-        CollectionAssert.Contains(subscriber.Log.Notes.ToList(), "The slow consumer's -ERR was not written (IOException).");
+        CollectionAssert.Contains(subscriber.Log.Notes.ToList(), "Writing the slow consumer's -ERR and completing the writes failed (IOException).");
     }
 
     [TestMethod]
-    public async Task ServeAsync_SlowConsumerWhoseTransportStaysStuck_GivesUpOnTheErrorAfterFiveSeconds()
+    public async Task ServeAsync_SlowConsumerWhoseTransportStaysStuck_GivesUpOnTheErrorAfterOneSecond()
     {
         var clock = new ManualTimeProvider();
         var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create(), new NatsServerOptions { PendingBytesLimit = 1000 });
         var subscriber = await OpenSubscribedAsync(server, Connect(), "SUB foo 1\r\n", new UnitTestNatsClientConnection { HoldWritesAfter = 2, KeepsHoldingAfterCancel = true }, clock);
 
-        subscriber.Connection.Send($"PUB foo 1001\r\n{new string('a', 1001)}\r\n");
-        await WaitUntilAsync(() => subscriber.Log.Notes.Any(note => note.StartsWith("More than", StringComparison.Ordinal)) && clock.PendingTimerCount == 1);
-        clock.Advance(NatsServerOptions.SlowConsumerErrorTimeout);
+        await SendTwoDeliveriesPastTheBoundAsync(subscriber.Connection);
+        await WaitUntilAsync(() => subscriber.Connection.WriteAttempts == 4 && clock.PendingTimerCount == 1);
+
+        await AssertEndsAfterOneSecondAsync(subscriber.Serving, clock);
+        Assert.IsFalse(subscriber.Connection.Aborted);
+        CollectionAssert.Contains(subscriber.Log.Notes.ToList(), MissedDeadlineNote("Slow Consumer"));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_SlowConsumerStillStuckWhenTheExchangeIsCancelled_StillCloses()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new UnitTestNatsClientConnection { HoldWritesAfter = 1, KeepsHoldingAfterCancel = true };
+        var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create(), new NatsServerOptions { PendingBytesLimit = 1000 });
+        var serving = server.ServeAsync(connection, Context(clock, log, cancellation.Token));
+        await WaitUntilAsync(() => connection.Written.Length > 0);
+        connection.Send(Connect() + $"SUB foo 1\r\nPUB foo 1001\r\n{new string('a', 1001)}\r\n");
+        await WaitUntilAsync(() => connection.WriteAttempts == 2);
+        connection.Send($"PUB foo 1001\r\n{new string('b', 1001)}\r\n");
+        await WaitUntilAsync(() => connection.WriteAttempts == 3 && clock.PendingTimerCount == 1);
+
+        await cancellation.CancelAsync();
+
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        CollectionAssert.Contains(log.Notes.ToList(), "Writing the slow consumer's -ERR and completing the writes failed (OperationCanceledException).");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ViolationThatOverflowsTheOutbox_IsCutOffAsASlowConsumer()
+    {
+        var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create(), new NatsServerOptions { PendingBytesLimit = 1000 });
+        var client = await OpenSubscribedAsync(server, Connect(), "SUB foo 1\r\n", new UnitTestNatsClientConnection { HoldWritesAfter = 2 });
+
+        // The held MSG is the one entry past the bound; the next (987 bytes) leaves no room for
+        // the violation's -ERR (35 bytes).
+        client.Connection.Send($"PUB foo 1001\r\n{new string('a', 1001)}\r\n");
+        await WaitUntilAsync(() => client.Connection.WriteAttempts == 3);
+        client.Connection.Send($"PUB foo 970\r\n{new string('b', 970)}\r\nBOGUS\r\n");
+
+        await client.Serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        Assert.AreEqual("PONG\r\n-ERR 'Slow Consumer'\r\n", Answers(client.Connection.Written));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ReadingSubscriber_ReceivesDeliveriesOfExactlyMaxPayloadPastThePendingBound()
+    {
+        var bus = new Surl.MessageBus.MessageBus(TimeProvider.System, maxMessageBytes: 1000);
+        var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), bus, new NatsServerOptions { PendingBytesLimit = 100 });
+        var subscriber = await OpenSubscribedAsync(server, Connect(), "SUB foo 1\r\n");
+        var fromMqtt = $"MSG foo 1 1000\r\n{new string('a', 1000)}\r\n";
+        var fromNats = $"MSG foo 1 1000\r\n{new string('b', 1000)}\r\n";
+
+        // Each PONG shows the delivery before it was written, so it no longer waits.
+        _ = bus.Publish(new BusMessage(bus.Names.ToCanonicalTopic("mqtt", "foo").Name!, Encoding.UTF8.GetBytes(new string('a', 1000))));
+        subscriber.Connection.Send("PING\r\n");
+        await ExpectAnswersAsync(subscriber, "PONG\r\n" + fromMqtt + "PONG\r\n");
+        subscriber.Connection.Send($"PUB foo 1000\r\n{new string('b', 1000)}\r\nPING\r\n");
+        await ExpectAnswersAsync(subscriber, "PONG\r\n" + fromMqtt + "PONG\r\n" + fromNats + "PONG\r\n");
+
+        Assert.Contains("\"max_payload\":1000,", subscriber.Connection.Written);
+        await CloseAsync(subscriber);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_SubscriberThatDoesNotRead_IsCutOffByTheSecondDeliveryOfMaxPayload()
+    {
+        var bus = new Surl.MessageBus.MessageBus(TimeProvider.System, maxMessageBytes: 1000);
+        var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), bus, new NatsServerOptions { PendingBytesLimit = 100 });
+        var subscriber = await OpenSubscribedAsync(server, Connect(), "SUB foo 1\r\n", new UnitTestNatsClientConnection { HoldWritesAfter = 2 });
+        var message = new BusMessage("foo", new byte[1000]);
+
+        _ = bus.Publish(message);
+        await WaitUntilAsync(() => subscriber.Connection.WriteAttempts == 3);
+        Assert.IsFalse(subscriber.Serving.IsCompleted);
+        _ = bus.Publish(message);
 
         await subscriber.Serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
-        CollectionAssert.Contains(subscriber.Log.Notes.ToList(), "The slow consumer's -ERR was not written (OperationCanceledException).");
+        Assert.AreEqual("PONG\r\n-ERR 'Slow Consumer'\r\n", Answers(subscriber.Connection.Written));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_DeliveryTooLargeForOneArray_IsNotedAndNeitherSentNorCounted()
+    {
+        var bus = UnitTestMessageBus.Create();
+        var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), bus, new NatsServerOptions { LongestDeliveryBytes = 17 });
+        var subscriber = await OpenSubscribedAsync(server, Connect(), "SUB foo 1\r\nUNSUB 1 1\r\n");
+
+        // The first MSG would be 18 bytes, the second 17.
+        _ = bus.Publish(new BusMessage("foo", "bad"u8.ToArray()));
+        _ = bus.Publish(new BusMessage("foo", "ok"u8.ToArray()));
+
+        await ExpectAnswersAsync(subscriber, "PONG\r\nMSG foo 1 2\r\nok\r\n");
+        CollectionAssert.Contains(
+            subscriber.Log.Notes.ToList(), "A message for sid 1 did not fit in one array with its message line; not delivered.");
+        await CloseAsync(subscriber);
     }
 
     [TestMethod]
@@ -424,13 +551,24 @@ public sealed partial class NatsServerConnectionTests
 
     private static string Connect(string options = "") => $"CONNECT {{{options}{AliceLogin}}}\r\n";
 
+    // Two deliveries of 1001 bytes to the client's own subscription foo, under a pending bound of
+    // 1000: the first is held by the transport, and the second passes the bound while it waits.
+    private async Task SendTwoDeliveriesPastTheBoundAsync(UnitTestNatsClientConnection connection)
+    {
+        var attempts = connection.WriteAttempts;
+        connection.Send($"PUB foo 1001\r\n{new string('a', 1001)}\r\n");
+        await WaitUntilAsync(() => connection.WriteAttempts == attempts + 1);
+        connection.Send($"PUB foo 1001\r\n{new string('b', 1001)}\r\n");
+    }
+
     private static NatsServer NewServer() => new(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create());
 
-    private async Task<string> ServeAsync(Surl.MessageBus.MessageBus bus, string client)
+    private async Task<string> ServeAsync(Surl.MessageBus.MessageBus bus, string client, ExchangeLimits? limits = null)
     {
         var connection = new InMemoryConnection([Encoding.UTF8.GetBytes(client)], new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 4222));
+        var context = Context(new ManualTimeProvider(), cancellation: TestContext.CancellationToken) with { Limits = limits ?? ExchangeLimits.Default };
 
-        await new NatsServer(new UnitTestNatsAuthenticationPolicy(), bus).ServeAsync(connection, Context(new ManualTimeProvider(), cancellation: TestContext.CancellationToken));
+        await new NatsServer(new UnitTestNatsAuthenticationPolicy(), bus).ServeAsync(connection, context);
 
         return AfterInfo(Encoding.UTF8.GetString(connection.WrittenBytes));
     }

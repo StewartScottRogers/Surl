@@ -8,14 +8,21 @@ namespace Surl.Extended.Protocol.Nats;
 /// ending included.
 /// </summary>
 /// <param name="connection">The connection read from.</param>
-/// <param name="maxLineBytes">The longest line, its ending included (<c>--max-line</c>).</param>
+/// <param name="maxLineBytes">The longest line, its ending included (<c>--max-line</c>); 0 is no
+/// limit (ADR-0006 section 1), leaving only what one array holds.</param>
 internal sealed class NatsControlLineReader(IConnection connection, long maxLineBytes)
 {
     private const int InitialBufferBytes = 4096;
 
+    // Never above Array.MaxLength, so a line is refused before the buffer would have to outgrow it.
+    private readonly long lineLimit = maxLineBytes == 0 ? Array.MaxLength : Math.Min(maxLineBytes, Array.MaxLength);
+
     private byte[] buffer = new byte[InitialBufferBytes];
     private int start;
     private int end;
+
+    // How many bytes from start are already known to hold no line feed.
+    private int searched;
 
     /// <summary>
     /// Reads the next line, without its ending; null once the client has closed its side (a
@@ -62,44 +69,56 @@ internal sealed class NatsControlLineReader(IConnection connection, long maxLine
 
         var payload = buffer.AsSpan(start, count).ToArray();
         start += count + 2;
+        searched = 0;
         return payload;
     }
 
     private byte[]? TryTakeLine()
     {
         var pending = buffer.AsSpan(start, end - start);
-        var lineFeed = pending.IndexOf((byte)'\n');
-        if (lineFeed < 0)
+        var found = pending[searched..].IndexOf((byte)'\n');
+        if (found < 0)
         {
+            searched = pending.Length;
             // Without its line feed yet, the line is already at least one byte longer than this.
             ThrowIfOverLimit(pending.Length + 1);
             return null;
         }
 
+        var lineFeed = searched + found;
         ThrowIfOverLimit(lineFeed + 1);
         start += lineFeed + 1;
+        searched = 0;
         var content = pending[..lineFeed];
         return (content.EndsWith((byte)'\r') ? content[..^1] : content).ToArray();
     }
 
     private void ThrowIfOverLimit(long lineBytes)
     {
-        if (lineBytes > maxLineBytes)
+        if (lineBytes > lineLimit)
         {
             throw new NatsProtocolViolationException(
                 NatsErrors.MaximumControlLineExceeded,
-                $"A control line was longer than {maxLineBytes} bytes");
+                $"A control line was longer than {lineLimit} bytes");
         }
     }
 
+    /// <summary>The size a full buffer of <paramref name="bufferBytes"/> grows to: twice it, but no
+    /// more than one array holds.</summary>
+    internal static int GrownBufferBytes(int bufferBytes) => (int)Math.Min(bufferBytes * 2L, Array.MaxLength);
+
     private async ValueTask<bool> FillAsync(CancellationToken cancellationToken)
     {
-        Array.Copy(buffer, start, buffer, 0, end - start);
-        end -= start;
-        start = 0;
+        if (start > 0)
+        {
+            Array.Copy(buffer, start, buffer, 0, end - start);
+            end -= start;
+            start = 0;
+        }
+
         if (end == buffer.Length)
         {
-            Array.Resize(ref buffer, buffer.Length * 2);
+            Array.Resize(ref buffer, GrownBufferBytes(buffer.Length));
         }
 
         var read = await connection.ReadAsync(buffer.AsMemory(end), cancellationToken);

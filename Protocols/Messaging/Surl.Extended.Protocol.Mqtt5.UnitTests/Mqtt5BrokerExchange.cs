@@ -81,6 +81,15 @@ internal static class Mqtt5BrokerExchange
         };
 
     /// <summary>
+    /// The context of a connection served by a server that is stopping once
+    /// <paramref name="stopping"/> fires: it is both the exchange's token and its shutdown token.
+    /// </summary>
+    public static ExchangeContext ServerStoppingContext(
+        TimeProvider timeProvider,
+        CancellationToken stopping,
+        IExchangeLog? log = null) => Context(timeProvider, stopping, log: log) with { ShutdownToken = stopping };
+
+    /// <summary>
     /// A connection whose client sends <paramref name="packets"/>, one per read, then half-closes
     /// unless <paramref name="staysOpen"/>.
     /// </summary>

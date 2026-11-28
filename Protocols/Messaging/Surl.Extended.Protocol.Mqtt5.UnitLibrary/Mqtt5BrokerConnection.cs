@@ -12,8 +12,6 @@ internal sealed partial class Mqtt5BrokerConnection
 {
     private const double KeepAliveGraceFactor = 1.5;
 
-    private static readonly TimeSpan ShutdownNoticeTimeout = TimeSpan.FromSeconds(2);
-
     // A shared subscription's Topic Filter starts with it (section 4.8.2).
     private const string SharedSubscriptionPrefix = "$share/";
 
@@ -24,6 +22,7 @@ internal sealed partial class Mqtt5BrokerConnection
     private readonly ISaslAuthenticationPolicy? saslAuthenticationPolicy;
     private readonly bool disconnectsAfterRetained;
     private readonly Mqtt5PacketReader reader;
+    private readonly PublishingConnectionProgress progress;
     private readonly SemaphoreSlim writeGate = new(1, 1);
     private readonly CancellationTokenSource deliveriesCancellation = new();
     private CancellationToken headToken;
@@ -32,6 +31,7 @@ internal sealed partial class Mqtt5BrokerConnection
     private Mqtt5OutboundDeliveries? deliveries;
     private Mqtt5EnhancedAuthentication? reauthentication;
     private Task deliveriesRunning = Task.CompletedTask;
+    private ExceptionDispatchInfo? deliveryFailure;
 
     /// <summary>
     /// Prepares to answer <paramref name="connection"/>.
@@ -56,14 +56,25 @@ internal sealed partial class Mqtt5BrokerConnection
         this.state = state;
         this.authenticationPolicy = authenticationPolicy;
         this.saslAuthenticationPolicy = saslAuthenticationPolicy;
-        reader = new Mqtt5PacketReader(connection, context.Limits.MaxMessageBytes, context.Limits.MaxUploadBytes);
+        progress = state.Bus.PublishingConnections.Join();
+        reader = new Mqtt5PacketReader(connection, context.Limits.MaxMessageBytes, context.Limits.MaxUploadBytes, progress);
     }
 
     /// <summary>
-    /// Answers the connection until it ends, then settles the client's session and Will.
+    /// Answers the connection until it ends, then settles the client's session and Will. What a
+    /// delivery or a read or write threw is thrown once they are settled.
     /// </summary>
     /// <returns>A task that completes when the exchange is over.</returns>
     public async Task ServeAsync()
+    {
+        // Disposing it, once the session and the Will are settled, is the connection leaving.
+        using (progress)
+        {
+            await ServeClientAsync();
+        }
+    }
+
+    private async Task ServeClientAsync()
     {
         if (await ConnectAsync() is not { } client)
         {
@@ -73,32 +84,16 @@ internal sealed partial class Mqtt5BrokerConnection
         StartDeliveries(client);
         var end = Mqtt5ConnectionEnd.ClosedAbnormally;
         var failure = await CaptureFailureAsync(async () => end = await ServeConnectedAsync(client));
-        await StopDeliveriesAsync();
         if (failure?.SourceException is OperationCanceledException && context.CancellationToken.IsCancellationRequested)
         {
-            await SayServerShuttingDownAsync();
+            // A notice that cannot be written is thrown in the cancellation's place, once settled.
+            failure = await CaptureFailureAsync(async () => await AnswerCancellationAsync()) ?? failure;
         }
 
+        await StopDeliveriesAsync(CancellationToken.None);
         EndConnection(client, end);
+        deliveryFailure?.Throw();
         failure?.Throw();
-    }
-
-    // [MQTT5-3.14.2.1-2] (a MAY): when the server stops, the connection is told why before it closes.
-    // The write is best effort and bounded, as the stopping token that ended the read cannot bound it.
-    private async ValueTask SayServerShuttingDownAsync()
-    {
-        using var timeout = new CancellationTokenSource(ShutdownNoticeTimeout, context.TimeProvider);
-        try
-        {
-            context.Log.Note("The server is stopping; sent DISCONNECT 0x8B and closed.");
-            await WriteBytesAsync(
-                Mqtt5PacketEncoder.Encode(new Mqtt5ReasonCodeAndPropertiesPacket(Mqtt5PacketType.Disconnect, Mqtt5ReasonCode.ServerShuttingDown, [])),
-                timeout.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            context.Log.Note("The DISCONNECT 0x8B could not be written within the shutdown notice timeout.");
-        }
     }
 
     // The head timeout runs from the first byte until CONNACK, enhanced authentication included
@@ -332,7 +327,10 @@ internal sealed partial class Mqtt5BrokerConnection
     private async ValueTask RefuseConnectAsync(Mqtt5PacketFault fault)
     {
         context.Log.Note($"CONNECT refused ({fault.Statement}); answered CONNACK 0x{(byte)fault.ReasonCode:X2} and closed.");
-        await WriteAsync(new Mqtt5ConnectAcknowledgementPacket(false, fault.ReasonCode, []));
+        await SendFarewellAsync(
+            new Mqtt5ConnectAcknowledgementPacket(false, fault.ReasonCode, []),
+            $"CONNACK 0x{(byte)fault.ReasonCode:X2}",
+            context.CancellationToken);
     }
 
     private async ValueTask<Mqtt5ConnectedClient?> AcknowledgeConnectAsync(Mqtt5ConnectPacket connect, Mqtt5Login login, Mqtt5ApplicationMessage? will)
@@ -423,14 +421,24 @@ internal sealed partial class Mqtt5BrokerConnection
     {
         inbound = new Mqtt5InboundPublishes(state.Bus.Names, context.Scheme, session!.AwaitingRelease);
         deliveries = new Mqtt5OutboundDeliveries(session, client, state.Bus.Names, context, WriteBytesAsync);
-        deliveriesRunning = deliveries.RunAsync(deliveriesCancellation.Token);
+        deliveriesRunning = RunDeliveriesKeepingFailureAsync(deliveries);
+    }
+
+    // A delivery that throws ends the sending only. What it threw is kept for ServeClientAsync to
+    // throw, so that stopping the deliveries never throws before the session and Will are settled.
+    // The exchange's cancellation ends the sending at once, so nothing is sent after it.
+    private async Task RunDeliveriesKeepingFailureAsync(Mqtt5OutboundDeliveries sending)
+    {
+        using var stoppedOrCancelled = CancellationTokenSource.CreateLinkedTokenSource(deliveriesCancellation.Token, context.CancellationToken);
+        deliveryFailure = await CaptureFailureAsync(() => sending.RunAsync(stoppedOrCancelled.Token));
     }
 
     // Ends the sending, so nothing follows the broker's DISCONNECT; what is in flight stays in the session.
-    private async ValueTask StopDeliveriesAsync()
+    // The token ends the wait for it, not the sending.
+    private async ValueTask StopDeliveriesAsync(CancellationToken cancellationToken)
     {
         await deliveriesCancellation.CancelAsync();
-        await deliveriesRunning;
+        await deliveriesRunning.WaitAsync(cancellationToken);
     }
 
     private async ValueTask<Mqtt5ConnectionEnd> ServeConnectedAsync(Mqtt5ConnectedClient client)
@@ -438,17 +446,22 @@ internal sealed partial class Mqtt5BrokerConnection
         var end = Mqtt5ConnectionEnd.StaysOpen;
         while (end == Mqtt5ConnectionEnd.StaysOpen)
         {
-            end = await ReadWithinKeepAliveAsync(client) switch
-            {
-                null => await DisconnectUnreadAsync(client),
-                { Packet: { } packet } => await AnswerAsync(packet, client),
-                { Fault: { } fault } refused => await DisconnectForRefusedPacketAsync(refused.RefusedPacketType, fault),
-                _ => Mqtt5ConnectionEnd.ClosedAbnormally,
-            };
+            end = await ReadAndAnswerAsync(client, packet => AnswerAsync(packet, client));
         }
 
         return end;
     }
+
+    // Reads the client's next packet within the Keep Alive and answers it with answer, or ends the
+    // connection when none arrives, it is refused, or the client has closed.
+    private async ValueTask<Mqtt5ConnectionEnd> ReadAndAnswerAsync(Mqtt5ConnectedClient client, Func<Mqtt5Packet, ValueTask<Mqtt5ConnectionEnd>> answer) =>
+        await ReadWithinKeepAliveAsync(client) switch
+        {
+            null => await DisconnectUnreadAsync(client),
+            { Packet: { } packet } => await answer(packet),
+            { Fault: { } fault } refused => await DisconnectForRefusedPacketAsync(refused.RefusedPacketType, fault),
+            _ => Mqtt5ConnectionEnd.ClosedAbnormally,
+        };
 
     // A read ended by a later CONNECT for the identifier ([MQTT-3.1.4-3]), or by the Keep Alive.
     private ValueTask<Mqtt5ConnectionEnd> DisconnectUnreadAsync(Mqtt5ConnectedClient client) =>
@@ -477,7 +490,7 @@ internal sealed partial class Mqtt5BrokerConnection
         Mqtt5PublishPacket publish => AnswerPublishAsync(publish),
         Mqtt5PublishResponsePacket { ResponseType: Mqtt5PacketType.PublishRelease } release => AnswerReleaseAsync(release),
         Mqtt5PublishResponsePacket acknowledgement => AnswerAcknowledgementAsync(acknowledgement),
-        Mqtt5SubscribePacket subscribe => AnswerSubscribeAsync(subscribe),
+        Mqtt5SubscribePacket subscribe => AnswerSubscribeAsync(subscribe, client),
         Mqtt5UnsubscribePacket unsubscribe => AnswerUnsubscribeAsync(unsubscribe),
         _ => AnswerControlPacketAsync(packet, client),
     };
@@ -675,12 +688,17 @@ internal sealed partial class Mqtt5BrokerConnection
     // Each filter is a bus subscription; its retained messages follow the SUBACK with RETAIN 1.
     // A Subscription Identifier of 0 (section 3.8.2.1.2) and No Local on a shared
     // subscription ([MQTT-3.8.3-4]) are Protocol Errors; a Packet Identifier awaiting PUBREL is in use.
-    private async ValueTask<Mqtt5ConnectionEnd> AnswerSubscribeAsync(Mqtt5SubscribePacket subscribe)
+    private async ValueTask<Mqtt5ConnectionEnd> AnswerSubscribeAsync(Mqtt5SubscribePacket subscribe, Mqtt5ConnectedClient client)
     {
         var subscriptionIdentifier = Mqtt5ConnectJudge.Find(subscribe.Properties, Mqtt5PropertyIdentifier.SubscriptionIdentifier)?.Integer;
         if (ProtocolErrorIn(subscribe, subscriptionIdentifier) is { } why)
         {
             return await DisconnectAsync(Mqtt5ReasonCode.ProtocolError, why);
+        }
+
+        if (disconnectsAfterRetained)
+        {
+            await WaitForEarlierConnectionsAsync();
         }
 
         var retained = new List<Mqtt5Delivery>();
@@ -693,7 +711,7 @@ internal sealed partial class Mqtt5BrokerConnection
         await WriteAsync(new Mqtt5ReasonCodeListPacket(Mqtt5PacketType.SubscribeAcknowledgement, subscribe.PacketIdentifier, [], reasonCodes));
         if (disconnectsAfterRetained)
         {
-            return await DisconnectAfterRetainedAsync(retained);
+            return await DisconnectAfterRetainedAsync(client, retained);
         }
 
         foreach (var delivery in retained)
@@ -704,19 +722,62 @@ internal sealed partial class Mqtt5BrokerConnection
         return Mqtt5ConnectionEnd.StaysOpen;
     }
 
-    // ADR-0093 decision 9: the retained messages are written in order with the sending loop stopped, then DISCONNECT 0x00
-    // ends the connection normally, so the client's Will is discarded.
-    private async ValueTask<Mqtt5ConnectionEnd> DisconnectAfterRetainedAsync(List<Mqtt5Delivery> retained)
+    // ADR-0093 decision 9: a one-shot read gets only what is retained when it is answered, so it is
+    // answered after every earlier connection has handled what its client has sent - a publisher
+    // that sent PUBLISH, DISCONNECT and closed just before this client connected included.
+    private async ValueTask WaitForEarlierConnectionsAsync()
     {
-        await StopDeliveriesAsync();
+        if (!await progress.WaitForEarlierConnectionsAsync(context.TimeProvider, context.CancellationToken))
+        {
+            context.Log.Note("An earlier connection was still handling what its client sent after 2 seconds; the SUBSCRIBE is answered without waiting longer.");
+        }
+    }
+
+    // ADR-0093 decision 9: the retained messages are written in order with the sending loop stopped, then DISCONNECT 0x00
+    // ends the connection normally, so the client's Will is discarded. A connection that ends while
+    // a message waits for room gets no more of them, and ends as it would at any other time.
+    private async ValueTask<Mqtt5ConnectionEnd> DisconnectAfterRetainedAsync(Mqtt5ConnectedClient client, List<Mqtt5Delivery> retained)
+    {
+        await StopDeliveriesAsync(CancellationToken.None);
         foreach (var delivery in retained)
         {
+            var end = await ReadUntilRoomForAsync(client, delivery.QualityOfService);
+            if (end != Mqtt5ConnectionEnd.StaysOpen)
+            {
+                return end;
+            }
+
             await deliveries!.SendAsync(delivery, context.CancellationToken);
         }
 
         context.Log.Note("Sent the retained messages; sent DISCONNECT 0x00 and closed (--mqtt5-disconnect-after-retained).");
-        await WriteAsync(new Mqtt5ReasonCodeAndPropertiesPacket(Mqtt5PacketType.Disconnect, Mqtt5ReasonCode.Success, []));
+        await SendDisconnectPacketAsync(Mqtt5ReasonCode.Success, context.CancellationToken);
         return Mqtt5ConnectionEnd.ClosedNormally;
+    }
+
+    // Only the client's acknowledgements free a slot of its Receive Maximum (section 4.9), so its
+    // packets are read here until one is free or the connection ends.
+    private async ValueTask<Mqtt5ConnectionEnd> ReadUntilRoomForAsync(Mqtt5ConnectedClient client, int qualityOfService)
+    {
+        var end = Mqtt5ConnectionEnd.StaysOpen;
+        while (end == Mqtt5ConnectionEnd.StaysOpen && !deliveries!.HasRoomFor(qualityOfService))
+        {
+            end = await ReadAndAnswerAsync(client, packet => AnswerDuringOneShotReadAsync(packet, client));
+        }
+
+        return end;
+    }
+
+    // The one-shot read answers one SUBSCRIBE; any other packet is answered as usual.
+    private ValueTask<Mqtt5ConnectionEnd> AnswerDuringOneShotReadAsync(Mqtt5Packet packet, Mqtt5ConnectedClient client)
+    {
+        if (packet is not Mqtt5SubscribePacket)
+        {
+            return AnswerAsync(packet, client);
+        }
+
+        context.Log.Note("A SUBSCRIBE arrived while the one-shot read was sending its retained messages; not answered.");
+        return ValueTask.FromResult(Mqtt5ConnectionEnd.StaysOpen);
     }
 
     private static string? ProtocolErrorIn(Mqtt5SubscribePacket subscribe, uint? subscriptionIdentifier)
@@ -775,8 +836,7 @@ internal sealed partial class Mqtt5BrokerConnection
     private async ValueTask<Mqtt5ConnectionEnd> DisconnectAsync(Mqtt5ReasonCode reasonCode, string why)
     {
         context.Log.Note($"{why}; sent DISCONNECT 0x{(byte)reasonCode:X2} and closed.");
-        await StopDeliveriesAsync();
-        await WriteAsync(new Mqtt5ReasonCodeAndPropertiesPacket(Mqtt5PacketType.Disconnect, reasonCode, []));
+        await SendDisconnectPacketAsync(reasonCode, context.CancellationToken);
         return Mqtt5ConnectionEnd.ClosedAbnormally;
     }
 

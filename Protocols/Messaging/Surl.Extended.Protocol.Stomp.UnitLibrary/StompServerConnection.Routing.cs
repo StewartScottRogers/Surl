@@ -395,7 +395,6 @@ internal sealed partial class StompServerConnection
     {
         MessageBusOutcome.AccessDenied => StompErrors.AccessRefused,
         MessageBusOutcome.TooManySubscriptions => StompErrors.TooManySubscriptions,
-        MessageBusOutcome.MessageTooLarge => StompErrors.FrameTooLarge,
         _ => StompErrors.ResourceLimitExceeded,
     };
 

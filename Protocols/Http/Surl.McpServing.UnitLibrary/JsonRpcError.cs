@@ -30,9 +30,12 @@ public sealed record JsonRpcError(int Code, string Message, string? ResourceUri 
     /// </summary>
     public static JsonRpcError InternalError { get; } = new(JsonRpcErrorCodes.InternalError, "Internal error");
 
-    /// <summary>Creates the answer to a message longer than the session's limit.</summary>
-    /// <param name="maximumMessageBytes">The limit, in bytes.</param>
-    /// <returns>An <see cref="JsonRpcErrorCodes.InvalidRequest" /> error naming the limit.</returns>
+    /// <summary>Creates the answer to a message longer than the session accepts.</summary>
+    /// <param name="maximumMessageBytes">
+    /// The longest message accepted, in bytes: the session's limit, or what the transport can hold when that is
+    /// less (ADR-0103 amendment 8).
+    /// </param>
+    /// <returns>An <see cref="JsonRpcErrorCodes.InvalidRequest" /> error naming that length.</returns>
     public static JsonRpcError MessageTooLong(int maximumMessageBytes) =>
         new(JsonRpcErrorCodes.InvalidRequest, $"Invalid Request: the message is longer than {maximumMessageBytes} bytes");
 

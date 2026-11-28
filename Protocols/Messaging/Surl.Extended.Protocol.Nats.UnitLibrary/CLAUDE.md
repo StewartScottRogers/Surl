@@ -24,7 +24,9 @@ INFO, CONNECT and keep-alive (BL-525, ADR-0113 decisions 0, 1, 2, 3, 5 and 7):
 - `NatsInfo` writes the INFO line: the ADR's fields in its order, `version` fixed at `2.10.0`.
 - `NatsControlLineReader` reads lines ending in CR LF or a bare LF, however they are split,
   and throws `-ERR 'Maximum Control Line Exceeded'` for one over `--max-line` (ending
-  included) as soon as that is certain. `NatsControlLine` upper-cases the operation.
+  included) as soon as that is certain. `--max-line 0` is no limit: only a line longer than one
+  array holds (`Array.MaxLength`) is refused so, and the buffer's doubling stops there.
+  `NatsControlLine` upper-cases the operation.
 - `NatsConnectOptions` reads CONNECT's JSON with `Utf8JsonReader`: field names match
   case-insensitively, unknown fields and `null`s are ignored, a known field of the wrong type is
   `-ERR 'Parser Error'`. `ToPasswordLogin` gives the login: `user` and `pass`, else
@@ -39,14 +41,24 @@ INFO, CONNECT and keep-alive (BL-525, ADR-0113 decisions 0, 1, 2, 3, 5 and 7):
 Publishing and subscribing through the shared bus (BL-526, ADR-0113 decisions 4 and 7):
 
 - Every byte a connection sends goes through its `NatsOutbox`, in order, written by one writer.
-  A bus delivery is queued there without blocking; past `NatsServerOptions.MaxPendingBytes`
-  (64 MiB) unwritten the outbox overflows, the write in progress is cancelled, reading stops,
-  and the server tries for `SlowConsumerErrorTimeout` (5 s) to write `-ERR 'Slow Consumer'`
-  before it closes. However the writing ends, reading and pinging stop with it.
+  A bus delivery is queued there without blocking. One entry at a time may take the unwritten
+  bytes past `NatsServerOptions.MaxPendingBytes` (64 MiB) uncounted, so a reading subscriber
+  receives a delivery of `max_payload` or more (ADR-0113 amendment 1); the next entry past the
+  bound while it waits overflows the outbox, the write in progress is cancelled, reading stops,
+  and the server writes `-ERR 'Slow Consumer'` before it closes. However the writing ends,
+  reading and pinging stop with it. A delivery that does not fit in one array with its message
+  line is not sent or counted, only noted (`NatsMessageLine.Encode` returns null).
+- Every `-ERR` that closes the connection has `NatsServerOptions.ClosingErrorWriteDeadline` (one
+  second, on the exchange's `TimeProvider`; BL-2140, ADR-0006 section 5 and amendment 3) to be
+  written and the writes completed; past it the log says so and the exchange ends without an
+  abort. A violation or `'Stale Connection'` goes through the outbox (`EnqueueClosingError`), the
+  deadline running from the error over the bytes queued ahead of it; the slow consumer's and the
+  two `natss` pre-TLS errors are written directly (`WriteClosingErrorAsync`).
 - `NatsPublishArguments`, `NatsSubscribeArguments` and `NatsUnsubscribeArguments` read the
   arguments through `NatsOperationFields`; the wrong field count or a size that is not a
   non-negative decimal integer is `-ERR 'Parser Error'`, then close. A PUB or HPUB total over
-  `max_payload` (the smaller of `--max-message` and the bus's `MaxMessageBytes`) is
+  `max_payload` (the smallest of `--max-message`, 0 being no bound of its own, the bus's
+  `MaxMessageBytes` and `Array.MaxLength` less `NatsMessageLine.ReservedLineBytes`, 64 KiB) is
   `-ERR 'Maximum Payload Violation'`, then close, before the payload is read;
   `NatsControlLineReader.ReadPayloadAsync` then reads it by count and requires CR LF after it.
 - Subjects map through `MessageBus.Names` for the connection's scheme. An unmappable PUB or HPUB
@@ -84,6 +96,10 @@ The chosen-error fault (BL-1031, ADR-0124 decisions 4 and 9):
   on the exchange's clock with the idle clock paused, then serves it as usual; a `drop` rule aborts the
   connection, `NatsOutbox.Abandon` discards everything queued and reading stops, so no `+OK` or other reply follows.
   Each publishes one `FaultAppliedEvent`.
+- After a `drop` rule `ServeAsync` ends by returning, not by throwing (ADR-0141 decision 2: the server ends the
+  session), whichever way a write the abort cut off ends: its `IOException` is not rethrown. Operations the
+  client had already sent behind the dropped one are not served, and no slow-consumer `-ERR` is tried. A failed
+  write with no `drop` still leaves `ServeAsync` as its exception.
 
 `natss` over TLS (BL-527, ADR-0113 decision 6):
 
