@@ -1,16 +1,16 @@
 ---
-id: BL-2138
+id: BL-2165
 title: Redeclare an AMQP 1.0 subscription queue whose first bind is refused
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2137]
+depends-on: [BL-2164]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests]
 requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2138 — Redeclare an AMQP 1.0 subscription queue whose first bind is refused
+# BL-2165 — Redeclare an AMQP 1.0 subscription queue whose first bind is refused
 
 ## Goal
 
@@ -19,9 +19,9 @@ and its bind declares it once more and binds, or answers what now holds the name
 
 ## Context
 
-- Split from BL-2011 (timed out at the run's time limit). After BL-2137 the bus takes a described queue's
+- Split from BL-2011 (timed out at the run's time limit). After BL-2164 the bus takes a described queue's
   first filter only from a connection that declared it naming its description (ADR-0146 Amendment 13,
-  BL-2136), so a queue deleted and made again between `DeclareBindAndConsume`'s declare and bind refuses
+  BL-2163), so a queue deleted and made again between `DeclareBindAndConsume`'s declare and bind refuses
   the bind with `AccessDenied`.
 - BL-2011's run wrote this in the stash "darkfactory BL-2011 20261128-060304". Find its index N with
   `git stash list` (match the message), then:
@@ -31,7 +31,7 @@ and its bind declares it once more and binds, or answers what now holds the name
     (the durable and shared subscriptions paragraph states the bus's rule and drops "one another client
     bound further is `amqp:unauthorized-access`").
   - From `Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests/Amqp1ContainerConnectionTests.NonDurableShared.cs`,
-    add the stash's two new tests with the Edit tool (BL-2137 already took the file's first hunk; see them
+    add the stash's two new tests with the Edit tool (BL-2164 already took the file's first hunk; see them
     with `git diff "stash@{N}^" "stash@{N}" -- <that path>`):
     `ServeAsync_SubscriptionQueueMadeAgainWithItsDescriptionBetweenTheDeclareAndTheBind_IsDeclaredOnceMoreAndConsumed`
     and `ServeAsync_SubscriptionQueueReplacedWithAnotherDescriptionBetweenTheDeclareAndTheBind_IsRefusedResourceLockedAndStays`.

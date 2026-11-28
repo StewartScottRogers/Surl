@@ -1,16 +1,16 @@
 ---
-id: BL-2137
+id: BL-2164
 title: Keep a described bus queue to its one filter, bound by its declarer, with no unbind
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2136]
+depends-on: [BL-2163]
 touches: [Protocols/Messaging/Surl.MessageBus.UnitLibrary, Protocols/Messaging/Surl.MessageBus.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests]
 requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2137 — Keep a described bus queue to its one filter, bound by its declarer, with no unbind
+# BL-2164 — Keep a described bus queue to its one filter, bound by its declarer, with no unbind
 
 ## Goal
 
@@ -19,7 +19,7 @@ other clients try to bind to it or unbind from it.
 
 ## Context
 
-- Split from BL-2011 (timed out at the run's time limit); the rule is ADR-0146 Amendment 13 (BL-2136).
+- Split from BL-2011 (timed out at the run's time limit); the rule is ADR-0146 Amendment 13 (BL-2163).
   Read BL-2011's Notes (now in `Tasks/Deferred`) for why: `BindQueue` judged only `sub` on the filter and
   `UnbindQueue` nothing, so an AMQP 0-9-1 `queue.bind`/`queue.unbind` could feed or starve a kept
   subscription.
@@ -47,10 +47,10 @@ other clients try to bind to it or unbind from it.
   from the stash (`git diff "stash@{N}^" "stash@{N}" -- <that path>` shows it): in
   `ServeAsync_NonDurableSharedAttachRefusedAfterItsQueueWasDeclared_LeavesNothingOnTheBus` the host
   redeclares the queue with its description before binding, since only a declarer may bind first. Add it
-  with the Edit tool; leave the stash's two new tests in that file to BL-2138, which needs the container
+  with the Edit tool; leave the stash's two new tests in that file to BL-2165, which needs the container
   change to pass them.
 - The AMQP 1.0 container itself declares and binds on one connection, so its attaches keep working
-  without BL-2138; run the Amqp1 tests to confirm.
+  without BL-2165; run the Amqp1 tests to confirm.
 
 ## Acceptance criteria
 

@@ -1,5 +1,5 @@
 ---
-id: BL-2136
+id: BL-2163
 title: Record ADR-0146 Amendment 13: a subscription queue takes one filter and no unbind
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2136 — Record ADR-0146 Amendment 13: a subscription queue takes one filter and no unbind
+# BL-2163 — Record ADR-0146 Amendment 13: a subscription queue takes one filter and no unbind
 
 ## Goal
 
@@ -20,7 +20,7 @@ filter, only from a connection that declared it naming its description, and no u
 ## Context
 
 - Split from BL-2011 (timed out at the run's time limit). The rule is the one BL-2011's Notes worked out;
-  BL-2137 builds it in `Surl.MessageBus.UnitLibrary` and BL-2138 makes the AMQP 1.0 container redeclare
+  BL-2164 builds it in `Surl.MessageBus.UnitLibrary` and BL-2165 makes the AMQP 1.0 container redeclare
   when its first bind is refused.
 - BL-2011's run wrote the whole amendment, and the edits pointing Amendments 2, 5, 6 and 8 at it instead
   of at BL-2011, in the stash "darkfactory BL-2011 20261128-060304". Find its index N with
@@ -28,7 +28,7 @@ filter, only from a connection that declared it naming its description, and no u
   `git diff "stash@{N}^" "stash@{N}" -- Documentation/Planning/Decisions/ADR-0146-how-the-amqp-1-0-container-serves-transactions-durable-subscriptions-and-source-filters.md | git apply`.
   If the ADR gained a later amendment since, renumber to the next free number and fix the anchor link
   in Amendment 2.
-- Read it against the code as it is now: Amendment 13 states intent for BL-2137 and BL-2138; check each
+- Read it against the code as it is now: Amendment 13 states intent for BL-2164 and BL-2165; check each
   item says what those tasks will build (items 2 and 4 name the container's redeclare and the 403).
 
 ## Acceptance criteria
