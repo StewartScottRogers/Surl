@@ -32,3 +32,4 @@ The stash's statuses: NFR-013, NFR-018 and NFR-020 `Enforced by` the `ci.yml` fa
 
 - 2026-11-28: Created.
 - 2026-11-28: Renumbered from BL-2126 to BL-2148; an archived task holds BL-2126.
+- 2026-11-28: Backlog -> Doing.
