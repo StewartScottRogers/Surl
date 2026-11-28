@@ -15,6 +15,8 @@
 - **Amended (2026-11-27, BL-1951):** decision 1's TLS header is also offered under TLS-SRP
   ([ADR-0122](ADR-0122-how-surl-serves-https-over-tls-srp.md) decision 5); see the note under
   decision 1's table.
+- **Amended (2026-11-28, BL-2183):** every `close` carrying an error has a one-second write deadline;
+  see the BL-2183 amendment below (decisions 3, 4 and 7).
 - **Amended by (2026-11-27, BL-1959):**
   [ADR-0146](ADR-0146-how-the-amqp-1-0-container-serves-transactions-durable-subscriptions-and-source-filters.md)
   (transactions, durable topic subscriptions and source filters: decision 4's `coordinator` refusal,
@@ -799,3 +801,30 @@ BL-1884. Replaces the 512-byte SASL limit of decision 2 and of decision 7's `--m
   difference: its frames are 512 bytes at most.
 - A `--max-message` smaller than the `sasl-init` frame still keeps such a ticket out, as it
   bounds the frames surl reads.
+
+## Amendment: every error `close` has a one-second write deadline (BL-2183, 2026-11-28)
+
+Decided by Claude under Stewart's delegation.
+
+[ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) section 5 and its amendment 3 give the
+refusal written for a limit one second, counted from the violation. Until BL-2183 only the `close`
+of an exchange cancelled for a limit had it; a client that stopped reading held every other `close`
+until the exchange's own limits ran out.
+
+- **Every `close` carrying an error has the deadline**, not only those for a limit (idle time-out,
+  a frame past `max-frame-size`, partial deliveries past the message size, `channel-max`): the
+  refused `open`, a second `open`, a malformed frame and a performative that does not decode too.
+  One path, and no client gains from a longer wait for any of them.
+- **It covers** the wait for the connection's gates, so a delivery or empty frame stalled ahead; the
+  `open` that precedes a refusal of the client's `open`; the `close`; and the completion of writes,
+  whose wait is cut off because a TLS close_notify takes no token.
+- **Past it** the writes still pending are cancelled, the miss is noted in the exchange log, and the
+  connection ends without an abort.
+- The `close` answering the client's own `close` is no refusal and has no such deadline.
+- **Not covered:** a violation the container cannot yet see. A frame is judged under the state gate,
+  so while a write to a client that stopped reading holds it, a transfer past the partial-delivery
+  limit is not judged, and no second starts until it is. The idle time-out and a refused frame are
+  decided while reading, so their second starts at once.
+
+Rejected: a deadline for the limit closes alone, which needs two close paths and leaves a stalled
+client holding the others.

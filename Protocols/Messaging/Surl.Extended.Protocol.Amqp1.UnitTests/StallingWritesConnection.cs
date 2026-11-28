@@ -9,8 +9,14 @@ namespace Surl.Extended.Protocol.Amqp1.UnitTests;
 /// </summary>
 internal sealed class StallingWritesConnection(InMemoryConnection inner, CancellationToken stallAfter) : IConnection
 {
-    /// <summary>Whether a write has begun to stall.</summary>
+    /// <summary>Whether a write, or the completion of writes, has begun to stall.</summary>
     public bool IsStalled { get; private set; }
+
+    /// <summary>
+    /// Whether <see cref="CompleteWritesAsync"/> never finishes, whatever its token says: a TLS
+    /// close_notify that takes no token.
+    /// </summary>
+    public bool StallsCompletionOfWrites { get; init; }
 
     public EndPoint LocalEndPoint => inner.LocalEndPoint;
 
@@ -31,7 +37,16 @@ internal sealed class StallingWritesConnection(InMemoryConnection inner, Cancell
         await inner.WriteAsync(bytes, cancellationToken);
     }
 
-    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken) => inner.CompleteWritesAsync(cancellationToken);
+    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
+    {
+        if (!StallsCompletionOfWrites)
+        {
+            return inner.CompleteWritesAsync(cancellationToken);
+        }
+
+        IsStalled = true;
+        return new ValueTask(new TaskCompletionSource().Task);
+    }
 
     public void Abort() => inner.Abort();
 

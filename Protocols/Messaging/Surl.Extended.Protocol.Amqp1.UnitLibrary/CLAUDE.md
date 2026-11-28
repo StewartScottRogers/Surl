@@ -93,6 +93,13 @@ Connections, sessions and links (BL-512; ADR-0107 decisions 3, 4 and 7):
   `amqp:resource-limit-exceeded` (`idle time-out expired`); with a nonzero client `idle-time-out` an
   empty frame is written whenever nothing was written for half of it, at most every 100 ms.
 - Every error `description` is fixed text, never an address, account or exception.
+- Every `close` carrying an error has `ErrorCloseWriteDeadline`, one second on
+  `ExchangeContext.TimeProvider` from the violation (ADR-0006 section 5 and amendment 3; ADR-0107's
+  BL-2183 amendment; tests in `Amqp1ContainerConnectionTests.CloseWriteDeadline.cs`). It covers the
+  wait for both gates, the `open` ahead of a refused `open`, the `close` and the completion of writes.
+  Past it the writes still pending are cancelled (the pump's included), the miss is noted and the
+  connection ends without an abort. A frame is judged under the state gate, so no second starts for a
+  limit only a frame's handling finds while a stalled write holds that gate.
 
 Transfers, credit, settlement and the message format (BL-513; ADR-0107 decisions 5 and 6, and its
 BL-513 amendment):
@@ -340,8 +347,8 @@ Durable and shared topic subscriptions (BL-960; ADR-0146 decision 3):
 `Amqp1Container` is the one `IConnectionProtocolServer`: it runs `Amqp1SecurityNegotiation`, then
 `Amqp1ContainerConnection` for the account SASL logged in. The head timeout runs from accept until the
 client's `open` is read (headers and SASL included) and closes with no bytes. An exchange cancelled for
-a limit (`--max-time`, idle) after `open` writes `close` with `amqp:resource-limit-exceeded` on a
-one-second write deadline of its own; before `open` it writes nothing. Only shutdown lets the
+a limit (`--max-time`, idle) after `open` writes `close` with `amqp:resource-limit-exceeded` on that
+one-second write deadline; before `open` it writes nothing. Only shutdown lets the
 cancellation escape. The command line and composition are BL-514.
 
 This library references `Surl.Protocol.Abstractions.UnitLibrary`, and may also reference the

@@ -21,11 +21,12 @@ public sealed partial class Amqp1ContainerConnection
         refusal ??= RefuseOpen(performative);
 
         // Part 2 section 2.4.1: a peer that closes before it has opened sends open, then close.
-        await WriteAsync(0, ContainerOpen());
         if (refusal is not null)
         {
-            return await CloseWithErrorAsync(refusal);
+            return await CloseWithErrorAsync(refusal, ContainerOpen());
         }
+
+        await WriteAsync(0, ContainerOpen());
 
         var open = (Amqp1Open)performative!;
         clientContainerId = open.ContainerId;

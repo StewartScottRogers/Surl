@@ -131,7 +131,7 @@ public sealed partial class Amqp1ContainerConnection
         while (!closed && link is { ContainerReceives: false, IsDetachedByContainer: false } && session.RemoteIncomingWindow > 0
             && (link.Sending ?? StartDelivery(session, link)) is { } sending)
         {
-            await WriteFrameAsync(sending.Frames[sending.NextFrame], CancellationToken);
+            await WriteFrameAsync(sending.Frames[sending.NextFrame], writesCancellation.Token);
             sent = true;
             sending.NextFrame++;
             session.NextOutgoingId++;

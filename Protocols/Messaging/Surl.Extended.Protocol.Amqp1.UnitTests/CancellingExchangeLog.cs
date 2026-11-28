@@ -8,6 +8,9 @@ namespace Surl.Extended.Protocol.Amqp1.UnitTests;
 /// </summary>
 internal sealed class CancellingExchangeLog(CancellationTokenSource cancellation, string notePrefix) : IExchangeLog
 {
+    /// <summary>Every note written, in order.</summary>
+    public List<string> Notes { get; } = [];
+
     public void BytesReceived(ReadOnlySpan<byte> bytes)
     {
     }
@@ -18,6 +21,7 @@ internal sealed class CancellingExchangeLog(CancellationTokenSource cancellation
 
     public void Note(string text)
     {
+        Notes.Add(text);
         if (text.StartsWith(notePrefix, StringComparison.Ordinal))
         {
             cancellation.Cancel();

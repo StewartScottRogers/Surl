@@ -593,7 +593,7 @@ public sealed partial class Amqp1ContainerConnectionTests
 
         await cancellation.CancelAsync();
         await WaitUntilAsync(() => connection.IsStalled);
-        clock.Advance(Amqp1ContainerConnection.LimitCloseWriteDeadline);
+        clock.Advance(Amqp1ContainerConnection.ErrorCloseWriteDeadline);
         await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
 
         Assert.HasCount(opened, inner.WrittenBytes);
