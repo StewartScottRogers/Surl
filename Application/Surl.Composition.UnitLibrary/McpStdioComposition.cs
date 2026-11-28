@@ -54,6 +54,8 @@ public static class McpStdioComposition
     /// <summary>
     /// Serves one session over <paramref name="input"/> and <paramref name="output"/> until the input ends or
     /// <paramref name="cancellationToken"/> is cancelled, over the content store the command line's exposure options give.
+    /// <c>--max-message</c> bounds each message; 0, or more than <see cref="int.MaxValue"/>, is passed to the session
+    /// as <see cref="int.MaxValue"/>.
     /// </summary>
     /// <param name="commandLine">The parsed command line, already past <see cref="FindRefusal"/>.</param>
     /// <param name="timeProvider">The clock the in-memory content store stamps with.</param>
@@ -81,8 +83,11 @@ public static class McpStdioComposition
         }
 
         await McpStdioSession.RunAsync(
-            input, output, store, ExtendedProtocolServers.SurlVersion, (int)Math.Min(commandLine.Limits.MaxMessageBytes, int.MaxValue), cancellationToken);
+            input, output, store, ExtendedProtocolServers.SurlVersion, MaximumMessageBytes(commandLine.Limits.MaxMessageBytes), cancellationToken);
     }
+
+    // The session takes an int of at least 1, so --max-message 0, no limit, is the largest int, as over HTTP.
+    private static int MaximumMessageBytes(long maxMessage) => maxMessage is 0 or > int.MaxValue ? int.MaxValue : (int)maxMessage;
 
     private static SurlStartFailure Refuse(string line) => new(SurlExitCode.FailedInit, [line]);
 }
