@@ -34,3 +34,4 @@ A restore either never leaves the bus holding more than `MaxQueues` queues, or a
 
 - 2026-11-28: Created.
 - 2026-11-28: Renumbered from BL-2103 to BL-2110; an archived task holds BL-2103.
+- 2026-11-28: Backlog -> Doing.
