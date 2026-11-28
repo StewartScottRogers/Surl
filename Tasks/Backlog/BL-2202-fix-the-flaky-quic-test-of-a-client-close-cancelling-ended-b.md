@@ -1,5 +1,5 @@
 ---
-id: BL-2200
+id: BL-2202
 title: Fix the flaky QUIC test of a client close cancelling Ended before the draining state ends
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2200 — Fix the flaky QUIC test of a client close cancelling Ended before the draining state ends
+# BL-2202 — Fix the flaky QUIC test of a client close cancelling Ended before the draining state ends
 
 ## Goal
 

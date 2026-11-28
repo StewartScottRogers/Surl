@@ -32,7 +32,7 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
 - Decided by Claude: the deadline is in `SocksExchange.RefuseAsync`, so every SOCKS4 `5B` refusal has it (name too long, SOCKS4 on a SOCKS5 listener, proxy accounts, refused request, unusable origin). One rule, as Context allows; ADR-0006 section 5 already gives the number, so no new ADR.
 - Not changed: the `5A` grant, a fault rule's reply, `05 FF` and every SOCKS5 reply keep the exchange's token; none is in this task's goal.
 - Review was by reading the diff; no upstream curl run, because no byte sent changed.
-- Verify: build with `-warnaserror` and `dotnet format --verify-no-changes` clean, fast tests green. One earlier solution-wide run had one unrelated QUIC test fail once; filed as BL-2200.
+- Verify: build with `-warnaserror` and `dotnet format --verify-no-changes` clean, fast tests green. One earlier solution-wide run had one unrelated QUIC test fail once; filed as BL-2202.
 
 ## Log
 
