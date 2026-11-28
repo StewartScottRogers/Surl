@@ -35,3 +35,4 @@ The AMQP 1.0 library's comments say when a non-durable shared subscription queue
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
