@@ -2,8 +2,8 @@
 
 A horizontal library: the transport-independent MCP core
 ([ADR-0103](../../../Documentation/Planning/Decisions/ADR-0103-surl-mcp-its-tools-and-the-mcp-core-it-shares-with-the-extended-mcp-server.md)
-decision 1), shared by the `Surl.Mcp` host (`Application/Surl.Mcp.UnitLibrary`, planned) and the extended
-MCP server `Surl.Extended.Protocol.McpServer` (planned), so the two never drift.
+decision 1), shared by the `Surl.Mcp` host (`Application/Surl.Mcp.UnitLibrary`) and the extended
+MCP server `Surl.Extended.Protocol.McpServer`, so the two never drift.
 
 What it holds, all in namespace `Surl.McpServing`, every type `public`:
 
