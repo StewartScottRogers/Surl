@@ -494,6 +494,17 @@ default**, gives it ADR-0014's fetch:
   publishes, disconnects and at once reads on a new connection gets what it published
   ([ADR-0100](ADR-0100-the-stores-synergetic-protocols-share-files-mail-the-message-bus-and-accounts.md)
   decision 3.11).
+- **Within the client's Receive Maximum** (amendment, 2026-11-28, BL-2167, decided by Claude under
+  Stewart's delegation): while the retained QoS 1 and 2 messages outnumber the client's Receive
+  Maximum (`[MQTT-4.9.0-1]`), the broker reads the client's packets, each within the Keep Alive,
+  until a PUBACK or PUBCOMP (or a PUBREC of `0x80` or above) frees a slot. Any packet but a
+  SUBSCRIBE is answered as at any other time: a DISCONNECT, a lost connection, a Keep Alive
+  timeout or a refused packet ends the connection as usual, its Will settled accordingly, and no
+  more retained messages are sent. A further SUBSCRIBE is noted and not answered, because the
+  one-shot read answers one and the close follows. DISCONNECT `0x00` follows the last retained
+  message written, without waiting for its acknowledgement, as it does when they all fit. A
+  retained message that is then dropped (expired, on a topic the client cannot name, or over its
+  Maximum Packet Size) waits for a free slot first, like one that is sent.
 - **Why opt-in.** The flag makes the broker useless as a broker for every other client on that
   listener, so it is chosen, not assumed; the Curl port's integration test (BL-502) passes it,
   exactly as an operator who wants `curl`-style reads would.

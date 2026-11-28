@@ -164,7 +164,9 @@ public sealed class Mqtt5Broker : IConnectionProtocolServer, IExchangeBytesRedac
     /// Method, and re-authentication; <see langword="null"/> serves no method, so every one is <c>0x8C</c>.</param>
     /// <param name="disconnectsAfterRetained">When <see langword="true"/>, the broker answers a <c>SUBSCRIBE</c> with <c>SUBACK</c> and the
     /// retained messages it releases, then sends <c>DISCONNECT</c> <c>0x00</c> and closes, discarding the client's Will
-    /// (ADR-0093 decision 9); <see langword="false"/> by default.</param>
+    /// (ADR-0093 decision 9). While those messages outnumber the client's Receive Maximum it reads the client's
+    /// packets, answering any but a <c>SUBSCRIBE</c>, until an acknowledgement makes room;
+    /// <see langword="false"/> by default.</param>
     public Mqtt5Broker(
         Mqtt5BrokerState state,
         IAuthenticationPolicy authenticationPolicy,

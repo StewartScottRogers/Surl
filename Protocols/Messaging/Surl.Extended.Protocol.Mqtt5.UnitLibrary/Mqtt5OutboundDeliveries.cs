@@ -132,8 +132,16 @@ internal sealed class Mqtt5OutboundDeliveries
     }
 
     /// <summary>
-    /// Sends one delivery now, as the sending loop does: waits for an in-flight slot when its QoS is above 0, then writes it.
-    /// Only the one-shot read calls it, after the loop has stopped, so nothing else sends meanwhile.
+    /// Whether <see cref="SendAsync"/> would send at <paramref name="qualityOfService"/> without waiting: at QoS 0, or
+    /// while an in-flight slot within the client's Receive Maximum is free.
+    /// </summary>
+    /// <param name="qualityOfService">The delivery's QoS.</param>
+    /// <returns>Whether there is room for it.</returns>
+    public bool HasRoomFor(int qualityOfService) => qualityOfService == 0 || inFlightSlots.CurrentCount > 0;
+
+    /// <summary>
+    /// Sends one delivery now: waits for an in-flight slot when its QoS is above 0, then writes it. Besides the sending
+    /// loop, only the one-shot read calls it, after the loop has stopped and once <see cref="HasRoomFor"/> says yes.
     /// </summary>
     /// <param name="delivery">The delivery.</param>
     /// <param name="cancellationToken">Ends the wait and the write.</param>

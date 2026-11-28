@@ -442,17 +442,22 @@ internal sealed partial class Mqtt5BrokerConnection
         var end = Mqtt5ConnectionEnd.StaysOpen;
         while (end == Mqtt5ConnectionEnd.StaysOpen)
         {
-            end = await ReadWithinKeepAliveAsync(client) switch
-            {
-                null => await DisconnectUnreadAsync(client),
-                { Packet: { } packet } => await AnswerAsync(packet, client),
-                { Fault: { } fault } refused => await DisconnectForRefusedPacketAsync(refused.RefusedPacketType, fault),
-                _ => Mqtt5ConnectionEnd.ClosedAbnormally,
-            };
+            end = await ReadAndAnswerAsync(client, packet => AnswerAsync(packet, client));
         }
 
         return end;
     }
+
+    // Reads the client's next packet within the Keep Alive and answers it with answer, or ends the
+    // connection when none arrives, it is refused, or the client has closed.
+    private async ValueTask<Mqtt5ConnectionEnd> ReadAndAnswerAsync(Mqtt5ConnectedClient client, Func<Mqtt5Packet, ValueTask<Mqtt5ConnectionEnd>> answer) =>
+        await ReadWithinKeepAliveAsync(client) switch
+        {
+            null => await DisconnectUnreadAsync(client),
+            { Packet: { } packet } => await answer(packet),
+            { Fault: { } fault } refused => await DisconnectForRefusedPacketAsync(refused.RefusedPacketType, fault),
+            _ => Mqtt5ConnectionEnd.ClosedAbnormally,
+        };
 
     // A read ended by a later CONNECT for the identifier ([MQTT-3.1.4-3]), or by the Keep Alive.
     private ValueTask<Mqtt5ConnectionEnd> DisconnectUnreadAsync(Mqtt5ConnectedClient client) =>
@@ -481,7 +486,7 @@ internal sealed partial class Mqtt5BrokerConnection
         Mqtt5PublishPacket publish => AnswerPublishAsync(publish),
         Mqtt5PublishResponsePacket { ResponseType: Mqtt5PacketType.PublishRelease } release => AnswerReleaseAsync(release),
         Mqtt5PublishResponsePacket acknowledgement => AnswerAcknowledgementAsync(acknowledgement),
-        Mqtt5SubscribePacket subscribe => AnswerSubscribeAsync(subscribe),
+        Mqtt5SubscribePacket subscribe => AnswerSubscribeAsync(subscribe, client),
         Mqtt5UnsubscribePacket unsubscribe => AnswerUnsubscribeAsync(unsubscribe),
         _ => AnswerControlPacketAsync(packet, client),
     };
@@ -679,7 +684,7 @@ internal sealed partial class Mqtt5BrokerConnection
     // Each filter is a bus subscription; its retained messages follow the SUBACK with RETAIN 1.
     // A Subscription Identifier of 0 (section 3.8.2.1.2) and No Local on a shared
     // subscription ([MQTT-3.8.3-4]) are Protocol Errors; a Packet Identifier awaiting PUBREL is in use.
-    private async ValueTask<Mqtt5ConnectionEnd> AnswerSubscribeAsync(Mqtt5SubscribePacket subscribe)
+    private async ValueTask<Mqtt5ConnectionEnd> AnswerSubscribeAsync(Mqtt5SubscribePacket subscribe, Mqtt5ConnectedClient client)
     {
         var subscriptionIdentifier = Mqtt5ConnectJudge.Find(subscribe.Properties, Mqtt5PropertyIdentifier.SubscriptionIdentifier)?.Integer;
         if (ProtocolErrorIn(subscribe, subscriptionIdentifier) is { } why)
@@ -702,7 +707,7 @@ internal sealed partial class Mqtt5BrokerConnection
         await WriteAsync(new Mqtt5ReasonCodeListPacket(Mqtt5PacketType.SubscribeAcknowledgement, subscribe.PacketIdentifier, [], reasonCodes));
         if (disconnectsAfterRetained)
         {
-            return await DisconnectAfterRetainedAsync(retained);
+            return await DisconnectAfterRetainedAsync(client, retained);
         }
 
         foreach (var delivery in retained)
@@ -725,18 +730,50 @@ internal sealed partial class Mqtt5BrokerConnection
     }
 
     // ADR-0093 decision 9: the retained messages are written in order with the sending loop stopped, then DISCONNECT 0x00
-    // ends the connection normally, so the client's Will is discarded.
-    private async ValueTask<Mqtt5ConnectionEnd> DisconnectAfterRetainedAsync(List<Mqtt5Delivery> retained)
+    // ends the connection normally, so the client's Will is discarded. A connection that ends while
+    // a message waits for room gets no more of them, and ends as it would at any other time.
+    private async ValueTask<Mqtt5ConnectionEnd> DisconnectAfterRetainedAsync(Mqtt5ConnectedClient client, List<Mqtt5Delivery> retained)
     {
         await StopDeliveriesAsync(CancellationToken.None);
         foreach (var delivery in retained)
         {
+            var end = await ReadUntilRoomForAsync(client, delivery.QualityOfService);
+            if (end != Mqtt5ConnectionEnd.StaysOpen)
+            {
+                return end;
+            }
+
             await deliveries!.SendAsync(delivery, context.CancellationToken);
         }
 
         context.Log.Note("Sent the retained messages; sent DISCONNECT 0x00 and closed (--mqtt5-disconnect-after-retained).");
         await SendDisconnectPacketAsync(Mqtt5ReasonCode.Success, context.CancellationToken);
         return Mqtt5ConnectionEnd.ClosedNormally;
+    }
+
+    // Only the client's acknowledgements free a slot of its Receive Maximum (section 4.9), so its
+    // packets are read here until one is free or the connection ends.
+    private async ValueTask<Mqtt5ConnectionEnd> ReadUntilRoomForAsync(Mqtt5ConnectedClient client, int qualityOfService)
+    {
+        var end = Mqtt5ConnectionEnd.StaysOpen;
+        while (end == Mqtt5ConnectionEnd.StaysOpen && !deliveries!.HasRoomFor(qualityOfService))
+        {
+            end = await ReadAndAnswerAsync(client, packet => AnswerDuringOneShotReadAsync(packet, client));
+        }
+
+        return end;
+    }
+
+    // The one-shot read answers one SUBSCRIBE; any other packet is answered as usual.
+    private ValueTask<Mqtt5ConnectionEnd> AnswerDuringOneShotReadAsync(Mqtt5Packet packet, Mqtt5ConnectedClient client)
+    {
+        if (packet is not Mqtt5SubscribePacket)
+        {
+            return AnswerAsync(packet, client);
+        }
+
+        context.Log.Note("A SUBSCRIBE arrived while the one-shot read was sending its retained messages; not answered.");
+        return ValueTask.FromResult(Mqtt5ConnectionEnd.StaysOpen);
     }
 
     private static string? ProtocolErrorIn(Mqtt5SubscribePacket subscribe, uint? subscriptionIdentifier)
