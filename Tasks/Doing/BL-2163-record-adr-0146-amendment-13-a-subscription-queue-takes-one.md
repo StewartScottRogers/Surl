@@ -41,3 +41,4 @@ filter, only from a connection that declared it naming its description, and no u
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
