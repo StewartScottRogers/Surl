@@ -32,3 +32,4 @@ Found while working BL-2120 (2026-11-28). `Protocols/Http/Surl.Extended.Protocol
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
