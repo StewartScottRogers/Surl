@@ -25,7 +25,14 @@ Streams, the XML stream reader and stream errors (BL-536, ADR-0114 decisions 1, 
   anything else `policy-violation`. `</stream:stream>` is answered with the server's. Every
   stream error is preceded by a response header when none was sent, carries no text, and is
   followed by `</stream:stream>`. A limit cancelling the exchange is `connection-timeout`,
-  shutdown `system-shutdown`, each written within a one-second deadline.
+  shutdown `system-shutdown`.
+- Every stream error that closes a stream has one second on the exchange's clock
+  (`XmppServerConnection.ClosingErrorWriteDeadline`; ADR-0006 section 5 and amendment 3) from the
+  violation, the login deadline, the take-over or the cancellation: bytes queued ahead, the error
+  and the completion of writes. Past it the server gives up, notes so in the exchange log and
+  closes without an abort. A later violation does not restart the second. Every write of the
+  stream ends at that deadline, so a stream asked to end while it is busy longer than that (a
+  `delay` fault, say) closes without its error.
 - In production the random source is an `IdentifierXmppRandomSource` over `IdentifiersForServer("xmpp")` (BL-1178,
   ADR-0124 decision 6): a seeded instance repeats stream IDs, generated resources and anonymous names for the same
   exchange order. SASL nonces and challenges are never drawn from it.

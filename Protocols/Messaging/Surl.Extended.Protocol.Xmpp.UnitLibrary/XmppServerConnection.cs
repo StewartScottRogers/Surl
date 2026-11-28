@@ -13,8 +13,12 @@ namespace Surl.Extended.Protocol.Xmpp;
 /// </summary>
 internal sealed class XmppServerConnection
 {
-    /// <summary>How long the server tries to write its farewell once the exchange was cancelled for a limit or shutdown.</summary>
-    public static readonly TimeSpan FarewellWriteDeadline = TimeSpan.FromSeconds(1);
+    /// <summary>
+    /// How long after the violation, or the exchange's cancellation, the server gives up on the
+    /// stream error that closes a stream and on completing its writes (ADR-0006 section 5 and
+    /// amendment 3).
+    /// </summary>
+    public static readonly TimeSpan ClosingErrorWriteDeadline = TimeSpan.FromSeconds(1);
 
     /// <summary>The SASL mechanisms an XMPP stream may offer, in the order it offers them (ADR-0114 decision 3).</summary>
     private static readonly string[] OfferableMechanisms = ["SCRAM-SHA-256", "SCRAM-SHA-1", "PLAIN"];
@@ -45,6 +49,11 @@ internal sealed class XmppServerConnection
     private readonly CancellationTokenSource endRequest = new();
     private readonly CancellationTokenSource readCancellation;
     private readonly CancellationTokenSource loginDeadline;
+
+    // Cancelled ClosingErrorWriteDeadline after StartClosingDeadline; every write ends with it.
+    // Never disposed, like endRequest: another stream may ask this one to end after it was served.
+    private readonly CancellationTokenSource closingDeadline;
+    private bool closingDeadlineStarted;
     private string? endCondition;
     private XmppBoundSession? session;
     private XmppStanzaRouter? router;
@@ -64,6 +73,7 @@ internal sealed class XmppServerConnection
         domains = XmppDomains.Served(context.ListenUrl, context.LocalEndPoint, options.MailDomains);
         login = new XmppSaslLogin(options.AuthenticationPolicy, context, options.RandomSource, WriteAsync);
         readCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, endRequest.Token);
+        closingDeadline = new CancellationTokenSource(Timeout.InfiniteTimeSpan, context.TimeProvider);
 
         // Decision 7: no resource bound within twice the head timeout of accept is policy-violation.
         var headTimeout = context.Limits.HeadTimeout;
@@ -103,11 +113,22 @@ internal sealed class XmppServerConnection
     }
 
     // Another stream took over this one's resource (conflict), or the login deadline passed
-    // (policy-violation): the read in progress is cut off and the error written.
+    // (policy-violation): the closing deadline starts, the read in progress is cut off and the
+    // error written.
     private void RequestEnd(string condition)
     {
         endCondition = condition;
+        StartClosingDeadline();
         endRequest.Cancel();
+    }
+
+    // Starts at the first violation only, so a later one never gives the close more time.
+    private void StartClosingDeadline()
+    {
+        if (!Interlocked.Exchange(ref closingDeadlineStarted, true))
+        {
+            closingDeadline.CancelAfter(ClosingErrorWriteDeadline);
+        }
     }
 
     private async Task ServeUntilClosedAsync()
@@ -123,7 +144,7 @@ internal sealed class XmppServerConnection
         catch (XmppStreamErrorException error)
         {
             context.Log.Note($"{error.Message}; answered the stream error {error.Condition} and closed.");
-            await WriteErrorAsync(error.Condition, context.CancellationToken);
+            await CloseWithErrorAsync(error.Condition, context.CancellationToken);
         }
         catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
         {
@@ -132,7 +153,7 @@ internal sealed class XmppServerConnection
         catch (OperationCanceledException) when (endCondition is not null)
         {
             context.Log.Note($"The stream was ended; answered the stream error {endCondition} and closed.");
-            await WriteErrorAsync(endCondition, context.CancellationToken);
+            await CloseWithErrorAsync(endCondition, context.CancellationToken);
         }
         catch (IOException failure)
         {
@@ -452,33 +473,43 @@ internal sealed class XmppServerConnection
         new(XmppStreamErrors.UnsupportedStanzaType, $"The element {name.LocalName} is not a stanza");
 
     // ADR-0006 section 5: the idle timeout or maximum duration is connection-timeout, shutdown is
-    // system-shutdown, each written on a short deadline of the server's own.
+    // system-shutdown. The exchange's token is already cancelled, so only the closing deadline
+    // bounds the farewell.
     private async Task SayFarewellAsync()
     {
         var condition = context.IsCancelledForALimit ? XmppStreamErrors.ConnectionTimeout : XmppStreamErrors.SystemShutdown;
         context.Log.Note($"The exchange was cancelled; answered the stream error {condition} and closed.");
-        using var deadline = new CancellationTokenSource(FarewellWriteDeadline, context.TimeProvider);
         try
         {
-            await WriteErrorAsync(condition, deadline.Token);
+            await CloseWithErrorAsync(condition, CancellationToken.None);
         }
         catch (OperationCanceledException)
         {
         }
     }
 
-    // RFC 6120 4.9.1.1: an error before the response header is preceded by one.
-    private async Task WriteErrorAsync(string condition, CancellationToken cancellationToken)
+    // Writes the stream error, preceded by a response header when none was sent (RFC 6120 4.9.1.1),
+    // behind the bytes already queued, and completes the writes. At the closing deadline it gives
+    // up, notes that, and leaves the connection to close without an abort.
+    private async Task CloseWithErrorAsync(string condition, CancellationToken cancellationToken)
     {
+        StartClosingDeadline();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, closingDeadline.Token);
         try
         {
             if (!headerSent)
             {
-                await WriteHeaderAsync(domains.FirstOrDefault(), XmppStreamText.DefaultLanguage, cancellationToken);
+                await WriteHeaderAsync(domains.FirstOrDefault(), XmppStreamText.DefaultLanguage, cancellation.Token);
             }
 
-            await WriteAsync(XmppStreamText.ErrorAndClose(condition), cancellationToken);
-            await connection.CompleteWritesAsync(cancellationToken);
+            await WriteAsync(XmppStreamText.ErrorAndClose(condition), cancellation.Token);
+
+            // The wait is cut off too: a TLS connection's close_notify takes no token.
+            await connection.CompleteWritesAsync(cancellation.Token).AsTask().WaitAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException) when (closingDeadline.IsCancellationRequested)
+        {
+            context.Log.Note($"The stream error {condition} was not written and the writes completed within the one-second write deadline; closed.");
         }
         catch (IOException failure)
         {
@@ -498,20 +529,31 @@ internal sealed class XmppServerConnection
     private Task WriteAsync(string text) => WriteAsync(text, context.CancellationToken);
 
     // This stream's own answers and stanzas other streams route to it are written one after
-    // another, in the order they were asked for, never interleaved.
+    // another, in the order they were asked for, never interleaved. A write given up on while it
+    // waits its turn still leaves the ones ahead of it to be waited for.
     private Task WriteAsync(string text, CancellationToken cancellationToken)
     {
         var bytes = Encoding.UTF8.GetBytes(text);
         lock (writeOrder)
         {
-            lastWrite = WriteAfterAsync(lastWrite, bytes, cancellationToken);
-            return lastWrite;
+            var write = WriteAfterAsync(lastWrite, bytes, cancellationToken);
+            lastWrite = BothEndedAsync(lastWrite, write);
+            return write;
         }
     }
 
+    // The wait for its turn and the write both end at the token or at the closing deadline.
     private async Task WriteAfterAsync(Task previous, byte[] bytes, CancellationToken cancellationToken)
     {
-        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        await connection.WriteAsync(bytes, cancellationToken);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, closingDeadline.Token);
+        await previous.WaitAsync(cancellation.Token);
+        await connection.WriteAsync(bytes, cancellation.Token);
+    }
+
+    // Never fails: a write's failure is its own caller's, and the next write only waits its turn.
+    private static async Task BothEndedAsync(Task previous, Task write)
+    {
+        await previous;
+        await write.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 }
