@@ -39,3 +39,4 @@ so the connection waits until the idle timeout. ADR-0093 decision 9 describes th
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
