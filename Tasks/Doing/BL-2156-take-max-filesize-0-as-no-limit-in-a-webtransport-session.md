@@ -37,3 +37,4 @@ ADR-0117 decisions 4 and 8 hold the session to `--max-filesize`. Apply the same 
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
