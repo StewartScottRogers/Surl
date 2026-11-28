@@ -1,5 +1,5 @@
 ---
-id: BL-2173
+id: BL-2177
 title: Correct the backwards task ranges in ADR-0105, ADR-0119 and the upstream pass-rate document
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2173 — Correct the backwards task ranges in ADR-0105, ADR-0119 and the upstream pass-rate document
+# BL-2177 — Correct the backwards task ranges in ADR-0105, ADR-0119 and the upstream pass-rate document
 
 ## Goal
 

@@ -45,7 +45,7 @@ Noticed while working BL-2136 on 2026-11-28, which corrected the one such range 
   "BL-1041 to BL-1043 and BL-1045 all change the one GoogleCloudStorage library ... (BL-1044 ... runs after them)".
 - Checked 2026-11-28 by script over the three files: 57 `to`/`through` ranges, none backwards, every ID in each
   range on the board. `dotnet build` clean (0 warnings) and the fast tests green.
-- Filed BL-2173 for the same fault outside these files (ADR-0105, ADR-0119, the pass-rate document) and for ADR-0148
+- Filed BL-2177 for the same fault outside these files (ADR-0105, ADR-0119, the pass-rate document) and for ADR-0148
   decision 9's "Each task is one library". Filed with `task-board.ps1 new` directly, not through `task-planner`, to
   keep the lane inside its time limit.
 
