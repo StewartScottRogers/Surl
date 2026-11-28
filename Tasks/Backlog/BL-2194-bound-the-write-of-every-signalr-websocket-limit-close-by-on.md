@@ -1,5 +1,5 @@
 ---
-id: BL-2176
+id: BL-2194
 title: Bound the write of every SignalR WebSocket limit close by one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2176 — Bound the write of every SignalR WebSocket limit close by one second
+# BL-2194 — Bound the write of every SignalR WebSocket limit close by one second
 
 ## Goal
 

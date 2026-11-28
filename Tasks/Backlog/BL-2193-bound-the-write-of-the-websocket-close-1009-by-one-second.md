@@ -1,5 +1,5 @@
 ---
-id: BL-2175
+id: BL-2193
 title: Bound the write of the WebSocket CLOSE 1009 by one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2175 — Bound the write of the WebSocket CLOSE 1009 by one second
+# BL-2193 — Bound the write of the WebSocket CLOSE 1009 by one second
 
 ## Goal
 

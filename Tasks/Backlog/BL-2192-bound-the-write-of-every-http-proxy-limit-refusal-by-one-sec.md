@@ -1,5 +1,5 @@
 ---
-id: BL-2174
+id: BL-2192
 title: Bound the write of every HTTP proxy limit refusal by one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2174 — Bound the write of every HTTP proxy limit refusal by one second
+# BL-2192 — Bound the write of every HTTP proxy limit refusal by one second
 
 ## Goal
 

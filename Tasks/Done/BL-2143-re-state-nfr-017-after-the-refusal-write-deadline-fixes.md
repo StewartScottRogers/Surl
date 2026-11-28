@@ -32,7 +32,7 @@ BL-2148 marked the row `Draft`: `ServingEngine` reset a refused connection whose
 - The row stays `Draft`: a read-only audit of the other servers (2026-11-28, nothing run) found limit
   refusals written under no one-second deadline. The gaps put in the row were then read in the code.
   SSH (BL-2186) is in doubt rather than shown. A row claiming every server holds the deadline would be false.
-- Filed through `task-planner`: BL-2173 to BL-2186 (one fix per server library), BL-2187 (decide the FTP
+- Filed through `task-planner`: BL-2191 to BL-2186 (one fix per server library), BL-2187 (decide the FTP
   data-connection reset), BL-2188 (decide the deadline on QUIC; ADR-0117 decision 6 gives `--max-time` 5 s)
   and BL-2189 (re-state the row once they are done).
 - Not filed: refusals that keep the connection open (HTTP/2 stream resets, the MCP `503`, datagram
@@ -49,4 +49,4 @@ BL-2148 marked the row `Draft`: `ServingEngine` reset a refused connection whose
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
-- 2026-11-28: Doing -> Done. NFR-017 states ADR-0006's one-second refusal write deadline and a Draft status naming real tests and the open tasks BL-2173 to BL-2189
+- 2026-11-28: Doing -> Done. NFR-017 states ADR-0006's one-second refusal write deadline and a Draft status naming real tests and the open tasks BL-2191 to BL-2189

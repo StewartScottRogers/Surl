@@ -1,5 +1,5 @@
 ---
-id: BL-2173
+id: BL-2191
 title: Bound the write of an HTTP/2 limit GOAWAY by one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2173 — Bound the write of an HTTP/2 limit GOAWAY by one second
+# BL-2191 — Bound the write of an HTTP/2 limit GOAWAY by one second
 
 ## Goal
 

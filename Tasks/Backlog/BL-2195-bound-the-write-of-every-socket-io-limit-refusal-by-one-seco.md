@@ -1,5 +1,5 @@
 ---
-id: BL-2177
+id: BL-2195
 title: Bound the write of every Socket.IO limit refusal by one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2177 — Bound the write of every Socket.IO limit refusal by one second
+# BL-2195 — Bound the write of every Socket.IO limit refusal by one second
 
 ## Goal
 
