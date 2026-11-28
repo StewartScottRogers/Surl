@@ -8,7 +8,7 @@ depends-on: [BL-2163]
 touches: [Protocols/Messaging/Surl.MessageBus.UnitLibrary, Protocols/Messaging/Surl.MessageBus.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests]
 requirement: none
 created: 2026-11-28
-completed:
+completed: 2026-11-28
 ---
 # BL-2164 — Keep a described bus queue to its one filter, bound by its declarer, with no unbind
 
@@ -54,14 +54,29 @@ other clients try to bind to it or unbind from it.
 
 ## Acceptance criteria
 
-- [ ] `Surl.MessageBus.UnitTests`: a second, different filter bound to a described queue is refused and changes nothing, and no unbind removes a described queue's filter.
-- [ ] `Surl.MessageBus.UnitTests`: declaring a described queue and binding its filter, once or again, still succeeds, and a queue with no description binds and unbinds as before.
-- [ ] The known limit about an unbound filter's messages is gone from `Surl.MessageBus.UnitLibrary/CLAUDE.md` and the rule is stated there.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests are green (the Amqp1 tests included), and `Surl.MessageBus.UnitLibrary` keeps 100% line and branch coverage.
+- [x] `Surl.MessageBus.UnitTests`: a second, different filter bound to a described queue is refused and changes nothing, and no unbind removes a described queue's filter.
+- [x] `Surl.MessageBus.UnitTests`: declaring a described queue and binding its filter, once or again, still succeeds, and a queue with no description binds and unbinds as before.
+- [x] The known limit about an unbound filter's messages is gone from `Surl.MessageBus.UnitLibrary/CLAUDE.md` and the rule is stated there.
+- [x] `dotnet build -warnaserror` is clean, the fast tests are green (the Amqp1 tests included), and `Surl.MessageBus.UnitLibrary` keeps 100% line and branch coverage.
 
 ## Notes
+
+Lane 6, 2026-11-28:
+
+- Written fresh, not taken from the BL-2011 stash: `git stash list` was denied by this run's permission
+  settings, and the stash was not read by another route. Built from ADR-0146 Amendment 13 and BL-2011's
+  design notes. BL-2165's Context also points at that stash; the same may apply there.
+- A declarer record is cleared only when the queue's description changes (and goes with the queue and
+  the connection), so a restore keeping the description keeps it, as Amendment 13 item 2 reads.
+- The Amqp1 library `CLAUDE.md` still says "one another client bound further is
+  `amqp:unauthorized-access`", now reachable only through loaded queue files. BL-2165 owns that fix and
+  the file is outside this task's `touches`.
+- Review found no defect; its three small notes are applied. The missing AMQP 0-9-1 403 test is BL-2173.
+- Measured: `Surl.MessageBus.UnitLibrary` 100% line and branch, 0 failing members; 31040 fast tests
+  passed, 0 failed, 3 skipped.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
+- 2026-11-28: Doing -> Done. A described bus queue takes one filter, bound first by a declarer, and no unbind
