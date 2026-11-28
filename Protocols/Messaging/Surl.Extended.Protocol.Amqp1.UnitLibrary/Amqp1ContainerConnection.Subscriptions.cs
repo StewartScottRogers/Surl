@@ -6,7 +6,8 @@ namespace Surl.Extended.Protocol.Amqp1;
 /// Durable and shared topic subscriptions (Part 3 sections 3.5.3, 3.5.5 and 3.5.6; Part 2 section 2.6.6;
 /// ADR-0146 decision 3 and Amendment 4): a bus queue bound to the topic filter, filtered at delivery. A
 /// kept one holds what is published while no link is attached; a non-durable shared one goes with its
-/// last link.
+/// last link, unless a test host's restore that changed the queue's description or flags ended that link's
+/// consumer and so left the queue (ADR-0146 Amendments 8 and 9).
 /// </summary>
 public sealed partial class Amqp1ContainerConnection
 {
@@ -173,7 +174,9 @@ public sealed partial class Amqp1ContainerConnection
     // Part 2 section 2.6.6: a detach with closed true destroys the terminus. A shared subscription goes
     // with its last link only: the delete is refused while another consumer takes from it. It is refused
     // too once the queue carries another description than the link was judged on. A non-durable shared
-    // one asks for no delete: the bus removes it with its last consumer (ADR-0146 Amendment 4 item 5).
+    // one asks for no delete: the bus removes it with its last consumer (ADR-0146 Amendment 4 item 5),
+    // except that consumers ended by a restore that changed its description or flags leave the queue
+    // (Amendments 8 and 9).
     private void DestroyKeptSubscription(Amqp1Link link)
     {
         if (link.SubscriptionQueue is { IsKept: true } kept)

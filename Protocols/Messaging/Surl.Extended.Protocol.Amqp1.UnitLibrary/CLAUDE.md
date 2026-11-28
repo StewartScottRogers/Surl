@@ -316,11 +316,13 @@ Durable and shared topic subscriptions (BL-960; ADR-0146 decision 3):
   The answer carries no `durable` and no `timeout`, `expiry-policy` `link-detach`, the applied filters
   and `shared` (with `global` when asked). Who may and `amqp:resource-locked` for another address or
   other filters while a link consumes are as for a kept one. The bus removes the queue with its last
-  consumer, so no detach or session end deletes it. An attach refused after the declare deletes the
-  queue while no link consumes it; an `UnknownQueue` from the bind or consume (the last other link
-  ended between the calls) declares, binds and consumes once more, then refuses with `amqp:not-found`.
-  An attach with no source never finds one. A queue link echoes no capability, and `global` without
-  `shared` shares nothing.
+  consumer, so no detach or session end deletes it. The exception is a test host's restore that changes
+  the queue's description or flags (ADR-0146 Amendments 8 and 9): it ends the consumers and keeps the
+  queue, so a link whose consumer ended that way no longer takes the queue with it. An attach refused
+  after the declare deletes the queue while no link consumes it; an `UnknownQueue` from the bind or
+  consume (the last other link ended between the calls) declares, binds and consumes once more, then
+  refuses with `amqp:not-found`. An attach with no source never finds one. A queue link echoes no
+  capability, and `global` without `shared` shares nothing.
 - Every delete the container asks of a subscription queue is `BusConnection.DeleteQueueIfDescribed`, so it takes only the
   queue still carrying the description judged (BL-2010): replacing a stale one (`ClearStaleQueue`)
   the description just inspected and judged, only while unused; a `closed` detach
@@ -331,7 +333,9 @@ Durable and shared topic subscriptions (BL-960; ADR-0146 decision 3):
   the description it declared, only while unused. A queue replaced since by one with another
   description stays. The one other delete the container asks for is a dynamic queue's, which carries no
   description (above). The bus itself deletes a connection's exclusive queues when the connection ends,
-  and an auto-delete one when its last consumer ends.
+  and an auto-delete one, a non-durable shared subscription's included, when its last consumer ends -
+  but not when a restore that changed its description or flags ended that consumer (ADR-0146
+  Amendments 8 and 9).
 
 `Amqp1Container` is the one `IConnectionProtocolServer`: it runs `Amqp1SecurityNegotiation`, then
 `Amqp1ContainerConnection` for the account SASL logged in. The head timeout runs from accept until the
