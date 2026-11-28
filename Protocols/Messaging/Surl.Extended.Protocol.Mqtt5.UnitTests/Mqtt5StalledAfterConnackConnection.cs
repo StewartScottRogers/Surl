@@ -4,14 +4,15 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.Mqtt5.UnitTests;
 
 /// <summary>
-/// A connection whose client sends <c>request</c> and then stays silent, whose first write
-/// (the <c>CONNACK</c>) completes, and whose later writes wait until they are cancelled, as a
-/// client that stopped reading would make them.
+/// A connection whose client sends <c>request</c> and then stays silent, whose first
+/// <c>completingWrites</c> writes (by default one, the <c>CONNACK</c>) complete, and whose later
+/// writes wait until they are cancelled, as a client that stopped reading would make them.
 /// </summary>
-internal sealed class Mqtt5StalledAfterConnackConnection(byte[] request) : IConnection
+internal sealed class Mqtt5StalledAfterConnackConnection(byte[] request, int completingWrites = 1) : IConnection
 {
     private int requestOffset;
     private readonly TaskCompletionSource connectAcknowledged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly SemaphoreSlim stalledWrites = new(0);
     private int writes;
 
     public EndPoint LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 1883);
@@ -19,6 +20,9 @@ internal sealed class Mqtt5StalledAfterConnackConnection(byte[] request) : IConn
     public EndPoint RemoteEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 50000);
 
     public TlsSession? TlsSession => null;
+
+    /// <summary>Whether the broker aborted the connection.</summary>
+    public bool Aborted { get; private set; }
 
     public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
@@ -35,8 +39,9 @@ internal sealed class Mqtt5StalledAfterConnackConnection(byte[] request) : IConn
 
     public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
-        if (Interlocked.Increment(ref writes) > 1)
+        if (Interlocked.Increment(ref writes) > completingWrites)
         {
+            stalledWrites.Release();
             await Task.Delay(Timeout.Infinite, cancellationToken);
         }
 
@@ -46,11 +51,14 @@ internal sealed class Mqtt5StalledAfterConnackConnection(byte[] request) : IConn
     /// <summary>Completes once the <c>CONNACK</c> has been written.</summary>
     public Task ConnectAcknowledged => connectAcknowledged.Task;
 
+    /// <summary>Waits for the next write that stalls to start.</summary>
+    /// <returns>A task that completes once it has.</returns>
+    public Task NextStalledWriteAsync(CancellationToken cancellationToken) =>
+        stalledWrites.WaitAsync(cancellationToken).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+
     public ValueTask CompleteWritesAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
 
-    public void Abort()
-    {
-    }
+    public void Abort() => Aborted = true;
 
     public ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 

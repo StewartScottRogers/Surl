@@ -249,27 +249,6 @@ public sealed partial class Mqtt5BrokerTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_ServerStoppingWithAClientThatReadsNothing_GivesUpOnTheNotice_MQTT5_3_14_2_1_2()
-    {
-        var clock = new ManualTimeProvider();
-        var log = new RecordingExchangeLog();
-        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        var connection = new Mqtt5StalledAfterConnackConnection(Connect("c"));
-        var serving = Broker().ServeAsync(connection, Context(clock, stopping.Token, log: log));
-        await connection.ConnectAcknowledged.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
-
-        await stopping.CancelAsync();
-        while (!serving.IsCompleted)
-        {
-            clock.Advance(TimeSpan.FromSeconds(3));
-            await Task.Yield();
-        }
-
-        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
-        Assert.Contains("The DISCONNECT 0x8B could not be written within the shutdown notice timeout.", log.Notes);
-    }
-
-    [TestMethod]
     public async Task ServeAsync_SharedSubscriptionGrantedQos0_DeliversAtQos0_MQTT_4_8_2_3()
     {
         var broker = Broker();

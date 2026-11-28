@@ -76,7 +76,14 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// are answered <c>DISCONNECT</c> <c>0x82</c>; a refused packet <c>DISCONNECT</c> with its fault's
 /// reason code. Each of those <c>DISCONNECT</c>s closes the connection. When the server stops (the
 /// exchange's cancellation token), each connection is sent <c>DISCONNECT</c> <c>0x8B</c> Server
-/// shutting down, best effort within two seconds, before it closes.
+/// shutting down before it closes.
+/// </para>
+/// <para>
+/// <b>The write deadline</b> (ADR-0006 section 5). A refusing <c>CONNACK</c> and each
+/// <c>DISCONNECT</c> the broker sends has one second, on the context's <see cref="TimeProvider"/>,
+/// from the decision to send it, the stopping of the deliveries and the wait for a write in
+/// progress included. Past it the packet is given up on, which is noted, and the exchange ends
+/// without an abort; the Will is settled as it would have been.
 /// </para>
 /// <para>
 /// <b>PUBLISH</b> (ADR-0093 decision 4, amended by ADR-0100 decision 3.9). Each is judged by

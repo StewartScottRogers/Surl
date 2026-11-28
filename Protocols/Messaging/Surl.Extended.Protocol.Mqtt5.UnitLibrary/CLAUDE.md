@@ -131,6 +131,8 @@ Sessions, DISCONNECT and AUTH (BL-499, ADR-0093 decisions 2, 3 and 6):
 
 One-shot read (BL-976, ADR-0093 decision 9): `Mqtt5Broker`'s `disconnectsAfterRetained` (`--mqtt5-disconnect-after-retained`, off by default) makes a SUBSCRIBE end with SUBACK, the retained messages, DISCONNECT `0x00` and a close, the Will discarded. Such a SUBSCRIBE is answered only once every earlier connection to the bus has handled what its client has sent (BL-2117, ADR-0100 decision 3.11): each connection joins the bus's `PublishingConnections`, `Mqtt5PacketReader` and a delay fault count it as caught up while they wait, and the wait is at most 2 seconds, past which it is noted and answered.
 
+Write deadline (BL-2142, ADR-0006 section 5): every refusing `CONNACK` and every broker `DISCONNECT` (`0x00` and `0x8B` included) goes through `SendFarewellAsync` in `Mqtt5BrokerConnection.Farewell.cs`, which gives it one second on `context.TimeProvider` to stop the deliveries, take the write gate and write; past it the packet is noted as given up on, a delivery still writing is not waited for again, and the exchange ends without an abort, the Will settled as before. Send a new connection-ending packet through it, never through `WriteAsync`. `Mqtt5WebSocketServer` gives the close that follows its own one second. A connection past a connection limit is closed with no bytes.
+
 Faults (BL-1186, ADR-0141): `Mqtt5BrokerConnection.Faults.cs` asks `CommandStageFaults.FindAndApplyAsync` for each PUBLISH and each SUBSCRIBE filter: a `delay` rule holds the packet, a `drop` rule aborts the connection with no answer (the rest of a SUBSCRIBE is not asked), an `error` rule's reason code is answered as before.
 
 The command line (BL-501) builds on it.
