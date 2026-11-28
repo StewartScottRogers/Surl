@@ -39,3 +39,4 @@ Stand-in: a test suite's MCP session with the limit off survives an impossible l
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
