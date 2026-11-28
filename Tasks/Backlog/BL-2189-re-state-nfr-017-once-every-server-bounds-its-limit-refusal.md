@@ -35,3 +35,4 @@ Filed while working BL-2143 (2026-11-28), after a read-only audit found servers 
 
 - 2026-11-28: Created.
 - 2026-11-28: BL-2196 and BL-2197 added to depends-on (filed while working BL-2180).
+- 2026-11-28: Added BL-2196 and BL-2197 to depends-on (filed while working BL-2178).
