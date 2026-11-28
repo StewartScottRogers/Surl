@@ -140,7 +140,9 @@ public sealed partial class MessageBus
     /// away or replaces it): then its consumers and get holders end first, receiving nothing
     /// more, and the messages stay ready (ADR-0146, Amendments 8 and 9). A queue the snapshot
     /// does not hold is treated as
-    /// <see cref="Reset"/> treats one, and every unacknowledged delivery is dropped. Publishes one
+    /// <see cref="Reset"/> treats one, and every unacknowledged delivery is dropped. The live queues
+    /// so kept are not counted against the snapshot's, so the bus may end up holding more than
+    /// <see cref="MaxQueues"/> (ADR-0146, Amendment 14). Publishes one
     /// <see cref="StoreChange.Restored"/> named <see cref="WholeBusChangeName"/>.
     /// </summary>
     /// <param name="snapshot">A snapshot this bus took.</param>

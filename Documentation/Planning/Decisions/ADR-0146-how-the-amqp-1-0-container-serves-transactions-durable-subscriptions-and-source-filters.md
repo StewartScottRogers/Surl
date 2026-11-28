@@ -1111,3 +1111,44 @@ the container's redeclare. Until BL-2164 is done a client can still bind and unb
   the filter apart from the opaque description, other filters' messages would still use the queue's
   bounds, and an unbind would still starve the subscriber.
 - **Refusing a second bind of the filter the queue has.** The container binds again at every resume.
+
+## Amendment 14 (BL-2110, 2026-11-28): a restore may leave the bus past its most queues
+
+Decided by Claude under Stewart's delegation.
+
+A restore keeps every live queue the snapshot does not hold that is exclusive to a connection or has a
+consumer or get holder, and puts back every queue the snapshot holds without counting them against the
+bus's `MaxQueues` (ADR-0100 decision 3.6). A bus full of live queues, restored to a snapshot of other
+queues, so holds both.
+
+1. **A restore may pass `MaxQueues`.** The bus then holds the snapshot's queues and the live queues
+   kept, so it is past the bound by no more than the number kept. It refuses nothing, drops no snapshot
+   queue and removes no kept queue.
+2. **While at or past the bound, no new queue is declared.** A declare of a name the bus does not hold is
+   `TooManyQueues`. Every operation on a queue it holds, a redeclare included, goes on as ever. Once
+   deletes, ended connections, ended auto-delete queues or a later restore or reset bring the count below
+   `MaxQueues`, declares succeed again.
+3. **Only a test host's restore passes it.** No client's call makes a queue at or past the bound, so no
+   peer can pass it (ADR-0006). A snapshot taken while past it holds every queue then not exclusive to a
+   connection, and is restored whole, even when those alone number more than `MaxQueues`. So a host that
+   restores one snapshot after another while clients keep consuming the queues restored before can leave
+   more kept queues each time; no fixed multiple of `MaxQueues` bounds that.
+4. **A reset adds no queue.** The declared queues it puts back are never deleted, so the bus already holds
+   them; a reset after such a restore keeps the live queues and may leave the bus past the bound.
+5. **The other queue bounds hold.** A restore leaves no kept queue a message the snapshot does not hold,
+   so `MaxMessagesPerQueue` and `MaxQueuedBytes` hold as they did when the snapshot was taken. A bus on
+   disk refuses restore (ADR-0124 decision 3), so a load, which enforces `MaxQueues`, never reads a
+   queue index a restore left past it.
+6. **This amends** ADR-0100 decision 3.6's `MaxQueues` bound, for a restore only.
+7. **Stand-in.** A reset or restore between tests succeeds whatever clients are still attached
+   (ADR-0124). No new option or fault.
+
+### Alternatives considered (Amendment 14)
+
+- **Refusing the restore.** A reset or restore between tests must not fail because a client is still
+  attached (ADR-0124), and whether it did would depend on what clients had left open.
+- **Removing kept queues until the snapshot fits.** It would delete a live client's queue under it,
+  which neither a reset nor a restore otherwise does, and need a rule choosing which.
+- **Leaving out snapshot queues that do not fit.** A restore would silently not be the snapshot a test
+  asked for.
+- **Counting kept queues against a second, separate bound.** It only moves the question to that bound.

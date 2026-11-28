@@ -182,6 +182,14 @@ What it holds now (BL-629):
   publish no `Deleted` change, and the queue's delivery tags keep rising. A restore that leaves the flags and description as they
   were keeps them, even if it changes the bindings or the excluded publisher. A queue the snapshot
   does not hold, and every queue on `Reset`, keeps its flags and owner.
+- **A restore may pass `MaxQueues` (BL-2110, ADR-0146 Amendment 14).** `Restore` keeps the live queues
+  the snapshot does not hold that are exclusive to a connection or have a consumer or get holder, and
+  puts back every snapshot queue without counting them, so the bus can end up holding more than
+  `MaxQueues`, by no more than the number kept. It refuses nothing and removes no kept queue. While the
+  count is at or past the bound, declaring a new name is `TooManyQueues` and everything on the queues held
+  goes on. No client's call passes the bound. A snapshot taken while past it is restored whole, so
+  repeated restores under live consumers have no fixed ceiling. `Reset` adds no queue, but can leave the
+  bus past the bound. `MaxMessagesPerQueue` and `MaxQueuedBytes` still hold.
 - **A queue's excluded publisher (BL-2038, ADR-0146 Amendment 3).** `BusConnection.PublisherName` is
   opaque text naming the client that publishes through the connection, `null` unless a server sets it
   (starting with its scheme family and `:`, so protocols never match each other's).

@@ -150,7 +150,8 @@ public sealed partial class MessageBus
     /// <summary>The most bytes one message's payload and native form (<see cref="BusMessage.NativeForm"/>) hold together.</summary>
     public long MaxMessageBytes { get; }
 
-    /// <summary>The most named queues.</summary>
+    /// <summary>The most named queues a declare makes; <see cref="Restore"/> may leave the bus holding
+    /// more (ADR-0146, Amendment 14).</summary>
     public int MaxQueues { get; }
 
     /// <summary>The most messages one named queue holds, unacknowledged ones included.</summary>
