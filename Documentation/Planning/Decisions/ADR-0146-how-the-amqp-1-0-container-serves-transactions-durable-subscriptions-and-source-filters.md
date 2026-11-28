@@ -440,9 +440,10 @@ delete and purge of a named queue judged no grant, so any client that knew or de
 
 Alternatives: asking for `$queue/<name>` rights would lock out the subscriber, who needs no queue grant
 (decision 3.7); refusing every delete by name would take away the clean-up an account with the filter's
-right may reasonably do. The check reads the bindings as they are at the delete, and an unbind asks for
-no grant, so an account with `sub` on another filter can still swap the bindings first; keeping other
-clients' bindings off a described queue is BL-2011.
+right may reasonably do. The check reads the bindings as they are at the delete. Until BL-2164 builds
+[Amendment 13](#amendment-13-bl-2163-2026-11-28-a-subscription-queue-takes-one-filter-and-no-unbind),
+an unbind asks for no grant, so an account with `sub` on another filter can still swap the bindings
+first; Amendment 13 keeps other clients' bindings off a described queue.
 
 ## Amendment 3 (BL-2037, 2026-11-27): no-local on a kept subscription
 
@@ -655,10 +656,10 @@ and none on a subscription's filter could so take its messages: AMQP 0-9-1 `basi
 - `ConsumeSubscriptionQueue` (decision 3.7) is unchanged: `sub` on the topic filter and no `$queue`
   grant. A queue with no description is read as before. The test host's own reads (ADR-0164's browse)
   ask for no grant.
-- The bindings are judged when the call is made. A consumer already added keeps receiving, and the
-  binding swap Amendment 2 names also opens a get and a consume; keeping other clients' bindings off a
-  described queue stays BL-2011. Amendment 8 says what a test host's restore that changes the queue's
-  description does to its consumers.
+- The bindings are judged when the call is made. A consumer already added keeps receiving. Until
+  BL-2164 builds Amendment 13, the binding swap Amendment 2 names also opens a get and a consume;
+  Amendment 13 keeps other clients' bindings off a described queue. Amendment 8 says what a test host's
+  restore that changes the queue's description does to its consumers.
 
 ### Alternatives considered (Amendment 5)
 
@@ -703,8 +704,8 @@ right does not cover.
 - Amendment 3 item 2's "Every other publish reaches it" is of topic publishes and the seed: a direct
   send from another protocol does not reach a subscription queue.
 - A topic publish still reaches the queue through whatever it is bound to (Amendment 3's excluded
-  publisher apart). This rule does not keep other clients' bindings off a described queue; that is
-  BL-2011.
+  publisher apart). This rule does not keep other clients' bindings off a described queue; Amendment 13
+  does.
 
 ### Alternatives considered (Amendment 6)
 
@@ -856,7 +857,8 @@ queue restored over it, though its `sub` on that subscription's filters was neve
   consumers, which are handed the restored messages as before. A reset changes no queue's description
   or flags, so it ends no consumer.
 - Descriptions are compared ordinally. A restore that changes only the bindings under the same
-  description ends nobody; keeping other clients' bindings off a described queue stays BL-2011.
+  description ends nobody. Amendment 13 keeps a client's bind and unbind off a described queue, not a
+  restore's bindings.
 
 ### Alternatives considered (Amendment 8)
 
@@ -1040,3 +1042,72 @@ left 3000 unsettled before BL-2135's fix.
 - **A separate, connection-wide bound.** A second number for what the link's bound already covers.
 - **Refusing the settling `disposition`, or detaching the link.** Either ends work the transaction can
   still commit.
+
+## Amendment 13 (BL-2163, 2026-11-28): a subscription queue takes one filter and no unbind
+
+Decided by Claude under Stewart's delegation, pointing at
+[ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) (secure by default).
+
+`Surl.MessageBus`'s `BindQueue` asks only for `sub` on the filter being bound, and `UnbindQueue` asks
+for no grant. So an account with `sub` on a filter of its own can bind it to another subscriber's
+queue, whose messages the subscriber then receives, and any client can unbind the subscriber's filter,
+after which the queue takes nothing through it until it is bound again. This amendment is the rule
+against both, which Amendments 2, 5, 6 and 8 point to. BL-2164 builds the bus part below and BL-2165
+the container's redeclare. Until BL-2164 is done a client can still bind and unbind as just described.
+
+1. **One filter.** On a queue carrying a subscription description that has a filter, binding a filter it
+   already has succeeds and changes nothing, and binding any other is `AccessDenied`.
+2. **Its declarer binds it first.** On a described queue with no filter, a bind is taken only from a
+   connection that has declared or redeclared that queue naming its description; from any other it is
+   `AccessDenied`. A declare naming no description does not count. Every connection that so declared
+   counts, not only the last, so two shared links declaring at once can both bind. A declaration counts
+   only for the queue it was made of, while that queue carries the description named: one deleted and
+   made again under the name, or given another description by a restore, does not keep it. Nothing of it
+   is persisted or snapshotted, so a described queue loaded or restored with no filter is bound after a
+   new declare. The AMQP 1.0 container declares and binds on one connection, so its attaches go on as
+   before. When its bind is refused `AccessDenied`, as when the queue was made again between its declare
+   and its bind, it declares once more and binds once more (BL-2165). A queue now carrying its own
+   description is so bound and consumed. One carrying another refuses the attach with
+   `amqp:resource-locked` and stays. A second refused bind refuses the attach with
+   `amqp:unauthorized-access`. A non-durable queue is still deleted as Amendment 4, item 5 says.
+3. **No unbind.** Every `UnbindQueue` on a described queue is `AccessDenied`, whoever calls, the declarer
+   included, and whether or not the queue has the filter named. A subscription's filter goes with its
+   queue, or with a test host's restore (item 6).
+4. **What a client sees.** AMQP 0-9-1's `queue.unbind` of a described queue from `amq.topic`, and its
+   `queue.bind` there of any filter the queue does not have, are answered `403` (`ACCESS_REFUSED`), the
+   channel closing. A binding key with no canonical form still reaches no bus call and is answered as
+   before, as is a bind or unbind on any other exchange, which is that broker's own; Amendment 6 keeps
+   what it routes out of the queue. STOMP has no bind.
+5. **Order.** `InvalidFilter`, the `AccessDenied` of a bind's missing `sub`, `UnknownQueue` and
+   `QueueLocked` come first, as for any queue. Items 1 to 3 are then judged on the queue found, under the
+   lock the bindings change under, with or without `--topic-access` grants. A refused call changes
+   nothing.
+6. **What does not change.** A queue with no description binds and unbinds as before. Loading the queue
+   files and a test host's restore set bindings directly, so either can give a described queue several
+   filters or none. `ConsumeSubscriptionQueue` still takes only a queue bound to exactly its filter
+   (decision 3.7), and a delete or purge by name is Amendment 2's. A described queue loaded with another
+   filter than its subscription's cannot be mended by a bind or an unbind: it goes with a delete, or
+   with an attach whose description differs while no link consumes it (decision 3.3).
+7. **This amends** decision 3.2's binding, and ends the binding swap Amendments 2 and 5 name.
+8. **Stand-in.** No other client's bind or unbind changes what a test's subscription takes; the test
+   host's own seed (Amendment 6) and restore (item 6) still can. The bus keeps the description
+   opaque, so it does not check that the first filter bound is the one described: the AMQP 1.0 container,
+   which writes the description from the filter, binds that filter, and a test host that declares a
+   described queue chooses its filter itself. No new option or fault.
+
+### Alternatives considered (Amendment 13)
+
+- **Asking for a grant on an unbind, `sub` on the queue's filters.** An account with `sub` on both its
+  own filter and the subscription's could still swap them, and with no grants anyone could.
+- **Letting any connection bind the first filter.** Another client could bind between the container's
+  declare and its bind, and the subscriber's own bind would then be the refused one.
+- **Keeping only the last declaring connection.** Of two shared links declaring at once, the first's bind
+  would be refused although both name the same subscription.
+- **Counting the declaring account instead of the connection.** Every anonymous client would be one
+  declarer, and an account is not what named the description.
+- **Binding the filter in the declare.** It closes the window with no record of declarers, but needs a
+  further declare operation on the bus for the one caller that has this need.
+- **Dropping at delivery what the subscription's filter does not match.** The bus would have to be told
+  the filter apart from the opaque description, other filters' messages would still use the queue's
+  bounds, and an unbind would still starve the subscriber.
+- **Refusing a second bind of the filter the queue has.** The container binds again at every resume.
