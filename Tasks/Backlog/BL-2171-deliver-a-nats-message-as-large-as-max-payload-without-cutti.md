@@ -1,5 +1,5 @@
 ---
-id: BL-2162
+id: BL-2171
 title: Deliver a NATS message as large as max_payload without cutting off a subscriber that is reading
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-014
 created: 2026-11-28
 completed:
 ---
-# BL-2162 — Deliver a NATS message as large as max_payload without cutting off a subscriber that is reading
+# BL-2171 — Deliver a NATS message as large as max_payload without cutting off a subscriber that is reading
 
 ## Goal
 

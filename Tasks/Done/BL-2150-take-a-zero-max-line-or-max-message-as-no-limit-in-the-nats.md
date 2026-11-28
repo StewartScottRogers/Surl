@@ -49,7 +49,7 @@ ADR-0113 decision 7 gives the bound as the smaller of `--max-message` and the bu
   `conformance-auditor` was not run: upstream curl speaks no NATS (ADR-0083). `code-reviewer`: nothing to fix.
 - Gates: `dotnet build -warnaserror` clean, `dotnet format --verify-no-changes` clean, fast tests of the whole
   solution green (NATS project 234 of 234). No integration tests run; no integration-level code changed.
-- Follow-ups: BL-2162 (a delivery over the 64 MiB outbox bound is cut off as a slow consumer), BL-2163 (the reader
+- Follow-ups: BL-2171 (a delivery over the 64 MiB outbox bound is cut off as a slow consumer), BL-2172 (the reader
   rescans a long line after every read).
 
 ## Log

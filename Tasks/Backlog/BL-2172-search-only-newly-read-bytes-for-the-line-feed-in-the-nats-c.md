@@ -1,5 +1,5 @@
 ---
-id: BL-2163
+id: BL-2172
 title: Search only newly read bytes for the line feed in the NATS control-line reader
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2163 — Search only newly read bytes for the line feed in the NATS control-line reader
+# BL-2172 — Search only newly read bytes for the line feed in the NATS control-line reader
 
 ## Goal
 
