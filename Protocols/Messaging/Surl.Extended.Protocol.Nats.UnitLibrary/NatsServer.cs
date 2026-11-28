@@ -47,6 +47,13 @@ namespace Surl.Extended.Protocol.Nats;
 /// CONNECT included (<c>'Unknown Protocol Operation'</c>).
 /// </para>
 /// <para>
+/// Every <c>-ERR</c> that closes a connection, <c>'Stale Connection'</c> and the <c>natss</c> ones
+/// below included, has <see cref="NatsServerOptions.ClosingErrorWriteDeadline"/> on the exchange's
+/// clock to be written, with the bytes queued ahead of it, and for the writes to be completed
+/// (ADR-0006 section 5 and amendment 3); past it the connection is closed all the same, never
+/// aborted. The connection-limit refusal's deadline is the serving engine's.
+/// </para>
+/// <para>
 /// <c>nats</c> never offers TLS. On <c>natss</c> (decision 6) TLS comes from the listener seam
 /// before CONNECT, in either form: a client that speaks within
 /// <see cref="NatsServerOptions.TlsFirstWait"/> of accept gets the handshake at once and INFO inside

@@ -43,8 +43,14 @@ Publishing and subscribing through the shared bus (BL-526, ADR-0113 decisions 4 
 - Every byte a connection sends goes through its `NatsOutbox`, in order, written by one writer.
   A bus delivery is queued there without blocking; past `NatsServerOptions.MaxPendingBytes`
   (64 MiB) unwritten the outbox overflows, the write in progress is cancelled, reading stops,
-  and the server tries for `SlowConsumerErrorTimeout` (5 s) to write `-ERR 'Slow Consumer'`
-  before it closes. However the writing ends, reading and pinging stop with it.
+  and the server writes `-ERR 'Slow Consumer'` before it closes. However the writing ends,
+  reading and pinging stop with it.
+- Every `-ERR` that closes the connection has `NatsServerOptions.ClosingErrorWriteDeadline` (one
+  second, on the exchange's `TimeProvider`; BL-2140, ADR-0006 section 5 and amendment 3) to be
+  written and the writes completed; past it the log says so and the exchange ends without an
+  abort. A violation or `'Stale Connection'` goes through the outbox (`EnqueueClosingError`), the
+  deadline running from the error over the bytes queued ahead of it; the slow consumer's and the
+  two `natss` pre-TLS errors are written directly (`WriteClosingErrorAsync`).
 - `NatsPublishArguments`, `NatsSubscribeArguments` and `NatsUnsubscribeArguments` read the
   arguments through `NatsOperationFields`; the wrong field count or a size that is not a
   non-negative decimal integer is `-ERR 'Parser Error'`, then close. A PUB or HPUB total over

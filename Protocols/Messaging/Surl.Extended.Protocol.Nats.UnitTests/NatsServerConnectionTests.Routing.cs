@@ -293,22 +293,56 @@ public sealed partial class NatsServerConnectionTests
 
         await subscriber.Serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
         Assert.AreEqual("PONG\r\n", Answers(subscriber.Connection.Written));
-        CollectionAssert.Contains(subscriber.Log.Notes.ToList(), "The slow consumer's -ERR was not written (IOException).");
+        CollectionAssert.Contains(subscriber.Log.Notes.ToList(), "Writing the slow consumer's -ERR and completing the writes failed (IOException).");
     }
 
     [TestMethod]
-    public async Task ServeAsync_SlowConsumerWhoseTransportStaysStuck_GivesUpOnTheErrorAfterFiveSeconds()
+    public async Task ServeAsync_SlowConsumerWhoseTransportStaysStuck_GivesUpOnTheErrorAfterOneSecond()
     {
         var clock = new ManualTimeProvider();
         var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create(), new NatsServerOptions { PendingBytesLimit = 1000 });
         var subscriber = await OpenSubscribedAsync(server, Connect(), "SUB foo 1\r\n", new UnitTestNatsClientConnection { HoldWritesAfter = 2, KeepsHoldingAfterCancel = true }, clock);
 
         subscriber.Connection.Send($"PUB foo 1001\r\n{new string('a', 1001)}\r\n");
-        await WaitUntilAsync(() => subscriber.Log.Notes.Any(note => note.StartsWith("More than", StringComparison.Ordinal)) && clock.PendingTimerCount == 1);
-        clock.Advance(NatsServerOptions.SlowConsumerErrorTimeout);
+        await WaitUntilAsync(() => subscriber.Connection.WriteAttempts == 3 && clock.PendingTimerCount == 1);
 
-        await subscriber.Serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
-        CollectionAssert.Contains(subscriber.Log.Notes.ToList(), "The slow consumer's -ERR was not written (OperationCanceledException).");
+        await AssertEndsAfterOneSecondAsync(subscriber.Serving, clock);
+        Assert.IsFalse(subscriber.Connection.Aborted);
+        CollectionAssert.Contains(subscriber.Log.Notes.ToList(), MissedDeadlineNote("Slow Consumer"));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_SlowConsumerStillStuckWhenTheExchangeIsCancelled_StillCloses()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new UnitTestNatsClientConnection { HoldWritesAfter = 1, KeepsHoldingAfterCancel = true };
+        var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create(), new NatsServerOptions { PendingBytesLimit = 1000 });
+        var serving = server.ServeAsync(connection, Context(clock, log, cancellation.Token));
+        await WaitUntilAsync(() => connection.Written.Length > 0);
+        connection.Send(Connect() + $"SUB foo 1\r\nPUB foo 1001\r\n{new string('a', 1001)}\r\n");
+        await WaitUntilAsync(() => connection.WriteAttempts == 2 && clock.PendingTimerCount == 1);
+
+        await cancellation.CancelAsync();
+
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        CollectionAssert.Contains(log.Notes.ToList(), "Writing the slow consumer's -ERR and completing the writes failed (OperationCanceledException).");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ViolationThatOverflowsTheOutbox_IsCutOffAsASlowConsumer()
+    {
+        var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create(), new NatsServerOptions { PendingBytesLimit = 1000 });
+        var client = await OpenSubscribedAsync(server, Connect(), "SUB foo 1\r\n", new UnitTestNatsClientConnection { HoldWritesAfter = 2 });
+
+        // The held MSG (987 bytes) leaves no room for the violation's -ERR (35 bytes).
+        client.Connection.Send($"PUB foo 970\r\n{new string('a', 970)}\r\n");
+        await WaitUntilAsync(() => client.Connection.WriteAttempts == 3);
+        client.Connection.Send("BOGUS\r\n");
+
+        await client.Serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        Assert.AreEqual("PONG\r\n-ERR 'Slow Consumer'\r\n", Answers(client.Connection.Written));
     }
 
     [TestMethod]

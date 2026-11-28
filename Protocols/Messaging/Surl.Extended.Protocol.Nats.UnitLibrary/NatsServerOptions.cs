@@ -23,10 +23,13 @@ public sealed record NatsServerOptions
     public static readonly TimeSpan PingIntervalWithoutIdleTimeout = TimeSpan.FromSeconds(120);
 
     /// <summary>
-    /// How long the server tries to write <c>-ERR 'Slow Consumer'</c> to a connection it is
-    /// cutting off before it gives up: 5 seconds.
+    /// How long the server has to write an <c>-ERR</c> it closes the connection after, and to
+    /// complete its writes: one second (ADR-0006 section 5 and amendment 3). It runs from the
+    /// error and covers the bytes queued ahead of it; for <c>-ERR 'Slow Consumer'</c> it runs from
+    /// the cut-off, which discards them. Past it the connection is closed all the same, never
+    /// aborted.
     /// </summary>
-    public static readonly TimeSpan SlowConsumerErrorTimeout = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan ClosingErrorWriteDeadline = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// How long a <c>natss</c> connection waits after accept for the client to speak first: a byte

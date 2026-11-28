@@ -31,6 +31,10 @@ internal sealed partial class NatsServerConnection : IDisposable
     private readonly CancellationTokenSource stopReading = new();
     private readonly CancellationTokenSource stopPinging = new();
     private readonly CancellationTokenSource headTimeout;
+
+    // Started by the first -ERR queued that closes the connection; ends the outbox's writing.
+    private readonly CancellationTokenSource closingDeadline;
+    private string? queuedClosingError;
     private BusConnection? busConnection;
     private string? faultAccount;
     private bool infoWritten;
@@ -52,6 +56,7 @@ internal sealed partial class NatsServerConnection : IDisposable
 
         // ADR-0113 decision 2: the head timeout runs from accept, a natss TLS handshake included.
         headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        closingDeadline = new CancellationTokenSource(Timeout.InfiniteTimeSpan, context.TimeProvider);
     }
 
     private NatsConnectOptions Connected => connected!;
@@ -69,7 +74,7 @@ internal sealed partial class NatsServerConnection : IDisposable
         var failure = await CaptureFailureAsync(ServeOperationsAsync);
         busConnection?.Dispose();
         outbox.Complete();
-        var writeFailure = await CaptureFailureAsync(() => writing);
+        var writeFailure = await CaptureFailureAsync(() => FinishWritingAsync(writing));
         failure?.Throw();
 
         // ADR-0141 decision 2: a drop ends the session. A write the abort cut off is part of it, not
@@ -92,6 +97,7 @@ internal sealed partial class NatsServerConnection : IDisposable
         headTimeout.Dispose();
         stopReading.Dispose();
         stopPinging.Dispose();
+        closingDeadline.Dispose();
     }
 
     // ADR-0113 decision 6, run before the outbox's writer starts, so no write is pending when the
@@ -135,7 +141,7 @@ internal sealed partial class NatsServerConnection : IDisposable
         if (firstByte != TlsHandshakeRecord)
         {
             context.Log.Note($"Plain text arrived where TLS is required; answered -ERR '{NatsErrors.SecureConnectionTlsRequired}' and closed.");
-            await connection.WriteAsync(NatsErrors.Line(NatsErrors.SecureConnectionTlsRequired), cancellationToken);
+            await WriteClosingErrorAsync(NatsErrors.SecureConnectionTlsRequired);
             return false;
         }
 
@@ -164,22 +170,77 @@ internal sealed partial class NatsServerConnection : IDisposable
         }
 
         context.Log.Note($"No TLS handshake began within the head timeout; answered -ERR '{NatsErrors.AuthorizationTimeout}' and closed.");
-        await connection.WriteAsync(NatsErrors.Line(NatsErrors.AuthorizationTimeout), context.CancellationToken);
+        await WriteClosingErrorAsync(NatsErrors.AuthorizationTimeout);
         return false;
     }
 
-    // However the writing ends - the outbox drained, a slow consumer or a failed write - reading
-    // and pinging stop with it.
-    private async Task WriteThenStopAsync()
+    // Writes an -ERR the connection closes after, straight to the connection while the outbox is
+    // not writing, and completes the writes, all within ClosingErrorWriteDeadline (ADR-0006
+    // section 5 and amendment 3). A missed deadline is noted and the connection closes, unaborted.
+    private async Task WriteClosingErrorAsync(string errorText)
     {
+        using var deadline = new CancellationTokenSource(NatsServerOptions.ClosingErrorWriteDeadline, context.TimeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, deadline.Token);
         try
         {
-            await outbox.WriteAllAsync(connection, context.CancellationToken);
+            await connection.WriteAsync(NatsErrors.Line(errorText), cancellation.Token);
+            await CompleteWritesAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+        {
+            NoteMissedClosingDeadline(errorText);
+        }
+    }
+
+    // The wait is cut off too: a TLS connection's close_notify takes no token.
+    private Task CompleteWritesAsync(CancellationToken cancellationToken) =>
+        connection.CompleteWritesAsync(cancellationToken).AsTask().WaitAsync(cancellationToken);
+
+    private void NoteMissedClosingDeadline(string errorText) =>
+        context.Log.Note($"-ERR '{errorText}' was not written and the writes completed within the one-second write deadline; closed.");
+
+    // Queues an -ERR the connection closes after and starts its deadline, which also covers the
+    // bytes queued ahead of it.
+    private void EnqueueClosingError(string errorText)
+    {
+        queuedClosingError = errorText;
+        closingDeadline.CancelAfter(NatsServerOptions.ClosingErrorWriteDeadline);
+        outbox.Enqueue(NatsErrors.Line(errorText));
+    }
+
+    // However the writing ends - the outbox drained, a slow consumer, a failed write or a closing
+    // -ERR's deadline - reading and pinging stop with it.
+    private async Task WriteThenStopAsync()
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, closingDeadline.Token);
+        try
+        {
+            await outbox.WriteAllAsync(connection, cancellation.Token);
         }
         finally
         {
             stopReading.Cancel();
             stopPinging.Cancel();
+        }
+    }
+
+    // Waits for the outbox's writer. After a queued closing -ERR the writes are completed too, and
+    // writing and completing are both given up on at its deadline. An overflowed outbox is left
+    // open for the slow consumer's own -ERR.
+    private async Task FinishWritingAsync(Task writing)
+    {
+        try
+        {
+            await writing;
+            if (queuedClosingError is not null && !outbox.HasOverflowed)
+            {
+                await CompleteWritesAsync(closingDeadline.Token);
+            }
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+        {
+            // Only the closing deadline cancels the writing without the exchange's token.
+            NoteMissedClosingDeadline(queuedClosingError!);
         }
     }
 
@@ -197,7 +258,7 @@ internal sealed partial class NatsServerConnection : IDisposable
         catch (NatsProtocolViolationException violation)
         {
             context.Log.Note($"{violation.Message}; answered -ERR '{violation.ErrorText}' and closed.");
-            outbox.Enqueue(NatsErrors.Line(violation.ErrorText));
+            EnqueueClosingError(violation.ErrorText);
         }
     }
 
@@ -205,15 +266,13 @@ internal sealed partial class NatsServerConnection : IDisposable
     private async Task CutOffSlowConsumerAsync()
     {
         context.Log.Note($"More than {options.PendingBytesLimit} bytes waited unwritten; answered -ERR '{NatsErrors.SlowConsumer}' and closed.");
-        using var timeout = new CancellationTokenSource(NatsServerOptions.SlowConsumerErrorTimeout, context.TimeProvider);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, timeout.Token);
         try
         {
-            await connection.WriteAsync(NatsErrors.Line(NatsErrors.SlowConsumer), cancellation.Token);
+            await WriteClosingErrorAsync(NatsErrors.SlowConsumer);
         }
         catch (Exception exception) when (exception is IOException or OperationCanceledException)
         {
-            context.Log.Note($"The slow consumer's -ERR was not written ({exception.GetType().Name}).");
+            context.Log.Note($"Writing the slow consumer's -ERR and completing the writes failed ({exception.GetType().Name}).");
         }
     }
 
@@ -597,7 +656,7 @@ internal sealed partial class NatsServerConnection : IDisposable
         }
 
         context.Log.Note($"{NatsServerOptions.MaxUnansweredPings} PINGs went unanswered; answered -ERR '{NatsErrors.StaleConnection}' and closed.");
-        outbox.Enqueue(NatsErrors.Line(NatsErrors.StaleConnection));
+        EnqueueClosingError(NatsErrors.StaleConnection);
     }
 
     // Runs work and hands back what it threw instead of throwing it, so what runs beside it is

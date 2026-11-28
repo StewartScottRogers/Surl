@@ -21,6 +21,7 @@ internal sealed class UnitTestNatsClientConnection : IConnection
     private int writes;
     private int attempts;
     private bool holding = true;
+    private volatile bool isCompletingWrites;
 
     public int FailWritesAfter { get; init; } = int.MaxValue;
 
@@ -35,6 +36,12 @@ internal sealed class UnitTestNatsClientConnection : IConnection
     /// connection is aborted, so the abort always lands while that write is in progress.
     /// </summary>
     public bool FailsHeldWritesOnAbort { get; init; }
+
+    /// <summary>Whether completing the writes never ends and ignores cancellation, as a stuck close_notify does.</summary>
+    public bool NeverCompletesWrites { get; init; }
+
+    /// <summary>Whether the server has begun completing the writes under <see cref="NeverCompletesWrites"/>.</summary>
+    public bool IsCompletingWrites => isCompletingWrites;
 
     /// <summary>Whether the server called <see cref="Abort"/>.</summary>
     public bool Aborted => aborted.Task.IsCompleted;
@@ -121,7 +128,16 @@ internal sealed class UnitTestNatsClientConnection : IConnection
         }
     }
 
-    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
+    {
+        if (!NeverCompletesWrites)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        isCompletingWrites = true;
+        return new ValueTask(new TaskCompletionSource().Task);
+    }
 
     public void Abort()
     {

@@ -19,6 +19,7 @@ internal sealed class UnitTestTlsClientConnection : IConnection
     private readonly int firstChunkLength;
     private readonly bool clientSpeaksFirst;
     private readonly TimeProvider clock;
+    private int writeAttempts;
 
     /// <param name="clientSpeaksFirst">
     /// Whether the client sends its first chunk at once (TLS first); when <see langword="false"/>
@@ -72,11 +73,32 @@ internal sealed class UnitTestTlsClientConnection : IConnection
     public ValueTask<byte?> PeekByteAsync(TimeSpan wait, CancellationToken cancellationToken) =>
         clientSpeaksFirst || inner.WrittenBytes.Length > 0 ? inner.PeekByteAsync(wait, cancellationToken) : ValueTask.FromResult<byte?>(null);
 
-    public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) => inner.WriteAsync(bytes, cancellationToken);
+    /// <summary>Writes after this many attempts wait, taking nothing, until they are cancelled.</summary>
+    public int HoldWritesAfter { get; init; } = int.MaxValue;
+
+    /// <summary>How many writes the server has begun, held ones included.</summary>
+    public int WriteAttempts => Volatile.Read(ref writeAttempts);
+
+    /// <summary>Whether the server called <see cref="Abort"/>.</summary>
+    public bool Aborted { get; private set; }
+
+    public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    {
+        if (Interlocked.Increment(ref writeAttempts) > HoldWritesAfter)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
+
+        await inner.WriteAsync(bytes, cancellationToken);
+    }
 
     public ValueTask CompleteWritesAsync(CancellationToken cancellationToken) => inner.CompleteWritesAsync(cancellationToken);
 
-    public void Abort() => inner.Abort();
+    public void Abort()
+    {
+        Aborted = true;
+        inner.Abort();
+    }
 
     public async ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken)
     {
