@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/README.md, Documentation/Planning/Decisions/ADR-0051-the-ssh-transport-host-keys-and-user-authentication.md, Documentation/Planning/Decisions/ADR-0148-how-the-google-cloud-storage-server-answers-the-json-api.md]
 requirement: none
 created: 2026-11-28
-completed:
+completed: 2026-11-28
 ---
 # BL-2160 — Correct the backwards task ranges left in eight decisions index rows and in ADR-0051 and ADR-0148
 
@@ -32,12 +32,25 @@ Noticed while working BL-2136 on 2026-11-28, which corrected the one such range 
 
 ## Acceptance criteria
 
-- [ ] No `BL-<a> to BL-<b>` in the three files has `b` lower than `a`.
-- [ ] Each corrected reference names only tasks that exist on the board and that did the work the sentence describes.
+- [x] No `BL-<a> to BL-<b>` in the three files has `b` lower than `a`.
+- [x] Each corrected reference names only tasks that exist on the board and that did the work the sentence describes.
 
 ## Notes
+
+- Corrected, from the ADRs' task lists, the task files and the commits that first wrote each range: ADR-0051 (index
+  row and its Consequences) BL-220 to BL-224; ADR-0057 BL-239 to BL-243; ADR-0072 BL-326 to BL-329; ADR-0105
+  BL-698 to BL-702; ADR-0108 BL-711 to BL-713; ADR-0109 BL-715 to BL-717; ADR-0146 BL-955 to BL-961; ADR-0148
+  (index row and header) BL-1041 to BL-1045.
+- ADR-0148's Consequences sentence needed names, not one range: BL-1044 changes `Surl.Cli`, so it now reads
+  "BL-1041 to BL-1043 and BL-1045 all change the one GoogleCloudStorage library ... (BL-1044 ... runs after them)".
+- Checked 2026-11-28 by script over the three files: 57 `to`/`through` ranges, none backwards, every ID in each
+  range on the board. `dotnet build` clean (0 warnings) and the fast tests green.
+- Filed BL-2173 for the same fault outside these files (ADR-0105, ADR-0119, the pass-rate document) and for ADR-0148
+  decision 9's "Each task is one library". Filed with `task-board.ps1 new` directly, not through `task-planner`, to
+  keep the lane inside its time limit.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
+- 2026-11-28: Doing -> Done. Every task range in the decisions index, ADR-0051 and ADR-0148 names the tasks its sentence means, lowest ID first.
