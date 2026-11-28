@@ -44,7 +44,7 @@ Noticed while working BL-2133 on 2026-11-28, outside the places that task listed
 - 2026-11-28: BL-2134 had already replaced ADR-0102's two "not yet built (BL-2129)" statements. The one change left
   there was the header's "is to admit no one", which worded the built rule as intent.
 - 2026-11-28: Eight other index rows, and text in ADR-0051 and ADR-0148, have backwards task ranges, which this
-  task's criteria do not cover: filed BL-2138, and BL-2139 for `task-board.ps1 dedupe`, which made at least one of
+  task's criteria do not cover: filed BL-2160, and BL-2161 for `task-board.ps1 dedupe`, which made at least one of
   them (commit `84e941e67`). No new decision, so no new ADR.
 - 2026-11-28: `dotnet build` clean (0 warnings); fast tests: 83 assemblies passed, 30945 passed, 3 skipped. The
   change is Markdown only, so `dotnet format` was not run.
