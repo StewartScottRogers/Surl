@@ -48,7 +48,7 @@ so the connection waits until the idle timeout. ADR-0093 decision 9 describes th
 - Tests: `Mqtt5BrokerTests.DisconnectAfterRetainedFlowControl.cs`. MQTT 5 library 100% line and branch
   coverage (measured before the last test-only change).
 - No pinned-curl run: `mqtt5` is an extended scheme (ADR-0083); bytes are written from MQTT 5.0.
-- Follow-ups from the review, both older than this task: BL-2173, BL-2174.
+- Follow-ups from the review, both older than this task: BL-2175, BL-2176.
 
 ## Log
 

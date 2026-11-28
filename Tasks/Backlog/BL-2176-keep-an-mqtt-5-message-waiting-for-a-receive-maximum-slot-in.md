@@ -1,5 +1,5 @@
 ---
-id: BL-2174
+id: BL-2176
 title: Keep an MQTT 5 message waiting for a Receive Maximum slot in the session when sending stops
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2174 — Keep an MQTT 5 message waiting for a Receive Maximum slot in the session when sending stops
+# BL-2176 — Keep an MQTT 5 message waiting for a Receive Maximum slot in the session when sending stops
 
 ## Goal
 

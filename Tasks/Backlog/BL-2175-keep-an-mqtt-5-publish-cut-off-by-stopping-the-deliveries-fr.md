@@ -1,5 +1,5 @@
 ---
-id: BL-2173
+id: BL-2175
 title: Keep an MQTT 5 PUBLISH cut off by stopping the deliveries from holding its slot unsent
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2173 — Keep an MQTT 5 PUBLISH cut off by stopping the deliveries from holding its slot unsent
+# BL-2175 — Keep an MQTT 5 PUBLISH cut off by stopping the deliveries from holding its slot unsent
 
 ## Goal
 
