@@ -39,3 +39,4 @@ With no `--max-filesize` limit a bulk string is still bounded by what one array 
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
