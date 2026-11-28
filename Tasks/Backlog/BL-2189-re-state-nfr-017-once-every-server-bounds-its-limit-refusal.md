@@ -4,7 +4,7 @@ title: Re-state NFR-017 once every server bounds its limit refusal writes
 priority: Low
 assignee: Claude
 pipeline: docs
-depends-on: [BL-2191, BL-2192, BL-2193, BL-2194, BL-2195, BL-2178, BL-2179, BL-2180, BL-2181, BL-2182, BL-2183, BL-2184, BL-2185, BL-2186, BL-2187, BL-2188]
+depends-on: [BL-2191, BL-2192, BL-2193, BL-2194, BL-2195, BL-2178, BL-2179, BL-2180, BL-2181, BL-2182, BL-2183, BL-2184, BL-2185, BL-2186, BL-2187, BL-2188, BL-2196, BL-2197]
 touches: [Documentation/Product/Requirements.md]
 requirement: NFR-017
 created: 2026-11-28
@@ -34,3 +34,4 @@ Filed while working BL-2143 (2026-11-28), after a read-only audit found servers 
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: BL-2196 and BL-2197 added to depends-on (filed while working BL-2180).
