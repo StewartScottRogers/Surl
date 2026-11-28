@@ -32,3 +32,4 @@ Found while working BL-2120 (2026-11-28). ADR-0006 section 5 and NFR-017 give a 
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
