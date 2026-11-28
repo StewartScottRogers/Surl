@@ -45,7 +45,10 @@ What it holds, all in namespace `Surl.McpServing`, every type `public`:
   carrying the message's own `id`: `McpDiscardedRequestIdScanner` scans the bytes the reader discards
   for a top-level `id` member, first or last, keeping at most 256 bytes of it and nothing else, and the
   `id` is null only when none can be read - absent, only nested, not a string or number, malformed, over
-  256 bytes; ADR-0103 amendment 1). Each response is written as one line
+  256 bytes; ADR-0103 amendment 1). A line is held in one array, so the longest message the session accepts
+  is the limit or `Array.MaxLength - 1` (2147483590), whichever is less, and `<limit>` in that refusal is the
+  one that applied, so a limit of `int.MaxValue` discards a longer line the same way (ADR-0103 amendment 8).
+  Each response is written as one line
   ending in `\n`, a whole line per write behind one lock, flushed. Up to `MaximumConcurrentRequests` (16)
   requests run at once; a slot is taken before each message is read, so the 17th waits unread.
   `notifications/cancelled` cancels the named request's token (a string id and a number id never match);

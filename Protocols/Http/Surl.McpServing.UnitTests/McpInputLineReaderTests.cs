@@ -66,6 +66,59 @@ public sealed class McpInputLineReaderTests
     }
 
     [TestMethod]
+    [DataRow("""{"id":7,"p":"0123456789012345678901234567890123456789"}""", 3, "7")]
+    [DataRow("""{"p":"0123456789012345678901234567890123456789","id":"abc"}""", 16, "\"abc\"")]
+    public async Task ReadAsync_LineLongerThanTheBufferBoundUnderALimitOfIntMaxValue_DiscardsItReportsItsIdAndReadsTheNextLine(
+        string line, int bufferBytes, string expectedId)
+    {
+        McpInputLineReader reader = Reader(line + "\nef\n", int.MaxValue, bufferBytes, maximumBufferedLineBytes: 16);
+
+        byte[]? discarded = await reader.ReadAsync(CancellationToken.None);
+        string? id = reader.DiscardedRequestId?.Value.GetRawText();
+        string?[] rest = await ReadAllAsync(reader);
+
+        Assert.IsNotNull(discarded);
+        Assert.IsEmpty(discarded);
+        Assert.AreEqual(expectedId, id);
+        CollectionAssert.AreEqual(new[] { "ef" }, rest);
+    }
+
+    [TestMethod]
+    [DataRow("abcdefg\r\nef\n", "abcdefg")]
+    [DataRow("abcdefg\nef\n", "abcdefg")]
+    [DataRow("abcdefgh\nef\n", "")]
+    [DataRow("abcdefgh\r\nef\n", "")]
+    public async Task ReadAsync_LineAroundTheBufferBound_KeepsOnlyOneThatFitsWithACarriageReturn(string input, string expected)
+    {
+        McpInputLineReader reader = Reader(input, int.MaxValue, bufferBytes: 3, maximumBufferedLineBytes: 8);
+
+        string?[] lines = await ReadAllAsync(reader);
+
+        CollectionAssert.AreEqual(new[] { expected, "ef" }, lines);
+    }
+
+    [TestMethod]
+    [DataRow(4, null, 4)]
+    [DataRow(int.MaxValue, 8, 7)]
+    [DataRow(7, 8, 7)]
+    [DataRow(6, 8, 6)]
+    public void LongestMessageBytes_IsTheLimitOrOneByteUnderTheBufferBoundWhicheverIsLess(
+        int maximumMessageBytes, int? maximumBufferedLineBytes, int expected)
+    {
+        McpInputLineReader reader = Reader(string.Empty, maximumMessageBytes, bufferBytes: 3, maximumBufferedLineBytes);
+
+        Assert.AreEqual(expected, reader.LongestMessageBytes);
+    }
+
+    [TestMethod]
+    public void LongestMessageBytes_LimitOfIntMaxValueAndNoBoundGiven_IsOneByteUnderTheLongestArray()
+    {
+        McpInputLineReader reader = new(Stream.Null, int.MaxValue);
+
+        Assert.AreEqual(Array.MaxLength - 1, reader.LongestMessageBytes);
+    }
+
+    [TestMethod]
     [DataRow("""{"id":7,"params":{"p":"0123456789012345678901234567890123456789"}}""", 3, "7")]
     [DataRow("""{"params":{"p":"\"id\":1 0123456789012345678901234567890123456789"},"id":"abc"}""", 3, "\"abc\"")]
     [DataRow("""{"params":{"p":"0123456789012345678901234567890123456789"},"id":"a\"bc"}""", 1, "\"a\\\"bc\"")]
@@ -128,8 +181,9 @@ public sealed class McpInputLineReaderTests
         Assert.IsNull(second);
     }
 
-    private static McpInputLineReader Reader(string input, int maximumMessageBytes, int bufferBytes) =>
-        new(new MemoryStream(Encoding.UTF8.GetBytes(input)), maximumMessageBytes, bufferBytes);
+    private static McpInputLineReader Reader(
+        string input, int maximumMessageBytes, int bufferBytes, int? maximumBufferedLineBytes = null) =>
+        new(new MemoryStream(Encoding.UTF8.GetBytes(input)), maximumMessageBytes, bufferBytes, maximumBufferedLineBytes);
 
     private static async Task<string?[]> ReadAllAsync(McpInputLineReader reader)
     {

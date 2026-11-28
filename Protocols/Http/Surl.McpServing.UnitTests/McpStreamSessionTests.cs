@@ -156,6 +156,26 @@ public sealed class McpStreamSessionTests
     }
 
     [TestMethod]
+    public async Task RunAsync_LineTooLongToHoldUnderALimitOfIntMaxValue_AnswersWithTheLongestItAcceptsAndContinues()
+    {
+        MemoryStream input = Input(
+            """{"jsonrpc":"2.0","id":1,"method":"ping","params":{"padding":"0123456789012345678901234567890123456789"}}""",
+            """{"jsonrpc":"2.0","id":2,"method":"ping"}""");
+        UnitTestLineOutputStream output = new();
+        McpSessionOptions options = new(new McpServerInfo("s", null, "1"), maximumMessageBytes: int.MaxValue);
+
+        await McpStreamSession.RunAsync(input, output, WeatherRegistry(), options, maximumBufferedLineBytes: 64, CancellationToken.None);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                """{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"Invalid Request: the message is longer than 63 bytes"}}""" + "\n",
+                """{"jsonrpc":"2.0","id":2,"result":{}}""" + "\n",
+            },
+            output.Writes.ToArray());
+    }
+
+    [TestMethod]
     public async Task RunAsync_LineThatIsNotJson_AnswersParseErrorAndContinues()
     {
         MemoryStream input = Input("not json", """{"jsonrpc":"2.0","id":2,"method":"ping"}""");

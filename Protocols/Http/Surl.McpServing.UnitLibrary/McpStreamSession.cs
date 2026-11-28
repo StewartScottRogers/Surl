@@ -35,9 +35,9 @@ public sealed class McpStreamSession
 
     private bool _readerHoldsSlot;
 
-    private McpStreamSession(Stream input, Stream output, McpRequestDispatcher dispatcher, int maximumMessageBytes, CancellationToken cancellationToken)
+    private McpStreamSession(McpInputLineReader reader, Stream output, McpRequestDispatcher dispatcher, CancellationToken cancellationToken)
     {
-        _reader = new McpInputLineReader(input, maximumMessageBytes);
+        _reader = reader;
         _output = output;
         _dispatcher = dispatcher;
         _sessionCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -54,13 +54,20 @@ public sealed class McpStreamSession
     /// <param name="options">Who the server is, the message limit and the list page size.</param>
     /// <param name="cancellationToken">Ends the session.</param>
     /// <returns>A task that completes when the session has ended.</returns>
-    public static async Task RunAsync(
-        Stream input, Stream output, McpServerRegistry registry, McpSessionOptions options, CancellationToken cancellationToken)
+    public static Task RunAsync(
+        Stream input, Stream output, McpServerRegistry registry, McpSessionOptions options, CancellationToken cancellationToken) =>
+        RunAsync(input, output, registry, options, Array.MaxLength, cancellationToken);
+
+    // The public RunAsync, with the most bytes of one line the reader holds given, so a test of a line too
+    // long to hold needs no large allocation.
+    internal static async Task RunAsync(
+        Stream input, Stream output, McpServerRegistry registry, McpSessionOptions options, int maximumBufferedLineBytes, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);
         McpRequestDispatcher dispatcher = new(registry, options);
-        McpStreamSession session = new(input, output, dispatcher, options.MaximumMessageBytes, cancellationToken);
+        McpInputLineReader reader = new(input, options.MaximumMessageBytes, maximumBufferedLineBytes: maximumBufferedLineBytes);
+        McpStreamSession session = new(reader, output, dispatcher, cancellationToken);
         await session.ServeAsync().ConfigureAwait(false);
     }
 
@@ -121,7 +128,8 @@ public sealed class McpStreamSession
     {
         if (message.Length == 0)
         {
-            await FinishAsync(Task.FromResult<byte[]?>(_dispatcher.AnswerMessageTooLong(_reader.DiscardedRequestId)), null, null).ConfigureAwait(false);
+            byte[] refusal = _dispatcher.AnswerMessageTooLong(_reader.DiscardedRequestId, _reader.LongestMessageBytes);
+            await FinishAsync(Task.FromResult<byte[]?>(refusal), null, null).ConfigureAwait(false);
             return;
         }
 
