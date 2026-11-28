@@ -36,7 +36,7 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
 - Choice: the broker now completes the writes itself once the close has ended in time. When the close was written and no `close-ok` came, the deadline has passed and the broker may not half-close earlier (it can still owe a `close-ok`), so the completion is left to the connection's disposal, which `StreamConnection` bounds at one more second; no note, since nothing queued was given up. An `IOException` from the completion is noted, not thrown, as disposal ignored it before.
 - `ServeAsync_NoCloseOkWithinOneSecond_EndsTheConnection` now waits for the written close before advancing its clock; its bytes and assertion are unchanged.
 - Verified: `Amqp0BrokerConnectionTests.CloseDeadline.cs`; after the review's changes, build clean with `-warnaserror`, format check clean, fast tests 31113 passed, 3 skipped, 0 failed (AMQP 0-9-1 439 of 439); `Measure-CodeQuality.ps1` for the library 100% line and branch, 0 failing members. No conformance run: upstream curl does not speak AMQP. `surl --aihelp` says nothing about this close, so no help change.
-- Code review found no blocking defect. Taken: the note's wording and a test for `close-ok` arriving while the close is stalled. Filed BL-2196 for an older defect it found (a failed heartbeat write skips teardown).
+- Code review found no blocking defect. Taken: the note's wording and a test for `close-ok` arriving while the close is stalled. Filed BL-2201 for an older defect it found (a failed heartbeat write skips teardown).
 
 ## Log
 

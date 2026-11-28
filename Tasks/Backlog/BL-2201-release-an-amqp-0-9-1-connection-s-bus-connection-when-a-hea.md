@@ -1,5 +1,5 @@
 ---
-id: BL-2196
+id: BL-2201
 title: Release an AMQP 0-9-1 connection's bus connection when a heartbeat write fails
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2196 — Release an AMQP 0-9-1 connection's bus connection when a heartbeat write fails
+# BL-2201 — Release an AMQP 0-9-1 connection's bus connection when a heartbeat write fails
 
 ## Goal
 
