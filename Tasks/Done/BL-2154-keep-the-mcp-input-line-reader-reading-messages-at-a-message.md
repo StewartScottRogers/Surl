@@ -33,7 +33,7 @@ Found while planning the `--max-message 0` fixes of BL-2120 (2026-11-28). In `Pr
 - Tests: `ReadAsync_MaximumOfIntMaxValue_ReturnsEachWholeLine` and `RunAsync_MaximumMessageBytesOfIntMaxValue_AnswersTheRequestWithItsResult`; both failed before the fix.
 - No exit code, public surface or `--aihelp` change, and no design decision, so no ADR. Conformance stage skipped: upstream curl cannot speak `mcp+stdio:`, so there is nothing to measure.
 - Dropped two stale "(planned)" markers in the library's `CLAUDE.md` (both projects exist).
-- Set aside, filed as BL-2160: a line longer than `Array.MaxLength` under such a limit is expected (not measured) to throw `OutOfMemoryException`.
+- Set aside, filed as BL-2162: a line longer than `Array.MaxLength` under such a limit is expected (not measured) to throw `OutOfMemoryException`.
 - Verify: solution build with `-warnaserror` clean, `dotnet format --verify-no-changes` clean, fast tests all passed (`Surl.McpServing.UnitTests` 290 of 290).
 
 ## Log

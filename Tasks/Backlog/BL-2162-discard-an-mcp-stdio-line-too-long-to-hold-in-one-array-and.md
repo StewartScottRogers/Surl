@@ -1,5 +1,5 @@
 ---
-id: BL-2160
+id: BL-2162
 title: Discard an MCP stdio line too long to hold in one array and carry on with the session
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-015
 created: 2026-11-28
 completed:
 ---
-# BL-2160 — Discard an MCP stdio line too long to hold in one array and carry on with the session
+# BL-2162 — Discard an MCP stdio line too long to hold in one array and carry on with the session
 
 ## Goal
 
