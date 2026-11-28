@@ -645,6 +645,21 @@
     server stops reading and closes it under curl, then sends the STORDONE reply. Default
     -1: no cap, read until curl closes. Use it with -FtpReply 'STORDONE=552 ...' to measure
     what curl does when a server refuses an upload past its size limit part-way through.
+    FtpUploadCapClose chooses how the capped data connection is closed.
+
+.PARAMETER FtpUploadCapClose
+    With FtpMaxUploadBytes, how the data connection is closed once the cap is read. Close
+    (the default) closes the socket as it stands, so whether curl sees a FIN or a reset
+    depends on the bytes left unread. Reset closes it with a zero linger time, a TCP RST.
+    Graceful sends close_notify (on a TLS data connection) and FIN, then reads and discards what curl still sends until curl closes or
+    FtpUploadLingerMilliseconds pass, then closes the socket and sends the STORDONE reply -
+    the order of a server that lingers before it replies. With Graceful, transcript.txt
+    gains a line saying how many bytes were discarded and whether curl closed in time.
+
+.PARAMETER FtpUploadLingerMilliseconds
+    With -FtpUploadCapClose Graceful, how long the discarding goes on at most. Default
+    2000, the lingering close time of ADR-0021. -1: no bound, until curl closes (a read
+    that waits five seconds without a byte still ends it).
 
 .PARAMETER Curl
     The upstream curl executable to run. Defaults to curl 8.21.0 from Git for Windows'
@@ -733,7 +748,8 @@
     server cannot speak. Only stdout.bin, stderr.txt and exitcode.txt are
     written; there is no request.bin, since the script sees none of the traffic. Port,
     Response, Connections, ResponsesPerConnection, ResponseDelayMilliseconds, Reset, HoldOpenMilliseconds,
-    RespondAfterBodyBytes, FtpReply, FtpData, FtpIdleMilliseconds, FtpMaxUploadBytes, SmtpReply,
+    RespondAfterBodyBytes, FtpReply, FtpData, FtpIdleMilliseconds, FtpMaxUploadBytes,
+    FtpUploadCapClose, FtpUploadLingerMilliseconds, SmtpReply,
     SmtpIdleMilliseconds, SmtpMaxMessageBytes, ImapReply, ImapMessage, ImapIdleMilliseconds, Pop3Reply,
     Pop3Message, Pop3IdleMilliseconds, LdapReply, LdapEntry, LdapIdleMilliseconds, TftpData,
     TftpReply, TftpIdleMilliseconds and
@@ -925,6 +941,8 @@ param(
     [string] $FtpData = '',
     [ValidateRange(1, 600000)] [int] $FtpIdleMilliseconds = 5000,
     [ValidateRange(-1, [long]::MaxValue)] [long] $FtpMaxUploadBytes = -1,
+    [ValidateSet('Close', 'Reset', 'Graceful')] [string] $FtpUploadCapClose = 'Close',
+    [ValidateRange(-1, 600000)] [int] $FtpUploadLingerMilliseconds = 2000,
     [switch] $Smtp,
     [string[]] $SmtpReply = @(),
     [ValidateRange(1, 600000)] [int] $SmtpIdleMilliseconds = 5000,
@@ -1273,7 +1291,7 @@ $sessionHelpers = {
 # one array, writes the two-way transcript into $Transcript, and the bytes uploaded on
 # STOR and APPE data connections into $UploadedData.
 $serveFtpSession = {
-    param($Listener, [hashtable] $Overrides, [byte[]] $DataBytes, [System.Text.StringBuilder] $Transcript, [System.IO.MemoryStream] $UploadedData, $TlsCertificate, [bool] $ImplicitTls, [int] $ControlIdleMilliseconds, [System.Net.IPAddress] $ListenAddress, [string] $SessionHelpers, [long] $MaxUploadBytes)
+    param($Listener, [hashtable] $Overrides, [byte[]] $DataBytes, [System.Text.StringBuilder] $Transcript, [System.IO.MemoryStream] $UploadedData, $TlsCertificate, [bool] $ImplicitTls, [int] $ControlIdleMilliseconds, [System.Net.IPAddress] $ListenAddress, [string] $SessionHelpers, [long] $MaxUploadBytes, [string] $UploadCapClose, [int] $UploadLingerMilliseconds)
 
     Set-StrictMode -Version Latest
     $ErrorActionPreference = 'Stop'
@@ -1351,6 +1369,32 @@ $serveFtpSession = {
         $PlainStream.ReadTimeout = $ControlIdleMilliseconds
         [void] $Transcript.Append("= TLS ended on the control connection by CCC; $seen`r`n")
         return $PlainStream
+    }
+
+    # -FtpUploadCapClose Graceful: close_notify on a TLS data connection, FIN, then discard
+    # what curl still sends, below any TLS, until curl closes, resets or the lingering time
+    # passes (-1: no bound).
+    function Close-DataConnectionGracefully {
+        param($DataClient, $DataStream)
+        if ($DataStream -is [System.Net.Security.SslStream]) { $DataStream.ShutdownAsync().Wait() }
+        $socket = $DataClient.Client
+        $socket.Shutdown([System.Net.Sockets.SocketShutdown]::Send)
+        $socket.ReceiveTimeout = 5000
+        $clock = [System.Diagnostics.Stopwatch]::StartNew()
+        $discard = New-Object byte[] 65536
+        $discarded = [long] 0
+        $ending = 'the lingering time ran out'
+        try {
+            while ($UploadLingerMilliseconds -lt 0 -or $clock.ElapsedMilliseconds -lt $UploadLingerMilliseconds) {
+                if ($UploadLingerMilliseconds -ge 0) { $socket.ReceiveTimeout = [int] [Math]::Max(1, $UploadLingerMilliseconds - $clock.ElapsedMilliseconds) }
+                $count = $socket.Receive($discard)
+                if ($count -le 0) { $ending = 'curl closed its end'; break }
+                $discarded += $count
+            }
+        } catch [System.Net.Sockets.SocketException] {
+            if ($_.Exception.SocketErrorCode -ne [System.Net.Sockets.SocketError]::TimedOut) { $ending = "the connection failed ($($_.Exception.SocketErrorCode))" }
+        }
+        [void] $Transcript.Append("= FIN sent on the data connection; $discarded bytes discarded in $($clock.ElapsedMilliseconds) ms until $ending`r`n")
     }
 
     function Send-Reply {
@@ -1480,6 +1524,12 @@ $serveFtpSession = {
                                     $count = $dataStream.Read($chunk, 0, [int] [Math]::Min($chunk.Length, $MaxUploadBytes - $uploaded.Length))
                                     if ($count -le 0) { break }
                                     $uploaded.Write($chunk, 0, $count)
+                                }
+                                if ($UploadCapClose -eq 'Reset') {
+                                    # A zero linger time makes Close send RST instead of FIN.
+                                    $dataClient.LingerState = New-Object System.Net.Sockets.LingerOption($true, 0)
+                                } elseif ($UploadCapClose -eq 'Graceful') {
+                                    Close-DataConnectionGracefully -DataClient $dataClient -DataStream $dataStream
                                 }
                             }
                         } catch [System.IO.IOException] {
@@ -3421,7 +3471,7 @@ try {
     if ($NoServer) {
         $serverRun = $null
     } elseif ($Ftp) {
-        [void] $server.AddScript($serveFtpSession).AddArgument($listener).AddArgument($ftpOverrides).AddArgument([byte[]] (ConvertFrom-EscapedResponse -Text $FtpData)).AddArgument($transcript).AddArgument($uploadedData).AddArgument($tlsCertificate).AddArgument([bool] $Tls).AddArgument($FtpIdleMilliseconds).AddArgument($ListenAddress).AddArgument($sessionHelpers.ToString()).AddArgument($FtpMaxUploadBytes)
+        [void] $server.AddScript($serveFtpSession).AddArgument($listener).AddArgument($ftpOverrides).AddArgument([byte[]] (ConvertFrom-EscapedResponse -Text $FtpData)).AddArgument($transcript).AddArgument($uploadedData).AddArgument($tlsCertificate).AddArgument([bool] $Tls).AddArgument($FtpIdleMilliseconds).AddArgument($ListenAddress).AddArgument($sessionHelpers.ToString()).AddArgument($FtpMaxUploadBytes).AddArgument($FtpUploadCapClose).AddArgument($FtpUploadLingerMilliseconds)
     } elseif ($Smtp) {
         [void] $server.AddScript($serveSmtpSession).AddArgument($listener).AddArgument($smtpOverrides).AddArgument($transcript).AddArgument($tlsCertificate).AddArgument([bool] $Tls).AddArgument($SmtpIdleMilliseconds).AddArgument($sessionHelpers.ToString()).AddArgument($SmtpMaxMessageBytes)
     } elseif ($Imap) {
