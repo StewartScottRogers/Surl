@@ -4,9 +4,10 @@
 #
 # CA1502 is cyclomatic complexity per method. Ten is the gate: a method at eleven is
 # a build error here, because warnings are errors. Ten also keeps the CRAP score of a
-# fully covered method at ten, comfortably under the limit of thirty the
-# coverage-auditor agent enforces - CRAP(m) = comp^2 * (1 - cov)^3 + comp, which at
-# 100% coverage is just comp.
+# fully covered method at ten, comfortably under the CRAP limit of thirty. The build
+# does not hold that limit: the coverage-auditor agent reports its gaps and files them
+# as tasks. CRAP(m) = comp^2 * (1 - cov)^3 + comp, which at 100% coverage is just
+# comp.
 #
 # Raising a number in this file is a solution-wide decision. Do not raise it to make
 # one method pass; split the method instead.
