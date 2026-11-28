@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests, Documentation/Conformance/Extended/Amqp1.md]
 requirement: none
 created: 2026-11-28
-completed:
+completed: 2026-11-28
 ---
 # BL-2118 — Test that a rollback returns a kept subscription's acquired AMQP 1.0 delivery to its queue
 
@@ -27,12 +27,21 @@ queue, marked redelivered.
 
 ## Acceptance criteria
 
-- [ ] A test in `Surl.Extended.Protocol.Amqp1.UnitTests` acquires a kept subscription's delivery in a transaction, rolls it back, and asserts the message is ready in the subscription's queue and marked redelivered.
-- [ ] The `Amqp1:Transactions-4.4.3-1` row names that test under "Covered by".
+- [x] A test in `Surl.Extended.Protocol.Amqp1.UnitTests` acquires a kept subscription's delivery in a transaction, rolls it back, and asserts the message is ready in the subscription's queue and marked redelivered.
+- [x] The `Amqp1:Transactions-4.4.3-1` row names that test under "Covered by".
 
 ## Notes
+
+- Test: `Amqp1ContainerConnectionTests.ServeAsync_RollBackOfAcquiredKeptSubscriptionDelivery_ReturnsItToTheSubscriptionsQueueRedelivered`.
+  No production code changed.
+- It reads the queue while the connection is still open, once the discharge is answered. Reading after the connection
+  ends proves nothing: the bus returns an unsettled delivery at that point whether or not the rollback did.
+- Checked that it fails (ready count 0, expected 1) with `RollBack`'s `ReturnToQueue(delivery)` call temporarily
+  removed; the call was restored.
+- Gates: build 0 warnings, format check clean, fast tests green (`Surl.Extended.Protocol.Amqp1.UnitTests` 993 passed).
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
+- 2026-11-28: Doing -> Done. A unit test pins that a rollback returns a kept subscription's acquired AMQP 1.0 delivery to its queue, marked redelivered
