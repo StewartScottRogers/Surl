@@ -41,7 +41,9 @@ What exists:
   (`null` means the listener has none). Its remarks state every answer.
 - `SocksExchange` - one curl connection: the version byte, which the listener's scheme serves or
   refuses, then SOCKS4's head-timeout-bounded request read, its refusals (`00 5B`), its grant
-  (`00 5A`) and the relay. `Socks5Exchange` - SOCKS5 after its version byte: method selection,
+  (`00 5A`) and the relay. A `00 5B` refusal and its completion of writes have one second
+  (`SocksProtocolServer.RefusalWriteDeadline`, on the exchange's `TimeProvider`); past it the
+  exchange ends without an abort. `Socks5Exchange` - SOCKS5 after its version byte: method selection,
   the RFC 1929 login, the request, the reply codes `00` to `08` and the relay.
 - `Socks4RequestReader`, `Socks4Request`, `Socks4ReadOutcome` - the SOCKS4 request after its
   version byte, each name bounded at 255 bytes. `Socks5RequestReader`, `Socks5Request`,

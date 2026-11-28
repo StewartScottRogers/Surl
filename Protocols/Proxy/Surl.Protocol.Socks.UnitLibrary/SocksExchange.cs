@@ -207,10 +207,21 @@ internal sealed class SocksExchange(IConnection client, ExchangeContext context,
         await client.CompleteWritesAsync(Cancellation);
     }
 
+    // The reply and the completion of writes share one deadline from the refusal; a client that
+    // does not read it in time is closed all the same, never aborted (ADR-0006, section 5).
     private async Task RefuseAsync(string why)
     {
         context.Log.Note($"Answered 5B: {why}.");
-        await client.WriteAsync(Socks4Rejected, Cancellation);
-        await client.CompleteWritesAsync(Cancellation);
+        using var deadline = new CancellationTokenSource(SocksProtocolServer.RefusalWriteDeadline, context.TimeProvider);
+        using var refusal = CancellationTokenSource.CreateLinkedTokenSource(Cancellation, deadline.Token);
+        try
+        {
+            await client.WriteAsync(Socks4Rejected, refusal.Token);
+            await client.CompleteWritesAsync(refusal.Token);
+        }
+        catch (OperationCanceledException) when (!Cancellation.IsCancellationRequested)
+        {
+            context.Log.Note("The 5B reply was not written within the one-second write deadline; the connection closes.");
+        }
     }
 }
