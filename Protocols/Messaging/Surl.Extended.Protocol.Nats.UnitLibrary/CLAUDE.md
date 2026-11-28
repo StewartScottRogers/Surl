@@ -24,7 +24,9 @@ INFO, CONNECT and keep-alive (BL-525, ADR-0113 decisions 0, 1, 2, 3, 5 and 7):
 - `NatsInfo` writes the INFO line: the ADR's fields in its order, `version` fixed at `2.10.0`.
 - `NatsControlLineReader` reads lines ending in CR LF or a bare LF, however they are split,
   and throws `-ERR 'Maximum Control Line Exceeded'` for one over `--max-line` (ending
-  included) as soon as that is certain. `NatsControlLine` upper-cases the operation.
+  included) as soon as that is certain. `--max-line 0` is no limit: only a line longer than one
+  array holds (`Array.MaxLength`) is refused so, and the buffer's doubling stops there.
+  `NatsControlLine` upper-cases the operation.
 - `NatsConnectOptions` reads CONNECT's JSON with `Utf8JsonReader`: field names match
   case-insensitively, unknown fields and `null`s are ignored, a known field of the wrong type is
   `-ERR 'Parser Error'`. `ToPasswordLogin` gives the login: `user` and `pass`, else
@@ -46,7 +48,8 @@ Publishing and subscribing through the shared bus (BL-526, ADR-0113 decisions 4 
 - `NatsPublishArguments`, `NatsSubscribeArguments` and `NatsUnsubscribeArguments` read the
   arguments through `NatsOperationFields`; the wrong field count or a size that is not a
   non-negative decimal integer is `-ERR 'Parser Error'`, then close. A PUB or HPUB total over
-  `max_payload` (the smaller of `--max-message` and the bus's `MaxMessageBytes`) is
+  `max_payload` (the smallest of `--max-message`, 0 being no bound of its own, the bus's
+  `MaxMessageBytes` and `Array.MaxLength - 2`) is
   `-ERR 'Maximum Payload Violation'`, then close, before the payload is read;
   `NatsControlLineReader.ReadPayloadAsync` then reads it by count and requires CR LF after it.
 - Subjects map through `MessageBus.Names` for the connection's scheme. An unmappable PUB or HPUB

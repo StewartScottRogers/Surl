@@ -33,6 +33,20 @@ public sealed class NatsServerTests
     }
 
     [TestMethod]
+    [DataRow(104857600L, 104857600L)]
+    [DataRow(long.MaxValue, 2147483589L)]
+    public async Task ServeAsync_NoMaxMessage_InfoMaxPayloadIsTheBusBoundCappedAtOneArray(long busBound, long maxPayload)
+    {
+        var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), new Surl.MessageBus.MessageBus(TimeProvider.System, maxMessageBytes: busBound));
+        var connection = new InMemoryConnection([], new IPEndPoint(IPAddress.Loopback, 4222));
+        var context = Context() with { Limits = ExchangeLimits.Default with { MaxMessageBytes = 0 } };
+
+        await server.ServeAsync(connection, context);
+
+        Assert.Contains($"\"max_payload\":{maxPayload},", Encoding.UTF8.GetString(connection.WrittenBytes));
+    }
+
+    [TestMethod]
     public void Schemes_Default_AreNatsAndNatss()
     {
         CollectionAssert.AreEqual(new[] { "nats", "natss" }, new NatsServer(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create()).Schemes.ToArray());

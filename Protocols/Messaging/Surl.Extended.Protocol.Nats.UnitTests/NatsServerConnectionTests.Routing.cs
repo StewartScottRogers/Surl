@@ -230,6 +230,41 @@ public sealed partial class NatsServerConnectionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_NoMaxMessage_APubLongerThanTheDefaultLimitReachesTheBus()
+    {
+        var bus = UnitTestMessageBus.Create();
+        var received = new List<BusMessage>();
+        using var subscriber = bus.Connect();
+        _ = subscriber.Subscribe("foo", received.Add);
+
+        var answers = await ServeAsync(
+            bus,
+            Connect() + $"PUB foo 1048577\r\n{new string('a', 1048577)}\r\nPING\r\n",
+            ExchangeLimits.Default with { MaxMessageBytes = 0 });
+
+        Assert.AreEqual("PONG\r\n", answers);
+        Assert.HasCount(1, received);
+        Assert.AreEqual(1048577, received[0].Payload.Length);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoMaxMessage_PubOverTheBusBound_IsMaximumPayloadViolationAndClosed()
+    {
+        var bus = new Surl.MessageBus.MessageBus(TimeProvider.System, maxMessageBytes: 10);
+        var received = new List<BusMessage>();
+        using var subscriber = bus.Connect();
+        _ = subscriber.Subscribe("foo", received.Add);
+
+        var answers = await ServeAsync(
+            bus,
+            Connect() + "PUB foo 10\r\n0123456789\r\nPUB foo 11\r\nPING\r\n",
+            ExchangeLimits.Default with { MaxMessageBytes = 0 });
+
+        Assert.AreEqual("-ERR 'Maximum Payload Violation'\r\n", answers);
+        Assert.HasCount(1, received);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_SlowConsumer_IsCutOffWithSlowConsumer()
     {
         var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create(), new NatsServerOptions { PendingBytesLimit = 1000 });
@@ -426,11 +461,12 @@ public sealed partial class NatsServerConnectionTests
 
     private static NatsServer NewServer() => new(new UnitTestNatsAuthenticationPolicy(), UnitTestMessageBus.Create());
 
-    private async Task<string> ServeAsync(Surl.MessageBus.MessageBus bus, string client)
+    private async Task<string> ServeAsync(Surl.MessageBus.MessageBus bus, string client, ExchangeLimits? limits = null)
     {
         var connection = new InMemoryConnection([Encoding.UTF8.GetBytes(client)], new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 4222));
+        var context = Context(new ManualTimeProvider(), cancellation: TestContext.CancellationToken) with { Limits = limits ?? ExchangeLimits.Default };
 
-        await new NatsServer(new UnitTestNatsAuthenticationPolicy(), bus).ServeAsync(connection, Context(new ManualTimeProvider(), cancellation: TestContext.CancellationToken));
+        await new NatsServer(new UnitTestNatsAuthenticationPolicy(), bus).ServeAsync(connection, context);
 
         return AfterInfo(Encoding.UTF8.GetString(connection.WrittenBytes));
     }

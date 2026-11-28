@@ -35,10 +35,11 @@ namespace Surl.Extended.Protocol.Nats;
 /// Each of these is answered <c>-ERR</c> and the connection closed (decision 7): an operation
 /// before CONNECT, refused credentials, or an NKey or JWT login (<c>'Authorization Violation'</c>);
 /// no CONNECT within the head timeout (<c>'Authorization Timeout'</c>); a line over
-/// <c>--max-line</c> (<c>'Maximum Control Line Exceeded'</c>); CONNECT that is not a JSON object
+/// <c>--max-line</c>, 0 being no limit (<c>'Maximum Control Line Exceeded'</c>); CONNECT that is not a JSON object
 /// of the right field types, PING or PONG with arguments, PUB, HPUB, SUB or UNSUB with malformed
 /// arguments, or a payload not followed by CR LF (<c>'Parser Error'</c>); a payload over
-/// <c>max_payload</c> (<c>'Maximum Payload Violation'</c>); a full bus store (<c>'Resource Limit
+/// <c>max_payload</c> - the smallest of <c>--max-message</c> (0 being no bound of its own), the bus's
+/// <c>MaxMessageBytes</c> and what one array holds - (<c>'Maximum Payload Violation'</c>); a full bus store (<c>'Resource Limit
 /// Exceeded'</c>); a <c>protocol</c> other than 0 or 1 (<c>'Invalid Client Protocol'</c>);
 /// <c>no_responders</c> without <c>headers</c> (<c>'No Responders Requires Headers Support'</c>);
 /// more than <see cref="NatsServerOptions.MaxPendingBytes"/> waiting unwritten (<c>'Slow
@@ -138,8 +139,9 @@ public sealed class NatsServer : IConnectionProtocolServer, IConnectionRefusalWr
         ArgumentNullException.ThrowIfNull(context);
 
         // ADR-0113 decision 7: the smaller of --max-message and the bus's bound, and never more
-        // than one array holds.
-        var maxPayload = Math.Min(Math.Min(context.Limits.MaxMessageBytes, bus.MaxMessageBytes), Array.MaxLength - 2);
+        // than one array holds. --max-message 0 is no bound of its own (ADR-0006 section 1).
+        var maxMessage = context.Limits.MaxMessageBytes == 0 ? long.MaxValue : context.Limits.MaxMessageBytes;
+        var maxPayload = Math.Min(Math.Min(maxMessage, bus.MaxMessageBytes), Array.MaxLength - 2);
         var info = new NatsInfo(
             ServerId,
             connection.LocalEndPoint,

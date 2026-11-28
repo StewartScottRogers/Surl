@@ -61,6 +61,25 @@ public sealed class NatsControlLineReaderTests
     }
 
     [TestMethod]
+    public async Task ReadLineAsync_NoLineLimit_ReadsALineLongerThan8192Bytes()
+    {
+        var longLine = new string('a', 10000);
+        var reader = Reader(0, longLine + "\r\nPING\r\n");
+
+        Assert.AreEqual(longLine, await ReadAsync(reader));
+        Assert.AreEqual("PING", await ReadAsync(reader));
+    }
+
+    [TestMethod]
+    [DataRow(4096, 8192)]
+    [DataRow(1073741824, 2147483591)]
+    [DataRow(2147483591, 2147483591)]
+    public void GrownBufferBytes_Doubling_StopsAtWhatOneArrayHolds(int bufferBytes, int expected)
+    {
+        Assert.AreEqual(expected, NatsControlLineReader.GrownBufferBytes(bufferBytes));
+    }
+
+    [TestMethod]
     public async Task ReadPayloadAsync_PayloadSplitAcrossReadsWithCrLfInside_IsReadByItsCount()
     {
         var reader = Reader(8192, "PUB foo 6\r\nab", "\r\ncd", "\r", "\nPING\r\n");

@@ -8,10 +8,14 @@ namespace Surl.Extended.Protocol.Nats;
 /// ending included.
 /// </summary>
 /// <param name="connection">The connection read from.</param>
-/// <param name="maxLineBytes">The longest line, its ending included (<c>--max-line</c>).</param>
+/// <param name="maxLineBytes">The longest line, its ending included (<c>--max-line</c>); 0 is no
+/// limit (ADR-0006 section 1), leaving only what one array holds.</param>
 internal sealed class NatsControlLineReader(IConnection connection, long maxLineBytes)
 {
     private const int InitialBufferBytes = 4096;
+
+    // Never above Array.MaxLength, so a line is refused before the buffer would have to outgrow it.
+    private readonly long lineLimit = maxLineBytes == 0 ? Array.MaxLength : Math.Min(maxLineBytes, Array.MaxLength);
 
     private byte[] buffer = new byte[InitialBufferBytes];
     private int start;
@@ -84,13 +88,17 @@ internal sealed class NatsControlLineReader(IConnection connection, long maxLine
 
     private void ThrowIfOverLimit(long lineBytes)
     {
-        if (lineBytes > maxLineBytes)
+        if (lineBytes > lineLimit)
         {
             throw new NatsProtocolViolationException(
                 NatsErrors.MaximumControlLineExceeded,
-                $"A control line was longer than {maxLineBytes} bytes");
+                $"A control line was longer than {lineLimit} bytes");
         }
     }
+
+    /// <summary>The size a full buffer of <paramref name="bufferBytes"/> grows to: twice it, but no
+    /// more than one array holds.</summary>
+    internal static int GrownBufferBytes(int bufferBytes) => (int)Math.Min(bufferBytes * 2L, Array.MaxLength);
 
     private async ValueTask<bool> FillAsync(CancellationToken cancellationToken)
     {
@@ -99,7 +107,7 @@ internal sealed class NatsControlLineReader(IConnection connection, long maxLine
         start = 0;
         if (end == buffer.Length)
         {
-            Array.Resize(ref buffer, buffer.Length * 2);
+            Array.Resize(ref buffer, GrownBufferBytes(buffer.Length));
         }
 
         var read = await connection.ReadAsync(buffer.AsMemory(end), cancellationToken);
