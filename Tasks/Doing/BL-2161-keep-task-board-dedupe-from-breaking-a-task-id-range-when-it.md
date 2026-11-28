@@ -36,3 +36,4 @@ Decide in the task whether the script rewrites such a range into a list of IDs o
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
