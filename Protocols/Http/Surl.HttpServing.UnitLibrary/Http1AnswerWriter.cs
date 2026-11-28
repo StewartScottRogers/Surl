@@ -15,10 +15,11 @@ namespace Surl.HttpServing;
 internal sealed class Http1AnswerWriter
 {
     /// <summary>
-    /// How long a refusal - any response that closes the connection because of the request -
-    /// may take to write before the server gives up on it (ADR-0006, section 5).
+    /// How long a refusal - any response that closes the connection because of the request - or
+    /// an answer that <see cref="HttpAnswer.AsksForWriteDeadline"/> may take to write before the
+    /// server gives up on it (ADR-0006, section 5).
     /// </summary>
-    public static readonly TimeSpan RefusalWriteDeadline = TimeSpan.FromSeconds(1);
+    public static readonly TimeSpan WriteDeadline = TimeSpan.FromSeconds(1);
 
     private readonly IConnection connection;
     private readonly HttpUnreadRequestDrainer unreadRequestDrainer;
@@ -40,7 +41,10 @@ internal sealed class Http1AnswerWriter
     /// <summary>
     /// Writes the answer to the request <paramref name="head"/> began. The connection stays
     /// open when the answer is no refusal, left no request body unread, and the request's
-    /// version and <c>Connection</c> field keep it open (RFC 9112, section 9.3).
+    /// version and <c>Connection</c> field keep it open (RFC 9112, section 9.3). An answer that
+    /// <see cref="HttpAnswer.AsksForWriteDeadline"/> and is not written within
+    /// <see cref="WriteDeadline"/> does not keep it open: the server gives up on it and leaves
+    /// the close to the engine's dispose, never an abort.
     /// </summary>
     /// <param name="answer">The answer.</param>
     /// <param name="head">The head of the request answered.</param>
@@ -66,6 +70,11 @@ internal sealed class Http1AnswerWriter
             return false;
         }
 
+        return await WriteUnrefusedAnswerAsync(answer, head);
+    }
+
+    private async Task<bool> WriteUnrefusedAnswerAsync(HttpAnswer answer, HttpRequestHead head)
+    {
         // A streamed body is chunked over HTTP/1.1; HTTP/1.0 has no chunked coding, so there the close ends it.
         var isStreamed = answer.Body is HttpAnswerBody.Streamed;
         var isChunked = isStreamed && head.Version.Minor >= 1;
@@ -73,9 +82,27 @@ internal sealed class Http1AnswerWriter
         var responseHead = ResponseHead(answer, null)
             .AddField("Transfer-Encoding", isChunked ? "chunked" : null)
             .AddField("Connection", HttpConnectionPersistence.ConnectionFieldValue(keepsConnectionOpen, head.Version));
-        await connection.WriteAsync(responseHead.ToBytes(), context.CancellationToken);
+        Func<CancellationToken, Task<bool>> sendAsync =
+            cancellationToken => TrySendAsync(responseHead, answer.Body, isChunked, keepsConnectionOpen, cancellationToken);
+        var isSent = answer.AsksForWriteDeadline
+            ? await TrySendWithinDeadlineAsync(answer, sendAsync)
+            : await sendAsync(context.CancellationToken);
 
-        if (!await WriteBodyAsync(answer.Body, isChunked))
+        if (isSent && !keepsConnectionOpen)
+        {
+            await DrainBeforeCloseAsync(answer);
+        }
+
+        return isSent && keepsConnectionOpen;
+    }
+
+    // The head, the body and, when the connection closes, the half-close. False when the body could not
+    // be sent whole, and the connection was aborted.
+    private async Task<bool> TrySendAsync(HttpResponseHead responseHead, HttpAnswerBody body, bool isChunked, bool keepsConnectionOpen, CancellationToken cancellationToken)
+    {
+        await connection.WriteAsync(responseHead.ToBytes(), cancellationToken);
+
+        if (!await WriteBodyAsync(body, isChunked, cancellationToken))
         {
             connection.Abort();
 
@@ -84,16 +111,15 @@ internal sealed class Http1AnswerWriter
 
         if (!keepsConnectionOpen)
         {
-            await connection.CompleteWritesAsync(context.CancellationToken);
-            await DrainBeforeCloseAsync(answer);
+            await connection.CompleteWritesAsync(cancellationToken);
         }
 
-        return keepsConnectionOpen;
+        return true;
     }
 
     /// <summary>
     /// Writes a refusal with <c>Connection: close</c>, and its body when it is
-    /// <see cref="HttpAnswerBody.Bytes"/>, within <see cref="RefusalWriteDeadline"/>,
+    /// <see cref="HttpAnswerBody.Bytes"/>, within <see cref="WriteDeadline"/>,
     /// and half-closes the connection; past the deadline the server gives up on it and leaves
     /// the close to the engine's dispose, never an abort (ADR-0006, section 5). Once the
     /// refusal is written, what the client still sends is drained (ADR-0024), unless the
@@ -103,7 +129,7 @@ internal sealed class Http1AnswerWriter
     /// <returns><see langword="false"/>: the connection never stays open after a refusal.</returns>
     public async Task<bool> WriteRefusalAsync(HttpAnswer answer)
     {
-        if (await TryWriteRefusalAsync(answer))
+        if (await TrySendWithinDeadlineAsync(answer, cancellationToken => SendRefusalAsync(answer, cancellationToken)))
         {
             await DrainBeforeCloseAsync(answer);
         }
@@ -128,28 +154,34 @@ internal sealed class Http1AnswerWriter
         await takeover.TakeOverAsync(connection, unreadRequestDrainer.Reader, context.CancellationToken);
     }
 
-    private async Task<bool> TryWriteRefusalAsync(HttpAnswer answer)
+    private async Task<bool> SendRefusalAsync(HttpAnswer answer, CancellationToken cancellationToken)
     {
-        using var deadline = new CancellationTokenSource(RefusalWriteDeadline, context.TimeProvider);
+        await connection.WriteAsync(ResponseHead(answer, "close").ToBytes(), cancellationToken);
+        if (answer.Body is HttpAnswerBody.Bytes bytes)
+        {
+            await connection.WriteAsync(bytes.Content, cancellationToken);
+        }
+
+        await connection.CompleteWritesAsync(cancellationToken);
+
+        return true;
+    }
+
+    // What sendAsync answers, given a token the write deadline cancels; false, and noted, past the deadline.
+    private async Task<bool> TrySendWithinDeadlineAsync(HttpAnswer answer, Func<CancellationToken, Task<bool>> sendAsync)
+    {
+        using var deadline = new CancellationTokenSource(WriteDeadline, context.TimeProvider);
         using var deadlineOrExchange = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, deadline.Token);
         try
         {
-            await connection.WriteAsync(ResponseHead(answer, "close").ToBytes(), deadlineOrExchange.Token);
-            if (answer.Body is HttpAnswerBody.Bytes bytes)
-            {
-                await connection.WriteAsync(bytes.Content, deadlineOrExchange.Token);
-            }
-
-            await connection.CompleteWritesAsync(deadlineOrExchange.Token);
+            return await sendAsync(deadlineOrExchange.Token);
         }
-        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !context.CancellationToken.IsCancellationRequested)
         {
-            context.Log.Note($"The {answer.Status.Code} was not written within its {RefusalWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.");
+            context.Log.Note($"The {answer.Status.Code} was not written within its {WriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.");
 
             return false;
         }
-
-        return true;
     }
 
     private static HttpResponseHead ResponseHead(HttpAnswer answer, string? connectionFieldValue)
@@ -164,22 +196,22 @@ internal sealed class Http1AnswerWriter
     }
 
     // False when the body could not be sent whole and the connection must be aborted.
-    private async Task<bool> WriteBodyAsync(HttpAnswerBody body, bool isChunked)
+    private async Task<bool> WriteBodyAsync(HttpAnswerBody body, bool isChunked, CancellationToken cancellationToken)
     {
         switch (body)
         {
             case HttpAnswerBody.ContentFile file:
-                return await CopyFileAsync(HttpAnswerBody.ContentFileParts.Of(file));
+                return await CopyFileAsync(HttpAnswerBody.ContentFileParts.Of(file), cancellationToken);
             case HttpAnswerBody.ContentFileParts parts:
-                return await CopyFileAsync(parts);
+                return await CopyFileAsync(parts, cancellationToken);
             case HttpAnswerBody.Bytes bytes:
-                await connection.WriteAsync(bytes.Content, context.CancellationToken);
+                await connection.WriteAsync(bytes.Content, cancellationToken);
                 break;
         }
 
         if (body is HttpAnswerBody.Streamed streamed)
         {
-            await StreamAsync(streamed, isChunked);
+            await StreamAsync(streamed, isChunked, cancellationToken);
         }
 
         return true;
@@ -188,12 +220,12 @@ internal sealed class Http1AnswerWriter
     // RFC 9112 section 7.1: each piece is one chunk - its size in hexadecimal, CRLF, the bytes, CRLF - and the
     // last chunk, size 0, then the CRLF that ends the empty trailer section. An empty piece is skipped, because
     // a chunk of size 0 would end the body.
-    private async Task StreamAsync(HttpAnswerBody.Streamed streamed, bool isChunked)
+    private async Task StreamAsync(HttpAnswerBody.Streamed streamed, bool isChunked, CancellationToken cancellationToken)
     {
-        await streamed.WriteAsync(isChunked ? WriteChunkAsync : connection.WriteAsync, context.CancellationToken);
+        await streamed.WriteAsync(isChunked ? WriteChunkAsync : connection.WriteAsync, cancellationToken);
         if (isChunked)
         {
-            await connection.WriteAsync(LastChunk, context.CancellationToken);
+            await connection.WriteAsync(LastChunk, cancellationToken);
         }
     }
 
@@ -216,12 +248,12 @@ internal sealed class Http1AnswerWriter
     // After the head the Content-Length is promised, so a file that shrinks or cannot be
     // read any more can only be answered by aborting the connection; a reset tells curl the
     // transfer failed. A failure of the connection itself is not the file's and is rethrown.
-    private async Task<bool> CopyFileAsync(HttpAnswerBody.ContentFileParts parts)
+    private async Task<bool> CopyFileAsync(HttpAnswerBody.ContentFileParts parts, CancellationToken cancellationToken)
     {
         await using var body = new ConnectionWriteStream(connection);
         try
         {
-            var copied = await parts.CopyToAsync(body, context.CancellationToken);
+            var copied = await parts.CopyToAsync(body, cancellationToken);
             if (copied < parts.FileByteCount)
             {
                 context.Log.Note($"{parts.Mapping.Location} shrank to {copied} bytes while it was sent; the connection was aborted.");

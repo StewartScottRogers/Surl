@@ -32,6 +32,14 @@ namespace Surl.HttpServing;
 /// the answer is written. HTTP/1.x aborts the connection; HTTP/2 and HTTP/3 reset the request's
 /// stream, since other streams share the connection. The rest of the answer is not used.
 /// </param>
+/// <param name="AsksForWriteDeadline">
+/// Whether an answer that is no refusal must be written - head, body and, when it closes the
+/// connection, the half-close - within one second on the exchange's clock (ADR-0006, section 5),
+/// as a size refusal that keeps the connection open must. Written in time, it is sent as it would
+/// be without this; past the deadline the connection is closed, never aborted. A refusal has the
+/// deadline whatever this says, and a <see cref="Takeover"/> answer never has it. Only HTTP/1.x
+/// reads it.
+/// </param>
 public sealed record HttpAnswer(
     HttpStatus Status,
     IReadOnlyList<KeyValuePair<string, string>> Fields,
@@ -40,4 +48,5 @@ public sealed record HttpAnswer(
     bool LeavesRequestBodyUnread,
     IHttpConnectionTakeover? Takeover = null,
     bool DrainsBeforeClose = true,
-    bool DropsExchange = false);
+    bool DropsExchange = false,
+    bool AsksForWriteDeadline = false);

@@ -40,7 +40,10 @@ public abstract record HttpAnswerBody
     /// (<see cref="Http1ConnectionServer"/>) sends one.
     /// </summary>
     /// <param name="WriteAsync">
-    /// Produces the body, handing each piece to the writer it is given; the token is the exchange's.
+    /// Produces the body, handing each piece to the writer it is given. The token is the exchange's;
+    /// for an answer that <see cref="HttpAnswer.AsksForWriteDeadline"/>, the write deadline cancels
+    /// it too, and the deadline holds only when the producer hands it to the writer and to whatever
+    /// else it awaits.
     /// </param>
     public sealed record Streamed(Func<HttpAnswerChunkWriter, CancellationToken, Task> WriteAsync) : HttpAnswerBody;
 
