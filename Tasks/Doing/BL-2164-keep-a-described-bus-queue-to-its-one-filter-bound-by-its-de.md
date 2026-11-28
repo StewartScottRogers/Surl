@@ -64,3 +64,4 @@ other clients try to bind to it or unbind from it.
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
