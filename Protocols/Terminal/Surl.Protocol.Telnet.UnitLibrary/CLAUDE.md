@@ -26,6 +26,10 @@ back until more data follows it, so a final LF is never echoed, records every by
 on the client's half-close or, once it has sent something, after the seam's `IdlePeriod` (on
 `ExchangeContext.TimeProvider`). Never composed by `Surl.Composition`; the parameterless constructor keeps ADR-0025.
 
+**Line too long** (ADR-0006 section 5 and amendment 3; ADR-0025): the `line too long` reply, and the bytes queued
+ahead of it, are written within `TelnetProtocolServer.LimitReplyWriteDeadline` (one second on
+`ExchangeContext.TimeProvider`) or given up on with an exchange-log note; the connection is never aborted for it.
+
 **Line faults** (ADR-0138, BL-798; ADR-0141, BL-914): `TelnetSession` holds each completed line
 (`LineAwaitingAnswer`) until `TelnetProtocolServer` has asked `ExchangeContext.Faults` through
 `TelnetLineFaults` - its fault point, at the `Command` stage, carries the exchange ID, the listen URL and the scheme

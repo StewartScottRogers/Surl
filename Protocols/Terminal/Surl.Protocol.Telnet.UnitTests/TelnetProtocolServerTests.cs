@@ -279,6 +279,52 @@ public sealed class TelnetProtocolServerTests
         CollectionAssert.AreEqual(new[] { "A line was longer than 6 bytes; answered line too long and closed." }, log.Notes.ToArray());
     }
 
+    // ADR-0006, section 5 and amendment 3: a limit's reply, and the bytes queued ahead of it, have
+    // one second on the exchange's clock to be written.
+    [TestMethod]
+    public async Task ServeAsync_LineTooLongReplyNeverWritten_EndsAfterOneSecondWithoutAborting()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new WriteStallingConnection(["abcd\r\nabcdef\n"u8.ToArray()], writesBeforeStalling: 1);
+        var context = Context(log, maxLineBytes: 6, TestContext.CancellationToken) with { TimeProvider = clock };
+
+        var serving = new TelnetProtocolServer().ServeAsync(connection, context);
+        await connection.WriteStalled.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        clock.Advance(TimeSpan.FromMilliseconds(999));
+        var endedBeforeTheDeadline = serving.IsCompleted;
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsFalse(endedBeforeTheDeadline);
+        Assert.AreEqual("abcd\r\nline too long\r\n", Encoding.ASCII.GetString(connection.StalledBytes));
+        CollectionAssert.AreEqual(Opening, connection.WrittenBytes);
+        Assert.IsFalse(connection.Aborted);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "A line was longer than 6 bytes; answered line too long and closed.",
+                "The line too long reply was not written within the one-second write deadline; the connection was closed.",
+            },
+            log.Notes.ToArray());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_CancelledWhileWritingTheLineTooLongReply_ThrowsWithNoDeadlineNote()
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var log = new RecordingExchangeLog();
+        var connection = new WriteStallingConnection(["abcdef\n"u8.ToArray()], writesBeforeStalling: 1);
+        var context = Context(log, maxLineBytes: 6, cancellation.Token) with { TimeProvider = new ManualTimeProvider() };
+
+        var serving = new TelnetProtocolServer().ServeAsync(connection, context);
+        await connection.WriteStalled.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken));
+        CollectionAssert.AreEqual(new[] { "A line was longer than 6 bytes; answered line too long and closed." }, log.Notes.ToArray());
+    }
+
     [TestMethod]
     public async Task ServeAsync_SubnegotiationLongerThanTheLimit_ClosesWithNoAnswer()
     {
