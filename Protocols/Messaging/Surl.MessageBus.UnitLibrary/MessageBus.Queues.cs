@@ -125,6 +125,7 @@ public sealed partial class MessageBus
                 if (redeclared.Outcome is MessageBusOutcome.Succeeded)
                 {
                     ExcludePublisher(existing, excludedPublisherName);
+                    RememberDescribingDeclarer(existing, connection, subscriptionDescription);
                 }
 
                 return redeclared;
@@ -135,7 +136,9 @@ public sealed partial class MessageBus
                 return new(MessageBusOutcome.TooManyQueues, 0, 0);
             }
 
-            queues.Add(name, new NamedQueue(name, flags, flags.Exclusive ? connection : null) { SubscriptionDescription = subscriptionDescription, ExcludedPublisherName = excludedPublisherName });
+            var queue = new NamedQueue(name, flags, flags.Exclusive ? connection : null) { SubscriptionDescription = subscriptionDescription, ExcludedPublisherName = excludedPublisherName };
+            RememberDescribingDeclarer(queue, connection, subscriptionDescription);
+            queues.Add(name, queue);
             queuesVersion++;
             PublishQueueChange(StoreChange.Written, name, byteCount: null);
             return new(MessageBusOutcome.Succeeded, 0, 0);
@@ -160,6 +163,11 @@ public sealed partial class MessageBus
             if (queue is null)
             {
                 return outcome;
+            }
+
+            if (!(bind ? queue.TakesBinding(connection, filter) : queue.TakesUnbinding))
+            {
+                return MessageBusOutcome.AccessDenied;
             }
 
             if (bind)
@@ -578,6 +586,12 @@ public sealed partial class MessageBus
         foreach (var queue in queues.Values.Where(queue => queue.Owner == connection).ToList())
         {
             Delete(queue);
+        }
+
+        // A closed connection binds nothing more, so no queue keeps it as a declarer.
+        foreach (var queue in queues.Values)
+        {
+            queue.ForgetDescribingDeclarer(connection);
         }
     }
 }

@@ -1,10 +1,11 @@
 namespace Surl.MessageBus;
 
 /// <summary>
-/// Consuming, getting from, deleting, purging and excluding a publisher from a subscription queue - a
-/// named queue carrying a subscription description, which the AMQP 1.0 container binds to one topic
-/// filter to keep a durable or shared subscription (ADR-0146, decisions 3.2, 3.4 and 3.7, and
-/// Amendments 2, 3 and 5). A subscription consume asks for <c>sub</c> on the topic filter; a client's
+/// Declaring, consuming, getting from, deleting, purging and excluding a publisher from a subscription
+/// queue - a named queue carrying a subscription description, which the AMQP 1.0 container binds to one
+/// topic filter to keep a durable or shared subscription (ADR-0146, decisions 3.2, 3.4 and 3.7, and
+/// Amendments 2, 3, 5 and 13). It takes one filter, bound first by a connection that declared it naming
+/// its description, and no unbind. A subscription consume asks for <c>sub</c> on the topic filter; a client's
 /// get, consume, delete or purge by name asks for <c>sub</c> on every filter the queue is bound to,
 /// a get and a consume beside their <c>$queue/&lt;name&gt;</c> grant; and a delete by description
 /// takes only the queue still carrying it. Such a queue takes no direct send, so none brings it a
@@ -36,6 +37,17 @@ public sealed partial class MessageBus
         {
             queue.ExcludedPublisherName = publisherName;
             queuesVersion++;
+        }
+    }
+
+    // Called with the lock held, on a queue whose declare or redeclare by the connection succeeded,
+    // so a description named is the queue's. A declare naming none does not count (ADR-0146,
+    // Amendment 13).
+    private static void RememberDescribingDeclarer(NamedQueue queue, BusConnection connection, string? namedDescription)
+    {
+        if (namedDescription is not null)
+        {
+            queue.RememberDescribingDeclarer(connection);
         }
     }
 

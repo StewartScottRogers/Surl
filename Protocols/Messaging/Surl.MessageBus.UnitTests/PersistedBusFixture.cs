@@ -8,7 +8,7 @@ namespace Surl.MessageBus;
 /// and the buses loaded from it, so a test can save a bus, load another from the same files,
 /// read the bytes written and plant bytes to load.
 /// </summary>
-internal sealed class PersistedBusFixture
+internal sealed partial class PersistedBusFixture
 {
     public static readonly string SurlFolderPath = Path.Join(InMemoryContentFileSystem.RootPath, ".surl");
 

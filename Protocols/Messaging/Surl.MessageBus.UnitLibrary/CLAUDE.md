@@ -129,8 +129,18 @@ What it holds now (BL-629):
   `UnknownQueue`, so a direct send (every AMQP 0-9-1 exchange but `amq.topic`: the default, direct,
   fanout, headers and declared topic exchanges; STOMP's `/queue/`) brings no message from outside its
   bindings. `SeedEnqueue`, the test host's own, still
-  fills it. The check at consume time reads the bindings as they are then: a message another client's
-  binding copied in, then unbound, stays in the queue.
+  fills it.
+- **A subscription queue's one filter (BL-2164, ADR-0146 Amendment 13).** `BindQueue` on a queue
+  carrying a description succeeds for a filter it already has, changing nothing, and is `AccessDenied`
+  for any other once it has one. While it has no filter, it takes a bind only from a connection that declared or
+  redeclared it naming its description (every such connection, not only the last); a declare naming
+  none does not count. What counts is kept in memory with that queue only: it goes when the queue is
+  deleted, when a restore gives the queue another description, and with the connection, and is neither
+  persisted nor snapshotted. `UnbindQueue` on a described queue is always `AccessDenied`. Both come
+  after `InvalidFilter`, a bind's missing `sub`, `UnknownQueue` and `QueueLocked`, with or without
+  grants. Loading the queue files and a restore set bindings directly, so either can leave a described
+  queue with several filters or none. The bus does not check the first filter against the opaque
+  description. A queue with no description binds and unbinds as ever.
 - **Deleting by description (BL-2010, ADR-0146 decision 3.4).**
   `BusConnection.DeleteQueueIfDescribed(name, description, ifUnused)` deletes a queue only while it
   carries exactly that description (`null` for a queue that must carry none), else
@@ -147,9 +157,8 @@ What it holds now (BL-629):
   nothing to judge, so it is `AccessDenied` whenever any grant is configured; with no grant, everyone
   may delete and purge it. The check comes after `UnknownQueue` and `QueueLocked` and before
   `QueueInUse` and `QueueNotEmpty`, under the lock the removal happens under. A queue with no
-  description asks for no grant. The bindings are judged as they are then, and `UnbindQueue` asks for
-  no grant, so a client with `sub` on a filter of its own can bind it, unbind the subscription's and
-  then take the queue's messages or delete it.
+  description asks for no grant. The bindings are judged as they are then; no client can swap them
+  (above, "A subscription queue's one filter").
 - **Getting from and consuming a subscription queue by name (BL-2047, ADR-0146 Amendment 5).**
   `GetFromQueue` and `Consume` - what AMQP 0-9-1's `basic.get` and `basic.consume` and a STOMP
   `SUBSCRIBE` to `/queue/<name>` call - on a queue carrying a description need both: `sub` on

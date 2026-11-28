@@ -125,7 +125,13 @@ public sealed partial class Amqp1ContainerConnectionTests
     [TestMethod]
     public async Task ServeAsync_NonDurableSharedAttachRefusedAfterItsQueueWasDeclared_LeavesNothingOnTheBus()
     {
-        var (bus, declares) = BusActingOnEachDeclareOfTheNonDurableSharedQueue((host, _) => host.BindQueue(NonDurableSharedQueue, "secrets"));
+        var (bus, declares) = BusActingOnEachDeclareOfTheNonDurableSharedQueue((host, _) =>
+        {
+            // Only a declarer naming the queue's description may bind it first (ADR-0146, Amendment 13).
+            var description = host.InspectQueue(NonDurableSharedQueue).SubscriptionDescription;
+            host.DeclareQueue(NonDurableSharedQueue, new BusQueueFlags(AutoDelete: true), description);
+            Assert.AreEqual(MessageBusOutcome.Succeeded, host.BindQueue(NonDurableSharedQueue, "secrets"));
+        });
         var connection = new InMemoryConnection([Open(), Begin(), BusFrame(SharedAttach(0, "group|1"))], peerHalfClosesWhenExhausted: false);
 
         var afterRefusal = await InspectOnceDetachedAsync(bus, connection, detaches: 1, () => bus.Connect("alice").InspectQueue(NonDurableSharedQueue));

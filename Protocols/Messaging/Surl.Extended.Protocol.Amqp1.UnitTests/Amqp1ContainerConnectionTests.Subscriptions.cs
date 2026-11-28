@@ -740,18 +740,22 @@ public sealed partial class Amqp1ContainerConnectionTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_SubscriptionAnotherClientBoundFurther_IsRefusedUnauthorizedAndNothingIsSent()
+    public async Task ServeAsync_SubscriptionAnotherClientTriesToRebind_RefusesTheBindAndUnbindAndResumes()
     {
         var bus = Bus();
         await ServeOnBusAsync(bus, Open(), Begin(), BusFrame(DurableAttach(0, "/topic/news", "never")), BusFrame(new Amqp1Detach(0)));
-        bus.Connect("bob").BindQueue(DurableQueue, "secrets");
+        var other = bus.Connect("bob");
+        var bound = other.BindQueue(DurableQueue, "secrets");
+        var unbound = other.UnbindQueue(DurableQueue, "news");
         bus.Publish(new BusMessage("secrets", "other"u8.ToArray()));
+        bus.Publish(new BusMessage("news", "kept"u8.ToArray()));
 
         var (written, _) = await ServeOnBusAsync(bus, Open(), Begin(), BusFrame(DurableAttach(0, "/topic/news", "never")), BusFrame(Credit(0, deliveryCount: 0, credit: 10)));
 
-        Assert.AreEqual(Amqp1ErrorCondition.UnauthorizedAccess, ((Amqp1Detach)written[3].Performative!).Error!.Condition);
-        Assert.IsEmpty(Transfers(written));
-        Assert.AreEqual(1, bus.Connect("alice").InspectQueue(DurableQueue).ReadyMessageCount);
+        Assert.AreEqual(MessageBusOutcome.AccessDenied, bound);
+        Assert.AreEqual(MessageBusOutcome.AccessDenied, unbound);
+        Assert.IsEmpty(written.Select(frame => frame.Performative).OfType<Amqp1Detach>());
+        Assert.AreEqual("kept", DataOf(Transfers(written).Single().Payload));
     }
 
     private static MessageBusConfiguration TopicOnlyGrants() => new()
