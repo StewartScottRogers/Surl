@@ -1,5 +1,5 @@
 ---
-id: BL-2196
+id: BL-2198
 title: Let an HTTP answer that keeps the connection open be written within the one-second write deadline
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2196 — Let an HTTP answer that keeps the connection open be written within the one-second write deadline
+# BL-2198 — Let an HTTP answer that keeps the connection open be written within the one-second write deadline
 
 ## Goal
 
@@ -18,7 +18,7 @@ A handler can mark an `HttpAnswer` that is no refusal so `Http1AnswerWriter` wri
 
 ## Context
 
-Filed while working BL-2178 (2026-11-28). A limit answer decided after the request body was read whole keeps an HTTP/1.1 connection open, so it cannot be marked `IsRefusal` (a refusal always sends `Connection: close` and closes), and `Http1AnswerWriter` writes it under the exchange token with no deadline. The Azure Storage cases are pinned in `AzureTooLargeWriteDeadlineTests` (BL-2197 uses this). BL-2179 (Google Cloud Storage) and BL-2180 (OCI registry) may need the same; if either already filed or built it, close this one naming that. The deadline is ADR-0006 section 5's (`Http1AnswerWriter.RefusalWriteDeadline`). An answer that closes without being a refusal (the client sent `Connection: close`) is bounded by the same mark. The default keeps today's behaviour. Stand-in: a test with a stalled client sees the exchange end at the deadline; nothing new to seed, reset or publish.
+Filed while working BL-2178 (2026-11-28). A limit answer decided after the request body was read whole keeps an HTTP/1.1 connection open, so it cannot be marked `IsRefusal` (a refusal always sends `Connection: close` and closes), and `Http1AnswerWriter` writes it under the exchange token with no deadline. The Azure Storage cases are pinned in `AzureTooLargeWriteDeadlineTests` (BL-2199 uses this). BL-2179 (Google Cloud Storage) and BL-2180 (OCI registry) may need the same; if either already filed or built it, close this one naming that. The deadline is ADR-0006 section 5's (`Http1AnswerWriter.RefusalWriteDeadline`). An answer that closes without being a refusal (the client sent `Connection: close`) is bounded by the same mark. The default keeps today's behaviour. Stand-in: a test with a stalled client sees the exchange end at the deadline; nothing new to seed, reset or publish.
 
 ## Acceptance criteria
 
@@ -33,3 +33,4 @@ Filed while working BL-2178 (2026-11-28). A limit answer decided after the reque
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Deferred. Duplicate of BL-2196, filed by another lane at the same time under the same ID (renumbered from BL-2196 by dedupe). BL-2199 depends on BL-2196 instead. Nothing to revisit.

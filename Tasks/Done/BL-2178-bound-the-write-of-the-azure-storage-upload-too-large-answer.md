@@ -39,7 +39,8 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
   List past the limit (every case of it), a Put Block whose bytes with the staged blocks pass the
   limit, and a Data Lake append whose end passes it. The same answers close when the client sends
   `Connection: close`, and stay unbounded then too. Each keep-alive case is pinned by a test.
-  Follow-ups: BL-2196 (the `Surl.HttpServing` mark) and BL-2197 (Azure uses it), both added to
+  Follow-ups: BL-2196 (the `Surl.HttpServing` opt-in, filed at the same time by another lane; this
+  task's own copy, BL-2198, is Deferred as its duplicate) and BL-2199 (Azure uses it), both in
   BL-2189's `depends-on`.
 - No ADR: ADR-0006 section 5 already gives the deadline, and the task states the rule applied.
 - `/feature` stages: the change is one expression in one library, so plan, tests, implementation and
@@ -51,4 +52,5 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
-- 2026-11-28: Doing -> Done. A too-large Azure Storage upload answer that closes the connection is written within one second, then closes without an abort; keep-alive cases filed as BL-2196 and BL-2197
+- 2026-11-28: Doing -> Done. A too-large Azure Storage upload answer that closes the connection is written within one second, then closes without an abort; keep-alive cases filed as BL-2198 and BL-2199
+- 2026-11-28: BL-2198 duplicated another lane's BL-2196 and is Deferred; BL-2199 depends on BL-2196.

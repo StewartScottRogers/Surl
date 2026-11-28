@@ -1,5 +1,5 @@
 ---
-id: BL-2197
+id: BL-2199
 title: Bound the write of the Azure Storage too-large answers that follow a body read whole
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2197 — Bound the write of the Azure Storage too-large answers that follow a body read whole
+# BL-2199 — Bound the write of the Azure Storage too-large answers that follow a body read whole
 
 ## Goal
 
@@ -18,7 +18,7 @@ An Azure Storage `413 RequestBodyTooLarge` that follows a body read whole is wri
 
 ## Context
 
-Filed while working BL-2178 (2026-11-28). `AzureReply.Error` marks a `RequestBodyTooLarge` a refusal only when the request's body was left unread. Three cases read the body whole first and keep an HTTP/1.1 connection open: Put Block List writing a blob past `--max-filesize`, a Put Block whose bytes with the staged blocks pass it, and a Data Lake append whose end passes it. Use the mark BL-2196 adds to `Surl.HttpServing`. Tests are in `AzureTooLargeWriteDeadlineTests`; update this library's `CLAUDE.md`, which says these have no deadline. Stand-in: a test with a stalled client sees the exchange end at the deadline; nothing new to seed, reset or publish.
+Filed while working BL-2178 (2026-11-28). `AzureReply.Error` marks a `RequestBodyTooLarge` a refusal only when the request's body was left unread. Three cases read the body whole first and keep an HTTP/1.1 connection open: Put Block List writing a blob past `--max-filesize`, a Put Block whose bytes with the staged blocks pass it, and a Data Lake append whose end passes it. Use the opt-in BL-2196 adds to `HttpAnswer` in `Surl.HttpServing`. BL-2196's criteria do not name an answer that closes because the client sent `Connection: close`; if its opt-in leaves that write unbounded, file a follow-up. Tests are in `AzureTooLargeWriteDeadlineTests`; update this library's `CLAUDE.md`, which says these have no deadline. Stand-in: a test with a stalled client sees the exchange end at the deadline; nothing new to seed, reset or publish.
 
 ## Acceptance criteria
 
@@ -31,3 +31,4 @@ Filed while working BL-2178 (2026-11-28). `AzureReply.Error` marks a `RequestBod
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Renumbered from BL-2197, which another lane took too. Now depends on BL-2196; BL-2198 duplicated it.
