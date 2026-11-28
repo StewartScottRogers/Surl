@@ -1,5 +1,5 @@
 ---
-id: BL-2202
+id: BL-2206
 title: Bound the write of the HTTP server's HTTP/2 stream refusals by one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2202 — Bound the write of the HTTP server's HTTP/2 stream refusals by one second
+# BL-2206 — Bound the write of the HTTP server's HTTP/2 stream refusals by one second
 
 ## Goal
 

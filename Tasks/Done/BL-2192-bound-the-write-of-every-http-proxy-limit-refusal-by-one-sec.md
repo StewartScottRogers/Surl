@@ -44,7 +44,7 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
 - No ADR: this applies ADR-0006 section 5 and amendment 3 as the task states them, and BL-2187 held
   `Documentation/Planning/Decisions`.
 - No byte surl sends changed, so no upstream curl measurement was needed.
-- Filed BL-2202: the HTTP server's own HTTP/2 stream refusals have no write deadline (found by reading).
+- Filed BL-2206: the HTTP server's own HTTP/2 stream refusals have no write deadline (found by reading).
 - Verified 2026-11-28: solution build 0 warnings, `dotnet format --verify-no-changes` clean, fast tests 31176 passed,
   0 failed, 3 skipped; `Surl.Protocol.HttpProxy.UnitLibrary` 100% line and branch, 0 failing members.
 
