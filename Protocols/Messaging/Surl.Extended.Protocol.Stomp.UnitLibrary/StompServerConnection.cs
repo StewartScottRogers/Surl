@@ -42,11 +42,16 @@ internal sealed partial class StompServerConnection
         this.policy = policy;
         this.bus = bus;
         this.options = options;
-        reader = new StompFrameReader(connection, context.Limits.MaxLineBytes, context.Limits.MaxMessageBytes) { Clock = context.TimeProvider };
+        reader = new StompFrameReader(connection, context.Limits.MaxLineBytes, MaxBodyBytes(context.Limits, bus)) { Clock = context.TimeProvider };
         outbox = new StompOutbox(options.PendingBytesLimit);
     }
 
     private BusConnection OnBus => busConnection!;
+
+    // ADR-0118 decision 8: --max-message, or with that off (0) the bus's own message bound. The bus
+    // refuses a SEND past its bound whichever the reader holds.
+    private static long MaxBodyBytes(ExchangeLimits limits, Surl.MessageBus.MessageBus bus) =>
+        limits.MaxMessageBytes > 0 ? limits.MaxMessageBytes : bus.MaxMessageBytes;
 
     public async Task ServeAsync()
     {

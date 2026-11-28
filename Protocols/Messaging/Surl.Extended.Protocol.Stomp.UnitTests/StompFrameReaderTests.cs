@@ -178,6 +178,42 @@ public sealed class StompFrameReaderTests
     }
 
     [TestMethod]
+    public async Task ReadFrameAsync_LineLimitOfZero_ReadsAHeaderLineLongerThanTheDefaultLimit()
+    {
+        var value = new string('v', 20000);
+        var reader = Reader(StompVersion.V1_2, 0, 10, $"SEND\nheader:{value}\n\n\0");
+
+        var frame = await reader.ReadFrameAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(value, frame!.Header("header"));
+    }
+
+    // One byte array holds a body and its NUL, so a larger body is refused whatever the bound.
+    [TestMethod]
+    [DataRow(0x7FFFFFC7L)]
+    [DataRow(3_000_000_000L)]
+    [DataRow(long.MaxValue)]
+    public async Task ReadFrameAsync_ContentLengthNoArrayHolds_IsFrameTooLarge(long contentLength)
+    {
+        var reader = Reader(StompVersion.V1_2, 0, long.MaxValue, $"SEND\ncontent-length:{contentLength}\n\n");
+
+        var violation = await Assert.ThrowsExactlyAsync<StompProtocolViolationException>(
+            () => reader.ReadFrameAsync(TestContext.CancellationToken).AsTask());
+
+        Assert.AreEqual(StompErrors.FrameTooLarge, violation.Error.Header("message"));
+    }
+
+    [TestMethod]
+    public async Task ReadFrameAsync_LargestContentLengthAnArrayHolds_IsWaitedFor()
+    {
+        var reader = Reader(StompVersion.V1_2, 0, long.MaxValue, $"SEND\ncontent-length:{Array.MaxLength - 1}\n\nab");
+
+        var frame = await reader.ReadFrameAsync(TestContext.CancellationToken);
+
+        Assert.IsNull(frame);
+    }
+
+    [TestMethod]
     public async Task ReadFrameAsync_MoreThan128Headers_IsTooManyHeaders()
     {
         var headers = string.Concat(Enumerable.Range(0, 129).Select(index => $"h{index}:v\n"));

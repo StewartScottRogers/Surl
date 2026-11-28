@@ -25,7 +25,10 @@ Frame codec and connection negotiation (BL-531, ADR-0118 decisions 0 to 3, 6 and
 - `StompFrameReader` reads frames: LF or CR LF, EOLs between frames skipped, any split across
   reads; headers decoded by `Version` (never on CONNECT or STOMP; nothing before a version), the
   first of a repeated name kept; `content-length` bodies with NULs; limits `--max-line` (EOL
-  included), `MaxHeaders` (128) and `--max-message`. A part frame at end of stream is dropped.
+  included; 0 for none), `MaxHeaders` (128) and the body bound the connection gives it:
+  `--max-message`, or with `--max-message 0` the bus's `MaxMessageBytes` (a SEND past that is
+  refused by the bus under any `--max-message`). A line, or a body with its NUL, never passes
+  `Array.MaxLength` bytes. A part frame at end of stream is dropped.
 - `StompFrameWriter` writes frames with LF line ends and a NUL, escaping by a version or not at all.
 - `StompHeaderEscaping` is "Value Encoding" by version; `StompVersionNegotiation` chooses the
   version; `StompHeartBeat` reads and writes the `heart-beat` header; `StompErrors` holds the
