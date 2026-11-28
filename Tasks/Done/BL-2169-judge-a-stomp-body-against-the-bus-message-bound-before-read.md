@@ -42,7 +42,7 @@ Noticed while working BL-2151. `StompServerConnection.MaxBodyBytes` gives `Stomp
   `ServeAsync_ABodyPastTheBusBoundOnAFrameWithAReceipt_IsFrameTooLargeWithItsReceiptId` (4 cases
   failed before the fix). STOMP tests 220 passed; every fast test project passed;
   `Measure-CodeQuality.ps1` reports 0 failing members for the STOMP library.
-- Filed BL-2173: the `Malformed frame` ERRORs for a bad `content-length` or a missing body NUL
+- Filed BL-2174: the `Malformed frame` ERRORs for a bad `content-length` or a missing body NUL
   still carry no `receipt-id`.
 
 ## Log

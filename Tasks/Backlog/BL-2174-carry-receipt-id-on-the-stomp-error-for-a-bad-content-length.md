@@ -1,5 +1,5 @@
 ---
-id: BL-2173
+id: BL-2174
 title: Carry receipt-id on the STOMP ERROR for a bad content-length or a missing body NUL
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-014
 created: 2026-11-28
 completed:
 ---
-# BL-2173 — Carry receipt-id on the STOMP ERROR for a bad content-length or a missing body NUL
+# BL-2174 — Carry receipt-id on the STOMP ERROR for a bad content-length or a missing body NUL
 
 ## Goal
 
