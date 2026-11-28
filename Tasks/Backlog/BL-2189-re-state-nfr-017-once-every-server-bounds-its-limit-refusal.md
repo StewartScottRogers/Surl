@@ -1,0 +1,36 @@
+---
+id: BL-2189
+title: Re-state NFR-017 once every server bounds its limit refusal writes
+priority: Low
+assignee: Claude
+pipeline: docs
+depends-on: [BL-2173, BL-2174, BL-2175, BL-2176, BL-2177, BL-2178, BL-2179, BL-2180, BL-2181, BL-2182, BL-2183, BL-2184, BL-2185, BL-2186, BL-2187, BL-2188]
+touches: [Documentation/Product/Requirements.md]
+requirement: NFR-017
+created: 2026-11-28
+completed:
+---
+# BL-2189 — Re-state NFR-017 once every server bounds its limit refusal writes
+
+## Goal
+
+NFR-017 in `Documentation/Product/Requirements.md` states the target the decision records give and a status that claims only checks that exist for every server's limit refusal writes.
+
+## Context
+
+Filed while working BL-2143 (2026-11-28), after a read-only audit found servers whose limit refusals are not bounded (BL-2173 to BL-2186) and two open questions (BL-2187, FTP; BL-2188, QUIC). This also depends on whatever implementation tasks BL-2187 and BL-2188 file (their Logs list the IDs): if one is not Done, this task waits for it or the status names it. A check across every server does not follow from per-server tests, and none exists today. Stand-in: nothing to add; documentation only.
+
+## Acceptance criteria
+
+- [ ] NFR-017's target agrees with ADR-0006 section 5 and its amendments, any added by BL-2187 or BL-2188 included.
+- [ ] NFR-017's status claims only checks that exist and names the test classes per server; every named class exists.
+- [ ] The status is `Enforced by` an existing gate, or `Draft` with what it waits on in brackets.
+- [ ] The row says whether a check spanning every server exists.
+- [ ] The implementation tasks BL-2187 and BL-2188 filed are Done, or the status names them as what it waits on.
+- [ ] The file's `Last updated` date is that of the change.
+
+## Notes
+
+## Log
+
+- 2026-11-28: Created.
