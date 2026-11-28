@@ -37,3 +37,4 @@ A test pins what an AMQP 0-9-1 client sees when it tries to change a subscriptio
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
