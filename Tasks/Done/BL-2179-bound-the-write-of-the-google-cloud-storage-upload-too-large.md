@@ -35,7 +35,7 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
   unchanged; only the write is now bounded (ADR-0006 section 5). No new ADR: this applies that section.
 - The new `GcsReplyTests` stalled-client cases (PUT Object, multipart part, JSON media and multipart insert)
   failed on the unchanged code (4 timed out) and pass now.
-- Too-large answers that keep the connection open (request with no body), left unmarked, filed as BL-2196 and
+- Too-large answers that keep the connection open (request with no body), left unmarked, filed as BL-2200 and
   added to BL-2189's `depends-on`: XML resumable status check (`Content-Range: bytes */<total past the limit>`),
   the same on the JSON API, JSON resumable opening with `X-Upload-Content-Length` past the limit, and JSON
   `copyTo`/`rewriteTo` with no body of a source past the limit. `GcsReplyTests` pins that the first and third
@@ -49,4 +49,4 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
-- 2026-11-28: Doing -> Done. A gs too-large answer to a request with a body is written within one second, then the connection closes; bodyless cases filed as BL-2196
+- 2026-11-28: Doing -> Done. A gs too-large answer to a request with a body is written within one second, then the connection closes; bodyless cases filed as BL-2200

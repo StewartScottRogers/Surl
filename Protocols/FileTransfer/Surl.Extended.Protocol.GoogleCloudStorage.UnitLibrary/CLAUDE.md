@@ -128,7 +128,7 @@ no body. `EntityTooLarge` and the JSON API's `uploadTooLarge` answering a reques
 marked refusals (`GcsReply`; BL-2179), so `Surl.HttpServing` writes them within one second on the exchange's
 `TimeProvider` and then closes (ADR-0006 section 5), with the same bytes; one answering a request with no body
 (a resumable status check or opening, a bodyless copy) is no refusal, so it may keep the connection open and
-is written under the exchange token with no one-second bound (BL-2196 is to bound it). A connection past a
+is written under the exchange token with no one-second bound (BL-2200 is to bound it). A connection past a
 limit is `503 SlowDown` (`WriteRefusalAsync`). A head past `--max-request-head`
 is `400 MaxMessageLengthExceeded` with the `Error` body, then closed (ADR-0110 decision 7; BL-774):
 `GcsRequestAnswerer` is also `Surl.HttpServing`'s `IHttpHeadNotReadRefuser`, and every other head that
