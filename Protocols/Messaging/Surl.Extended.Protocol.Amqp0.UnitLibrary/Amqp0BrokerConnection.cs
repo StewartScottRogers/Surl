@@ -18,8 +18,6 @@ internal sealed partial class Amqp0BrokerConnection
 
     private const string ForcedCloseText = "CONNECTION_FORCED - idle timeout, maximum time or shutdown";
 
-    private static readonly TimeSpan CloseOkWait = TimeSpan.FromSeconds(1);
-
     private readonly IConnection connection;
     private readonly ExchangeContext context;
     private readonly ISaslAuthenticationPolicy policy;
@@ -63,6 +61,7 @@ internal sealed partial class Amqp0BrokerConnection
         topicNames = new(bus.Names, context.Scheme);
         this.exchanges = exchanges;
         reader = new Amqp0FrameReader(connection);
+        writingCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
     }
 
     private BusConnection Bus => busConnection!;
@@ -84,7 +83,8 @@ internal sealed partial class Amqp0BrokerConnection
         consumers.RemoveOwnedBy(this);
         busConnection?.Dispose();
         outbound?.Writer.TryComplete();
-        var writeFailure = await CaptureFailureAsync(() => outboundPumping);
+        var writeFailure = await CaptureFailureAsync(FinishWritingAsync);
+        DisposeWritingCancellationAndCloseDeadline();
         (failure ?? writeFailure)?.Throw();
     }
 
@@ -145,11 +145,12 @@ internal sealed partial class Amqp0BrokerConnection
 
     // After open-ok every frame but a heartbeat is written in the order it was queued, so a
     // delivery made on the bus's thread never overtakes the answer before it (consume-ok first).
+    // The close's deadline cuts a write off, never the wait for something to write.
     private async Task WriteOutboundAsync(ChannelReader<byte[]> queued)
     {
         await foreach (var bytes in queued.ReadAllAsync(context.CancellationToken))
         {
-            await WriteNowAsync(bytes, context.CancellationToken);
+            await WriteNowAsync(bytes, writingCancellation.Token);
         }
     }
 

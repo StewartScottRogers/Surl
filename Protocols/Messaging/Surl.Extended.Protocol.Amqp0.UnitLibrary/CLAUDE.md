@@ -114,6 +114,13 @@ Durable queues across restarts (BL-967, ADR-0112 decision 6):
 
 An open connection the engine cancels (limit or shutdown) is told `connection.close` 320 on a one-second deadline of its own (BL-749).
 
+Every other `connection.close` the broker sends has one second from the violation, on the exchange's
+clock (`Amqp0BrokerConnection.CloseDeadline`; ADR-0006 section 5 and amendment 3, BL-2182): what is
+queued ahead of it, the close, the wait for `close-ok` and the completion of writes. At the deadline
+`writingCancellation` cuts off the write in progress, the exchange log notes it, and the connection
+ends with no abort. When the close was written and only `close-ok` never came, the broker leaves the
+completion of writes to the connection's disposal.
+
 The command line and composition are BL-507, which also hands the broker its `Amqp0ExchangeFiles`.
 
 This library references `Surl.Protocol.Abstractions.UnitLibrary`, and may also reference the

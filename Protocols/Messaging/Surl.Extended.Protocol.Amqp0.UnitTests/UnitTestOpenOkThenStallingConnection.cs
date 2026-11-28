@@ -4,8 +4,9 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.Amqp0.UnitTests;
 
 /// <summary>
-/// A connection over an <see cref="InMemoryConnection"/> whose writes after <c>connection.open-ok</c>
-/// never complete until they are cancelled - a farewell stuck in a full send buffer.
+/// A connection over an <see cref="InMemoryConnection"/> whose writes, once
+/// <paramref name="bytesBeforeStalling"/> bytes are written (usually up to <c>connection.open-ok</c>),
+/// never complete until they are cancelled - bytes stuck in a full send buffer.
 /// </summary>
 internal sealed class UnitTestOpenOkThenStallingConnection(InMemoryConnection inner, int bytesBeforeStalling) : IConnection
 {
