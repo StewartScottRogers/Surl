@@ -1,6 +1,7 @@
 using Surl.Http3;
 using Surl.Protocol.Abstractions;
 using Surl.Qpack;
+using Surl.Quic;
 
 namespace Surl.Extended.Protocol.WebTransport;
 
@@ -165,8 +166,12 @@ internal sealed class WebTransportConnectHandler(
 
     private WebTransportFlowControl? FlowControlFor(IReadOnlyDictionary<ulong, ulong> settings) =>
         WebTransportFlowControlSettings.IsOnFor(settings)
-            ? new WebTransportFlowControl(flowControlSettings, (ulong)context.Limits.MaxUploadBytes, settings)
+            ? new WebTransportFlowControl(flowControlSettings, DataLimitCeiling(), settings)
             : null;
+
+    // WT_MAX_DATA is never raised past --max-filesize; 0 is no limit (ADR-0006 section 1), so the most a capsule can carry.
+    private ulong DataLimitCeiling() =>
+        context.Limits.MaxUploadBytes == 0 ? QuicVariableLengthInteger.MaxValue : (ulong)context.Limits.MaxUploadBytes;
 
     private static bool MeetsRequirements(IReadOnlyDictionary<ulong, ulong> settings) =>
         settings.GetValueOrDefault(WebTransportHttp3Codes.H3DatagramSetting) == 1

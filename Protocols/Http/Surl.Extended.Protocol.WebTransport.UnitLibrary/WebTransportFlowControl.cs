@@ -13,7 +13,7 @@ internal sealed class WebTransportFlowControl
 
     /// <summary>Creates the session's flow control.</summary>
     /// <param name="settings">The limits the server offers.</param>
-    /// <param name="maxData">The most the server's data limit is raised to (<c>--max-filesize</c>).</param>
+    /// <param name="maxData">The most the server's data limit is raised to: <c>--max-filesize</c>, or <see cref="Surl.Quic.QuicVariableLengthInteger.MaxValue"/> when that is 0.</param>
     /// <param name="clientSettings">The client's <c>SETTINGS</c>.</param>
     public WebTransportFlowControl(WebTransportFlowControlSettings settings, ulong maxData, IReadOnlyDictionary<ulong, ulong> clientSettings)
     {

@@ -33,7 +33,8 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// <c>WT_MAX_STREAM_DATA</c> and <c>WT_STREAM_DATA_BLOCKED</c>, which HTTP/3 prohibits, reset it
 /// <c>H3_MESSAGE_ERROR</c>. Either way, once the payload the session received on its streams and as
 /// HTTP datagrams reaches <c>--max-filesize</c>, the server sends <c>WT_CLOSE_SESSION</c> code 1
-/// <c>session data limit reached</c> and FIN (decision 8).
+/// <c>session data limit reached</c> and FIN (decision 8); <c>--max-filesize 0</c> is no limit
+/// (ADR-0006 section 1).
 /// </para>
 /// </remarks>
 internal sealed class WebTransportSession : IDisposable
@@ -355,10 +356,11 @@ internal sealed class WebTransportSession : IDisposable
     private Func<Task> ResetForFlowControl(string reason) =>
         () => ResetConnectStreamAsync((Http3ErrorCode)WebTransportHttp3Codes.FlowControlError, reason, CancellationToken.None);
 
-    // ADR-0117 decision 8: streams and HTTP datagrams count towards --max-filesize alike.
+    // ADR-0117 decision 8: streams and HTTP datagrams count towards --max-filesize alike; 0 is no limit (ADR-0006 section 1).
     private void CountReceived(int count)
     {
-        if (Interlocked.Add(ref received, count) >= context.Limits.MaxUploadBytes)
+        var limit = context.Limits.MaxUploadBytes;
+        if (limit > 0 && Interlocked.Add(ref received, count) >= limit)
         {
             throw EndByServer(CloseForDataLimitAsync);
         }
