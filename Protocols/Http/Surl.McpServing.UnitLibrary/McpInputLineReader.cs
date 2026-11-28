@@ -86,6 +86,7 @@ internal sealed class McpInputLineReader
     }
 
     // The limit excludes the terminator, so one byte more is kept for a \r that may precede the newline.
+    // The comparison is in long so that a limit of int.MaxValue does not overflow.
     private void Append(ReadOnlySpan<byte> bytes)
     {
         if (_discarding)
@@ -94,7 +95,7 @@ internal sealed class McpInputLineReader
             return;
         }
 
-        if (_line.WrittenCount + bytes.Length > _maximumMessageBytes + 1)
+        if ((long)_line.WrittenCount + bytes.Length > _maximumMessageBytes + 1L)
         {
             _discarding = true;
             _idScanner.Feed(_line.WrittenSpan);

@@ -75,6 +75,17 @@ public sealed class McpStreamSessionTests
     }
 
     [TestMethod]
+    public async Task RunAsync_MaximumMessageBytesOfIntMaxValue_AnswersTheRequestWithItsResult()
+    {
+        MemoryStream input = Input("""{"jsonrpc":"2.0","id":1,"method":"ping"}""");
+        UnitTestLineOutputStream output = new();
+
+        await RunAsync(input, output, WeatherRegistry(), maximumMessageBytes: int.MaxValue);
+
+        CollectionAssert.AreEqual(new[] { """{"jsonrpc":"2.0","id":1,"result":{}}""" + "\n" }, output.Writes.ToArray());
+    }
+
+    [TestMethod]
     public async Task RunAsync_CarriageReturnsEmptyLinesAndAnUnterminatedLastLine_AnswersEachMessage()
     {
         MemoryStream input = new(Encoding.UTF8.GetBytes(

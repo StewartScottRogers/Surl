@@ -56,6 +56,16 @@ public sealed class McpInputLineReaderTests
     }
 
     [TestMethod]
+    public async Task ReadAsync_MaximumOfIntMaxValue_ReturnsEachWholeLine()
+    {
+        McpInputLineReader reader = Reader("abcdefgh\r\nef\n", maximumMessageBytes: int.MaxValue, bufferBytes: 3);
+
+        string?[] lines = await ReadAllAsync(reader);
+
+        CollectionAssert.AreEqual(new[] { "abcdefgh", "ef" }, lines);
+    }
+
+    [TestMethod]
     [DataRow("""{"id":7,"params":{"p":"0123456789012345678901234567890123456789"}}""", 3, "7")]
     [DataRow("""{"params":{"p":"\"id\":1 0123456789012345678901234567890123456789"},"id":"abc"}""", 3, "\"abc\"")]
     [DataRow("""{"params":{"p":"0123456789012345678901234567890123456789"},"id":"a\"bc"}""", 1, "\"a\\\"bc\"")]
