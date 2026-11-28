@@ -31,10 +31,12 @@ Frame codec and connection negotiation (BL-531, ADR-0118 decisions 0 to 3, 6 and
 - `StompFrameReader` reads frames: LF or CR LF, EOLs between frames skipped, any split across
   reads; headers decoded by `Version` (never on CONNECT or STOMP; nothing before a version), the
   first of a repeated name kept; `content-length` bodies with NULs; limits `--max-line` (EOL
-  included; 0 for none), `MaxHeaders` (128) and the body bound the connection gives it:
-  `--max-message`, or with `--max-message 0` the bus's `MaxMessageBytes` (a SEND past that is
-  refused by the bus under any `--max-message`). A line, or a body with its NUL, never passes
-  `Array.MaxLength` bytes. A part frame at end of stream is dropped.
+  included; 0 for none), `MaxHeaders` (128) and the body bound the connection gives it: the
+  smaller of `--max-message` (0 is off) and the bus's `MaxMessageBytes`, judged from
+  `content-length` before the body is read, or as it is read without one, its ERROR carrying
+  `receipt-id` when the frame carried `receipt` (BL-2169), so the bus never finds a SEND too
+  large. A line, or a body with its NUL, never passes `Array.MaxLength` bytes. A part frame at
+  end of stream is dropped.
 - `StompFrameWriter` writes frames with LF line ends and a NUL, escaping by a version or not at all.
 - `StompHeaderEscaping` is "Value Encoding" by version; `StompVersionNegotiation` chooses the
   version; `StompHeartBeat` reads and writes the `heart-beat` header; `StompErrors` holds the
@@ -49,8 +51,7 @@ Routing through the bus (BL-532, ADR-0118 decisions 4 to 8):
   a live bus subscription; `/queue/<q>` is the bus queue, declared durable on first SEND or
   SUBSCRIBE after the `$queue/<q>` access check, with competing consumers started after the
   SUBSCRIBE's RECEIPT. Every bus refusal is ERROR then close: `Access refused`,
-  `Too many subscriptions`, `Frame too large` (the bus's message bound), otherwise
-  `Resource limit exceeded`.
+  `Too many subscriptions`, otherwise `Resource limit exceeded`.
 - `StompAckMode`: `auto` acknowledges a queue delivery as its MESSAGE is queued; `client`
   settles cumulatively per subscription and `client-individual` singly, each outstanding message
   a `StompOutstandingMessage`. ACK and NACK name `id` in 1.2 and `message-id` before; an unknown

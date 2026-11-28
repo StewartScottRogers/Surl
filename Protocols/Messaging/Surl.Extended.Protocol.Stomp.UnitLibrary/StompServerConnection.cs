@@ -53,10 +53,10 @@ internal sealed partial class StompServerConnection
 
     private BusConnection OnBus => busConnection!;
 
-    // ADR-0118 decision 8: --max-message, or with that off (0) the bus's own message bound. The bus
-    // refuses a SEND past its bound whichever the reader holds.
+    // ADR-0118 decision 8: the smaller of --max-message (0 is off) and the bus's own message bound.
+    // A SEND becomes a bus message of its body alone, so the bus never finds one too large.
     private static long MaxBodyBytes(ExchangeLimits limits, Surl.MessageBus.MessageBus bus) =>
-        limits.MaxMessageBytes > 0 ? limits.MaxMessageBytes : bus.MaxMessageBytes;
+        limits.MaxMessageBytes > 0 ? Math.Min(limits.MaxMessageBytes, bus.MaxMessageBytes) : bus.MaxMessageBytes;
 
     public async Task ServeAsync()
     {
