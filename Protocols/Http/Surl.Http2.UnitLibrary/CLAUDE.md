@@ -21,7 +21,10 @@ Public, what a server uses:
   with `Upgrade: h2c`, the upgraded request on stream 1. It answers `PING`, applies the client's
   `SETTINGS`, enforces the limits, and calls the handler once per validated request stream on a
   task of its own. A handler that returns while the client's half is still open is followed by
-  `RST_STREAM` `NO_ERROR`.
+  `RST_STREAM` `NO_ERROR`. A connection ended for a limit of ADR-0081 decision 5 has one second
+  from the violation, on `ExchangeContext.TimeProvider`, to end its streams' answers, write its
+  `GOAWAY` and complete its writes; past that it notes so in the exchange log, cuts the streams'
+  writes off and returns without aborting the connection (ADR-0006 section 5; BL-2191).
 - `IHttp2StreamHandler` and `Http2RequestStream` - a stream as its handler sees it: `Head` (an
   `Http2RequestHead`, mapped and validated by `Http2RequestHeadMapping`), `ReadBodyAsync` (the
   `DATA`, each piece's window given back when the next is asked for, with

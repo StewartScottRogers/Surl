@@ -19,7 +19,8 @@ public sealed class Http2RequestStream
     private readonly Http2FrameWriter frames;
     private readonly Http2SendWindows windows;
     private readonly Func<Http2ErrorCode, string, Task> resetAsync;
-    private readonly CancellationToken connectionToken;
+    private readonly CancellationToken writeToken;
+    private readonly CancellationToken exchangeToken;
     private readonly TimeProvider timeProvider;
 
     /// <summary>
@@ -30,7 +31,8 @@ public sealed class Http2RequestStream
     /// <param name="frames">Writes the connection's frames.</param>
     /// <param name="windows">The connection's send windows.</param>
     /// <param name="resetAsync">Resets the stream through the connection, with a reason for its log.</param>
-    /// <param name="connectionToken">The connection's cancellation, which cuts every write off.</param>
+    /// <param name="writeToken">Cuts every write off: the exchange's cancellation, or the connection giving up on a limit's close.</param>
+    /// <param name="exchangeToken">The exchange's cancellation, which <see cref="IsExchangeCancelled"/> reports.</param>
     /// <param name="timeProvider">The exchange's clock, which times a farewell write's deadline.</param>
     internal Http2RequestStream(
         Http2Stream stream,
@@ -38,7 +40,8 @@ public sealed class Http2RequestStream
         Http2FrameWriter frames,
         Http2SendWindows windows,
         Func<Http2ErrorCode, string, Task> resetAsync,
-        CancellationToken connectionToken,
+        CancellationToken writeToken,
+        CancellationToken exchangeToken,
         TimeProvider timeProvider)
     {
         this.stream = stream;
@@ -46,7 +49,8 @@ public sealed class Http2RequestStream
         this.frames = frames;
         this.windows = windows;
         this.resetAsync = resetAsync;
-        this.connectionToken = connectionToken;
+        this.writeToken = writeToken;
+        this.exchangeToken = exchangeToken;
         this.timeProvider = timeProvider;
     }
 
@@ -91,7 +95,7 @@ public sealed class Http2RequestStream
     /// <returns>A task that completes when the block is written.</returns>
     /// <exception cref="OperationCanceledException">The connection ended.</exception>
     public Task WriteHeadersAsync(IEnumerable<HpackHeaderField> fields, bool endStream) =>
-        frames.WriteHeaderBlockAsync(Id, fields, endStream, connectionToken);
+        frames.WriteHeaderBlockAsync(Id, fields, endStream, writeToken);
 
     /// <summary>
     /// Writes <paramref name="data"/> as <c>DATA</c> frames, waiting for window as needed; with
@@ -107,7 +111,7 @@ public sealed class Http2RequestStream
     {
         if (data.IsEmpty)
         {
-            await frames.WriteAsync(new Http2DataFrame(Id, [], endStream), connectionToken);
+            await frames.WriteAsync(new Http2DataFrame(Id, [], endStream), writeToken);
 
             return;
         }
@@ -132,7 +136,7 @@ public sealed class Http2RequestStream
     /// <param name="bodyLength">The body's length, which the response's <c>content-length</c> announced.</param>
     /// <returns>The write-only body stream.</returns>
     public Http2DataStream CreateResponseBodyStream(long bodyLength) =>
-        new(frames, windows, Id, bodyLength, stream.Token, connectionToken);
+        new(frames, windows, Id, bodyLength, stream.Token, writeToken);
 
     /// <summary>
     /// Resets the stream with <c>RST_STREAM</c> <paramref name="code"/>: the request body ends
@@ -150,7 +154,7 @@ public sealed class Http2RequestStream
     /// the cancellation may then end its stream once with <see cref="WriteFarewellTrailersAsync"/>
     /// or <see cref="WriteFarewellResetAsync"/>, before the connection's farewell <c>GOAWAY</c>.
     /// </summary>
-    public bool IsExchangeCancelled => connectionToken.IsCancellationRequested;
+    public bool IsExchangeCancelled => exchangeToken.IsCancellationRequested;
 
     /// <summary>
     /// Ends the stream after the exchange was cancelled with a header block whose <c>HEADERS</c>

@@ -52,6 +52,15 @@ namespace Surl.Http2;
 /// <see cref="FarewellWriteDeadline"/>; the cancellation then escapes at shutdown and not for a
 /// limit.
 /// </para>
+/// <para>
+/// A connection error that is a limit of ADR-0081 decision 5 - the head timeout on a header
+/// block, a header block or list past <c>--max-message</c>, a frame past 16384 bytes, <c>DATA</c>
+/// past a stream's window - has <see cref="FarewellWriteDeadline"/> from the violation for the
+/// whole close (ADR-0006, section 5 and amendment 3): the streams' answers ending, the bytes
+/// queued ahead, the <c>GOAWAY</c> and the completion of writes. Past it the server stops waiting,
+/// notes that in the exchange log, cuts the streams' writes off and returns without aborting
+/// the connection.
+/// </para>
 /// </remarks>
 public sealed class Http2ConnectionServer
 {
@@ -60,7 +69,8 @@ public sealed class Http2ConnectionServer
 
     /// <summary>
     /// How long the farewell <c>GOAWAY</c> of a cancelled exchange may take to write
-    /// (ADR-0006, section 5; ADR-0059, decision 3).
+    /// (ADR-0006, section 5; ADR-0059, decision 3), and how long the whole close of a
+    /// connection ended for a limit may take.
     /// </summary>
     public static readonly TimeSpan FarewellWriteDeadline = TimeSpan.FromSeconds(1);
 
@@ -73,6 +83,9 @@ public sealed class Http2ConnectionServer
     private readonly HpackDecoder decoder;
     private readonly ConcurrentDictionary<int, Http2Stream> streams = new();
     private readonly List<Task> answering = [];
+
+    // Cuts the streams' writes off: the exchange's cancellation, or a limit close's deadline.
+    private readonly CancellationTokenSource streamWrites;
     private readonly MemoryStream headerBlock = new();
     private Http2HeadersFrame? headerBlockStart;
     private CancellationTokenSource? headerBlockTimeout;
@@ -94,6 +107,7 @@ public sealed class Http2ConnectionServer
         this.handler = handler;
         this.context = context;
         this.connection = connection;
+        streamWrites = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
         reader = new Http2FrameReader(connection, Http2FrameReader.DefaultMaxFrameSize);
         frames = new Http2FrameWriter(connection);
         decoder = new HpackDecoder(HpackDecoder.DefaultMaximumTableSize, (int)Math.Min(NoLimitAsMax(context.Limits.MaxMessageBytes), int.MaxValue));
@@ -198,7 +212,7 @@ public sealed class Http2ConnectionServer
             var result = await ReadNextFrameAsync();
             if (result is null)
             {
-                return new(Http2ErrorCode.EnhanceYourCalm, $"the header block of stream {headerBlockStart!.StreamId} was not complete within the head timeout");
+                return Limit(Http2ErrorCode.EnhanceYourCalm, $"the header block of stream {headerBlockStart!.StreamId} was not complete within the head timeout");
             }
 
             if (result.Outcome is Http2FrameReadOutcome.ConnectionClosed or Http2FrameReadOutcome.ConnectionClosedMidFrame)
@@ -276,7 +290,7 @@ public sealed class Http2ConnectionServer
         var code = Http2FrameMalformations.ErrorCodeOf(malformation);
         if (Http2FrameMalformations.IsConnectionError(malformation))
         {
-            return new(code, $"a frame of type {header.Type} on stream {header.StreamId} was malformed: {malformation}");
+            return new(code, $"a frame of type {header.Type} on stream {header.StreamId} was malformed: {malformation}", IsLimit: malformation == Http2FrameMalformation.FrameTooLarge);
         }
 
         await ResetStreamAsync(header.StreamId, code, $"a frame of type {header.Type} was malformed: {malformation}");
@@ -421,7 +435,7 @@ public sealed class Http2ConnectionServer
         headerBlock.Write(fragment);
         if (headerBlock.Length > NoLimitAsMax(context.Limits.MaxMessageBytes))
         {
-            return new(Http2ErrorCode.EnhanceYourCalm, $"the header block of stream {headerBlockStart!.StreamId} is longer than the {context.Limits.MaxMessageBytes}-byte message limit");
+            return Limit(Http2ErrorCode.EnhanceYourCalm, $"the header block of stream {headerBlockStart!.StreamId} is longer than the {context.Limits.MaxMessageBytes}-byte message limit");
         }
 
         return endHeaders ? await CompleteHeaderBlockAsync() : null;
@@ -438,7 +452,7 @@ public sealed class Http2ConnectionServer
         if (!decoded.IsDecoded)
         {
             return decoded.Error == HpackDecodingError.HeaderListTooLarge
-                ? new(Http2ErrorCode.EnhanceYourCalm, $"the header list of stream {start.StreamId} is larger than the {context.Limits.MaxMessageBytes}-byte message limit")
+                ? Limit(Http2ErrorCode.EnhanceYourCalm, $"the header list of stream {start.StreamId} is larger than the {context.Limits.MaxMessageBytes}-byte message limit")
                 : new(Http2ErrorCode.CompressionError, $"the header block of stream {start.StreamId} could not be decoded: {decoded.Error}");
         }
 
@@ -496,7 +510,7 @@ public sealed class Http2ConnectionServer
         streams[streamId] = stream;
         windows.OpenStream(streamId);
         answering.RemoveAll(task => task.IsCompletedSuccessfully);
-        var requestStream = new Http2RequestStream(stream, head, frames, windows, (code, reason) => ResetStreamAsync(streamId, code, reason), ConnectionToken, context.TimeProvider);
+        var requestStream = new Http2RequestStream(stream, head, frames, windows, (code, reason) => ResetStreamAsync(streamId, code, reason), streamWrites.Token, ConnectionToken, context.TimeProvider);
         answering.Add(ServeStreamAsync(stream, requestStream));
     }
 
@@ -507,7 +521,7 @@ public sealed class Http2ConnectionServer
             await handler.ServeStreamAsync(requestStream, stream.Token);
             if (stream.Body.IsStillArriving)
             {
-                await frames.WriteAsync(new Http2RstStreamFrame(stream.Id, Http2ErrorCode.NoError), ConnectionToken);
+                await frames.WriteAsync(new Http2RstStreamFrame(stream.Id, Http2ErrorCode.NoError), streamWrites.Token);
             }
         }
         catch (OperationCanceledException) when (stream.Token.IsCancellationRequested)
@@ -533,13 +547,27 @@ public sealed class Http2ConnectionServer
             return new(Http2ErrorCode.ProtocolError, $"DATA on stream {data.StreamId}, which was never opened");
         }
 
-        if (data.PayloadLength > 0)
+        var connectionReplenishment = data.PayloadLength > 0 ? new Http2WindowUpdateFrame(0, data.PayloadLength) : null;
+        if (!TakeFromArrivingStreamWindow(data))
         {
-            await frames.WriteAsync(new Http2WindowUpdateFrame(0, data.PayloadLength), ConnectionToken);
+            // The violation: the connection's WINDOW_UPDATE goes out inside the limit's deadline.
+            return Limit(Http2ErrorCode.FlowControlError, $"DATA on stream {data.StreamId} went past the window the server granted", connectionReplenishment);
+        }
+
+        if (connectionReplenishment is not null)
+        {
+            await frames.WriteAsync(connectionReplenishment, ConnectionToken);
         }
 
         return streams.TryGetValue(data.StreamId, out var stream) ? await AcceptStreamDataAsync(stream, data) : null;
     }
+
+    // Takes the DATA from the window of its stream, when that stream's body is still arriving;
+    // false when the frame is past the window the server granted.
+    private bool TakeFromArrivingStreamWindow(Http2DataFrame data) =>
+        !streams.TryGetValue(data.StreamId, out var stream)
+        || !stream.Body.IsStillArriving
+        || stream.TakeFromReceiveWindow(data.PayloadLength);
 
     private async Task<Http2ConnectionError?> AcceptStreamDataAsync(Http2Stream stream, Http2DataFrame data)
     {
@@ -548,11 +576,6 @@ public sealed class Http2ConnectionServer
             await ResetStreamAsync(stream.Id, Http2ErrorCode.StreamClosed, "DATA after the stream's END_STREAM");
 
             return null;
-        }
-
-        if (!stream.TakeFromReceiveWindow(data.PayloadLength))
-        {
-            return new(Http2ErrorCode.FlowControlError, $"DATA on stream {stream.Id} went past the window the server granted");
         }
 
         var padding = data.PayloadLength - data.Data.Length;
@@ -577,7 +600,7 @@ public sealed class Http2ConnectionServer
     private async Task ReplenishStreamAsync(Http2Stream stream, int increment)
     {
         stream.GiveBackToReceiveWindow(increment);
-        await frames.WriteAsync(new Http2WindowUpdateFrame(stream.Id, increment), ConnectionToken);
+        await frames.WriteAsync(new Http2WindowUpdateFrame(stream.Id, increment), streamWrites.Token);
     }
 
     private async Task ResetStreamAsync(int streamId, Http2ErrorCode code, string reason)
@@ -588,8 +611,13 @@ public sealed class Http2ConnectionServer
             stream.Reset();
         }
 
-        await frames.WriteAsync(new Http2RstStreamFrame(streamId, code), ConnectionToken);
+        await frames.WriteAsync(new Http2RstStreamFrame(streamId, code), streamWrites.Token);
     }
+
+    private static Http2ConnectionError Limit(Http2ErrorCode code, string reason, Http2Frame? frameAhead = null) =>
+        new(code, reason, IsLimit: true, frameAhead);
+
+    private static string AnsweredNote(Http2ConnectionError error) => $"{error.Reason}; answered GOAWAY {error.Code} and closed.";
 
     // The client closed: the open streams finish what their windows let them send. A
     // connection error: they are cut off, and GOAWAY names the highest stream received.
@@ -608,14 +636,56 @@ public sealed class Http2ConnectionServer
             }
         }
 
+        await (error is { IsLimit: true } ? CloseForLimitAsync(error) : CloseAsync(error));
+    }
+
+    // The client closed, or broke a rule that is no limit.
+    private async Task CloseAsync(Http2ConnectionError? error)
+    {
         await Task.WhenAll(answering);
         if (error is not null)
         {
-            context.Log.Note($"{error.Reason}; answered GOAWAY {error.Code} and closed.");
+            context.Log.Note(AnsweredNote(error));
             await frames.WriteAsync(new Http2GoAwayFrame(lastStreamId, error.Code, []), ConnectionToken);
         }
 
         await connection.CompleteWritesAsync(ConnectionToken);
+    }
+
+    // The whole close within one deadline from the violation (ADR-0006, section 5 and
+    // amendment 3). The wait is cut off too: a TLS close_notify takes no token. A cancelled
+    // exchange escapes to the farewell instead.
+    private async Task CloseForLimitAsync(Http2ConnectionError limit)
+    {
+        using var deadline = new CancellationTokenSource(FarewellWriteDeadline, context.TimeProvider);
+        using var deadlineOrExchange = CancellationTokenSource.CreateLinkedTokenSource(ConnectionToken, deadline.Token);
+        try
+        {
+            await WriteLimitCloseAsync(limit, deadlineOrExchange.Token).WaitAsync(deadlineOrExchange.Token);
+            context.Log.Note(AnsweredNote(limit));
+        }
+        catch (OperationCanceledException) when (!ConnectionToken.IsCancellationRequested)
+        {
+            context.Log.Note($"{limit.Reason}; GOAWAY {limit.Code} and the completion of writes did not finish within their {FarewellWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without waiting for them.");
+            await streamWrites.CancelAsync();
+        }
+        catch (IOException)
+        {
+            context.Log.Note($"{limit.Reason}; the connection failed before it was closed with GOAWAY {limit.Code}.");
+            throw;
+        }
+    }
+
+    private async Task WriteLimitCloseAsync(Http2ConnectionError limit, CancellationToken cancellationToken)
+    {
+        await Task.WhenAll(answering);
+        if (limit.FrameAhead is { } frameAhead)
+        {
+            await frames.WriteAsync(frameAhead, cancellationToken);
+        }
+
+        await frames.WriteAsync(new Http2GoAwayFrame(lastStreamId, limit.Code, []), cancellationToken);
+        await connection.CompleteWritesAsync(cancellationToken);
     }
 
     // The exchange was cancelled (ADR-0059): GOAWAY NO_ERROR within its own deadline, which a

@@ -6,4 +6,10 @@ namespace Surl.Http2;
 /// </summary>
 /// <param name="Code">The <c>GOAWAY</c> error code.</param>
 /// <param name="Reason">What the client did, for the log; never sent.</param>
-internal sealed record Http2ConnectionError(Http2ErrorCode Code, string Reason);
+/// <param name="IsLimit">
+/// Whether the client passed a limit of ADR-0081 decision 5, so the close has a write deadline.
+/// </param>
+/// <param name="FrameAhead">
+/// A frame still owed before a limit's <c>GOAWAY</c>, written within the same deadline.
+/// </param>
+internal sealed record Http2ConnectionError(Http2ErrorCode Code, string Reason, bool IsLimit = false, Http2Frame? FrameAhead = null);
