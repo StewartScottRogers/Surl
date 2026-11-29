@@ -46,3 +46,4 @@ overlaps the watch. `CommandStageFaults.WaitForDelayOrPeerAsync` already awaits 
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
