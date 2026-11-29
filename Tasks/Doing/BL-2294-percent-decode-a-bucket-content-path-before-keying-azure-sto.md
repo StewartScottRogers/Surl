@@ -32,3 +32,4 @@ An Azure blob in a `--bucket` container whose content path needs percent-encodin
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
