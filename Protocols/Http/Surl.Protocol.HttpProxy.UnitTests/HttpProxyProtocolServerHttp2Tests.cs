@@ -110,7 +110,7 @@ public sealed class HttpProxyProtocolServerHttp2Tests
     public async Task ServeAsync_H2AgreedAndThePrefaceNeverCompletes_ClosesAtTheHeadTimeout()
     {
         var clock = new ManualTimeProvider(Now);
-        var client = new InMemoryConnection([(ReadOnlyMemory<byte>)"PRI * "u8.ToArray()], peerHalfClosesWhenExhausted: false, initialTlsSession: H2Session);
+        var client = IncompletePreface();
         var log = new RecordingExchangeLog();
 
         var serving = new HttpProxyProtocolServer(new InMemoryOriginConnector()).ServeAsync(client, Context(log, clock: clock));
@@ -121,6 +121,77 @@ public sealed class HttpProxyProtocolServerHttp2Tests
         Assert.IsEmpty(client.WrittenBytes);
         Assert.AreEqual("The HTTP/2 connection preface was not complete within the head timeout (6 bytes read); the connection closes.", log.Notes.Last());
     }
+
+    [TestMethod]
+    public async Task ServeAsync_FirstHeadClockStartedBeforeServing_ClosesTheIncompletePrefaceWhenTheTimeLeftRunsOut()
+    {
+        var clock = new ManualTimeProvider(Now);
+        var client = IncompletePreface();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        var elapsed = TimeSpan.FromSeconds(10);
+        clock.Advance(elapsed);
+        var context = Context(log, clock: clock) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = new HttpProxyProtocolServer(new InMemoryOriginConnector()).ServeAsync(client, context);
+        await Http2TestClient.WaitUntilAsync(() => clock.ActiveTimerCount > 0);
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - elapsed - TimeSpan.FromTicks(1));
+
+        Assert.IsFalse(serving.IsCompleted);
+        Assert.AreEqual(1, clock.ActiveTimerCount);
+
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.IsEmpty(client.WrittenBytes);
+        Assert.AreEqual("The HTTP/2 connection preface was not complete within the head timeout (6 bytes read); the connection closes.", log.Notes.Last());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_FirstHeadTimeAlreadyUsedUp_ClosesWithoutReadingThePreface()
+    {
+        var clock = new ManualTimeProvider(Now);
+        var client = IncompletePreface();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        clock.Advance(ExchangeLimits.Default.HeadTimeout + TimeSpan.FromSeconds(1));
+        var context = Context(log, clock: clock) with { FirstHeadClockStartTimestamp = start };
+
+        await new HttpProxyProtocolServer(new InMemoryOriginConnector()).ServeAsync(client, context);
+
+        Assert.IsEmpty(client.WrittenBytes);
+        Assert.AreEqual("The HTTP/2 connection preface was not complete within the head timeout (0 bytes read); the connection closes.", log.Notes.Last());
+    }
+
+    // An infinite head timeout, and one longer than a timer can wait, both with a start set.
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(60 * 24 * 60 * 60 * 1000L)]
+    public async Task ServeAsync_NoLimitOnTheHeadAndAFirstHeadClockStart_NeverTimesThePrefaceOut(long headTimeoutMilliseconds)
+    {
+        var clock = new ManualTimeProvider(Now);
+        var client = new InteractiveClientConnection(H2Session);
+        var log = new RecordingExchangeLog();
+        var limits = ExchangeLimits.Default with { HeadTimeout = TimeSpan.FromMilliseconds(headTimeoutMilliseconds) };
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromDays(1));
+        var context = Context(log, limits, clock) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = new HttpProxyProtocolServer(new InMemoryOriginConnector()).ServeAsync(client, context);
+        client.Send("PRI * "u8.ToArray());
+        await Http2TestClient.WaitUntilAsync(() => clock.ActiveTimerCount > 0);
+        clock.Advance(TimeSpan.FromDays(365));
+
+        Assert.IsFalse(serving.IsCompleted);
+
+        client.HalfClose();
+        await serving;
+
+        Assert.AreEqual("The 6 bytes read are not the HTTP/2 connection preface ALPN h2 promised; the connection closes.", log.Notes.Last());
+    }
+
+    private static InMemoryConnection IncompletePreface() =>
+        new([(ReadOnlyMemory<byte>)"PRI * "u8.ToArray()], peerHalfClosesWhenExhausted: false, initialTlsSession: H2Session);
 
     private static Http2TestResponse? Response(InteractiveClientConnection client) =>
         Http2TestClient.Responses(client.WrittenBytes).GetValueOrDefault(1);

@@ -53,11 +53,12 @@ internal sealed partial class HttpProxyExchange
         }
     }
 
-    // The head timeout bounds the preface as it bounds a first request head: when it runs out
-    // the connection closes with no bytes written. False when it ran out.
+    // The preface has what the first head clock has left (ADR-0006, Amendment 6; ADR-0081
+    // decision 5: the clock ends with the preface): when it runs out the connection closes with
+    // no bytes written. False when it ran out.
     private async Task<bool> ReadPrefaceWithinHeadTimeoutAsync(Http2ConnectionPreface preface)
     {
-        using var headTimeout = new CancellationTokenSource(TimerDelay(context.Limits.HeadTimeout), context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(TimerDelay(context.GetFirstHeadTimeLeft()), context.TimeProvider);
         using var headTimeoutOrExchange = CancellationTokenSource.CreateLinkedTokenSource(Cancellation, headTimeout.Token);
         try
         {
