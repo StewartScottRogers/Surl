@@ -30,7 +30,7 @@ Found while working BL-2192 (2026-11-28), by reading the code; nothing was run. 
 ## Notes
 
 - Plan: the deadline and the close live in `Surl.Http2` (`Http2RequestStream.TryWriteLimitRefusalAsync`;
-  `Http2ConnectionServer` abandons the connection), so BL-2257 and BL-2258 reuse them. The HTTP answerer marks its
+  `Http2ConnectionServer` abandons the connection), so BL-2262 and BL-2263 reuse them. The HTTP answerer marks its
   size-limit `413`s `AsksForWriteDeadline`, and `Http2StreamAnswerWriter` writes those through it.
 - Decided (ADR-0006 amendment 7): a missed deadline closes the whole connection with nothing more written, no
   `GOAWAY`; the deadline covers the `RST_STREAM` `NO_ERROR` of a request still arriving; the `413` of an
@@ -46,11 +46,11 @@ Found while working BL-2192 (2026-11-28), by reading the code; nothing was run. 
   a connection error's log note being lost when the exchange is cancelled during its close. Left as is: when a
   refusal's deadline passes during a connection error's close, only the refusal's note is logged.
 - No byte surl sends changed, so no upstream curl measurement was needed.
-- Filed BL-2257 (gRPC limit statuses) and BL-2258 (DNS over HTTPS `413`), both found unbounded by reading, and
+- Filed BL-2262 (gRPC limit statuses) and BL-2263 (DNS over HTTPS `413`), both found unbounded by reading, and
   added them and this task to BL-2189's `depends-on`.
 - Integration run of the HTTP/2 and upload-limit conformance tests: 34 passed, 2 skipped, 1 failed,
   `CurlPortBesideUpstreamCurlOverHttp2Tests.GetWithDigest_PriorKnowledge_IsServedOverHttp2` (the Curl port's extra
-  `RST_STREAM`, unlisted for win-x64). It fails the same way on an unchanged copy of `2bb201ff7`; filed BL-2259.
+  `RST_STREAM`, unlisted for win-x64). It fails the same way on an unchanged copy of `2bb201ff7`; filed BL-2264.
 - Verified 2026-11-29: solution build 0 warnings, `dotnet format --verify-no-changes` clean, fast tests 31323 passed,
   0 failed, 3 skipped; `Surl.Http2`, `Surl.HttpServing` and `Surl.Protocol.Http` 100% line and branch, 0 failing
   members.

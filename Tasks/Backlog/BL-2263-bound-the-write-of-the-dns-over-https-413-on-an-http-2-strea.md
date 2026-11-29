@@ -1,5 +1,5 @@
 ---
-id: BL-2258
+id: BL-2263
 title: Bound the write of the DNS over HTTPS 413 on an HTTP/2 stream by one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-29
 completed:
 ---
-# BL-2258 — Bound the write of the DNS over HTTPS 413 on an HTTP/2 stream by one second
+# BL-2263 — Bound the write of the DNS over HTTPS 413 on an HTTP/2 stream by one second
 
 ## Goal
 

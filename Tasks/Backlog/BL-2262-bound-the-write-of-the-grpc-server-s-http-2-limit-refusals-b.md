@@ -1,5 +1,5 @@
 ---
-id: BL-2257
+id: BL-2262
 title: Bound the write of the gRPC server's HTTP/2 limit refusals by one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-29
 completed:
 ---
-# BL-2257 — Bound the write of the gRPC server's HTTP/2 limit refusals by one second
+# BL-2262 — Bound the write of the gRPC server's HTTP/2 limit refusals by one second
 
 ## Goal
 

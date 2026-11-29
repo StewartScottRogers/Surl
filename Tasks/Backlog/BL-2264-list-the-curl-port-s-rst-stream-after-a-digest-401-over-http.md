@@ -1,5 +1,5 @@
 ---
-id: BL-2259
+id: BL-2264
 title: List the Curl port's RST_STREAM after a digest 401 over HTTP/2 in Http2.md
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2259 — List the Curl port's RST_STREAM after a digest 401 over HTTP/2 in Http2.md
+# BL-2264 — List the Curl port's RST_STREAM after a digest 401 over HTTP/2 in Http2.md
 
 ## Goal
 
