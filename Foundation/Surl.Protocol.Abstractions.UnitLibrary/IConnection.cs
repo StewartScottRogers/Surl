@@ -117,7 +117,12 @@ public interface IConnection : IAsyncDisposable
     /// byte it has read beyond the end of that command line before calling this, and never
     /// serves them inside the TLS session.
     /// </remarks>
-    /// <param name="cancellationToken">Cuts the handshake off; whoever passed the head-timeout token treats that as a timed-out handshake.</param>
+    /// <param name="cancellationToken">
+    /// Cuts the handshake off; whoever passed the head-timeout token treats that as a timed-out
+    /// handshake. Under ADR-0006 Amendment 6, an implicit-TLS handshake is to share the new
+    /// connection's first head clock, and an in-protocol upgrade is to have a head timeout of its own
+    /// (except one already inside a head clock, decision 4); not every upgrade is timed so yet.
+    /// </param>
     /// <returns>The negotiated session, also on <see cref="TlsSession"/> from then on.</returns>
     /// <exception cref="InvalidOperationException">
     /// The connection is already secured, <see cref="CompleteWritesAsync"/> has been called, or

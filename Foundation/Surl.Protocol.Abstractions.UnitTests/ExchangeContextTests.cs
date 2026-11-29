@@ -153,6 +153,70 @@ public sealed class ExchangeContextTests
         Assert.AreSame(NoIdleClock.Instance, context.IdleClock);
     }
 
+    [TestMethod]
+    public void FirstHeadClockStartTimestamp_ContextCreatedWithoutIt_IsNull()
+    {
+        var context = NewContext();
+
+        Assert.IsNull(context.FirstHeadClockStartTimestamp);
+    }
+
+    [TestMethod]
+    public void GetFirstHeadTimeLeft_InfiniteHeadTimeoutAndAStartTimestamp_IsInfinite()
+    {
+        var clock = new ManuallyAdvancedTimestampTimeProvider();
+        var context = NewTimedContext(clock, Timeout.InfiniteTimeSpan) with
+        {
+            FirstHeadClockStartTimestamp = clock.GetTimestamp(),
+        };
+        clock.Advance(TimeSpan.FromHours(1));
+
+        var timeLeft = context.GetFirstHeadTimeLeft();
+
+        Assert.AreEqual(Timeout.InfiniteTimeSpan, timeLeft);
+    }
+
+    [TestMethod]
+    public void GetFirstHeadTimeLeft_NoStartTimestamp_IsTheWholeHeadTimeout()
+    {
+        var clock = new ManuallyAdvancedTimestampTimeProvider();
+        var context = NewTimedContext(clock, TimeSpan.FromSeconds(7));
+        clock.Advance(TimeSpan.FromSeconds(3));
+
+        var timeLeft = context.GetFirstHeadTimeLeft();
+
+        Assert.AreEqual(TimeSpan.FromSeconds(7), timeLeft);
+    }
+
+    [TestMethod]
+    [DataRow(0, 7000)]
+    [DataRow(3000, 4000)]
+    [DataRow(6999, 1)]
+    [DataRow(7000, 0)]
+    [DataRow(9000, 0)]
+    public void GetFirstHeadTimeLeft_TimeElapsedSinceTheStartTimestamp_IsTheHeadTimeoutLessItAndNeverBelowZero(
+        int elapsedMilliseconds, int expectedMillisecondsLeft)
+    {
+        var clock = new ManuallyAdvancedTimestampTimeProvider();
+        var context = NewTimedContext(clock, TimeSpan.FromSeconds(7)) with
+        {
+            FirstHeadClockStartTimestamp = clock.GetTimestamp(),
+        };
+        clock.Advance(TimeSpan.FromMilliseconds(elapsedMilliseconds));
+
+        var timeLeft = context.GetFirstHeadTimeLeft();
+
+        Assert.AreEqual(TimeSpan.FromMilliseconds(expectedMillisecondsLeft), timeLeft);
+        Assert.AreEqual(TimeSpan.FromSeconds(7), context.Limits.HeadTimeout);
+    }
+
+    private static ExchangeContext NewTimedContext(TimeProvider timeProvider, TimeSpan headTimeout) =>
+        NewContext() with
+        {
+            TimeProvider = timeProvider,
+            Limits = new ExchangeLimits(headTimeout, 1, 2, 3, 4),
+        };
+
     private static ExchangeContext NewContext() => NewContext(CancellationToken.None);
 
     private static ExchangeContext NewContext(CancellationToken cancellationToken) => new(
