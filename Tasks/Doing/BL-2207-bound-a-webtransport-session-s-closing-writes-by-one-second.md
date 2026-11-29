@@ -35,3 +35,4 @@ Filed by BL-2188. Read ADR-0006 amendment 4 (decisions 3 to 6 and "What a test s
 
 - 2026-11-28: Created.
 - 2026-11-28: Filed by BL-2188 to build ADR-0006 amendment 4.
+- 2026-11-28: Backlog -> Doing.
