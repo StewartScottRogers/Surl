@@ -35,6 +35,12 @@ internal sealed class Http2Stream : IDisposable
     public CancellationToken Token => reset.Token;
 
     /// <summary>
+    /// Whether the server has sent <c>RST_STREAM</c> <c>NO_ERROR</c> for a request it answered
+    /// before the client ended its half, so it is sent once.
+    /// </summary>
+    public bool IsUnendedRequestReset { get; set; }
+
+    /// <summary>
     /// Takes a <c>DATA</c> frame's whole payload, padding included, from the receive window.
     /// </summary>
     /// <param name="payloadLength">The payload length.</param>

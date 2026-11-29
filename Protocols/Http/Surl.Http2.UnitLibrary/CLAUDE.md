@@ -36,6 +36,10 @@ Public, what a server uses:
   `IsExchangeCancelled` tells a handler so, and it may then end its stream once with
   `WriteFarewellTrailersAsync` or `WriteFarewellResetAsync`, each on its own
   `FarewellWriteDeadline`, before the connection's `GOAWAY` (ADR-0116 amendment 1, BL-886).
+  `TryWriteLimitRefusalAsync` writes a limit's refusal within the same one second, the
+  `RST_STREAM` `NO_ERROR` of a request still arriving included; given up on, it answers `false`
+  and the whole connection ends with nothing more written, no `GOAWAY`, no completion of writes
+  and no abort (ADR-0006 amendment 7; BL-2206). No other write has a deadline.
 - `Http2ConnectionRefusal` - refuses a connection past a connection limit (ADR-0081 decision 5's
   "Too many connections" row; BL-601): `WriteAsync(connection, fields, token)` reads the frames
   after the preface up to the client's first `HEADERS`, then writes an empty `SETTINGS`, the given
