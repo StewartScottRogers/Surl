@@ -37,3 +37,4 @@ Start in `Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitLibrary/RedisServ
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
