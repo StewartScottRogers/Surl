@@ -19,18 +19,21 @@ public sealed partial class WebTransportSessionTests
     private const string CancelledNote = "Session 0 is closing: the exchange was cancelled.";
     private const string ShutdownNote = "Session 0 is closing for shutdown.";
     private const string AnsweringCloseNote = "Session 0 is answering the client's close with FIN.";
-    private const string DataLimitNote = "Session 0 was closed: its payload reached --max-filesize (4 bytes).";
+    private const string DataLimitNote = "Session 0 was closed: its payload reached --max-filesize (110004 bytes).";
 
     private static readonly string DataLimitCloseHex = "6843" + "1E" + "00000001" + Convert.ToHexString(Encoding.ASCII.GetBytes("session data limit reached"));
     private static readonly string ShutdownCloseHex = "6843" + "18" + "00000000" + Convert.ToHexString(Encoding.ASCII.GetBytes("server shutting down"));
 
     private static ExchangeLimits FourByteUploadLimit => ExchangeLimits.Default with { MaxUploadBytes = 4 };
 
+    // The stall's DATAGRAM capsule counts toward the limit, so a stalled session passes it only with PassTheDataLimitAsync's four bytes.
+    private static ExchangeLimits FourBytesPastTheStallLimit => ExchangeLimits.Default with { MaxUploadBytes = UnitTestWebTransport.StallPayloadLength + 4 };
+
     [TestMethod]
     public async Task ServeStreamAsync_DataLimitWithAStalledConnectStream_ResetsItWithExcessiveLoadAfterOneSecondAndKeepsTheConnection()
     {
         using var client = new Http3TestQuicClient();
-        var (log, time) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourByteUploadLimit);
+        var (log, time) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourBytesPastTheStallLimit);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         await UnitTestWebTransport.StallConnectStreamAsync(client, Token);
 
@@ -55,7 +58,7 @@ public sealed partial class WebTransportSessionTests
     public async Task ServeStreamAsync_DataLimitWhileAnEchoIsBlockedAndCreditComesInTime_SendsWholeCapsulesThenCloseSessionThenFin()
     {
         using var client = new Http3TestQuicClient();
-        var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourByteUploadLimit);
+        var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourBytesPastTheStallLimit);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         var echo = await UnitTestWebTransport.StallConnectStreamAsync(client, Token);
         await PassTheDataLimitAsync(client, log);
@@ -85,7 +88,7 @@ public sealed partial class WebTransportSessionTests
     public async Task ServeAsync_ConnectionErrorWhileTheDataLimitCloseIsStalled_ClosesTheConnectionWithoutTheClockMoving()
     {
         using var client = new Http3TestQuicClient();
-        var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourByteUploadLimit);
+        var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourBytesPastTheStallLimit);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         await UnitTestWebTransport.StallConnectStreamAsync(client, Token);
         await PassTheDataLimitAsync(client, log);
@@ -104,7 +107,7 @@ public sealed partial class WebTransportSessionTests
         using var cancellation = new CancellationTokenSource();
         using var client = new Http3TestQuicClient();
         var clock = new UnitTestTimerRecordingClock();
-        var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourByteUploadLimit, exchangeToken: cancellation.Token, clock: clock);
+        var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourBytesPastTheStallLimit, exchangeToken: cancellation.Token, clock: clock);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         await UnitTestWebTransport.StallConnectStreamAsync(client, Token);
         await CancelAndAwaitTheGraceTimerAsync(client, clock, cancellation);

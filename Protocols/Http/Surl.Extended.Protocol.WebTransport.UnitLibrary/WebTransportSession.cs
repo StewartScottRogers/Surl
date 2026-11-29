@@ -51,7 +51,10 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// <c>H3_MESSAGE_ERROR</c>. Either way, once the payload the session received on its streams and as
 /// HTTP datagrams reaches <c>--max-filesize</c>, the server sends <c>WT_CLOSE_SESSION</c> code 1
 /// <c>session data limit reached</c> and FIN (decision 8); <c>--max-filesize 0</c> is no limit
-/// (ADR-0006 section 1).
+/// (ADR-0006 section 1). The two are summed. An HTTP datagram counts whether it arrived in a QUIC
+/// <c>DATAGRAM</c> frame, one dropped from a full echo queue included, or in a <c>DATAGRAM</c> capsule
+/// (RFC 9297 section 3.5). Only payload counts: not a stream's header, a capsule's type and length,
+/// or any other capsule. The payload that reaches the limit is not echoed.
 /// </para>
 /// </remarks>
 internal sealed class WebTransportSession : IDisposable
@@ -276,7 +279,8 @@ internal sealed class WebTransportSession : IDisposable
             case WebTransportDrainSessionCapsule:
                 context.Log.Note($"The client sent WT_DRAIN_SESSION on session {session.Id}; it is still served.");
                 return true;
-            case WebTransportDatagramCapsule:
+            case WebTransportDatagramCapsule datagram:
+                CountReceived(datagram.Payload.Length);
                 await connectStream.WriteAsync(token => session.WriteCapsuleAsync(capsule, token), cancellationToken);
                 return true;
             case WebTransportLimitCapsule limit when flowControl is not null:
@@ -478,7 +482,7 @@ internal sealed class WebTransportSession : IDisposable
     private Func<Task> ResetForFlowControl(string reason) =>
         () => ResetConnectStreamAsync((Http3ErrorCode)WebTransportHttp3Codes.FlowControlError, reason, CancellationToken.None);
 
-    // ADR-0117 decision 8: streams and HTTP datagrams count towards --max-filesize alike; 0 is no limit (ADR-0006 section 1).
+    // ADR-0117 decision 8: streams and HTTP datagrams, in QUIC DATAGRAM frames or DATAGRAM capsules, count towards --max-filesize alike; 0 is no limit (ADR-0006 section 1).
     private void CountReceived(int count)
     {
         var limit = context.Limits.MaxUploadBytes;

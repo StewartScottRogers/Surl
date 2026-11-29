@@ -98,8 +98,11 @@ Flow control, the session limit, authentication and the limits (BL-460, ADR-0117
   client's limits through `WebTransportSendCredit` (`WT_DATA_BLOCKED` and `WT_STREAMS_BLOCKED` once per
   limit value). A client `WT_MAX_*` that does not raise its last, or a `WT_MAX_STREAMS` above 2^60, is a
   `WT_FLOW_CONTROL_ERROR`; `WT_MAX_STREAM_DATA` and `WT_STREAM_DATA_BLOCKED` are `H3_MESSAGE_ERROR`.
-- Whatever the flow control, a session whose stream payload and HTTP datagrams reach `--max-filesize`
-  is closed `WT_CLOSE_SESSION` code 1 `session data limit reached`, then FIN, within the closing deadline above. `--max-filesize 0` is no limit
+- Whatever the flow control, a session whose stream payload and HTTP datagrams, summed, reach `--max-filesize`
+  is closed `WT_CLOSE_SESSION` code 1 `session data limit reached`, then FIN, within the closing deadline above. An
+  HTTP datagram counts whether it arrived in a QUIC `DATAGRAM` frame, one dropped from a full echo queue included, or
+  in a `DATAGRAM` capsule (BL-2208); only payload counts, not a stream's header, a capsule's type and length, or any
+  other capsule, and the payload that reaches the limit is not echoed. `--max-filesize 0` is no limit
   (ADR-0006 section 1): no session is closed for its payload, and `WT_MAX_DATA` is raised with no cap but the
   largest value a capsule carries (BL-2156).
 - `WebTransportDatagramEchoQueue` (BL-905, decision 8) holds at most 64 HTTP datagrams a session waiting for their echo and drops the newest past that, noting it in the log.

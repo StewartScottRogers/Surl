@@ -11,6 +11,9 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// </summary>
 internal static class UnitTestWebTransport
 {
+    /// <summary>The payload bytes of the DATAGRAM capsule <see cref="StallConnectStreamAsync"/> sends, which count toward --max-filesize.</summary>
+    public const int StallPayloadLength = 110000;
+
     /// <summary>The bytes of WT_DRAIN_SESSION (type 0x78ae, length 0) as the server writes it.</summary>
     public const string DrainSessionCapsuleHex = "800078AE" + "00";
 
@@ -208,7 +211,7 @@ internal static class UnitTestWebTransport
     /// <returns>The capsule, as hex: what the whole echo is.</returns>
     public static async Task<string> StallConnectStreamAsync(Http3TestQuicClient client, CancellationToken cancellationToken)
     {
-        var capsule = SendDatagramCapsule(client, 110000);
+        var capsule = SendDatagramCapsule(client, StallPayloadLength);
         await AcknowledgeUntilAsync(client, () => client.OneRttFrames<QuicStreamDataBlockedFrame>().Any(frame => frame.StreamId == 0), cancellationToken);
         return capsule;
     }

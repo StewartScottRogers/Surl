@@ -560,6 +560,53 @@ public sealed partial class WebTransportSessionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_DatagramCapsulesPassMaxFilesize_CloseTheSessionWithCode1ThenFin()
+    {
+        using var client = new Http3TestQuicClient();
+        var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 3 });
+        await UnitTestWebTransport.OpenSessionAsync(client, Token);
+
+        client.Send(0, UnitTestWebTransport.Data("00026869" + "00026F6B"));
+        await client.UntilAsync(() => client.StreamSent(0).Fin || client.Response(0).Body.Count >= 8, Token);
+
+        var close = "6843" + "1E" + "00000001" + Convert.ToHexString(Encoding.ASCII.GetBytes("session data limit reached"));
+        Assert.AreEqual("00026869" + close, Convert.ToHexString([.. client.Response(0).Body]), "The 2 payload bytes within the limit 3 are echoed; the capsule that passes it is not.");
+        Assert.IsTrue(client.StreamSent(0).Fin);
+        await UnitTestWebTransport.WaitForNoteAsync(log, "Session 0 was closed: its payload reached --max-filesize (3 bytes).", Token);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_StreamPayloadAndADatagramCapsuleTogetherReachMaxFilesize_CloseTheSessionWithCode1ThenFin()
+    {
+        using var client = new Http3TestQuicClient();
+        await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 4 });
+        await UnitTestWebTransport.OpenSessionAsync(client, Token);
+        client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "6162"));
+        await client.UntilAsync(() => client.StreamSent(4).Data.Length == 2, Token);
+
+        client.Send(0, UnitTestWebTransport.Data("00026869"));
+        await client.UntilAsync(() => (client.StreamSent(0).Fin && client.ResetCode(4) is not null) || client.Response(0).Body.Count == 4, Token);
+
+        var close = "6843" + "1E" + "00000001" + Convert.ToHexString(Encoding.ASCII.GetBytes("session data limit reached"));
+        Assert.AreEqual(close, Convert.ToHexString([.. client.Response(0).Body]), "2 stream bytes and 2 capsule payload bytes reach the limit 4.");
+        Assert.AreEqual(WebTransportHttp3Codes.SessionGone, client.ResetCode(4));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_MaxFilesizeZero_EchoesDatagramCapsulesWithoutClosingTheSession()
+    {
+        using var client = new Http3TestQuicClient();
+        await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 0 });
+        await UnitTestWebTransport.OpenSessionAsync(client, Token);
+
+        client.Send(0, UnitTestWebTransport.Data("00026869" + "00026F6B"));
+        await client.UntilAsync(() => client.Response(0).Body.Count >= 8 || client.StreamSent(0).Fin, Token);
+
+        Assert.AreEqual("00026869" + "00026F6B", Convert.ToHexString([.. client.Response(0).Body]), "ADR-0006 section 1: 0 means no limit.");
+        Assert.IsFalse(client.HasEnded(0));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_MaxFilesizeZero_ReceivesStreamPayloadAndDatagramsWithoutClosingTheSession()
     {
         using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
