@@ -7,11 +7,12 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.Stomp;
 
 /// <summary>
-/// One STOMP connection (ADR-0118): CONNECT or STOMP within the head timeout, CONNECTED or ERROR,
-/// then frames routed through the shared bus until DISCONNECT, the client's close, a silent
-/// heart-beating client, a slow consumer or an ERROR. Once connected, every byte the server sends
-/// goes through one <see cref="StompOutbox"/>, in order, but the slow consumer's ERROR, written
-/// after the outbox stopped. Every ERROR the server closes for has
+/// One STOMP connection (ADR-0118): CONNECT or STOMP within the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when the read starts, CONNECTED or
+/// ERROR, then frames, under no head timeout, routed through the shared bus until DISCONNECT, the
+/// client's close, a silent heart-beating client, a slow consumer or an ERROR. Once connected,
+/// every byte the server sends goes through one <see cref="StompOutbox"/>, in order, but the slow
+/// consumer's ERROR, written after the outbox stopped. Every ERROR the server closes for has
 /// <see cref="StompServerOptions.ErrorWriteDeadline"/> to be written.
 /// </summary>
 internal sealed partial class StompServerConnection
@@ -89,10 +90,11 @@ internal sealed partial class StompServerConnection
         }
     }
 
-    // Decision 3: the head timeout runs from accept to a complete CONNECT; past it, close with no bytes.
+    // Decision 3 and ADR-0006 amendment 6: a complete CONNECT has what is left of the first head
+    // clock; past it, close with no bytes.
     private async ValueTask<bool> ConnectWithinHeadTimeoutAsync()
     {
-        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(context.GetFirstHeadTimeLeft(), context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         StompFrame? frame;
         try

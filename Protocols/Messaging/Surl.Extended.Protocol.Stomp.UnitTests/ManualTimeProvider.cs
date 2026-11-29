@@ -31,6 +31,12 @@ internal sealed class ManualTimeProvider : TimeProvider
         }
     }
 
+    /// <summary>One timestamp tick is one <see cref="TimeSpan"/> tick of this clock.</summary>
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+    /// <summary>The timestamp moves only with <see cref="Advance"/>, as the timers do.</summary>
+    public override long GetTimestamp() => GetUtcNow().Ticks;
+
     public override DateTimeOffset GetUtcNow()
     {
         lock (gate)

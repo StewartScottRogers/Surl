@@ -15,8 +15,11 @@ Frame codec and connection negotiation (BL-531, ADR-0118 decisions 0 to 3, 6 and
 
 - `StompServer` is the `IConnectionProtocolServer` for `stomp` and its refusal writer (ERROR
   `Too many connections`); its remarks list every answer.
-- `StompServerConnection` answers one connection: CONNECT or STOMP within the head timeout
-  (closed with no bytes without one), the version, `heart-beat` and login checked in that order,
+- `StompServerConnection` answers one connection: CONNECT or STOMP within the time
+  `ExchangeContext.GetFirstHeadTimeLeft()` gives when the read starts (ADR-0006 amendment 6; BL-2237:
+  the whole head timeout, less the time since `FirstHeadClockStartTimestamp` when that is set; an
+  infinite head timeout never ends the wait; a connection with no complete CONNECT in that time is
+  closed with no bytes; later frames have no head timeout), the version, `heart-beat` and login checked in that order,
   CONNECTED (`version`, `heart-beat` but in 1.0, a 32-hex-digit `session` drawn from `ExchangeContext.Identifiers`, so a seeded instance repeats it, `server:surl`),
   then frames until DISCONNECT (RECEIPT first when it carries `receipt`), the client's close, a
   silent heart-beating client, a slow consumer or an ERROR. Every ERROR is written escaped by
