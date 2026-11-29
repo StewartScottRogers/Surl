@@ -17,7 +17,9 @@ namespace Surl.Protocol.Ftp;
 /// the data connection fails with <see cref="IOException"/> sets
 /// <see cref="ConnectionReadFailed"/>, so the caller can tell the client going away from the
 /// file system failing. Disposing it disposes the data
-/// connection, if one was opened, which closes it without a reset. It is reset only by
+/// connection, if one was opened - one whose handshake did not finish, the exchange cancelled
+/// during it included, too - which closes it without a reset. One whose handshake fails is reset
+/// by <see cref="FtpDataConnections.ProtectAsync"/>; otherwise it is reset only by
 /// <see cref="AbortConnection"/>, for an upload that broke or that the file system failed;
 /// one refused as too large is closed (<see cref="OpenIfUnopenedThenCloseConnectionAsync"/>).
 /// </remarks>
@@ -125,13 +127,12 @@ internal sealed class DataConnectionUploadStream : Stream
     private async ValueTask<IConnection> OpenAsync()
     {
         var opened = await dataConnections.OpenAsync() ?? throw new FtpDataConnectionNotOpenedException();
-        await sendOpeningReplyAsync();
-        if (!await dataConnections.ProtectAsync(opened))
-        {
-            await opened.DisposeAsync();
-            throw new FtpDataConnectionNotOpenedException();
-        }
 
-        return opened;
+        // Held from here, so disposing the stream closes it whatever cuts the opening off, the
+        // exchange's cancellation during the handshake included.
+        connection = opened;
+        await sendOpeningReplyAsync();
+
+        return await dataConnections.ProtectAsync(opened) ? opened : throw new FtpDataConnectionNotOpenedException();
     }
 }

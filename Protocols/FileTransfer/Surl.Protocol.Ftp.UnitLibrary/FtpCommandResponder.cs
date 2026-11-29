@@ -169,8 +169,8 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     /// <see langword="true"/> when the connection stays open for the next command;
     /// <see langword="false"/> after <c>QUIT</c>, after a <c>drop</c> fault rule aborted the
     /// connection, when the TLS handshake after <c>AUTH</c> was not complete within the head
-    /// timeout, and when the <c>552</c> to an upload refused as too large was not written within
-    /// its deadline.
+    /// timeout or was cancelled for a limit, and when the <c>552</c> to an upload refused as too
+    /// large was not written within its deadline.
     /// </returns>
     public ValueTask<bool> AnswerAsync(byte[] line)
     {
@@ -299,9 +299,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
 
     // AUTH TLS and AUTH SSL (curl sends SSL first): 234, then every byte pipelined after the
     // AUTH line thrown away unrun, then the handshake (ADR-0010, section 1; ADR-0052, decision
-    // 5). A failed handshake throws TlsHandshakeException, which the engine notes; one not
-    // complete within the head timeout ends the exchange with nothing more written (ADR-0006,
-    // Amendment 6, decision 4).
+    // 5). A failed handshake throws TlsHandshakeException, which the engine notes.
     private async ValueTask<bool> AnswerAuthAsync(byte[]? argument)
     {
         if (AuthRefusal(argument) is { } refusal)
@@ -316,9 +314,26 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             context.Log.Note($"Discarded {discarded} bytes sent after AUTH");
         }
 
-        if (await FtpProtocolServer.TryUpgradeToTlsWithinHeadTimeoutAsync(connection, context))
+        return await HandshakeAfterAuthAsync();
+    }
+
+    // Past its head timeout (ADR-0006, Amendment 6, decision 4), or when the exchange is
+    // cancelled for a limit during it, the session ends with nothing more written and no reset
+    // (section 5): a cancelled upgrade leaves a connection that cannot be written on, so no 421.
+    // Shutdown's cancellation propagates.
+    private async ValueTask<bool> HandshakeAfterAuthAsync()
+    {
+        try
         {
-            return true;
+            if (await FtpProtocolServer.TryUpgradeToTlsWithinHeadTimeoutAsync(connection, context))
+            {
+                return true;
+            }
+        }
+        catch (OperationCanceledException) when (context.IsCancelledForALimit)
+        {
+            context.Log.Note("The exchange was cancelled for a limit during the TLS handshake after AUTH; the connection was closed.");
+            return false;
         }
 
         context.Log.Note("The TLS handshake after AUTH was not complete within the head timeout; closed the connection.");

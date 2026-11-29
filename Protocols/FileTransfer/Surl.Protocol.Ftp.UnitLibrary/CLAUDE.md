@@ -17,7 +17,12 @@ handshake before `ServeAsync`, so `FtpProtocolServer` claims `ftps` itself.
   `--max-line` and `--head-timeout` (`FtpLineReader`), and the limit replies of decision 10:
   a limit's cancellation (`ExchangeContext.IsCancelledForALimit`) is answered
   `421 Timeout, closing` after any data connection is closed, and shutdown ends the exchange
-  with no farewell (ADR-0059).
+  with no farewell (ADR-0059). A limit during a data connection's handshake keeps that `421` on
+  the control connection and writes nothing on the data connection. The exception is a limit
+  during the handshake after `AUTH TLS` or `AUTH SSL` (ADR-0006 Amendment 8; BL-2283): a cancelled upgrade leaves a
+  `StreamConnection` that throws `IOException` on every later read, write, half-close or upgrade,
+  so a note is logged and the exchange ends with nothing written after `234`, no `421` and no
+  reset. Shutdown during that handshake throws `OperationCanceledException` with no note.
   The head clock (ADR-0006 Amendment 6, BL-2256): the first line has only the time
   `ExchangeContext.GetFirstHeadTimeLeft` gives when the connection is served; every later line
   has a whole head timeout from its first byte; and each TLS handshake the server asks for

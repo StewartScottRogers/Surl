@@ -75,6 +75,10 @@ internal sealed class FtpDataConnections : IAsyncDisposable
     /// when the handshake failed, and the connection has been reset, or was not complete within the
     /// head timeout: that connection is not reset, and the caller closes it by disposing it.
     /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// The exchange was cancelled during the handshake: nothing is reset, and the caller closes the
+    /// connection by disposing it.
+    /// </exception>
     public async ValueTask<bool> ProtectAsync(IConnection dataConnection)
     {
         if (!IsProtected)

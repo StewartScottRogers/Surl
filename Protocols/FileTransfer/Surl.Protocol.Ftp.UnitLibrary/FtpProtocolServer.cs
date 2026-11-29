@@ -107,8 +107,13 @@ namespace Surl.Protocol.Ftp;
 /// When the engine cancels the exchange -
 /// its idle timeout or maximum duration, as <see cref="ExchangeContext.IsCancelledForALimit"/>
 /// says - the server stops, closes any data connection and answers <c>421 Timeout, closing</c>;
-/// when the engine cancels it at shutdown, the server stops with no farewell and the
-/// cancellation propagates (ADR-0059). Each of those three replies is written within
+/// during a data connection's handshake that <c>421</c> goes on the control connection and
+/// nothing is written on the data connection. During the handshake after <c>AUTH</c> there is no
+/// <c>421</c>: a cancelled upgrade leaves a connection that cannot be written on, so the server
+/// notes it and ends the exchange with nothing written after <c>234</c> and no reset (ADR-0006,
+/// Amendment 8). When the engine cancels the exchange at shutdown, the server stops with no
+/// farewell and the cancellation propagates (ADR-0059). The <c>500</c> and the two <c>421</c>
+/// replies to a late line and a cancelled exchange are each written within
 /// <see cref="LimitReplyWriteDeadline"/>, on that deadline linked to
 /// <see cref="ExchangeContext.ShutdownToken"/>, then writes are completed; shutdown cuts one off. A connection past a
 /// connection limit is answered <c>421 Too many connections</c> by
@@ -188,8 +193,9 @@ public sealed class FtpProtocolServer : IConnectionProtocolServer, IConnectionRe
     /// <summary>
     /// Sends the greeting, then answers every command line on <paramref name="connection"/>
     /// until the client quits or closes it, a line is too long or late, the handshake after
-    /// <c>AUTH</c> is not complete within the head timeout, a <c>552</c> is not written within
-    /// its deadline, a <c>drop</c> fault rule aborts it, or the exchange is cancelled.
+    /// <c>AUTH</c> is not complete within the head timeout or is cancelled for a limit, a
+    /// <c>552</c> is not written within its deadline, a <c>drop</c> fault rule aborts it, or the
+    /// exchange is cancelled.
     /// </summary>
     /// <param name="connection">The accepted control connection.</param>
     /// <param name="context">What the server is told about this exchange.</param>
