@@ -106,6 +106,78 @@ public sealed class SmtpStartTlsTests
         Assert.AreEqual(Greeting + ReadyToStartTls, Utf8(connection.WrittenBytes));
     }
 
+    // ADR-0006, Amendment 6, decision 4: the handshake has one whole head timeout from the upgrade
+    // call, however little of the first head clock was left.
+    [TestMethod]
+    public async Task ServeAsync_HandshakeNotCompleteWithinTheHeadTimeout_NotesItAndEndsWithNothingMoreWritten()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var connection = new HandshakeStallingConnection(Ascii("STARTTLS\r\n"));
+
+        var serving = StartTlsServer(AnonymousStore(clock))
+            .ServeAsync(connection, Context(clock, TestContext.CancellationToken, log: log, firstHeadClockStartTimestamp: start));
+        Assert.IsTrue(connection.UpgradeRequested);
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromTicks(1));
+        Assert.AreEqual(1, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.AreEqual(Greeting + ReadyToStartTls, Utf8(connection.WrittenBytes));
+        Assert.IsFalse(connection.WritesCompleted);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("The TLS handshake after STARTTLS was not complete within the head timeout; the connection was closed.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ShutdownDuringTheHandshake_Throws()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new HandshakeStallingConnection(Ascii("STARTTLS\r\n"));
+
+        var serving = StartTlsServer(AnonymousStore(clock))
+            .ServeAsync(connection, Context(clock, shutdown.Token, log: log, shutdownToken: shutdown.Token));
+        await shutdown.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_CommandAfterTheUpgrade_IsTimedFromItsFirstByte()
+    {
+        var clock = new ManualTimeProvider();
+        var connection = new ClientDrivenConnection();
+        connection.Send("STARTTLS\r\n");
+
+        var serving = StartTlsServer(AnonymousStore(clock))
+            .ServeAsync(connection, Context(clock, TestContext.CancellationToken));
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        clock.Advance(ExchangeLimits.Default.HeadTimeout * 2);
+        Assert.IsFalse(serving.IsCompleted);
+        connection.Send("NOO");
+        while (clock.PendingTimerCount < 1)
+        {
+            Assert.IsFalse(serving.IsCompleted);
+            await Task.Delay(1, TestContext.CancellationToken);
+        }
+
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromTicks(1));
+        Assert.AreEqual(1, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.AreEqual(
+            Greeting + ReadyToStartTls + "421 4.4.2 surl Timeout waiting for a command, closing\r\n",
+            Utf8(connection.WrittenBytes));
+    }
+
     [TestMethod]
     public async Task ServeAsync_MailBeforeTheNewEhlo_Answers503()
     {
