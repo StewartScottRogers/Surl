@@ -40,7 +40,7 @@ way (BL-2223, BL-2222). Found while working BL-2137; read from the source, not r
 - `touches` grew by the two ADRs and the decisions index; no task in Doing named them.
 - Review found that a `--bucket` content path is held percent-encoded: keyed as held, a denied caller's bucket under
   a path such as `/team/my photos` would have answered `NoSuchKey`. `S3IndexKey` now decodes it (this also fixes the
-  same fault for root paths). Azure Storage and Cloud Storage: BL-2284, BL-2285.
+  same fault for root paths). Azure Storage and Cloud Storage: BL-2294, BL-2295.
 - Conformance stage not applicable: `s3` is an extended server (ADR-0083) and upstream curl has no `s3`. No command
   line change, so no `--aihelp` change.
 - Gates: `dotnet build` 0 warnings; `dotnet format --verify-no-changes` clean; fast tests 31583 passed, 0 failed;

@@ -1,5 +1,5 @@
 ---
-id: BL-2285
+id: BL-2295
 title: Percent-decode a --bucket content path before keying Cloud Storage object metadata
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2285 — Percent-decode a --bucket content path before keying Cloud Storage object metadata
+# BL-2295 — Percent-decode a --bucket content path before keying Cloud Storage object metadata
 
 ## Goal
 

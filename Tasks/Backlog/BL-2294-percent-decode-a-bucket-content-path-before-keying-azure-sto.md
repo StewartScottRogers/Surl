@@ -1,5 +1,5 @@
 ---
-id: BL-2284
+id: BL-2294
 title: Percent-decode a --bucket content path before keying Azure Storage object metadata
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2284 — Percent-decode a --bucket content path before keying Azure Storage object metadata
+# BL-2294 — Percent-decode a --bucket content path before keying Azure Storage object metadata
 
 ## Goal
 
