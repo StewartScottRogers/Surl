@@ -94,7 +94,9 @@ public sealed partial class Mqtt5BrokerTests
         var state = NewState(clock);
         var broker = Broker(state);
         using var olderCancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        var olderServing = broker.ServeAsync(new Mqtt5StalledWriteConnection(Connect("s")), Context(clock, olderCancellation.Token));
+        // No head timeout for the older one, whose CONNACK the same clock would otherwise cut off.
+        var noHeadTimeout = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        var olderServing = broker.ServeAsync(new Mqtt5StalledWriteConnection(Connect("s")), Context(clock, olderCancellation.Token, noHeadTimeout));
         Assert.IsTrue(state.IsConnected("s"));
         var log = new RecordingExchangeLog();
         var newer = ConnectionSending(staysOpen: true, Connect("s"));

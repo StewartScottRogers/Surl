@@ -25,7 +25,9 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// (<c>[MQTT-6.0.0-3]</c>) is <c>400</c>. Each refusal carries <c>Content-Length: 0</c> and
 /// <c>Connection: close</c>, gets one second to be written, and is followed by a lingering close.
 /// An accepted upgrade is answered <c>101 Switching Protocols</c> with
-/// <c>Sec-WebSocket-Protocol: mqtt</c> (<c>[MQTT-6.0.0-4]</c>). No HTTP login is asked for.
+/// <c>Sec-WebSocket-Protocol: mqtt</c> (<c>[MQTT-6.0.0-4]</c>). A <c>101</c> still unwritten at the
+/// head clock's deadline is given up on, which is noted, and the connection closes with nothing
+/// more written. No HTTP login is asked for.
 /// </para>
 /// <para>
 /// <b>The broker.</b> It serves <see cref="Mqtt5WebSocketConnection"/> under the same first head
@@ -101,12 +103,34 @@ public sealed class Mqtt5WebSocketServer : IConnectionProtocolServer
             return;
         }
 
-        var acceptance = WebSocketUpgradeAcceptance.Accept(head, [Subprotocol], context.TimeProvider.GetUtcNow());
-        await connection.WriteAsync(acceptance.ResponseHead.ToBytes(), context.CancellationToken);
+        if (!await TryAcceptUpgradeAsync(connection, context, head))
+        {
+            return;
+        }
+
         context.Log.Note($"WebSocket upgrade accepted for {Path} with subprotocol {Subprotocol}.");
         var framed = new Mqtt5WebSocketConnection(connection, reader.ReadAsync, context);
         await broker.ServeAsync(framed, context);
         await CloseWebSocketAsync(framed, context, lingeringClose);
+    }
+
+    // The 101 comes before CONNACK, so it is written within the first head clock's deadline
+    // (ADR-0093 decision 8); past it the connection is closed with nothing more written.
+    private static async Task<bool> TryAcceptUpgradeAsync(IConnection connection, ExchangeContext context, HttpRequestHead head)
+    {
+        var acceptance = WebSocketUpgradeAcceptance.Accept(head, [Subprotocol], context.TimeProvider.GetUtcNow());
+        using var headTimeout = new CancellationTokenSource(context.GetFirstHeadTimeLeft(), context.TimeProvider);
+        using var headCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
+        try
+        {
+            await connection.WriteAsync(acceptance.ResponseHead.ToBytes(), headCancellation.Token);
+            return true;
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested && headTimeout.IsCancellationRequested)
+        {
+            context.Log.Note("The 101 was not written within the head timeout; closed with no CONNACK.");
+            return false;
+        }
     }
 
     // A client the broker gave up on may still read nothing, so the close has a write deadline too.

@@ -96,20 +96,26 @@ internal sealed partial class Mqtt5BrokerConnection
         failure?.Throw();
     }
 
-    // The reads before CONNACK, those of enhanced authentication included, and a takeover's wait
-    // share one deadline: the time the first head clock has left, taken once, here (ADR-0093
-    // decisions 2 and 8, ADR-0006 Amendment 6).
+    // Everything up to CONNACK - the reads, the login check, enhanced authentication's steps, a
+    // takeover's wait and the writes - shares one deadline: the time the first head clock has
+    // left, taken once, here (ADR-0093 decisions 2 and 8, ADR-0006 Amendment 6). Whatever is
+    // waiting at the deadline is cancelled, and the connection closes with nothing more written.
     private async ValueTask<Mqtt5ConnectedClient?> ConnectAsync()
     {
         using var headTimeout = new CancellationTokenSource(context.GetFirstHeadTimeLeft(), context.TimeProvider);
         using var headCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         headToken = headCancellation.Token;
-        if (await ReadBeforeConnackAsync("The first packet") is not { } first)
+        try
         {
+            return await ReadBeforeConnackAsync("The first packet") is { } first
+                ? await AcceptConnectAsync(first)
+                : null;
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested && headTimeout.IsCancellationRequested)
+        {
+            context.Log.Note("No CONNACK was written within the head timeout; closed with no CONNACK.");
             return null;
         }
-
-        return await AcceptConnectAsync(first);
     }
 
     // Runs work and hands back what it threw instead of throwing it, so the caller stops the
@@ -188,6 +194,8 @@ internal sealed partial class Mqtt5BrokerConnection
             return null;
         }
 
+        // A login answered past the deadline, by a check that did not stop for it, takes no session over.
+        headToken.ThrowIfCancellationRequested();
         if (login.ReasonCode != Mqtt5ReasonCode.Success)
         {
             await RefuseConnectAsync(new(login.ReasonCode, login.Statement));
@@ -228,7 +236,8 @@ internal sealed partial class Mqtt5BrokerConnection
         }
 
         var login = new PasswordLogin(context.Scheme, connect.UserName, password, connection.TlsSession, LoginExchange.Of(context));
-        var verdict = await authenticationPolicy.CheckPasswordLoginAsync(login, context.CancellationToken);
+        // The deadline cuts off a failed login's delay too: no CONNACK follows it.
+        var verdict = await authenticationPolicy.CheckPasswordLoginAsync(login, headToken);
         if (verdict is PasswordLoginVerdict.Accepted or PasswordLoginVerdict.RefusedCredentials)
         {
             context.Log.Note(new CheckedLogin(login.Scheme, login.UserName, verdict == PasswordLoginVerdict.Accepted).Note);
@@ -253,17 +262,17 @@ internal sealed partial class Mqtt5BrokerConnection
         }
 
         var authentication = new Mqtt5EnhancedAuthentication(saslAuthenticationPolicy!, method, context, connection.TlsSession);
-        var step = await authentication.StepAsync(AuthenticationDataOf(connect.Properties));
+        var step = await authentication.StepAsync(AuthenticationDataOf(connect.Properties), headToken);
         while (step.Outcome == Mqtt5AuthenticationOutcome.Continue)
         {
-            await WriteAsync(Authentication(Mqtt5ReasonCode.ContinueAuthentication, method, step.Data));
+            await WriteBeforeConnackAsync(Authentication(Mqtt5ReasonCode.ContinueAuthentication, method, step.Data));
             var (continues, data, ended) = await ReadAuthenticationReplyAsync(method);
             if (!continues)
             {
                 return ended;
             }
 
-            step = await authentication.StepAsync(data);
+            step = await authentication.StepAsync(data, headToken);
         }
 
         return step.Outcome == Mqtt5AuthenticationOutcome.Accepted
@@ -331,7 +340,7 @@ internal sealed partial class Mqtt5BrokerConnection
         await SendFarewellAsync(
             new Mqtt5ConnectAcknowledgementPacket(false, fault.ReasonCode, []),
             $"CONNACK 0x{(byte)fault.ReasonCode:X2}",
-            context.CancellationToken);
+            headToken);
     }
 
     private async ValueTask<Mqtt5ConnectedClient?> AcknowledgeConnectAsync(Mqtt5ConnectPacket connect, Mqtt5Login login, Mqtt5ApplicationMessage? will)
@@ -355,7 +364,7 @@ internal sealed partial class Mqtt5BrokerConnection
         state.SettlePendingWill(clientIdentifier, resumed);
         try
         {
-            await WriteAsync(new Mqtt5ConnectAcknowledgementPacket(resumed, Mqtt5ReasonCode.Success, ConnectAcknowledgementProperties(connect, assignedClientIdentifier, login)));
+            await WriteBeforeConnackAsync(new Mqtt5ConnectAcknowledgementPacket(resumed, Mqtt5ReasonCode.Success, ConnectAcknowledgementProperties(connect, assignedClientIdentifier, login)));
         }
         catch
         {
@@ -565,7 +574,7 @@ internal sealed partial class Mqtt5BrokerConnection
 
         var method = client.AuthenticationMethod!;
         reauthentication ??= new Mqtt5EnhancedAuthentication(saslAuthenticationPolicy!, method, context, connection.TlsSession);
-        var step = await reauthentication.StepAsync(AuthenticationDataOf(authentication.Properties));
+        var step = await reauthentication.StepAsync(AuthenticationDataOf(authentication.Properties), context.CancellationToken);
         if (step.Outcome == Mqtt5AuthenticationOutcome.Continue)
         {
             await WriteAsync(Authentication(Mqtt5ReasonCode.ContinueAuthentication, method, step.Data));
@@ -872,6 +881,9 @@ internal sealed partial class Mqtt5BrokerConnection
     }
 
     private ValueTask WriteAsync(Mqtt5Packet packet) => WriteBytesAsync(Mqtt5PacketEncoder.Encode(packet), context.CancellationToken);
+
+    // An AUTH challenge and the accepting CONNACK are written within the head clock's deadline.
+    private ValueTask WriteBeforeConnackAsync(Mqtt5Packet packet) => WriteBytesAsync(Mqtt5PacketEncoder.Encode(packet), headToken);
 
     // The reading of packets and the sending of deliveries both write; one write at a time.
     private async ValueTask WriteBytesAsync(byte[] bytes, CancellationToken cancellationToken)

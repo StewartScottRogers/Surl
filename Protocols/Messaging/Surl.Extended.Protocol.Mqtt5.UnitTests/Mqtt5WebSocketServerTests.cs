@@ -389,6 +389,57 @@ public sealed class Mqtt5WebSocketServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_LoginCheckStillWaitingAtTheHeadDeadline_ClosesWithNoMqttPacket()
+    {
+        var clock = new ManualTimeProvider();
+        var connection = new Mqtt5TestPipeConnection();
+        var log = new RecordingExchangeLog();
+        var policy = new UnitTestHeldAuthenticationPolicy();
+        var serving = new Mqtt5WebSocketServer(Broker(policy: policy)).ServeAsync(connection, Context(clock, TestContext.CancellationToken, log: log));
+        connection.Send(UpgradeRequest());
+        connection.Send(BinaryFrame(Connect()));
+        await policy.Asked.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        clock.Advance(ExchangeLimits.Default.HeadTimeout);
+        connection.Abort();
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual("No CONNACK was written within the head timeout; closed with no CONNACK.", log.Notes[1]);
+        CollectionAssert.AreEqual(NormalClose, AfterHead(connection.UnreadServerBytes()));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_101WriteStillBlockedAtTheHeadDeadline_ClosesWithoutTheBroker()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new Mqtt5StalledWriteConnection(UpgradeRequest());
+        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, Context(clock, TestContext.CancellationToken, log: log));
+
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromTicks(1));
+        Assert.IsTrue(clock.HasTimerDueIn(TimeSpan.FromTicks(1)));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual("The 101 was not written within the head timeout; closed with no CONNACK.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledWhileThe101IsWritten_IsNotNotedAsAHeadTimeout()
+    {
+        var log = new RecordingExchangeLog();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new Mqtt5StalledWriteConnection(UpgradeRequest());
+        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, Context(new ManualTimeProvider(), idleTimeout.Token, log: log));
+
+        await idleTimeout.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken));
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_InfiniteHeadTimeout_LeavesTheBrokerNoHeadTimeout()
     {
         var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };

@@ -8,8 +8,10 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// <see cref="FarewellWriteDeadline"/> on the context's <see cref="TimeProvider"/> from the
 /// decision to send it (ADR-0006 section 5, ADR-0093 decision 6), the stopping of the deliveries
 /// and the wait for the write gate included. Past it the packet is given up on, which is noted,
-/// and the connection closes without an abort. An exchange cancelled for a limit says nothing
-/// (ADR-0093 decision 8), and its deliveries get the same deadline to stop.
+/// and the connection closes without an abort. A refusing <c>CONNACK</c> is cut off at the first
+/// head clock's deadline too when that comes first (ADR-0093 decision 8). An exchange cancelled
+/// for a limit says nothing (ADR-0093 decision 8), and its deliveries get the same deadline to
+/// stop.
 /// </summary>
 internal sealed partial class Mqtt5BrokerConnection
 {
@@ -48,8 +50,9 @@ internal sealed partial class Mqtt5BrokerConnection
             $"DISCONNECT 0x{(byte)reasonCode:X2}",
             exchangeCancellation);
 
-    // Stops the deliveries, so nothing follows the packet, then writes it.
-    private ValueTask SendFarewellAsync(Mqtt5Packet packet, string name, CancellationToken exchangeCancellation) =>
+    // Stops the deliveries, so nothing follows the packet, then writes it. cutOff also ends the
+    // write: the exchange's token, or the head clock's deadline for a refusing CONNACK.
+    private ValueTask SendFarewellAsync(Mqtt5Packet packet, string name, CancellationToken cutOff) =>
         EndWithinFarewellDeadlineAsync(
             async cancellationToken =>
             {
@@ -57,21 +60,22 @@ internal sealed partial class Mqtt5BrokerConnection
                 await WriteBytesAsync(Mqtt5PacketEncoder.Encode(packet), cancellationToken);
             },
             $"The {name} was not written within its {FarewellWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.",
-            exchangeCancellation);
+            cutOff);
 
-    // Runs the end of a connection under the deadline; past it, notes what was given up on.
+    // Runs the end of a connection under the deadline; past it, notes what was given up on. When
+    // cutOff fires instead, the cancellation is thrown for its owner to note.
     private async ValueTask EndWithinFarewellDeadlineAsync(
         Func<CancellationToken, ValueTask> end,
         string givenUpNote,
-        CancellationToken exchangeCancellation)
+        CancellationToken cutOff)
     {
         using var deadline = new CancellationTokenSource(FarewellWriteDeadline, context.TimeProvider);
-        using var deadlineOrExchange = CancellationTokenSource.CreateLinkedTokenSource(exchangeCancellation, deadline.Token);
+        using var deadlineOrCutOff = CancellationTokenSource.CreateLinkedTokenSource(cutOff, deadline.Token);
         try
         {
-            await end(deadlineOrExchange.Token);
+            await end(deadlineOrCutOff.Token);
         }
-        catch (OperationCanceledException) when (!exchangeCancellation.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cutOff.IsCancellationRequested)
         {
             // A delivery still writing is not waited for again; closing the connection ends it.
             deliveriesRunning = Task.CompletedTask;

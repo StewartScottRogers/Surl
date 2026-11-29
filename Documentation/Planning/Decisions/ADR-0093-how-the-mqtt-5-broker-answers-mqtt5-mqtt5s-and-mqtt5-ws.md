@@ -32,6 +32,9 @@
   delivery where decision 4 left a gap.
 - **Amended:** decision 2 by its own text, "As `surl` composes it" (2026-11-27, BL-1903): the
   composed broker has the SASL policy, and SCRAM is offered only when `--auth` names it.
+- **Amended:** decision 8 by its own text, "The head timeout covers the login check and the writes"
+  (2026-11-29, BL-2273): the deadline also cuts off a failed login's delay and a refusing CONNACK's
+  write.
 - **Amends:** [ADR-0084](ADR-0084-the-libraries-the-extended-servers-share-for-http-1-1-websocket-and-dtls.md)
   decision 4's table: Mqtt5 reaches `ISaslAuthenticationPolicy` too, for enhanced authentication
   (decision 2). [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) section 5's "MQTT closes
@@ -466,6 +469,33 @@ allows, and publishing the Will. The clock is `ExchangeContext.TimeProvider`.
 | `--max-time` (3600 s) | `Surl.Core`'s, a connection's whole life | close with no bytes; the Will is published. |
 | `--max-connections`, `--max-connections-per-address` | `Surl.Core`'s | close with no bytes (ADR-0006 section 5's row for framed protocols; there is no CONNECT to answer yet). |
 
+- **The head timeout covers the login check and the writes** (amendment, 2026-11-29, BL-2273,
+  decided by Claude under Stewart's delegation). The `--head-timeout` row above means every wait
+  before CONNACK: the packet reads, the login check, each enhanced authentication step, a takeover's
+  wait, and the writes of each AUTH challenge and of the CONNACK. Whatever is waiting at the first
+  head clock's deadline is cancelled, the exchange log notes the head timeout, and the connection
+  closes with no CONNACK and without an abort; `mqtt5+ws` then sends its close 1000 under its own
+  one second. On `mqtt5+ws` the write of the `101` is under the same deadline, and past it no close
+  frame is sent. A login cut off before its verdict reaches the broker gets no login note in the
+  exchange log, as when the exchange is cancelled; what the policy published on the event stream
+  before its delay stands. A session already opened for the CONNACK cut off is closed (kept for its expiry, as
+  after a failed write), the client identifier unregistered and its Will not published. A login
+  answered after the deadline, by a check that did not stop for it, registers no client, so it takes
+  no session over. This settles two cases:
+  - **A failed login's delay that passes the deadline is cut off** (it narrows decision 2's "A
+    refusal comes after the policy's fixed one-second delay"): no CONNACK `0x86` or `0x87` follows.
+    **Why:** the deadline is one exact time a test can rely on, and no byte tells the client how its
+    credentials were judged. A client has its delay shortened only by sending its CONNECT within a
+    second of the deadline, so at a head timeout of a second or more, the default 30 included, such
+    an attempt still holds its connection for at least a second; under a shorter head timeout, which
+    the operator chose, the head timeout is the bound. Rejected: letting the delay finish, which
+    holds a connection past the deadline.
+  - **A refusing CONNACK has its one-second write deadline or the time the head clock leaves,
+    whichever is less** (it tightens ADR-0006 section 5 for this packet only). **Why:** one deadline
+    covers everything before CONNACK, and the one second still bounds a refusal decided early.
+    Rejected: giving the refusal its whole second past the deadline, which makes the drop time
+    depend on when the refusal was decided. `DISCONNECT`, sent only after CONNACK, keeps the one
+    second alone.
 - **Outbound size** (`[MQTT-3.1.2-24]`, `-25`): a PUBLISH larger than the client's Maximum Packet
   Size is not sent and is treated as delivered for that client; any acknowledgement or SUBACK
   whose Reason String or User Properties would pass it is sent without them.

@@ -34,7 +34,7 @@ internal sealed class Mqtt5EnhancedAuthentication
     /// </summary>
     /// <param name="policy">The SASL policy that runs the method.</param>
     /// <param name="method">The Authentication Method; one <see cref="IsOffered"/> accepts.</param>
-    /// <param name="context">The exchange's context: its scheme, log and cancellation token.</param>
+    /// <param name="context">The exchange's context: its scheme and log.</param>
     /// <param name="tlsSession">The connection's TLS session; <see langword="null"/> without TLS.</param>
     public Mqtt5EnhancedAuthentication(ISaslAuthenticationPolicy policy, string method, ExchangeContext context, TlsSession? tlsSession)
     {
@@ -66,19 +66,21 @@ internal sealed class Mqtt5EnhancedAuthentication
     /// each later one continues it.
     /// </summary>
     /// <param name="data">The Authentication Data; <see langword="null"/> when the packet had none.</param>
+    /// <param name="cancellationToken">Cancels the step: the head clock's deadline before <c>CONNACK</c>,
+    /// the exchange's token for a re-authentication.</param>
     /// <returns>The step: a challenge to send, or how the authentication ended.</returns>
-    public async ValueTask<Mqtt5AuthenticationStep> StepAsync(byte[]? data)
+    public async ValueTask<Mqtt5AuthenticationStep> StepAsync(byte[]? data, CancellationToken cancellationToken)
     {
         var response = data ?? [];
         SaslLoginStep step;
         if (exchange is null)
         {
             exchange = policy.StartSaslExchange(new SaslExchangeStart(context.Scheme, Method, response, tlsSession, Exchange: LoginExchange.Of(context)));
-            step = await exchange.BeginAsync(context.CancellationToken);
+            step = await exchange.BeginAsync(cancellationToken);
         }
         else
         {
-            step = await exchange.ContinueAsync(response, context.CancellationToken);
+            step = await exchange.ContinueAsync(response, cancellationToken);
         }
 
         Note(step);
@@ -92,7 +94,7 @@ internal sealed class Mqtt5EnhancedAuthentication
             return new(Mqtt5AuthenticationOutcome.Continue, step.Challenge.ToArray(), null);
         }
 
-        var final = await exchange.ContinueAsync(ReadOnlyMemory<byte>.Empty, context.CancellationToken);
+        var final = await exchange.ContinueAsync(ReadOnlyMemory<byte>.Empty, cancellationToken);
         Note(final);
         return End(final, step.Challenge);
     }
