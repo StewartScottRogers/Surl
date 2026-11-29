@@ -134,7 +134,7 @@ public sealed partial class ContentStoreTests
         Assert.AreEqual(ContentEntryKind.None, mapping.EntryKind);
         Assert.AreEqual(ContentEntryKind.None, store.GetEntryKind(store.MapRequestPathForScheme("/team", scheme)));
         Assert.AreEqual(ContentUploadResult.NotPermitted, await store.WriteUploadAsync(mapping, Bytes("x"), CancellationToken.None));
-        Assert.AreEqual(ContentChangeResult.NotPermitted, store.CreateDirectory(store.MapRequestPathForScheme("/team/new", scheme)));
+        Assert.AreEqual(ContentChangeResult.NoSuchDirectory, store.CreateDirectory(store.MapRequestPathForScheme("/team/new", scheme)));
         Assert.AreEqual(ContentChangeResult.Absent, store.DeleteFile(mapping));
         Assert.IsFalse(RootListingNames(store, scheme).Contains("team"));
     }
