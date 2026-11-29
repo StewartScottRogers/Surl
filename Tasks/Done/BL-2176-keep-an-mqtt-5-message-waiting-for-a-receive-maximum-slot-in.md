@@ -53,7 +53,7 @@ connection end, against ADR-0093 decision 3's session state.
   passes in the MQTT 5 tests;
   `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Mqtt5.UnitLibrary` reports 0 failing members.
 - Conformance against upstream curl does not apply: an extended server (ADR-0083).
-- Filed BL-2225: a control reset on a connected session leaves its Receive Maximum slots taken.
+- Filed BL-2226: a control reset on a connected session leaves its Receive Maximum slots taken.
 
 ## Log
 

@@ -1,5 +1,5 @@
 ---
-id: BL-2225
+id: BL-2226
 title: Free the connection's Receive Maximum slots when a control reset drops an MQTT 5 session's unacknowledged publishes
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2225 — Free the connection's Receive Maximum slots when a control reset drops an MQTT 5 session's unacknowledged publishes
+# BL-2226 — Free the connection's Receive Maximum slots when a control reset drops an MQTT 5 session's unacknowledged publishes
 
 ## Goal
 
