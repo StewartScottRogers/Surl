@@ -45,3 +45,4 @@ Stand-in: a test with a stalled client sees the exchange end at the deadline. Th
 
 - 2026-11-28: Created.
 - 2026-11-28: Split from BL-2193 (timed out at the run's time limit); reuses the stash "darkfactory BL-2193 20261128-164916".
+- 2026-11-28: Backlog -> Doing.
