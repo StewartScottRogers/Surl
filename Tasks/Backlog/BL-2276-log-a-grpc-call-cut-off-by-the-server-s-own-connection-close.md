@@ -1,5 +1,5 @@
 ---
-id: BL-2274
+id: BL-2276
 title: Log a gRPC call cut off by the server's own connection close as such, not as cancelled by the client
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2274 — Log a gRPC call cut off by the server's own connection close as such, not as cancelled by the client
+# BL-2276 — Log a gRPC call cut off by the server's own connection close as such, not as cancelled by the client
 
 ## Goal
 

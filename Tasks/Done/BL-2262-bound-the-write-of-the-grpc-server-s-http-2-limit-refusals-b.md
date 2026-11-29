@@ -36,7 +36,7 @@ Found while working BL-2206 (2026-11-29), by reading the code; nothing was run. 
 - A reply stalled ahead of `ReplyLargerThanTheLimit` (read from the code, no test): the built-in `Collect`, the only method that returns it, writes no reply first, so nothing of this stream's is queued ahead. Another method's awaited `WriteReplyAsync` finishes before it can return the status; while it is stalled there is no violation yet, so `--idle-timeout` and `--max-time` bound it. Another stream's bytes ahead on the shared frame writer are inside the second, since the wait in `TryWriteLimitRefusalAsync` covers it. A method that returned the status without awaiting its reply is misuse, recorded as a rule in the library's `CLAUDE.md`.
 - `Surl.Extended.Protocol.Grpc.UnitTests` compiles in `Surl.Http2.UnitTests/StalledWriteConnection.cs` by link (that project is not changed).
 - Verified: `dotnet build` 0 warnings; fast tests all passed (gRPC 249); the gRPC library 100% line and branch coverage; `dotnet format --verify-no-changes` on both projects exit 0.
-- Follow-up filed: BL-2274 (other calls on a connection the server ends are logged `CANCELLED by the client`).
+- Follow-up filed: BL-2276 (other calls on a connection the server ends are logged `CANCELLED by the client`).
 
 ## Log
 
