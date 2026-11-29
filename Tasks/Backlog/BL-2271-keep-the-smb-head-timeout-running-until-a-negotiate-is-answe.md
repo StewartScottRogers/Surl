@@ -1,5 +1,5 @@
 ---
-id: BL-2266
+id: BL-2271
 title: Keep the SMB head timeout running until a negotiate is answered
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2266 — Keep the SMB head timeout running until a negotiate is answered
+# BL-2271 — Keep the SMB head timeout running until a negotiate is answered
 
 ## Goal
 

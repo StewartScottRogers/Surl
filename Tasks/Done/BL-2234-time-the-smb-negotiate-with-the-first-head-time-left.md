@@ -36,7 +36,7 @@ Start in `Protocols/FileTransfer/Surl.Protocol.Smb.UnitLibrary/SmbExchange.cs`, 
 - Plan: `SmbExchange.ReadFirstMessageAsync` times the first read with `context.GetFirstHeadTimeLeft()` on `context.TimeProvider` instead of the whole `Limits.HeadTimeout`. SMB had no clamp on the timer delay, so none was added. No new exit code, bytes, option or ADR: ADR-0006 Amendment 6 already decides the behaviour, so no conformance run was needed.
 - Stages: the change is one production line, so plan, tests, implementation and documents were done in the lane session rather than delegated (token saving); the review was delegated to `code-reviewer`. Its three must-fix items (docs said the clock stops at the negotiate; two tests did not pin the timer) and the spent-clock test's missing negotiate bytes are fixed.
 - Tests seen failing before the change: the two that time the negotiate with a start set. The infinite-timeout test passed before it, as a guard. Existing tests are unchanged.
-- The head clock stops at the first frame that is not a keep-alive, negotiate or not (behaviour older than this task, now stated in the docs): filed BL-2266.
+- The head clock stops at the first frame that is not a keep-alive, negotiate or not (behaviour older than this task, now stated in the docs): filed BL-2271.
 - Results: `dotnet build` 0 warnings; all fast tests green (SMB 229); `dotnet format --verify-no-changes` clean on the SMB projects; `Measure-CodeQuality.ps1 -Library Surl.Protocol.Smb.UnitLibrary` line 100, branch 100, 0 failing members, worst CRAP 8.
 
 ## Log
