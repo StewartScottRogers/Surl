@@ -41,3 +41,4 @@ Alive, `DISCONNECT` `0x8D`, and the Will is published.
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-29: Backlog -> Doing.
