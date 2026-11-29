@@ -1,16 +1,16 @@
 ---
-id: BL-2222
+id: BL-2248
 title: Share one head clock between the HTTP server's HTTP/2 preface and first head
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219, BL-2221]
+depends-on: [BL-2245, BL-2247]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2222 — Share one head clock between the HTTP server's HTTP/2 preface and first head
+# BL-2248 — Share one head clock between the HTTP server's HTTP/2 preface and first head
 
 ## Goal
 
@@ -22,7 +22,7 @@ ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-i
 
 Stand-in: with a short `--head-timeout`, the drop time is exact on the injected `TimeProvider`. No new store, event or fault.
 
-Start in `Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpProtocolServer.cs`, lines 262-316 (`ReadPrefaceWithinHeadTimeoutAsync` and its caller), and `HeadTimeoutDelay.cs`. The amendment replaces the two head timeouts of ADR-0090 decision 1. The HTTP/1.x head after a mismatched preface is read by `HttpConnectionReader`, which takes the time left since BL-2221. HTTP/2 header blocks keep their own clock (ADR-0081 decision 5). The project's `ManualTimeProvider` does not override `GetTimestamp` yet; existing tests are in `HeadTimeoutTests.cs`.
+Start in `Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpProtocolServer.cs`, lines 262-316 (`ReadPrefaceWithinHeadTimeoutAsync` and its caller), and `HeadTimeoutDelay.cs`. The amendment replaces the two head timeouts of ADR-0090 decision 1. The HTTP/1.x head after a mismatched preface is read by `HttpConnectionReader`, which takes the time left since BL-2247. HTTP/2 header blocks keep their own clock (ADR-0081 decision 5). The project's `ManualTimeProvider` does not override `GetTimestamp` yet; existing tests are in `HeadTimeoutTests.cs`.
 
 ## Acceptance criteria
 

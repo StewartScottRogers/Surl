@@ -4,7 +4,7 @@ title: Time LDAP's first message with the head time left and bound its StartTLS 
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219]
+depends-on: [BL-2245]
 touches: [Protocols/Messaging/Surl.Protocol.Ldap.UnitLibrary, Protocols/Messaging/Surl.Protocol.Ldap.UnitTests]
 requirement: NFR-012
 created: 2026-11-29

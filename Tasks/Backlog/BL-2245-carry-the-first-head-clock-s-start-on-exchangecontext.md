@@ -1,5 +1,5 @@
 ---
-id: BL-2219
+id: BL-2245
 title: Carry the first head clock's start on ExchangeContext
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2219 — Carry the first head clock's start on ExchangeContext
+# BL-2245 — Carry the first head clock's start on ExchangeContext
 
 ## Goal
 
@@ -27,7 +27,7 @@ Start in `Foundation/Surl.Protocol.Abstractions.UnitLibrary/ExchangeContext.cs` 
 - `long? FirstHeadClockStartTimestamp`, init-only, the `TimeProvider.GetTimestamp()` value at which the clock started, `null` by default;
 - `TimeSpan GetFirstHeadTimeLeft()`: `Timeout.InfiniteTimeSpan` when the head timeout is that; the whole head timeout when the property is `null`; otherwise the head timeout less `TimeProvider.GetElapsedTime(FirstHeadClockStartTimestamp)`, never less than zero.
 
-The test project's only test clock is `NeverFiringTimeProvider`, so the elapsed-time tests need one of their own. Nothing sets the property until BL-2220 and no server reads it until the later tasks, so the XML docs and the glossary write what is not yet built as intent.
+The test project's only test clock is `NeverFiringTimeProvider`, so the elapsed-time tests need one of their own. Nothing sets the property until BL-2246 and no server reads it until the later tasks, so the XML docs and the glossary write what is not yet built as intent.
 
 ## Acceptance criteria
 

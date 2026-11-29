@@ -1,16 +1,16 @@
 ---
-id: BL-2221
+id: BL-2247
 title: Time the first HTTP/1.x and RTSP head with the first head time left
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219]
+depends-on: [BL-2245]
 touches: [Protocols/Http/Surl.HttpMessage.UnitLibrary, Protocols/Http/Surl.HttpMessage.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2221 — Time the first HTTP/1.x and RTSP head with the first head time left
+# BL-2247 — Time the first HTTP/1.x and RTSP head with the first head time left
 
 ## Goal
 

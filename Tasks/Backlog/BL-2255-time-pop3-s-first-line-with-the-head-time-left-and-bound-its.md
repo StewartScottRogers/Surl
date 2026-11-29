@@ -1,16 +1,16 @@
 ---
-id: BL-2229
+id: BL-2255
 title: Time POP3's first line with the head time left and bound its STLS handshake
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2226]
+depends-on: [BL-2252]
 touches: [Protocols/Mail/Surl.Protocol.Pop3.UnitLibrary, Protocols/Mail/Surl.Protocol.Pop3.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2229 — Time POP3's first line with the head time left and bound its STLS handshake
+# BL-2255 — Time POP3's first line with the head time left and bound its STLS handshake
 
 ## Goal
 
@@ -22,7 +22,7 @@ ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-i
 
 Stand-in: with a short `--head-timeout`, the drop time is exact on the injected `TimeProvider`. No new store, event or fault.
 
-Start in `Protocols/Mail/Surl.Protocol.Pop3.UnitLibrary/Pop3ProtocolServer.cs` line 164 (use the `CrlfLineReader` overload of BL-2226) and `Pop3Session.cs` lines 328-341 (`UpgradeToTlsAsync`). Decision 4: the handshake has one whole `Limits.HeadTimeout` on `context.TimeProvider`, from the call to `IConnection.UpgradeToTlsAsync`. A failed handshake still throws `TlsHandshakeException`, and a cancellation of the exchange itself behaves as today. A stalled handshake needs a test connection whose upgrade ends only when cancelled. Tests: `Pop3LimitTests.cs`; the project's `ManualTimeProvider` does not override `GetTimestamp` yet.
+Start in `Protocols/Mail/Surl.Protocol.Pop3.UnitLibrary/Pop3ProtocolServer.cs` line 164 (use the `CrlfLineReader` overload of BL-2252) and `Pop3Session.cs` lines 328-341 (`UpgradeToTlsAsync`). Decision 4: the handshake has one whole `Limits.HeadTimeout` on `context.TimeProvider`, from the call to `IConnection.UpgradeToTlsAsync`. A failed handshake still throws `TlsHandshakeException`, and a cancellation of the exchange itself behaves as today. A stalled handshake needs a test connection whose upgrade ends only when cancelled. Tests: `Pop3LimitTests.cs`; the project's `ManualTimeProvider` does not override `GetTimestamp` yet.
 
 ## Acceptance criteria
 

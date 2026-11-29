@@ -1,16 +1,16 @@
 ---
-id: BL-2225
+id: BL-2251
 title: Bound the DNS over HTTPS HTTP/2 preface by the first head clock
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219]
+depends-on: [BL-2245]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2225 — Bound the DNS over HTTPS HTTP/2 preface by the first head clock
+# BL-2251 — Bound the DNS over HTTPS HTTP/2 preface by the first head clock
 
 ## Goal
 
@@ -22,7 +22,7 @@ ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-i
 
 Stand-in: with a short `--head-timeout`, the drop time is exact on the injected `TimeProvider`. No new store, event or fault.
 
-Start in `Application/Surl.Composition.UnitLibrary/DnsConnectionRoutingProtocolServer.cs`, lines 57-68 (`ServeHttp2Async`), which reads the preface with only the exchange's cancellation; the comment above it must change. DNS over HTTPS on HTTP/1.1 goes through `HttpConnectionReader` (BL-2221) and is not this task. There is no clamp here yet: a time left longer than a timer can wait (`uint.MaxValue` - 1 milliseconds) must be treated as none. A cancellation of the exchange itself behaves as today. Tests: `DnsConnectionRoutingProtocolServerTests.cs`; the project's `SteppingTimeProvider` has no advancing timers, so these tests need a clock that does.
+Start in `Application/Surl.Composition.UnitLibrary/DnsConnectionRoutingProtocolServer.cs`, lines 57-68 (`ServeHttp2Async`), which reads the preface with only the exchange's cancellation; the comment above it must change. DNS over HTTPS on HTTP/1.1 goes through `HttpConnectionReader` (BL-2247) and is not this task. There is no clamp here yet: a time left longer than a timer can wait (`uint.MaxValue` - 1 milliseconds) must be treated as none. A cancellation of the exchange itself behaves as today. Tests: `DnsConnectionRoutingProtocolServerTests.cs`; the project's `SteppingTimeProvider` has no advancing timers, so these tests need a clock that does.
 
 ## Acceptance criteria
 

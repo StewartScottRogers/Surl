@@ -4,7 +4,7 @@ title: Time the STOMP CONNECT with the first head time left
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219]
+depends-on: [BL-2245]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitTests]
 requirement: NFR-012
 created: 2026-11-29

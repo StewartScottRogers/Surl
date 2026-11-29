@@ -4,7 +4,7 @@ title: Time the SMB negotiate with the first head time left
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219]
+depends-on: [BL-2245]
 touches: [Protocols/FileTransfer/Surl.Protocol.Smb.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Smb.UnitTests]
 requirement: NFR-012
 created: 2026-11-29

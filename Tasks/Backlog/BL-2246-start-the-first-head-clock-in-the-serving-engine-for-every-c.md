@@ -1,16 +1,16 @@
 ---
-id: BL-2220
+id: BL-2246
 title: Start the first head clock in the serving engine for every connection
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219]
+depends-on: [BL-2245]
 touches: [Foundation/Surl.Core.UnitLibrary, Foundation/Surl.Core.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2220 — Start the first head clock in the serving engine for every connection
+# BL-2246 — Start the first head clock in the serving engine for every connection
 
 ## Goal
 
@@ -22,7 +22,7 @@ ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-i
 
 Stand-in: with a short `--head-timeout`, the drop time is exact on the injected `TimeProvider`, with an `accept` delay of D too (D + T). No new store, event or fault.
 
-Start in `Foundation/Surl.Core.UnitLibrary/ServingEngine.cs`: `FaultThenSecureThenServeAsync` (about line 807), whose two serving paths both call `SecureThenServeAsync` (about line 966), and `CompleteImplicitHandshakeAsync`, which keeps its own handshake clock, started at the same moment. Set `ExchangeContext.FirstHeadClockStartTimestamp` (BL-2219) from the engine's `TimeProvider` after the accept hold and before the handshake. `ServingEngine.Datagrams.cs` stays without it. Tests: `Foundation/Surl.Core.UnitTests/ServingEngineTests.Tls.cs` and the project's `ManualTimeProvider`, which does not override `GetTimestamp` yet.
+Start in `Foundation/Surl.Core.UnitLibrary/ServingEngine.cs`: `FaultThenSecureThenServeAsync` (about line 807), whose two serving paths both call `SecureThenServeAsync` (about line 966), and `CompleteImplicitHandshakeAsync`, which keeps its own handshake clock, started at the same moment. Set `ExchangeContext.FirstHeadClockStartTimestamp` (BL-2245) from the engine's `TimeProvider` after the accept hold and before the handshake. `ServingEngine.Datagrams.cs` stays without it. Tests: `Foundation/Surl.Core.UnitTests/ServingEngineTests.Tls.cs` and the project's `ManualTimeProvider`, which does not override `GetTimestamp` yet.
 
 ## Acceptance criteria
 

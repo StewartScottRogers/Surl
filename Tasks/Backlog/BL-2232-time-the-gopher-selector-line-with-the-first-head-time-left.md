@@ -4,7 +4,7 @@ title: Time the Gopher selector line with the first head time left
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219]
+depends-on: [BL-2245]
 touches: [Protocols/Lookup/Surl.Protocol.Gopher.UnitLibrary, Protocols/Lookup/Surl.Protocol.Gopher.UnitTests]
 requirement: NFR-012
 created: 2026-11-29

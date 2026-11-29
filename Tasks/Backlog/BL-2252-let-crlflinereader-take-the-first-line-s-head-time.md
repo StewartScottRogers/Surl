@@ -1,16 +1,16 @@
 ---
-id: BL-2226
+id: BL-2252
 title: Let CrlfLineReader take the first line's head time
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219]
+depends-on: [BL-2245]
 touches: [Protocols/Mail/Surl.LineProtocol.UnitLibrary, Protocols/Mail/Surl.LineProtocol.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2226 — Let CrlfLineReader take the first line's head time
+# BL-2252 — Let CrlfLineReader take the first line's head time
 
 ## Goal
 
@@ -22,7 +22,7 @@ ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-i
 
 Stand-in: with a short `--head-timeout`, the drop time is exact on the injected `TimeProvider`. No new store, event or fault.
 
-Start in `Protocols/Mail/Surl.LineProtocol.UnitLibrary/CrlfLineReader.cs`: the constructor (lines 51-64) starts the first line's clock with `limits.HeadTimeout`, and `StartHeadTimeout` (lines 305-311) serves every line. Add a constructor overload that also takes the first line's time; leave the existing constructor's signature and behaviour as they are. The SMTP, IMAP and POP3 servers use the overload in BL-2227, BL-2228 and BL-2229. This replaces the accepted difference in ADR-0050 decision 8.
+Start in `Protocols/Mail/Surl.LineProtocol.UnitLibrary/CrlfLineReader.cs`: the constructor (lines 51-64) starts the first line's clock with `limits.HeadTimeout`, and `StartHeadTimeout` (lines 305-311) serves every line. Add a constructor overload that also takes the first line's time; leave the existing constructor's signature and behaviour as they are. The SMTP, IMAP and POP3 servers use the overload in BL-2253, BL-2254 and BL-2255. This replaces the accepted difference in ADR-0050 decision 8.
 
 ## Acceptance criteria
 

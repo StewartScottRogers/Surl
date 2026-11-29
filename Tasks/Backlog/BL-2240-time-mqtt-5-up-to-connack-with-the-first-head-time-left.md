@@ -4,7 +4,7 @@ title: Time MQTT 5 up to CONNACK with the first head time left
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219, BL-2221]
+depends-on: [BL-2245, BL-2247]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
@@ -25,7 +25,7 @@ Stand-in: with a short `--head-timeout`, the drop time is exact on the injected 
 Start in `Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitLibrary`:
 
 - `Mqtt5BrokerConnection.cs` lines 101-108 (`ConnectAsync`): use the time left.
-- `Mqtt5WebSocketServer.cs`: `ServeAsync` (from line 83) records `GetUtcNow` at line 85 and at line 105 shortens `Limits.HeadTimeout` through `HeadTimeoutLeft` (line 199). Instead, set `FirstHeadClockStartTimestamp` itself when it is `null`, pass the context on with `Limits` unchanged and remove `HeadTimeoutLeft`, so no time is subtracted twice. The upgrade head is read by `HttpConnectionReader`, which takes the time left since BL-2221.
+- `Mqtt5WebSocketServer.cs`: `ServeAsync` (from line 83) records `GetUtcNow` at line 85 and at line 105 shortens `Limits.HeadTimeout` through `HeadTimeoutLeft` (line 199). Instead, set `FirstHeadClockStartTimestamp` itself when it is `null`, pass the context on with `Limits` unchanged and remove `HeadTimeoutLeft`, so no time is subtracted twice. The upgrade head is read by `HttpConnectionReader`, which takes the time left since BL-2247.
 
 Tests: `Mqtt5BrokerTests.cs` and `Mqtt5WebSocketServerTests.cs`; the project's `ManualTimeProvider` does not override `GetTimestamp` yet.
 

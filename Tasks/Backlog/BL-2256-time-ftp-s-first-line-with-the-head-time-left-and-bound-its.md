@@ -1,16 +1,16 @@
 ---
-id: BL-2230
+id: BL-2256
 title: Time FTP's first line with the head time left and bound its TLS handshakes
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219]
+depends-on: [BL-2245]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2230 — Time FTP's first line with the head time left and bound its TLS handshakes
+# BL-2256 — Time FTP's first line with the head time left and bound its TLS handshakes
 
 ## Goal
 

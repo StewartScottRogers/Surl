@@ -18,7 +18,7 @@ NFR-012 in `Documentation/Product/Requirements.md` says what the code does for t
 
 ## Context
 
-ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-internet-facing-use.md`), built by BL-2219 to BL-2242. A first head is timed with `context.GetFirstHeadTimeLeft()`, later ones with `Limits.HeadTimeout`.
+ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-internet-facing-use.md`), built by BL-2245 to BL-2242. A first head is timed with `context.GetFirstHeadTimeLeft()`, later ones with `Limits.HeadTimeout`.
 
 Stand-in: with a short `--head-timeout`, the drop time is exact on the injected `TimeProvider`; the row says so only as far as tests show it. No new store, event or fault.
 

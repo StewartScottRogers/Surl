@@ -1,16 +1,16 @@
 ---
-id: BL-2224
+id: BL-2250
 title: Bound the gRPC server's HTTP/2 preface by the first head clock
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219]
+depends-on: [BL-2245]
 touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2224 — Bound the gRPC server's HTTP/2 preface by the first head clock
+# BL-2250 — Bound the gRPC server's HTTP/2 preface by the first head clock
 
 ## Goal
 

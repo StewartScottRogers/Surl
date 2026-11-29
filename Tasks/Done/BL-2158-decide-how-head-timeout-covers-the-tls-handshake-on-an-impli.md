@@ -38,7 +38,7 @@ Decide by the standing rules (root `CLAUDE.md`, "Decisions"): either the code is
   ADR number could collide with another lane's. Two separate clocks were rejected: the bound would stay near twice
   `--head-timeout` and a test could not say when the connection is dropped.
 - The fourth criterion's condition does not apply (the code changes); it is ticked as not applicable.
-- Filed BL-2219 (abstractions) to BL-2242 (help text), then BL-2243 (re-state NFR-012). One library per task, as
+- Filed BL-2245 (abstractions) to BL-2242 (help text), then BL-2243 (re-state NFR-012). One library per task, as
   the third criterion asks, which is why there are this many; each is small.
 - Follow-up BL-2244: `ImapCommandReader` starts a new head clock per literal and continuation line, against ADR-0055
   decision 9.
@@ -52,5 +52,5 @@ Decide by the standing rules (root `CLAUDE.md`, "Decisions"): either the code is
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
-- 2026-11-29: Filed the implementation tasks BL-2219, BL-2220, BL-2221, BL-2222, BL-2223, BL-2224, BL-2225, BL-2226, BL-2227, BL-2228, BL-2229, BL-2230, BL-2231, BL-2232, BL-2233, BL-2234, BL-2235, BL-2236, BL-2237, BL-2238, BL-2239, BL-2240, BL-2241, BL-2242, BL-2243, and the IMAP follow-up BL-2244.
-- 2026-11-29: Doing -> Done. ADR-0006 Amendment 6 decides one head clock for an implicit-TLS handshake and the first head; BL-2219 to BL-2243 build it, NFR-012 stays Draft naming them
+- 2026-11-29: Filed the implementation tasks BL-2245, BL-2246, BL-2247, BL-2248, BL-2249, BL-2250, BL-2251, BL-2252, BL-2253, BL-2254, BL-2255, BL-2256, BL-2231, BL-2232, BL-2233, BL-2234, BL-2235, BL-2236, BL-2237, BL-2238, BL-2239, BL-2240, BL-2241, BL-2242, BL-2243, and the IMAP follow-up BL-2244.
+- 2026-11-29: Doing -> Done. ADR-0006 Amendment 6 decides one head clock for an implicit-TLS handshake and the first head; BL-2245 to BL-2243 build it, NFR-012 stays Draft naming them

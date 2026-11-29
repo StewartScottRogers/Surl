@@ -4,7 +4,7 @@ title: Decide whether the IMAP head timeout bounds one whole command, as ADR-005
 priority: Normal
 assignee: Claude
 pipeline: docs
-depends-on: [BL-2228]
+depends-on: [BL-2254]
 touches: [Documentation/Planning/Decisions]
 requirement: NFR-012
 created: 2026-11-29
@@ -22,7 +22,7 @@ Found while filing the tasks of ADR-0006 Amendment 6 (2026-11-29), by reading th
 
 - ADR-0055 decision 9 says the head timeout "bounds the time to read one command, literals included except `APPEND`'s message", and decision 12's table says "a command not finished within `--head-timeout`". `Application/Surl.Cli.UnitLibrary/AiHelpProse.cs` line 318 says the same.
 - The code does otherwise. `Protocols/Mail/Surl.Protocol.Imap.UnitLibrary/ImapCommandReader.cs`: `ReadCommandAsync` reads each line through `CrlfLineReader.ReadLineAsync`, which gives every line its own clock (a later line's from its first byte, stopped when the line is complete); `ReadLiteralBytesAsync` (about line 163) makes a new head-timeout `CancellationTokenSource` for each literal; between a literal and the next line's first byte no head clock runs. The class's XML doc says "each literal under a head timeout of its own". So one command with literals may take several head timeouts.
-- Amendment 6 decision 1 leaves what a complete first head is to each protocol's ADR, so this also bears on the first command, which BL-2228 times only for its first line, and on NFR-012 (BL-2243).
+- Amendment 6 decision 1 leaves what a complete first head is to each protocol's ADR, so this also bears on the first command, which BL-2254 times only for its first line, and on NFR-012 (BL-2243).
 
 Decide by the standing rules (root `CLAUDE.md`, "Decisions"): build the whole-command clock, or amend ADR-0055 to a clock per line and literal. `CrlfLineReader` starts a later line's clock itself and does not expose it, so timing a command from its first byte is likely to need a `Surl.LineProtocol` change too. Cover the first command, later commands, literals, the lines after a literal, `AUTHENTICATE` continuation lines, `APPEND`'s message and the line after it. No behaviour changes in this task.
 

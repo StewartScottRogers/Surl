@@ -4,7 +4,7 @@ title: Say in --aihelp and the manual what the head timeout covers
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2220, BL-2221, BL-2222, BL-2223, BL-2224, BL-2225, BL-2226, BL-2227, BL-2228, BL-2229, BL-2230, BL-2231, BL-2232, BL-2233, BL-2234, BL-2235, BL-2236, BL-2237, BL-2238, BL-2239, BL-2240, BL-2241]
+depends-on: [BL-2246, BL-2247, BL-2248, BL-2249, BL-2250, BL-2251, BL-2252, BL-2253, BL-2254, BL-2255, BL-2256, BL-2231, BL-2232, BL-2233, BL-2234, BL-2235, BL-2236, BL-2237, BL-2238, BL-2239, BL-2240, BL-2241]
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests]
 requirement: NFR-012
 created: 2026-11-29

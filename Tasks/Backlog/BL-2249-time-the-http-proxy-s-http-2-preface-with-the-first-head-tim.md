@@ -1,16 +1,16 @@
 ---
-id: BL-2223
+id: BL-2249
 title: Time the HTTP proxy's HTTP/2 preface with the first head time left
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2219, BL-2221]
+depends-on: [BL-2245, BL-2247]
 touches: [Protocols/Http/Surl.Protocol.HttpProxy.UnitLibrary, Protocols/Http/Surl.Protocol.HttpProxy.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2223 — Time the HTTP proxy's HTTP/2 preface with the first head time left
+# BL-2249 — Time the HTTP proxy's HTTP/2 preface with the first head time left
 
 ## Goal
 
@@ -22,7 +22,7 @@ ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-i
 
 Stand-in: with a short `--head-timeout`, the drop time is exact on the injected `TimeProvider`. No new store, event or fault.
 
-Start in `Protocols/Http/Surl.Protocol.HttpProxy.UnitLibrary/HttpProxyExchange.Http2.cs`, lines 58-75 (`ReadPrefaceWithinHeadTimeoutAsync`); the clamp is `TimerDelay` in `HttpProxyExchange.Forwarding.cs`. The proxy's HTTP/1.x head is read by `HttpConnectionReader` (BL-2221). The timeouts for connecting to an origin and reading its response head stay `Limits.HeadTimeout`, and HTTP/2 header blocks keep their own clock (ADR-0081 decision 5). The project's `ManualTimeProvider` does not override `GetTimestamp` yet.
+Start in `Protocols/Http/Surl.Protocol.HttpProxy.UnitLibrary/HttpProxyExchange.Http2.cs`, lines 58-75 (`ReadPrefaceWithinHeadTimeoutAsync`); the clamp is `TimerDelay` in `HttpProxyExchange.Forwarding.cs`. The proxy's HTTP/1.x head is read by `HttpConnectionReader` (BL-2247). The timeouts for connecting to an origin and reading its response head stay `Limits.HeadTimeout`, and HTTP/2 header blocks keep their own clock (ADR-0081 decision 5). The project's `ManualTimeProvider` does not override `GetTimestamp` yet.
 
 ## Acceptance criteria
 
