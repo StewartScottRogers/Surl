@@ -50,3 +50,4 @@ Stand-in: a test whose client stops reading mid-file sees the exchange end at th
 
 - 2026-11-28: Created.
 - 2026-11-28: Split from BL-2193 (timed out at the run's time limit); reuses the stash "darkfactory BL-2193 20261128-164916".
+- 2026-11-28: Backlog -> Doing.
