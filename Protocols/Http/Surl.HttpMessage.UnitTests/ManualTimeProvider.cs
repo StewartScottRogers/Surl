@@ -30,6 +30,11 @@ internal sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider
         }
     }
 
+    /// <summary>
+    /// One timestamp unit per tick, so <see cref="GetTimestamp"/> moves exactly as the timers do.
+    /// </summary>
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
     public override DateTimeOffset GetUtcNow()
     {
         lock (timers)
@@ -37,6 +42,8 @@ internal sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider
             return utcNow;
         }
     }
+
+    public override long GetTimestamp() => GetUtcNow().UtcTicks;
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {

@@ -34,8 +34,9 @@ What it holds:
   timeout is). On a new connection that one clock is to cover an implicit-TLS handshake and the
   first head (except as the amendment's decision 5 lists); an in-protocol TLS upgrade is to have a
   head timeout of its own (except one already inside a head clock, decision 4), and later heads keep
-  the whole `ExchangeLimits.HeadTimeout`. The engine does not set the start and no server calls the
-  method yet. A test clock used with the start overrides `GetTimestamp` and `TimestampFrequency` so
+  the whole `ExchangeLimits.HeadTimeout`. The engine does not set the start yet, and not every server
+  times its first head with the method yet (`Surl.HttpMessage`'s `HttpConnectionReader.ReadNextRequestHeadAsync`
+  does). A test clock used with the start overrides `GetTimestamp` and `TimestampFrequency` so
   they move with its timers (`ManuallyAdvancedTimestampTimeProvider` in the tests has no timers and
   throws on creating one).
 - How a server tells a limit's cancellation from shutdown (ADR-0059):

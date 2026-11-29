@@ -113,7 +113,7 @@ public sealed record ExchangeContext(
     /// How long the client has left, now, to complete the exchange's first head (ADR-0006,
     /// Amendment 6). A protocol server is meant to time its first head with this, except as the
     /// amendment's decision 5 lists, and every later one with
-    /// <see cref="ExchangeLimits.HeadTimeout"/>; none calls it yet.
+    /// <see cref="ExchangeLimits.HeadTimeout"/>; not every server does yet.
     /// </summary>
     /// <returns>
     /// <see cref="Timeout.InfiniteTimeSpan"/> when the head timeout is that. Otherwise the whole head

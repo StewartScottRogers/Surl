@@ -120,11 +120,15 @@ public sealed class HttpConnectionReader
     /// ADR-0006 section 1, ADR-0070 decision 3).
     /// </summary>
     /// <remarks>
-    /// The first head is timed from this call. A later one is timed from its first byte, and
+    /// The first head has the time <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives at
+    /// this call (ADR-0006, Amendment 6): the head timeout less what has elapsed since
+    /// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, so it is cut off at once when
+    /// nothing is left, and the whole head timeout from this call when that timestamp is
+    /// <see langword="null"/>. A later head has the whole head timeout from its first byte, and
     /// the wait for that byte is not timed here: a client that half-closes before sending it
     /// ends the connection with <see cref="HttpRequestHeadReadOutcome.ConnectionClosed"/>. A
-    /// timeout past <see cref="uint.MaxValue"/> - 1 milliseconds, about 49.7 days, is the most a
-    /// timer can wait and is treated as none.
+    /// time past <see cref="uint.MaxValue"/> - 1 milliseconds, about 49.7 days, is more than a
+    /// timer can wait and is treated as no limit.
     /// </remarks>
     /// <param name="context">The exchange: its limits, clock and cancellation.</param>
     /// <param name="isFirstHead">Whether this is the connection's first head.</param>
@@ -144,7 +148,8 @@ public sealed class HttpConnectionReader
             return HttpRequestHeadReadResult.NoHead(HttpRequestHeadReadOutcome.ConnectionClosed);
         }
 
-        using var headTimeout = new CancellationTokenSource(TimerDelay(context.Limits.HeadTimeout), context.TimeProvider);
+        var timeLeft = isFirstHead ? context.GetFirstHeadTimeLeft() : context.Limits.HeadTimeout;
+        using var headTimeout = new CancellationTokenSource(TimerDelay(timeLeft), context.TimeProvider);
         using var headTimeoutOrExchange = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         try
         {
@@ -258,9 +263,9 @@ public sealed class HttpConnectionReader
     }
 
     // A timer cannot wait longer than uint.MaxValue - 1 milliseconds (about 49.7 days); a
-    // head timeout past that never fires in practice, so it is treated as none.
-    private static TimeSpan TimerDelay(TimeSpan headTimeout) =>
-        headTimeout > MaxTimerDelay ? Timeout.InfiniteTimeSpan : headTimeout;
+    // head time past that never runs out in practice, so it is treated as no limit.
+    private static TimeSpan TimerDelay(TimeSpan headTime) =>
+        headTime > MaxTimerDelay ? Timeout.InfiniteTimeSpan : headTime;
 
     private async ValueTask<HttpRequestHeadReadResult?> FillOrStopAsync(bool hasRequestLine, CancellationToken cancellationToken)
     {

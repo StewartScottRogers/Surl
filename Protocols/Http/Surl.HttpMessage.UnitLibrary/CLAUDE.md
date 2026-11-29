@@ -9,7 +9,13 @@ from `Surl.Protocol.Http.UnitLibrary` by BL-293 (ADR-0070 decision 2):
   response head writes: `Http11` (`HTTP`, 1) and `Rtsp10` (`RTSP`, 0).
 - `HttpConnectionReader` - the request head read bounded by `ExchangeLimits.MaxRequestHeadBytes`,
   with the head timeout in `ReadNextRequestHeadAsync` (ADR-0070 decision 3). Its two-argument
-  constructor reads `Http11`; the three-argument one reads the protocol it is given.
+  constructor reads `Http11`; the three-argument one reads the protocol it is given. The head
+  clock (ADR-0006, Amendment 6): the first head (`isFirstHead`) has
+  `ExchangeContext.GetFirstHeadTimeLeft()`, which counts the time since
+  `FirstHeadClockStartTimestamp` (the whole head timeout when that is `null`); a later head has the
+  whole `Limits.HeadTimeout` from its first byte, and the wait for that byte is not timed. The
+  clock covers only `ReadNextRequestHeadAsync`'s head: not a body, and not `ReadRequestHeadAsync`,
+  `WaitForBytesAsync` or `PeekByteAsync`, which take the caller's token.
 - `HttpRequestHead`, `HttpRequestField`, `HttpRequestHeadReadResult`,
   `HttpRequestHeadReadOutcome`, `HttpStatus`, `HttpResponseHead` (with `AddChallengeFields`,
   one `WWW-Authenticate` field per value), `HttpRequestBodyFraming` and

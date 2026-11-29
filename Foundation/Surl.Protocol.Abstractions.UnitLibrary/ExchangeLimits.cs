@@ -56,7 +56,7 @@ public sealed record ExchangeLimits
     /// of this length on a new connection is to cover an implicit-TLS handshake and the first head
     /// (<see cref="ExchangeContext.GetFirstHeadTimeLeft"/>, except as its decision 5 lists), every
     /// later head is to have the whole value, and so is an in-protocol TLS upgrade, as a timeout of
-    /// its own (except one already inside a head clock, decision 4). No server reads the time left yet.
+    /// its own (except one already inside a head clock, decision 4). Not every server reads the time left yet.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The value is negative and not <see cref="Timeout.InfiniteTimeSpan"/>.
