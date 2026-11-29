@@ -27,7 +27,20 @@ BL-2205 added `Upload_LargeFilePastMaxFilesize_ExitsRemoteDiskFullAndWritesNothi
 
 ## Notes
 
+- Dispatched `CI` run 46294115038 on `factory/phase-1` at commit `c6ce494ec`, which holds BL-2205's
+  `b7fd56229` (`git merge-base --is-ancestor` exit 0):
+  https://github.com/StewartScottRogers/Surl/actions/runs/46294115038
+- Dispatched with `attempts=2`, chosen so the Linux and macOS legs publish `.trx` artifacts naming
+  each test's outcome (a plain run lists no passing test by name), and so each platform's answer,
+  which depends on timing (ADR-0052 Amendment 1), is sampled twice.
+- To read it: `gh run download 46294115038 --pattern "test-results-*" --dir <new empty directory>`,
+  then look up both `Upload_LargeFilePastMaxFilesize...` tests in each `.trx`. `Passed` means
+  exit 70; `NotExecuted` means no pinned build was obtained and proves nothing. For a failure, read
+  the exit code curl gave from the failure message.
+
 ## Log
 
 - 2026-11-29: Created.
 - 2026-11-29: Backlog -> Doing.
+- 2026-11-29: Dispatched CI run 46294115038 (`attempts=2`) on `factory/phase-1` at `c6ce494ec`.
+- 2026-11-29: Doing -> Blocked. Waiting for run:46294115038 (ci)
