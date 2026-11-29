@@ -40,7 +40,7 @@ Start in `Protocols/Mail/Surl.Protocol.Pop3.UnitLibrary/Pop3ProtocolServer.cs` l
 - No timer clamp existed in the POP3 server, so none was added. The project has no README.
 - Feature stages: the plan was the task's Context, and the tests, code and docs were written in the session; `code-reviewer` reviewed the diff (nothing to fix; its two minor test suggestions applied). No conformance audit: only when a connection closes changes.
 - `HandshakeStallingConnection` and `ClientDrivenConnection` are copied from the IMAP tests: test projects share no fakes.
-- Quality: `Measure-CodeQuality.ps1 -Library Surl.Protocol.Pop3.UnitLibrary` exited 0 with 0 failing members. A second run, made only to read its table, stopped on two `Surl.Http2.UnitTests` shutdown-farewell tests that passed in the plain fast run; filed as BL-2274.
+- Quality: `Measure-CodeQuality.ps1 -Library Surl.Protocol.Pop3.UnitLibrary` exited 0 with 0 failing members. A second run, made only to read its table, stopped on two `Surl.Http2.UnitTests` shutdown-farewell tests that passed in the plain fast run; filed as BL-2277.
 
 ## Log
 

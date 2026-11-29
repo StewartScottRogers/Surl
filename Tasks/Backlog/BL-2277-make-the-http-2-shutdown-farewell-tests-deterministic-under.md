@@ -1,5 +1,5 @@
 ---
-id: BL-2274
+id: BL-2277
 title: Make the HTTP/2 shutdown-farewell tests deterministic under load
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2274 — Make the HTTP/2 shutdown-farewell tests deterministic under load
+# BL-2277 — Make the HTTP/2 shutdown-farewell tests deterministic under load
 
 ## Goal
 
