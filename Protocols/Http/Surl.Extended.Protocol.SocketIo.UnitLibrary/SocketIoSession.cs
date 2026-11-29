@@ -452,7 +452,7 @@ internal sealed class SocketIoSession
 
         if (!pending.TryAdd(packet.Data.ToArray()))
         {
-            return Ends(SocketIoSessionEnd.WebSocketClose(SocketIoSessionEnd.MessageTooBig, "a binary packet and its attachments are past --max-message"));
+            return Ends(SocketIoSessionEnd.LimitClose(SocketIoSessionEnd.MessageTooBig, "a binary packet and its attachments are past --max-message"));
         }
 
         if (!pending.IsComplete)

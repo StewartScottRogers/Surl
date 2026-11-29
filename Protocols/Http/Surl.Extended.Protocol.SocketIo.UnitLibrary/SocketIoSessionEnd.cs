@@ -23,9 +23,20 @@ internal sealed record SocketIoSessionEnd(ushort? CloseCode, string Why)
     public const ushort MessageTooBig = 1009;
 
     /// <summary>
+    /// Whether a limit made this end, so writing its Close has a deadline (ADR-0006, section 5).
+    /// </summary>
+    public bool IsForALimit { get; private init; }
+
+    /// <summary>
     /// A WebSocket Close with <paramref name="code"/>.
     /// </summary>
     public static SocketIoSessionEnd WebSocketClose(ushort code, string why) => new(code, why);
+
+    /// <summary>
+    /// A WebSocket Close with <paramref name="code"/> that a limit makes: it is given up on past
+    /// <see cref="SocketIoLimitCloseDeadline.Duration"/>.
+    /// </summary>
+    public static SocketIoSessionEnd LimitClose(ushort code, string why) => new(code, why) { IsForALimit = true };
 
     /// <summary>
     /// The protocol error close, <c>1002</c>, with no Engine.IO packet first (EIO names none).

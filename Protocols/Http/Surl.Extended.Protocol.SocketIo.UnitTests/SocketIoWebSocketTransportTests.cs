@@ -1,8 +1,11 @@
+using Surl.Protocol.Abstractions;
+
 namespace Surl.Extended.Protocol.SocketIo;
 
 /// <summary>
 /// The upgrade of a polling session to a WebSocket, driven with packets written from EIO "Upgrade"
-/// (ADR-0120, decision 2, and amendment 2).
+/// (ADR-0120, decision 2, and amendment 2), and the write deadline of a limit's WebSocket Close
+/// (ADR-0006, section 5 and amendment 3).
 /// </summary>
 [TestClass]
 public sealed class SocketIoWebSocketTransportTests
@@ -11,7 +14,165 @@ public sealed class SocketIoWebSocketTransportTests
 
     private const string Code3 = "{\"code\":3,\"message\":\"Bad request\"}";
 
+    private const string BinaryEvent = "451-[\"baz\",{\"_placeholder\":true,\"num\":0}]";
+
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
+
+    // ADR-0006 section 5's one second, written out here so a change to it fails these tests.
+    private static readonly TimeSpan CloseDeadline = TimeSpan.FromSeconds(1);
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "one frame past --max-message")]
+    [DataRow(true, DisplayName = "fragments past --max-message together")]
+    public async Task ServeAsync_OversizeMessageWithWritesHeld_GivesUpOnTheCloseAfterOneSecond(bool isFragmented)
+    {
+        var harness = new SocketIoServerHarness();
+        var client = await SocketIoClient.ConnectAsync(harness, SmallMessageContext(harness));
+        client.Connection.HoldWrites();
+
+        SendOversizeMessage(client, isFragmented);
+
+        await AssertEndsAtTheWriteDeadlineAsync(harness, client);
+        Assert.IsFalse(client.Connection.WritesCompleted);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AttachmentsPastMaxMessageWithWritesHeld_GivesUpOnTheCloseAfterOneSecond()
+    {
+        var harness = new SocketIoServerHarness(allowsAnonymous: true);
+        var client = await SocketIoClient.ConnectAsync(harness, SmallMessageContext(harness));
+        client.SendText("40");
+        await client.WaitForMessagesAsync(2);
+        client.Connection.HoldWrites();
+
+        client.SendText(BinaryEvent);
+        client.SendBinary(new byte[30]);
+
+        await AssertEndsAtTheWriteDeadlineAsync(harness, client);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_OversizeMessageBehindAStalledWrite_GivesUpOnThatWriteAndTheCloseAfterOneSecond()
+    {
+        var harness = new SocketIoServerHarness(allowsAnonymous: true);
+        var client = await SocketIoClient.ConnectAsync(harness, SmallMessageContext(harness));
+        client.SendText("40");
+        await client.WaitForMessagesAsync(2);
+        client.Connection.HoldWrites();
+        client.SendText("42[\"queued\"]");
+        await client.Connection.WaitForHeldWriteAsync();
+
+        SendOversizeMessage(client, isFragmented: false);
+
+        await AssertEndsAtTheWriteDeadlineAsync(harness, client);
+        Assert.HasCount(2, client.Messages());
+    }
+
+    [TestMethod]
+    public async Task ProbeThenServeAsync_OversizeMessageWithWritesHeld_GivesUpOnTheCloseAfterOneSecond()
+    {
+        var harness = new SocketIoServerHarness();
+        var polling = await SocketIoPollingClient.OpenAsync(harness);
+        var webSocket = await SocketIoClient.ProbeAsync(harness, polling.SessionId, SmallMessageContext(harness));
+        webSocket.Connection.HoldWrites();
+
+        SendOversizeMessage(webSocket, isFragmented: false);
+
+        await AssertEndsAtTheWriteDeadlineAsync(harness, webSocket);
+        Assert.IsFalse(webSocket.Connection.WritesCompleted);
+        Assert.AreEqual(1, harness.Sessions.Count);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_OversizeMessageWithWriteCompletionHeld_GivesUpAfterOneSecondWithoutALinger()
+    {
+        var harness = new SocketIoServerHarness();
+        var client = await SocketIoClient.ConnectAsync(harness, SmallMessageContext(harness));
+        client.Connection.HoldWriteCompletion();
+
+        SendOversizeMessage(client, isFragmented: false);
+
+        Assert.AreEqual(1009, await client.WaitForCloseCodeAsync());
+        await AssertEndsAtTheWriteDeadlineAsync(harness, client);
+        Assert.IsFalse(harness.Log.Notes.Any(note => note.Contains("lingering close", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_CancelledForALimitWithWriteCompletionHeld_CutsOffTheFarewellAtItsOwnSecond()
+    {
+        var harness = new SocketIoServerHarness();
+        using var cancellation = new CancellationTokenSource();
+        var client = await SocketIoClient.ConnectAsync(harness, harness.Context(cancellationToken: cancellation.Token));
+        client.Connection.HoldWriteCompletion();
+
+        await cancellation.CancelAsync();
+        Assert.AreEqual(1001, await client.WaitForCloseCodeAsync());
+        await harness.Clock.AdvanceWhenWaitingAsync(SocketIoSession.FarewellWriteDeadline);
+        await client.Serving.WaitAsync(WaitLimit);
+
+        Assert.IsFalse(client.Connection.IsAborted);
+        Assert.ContainsSingle(note => note.Contains("farewell was not written", StringComparison.Ordinal), harness.Log.Notes);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_CancelledForALimitWhileAStalledWriteStillUnwinds_WritesTheFarewellOnlyOnceItHas()
+    {
+        var harness = new SocketIoServerHarness(allowsAnonymous: true);
+        using var cancellation = new CancellationTokenSource();
+        var client = await SocketIoClient.ConnectAsync(harness, harness.Context(cancellationToken: cancellation.Token));
+        client.SendText("40");
+        await client.WaitForMessagesAsync(2);
+        client.Connection.HoldWrites();
+        var unwound = client.Connection.DelayCancelledWrites();
+        client.SendText("42[\"stalled\"]");
+        await client.Connection.WaitForHeldWriteAsync();
+
+        await cancellation.CancelAsync();
+        client.Connection.ReleaseWrites();
+        // Real time for a farewell begun too early to show itself; a correct server writes nothing here.
+        await Task.WhenAny(client.Serving, Task.Delay(TimeSpan.FromMilliseconds(100)));
+        Assert.IsFalse(client.Serving.IsCompleted);
+        Assert.HasCount(2, client.Messages());
+        unwound.SetResult();
+
+        Assert.AreEqual(1001, await client.WaitForCloseCodeAsync());
+        await client.EndAsync();
+        Assert.IsFalse(client.Connection.HasOverlappedWrites);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledWhileALimitCloseIsStalled_EndsCancelledWithNoMissedDeadlineNote()
+    {
+        var harness = new SocketIoServerHarness();
+        using var cancellation = new CancellationTokenSource();
+        var client = await SocketIoClient.ConnectAsync(harness, SmallMessageContext(harness, cancellation.Token));
+        client.Connection.HoldWrites();
+        SendOversizeMessage(client, isFragmented: false);
+        await client.Connection.WaitForHeldWriteAsync();
+
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => client.Serving.WaitAsync(WaitLimit));
+        Assert.IsFalse(harness.Log.Notes.Any(IsMissedDeadlineNote));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ProtocolErrorWithWritesHeld_HasNoWriteDeadline()
+    {
+        var harness = new SocketIoServerHarness();
+        var client = await SocketIoClient.ConnectAsync(harness);
+        client.Connection.HoldWrites();
+        client.SendText("9");
+        await client.Connection.WaitForHeldWriteAsync();
+
+        harness.Clock.Advance(CloseDeadline);
+
+        Assert.IsFalse(client.Serving.IsCompleted);
+        client.Connection.ReleaseWrites();
+        Assert.AreEqual(1002, await client.WaitForCloseCodeAsync());
+        await client.EndAsync();
+        Assert.IsFalse(harness.Log.Notes.Any(IsMissedDeadlineNote));
+    }
 
     [TestMethod]
     public async Task ProbeThenServeAsync_TwoProbeThenFive_AnswersThreeProbeAndNoopsThePollsThenMovesTheSession()
@@ -213,5 +374,41 @@ public sealed class SocketIoWebSocketTransportTests
         var response = await harness.SendAsync("GET", SocketIoClient.WebSocketTarget + "&sid=" + polling.SessionId);
 
         Assert.EndsWith("\r\n\r\n" + Code3, response);
+    }
+
+    private static ExchangeContext SmallMessageContext(SocketIoServerHarness harness, CancellationToken cancellationToken = default) =>
+        harness.Context(new ExchangeLimits(TimeSpan.FromSeconds(30), 102400, 8192, maxMessageBytes: 64, 104857600), cancellationToken);
+
+    // A message past SmallMessageContext's 64 bytes: in one frame past the frame reader's limit, or
+    // in two fragments, each within it.
+    private static void SendOversizeMessage(SocketIoClient client, bool isFragmented)
+    {
+        if (isFragmented)
+        {
+            client.Connection.Send(SocketIoClient.ClientFrame(0x01, new byte[40]));
+            client.Connection.Send(SocketIoClient.ClientFrame(0x80, new byte[40]));
+
+            return;
+        }
+
+        client.SendText("42[\"" + new string('x', 200) + "\"]");
+    }
+
+    private static bool IsMissedDeadlineNote(string note) =>
+        note.Contains("1-second write deadline", StringComparison.Ordinal);
+
+    // The client never closes its side, so only the deadline, with no linger after it, can end the exchange.
+    private static async Task AssertEndsAtTheWriteDeadlineAsync(SocketIoServerHarness harness, SocketIoClient client)
+    {
+        await harness.Clock.WaitForTimerDueAtAsync(harness.Clock.GetUtcNow() + CloseDeadline);
+        harness.Clock.Advance(CloseDeadline - TimeSpan.FromMilliseconds(1));
+        Assert.IsFalse(client.Serving.IsCompleted);
+        Assert.IsFalse(harness.Log.Notes.Any(IsMissedDeadlineNote));
+
+        harness.Clock.Advance(TimeSpan.FromMilliseconds(1));
+        await client.Serving.WaitAsync(WaitLimit);
+
+        Assert.IsFalse(client.Connection.IsAborted);
+        Assert.ContainsSingle(IsMissedDeadlineNote, harness.Log.Notes);
     }
 }

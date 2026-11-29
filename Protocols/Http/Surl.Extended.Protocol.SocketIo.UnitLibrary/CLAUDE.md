@@ -41,6 +41,14 @@ long-polling and the WebSocket:
 - `SocketIoWebSocketTransport` carries a session over a WebSocket: frames to packets and back, the
   probe of a polling session's WebSocket (`2probe` answered `3probe`, then `5`), and the end's Close;
   a limit's cancellation gets a DISCONNECT per namespace then Close `1001`; shutdown gets nothing.
+- Write deadlines (ADR-0006 section 5 and amendment 3; BL-2212): an end made with
+  `SocketIoSessionEnd.LimitClose` gives a `SocketIoLimitCloseDeadline` of one second, from the violation, on
+  the context's `TimeProvider`, over the bytes queued ahead, the Close and the completion of writes, cutting
+  off the wait even for a call that takes no token. Past it the log notes it and the exchange ends with no
+  abort and no linger. Only the deadline gives up on a wait (`SocketIoLimitCloseDeadline.WriteAsync`): an
+  exchange cancellation is left to cancel the pending write, so the farewell never overlaps one. So far only the oversize ends (`1009`: a frame, a message, or a binary packet and its
+  attachments past `--max-message`) are marked; every other Close but the farewell, which has its own second,
+  waits as long as the exchange lasts.
 
 The codecs (BL-453, ADR-0120 decisions 0, 3 and 6 and the packet limits of 7):
 

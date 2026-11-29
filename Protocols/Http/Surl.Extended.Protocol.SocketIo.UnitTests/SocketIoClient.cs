@@ -57,11 +57,11 @@ internal sealed class SocketIoClient
     /// Upgrades a polling session's WebSocket (EIO "Upgrade") and waits for the <c>101</c>'s head only:
     /// nothing is sent before the probe.
     /// </summary>
-    public static async Task<SocketIoClient> ProbeAsync(SocketIoServerHarness harness, string sessionId)
+    public static async Task<SocketIoClient> ProbeAsync(SocketIoServerHarness harness, string sessionId, ExchangeContext? context = null)
     {
         var connection = new UnitTestDuplexConnection();
         connection.Send(Encoding.ASCII.GetBytes(UpgradeRequest(WebSocketTarget + "&sid=" + sessionId)));
-        var client = new SocketIoClient(connection, harness.Server.ServeAsync(connection, harness.Context()));
+        var client = new SocketIoClient(connection, harness.Server.ServeAsync(connection, context ?? harness.Context()));
         await connection.WaitForWrittenAsync(bytes => HeadLength(bytes) > 0);
 
         return client;

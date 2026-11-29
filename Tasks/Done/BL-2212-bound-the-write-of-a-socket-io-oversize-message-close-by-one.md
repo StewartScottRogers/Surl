@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
-completed:
+completed: 2026-11-28
 ---
 # BL-2212 — Bound the write of a Socket.IO oversize-message Close by one second
 
@@ -35,15 +35,31 @@ Take these files in part:
 
 ## Acceptance criteria
 
-- [ ] A test with a connection whose write never completes shows an oversize WebSocket message ends the exchange once one second has passed on a fake `TimeProvider`, and not before, without aborting the connection, with an exchange-log note that the deadline passed (`ServeAsync_OversizeMessageWithWritesHeld_GivesUpOnTheCloseAfterOneSecond`, and the probed-session twin `ProbeThenServeAsync_OversizeMessageWithWritesHeld_GivesUpOnTheCloseAfterOneSecond`).
-- [ ] A test whose `CompleteWritesAsync` never finishes, whatever its token, shows the same at one second with no linger. Another shows that the completion of the cancelled-for-a-limit farewell is cut off at the farewell's own second.
-- [ ] A test shows that an exchange cancelled while a limit Close is stalled ends cancelled with no missed-deadline note. Another shows that a protocol-error Close (`1002`) still has no deadline.
-- [ ] The existing WebSocket close tests in `Surl.Extended.Protocol.SocketIo.UnitTests` pass unchanged.
-- [ ] `dotnet build Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
+- [x] A test with a connection whose write never completes shows an oversize WebSocket message ends the exchange once one second has passed on a fake `TimeProvider`, and not before, without aborting the connection, with an exchange-log note that the deadline passed (`ServeAsync_OversizeMessageWithWritesHeld_GivesUpOnTheCloseAfterOneSecond`, and the probed-session twin `ProbeThenServeAsync_OversizeMessageWithWritesHeld_GivesUpOnTheCloseAfterOneSecond`).
+- [x] A test whose `CompleteWritesAsync` never finishes, whatever its token, shows the same at one second with no linger. Another shows that the completion of the cancelled-for-a-limit farewell is cut off at the farewell's own second.
+- [x] A test shows that an exchange cancelled while a limit Close is stalled ends cancelled with no missed-deadline note. Another shows that a protocol-error Close (`1002`) still has no deadline.
+- [x] The existing WebSocket close tests in `Surl.Extended.Protocol.SocketIo.UnitTests` pass unchanged.
+- [x] `dotnet build Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
 
 ## Notes
+
+- **The stash was not used.** `git stash list` was denied by the run's permission mode, and no other route to the
+  stash was taken. The change was written from this task's Goal and Context instead. Nothing was applied, popped or
+  dropped.
+- Delivered in the session rather than through separate `/feature` agents (the task fixes the design); the
+  `code-reviewer` agent reviewed it. No conformance stage: an extended server has no upstream curl oracle (ADR-0083),
+  and the Close's bytes are unchanged. No new ADR: ADR-0006 section 5 and amendment 3 already decide the rule.
+- `SocketIoLimitCloseDeadline` has `Duration`, `WriteToken`, `StartFor(end)`, and also `HasPassed` and
+  `WriteAsync(write)`, which every outbox write and the end's Close go through.
+- Review finding, fixed with a failing test first: giving up the wait on the exchange's cancellation too let the
+  farewell write while the cancelled outbox write was still unwinding (`SslStream` refuses a second pending write).
+  Only the deadline gives up a wait now; an exchange cancellation cancels the call itself.
+  Test: `ServeAsync_CancelledForALimitWhileAStalledWriteStillUnwinds_WritesTheFarewellOnlyOnceItHas`.
+- Results: `dotnet build` clean (0 warnings), fast tests pass, Socket.IO tests 301 passed (5 repeat runs), library
+  coverage 100% line and 100% branch.
 
 ## Log
 
 - 2026-11-28: Created (split from BL-2195).
 - 2026-11-28: Backlog -> Doing.
+- 2026-11-28: Doing -> Done. An oversize Socket.IO WebSocket Close 1009 is given up on one second after the violation, with no abort and no linger.
