@@ -30,6 +30,15 @@ The calls on HTTP/2 (BL-443, ADR-0116 decisions 0 to 8), through `Surl.Http2`:
   `--max-time`) ends `UNAVAILABLE` `server shutting down` as Trailers or Trailers-Only, or `RST_STREAM`
   `CANCEL` when a reply was cut off mid-write (`GrpcResponseWriter.FinishAtShutdownAsync`), before the
   connection's `GOAWAY`, logged `ended UNAVAILABLE` (ADR-0116 amendment 1, BL-886).
+  A size limit's `RESOURCE_EXHAUSTED` - a status whose `GrpcStatus.IsSizeLimitRefusal` is true: one of
+  the very instances `MessageLargerThanTheLimit`, `CallLargerThanTheLimit` and
+  `ReplyLargerThanTheLimit` - is written through
+  `Http2RequestStream.TryWriteLimitRefusalAsync`: not written within one second on the exchange's clock,
+  it is noted in the exchange log and the whole connection closes, never aborted (ADR-0006 amendment 7;
+  BL-2262). A fault rule's or a request's own `RESOURCE_EXHAUSTED`, even with the same text, is a
+  different status with no write deadline. A method reports a reply past the limit by awaiting its
+  earlier `WriteReplyAsync` calls and then returning `ReplyLargerThanTheLimit`, so the second starts
+  once they are written.
 - `GrpcService` and `GrpcMethod` are what it serves: a method's `IsClientStreaming` decides whether the
   handler reads the whole request first and enforces exactly one message (`request cardinality
   violation`), and its `ServeAsync` answers through a `GrpcCall` and returns the status.

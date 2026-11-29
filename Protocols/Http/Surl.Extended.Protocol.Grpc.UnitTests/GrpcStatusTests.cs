@@ -59,6 +59,10 @@ public sealed class GrpcStatusTests
     {
         Assert.AreEqual(new GrpcStatus(GrpcStatusCode.Ok, string.Empty), GrpcStatus.Ok);
         Assert.AreEqual(new GrpcStatus(GrpcStatusCode.ResourceExhausted, "call larger than the limit"), GrpcStatus.CallLargerThanTheLimit);
+        Assert.IsTrue(GrpcStatus.MessageLargerThanTheLimit.IsSizeLimitRefusal);
+        Assert.IsTrue(GrpcStatus.CallLargerThanTheLimit.IsSizeLimitRefusal);
+        Assert.IsTrue(GrpcStatus.ReplyLargerThanTheLimit.IsSizeLimitRefusal);
+        Assert.IsFalse(new GrpcStatus(GrpcStatusCode.ResourceExhausted, "call larger than the limit").IsSizeLimitRefusal);
         Assert.AreEqual(new GrpcStatus(GrpcStatusCode.Internal, "message did not decompress"), GrpcStatus.MessageDidNotDecompress);
         Assert.AreEqual(new GrpcStatus(GrpcStatusCode.Unimplemented, "grpc-encoding not served"), GrpcStatus.GrpcEncodingNotServed);
         Assert.AreEqual(new GrpcStatus(GrpcStatusCode.Internal, "compressed flag set without grpc-encoding"), GrpcStatus.CompressedFlagSetWithoutGrpcEncoding);

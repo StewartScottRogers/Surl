@@ -12,4 +12,9 @@
     <ProjectReference Include="..\Surl.Extended.Protocol.Grpc.UnitLibrary\Surl.Extended.Protocol.Grpc.UnitLibrary.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The connection to a client that stops reading is Surl.Http2.UnitTests'. -->
+    <Compile Include="..\Surl.Http2.UnitTests\StalledWriteConnection.cs" Link="Http2StalledWriteConnection.cs" />
+  </ItemGroup>
+
 </Project>

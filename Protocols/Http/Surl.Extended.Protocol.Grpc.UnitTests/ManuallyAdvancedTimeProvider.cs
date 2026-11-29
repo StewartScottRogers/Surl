@@ -10,6 +10,18 @@ internal sealed class ManuallyAdvancedTimeProvider : TimeProvider
     private readonly List<ManualTimer> timers = [];
     private TimeSpan elapsed;
 
+    /// <summary>How many timers are waiting to fall due.</summary>
+    public int PendingTimerCount
+    {
+        get
+        {
+            lock (gate)
+            {
+                return timers.Count(timer => timer.DueAt is not null);
+            }
+        }
+    }
+
     /// <summary>One timestamp tick is one <see cref="TimeSpan"/> tick of this clock.</summary>
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 

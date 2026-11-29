@@ -28,6 +28,12 @@ namespace Surl.Extended.Protocol.Grpc;
 /// <c>RST_STREAM</c> <c>CANCEL</c> when a reply was cut off mid-write, before the connection's
 /// <c>GOAWAY</c> (ADR-0116 decision 4 and amendment 1).
 /// </para>
+/// <para>
+/// A size limit's refusal (<see cref="GrpcStatus.IsSizeLimitRefusal" />) has one second to be written
+/// (<see cref="Http2RequestStream.TryWriteLimitRefusalAsync" />); given up on, it is noted and the
+/// whole connection is closed, never aborted (ADR-0006, amendment 7). No other status has a write
+/// deadline here, a fault rule's chosen <c>RESOURCE_EXHAUSTED</c> included.
+/// </para>
 /// </remarks>
 public sealed class GrpcStreamHandler : IHttp2StreamHandler
 {
@@ -123,7 +129,21 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
             return;
         }
 
-        await writer.FinishAsync(end.Status, end.TrailerMetadata);
+        await EndCallAsync(stream, writer, end);
+    }
+
+    private Task EndCallAsync(Http2RequestStream stream, GrpcResponseWriter writer, GrpcCallException end) =>
+        end.Status.IsSizeLimitRefusal
+            ? WriteSizeLimitRefusalAsync(stream, writer, end)
+            : writer.FinishAsync(end.Status, end.TrailerMetadata);
+
+    // Given up on, Surl.Http2 has already abandoned the connection; only the note is left to write.
+    private async Task WriteSizeLimitRefusalAsync(Http2RequestStream stream, GrpcResponseWriter writer, GrpcCallException end)
+    {
+        if (!await stream.TryWriteLimitRefusalAsync(() => writer.FinishAsync(end.Status, end.TrailerMetadata)))
+        {
+            context.Log.Note($"Stream {stream.Id}: the grpc-status {end.Status.StatusValue} ({end.Status.Message}) of gRPC call {stream.Head.Target} was not written within its {Http2ConnectionServer.FarewellWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.");
+        }
     }
 
     // Null when a drop rule reset the stream: nothing more is written.

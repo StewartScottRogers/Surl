@@ -72,6 +72,18 @@ public sealed record GrpcStatus(GrpcStatusCode Code, string Message)
     public static GrpcStatus ReplyLargerThanTheLimit { get; } = new(GrpcStatusCode.ResourceExhausted, "reply larger than the limit");
 
     /// <summary>
+    /// Whether this is the very instance <see cref="MessageLargerThanTheLimit" />,
+    /// <see cref="CallLargerThanTheLimit" /> or <see cref="ReplyLargerThanTheLimit" />: the library's
+    /// own refusal at a size limit, which has a write deadline (ADR-0006, amendment 7). Another status
+    /// of the same code and text, as a fault rule chooses or a request asks for, equals one of them
+    /// and is not one.
+    /// </summary>
+    public bool IsSizeLimitRefusal =>
+        ReferenceEquals(this, MessageLargerThanTheLimit)
+        || ReferenceEquals(this, CallLargerThanTheLimit)
+        || ReferenceEquals(this, ReplyLargerThanTheLimit);
+
+    /// <summary>
     /// The <c>grpc-status</c> value: the code in decimal, <c>0</c> to <c>16</c>.
     /// </summary>
     public string StatusValue => ((int)Code).ToString(CultureInfo.InvariantCulture);
