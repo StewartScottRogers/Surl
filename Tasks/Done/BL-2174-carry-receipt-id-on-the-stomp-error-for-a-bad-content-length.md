@@ -38,7 +38,7 @@ Noticed while working BL-2169. `StompFrameReader.ReadFrameAsync` has read every 
 - Verified 2026-11-29: build clean, `dotnet format --verify-no-changes` clean for both STOMP
   projects, whole fast suite passed (STOMP: 225 tests), STOMP library 100% line, 100% branch,
   0 failing members.
-- Follow-up filed: BL-2300 (breaches found in a header line still carry no `receipt-id`).
+- Follow-up filed: BL-2301 (breaches found in a header line still carry no `receipt-id`).
 
 ## Log
 

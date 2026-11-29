@@ -1,5 +1,5 @@
 ---
-id: BL-2300
+id: BL-2301
 title: Carry receipt-id on the STOMP ERROR for a breach found in a header line
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-014
 created: 2026-11-29
 completed:
 ---
-# BL-2300 — Carry receipt-id on the STOMP ERROR for a breach found in a header line
+# BL-2301 — Carry receipt-id on the STOMP ERROR for a breach found in a header line
 
 ## Goal
 
