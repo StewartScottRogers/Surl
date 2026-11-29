@@ -171,10 +171,11 @@ internal sealed partial class Amqp0BrokerConnection
         }
     }
 
-    // ADR-0112 decision 8: the head timeout runs from accept to connection.open-ok.
+    // ADR-0112 decision 8: the head timeout runs from accept to connection.open-ok. It is the first
+    // head, so it has the time that clock has left (ADR-0006, Amendment 6); none left ends it at once.
     private async ValueTask<bool> NegotiateWithinHeadTimeoutAsync()
     {
-        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(context.GetFirstHeadTimeLeft(), context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         try
         {

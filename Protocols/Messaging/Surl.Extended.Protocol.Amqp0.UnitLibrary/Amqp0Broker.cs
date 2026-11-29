@@ -80,8 +80,19 @@ namespace Surl.Extended.Protocol.Amqp0;
 /// are 406.
 /// </para>
 /// <para>
-/// <b>Exceptions</b> (decision 7). Before <c>open-ok</c>, every fault but those two closes the
-/// connection with no bytes, as does the head timeout. After it, a channel exception is
+/// <b>Head clock</b> (decision 8; ADR-0006 Amendment 6). One clock covers the opening, from the
+/// protocol header to <c>open-ok</c>. It has the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives as the broker starts to serve the
+/// connection: <see cref="ExchangeLimits.HeadTimeout"/>, less the time elapsed since
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/> when that is set, and none left
+/// closes at once. Past it the connection closes with no further bytes and the exchange log notes
+/// why. Frames after <c>open-ok</c> have no head timeout, and an infinite head timeout never fires.
+/// </para>
+/// <para>
+/// <b>Exceptions</b> (decision 7). Before <c>open-ok</c>, every fault but a refused login (403),
+/// an unknown virtual host (530) and another protocol header (answered with
+/// <c>AMQP 0 0 9 1</c>) closes the connection with no further bytes, as does the head clock. After
+/// <c>open-ok</c>, a channel exception is
 /// <c>channel.close</c> naming the method, the channel's consumers ended and its deliveries
 /// requeued; the broker then discards the channel's frames until <c>close-ok</c> or <c>close</c>.
 /// A connection exception is <c>connection.close</c>: a malformed frame 501, a method whose
