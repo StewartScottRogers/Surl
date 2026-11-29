@@ -53,7 +53,7 @@ internal sealed class OciRepository
     /// Opens the repository <paramref name="name"/> as <paramref name="caller"/>.
     /// </summary>
     /// <param name="store">The shared content store.</param>
-    /// <param name="caller">Who asks; a share the caller may not read holds no repository.</param>
+    /// <param name="caller">Who asks; to a caller who may not read a share, its name holds nothing of the share's (ADR-0194).</param>
     /// <param name="name">A name that matches Dist's grammar.</param>
     /// <param name="log">Where a file that fails its check is noted.</param>
     /// <param name="metadataIndex">
@@ -340,7 +340,9 @@ internal sealed class OciRepository
     }
 
     // The metadata index key of the blob file of digest - its path relative to the served root -
-    // or null when there is no index, or the repository is in a share, outside the root it keys.
+    // or null when there is no index, or the repository's first segment names a share: its files
+    // are then in the share, outside the root the index keys, or, for a caller who may not read
+    // the share, under .surl/hidden-share-names, not at the key's path (ADR-0194).
     private string? IndexKeyOf(OciDigest digest)
     {
         var key = digest.BlobPathIn(Name)[1..];

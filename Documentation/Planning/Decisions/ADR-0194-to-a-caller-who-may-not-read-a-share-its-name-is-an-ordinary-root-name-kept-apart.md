@@ -56,11 +56,12 @@ root name like any other that holds nothing of the share's or of the root's.**
 - A test watching the event stream sees a change named `/<share>` for an outsider's write; the test's own view
   (`MapRequestPathForTheTest`) of that name is the share.
 - Still told apart, outside this decision's store rules:
-  - The OCI registry refuses a push under any configured share's name that it finds no folder for, with
-    `404 NAME_UNKNOWN`, where a missing name creates a repository (BL-2221).
   - The object servers key no metadata for a first segment that names a share, whoever asks, so an object a denied
     caller stores under it keeps no user metadata and records no folder object, and a Cloud Storage metadata
     update of it is `403` (BL-2219 S3, BL-2222 Cloud Storage, BL-2223 Azure Storage).
   - On a case-insensitive disk a differently cased name reaches the root, not this folder (BL-2220).
   - On disk a write under the name does not change the served root directory's last write time, as one at a
     missing name does (BL-2224).
+  - The OCI registry checks a file's digest on every read under a share's name but caches the check by
+    file stamp under a missing name, so a file another protocol replaces keeping its length and last
+    write time is answered absent under the first and served under the second (BL-2257).

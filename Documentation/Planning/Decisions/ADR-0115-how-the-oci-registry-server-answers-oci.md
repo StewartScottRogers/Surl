@@ -149,7 +149,7 @@ How a path is read:
   claims; the check runs on the first read and its result is cached in ADR-0100's object metadata
   index against the file's stamp (size and last-write time), so a file replaced by another protocol
   is checked again. One that does not match is `404 BLOB_UNKNOWN` or `MANIFEST_UNKNOWN` and noted
-  (ADR-0100 decision 2.4).
+  (ADR-0100 decision 2.4). (Under a share's name nothing is cached: see Amendment 3.)
 
 #### 2.2 Names the store refuses (ADR-0100 decision 2.2's OCI row)
 
@@ -175,7 +175,7 @@ Every store call names the caller (the token's account, or anonymous) and the sc
 repository whose share the caller may not read is `404 NAME_UNKNOWN`, as one that does not exist;
 a write the share forbids is **`403 DENIED`**. The token endpoint grants only the actions the share
 allows (decision 4.3), so a well-behaved client meets the second only when access changes during a
-token's life.
+token's life. (Pushes under a share's name: see Amendment 3.)
 
 #### 2.4 Upload staging (ADR-0100 decision 2.3)
 
@@ -329,7 +329,7 @@ The status each code is sent with, from the endpoint table's failure columns whe
 | code-6 | `MANIFEST_INVALID` | 400; 413 | Decision 3.1's checks, a write's invalid tag; `413` for a manifest past 4 MiB (decision 7) |
 | code-7 | `MANIFEST_UNKNOWN` | 404 | No manifest at the reference, or a reference unreadable on a read |
 | code-8 | `NAME_INVALID` | 400 | Decision 1's grammar, decision 2.2's refusals and conflicts |
-| code-9 | `NAME_UNKNOWN` | 404 | No repository, or one the caller may not read |
+| code-9 | `NAME_UNKNOWN` | 404 | No repository, or one the caller may not read (under a share's name: Amendment 3) |
 | code-10 | `SIZE_INVALID` | 400 | A body whose length is not its `Content-Length` or its `Content-Range`'s span |
 | code-11 | `UNAUTHORIZED` | 401 | Decision 4.4 |
 | code-12 | `DENIED` | 403 | Decision 4.4, decision 2.3, a full repository (decision 7) |
@@ -492,9 +492,10 @@ what a peer may do.
 3. **The grant.** An account is granted `pull`, and `push` and `delete` under `--allow-uploads`,
    for each asked repository; the share's access is not looked up at issue time but applied by the
    content store to each request the token serves (`404 NAME_UNKNOWN`, `403 DENIED`, as decision
-   2.3 already answers). An unknown action is dropped from its scope and the scope's known actions
-   kept; a scope may hold several space-separated scopes; past 16 scopes the rest are dropped rather
-   than refused, as Token lets a server grant less than asked; a repository asked twice gets the union.
+   2.3 already answers; pushes under a share's name: see Amendment 3). An unknown action is dropped
+   from its scope and the scope's known actions kept; a scope may hold several space-separated
+   scopes; past 16 scopes the rest are dropped rather than refused, as Token lets a server grant less
+   than asked; a repository asked twice gets the union.
 4. **Which action a request needs.** A read `pull`; a manifest or blob `DELETE` `delete`; every
    other write, the upload session's `GET` and `DELETE` included, `push`. A mount reads `from` only
    when the token grants `pull` there; otherwise it opens a session, as Dist's fallback does.
@@ -518,3 +519,20 @@ Decided by Claude under Stewart's delegation.
    RefusedPlaintext means refuse. This is the verdict /token already uses for Basic, so the two can never
    disagree, nothing in composition changes, and the server stays free of a second copy of the setting.
 3. The check precedes the token lookup, so a bad token over refused plain text is 403, not 401.
+
+## Amendment 3 - pushes and digest checks under a share's name (BL-2221, 2026-11-29)
+
+Decided by Claude under Stewart's delegation. It applies
+[ADR-0194](ADR-0194-to-a-caller-who-may-not-read-a-share-its-name-is-an-ordinary-root-name-kept-apart.md)
+to the registry.
+
+1. **A caller who may not read a share** - no grant, or a scheme `protocols=` excludes - pushes under
+   its name as under a missing name: the push creates a repository, kept where ADR-0194 decision 1
+   says (`<root>/.surl/hidden-share-names`), never in the share or the root entry it shadows, under the
+   same checks as any other push. This narrows decision 2.3, code-9 and Amendment 1 point 3: a read
+   there is `404 NAME_UNKNOWN` only while no such caller has pushed that repository.
+2. **A caller who may read the share,** whose own directory is missing, still gets `404 NAME_UNKNOWN`
+   for a push under its name, and the push creates nothing: a push never creates a share's directory.
+3. **No verified digest is cached under a share's name,** for either kind of caller: the files are in
+   the share, outside the root the object metadata index keys, or under `.surl/hidden-share-names`, not
+   at the key's path. Every read there hashes the file again, narrowing decision 2.1.
