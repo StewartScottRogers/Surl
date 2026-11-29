@@ -41,3 +41,4 @@ Stand-in: with a short `--head-timeout`, the drop time is exact on the injected 
 
 - 2026-11-29: Created.
 - 2026-11-29: Backlog -> Doing.
+- 2026-11-29: Doing -> Deferred. Split into BL-2280, BL-2281 (timed out at the run's time limit)
