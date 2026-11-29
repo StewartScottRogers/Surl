@@ -31,6 +31,8 @@ internal sealed class ManualTimeProvider(DateTimeOffset? start = null) : TimePro
         }
     }
 
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
     public override DateTimeOffset GetUtcNow()
     {
         lock (gate)
@@ -38,6 +40,9 @@ internal sealed class ManualTimeProvider(DateTimeOffset? start = null) : TimePro
             return utcNow;
         }
     }
+
+    /// <summary>The clock's time in ticks, so timestamps move with its timers.</summary>
+    public override long GetTimestamp() => GetUtcNow().Ticks;
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {

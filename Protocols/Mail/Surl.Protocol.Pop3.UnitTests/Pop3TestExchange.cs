@@ -77,7 +77,8 @@ internal static class Pop3TestExchange
         TimeProvider timeProvider,
         CancellationToken cancellationToken,
         ExchangeLimits? limits = null,
-        IExchangeLog? log = null) => new(
+        IExchangeLog? log = null,
+        long? firstHeadClockStartTimestamp = null) => new(
             1,
             new ListenUrl("pop3", "127.0.0.1", 18110).WithBoundPort(18110),
             new IPEndPoint(IPAddress.Loopback, 18110),
@@ -87,6 +88,7 @@ internal static class Pop3TestExchange
             cancellationToken)
         {
             Limits = limits ?? ExchangeLimits.Default,
+            FirstHeadClockStartTimestamp = firstHeadClockStartTimestamp,
         };
 
     /// <summary>
@@ -110,9 +112,14 @@ internal static class Pop3TestExchange
     /// <summary>
     /// The replies written after the greeting.
     /// </summary>
-    public static string RepliesAfterGreeting(InMemoryConnection connection)
+    public static string RepliesAfterGreeting(InMemoryConnection connection) => RepliesAfterGreeting(connection.WrittenBytes);
+
+    /// <summary>
+    /// The replies in <paramref name="writtenBytes"/> after the greeting.
+    /// </summary>
+    public static string RepliesAfterGreeting(byte[] writtenBytes)
     {
-        var written = Utf8(connection.WrittenBytes);
+        var written = Utf8(writtenBytes);
         Assert.StartsWith(Greeting, written);
         return written[Greeting.Length..];
     }

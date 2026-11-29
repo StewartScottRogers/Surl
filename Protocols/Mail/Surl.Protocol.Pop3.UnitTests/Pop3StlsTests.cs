@@ -137,4 +137,75 @@ public sealed class Pop3StlsTests
 
         Assert.AreEqual("+OK Begin TLS negotiation\r\n", RepliesAfterGreeting(connection));
     }
+
+    // ADR-0006, Amendment 6, decision 4: the handshake has one whole head timeout from the upgrade
+    // call, however little of the first head clock was left.
+    [TestMethod]
+    public async Task ServeAsync_HandshakeNotCompleteWithinTheHeadTimeout_NotesItAndEndsWithNothingMoreWritten()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var connection = new HandshakeStallingConnection(Ascii("STLS\r\n"));
+
+        var serving = Server(AccountStore(clock), isTlsUpgradeAvailable: true)
+            .ServeAsync(connection, Context(clock, TestContext.CancellationToken, log: log, firstHeadClockStartTimestamp: start));
+        Assert.IsTrue(connection.UpgradeRequested);
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.AreEqual(Greeting + "+OK Begin TLS negotiation\r\n", Utf8(connection.WrittenBytes));
+        Assert.IsFalse(connection.WritesCompleted);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("The TLS handshake after STLS was not complete within the head timeout; the connection was closed.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledDuringTheHandshake_Throws()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new HandshakeStallingConnection(Ascii("STLS\r\n"));
+
+        var serving = Server(AccountStore(clock), isTlsUpgradeAvailable: true)
+            .ServeAsync(connection, Context(clock, cancellation.Token, log: log));
+        Assert.IsTrue(connection.UpgradeRequested);
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_CommandAfterTheUpgrade_IsTimedFromItsFirstByte()
+    {
+        var clock = new ManualTimeProvider();
+        var connection = new ClientDrivenConnection();
+        connection.Send("STLS\r\n");
+
+        var serving = Server(AccountStore(clock), isTlsUpgradeAvailable: true)
+            .ServeAsync(connection, Context(clock, TestContext.CancellationToken));
+        clock.Advance(ExchangeLimits.Default.HeadTimeout * 2);
+        Assert.IsFalse(serving.IsCompleted);
+        connection.Send("NOO");
+        while (clock.PendingTimerCount < 1)
+        {
+            Assert.IsFalse(serving.IsCompleted);
+            TestContext.CancellationToken.ThrowIfCancellationRequested();
+            await Task.Yield();
+        }
+
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.AreEqual(
+            "+OK Begin TLS negotiation\r\n-ERR Timeout waiting for a command, closing\r\n",
+            RepliesAfterGreeting(connection.WrittenBytes));
+    }
 }
