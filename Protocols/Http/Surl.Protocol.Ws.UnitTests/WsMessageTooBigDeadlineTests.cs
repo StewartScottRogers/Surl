@@ -85,6 +85,126 @@ public sealed class WsMessageTooBigDeadlineTests
     }
 
     [TestMethod]
+    [DataRow(false, DisplayName = "frame past --max-message")]
+    [DataRow(true, DisplayName = "reassembled message past --max-message")]
+    public async Task DataFrameQueuedAheadOfTheClose_NeverWritten_IsGivenUpAfterOneSecond(bool reassembled)
+    {
+        var clock = new ManualTimeProvider(Now);
+        var connection = new ControlledClientConnection(writesBeforeStalling: 1);
+        var log = new RecordingExchangeLog();
+        var serving = Serve(connection, echoesMessages: false, clock, log);
+        await WaitUntilAsync(() => connection.WritesStarted == 2);
+        SendTooBig(connection, reassembled);
+
+        await AssertGivenUpAtTheDeadlineAsync(clock, connection, serving, writesStarted: 2);
+
+        Assert.AreEqual(Recorded101Head, Latin1(connection.WrittenBytes));
+        Assert.IsFalse(connection.WritesCompleted);
+        Assert.Contains(DeadlinePassedNote, log.Notes);
+        Assert.AreEqual("Sent 0 bytes of /chat as a binary message in 0 frames", log.Notes[^1]);
+    }
+
+    [TestMethod]
+    public async Task OneDeadline_CoversTheDataFrameQueuedAhead_AndTheClose()
+    {
+        var clock = new ManualTimeProvider(Now);
+        var connection = new ControlledClientConnection(writesBeforeStalling: 1) { CompletingWritesHangs = true };
+        var log = new RecordingExchangeLog();
+        var serving = Serve(connection, echoesMessages: false, clock, log);
+        await WaitUntilAsync(() => connection.WritesStarted == 2);
+        SendTooBig(connection, reassembled: false);
+        await WaitForDeadlineAsync(clock);
+
+        clock.Advance(JustBeforeTheDeadline);
+        connection.ResumeReading();
+        await WaitUntilAsync(() => connection.WritesStarted == 3);
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TheRestOfTheDeadline);
+        await WithinTimeout(serving);
+
+        Assert.AreEqual(Recorded101Head + "\u0082\u0004chat" + MessageTooBigClose, Latin1(connection.WrittenBytes));
+        Assert.AreEqual(DeadlinePassedNote, log.Notes[^1]);
+    }
+
+    [TestMethod]
+    public async Task DataFrameAndClose_WrittenInTime_AreFollowedByTheLingeringClose()
+    {
+        var clock = new ManualTimeProvider(Now);
+        var connection = new ControlledClientConnection(writesBeforeStalling: 1);
+        var log = new RecordingExchangeLog();
+        var serving = Serve(connection, echoesMessages: false, clock, log);
+        await WaitUntilAsync(() => connection.WritesStarted == 2);
+        SendTooBig(connection, reassembled: false);
+        await WaitForDeadlineAsync(clock);
+
+        connection.ResumeReading();
+        await WaitUntilAsync(() => connection.WritesCompleted && clock.CreatedTimerCount == TimersCreatedByTheDeadline + 1);
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(WebSocketLingeringClose.MaxLingerTime);
+        await WithinTimeout(serving);
+
+        Assert.AreEqual(Recorded101Head + "\u0082\u0004chat" + MessageTooBigClose, Latin1(connection.WrittenBytes));
+        Assert.DoesNotContain(DeadlinePassedNote, log.Notes);
+    }
+
+    [TestMethod]
+    public async Task Ping_WhileADataFrameIsWritten_IsAnsweredOnceItIsWritten()
+    {
+        var connection = new ControlledClientConnection(writesBeforeStalling: 1);
+        var log = new RecordingExchangeLog();
+        var fileSystem = new UnitTestInMemoryContentFileSystem().AddDirectory(Root)
+            .AddFile(Path.Join(Root, "chat"), new byte[WebSocketExchange.MaxFramePayloadBytes + 1], Now);
+        var serving = Server(fileSystem, echoesMessages: false).ServeAsync(connection, Context(log, new ManualTimeProvider(Now), TestContext.CancellationToken, Limits));
+        connection.Send(RecordedFixture.ReadRequestBytes("upgrade-101"));
+        await WaitUntilAsync(() => connection.WritesStarted == 2);
+
+        connection.Send(Masked(0x89, "p"));
+        connection.Send(Close(1000));
+        Assert.AreEqual(2, connection.WritesStarted);
+        connection.ResumeReading();
+        connection.Send([]);
+        await WithinTimeout(serving);
+
+        // The data frame's header is ten bytes: 65536 needs the 64-bit payload length.
+        var afterTheDataFrame = Latin1(connection.WrittenBytes)[(Recorded101Head.Length + 10 + WebSocketExchange.MaxFramePayloadBytes)..];
+        Assert.AreEqual("\u008A\u0001p\u0088\u0002\u0003è", afterTheDataFrame);
+    }
+
+    [TestMethod]
+    public async Task ClientClose_WhileTheLastDataFrameIsWritten_IsEchoedAfterIt()
+    {
+        var connection = new ControlledClientConnection(writesBeforeStalling: 1);
+        var log = new RecordingExchangeLog();
+        var serving = Serve(connection, echoesMessages: false, new ManualTimeProvider(Now), log);
+        await WaitUntilAsync(() => connection.WritesStarted == 2);
+
+        connection.Send(Close(1000));
+        connection.ResumeReading();
+        connection.Send([]);
+        await WithinTimeout(serving);
+
+        Assert.AreEqual(Recorded101Head + "\u0082\u0004chat\u0088\u0002\u0003è", Latin1(connection.WrittenBytes));
+    }
+
+    [TestMethod]
+    public async Task ConnectionReset_WhileADataFrameIsWritten_IsNotedOnceTheWriteEnds()
+    {
+        var connection = new ControlledClientConnection(writesBeforeStalling: 1);
+        var log = new RecordingExchangeLog();
+        var fileSystem = new UnitTestInMemoryContentFileSystem().AddDirectory(Root)
+            .AddFile(Path.Join(Root, "chat"), new byte[WebSocketExchange.MaxFramePayloadBytes + 1], Now);
+        var serving = Server(fileSystem, echoesMessages: false).ServeAsync(connection, Context(log, new ManualTimeProvider(Now), TestContext.CancellationToken, Limits));
+        connection.Send(RecordedFixture.ReadRequestBytes("upgrade-101"));
+        await WaitUntilAsync(() => connection.WritesStarted == 2);
+
+        connection.Reset();
+        connection.ResumeReading();
+        await WithinTimeout(serving);
+
+        Assert.AreEqual("The connection failed (reset by the client).", log.Notes[^1]);
+    }
+
+    [TestMethod]
     public async Task Shutdown_WhileTheClose1009IsWritten_EndsTheExchange()
     {
         var clock = new ManualTimeProvider(Now);
@@ -106,6 +226,7 @@ public sealed class WsMessageTooBigDeadlineTests
     // The 1009 is decided: no second close follows it, whatever cancels the exchange for a limit.
     [TestMethod]
     [DataRow(true, DisplayName = "the CLOSE stalled")]
+    [DataRow(false, DisplayName = "a data frame stalled ahead of the CLOSE")]
     public async Task LimitCancellation_WhileTheClose1009IsDue_GivesItUp_WithNo1001(bool echoesMessages)
     {
         var clock = new ManualTimeProvider(Now);
@@ -114,6 +235,11 @@ public sealed class WsMessageTooBigDeadlineTests
         using var exchange = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         connection.Send(RecordedFixture.ReadRequestBytes("upgrade-101"));
         var serving = Server(StandardFileSystem(), echoesMessages).ServeAsync(connection, Context(log, clock, exchange.Token, Limits));
+        if (!echoesMessages)
+        {
+            await WaitUntilAsync(() => connection.WritesStarted == 2);
+        }
+
         SendTooBig(connection, reassembled: false);
         await WaitForDeadlineAsync(clock);
         await WaitUntilAsync(() => connection.WritesStarted == 2);
