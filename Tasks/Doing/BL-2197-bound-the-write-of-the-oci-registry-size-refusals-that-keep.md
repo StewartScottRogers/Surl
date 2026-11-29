@@ -33,3 +33,4 @@ Found while working BL-2180 (2026-11-28), which bounded only the size refusals t
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
