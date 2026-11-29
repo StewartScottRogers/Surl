@@ -889,6 +889,6 @@ against a peer that splits one command into many parts. One clock gives one stat
 
 | Task | Where | What it builds |
 | --- | --- | --- |
-| BL-2276 | `Surl.LineProtocol` | `CrlfLineReader` reads a counted run and further lines under the clock of the line before them |
-| BL-2277 | `Surl.Protocol.Imap` | The table above |
-| BL-2242 | `Surl.Cli` | `--aihelp` and the manual say what the head timeout covers, after BL-2277 |
+| BL-2278 | `Surl.LineProtocol` | `CrlfLineReader` reads a counted run and further lines under the clock of the line before them |
+| BL-2279 | `Surl.Protocol.Imap` | The table above |
+| BL-2242 | `Surl.Cli` | `--aihelp` and the manual say what the head timeout covers, after BL-2279 |

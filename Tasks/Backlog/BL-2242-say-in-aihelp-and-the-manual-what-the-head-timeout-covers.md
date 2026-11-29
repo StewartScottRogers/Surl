@@ -4,7 +4,7 @@ title: Say in --aihelp and the manual what the head timeout covers
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2246, BL-2247, BL-2248, BL-2249, BL-2250, BL-2251, BL-2252, BL-2253, BL-2254, BL-2255, BL-2256, BL-2231, BL-2232, BL-2233, BL-2234, BL-2235, BL-2236, BL-2237, BL-2238, BL-2239, BL-2240, BL-2241, BL-2277]
+depends-on: [BL-2246, BL-2247, BL-2248, BL-2249, BL-2250, BL-2251, BL-2252, BL-2253, BL-2254, BL-2255, BL-2256, BL-2231, BL-2232, BL-2233, BL-2234, BL-2235, BL-2236, BL-2237, BL-2238, BL-2239, BL-2240, BL-2241, BL-2279]
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
@@ -22,7 +22,7 @@ ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-i
 
 Stand-in: with a short `--head-timeout`, the drop time is exact on the injected `TimeProvider`, and the help must let a test author work it out. No new store, event or fault.
 
-Start in `Application/Surl.Cli.UnitLibrary`: `AiHelpProse.cs` line 206 (the limits list) and the per-protocol paragraphs that name `--head-timeout` (search the file); `ManualText.cs` line 864, pinned in `ManualTextTests.cs`. The `--aihelp` completeness and example tests named in the root `CLAUDE.md` still apply. On 2026-11-29 the IMAP paragraph (line 318) said a whole command is bounded, which the code did not do; BL-2244 decided that one clock bounds a whole command (ADR-0055 Amendment 3), BL-2277 builds it before this task runs, and the paragraph must be true of that: `APPEND`'s message is outside the clock, and the line after it and each `AUTHENTICATE` continuation line have their own.
+Start in `Application/Surl.Cli.UnitLibrary`: `AiHelpProse.cs` line 206 (the limits list) and the per-protocol paragraphs that name `--head-timeout` (search the file); `ManualText.cs` line 864, pinned in `ManualTextTests.cs`. The `--aihelp` completeness and example tests named in the root `CLAUDE.md` still apply. On 2026-11-29 the IMAP paragraph (line 318) said a whole command is bounded, which the code did not do; BL-2244 decided that one clock bounds a whole command (ADR-0055 Amendment 3), BL-2279 builds it before this task runs, and the paragraph must be true of that: `APPEND`'s message is outside the clock, and the line after it and each `AUTHENTICATE` continuation line have their own.
 
 ## Acceptance criteria
 
@@ -38,4 +38,4 @@ Start in `Application/Surl.Cli.UnitLibrary`: `AiHelpProse.cs` line 206 (the limi
 ## Log
 
 - 2026-11-29: Created.
-- 2026-11-29: BL-2244 added BL-2277 to depends-on (ADR-0055 Amendment 3).
+- 2026-11-29: BL-2244 added BL-2279 to depends-on (ADR-0055 Amendment 3).

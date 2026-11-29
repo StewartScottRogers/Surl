@@ -43,7 +43,7 @@ Stand-in: a test that sets a short `--head-timeout` needs one stated time, on th
   thousand parts within `--max-line`. `APPEND`'s message has no head clock; the line after it and
   each `AUTHENTICATE` continuation line keep a clock of their own.
 - The help text task is the existing BL-2242, which already covers `--aihelp` and the manual for the
-  head timeout; BL-2277 was added to its `depends-on` rather than filing a second task on the same
+  head timeout; BL-2279 was added to its `depends-on` rather than filing a second task on the same
   paragraphs.
 - No separate ADR number: the task asks for an amendment of ADR-0055. No code read beyond what the
   amendment cites; nothing was run, and nothing of upstream curl's was newly measured.
@@ -52,5 +52,5 @@ Stand-in: a test that sets a short `--head-timeout` needs one stated time, on th
 
 - 2026-11-29: Created.
 - 2026-11-29: Backlog -> Doing.
-- 2026-11-29: Filed BL-2276 (`Surl.LineProtocol`) and BL-2277 (`Surl.Protocol.Imap`, depends on BL-2276); help text is BL-2242, which now depends on BL-2277.
-- 2026-11-29: Doing -> Done. ADR-0055 Amendment 3 decides one head clock bounds a whole IMAP command; build tasks BL-2276 and BL-2277 filed
+- 2026-11-29: Filed BL-2278 (`Surl.LineProtocol`) and BL-2279 (`Surl.Protocol.Imap`, depends on BL-2278); help text is BL-2242, which now depends on BL-2279.
+- 2026-11-29: Doing -> Done. ADR-0055 Amendment 3 decides one head clock bounds a whole IMAP command; build tasks BL-2278 and BL-2279 filed

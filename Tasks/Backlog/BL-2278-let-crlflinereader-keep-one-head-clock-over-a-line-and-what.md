@@ -1,5 +1,5 @@
 ---
-id: BL-2276
+id: BL-2278
 title: Let CrlfLineReader keep one head clock over a line and what follows it
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2276 — Let CrlfLineReader keep one head clock over a line and what follows it
+# BL-2278 — Let CrlfLineReader keep one head clock over a line and what follows it
 
 ## Goal
 
@@ -20,7 +20,7 @@ A caller of `CrlfLineReader` can read a counted run and further lines under the 
 
 ADR-0055 Amendment 3 (`Documentation/Planning/Decisions/ADR-0055-how-the-imap-server-answers-upstream-curl.md`) bounds one whole IMAP command by one head clock. `Protocols/Mail/Surl.LineProtocol.UnitLibrary/CrlfLineReader.cs` cannot do that now: `TakeLine` disposes the line's clock, `ReadLineAsync` starts a new one for the next line, and `ReadCountedRunAsync` runs under the caller's token alone. A caller cannot time it from outside, because the reader does not say when a later line's first byte arrived.
 
-Add members; leave the existing ones' signatures and behaviour as they are, so SMTP, POP3 and `APPEND`'s message read as before. The names are this task's to choose. BL-2277 uses the new members. BL-2266 changes the same file.
+Add members; leave the existing ones' signatures and behaviour as they are, so SMTP, POP3 and `APPEND`'s message read as before. The names are this task's to choose. BL-2279 uses the new members. BL-2266 changes the same file.
 
 Per the amendment: the clock is the one of the line last read by `ReadLineAsync` (the first line's time, else the head timeout from that line's first byte). It cuts off a wait for more bytes and does not refuse bytes already buffered. Its expiry is an outcome, not an exception, for a run as for a line. A cancellation of the caller's token still throws `OperationCanceledException`.
 

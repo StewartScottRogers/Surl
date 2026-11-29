@@ -1,16 +1,16 @@
 ---
-id: BL-2277
+id: BL-2279
 title: Bound a whole IMAP command by one head clock
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2276]
+depends-on: [BL-2278]
 touches: [Protocols/Mail/Surl.Protocol.Imap.UnitLibrary, Protocols/Mail/Surl.Protocol.Imap.UnitTests, Documentation/Planning/Decisions]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2277 — Bound a whole IMAP command by one head clock
+# BL-2279 — Bound a whole IMAP command by one head clock
 
 ## Goal
 
@@ -18,7 +18,7 @@ The IMAP server drops a command whose last byte has not arrived one head timeout
 
 ## Context
 
-ADR-0055 Amendment 3 (`Documentation/Planning/Decisions/ADR-0055-how-the-imap-server-answers-upstream-curl.md`) states the rule case by case; build it as written. BL-2276 gives `CrlfLineReader` the reads under one clock.
+ADR-0055 Amendment 3 (`Documentation/Planning/Decisions/ADR-0055-how-the-imap-server-answers-upstream-curl.md`) states the rule case by case; build it as written. BL-2278 gives `CrlfLineReader` the reads under one clock.
 
 Start in `Protocols/Mail/Surl.Protocol.Imap.UnitLibrary/ImapCommandReader.cs`: `ReadCommandAsync` reads each line with `ReadLineAsync` (a clock per line), and `ReadLiteralBytesAsync` makes a head-timeout `CancellationTokenSource` per literal. `ReadAppendMessageAsync` (the message, then the line after it) and the `AUTHENTICATE` continuation reads in `ImapSession.Authentication.cs` keep their behaviour. A timed-out command is answered `* BYE surl Timeout waiting for a command, closing`, as now. No byte curl 8.21.0 sends or reads changes: it sends no literal but `APPEND`'s message (ADR-0055, "What upstream curl 8.21.0 does").
 
