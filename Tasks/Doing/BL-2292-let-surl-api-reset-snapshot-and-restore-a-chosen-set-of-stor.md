@@ -47,3 +47,4 @@ Stand-in: this is the embedded host's control of one store at a time; events and
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
