@@ -10,9 +10,16 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Before CONNACK</b> (ADR-0093 decisions 1 and 6). The first packet must be <c>CONNECT</c>; any
-/// other, bytes that are not a readable fixed header, a protocol name that is not MQTT, and a first
-/// packet not complete within <see cref="ExchangeLimits.HeadTimeout"/> close the connection with no
+/// <b>Before CONNACK</b> (ADR-0093 decisions 1 and 6). The read of the <c>CONNECT</c>, the reads of
+/// enhanced authentication's <c>AUTH</c>s and the wait for a connection it takes over share one
+/// deadline on the first head clock (ADR-0006, Amendment 6): the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when the broker starts to serve, which
+/// is <see cref="ExchangeLimits.HeadTimeout"/> less what has elapsed since
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, or all of it when the context
+/// carries no start. The deadline does not cut off the login check, an authentication step or the
+/// write of an <c>AUTH</c> or <c>CONNACK</c>, though their time counts against it. The first packet
+/// must be <c>CONNECT</c>; any other, bytes that are not a readable fixed header, a protocol name
+/// that is not MQTT, and a first packet not complete by the deadline close the connection with no
 /// bytes. A <c>CONNECT</c> that is refused is answered <c>CONNACK</c> with Session Present 0 and its
 /// reason code, then closed: <c>0x84</c> for <c>MQTT</c> or <c>MQIsdp</c> at a level other than 5,
 /// <c>0x81</c> for a malformed one, <c>0x82</c> for a property twice or a value MQTT 5.0 forbids,

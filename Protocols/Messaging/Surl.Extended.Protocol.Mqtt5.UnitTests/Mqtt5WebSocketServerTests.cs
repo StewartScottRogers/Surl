@@ -398,6 +398,55 @@ public sealed class Mqtt5WebSocketServerTests
         CollectionAssert.AreEqual(ConnackSuccessFrame.Concat(NormalClose).ToArray(), AfterHead(connection.WrittenBytes));
     }
 
+    [TestMethod]
+    public async Task ServeAsync_UpgradeAfterAFirstHeadClockStart_LeavesTheBrokerTheHeadTimeoutLessBoth()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(3));
+        var connection = new Mqtt5TestPipeConnection();
+        var log = new RecordingExchangeLog();
+        var limits = ExchangeLimits.Default with { HeadTimeout = TimeSpan.FromSeconds(10) };
+        var context = Context(clock, TestContext.CancellationToken, limits, log) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, context);
+        await WaitForAsync(() => clock.PendingTimerCount == 1);
+        clock.Advance(TimeSpan.FromSeconds(4));
+        connection.Send(UpgradeRequest());
+        await WaitForAsync(() => log.Notes.Count == 1 && clock.PendingTimerCount == 1);
+        clock.Advance(TimeSpan.FromSeconds(3) - TimeSpan.FromTicks(1));
+        Assert.IsTrue(clock.HasTimerDueIn(TimeSpan.FromTicks(1)));
+        clock.Advance(TimeSpan.FromTicks(1));
+        await WaitForAsync(() => log.Notes.Count == 2);
+        connection.Abort();
+        await serving;
+
+        Assert.AreEqual("The first packet was not complete within the head timeout; closed with no reply.", log.Notes[1]);
+        CollectionAssert.AreEqual(NormalClose, AfterHead(connection.UnreadServerBytes()));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoUpgradeWithinTheTimeLeftOfTheFirstHeadClock_ClosesWithNoBytes()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(3));
+        var connection = new Mqtt5TestPipeConnection();
+        var log = new RecordingExchangeLog();
+        var limits = ExchangeLimits.Default with { HeadTimeout = TimeSpan.FromSeconds(10) };
+        var context = Context(clock, TestContext.CancellationToken, limits, log) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, context);
+        await WaitForAsync(() => clock.PendingTimerCount == 1);
+        clock.Advance(TimeSpan.FromSeconds(7) - TimeSpan.FromTicks(1));
+        Assert.IsTrue(clock.HasTimerDueIn(TimeSpan.FromTicks(1)));
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsEmpty(connection.UnreadServerBytes());
+        Assert.AreEqual("No upgrade request was read: HeadTimedOutBeforeAnyByte; closed with no bytes.", log.Notes.Single());
+    }
+
     private async Task WaitForAsync(Func<bool> condition)
     {
         while (!condition())

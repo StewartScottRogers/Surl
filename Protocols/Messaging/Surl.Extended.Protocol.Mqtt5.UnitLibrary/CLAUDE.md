@@ -34,10 +34,16 @@ Filter syntax), are the broker's to judge.
 The broker so far answers CONNECT and what follows it (BL-496, ADR-0093 decisions 1, 2, 6 and 8):
 
 - `Mqtt5Broker` is the `IConnectionProtocolServer` (`mqtt5`, `mqtt5s`); its doc comment lists every
-  answer. `Mqtt5BrokerConnection` answers one connection: the first packet under the head timeout,
+  answer. `Mqtt5BrokerConnection` answers one connection: the first packet under the head clock,
   `Mqtt5ConnectJudge` for property values and Authentication Data without a method, the login through
   `IAuthenticationPolicy`, CONNACK with `Mqtt5ConnectAcknowledgementProperties`, then PINGREQ,
   DISCONNECT and the Keep Alive (1.5 times the one in force, then DISCONNECT `0x8D`).
+- The head clock (ADR-0006 Amendment 6): `context.GetFirstHeadTimeLeft()`, asked once as the broker
+  starts to serve, is the one deadline for the reads before CONNACK (the first packet and each AUTH)
+  and a takeover's wait. It does not cut off the login check, a SASL step or the write of an AUTH or
+  CONNACK, though their time counts against it; nothing after CONNACK is timed by it. A test clock
+  used with the start timestamp overrides `GetTimestamp` and `TimestampFrequency`
+  (`ManualTimeProvider` does).
 - `Mqtt5BrokerState` is shared by every connection of the brokers built over it (`Surl.Composition` builds one broker
   for `mqtt5` and `mqtt5s` and one for `mqtt5+ws` over one state, BL-1911): connected client identifiers,
   assigned `surl-<32 hex>` identifiers, Wills waiting out their delay on the context's
@@ -121,7 +127,7 @@ Sessions, DISCONNECT and AUTH (BL-499, ADR-0093 decisions 2, 3 and 6):
   it every method is `0x8C`). Absent Authentication Data is an empty client-first, which SCRAM
   refuses. SCRAM's server-final, which the policy issues as a second challenge, is answered with
   the empty response and carried in the CONNACK or AUTH `0x00`, as Kafka's `KafkaSaslLogin` does.
-  The whole exchange runs within the head timeout. Re-authentication (AUTH `0x19`) must
+  Each read of the exchange is cut off by the head clock's deadline. Re-authentication (AUTH `0x19`) must
   authenticate the CONNECT's account, or it is DISCONNECT `0x87`.
 
 `mqtt5+ws` (BL-500, ADR-0093 decision 7, MQTT 5.0 chapter 6):
@@ -131,8 +137,9 @@ Sessions, DISCONNECT and AUTH (BL-499, ADR-0093 decisions 2, 3 and 6):
   one without exactly one `Host` `400`, one `WebSocketUpgradeChecks` refuses as it says, a path
   other than `/mqtt` (query ignored) `404`, and one not offering subprotocol `mqtt` `400`, each
   with `Connection: close` and a lingering close; otherwise `101` with
-  `Sec-WebSocket-Protocol: mqtt`. The broker then gets what the upgrade left of the head
-  timeout, so accept to CONNACK is one head timeout.
+  `Sec-WebSocket-Protocol: mqtt`. It starts the first head clock itself when the context carries
+  no `FirstHeadClockStartTimestamp` and hands the broker that context with `Limits` unchanged, so
+  the upgrade and the broker's deadline before CONNACK share one head clock.
 - `Mqtt5WebSocketConnection` is the `IConnection` the broker serves: binary and continuation
   payloads read as one byte stream (packets span frames, frames hold several packets), each
   write one unmasked binary frame. Text closes `1003`; unmasked, `RSV`, misplaced continuation

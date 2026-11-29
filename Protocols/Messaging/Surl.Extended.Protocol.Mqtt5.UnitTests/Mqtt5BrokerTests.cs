@@ -311,6 +311,68 @@ public sealed partial class Mqtt5BrokerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_PartialConnectWithAFirstHeadClockRunning_ClosesWhenItsTimeLeftHasPassed()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        var alreadySpent = TimeSpan.FromSeconds(12);
+        clock.Advance(alreadySpent);
+        var log = new RecordingExchangeLog();
+        var connection = ConnectionSending(staysOpen: true, [0x10]);
+        var context = Context(clock, TestContext.CancellationToken, log: log) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = Broker().ServeAsync(connection, context);
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - alreadySpent - TimeSpan.FromTicks(1));
+        Assert.IsTrue(clock.HasTimerDueIn(TimeSpan.FromTicks(1)));
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("The first packet was not complete within the head timeout; closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_PartialConnectWithTheFirstHeadClockAlreadySpent_ClosesAtOnce()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(ExchangeLimits.Default.HeadTimeout);
+        var log = new RecordingExchangeLog();
+        var connection = ConnectionSending(staysOpen: true, [0x10]);
+        var context = Context(clock, TestContext.CancellationToken, log: log) with { FirstHeadClockStartTimestamp = start };
+
+        await Broker().ServeAsync(connection, context).WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.AreEqual("The first packet was not complete within the head timeout; closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_InfiniteHeadTimeoutWithAFirstHeadClockStart_NeverTimesOut()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromDays(1));
+        var log = new RecordingExchangeLog();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        var connection = ConnectionSending(staysOpen: true, [0x10]);
+        var context = Context(clock, idleTimeout.Token, limits, log) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = Broker().ServeAsync(connection, context);
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        clock.Advance(TimeSpan.FromDays(1));
+
+        Assert.IsFalse(serving.IsCompleted);
+
+        await idleTimeout.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ExchangeCancelledBeforeConnect_IsNotTakenForAHeadTimeout()
     {
         var log = new RecordingExchangeLog();

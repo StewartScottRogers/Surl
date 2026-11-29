@@ -13,9 +13,12 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// <remarks>
 /// <para>
 /// <b>The upgrade.</b> The request head is read under <see cref="ExchangeLimits.MaxRequestHeadBytes"/>
-/// and <see cref="ExchangeLimits.HeadTimeout"/>. A client that closes, or sends nothing within the
-/// head timeout, is closed with no bytes; a head too large is <c>431</c>, a version other than
-/// HTTP/1.x <c>505</c>, a head timed out part-way <c>408</c>, any other unreadable head <c>400</c>.
+/// and the time the first head clock has left (<see cref="ExchangeContext.GetFirstHeadTimeLeft"/>).
+/// That clock started at <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, or, when the
+/// context carries no start, when <see cref="ServeAsync"/> is called. A client that closes, or sends
+/// nothing within the time left, is closed with no bytes; a head too large is <c>431</c>, a version
+/// other than HTTP/1.x <c>505</c>, a head timed out part-way <c>408</c>, any other unreadable head
+/// <c>400</c>.
 /// Then a head without exactly one <c>Host</c> is <c>400</c>; RFC 6455 section 4.2.1's checks
 /// follow, as <see cref="WebSocketUpgradeChecks"/> runs them; a path other than
 /// <see cref="Path"/> is <c>404</c>; and an upgrade not offering <see cref="Subprotocol"/>
@@ -25,9 +28,9 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// <c>Sec-WebSocket-Protocol: mqtt</c> (<c>[MQTT-6.0.0-4]</c>). No HTTP login is asked for.
 /// </para>
 /// <para>
-/// <b>The broker.</b> It serves <see cref="Mqtt5WebSocketConnection"/> under a head timeout that
-/// is what the upgrade left of it, so the time from accept to <c>CONNACK</c> is one head timeout.
-/// When it is done, a close <c>1000</c> follows unless a close was already sent, the connection
+/// <b>The broker.</b> It serves <see cref="Mqtt5WebSocketConnection"/> under the same first head
+/// clock and unchanged <see cref="ExchangeContext.Limits"/>, so its deadline before <c>CONNACK</c>
+/// (see <see cref="Mqtt5Broker"/>) is what the upgrade left of that clock. When it is done, a close <c>1000</c> follows unless a close was already sent, the connection
 /// is half-closed and what the client still sends is read and thrown away for up to a second. A
 /// close and half-close not done within a second are given up on, which is noted, with no
 /// lingering read.
@@ -82,7 +85,7 @@ public sealed class Mqtt5WebSocketServer : IConnectionProtocolServer
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(context);
 
-        var acceptedAt = context.TimeProvider.GetUtcNow();
+        context = WithFirstHeadClockStarted(context);
         var reader = new HttpConnectionReader(connection, context.Limits.MaxRequestHeadBytes);
         var lingeringClose = new WebSocketLingeringClose(reader, context);
         var result = await reader.ReadNextRequestHeadAsync(context, isFirstHead: true);
@@ -102,7 +105,7 @@ public sealed class Mqtt5WebSocketServer : IConnectionProtocolServer
         await connection.WriteAsync(acceptance.ResponseHead.ToBytes(), context.CancellationToken);
         context.Log.Note($"WebSocket upgrade accepted for {Path} with subprotocol {Subprotocol}.");
         var framed = new Mqtt5WebSocketConnection(connection, reader.ReadAsync, context);
-        await broker.ServeAsync(framed, context with { Limits = context.Limits with { HeadTimeout = HeadTimeoutLeft(context, acceptedAt) } });
+        await broker.ServeAsync(framed, context);
         await CloseWebSocketAsync(framed, context, lingeringClose);
     }
 
@@ -148,8 +151,8 @@ public sealed class Mqtt5WebSocketServer : IConnectionProtocolServer
             : null;
     }
 
-    // A client that closed, or sent nothing within the head timeout, is closed with no bytes;
-    // any other head not read is refused.
+    // A client that closed, or sent nothing in the time the first head clock had left, is closed
+    // with no bytes; any other head not read is refused.
     private static Task AnswerHeadNotReadAsync(IConnection connection, ExchangeContext context, WebSocketLingeringClose lingeringClose, HttpRequestHeadReadOutcome outcome)
     {
         if (outcome is HttpRequestHeadReadOutcome.ConnectionClosed or HttpRequestHeadReadOutcome.ConnectionClosedBeforeHeadEnded or HttpRequestHeadReadOutcome.HeadTimedOutBeforeAnyByte)
@@ -196,17 +199,12 @@ public sealed class Mqtt5WebSocketServer : IConnectionProtocolServer
             .AddField("Connection", "close");
     }
 
-    private static TimeSpan HeadTimeoutLeft(ExchangeContext context, DateTimeOffset acceptedAt)
-    {
-        var headTimeout = context.Limits.HeadTimeout;
-        if (headTimeout == Timeout.InfiniteTimeSpan)
-        {
-            return headTimeout;
-        }
-
-        var left = headTimeout - (context.TimeProvider.GetUtcNow() - acceptedAt);
-        return TimeSpan.FromTicks(Math.Max(left.Ticks, 0));
-    }
+    // The upgrade and the broker share one first head clock: the one the context carries, or one
+    // started here (ADR-0006, Amendment 6).
+    private static ExchangeContext WithFirstHeadClockStarted(ExchangeContext context) =>
+        context.FirstHeadClockStartTimestamp is null
+            ? context with { FirstHeadClockStartTimestamp = context.TimeProvider.GetTimestamp() }
+            : context;
 
     private static string RequestPath(string requestTarget)
     {

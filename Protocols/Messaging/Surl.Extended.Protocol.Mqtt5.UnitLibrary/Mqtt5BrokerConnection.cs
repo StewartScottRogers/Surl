@@ -96,11 +96,12 @@ internal sealed partial class Mqtt5BrokerConnection
         failure?.Throw();
     }
 
-    // The head timeout runs from the first byte until CONNACK, enhanced authentication included
-    // (ADR-0093 decisions 2 and 8).
+    // The reads before CONNACK, those of enhanced authentication included, and a takeover's wait
+    // share one deadline: the time the first head clock has left, taken once, here (ADR-0093
+    // decisions 2 and 8, ADR-0006 Amendment 6).
     private async ValueTask<Mqtt5ConnectedClient?> ConnectAsync()
     {
-        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(context.GetFirstHeadTimeLeft(), context.TimeProvider);
         using var headCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         headToken = headCancellation.Token;
         if (await ReadBeforeConnackAsync("The first packet") is not { } first)
