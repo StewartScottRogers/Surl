@@ -383,6 +383,94 @@ public sealed class RedisServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_FirstCommandOnAHeadClockAlreadyRunning_EndsWhenTheTimeLeftRunsOut()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var context = ContextWithHeadClockStarted(clock, TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(10), log);
+        var connection = Connection(["*1\r\n$4\r\nPI"], peerHalfCloses: false);
+
+        var serving = new RedisServer(Anonymous()).ServeAsync(connection, context);
+        clock.Advance(TimeSpan.FromSeconds(6) - TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(1, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        Assert.IsEmpty(log.Notes);
+
+        clock.Advance(TimeSpan.FromTicks(1));
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        await serving.WaitAsync(TestContext.CancellationToken);
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.AreEqual("No complete command within the head timeout; closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_FirstCommandOnAHeadClockAlreadyRunOut_ClosesAtOnceWithNoBytes()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var context = ContextWithHeadClockStarted(clock, TimeSpan.FromSeconds(11), TimeSpan.FromSeconds(10), log);
+        var connection = Connection(["*1\r\n$4\r\nPI"], peerHalfCloses: false);
+
+        var serving = new RedisServer(Anonymous()).ServeAsync(connection, context);
+
+        Assert.IsTrue(serving.IsCompleted);
+        await serving;
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.AreEqual("No complete command within the head timeout; closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_LaterCommandOnAHeadClockAlreadyRunning_GetsTheWholeHeadTimeoutFromItsFirstByte()
+    {
+        var headTimeout = TimeSpan.FromSeconds(10);
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var context = ContextWithHeadClockStarted(clock, TimeSpan.FromSeconds(4), headTimeout, log);
+        var connection = new WriteStallingConnection(writesBeforeStalling: int.MaxValue);
+
+        var serving = new RedisServer(Anonymous()).ServeAsync(connection, context);
+        connection.Send("PING\r\n");
+        await connection.FirstWrite.WaitAsync(TestContext.CancellationToken);
+        clock.Advance(TimeSpan.FromDays(1));
+        var laterCommandClock = clock.TimerCreated(headTimeout);
+        connection.Send("*1\r\n");
+        await laterCommandClock.WaitAsync(TestContext.CancellationToken);
+        clock.Advance(headTimeout - TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(1, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        Assert.IsEmpty(log.Notes);
+
+        clock.Advance(TimeSpan.FromTicks(1));
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        await serving.WaitAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual("+PONG\r\n", connection.Written);
+        Assert.AreEqual("No complete command within the head timeout; closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_InfiniteHeadTimeoutOnAHeadClockAlreadyRunning_NeverTimesTheFirstCommandOut()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var context = ContextWithHeadClockStarted(clock, TimeSpan.FromDays(1), Timeout.InfiniteTimeSpan, log, idleTimeout.Token);
+        var connection = Connection(["*1\r\n"], peerHalfCloses: false);
+
+        var serving = new RedisServer(Anonymous()).ServeAsync(connection, context);
+        clock.Advance(TimeSpan.FromDays(1));
+
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        await idleTimeout.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ExchangeCancelledBeforeTheFirstCommand_IsNotTakenForAHeadTimeout()
     {
         var log = new RecordingExchangeLog();
@@ -441,6 +529,23 @@ public sealed class RedisServerTests
     // Publishes on "news" from another connection.
     private Task PublishNewsAsync(RedisServer server, string message) =>
         server.ServeAsync(Connection([Command("PUBLISH", "news", message)]), Context(TestContext.CancellationToken));
+
+    // A context whose first head clock started startedAgo before the clock's present time.
+    private ExchangeContext ContextWithHeadClockStarted(
+        ManualTimeProvider clock,
+        TimeSpan startedAgo,
+        TimeSpan headTimeout,
+        IExchangeLog log,
+        CancellationToken? cancellationToken = null)
+    {
+        var startTimestamp = clock.GetTimestamp();
+        clock.Advance(startedAgo);
+        var limits = ExchangeLimits.Default with { HeadTimeout = headTimeout };
+        return Context(cancellationToken ?? TestContext.CancellationToken, clock, limits, log) with
+        {
+            FirstHeadClockStartTimestamp = startTimestamp,
+        };
+    }
 
     private static UnitTestRedisAuthenticationPolicy LoginRequired() => new(false);
 

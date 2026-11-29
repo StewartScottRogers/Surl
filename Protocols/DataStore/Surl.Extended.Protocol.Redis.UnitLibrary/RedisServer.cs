@@ -41,8 +41,13 @@ namespace Surl.Extended.Protocol.Redis;
 /// <b>Limits</b> (ADR-0106 decision 6). A framing error is answered with its
 /// <c>-ERR Protocol error: …</c> and the connection closed, without it being aborted when the
 /// error is not written within <see cref="ProtocolErrorWriteDeadline"/>; a command too large closes it with no
-/// bytes; so does no complete first command within <see cref="ExchangeLimits.HeadTimeout"/> of
-/// accept, or no complete later command within it of that command's first byte. A connection
+/// bytes; so does no complete first command within the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when serving starts
+/// (with a <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>,
+/// <see cref="ExchangeLimits.HeadTimeout"/> less the time elapsed since it, so an implicit-TLS
+/// handshake after that start counts; with none, the whole head timeout; ADR-0006 Amendment 6),
+/// or no complete later command within the whole head timeout of
+/// that command's first byte. A connection
 /// past the connection limits is answered <c>-ERR max number of clients reached</c>. A connection
 /// subscribes to at most 10000 channels and patterns, and one with more than 32 MiB of messages
 /// unsent is closed with no more bytes.

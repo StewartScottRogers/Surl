@@ -4,7 +4,9 @@ namespace Surl.Extended.Protocol.Redis;
 
 /// <summary>
 /// Answers one connection to the <see cref="RedisServer"/>, command after command, until it
-/// ends. <see cref="RedisServer"/> documents the answers.
+/// ends. <see cref="RedisServer"/> documents the answers. The first command has the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when <see cref="ServeAsync"/> starts;
+/// each later one has the whole <see cref="ExchangeLimits.HeadTimeout"/> from its first byte.
 /// </summary>
 /// <param name="connection">The accepted connection.</param>
 /// <param name="context">The exchange's context: its limits, log, clock and cancellation token.</param>
@@ -28,7 +30,7 @@ internal sealed class RedisServerConnection(
     /// <returns>A task that completes when the exchange is over.</returns>
     public async Task ServeAsync()
     {
-        using var firstCommandTimeout = StartHeadTimeout();
+        using var firstCommandTimeout = StartHeadTimeout(context.GetFirstHeadTimeLeft());
         var anonymous = await authenticationPolicy.CheckPasswordLoginAsync(
             new PasswordLogin(context.Scheme, null, null, connection.TlsSession, LoginExchange.Of(context)), context.CancellationToken);
         var subscriber = new RedisSubscriber(new RedisSession(clientId, anonymous == PasswordLoginVerdict.AcceptedUnchecked), writer);
@@ -55,13 +57,14 @@ internal sealed class RedisServerConnection(
         }
     }
 
-    private CancellationTokenSource? StartHeadTimeout() =>
-        context.Limits.HeadTimeout == Timeout.InfiniteTimeSpan
+    // A head clock that cancels after timeLeft, or null when the head timeout is infinite.
+    private CancellationTokenSource? StartHeadTimeout(TimeSpan timeLeft) =>
+        timeLeft == Timeout.InfiniteTimeSpan
             ? null
-            : new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+            : new CancellationTokenSource(timeLeft, context.TimeProvider);
 
-    // A later command is timed from its first byte (ADR-0106 decision 6); the wait for that
-    // byte is the engine's idle timeout's.
+    // A later command has the whole head timeout from its first byte (ADR-0106 decision 6); the
+    // wait for that byte is the engine's idle timeout's.
     private async ValueTask<RedisCommandReadOutcome?> ReadNextCommandAsync(RedisSession session)
     {
         if (!await reader.WaitForCommandStartAsync(writer.Token))
@@ -69,7 +72,7 @@ internal sealed class RedisServerConnection(
             return RedisCommandReadOutcome.ConnectionClosed;
         }
 
-        using var commandTimeout = StartHeadTimeout();
+        using var commandTimeout = StartHeadTimeout(context.Limits.HeadTimeout);
         return await ReadWithinHeadTimeoutAsync(session, commandTimeout);
     }
 
