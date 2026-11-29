@@ -53,6 +53,16 @@ implements it with `NtlmV1Calculation` over `Surl.Cryptography`'s hand-built `De
 accepts only when `--auth` names `ntlmv1`. The challenge source is this library's own
 `ISmbChallengeSource`, not `Surl.Authentication`'s NTLM one (ADR-0002 decision 3).
 
+**First head clock** (ADR-0006, Amendment 6; BL-2234): a connection's one head is its first frame
+that is not a NetBIOS keep-alive, normally the negotiate, read within
+`ExchangeContext.GetFirstHeadTimeLeft()`. With
+`ExchangeContext.FirstHeadClockStartTimestamp` set, that is the head timeout less the time elapsed
+since the start (an implicit-TLS handshake included, none once it is all spent); with no start, the
+whole head timeout from the start of the read; an infinite head timeout never fires. Past it
+nothing is sent and the exchange log notes `SMB connection closed: head timeout`. The clock stops
+when that frame is read, whether or not it holds a negotiate; later messages have no head timeout. A test clock used with the start (`ManualTimeProvider`) overrides
+`GetTimestamp` and `TimestampFrequency` so they move with its timers.
+
 `UpstreamCurlTransfersFilesWithSurlOverSmbTests` in `Surl.Conformance.UnitTests` proves the server
 against ADR-0030's static-curl Windows build (ADR-0073 decision 11). `Surl.Protocol.Smb.UnitTests`
 replays the requests that build sent (`Protocols/FileTransfer/Surl.Protocol.Smb.UnitTests/Fixtures/README.md`).

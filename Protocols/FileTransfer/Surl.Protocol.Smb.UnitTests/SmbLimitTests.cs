@@ -72,6 +72,69 @@ public sealed class SmbLimitTests
     }
 
     [TestMethod]
+    public async Task NegotiateIncompleteWhenTheFirstHeadClockRunsOut_ClosesAsAHeadTimeout()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        var spent = HeadTimeout / 3;
+        clock.Advance(spent);
+        var connection = new InMemoryConnection([Hex("85000000"), Hex(NegotiateHex[..^2])], peerHalfClosesWhenExhausted: false);
+        var context = Context(clock, TestContext.CancellationToken, log: log) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = Server().ServeAsync(connection, context);
+        clock.Advance(HeadTimeout - spent - TimeSpan.FromTicks(1));
+        Assert.AreEqual(1, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        await serving;
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        CollectionAssert.AreEqual(new[] { "SMB connection closed: head timeout" }, log.Notes.ToArray());
+    }
+
+    [TestMethod]
+    public async Task FirstHeadClockSpentBeforeTheNegotiateIsRead_ClosesAsAHeadTimeoutAtOnce()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        clock.Advance(HeadTimeout + TimeSpan.FromSeconds(1));
+        var connection = new InMemoryConnection([Hex(NegotiateHex)], peerHalfClosesWhenExhausted: false);
+        var context = Context(clock, TestContext.CancellationToken, log: log) with { FirstHeadClockStartTimestamp = start };
+
+        await Server().ServeAsync(connection, context);
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        CollectionAssert.AreEqual(new[] { "SMB connection closed: head timeout" }, log.Notes.ToArray());
+    }
+
+    [TestMethod]
+    public async Task InfiniteHeadTimeoutWithAFirstHeadClockStart_NeverEndsTheWaitForTheNegotiate()
+    {
+        var clock = new ManualTimeProvider();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        clock.Advance(HeadTimeout * 4);
+        var connection = new InMemoryConnection([], peerHalfClosesWhenExhausted: false);
+        var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        var context = Context(clock, idleTimeout.Token, limits, log) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = Server().ServeAsync(connection, context);
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        clock.Advance(TimeSpan.FromDays(365));
+        Assert.IsFalse(serving.IsCompleted);
+
+        await idleTimeout.CancelAsync();
+        await serving;
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        CollectionAssert.AreEqual(new[] { "SMB connection closed: idle timeout or maximum duration" }, log.Notes.ToArray());
+    }
+
+    [TestMethod]
     public async Task WaitAfterTheNegotiate_IsNotCutOffByTheHeadTimeout()
     {
         var clock = new ManualTimeProvider();

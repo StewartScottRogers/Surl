@@ -32,7 +32,8 @@ internal sealed class SmbExchange
 
     /// <summary>
     /// Answers every SMB message until the client closes the connection, the session closes it,
-    /// the head timeout passes, or the engine cancels the exchange.
+    /// the first head clock runs out before a frame other than a keep-alive is read
+    /// (<see cref="ExchangeContext.GetFirstHeadTimeLeft"/>), or the engine cancels the exchange.
     /// </summary>
     /// <returns>A task that completes when the exchange is over.</returns>
     /// <exception cref="OperationCanceledException">The engine cancelled the exchange at shutdown.</exception>
@@ -57,11 +58,12 @@ internal sealed class SmbExchange
         }
     }
 
-    // The negotiate must arrive within the head timeout (ADR-0006's first packet); a
-    // keep-alive does not stop its clock. Null when the head timeout passed.
+    // The first frame that is not a keep-alive, normally the negotiate, is the connection's first
+    // head (ADR-0006's first packet), so it has what is left of the first head clock (Amendment 6).
+    // Later messages have no head timeout. Null when the head timeout passed.
     private async Task<SmbFrameReadResult?> ReadFirstMessageAsync()
     {
-        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(context.GetFirstHeadTimeLeft(), context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         try
         {
