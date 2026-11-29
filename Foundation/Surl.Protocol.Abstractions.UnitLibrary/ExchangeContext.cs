@@ -45,8 +45,9 @@ public sealed record ExchangeContext(
     /// handshake, whatever a server reads to choose how to read the first head, and the first head,
     /// except as the amendment's decision 5 lists. An in-protocol TLS upgrade is to have a head timeout
     /// of its own (except one already inside a head clock, decision 4), and every later head the whole
-    /// <see cref="ExchangeLimits.HeadTimeout"/>. The serving engine is meant to set it on every
-    /// connection exchange and on no datagram exchange; it does not set it yet.
+    /// <see cref="ExchangeLimits.HeadTimeout"/>. The serving engine sets it on every connection
+    /// exchange it hands a server, after any <c>Accept</c>-stage delay fault and before an implicit-TLS
+    /// handshake, and on no datagram exchange.
     /// </summary>
     public long? FirstHeadClockStartTimestamp { get; init; }
 

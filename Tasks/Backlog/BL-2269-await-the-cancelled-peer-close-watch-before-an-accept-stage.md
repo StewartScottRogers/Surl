@@ -36,6 +36,13 @@ overlaps the watch. `CommandStageFaults.WaitForDelayOrPeerAsync` already awaits 
 
 ## Notes
 
+- Reproduced in BL-2246 (2026-11-29): an `Accept` delay on an `https` listen URL with
+  `new InMemoryConnection([], peerHalfClosesWhenExhausted: false)` ends the exchange with
+  `InvalidOperationException: A read is pending; the connection cannot be upgraded to TLS.`, because that
+  double completes a cancelled watch asynchronously. A test with it can also show the server has the whole
+  head timeout left after the hold and handshake (BL-2246 covers cleartext and a stalled handshake only).
+- When fixed, remove the sentence naming BL-2269 from `Surl.Core.UnitLibrary/CLAUDE.md`, if present.
+
 ## Log
 
 - 2026-11-29: Created.

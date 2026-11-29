@@ -13,6 +13,15 @@ and applied by the code that owns that stage. Each exchange's `ExchangeDeadlines
 `ExchangeContext.IdleClock`, so a server holding a command-stage delay pauses the idle timeout
 (ADR-0141).
 
+The first head clock (ADR-0006, Amendment 6; BL-2246): every connection exchange handed to a server carries
+`ExchangeContext.FirstHeadClockStartTimestamp`, the engine's `TimeProvider.GetTimestamp()` read after any
+`Accept`-stage delay and before an implicit TLS handshake, so a server that times its first head with
+`GetFirstHeadTimeLeft()` has the head timeout less the handshake's time. Not every server does yet, and the
+amendment's decision 5 lists what times its first head otherwise. The handshake keeps a head-timeout
+clock of its own, started at the same moment. A datagram exchange carries no start. An implicit TLS handshake
+after an `Accept`-stage delay can still fail when the cancelled peer watch has not finished (BL-2269). The tests'
+`ManualTimeProvider` overrides `GetTimestamp` and `TimestampFrequency` so elapsed time moves with its timers.
+
 `FaultPlan.AddOverride(FaultOverrideScope, FaultOverride)` (BL-811, ADR-0124 decision 5) puts a
 `Surl.Api` response override in the plan's order under the next `f<n>`. While the plan holds no
 override `FindAsync` completes synchronously under the lock as before; with one, it snapshots the

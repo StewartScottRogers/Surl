@@ -14,6 +14,12 @@ namespace Surl.Core;
 /// <see cref="ConnectionLimits"/> and cancels an exchange that idles or lasts too long
 /// (ADR-0006, sections 1 and 5). A connection for a scheme that is TLS from the first byte
 /// reaches its server only after the engine's handshake completed (ADR-0010, section 2).
+/// Every connection exchange's context carries the start of its first head clock,
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, read from the engine's
+/// <see cref="TimeProvider"/> after any <c>Accept</c>-stage delay fault and before that handshake,
+/// so a server that times its first head with <see cref="ExchangeContext.GetFirstHeadTimeLeft"/>
+/// has one clock over the handshake and that head; a datagram exchange carries none
+/// (ADR-0006, Amendment 6, whose decision 5 lists what times its first head otherwise).
 /// </summary>
 /// <remarks>
 /// A listen URL whose scheme belongs to an <see cref="IConnectionProtocolServer"/> gets a
@@ -961,22 +967,26 @@ public sealed partial class ServingEngine
             Close = close,
         });
 
-    // A listen URL that is TLS from the first byte (ListenUrl.IsImplicitTls) gets its handshake here, and the
-    // server sees the connection only once it completed (ADR-0010, section 2).
+    // The connection's first head clock starts here, past any Accept-stage hold, and the context carries
+    // its start so the server can time its first head with what is left (ADR-0006, Amendment 6). A
+    // listen URL that is TLS from the first byte (ListenUrl.IsImplicitTls) then gets its handshake, which
+    // that clock covers, and the server sees the connection only once it completed (ADR-0010, section 2).
     private async Task SecureThenServeAsync(
         IConnection connection, AcceptedConnectionRoute route, ExchangeDeadlines deadlines, ExchangeContext context)
     {
-        if (route.ListenUrl.IsImplicitTls && !await CompleteImplicitHandshakeAsync(connection, context))
+        var timedContext = context with { FirstHeadClockStartTimestamp = timeProvider.GetTimestamp() };
+
+        if (route.ListenUrl.IsImplicitTls && !await CompleteImplicitHandshakeAsync(connection, timedContext))
         {
             return;
         }
 
-        await route.Server.ServeAsync(new IdleClockRestartingConnection(connection, deadlines), context);
+        await route.Server.ServeAsync(new IdleClockRestartingConnection(connection, deadlines), timedContext);
     }
 
-    // Runs the handshake within the head timeout (ADR-0006, section 4) and notes how it went;
-    // true when it completed. Cancellation of the exchange itself escapes, so the exchange's
-    // own cancellation note follows.
+    // Runs the handshake within the head timeout (ADR-0006, section 4), on a clock of its own started
+    // at the same moment as the first head clock, and notes how it went; true when it completed.
+    // Cancellation of the exchange itself escapes, so the exchange's own cancellation note follows.
     private async Task<bool> CompleteImplicitHandshakeAsync(IConnection connection, ExchangeContext context)
     {
         using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, timeProvider);
