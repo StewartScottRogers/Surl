@@ -35,3 +35,4 @@ Decide by the standing rules (root `CLAUDE.md`, "Decisions"): either the code is
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
