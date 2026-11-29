@@ -12,10 +12,11 @@ namespace Surl.Protocol.Ftp;
 /// </summary>
 /// <remarks>
 /// Under <c>PROT P</c> the data connection's TLS handshake runs after the <c>150</c>. A read
-/// after the data connection could not be opened, or its handshake failed, throws
-/// <see cref="FtpDataConnectionNotOpenedException"/>. A read the data connection fails with
-/// <see cref="IOException"/> sets <see cref="ConnectionReadFailed"/>, so the caller can tell
-/// the client going away from the file system failing. Disposing it disposes the data
+/// after the data connection could not be opened, or its handshake failed or was not complete
+/// within the head timeout, throws <see cref="FtpDataConnectionNotOpenedException"/>. A read
+/// the data connection fails with <see cref="IOException"/> sets
+/// <see cref="ConnectionReadFailed"/>, so the caller can tell the client going away from the
+/// file system failing. Disposing it disposes the data
 /// connection, if one was opened, which closes it without a reset. It is reset only by
 /// <see cref="AbortConnection"/>, for an upload that broke or that the file system failed;
 /// one refused as too large is closed (<see cref="OpenIfUnopenedThenCloseConnectionAsync"/>).

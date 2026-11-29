@@ -17,7 +17,9 @@ namespace Surl.Protocol.Ftp;
 /// </para>
 /// <para>
 /// The head timeout (ADR-0006, section 1) bounds how long one line may take to arrive. Its
-/// clock starts at <see cref="StartHeadTimeout"/>, or else at the first byte of the line: when
+/// clock starts at <see cref="StartHeadTimeout(TimeSpan)"/>, with the time given there - the
+/// server gives its first line what the first head clock has left (ADR-0006, Amendment 6) - or
+/// else, with the whole head timeout, at the first byte of the line: when
 /// a read returns it, or, for a byte already buffered behind the previous line, when
 /// <see cref="ReadLineAsync"/> is called. Until then a read waits with no clock but the
 /// caller's cancellation token. The clock stops when the line is complete.
@@ -59,13 +61,24 @@ internal sealed class FtpLineReader : IDisposable
     private int BufferedCount => bufferedEnd - bufferedStart;
 
     /// <summary>
-    /// Starts the head timeout's clock for the next line now, if it is not already running.
+    /// Starts the head timeout's clock for the next line now, with the whole head timeout, if it
+    /// is not already running.
     /// </summary>
-    public void StartHeadTimeout()
+    public void StartHeadTimeout() => StartHeadTimeout(headTimeout);
+
+    /// <summary>
+    /// Starts the head timeout's clock for the next line now, with
+    /// <paramref name="timeAllowed"/> to run, if it is not already running.
+    /// </summary>
+    /// <param name="timeAllowed">
+    /// How long the line may still take; zero cuts its read off at once, and
+    /// <see cref="Timeout.InfiniteTimeSpan"/> means no limit.
+    /// </param>
+    public void StartHeadTimeout(TimeSpan timeAllowed)
     {
-        if (headTimeoutClock is null && headTimeout != Timeout.InfiniteTimeSpan)
+        if (headTimeoutClock is null && timeAllowed != Timeout.InfiniteTimeSpan)
         {
-            headTimeoutClock = new CancellationTokenSource(headTimeout, timeProvider);
+            headTimeoutClock = new CancellationTokenSource(timeAllowed, timeProvider);
         }
     }
 

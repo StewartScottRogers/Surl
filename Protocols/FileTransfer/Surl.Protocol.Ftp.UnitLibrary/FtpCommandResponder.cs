@@ -168,7 +168,8 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     /// <returns>
     /// <see langword="true"/> when the connection stays open for the next command;
     /// <see langword="false"/> after <c>QUIT</c>, after a <c>drop</c> fault rule aborted the
-    /// connection, and when the <c>552</c> to an upload refused as too large was not written within
+    /// connection, when the TLS handshake after <c>AUTH</c> was not complete within the head
+    /// timeout, and when the <c>552</c> to an upload refused as too large was not written within
     /// its deadline.
     /// </returns>
     public ValueTask<bool> AnswerAsync(byte[] line)
@@ -298,7 +299,9 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
 
     // AUTH TLS and AUTH SSL (curl sends SSL first): 234, then every byte pipelined after the
     // AUTH line thrown away unrun, then the handshake (ADR-0010, section 1; ADR-0052, decision
-    // 5). A failed handshake throws TlsHandshakeException, which the engine notes.
+    // 5). A failed handshake throws TlsHandshakeException, which the engine notes; one not
+    // complete within the head timeout ends the exchange with nothing more written (ADR-0006,
+    // Amendment 6, decision 4).
     private async ValueTask<bool> AnswerAuthAsync(byte[]? argument)
     {
         if (AuthRefusal(argument) is { } refusal)
@@ -313,8 +316,13 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             context.Log.Note($"Discarded {discarded} bytes sent after AUTH");
         }
 
-        await connection.UpgradeToTlsAsync(context.CancellationToken);
-        return true;
+        if (await FtpProtocolServer.TryUpgradeToTlsWithinHeadTimeoutAsync(connection, context))
+        {
+            return true;
+        }
+
+        context.Log.Note("The TLS handshake after AUTH was not complete within the head timeout; closed the connection.");
+        return false;
     }
 
     private string? AuthRefusal(byte[]? argument) =>
@@ -484,7 +492,8 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     // The data connection is opened before 150, so 150 always means the bytes follow; the reply
     // send returns follows them. Each data connection carries one transfer (ADR-0052, decision 6).
     // Under PROT P the TLS handshake runs after 150, the order pinned upstream curl completed
-    // against the recorder, and a failed one is 425 in place of the transfer.
+    // against the recorder, and one that fails or outlasts the head timeout is 425 in place of the
+    // transfer.
     private async ValueTask<bool> TransferAsync(string openingReply, Func<IConnection, Task<string>> send, string? completionAlreadyAnswered = null)
     {
         if (!dataConnections.IsPrepared)

@@ -18,6 +18,12 @@ handshake before `ServeAsync`, so `FtpProtocolServer` claims `ftps` itself.
   a limit's cancellation (`ExchangeContext.IsCancelledForALimit`) is answered
   `421 Timeout, closing` after any data connection is closed, and shutdown ends the exchange
   with no farewell (ADR-0059).
+  The head clock (ADR-0006 Amendment 6, BL-2256): the first line has only the time
+  `ExchangeContext.GetFirstHeadTimeLeft` gives when the connection is served; every later line
+  has a whole head timeout from its first byte; and each TLS handshake the server asks for
+  (`TryUpgradeToTlsWithinHeadTimeoutAsync`) has one whole head timeout of its own. Past it the
+  handshake after `AUTH TLS` ends the exchange with nothing written after `234` and no reset,
+  and a data connection's closes that connection without a reset and answers `425`.
 - `FtpCommandResponder`: every command. Logins by `USER`/`PASS` through
   `IAuthenticationPolicy` (decision 3); the current directory and paths through the content
   store (`FtpPath`, decision 2); downloads (`SIZE`, `MDTM`, `REST`, `RETR`, `ABOR`, decision 4);
