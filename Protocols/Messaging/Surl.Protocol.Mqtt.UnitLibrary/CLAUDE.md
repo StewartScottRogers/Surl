@@ -69,6 +69,14 @@ the bus's: `Surl.Composition` composes one bus per run and loads it from `<path>
 `--directory` (an old `<path>/.surl/mqtt/retained-messages` is read when the bus has no
 `retained` file), and in memory only without it. Nothing here touches a file.
 
+The head clock (ADR-0006, Amendment 6; BL-2233) covers the first packet, `CONNECT`, alone: it has
+`ExchangeContext.GetFirstHeadTimeLeft()`, the head timeout less the time since
+`FirstHeadClockStartTimestamp` (an `mqtts` handshake after that start included), or the whole head
+timeout with no start; an infinite head timeout never fires. Past it the connection is closed with no
+bytes and a log note. Later packets have no head timeout, only the idle timeout. A test clock used
+with a start overrides `GetTimestamp` and `TimestampFrequency` so they move with its timers
+(`ManualTimeProvider`).
+
 **URL schemes answered:** `mqtt` and `mqtts` (`MqttProtocolServer.Schemes`). `mqtts` is
 the same server over implicit TLS: the engine performs the handshake and hands the server
 a connection that already carries plaintext (ADR-0010), so nothing here constructs an
