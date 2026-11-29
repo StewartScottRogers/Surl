@@ -75,7 +75,7 @@ internal sealed partial class Amqp0BrokerConnection
     {
         var failure = await CaptureFailureAsync(ServeUntilEndAsync);
         await heartbeatsCancellation.CancelAsync();
-        await heartbeatsRunning;
+        var heartbeatFailure = await CaptureFailureAsync(() => heartbeatsRunning);
         heartbeatsCancellation.Dispose();
 
         // Ending the bus connection requeues every unsettled delivery and stops the consumers,
@@ -85,7 +85,7 @@ internal sealed partial class Amqp0BrokerConnection
         outbound?.Writer.TryComplete();
         var writeFailure = await CaptureFailureAsync(FinishWritingAsync);
         DisposeWritingCancellationAndCloseDeadline();
-        (failure ?? writeFailure)?.Throw();
+        (failure ?? heartbeatFailure ?? writeFailure)?.Throw();
     }
 
     private async Task ServeUntilEndAsync()
@@ -156,8 +156,8 @@ internal sealed partial class Amqp0BrokerConnection
 
     private void Send(byte[] bytes) => outbound!.Writer.TryWrite(bytes);
 
-    // Runs work and hands back what it threw instead of throwing it, so the heartbeats are stopped
-    // with an await outside any catch or finally block.
+    // Runs work and hands back what it threw instead of throwing it, so the connection's cleanup
+    // runs whatever failed, and the failure is thrown after that.
     private static async Task<ExceptionDispatchInfo?> CaptureFailureAsync(Func<Task> work)
     {
         try
