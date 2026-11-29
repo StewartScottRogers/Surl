@@ -1,0 +1,49 @@
+---
+id: BL-2285
+title: Let Surl.Api reset, snapshot and restore a chosen set of stores
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2284]
+touches: [Application/Surl.Api, Application/Surl.Api.UnitTests]
+requirement: FR-061
+created: 2026-11-29
+completed:
+---
+# BL-2285 — Let Surl.Api reset, snapshot and restore a chosen set of stores
+
+## Goal
+
+A .NET test resets, snapshots and restores the stores it names on a `SurlServer`, with a data directory too for the
+stores held in memory.
+
+## Context
+
+ADR-0195 decision 8's `Surl.Api` table is the specification:
+`SurlServer.ResetAsync(IReadOnlyCollection<StoreKind> stores, CancellationToken = default)`,
+`SnapshotAsync(IReadOnlyCollection<StoreKind> stores, CancellationToken = default)`,
+`RestoreAsync(SurlSnapshot snapshot, IReadOnlyCollection<StoreKind> stores, CancellationToken = default)` and
+`SurlSnapshot.Stores` (`IReadOnlyList<StoreKind>`). Each goes straight to the `ComposedStores` member BL-2284 adds.
+`SurlSnapshot` already has an internal `Stores` property of type `ComposedSnapshot`: rename it. The restore keeps
+today's `ArgumentException` for another server's snapshot. The overloads without a set are unchanged.
+
+Update the XML docs of `SurlServer.ResetAsync`, `SnapshotAsync`, `RestoreAsync`, of `SurlSnapshot` (its summary says
+it is a copy of every store) and of `SurlServer.Directory`, `Zones` and the options that say a data directory refuses
+the reset, plus `Application/Surl.Api/README.md` ("Seed, reset, snapshot") and `CLAUDE.md`.
+
+Stand-in: this is the embedded host's control of one store at a time; events and faults are unchanged.
+
+## Acceptance criteria
+
+- [ ] The three overloads and `SurlSnapshot.Stores` exist with XML docs naming ADR-0195's exceptions.
+- [ ] Tests in `Surl.Api.UnitTests` seed two stores, reset one and show the other keeps its seed, and do the same with a set snapshot and a set restore from a whole snapshot.
+- [ ] A test with `DataDirectory` set resets and restores `StoreKind.Accounts`, and shows `ResetAsync` without a set still refused with a message starting `Content: `.
+- [ ] A test shows a store the server does not hold refused with `InvalidOperationException` and an empty set with `ArgumentException`.
+- [ ] `Application/Surl.Api/README.md` states how to name stores and which of them a data directory refuses.
+- [ ] `dotnet build` is clean and the fast tests pass with `Surl.Api` at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-11-29: Created.

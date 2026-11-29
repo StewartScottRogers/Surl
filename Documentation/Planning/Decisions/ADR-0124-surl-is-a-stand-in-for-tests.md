@@ -40,6 +40,7 @@
   before "Alternatives considered" lists; it supersedes "accounts last".
 - **Acted on by:** BL-785 to BL-821 and BL-823, and the extended-server follow-ups listed under
   Consequences.
+- **Amended by (continued):** [ADR-0195](ADR-0195-the-hosts-reset-snapshot-and-restore-a-chosen-set-of-stores.md) (2026-11-29, BL-2076; decisions 3, 7 and 8: `Surl.Api`, the control endpoint and `Surl.Mcp` reset, snapshot and restore an optional set of stores; not built on that day, BL-2284 to BL-2290).
 
 ## Context
 
