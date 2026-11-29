@@ -22,7 +22,9 @@ public enum CrlfLineReadOutcome
     LineTooLong,
 
     /// <summary>
-    /// The head timeout ran out before the line was complete.
+    /// The line's time ran out before it was complete: the head timeout
+    /// (<see cref="Surl.Protocol.Abstractions.ExchangeLimits.HeadTimeout"/>) or, for a first line,
+    /// the time the <see cref="CrlfLineReader"/> was created with.
     /// </summary>
     HeadTimedOut,
 }

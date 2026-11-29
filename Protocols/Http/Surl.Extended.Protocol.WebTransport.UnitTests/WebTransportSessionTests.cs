@@ -9,7 +9,7 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// the in-memory QUIC test connection, every client byte written from the specifications.
 /// </summary>
 [TestClass]
-public sealed class WebTransportSessionTests
+public sealed partial class WebTransportSessionTests
 {
     private const ulong ClientCode = 0x10c;
     private const ulong H3MessageError = 0x10e;
@@ -284,13 +284,16 @@ public sealed class WebTransportSessionTests
     {
         using var shutdown = new CancellationTokenSource();
         using var client = new Http3TestQuicClient();
-        var (_, time) = await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token);
+        var clock = new UnitTestTimerRecordingClock();
+        await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token, clock: clock);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61"));
         await client.UntilAsync(() => client.StreamSent(4).Data.Length == 1, Token);
 
         await shutdown.CancelAsync();
-        await UnitTestWebTransport.AdvanceUntilAsync(client, time, () => client.CloseCode is not null, Token);
+        await client.UntilAsync(() => FrameIndex(client, 3, "070108") >= 0, Token);
+        clock.Advance(WebTransportApplicationProtocol.ShutdownGrace);
+        await UnitTestWebTransport.AcknowledgeUntilAsync(client, () => client.CloseCode is not null, Token);
 
         var close = "6843" + "18" + "00000000" + Convert.ToHexString(Encoding.ASCII.GetBytes("server shutting down"));
         Assert.AreEqual(UnitTestWebTransport.DrainSessionCapsuleHex + close, Convert.ToHexString([.. client.Response(0).Body]));
@@ -306,7 +309,8 @@ public sealed class WebTransportSessionTests
     {
         using var shutdown = new CancellationTokenSource();
         using var client = new Http3TestQuicClient();
-        var (_, time) = await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token);
+        var clock = new UnitTestTimerRecordingClock();
+        await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token, clock: clock);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61"));
         await client.UntilAsync(() => client.StreamSent(4).Data.Length == 1, Token);
@@ -321,7 +325,8 @@ public sealed class WebTransportSessionTests
         Assert.AreEqual(UnitTestWebTransport.DrainSessionCapsuleHex, Convert.ToHexString([.. client.Response(0).Body]), "No WT_CLOSE_SESSION yet.");
         Assert.IsFalse(client.StreamSent(0).Fin);
 
-        await UnitTestWebTransport.AdvanceUntilAsync(client, time, () => client.CloseCode is not null, Token);
+        clock.Advance(WebTransportApplicationProtocol.ShutdownGrace);
+        await UnitTestWebTransport.AcknowledgeUntilAsync(client, () => client.CloseCode is not null, Token);
 
         Assert.StartsWith(UnitTestWebTransport.DrainSessionCapsuleHex + "6843", Convert.ToHexString([.. client.Response(0).Body]));
         Assert.IsTrue(client.StreamSent(0).Fin);
@@ -552,6 +557,53 @@ public sealed class WebTransportSessionTests
 
         Assert.StartsWith("6843" + "1E" + "00000001", Convert.ToHexString([.. client.Response(0).Body]));
         Assert.IsFalse(client.OneRttFrames<QuicDatagramFrame>().Any(), "The datagram that reached the limit is not echoed.");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_DatagramCapsulesPassMaxFilesize_CloseTheSessionWithCode1ThenFin()
+    {
+        using var client = new Http3TestQuicClient();
+        var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 3 });
+        await UnitTestWebTransport.OpenSessionAsync(client, Token);
+
+        client.Send(0, UnitTestWebTransport.Data("00026869" + "00026F6B"));
+        await client.UntilAsync(() => client.StreamSent(0).Fin || client.Response(0).Body.Count >= 8, Token);
+
+        var close = "6843" + "1E" + "00000001" + Convert.ToHexString(Encoding.ASCII.GetBytes("session data limit reached"));
+        Assert.AreEqual("00026869" + close, Convert.ToHexString([.. client.Response(0).Body]), "The 2 payload bytes within the limit 3 are echoed; the capsule that passes it is not.");
+        Assert.IsTrue(client.StreamSent(0).Fin);
+        await UnitTestWebTransport.WaitForNoteAsync(log, "Session 0 was closed: its payload reached --max-filesize (3 bytes).", Token);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_StreamPayloadAndADatagramCapsuleTogetherReachMaxFilesize_CloseTheSessionWithCode1ThenFin()
+    {
+        using var client = new Http3TestQuicClient();
+        await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 4 });
+        await UnitTestWebTransport.OpenSessionAsync(client, Token);
+        client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "6162"));
+        await client.UntilAsync(() => client.StreamSent(4).Data.Length == 2, Token);
+
+        client.Send(0, UnitTestWebTransport.Data("00026869"));
+        await client.UntilAsync(() => (client.StreamSent(0).Fin && client.ResetCode(4) is not null) || client.Response(0).Body.Count == 4, Token);
+
+        var close = "6843" + "1E" + "00000001" + Convert.ToHexString(Encoding.ASCII.GetBytes("session data limit reached"));
+        Assert.AreEqual(close, Convert.ToHexString([.. client.Response(0).Body]), "2 stream bytes and 2 capsule payload bytes reach the limit 4.");
+        Assert.AreEqual(WebTransportHttp3Codes.SessionGone, client.ResetCode(4));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_MaxFilesizeZero_EchoesDatagramCapsulesWithoutClosingTheSession()
+    {
+        using var client = new Http3TestQuicClient();
+        await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 0 });
+        await UnitTestWebTransport.OpenSessionAsync(client, Token);
+
+        client.Send(0, UnitTestWebTransport.Data("00026869" + "00026F6B"));
+        await client.UntilAsync(() => client.Response(0).Body.Count >= 8 || client.StreamSent(0).Fin, Token);
+
+        Assert.AreEqual("00026869" + "00026F6B", Convert.ToHexString([.. client.Response(0).Body]), "ADR-0006 section 1: 0 means no limit.");
+        Assert.IsFalse(client.HasEnded(0));
     }
 
     [TestMethod]

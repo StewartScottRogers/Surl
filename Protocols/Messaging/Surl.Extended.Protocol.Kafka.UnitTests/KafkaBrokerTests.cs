@@ -362,11 +362,96 @@ public sealed class KafkaBrokerTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_FirstHeadClockStartedEarlier_ClosesTheFirstRequestAfterTheTimeLeft()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection([MetadataV4.AsMemory(0, 6)], peerHalfClosesWhenExhausted: false);
+        var start = clock.GetTimestamp();
+        var alreadyElapsed = TimeSpan.FromSeconds(10);
+        clock.Advance(alreadyElapsed);
+
+        var serving = new KafkaBroker(Anonymous, []).ServeAsync(connection, Context(clock, log: log, firstHeadClockStartTimestamp: start));
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - alreadyElapsed - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        await serving;
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.AreEqual("The first request was not complete within the head timeout; closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_FirstHeadTimeAlreadySpent_ClosesAtOnceWithNoBytes()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection([MetadataV4]);
+        var start = clock.GetTimestamp();
+        clock.Advance(ExchangeLimits.Default.HeadTimeout);
+
+        await new KafkaBroker(Anonymous, [new UnitTestEchoAnswerer(KafkaApiKey.Metadata)])
+            .ServeAsync(connection, Context(clock, log: log, firstHeadClockStartTimestamp: start));
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.AreEqual("The first request was not complete within the head timeout; closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_FirstHeadClockStartedEarlier_ClosesAnUnfinishedLoginAfterTheTimeLeft()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var policy = new UnitTestKafkaAuthenticationPolicy(false, "PLAIN");
+        var handshake = KafkaTestExchanges.Request(KafkaApiKey.SaslHandshake, 1, KafkaTestExchanges.String("PLAIN"));
+        var connection = new InMemoryConnection([handshake], peerHalfClosesWhenExhausted: false);
+        var start = clock.GetTimestamp();
+        var alreadyElapsed = TimeSpan.FromSeconds(10);
+        clock.Advance(alreadyElapsed);
+
+        var serving = new KafkaBroker(policy, [new KafkaSaslHandshakeAnswerer(policy)])
+            .ServeAsync(connection, Context(clock, log: log, firstHeadClockStartTimestamp: start));
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - alreadyElapsed - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        await serving;
+        CollectionAssert.AreEqual(KafkaTestExchanges.Response([0, 0, 0, 0, 0, 1, .. KafkaTestExchanges.String("PLAIN")]), connection.WrittenBytes);
+        Assert.AreEqual("The login was not finished within the head timeout; closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_InfiniteHeadTimeoutWithFirstHeadClockStarted_NeverTimesOut()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        var connection = new InMemoryConnection([MetadataV4.AsMemory(0, 6)], peerHalfClosesWhenExhausted: false);
+        var start = clock.GetTimestamp();
+        clock.Advance(ExchangeLimits.Default.HeadTimeout);
+
+        var serving = new KafkaBroker(Anonymous, [])
+            .ServeAsync(connection, Context(clock, limits, log, idleTimeout.Token, start));
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        clock.Advance(TimeSpan.FromDays(1));
+        Assert.IsFalse(serving.IsCompleted);
+        await idleTimeout.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.IsEmpty(log.Notes);
+    }
+
     private ExchangeContext Context(
         TimeProvider? timeProvider = null,
         ExchangeLimits? limits = null,
         IExchangeLog? log = null,
-        CancellationToken? cancellationToken = null) => new(
+        CancellationToken? cancellationToken = null,
+        long? firstHeadClockStartTimestamp = null) => new(
             1,
             new ListenUrl("kafka", "127.0.0.1", 9092).WithBoundPort(9092),
             new IPEndPoint(IPAddress.Loopback, 9092),
@@ -376,6 +461,7 @@ public sealed class KafkaBrokerTests
             cancellationToken ?? TestContext.CancellationToken)
         {
             Limits = limits ?? ExchangeLimits.Default,
+            FirstHeadClockStartTimestamp = firstHeadClockStartTimestamp,
         };
 
     // Answers one API by echoing the request's remaining field bytes, or as told.

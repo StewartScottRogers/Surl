@@ -107,6 +107,14 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   `CrlfLineReader.DiscardBuffered`, then `IConnection.UpgradeToTlsAsync`; `BAD STARTTLS not
   available` only when no upgrade is available (neither a certificate nor TLS-SRP), `BAD Already
   using TLS` on a TLS connection.
+- Head clocks (ADR-0006 Amendment 6; BL-2254), all on `ExchangeContext.TimeProvider`: the
+  connection's first line has `ExchangeContext.GetFirstHeadTimeLeft()`, read as `ServeAsync`
+  creates the `CrlfLineReader`; every later line has the whole `--head-timeout` from its first
+  byte; each literal `ImapCommandReader` reads has one of its own (`APPEND`'s message has none;
+  BL-2244 decides whether one clock is to bound a whole command). A line or literal out of time
+  is `* BYE surl Timeout waiting for a command, closing`. The handshake after `STARTTLS` has one
+  whole head timeout from the `UpgradeToTlsAsync` call; past it a note is logged and the session
+  ends with nothing more written and no reset.
 - Limits (decision 12, ADR-0059): an exchange cancelled for its idle timeout or maximum
   duration (`ExchangeContext.IsCancelledForALimit`) is answered `* BYE surl Timeout, closing`
   and closed, within `LimitReplyWriteDeadline` on a deadline linked to `ShutdownToken`, never to

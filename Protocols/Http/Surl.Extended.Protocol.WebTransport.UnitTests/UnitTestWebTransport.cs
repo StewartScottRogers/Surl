@@ -11,6 +11,9 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// </summary>
 internal static class UnitTestWebTransport
 {
+    /// <summary>The payload bytes of the DATAGRAM capsule <see cref="StallConnectStreamAsync"/> sends, which count toward --max-filesize.</summary>
+    public const int StallPayloadLength = 110000;
+
     /// <summary>The bytes of WT_DRAIN_SESSION (type 0x78ae, length 0) as the server writes it.</summary>
     public const string DrainSessionCapsuleHex = "800078AE" + "00";
 
@@ -82,24 +85,30 @@ internal static class UnitTestWebTransport
         IAuthenticationPolicy? authenticationPolicy = null,
         WebTransportFlowControlSettings? flowControlSettings = null,
         IFaultPlan? faults = null,
-        ISurlEventPublisher? events = null)
+        ISurlEventPublisher? events = null,
+        CancellationToken shutdownToken = default,
+        UnitTestTimerRecordingClock? clock = null,
+        IDecryptedBytesSink? decryptedBytes = null)
     {
         var log = new RecordingExchangeLog();
-        var time = new ManualTimeProvider(new DateTimeOffset(2026, 11, 5, 12, 0, 0, TimeSpan.Zero));
+        var time = clock?.Manual ?? new ManualTimeProvider(new DateTimeOffset(2026, 11, 5, 12, 0, 0, TimeSpan.Zero));
+        var provider = (TimeProvider?)clock ?? time;
         var context = new ExchangeContext(
             1,
             new ListenUrl("webtransport", "127.0.0.1", 18050).WithBoundPort(18050),
             new IPEndPoint(IPAddress.Loopback, 18050),
             new IPEndPoint(IPAddress.Loopback, 50000),
             log,
-            time,
+            provider,
             exchangeToken)
         {
             Limits = limits ?? ExchangeLimits.Default,
             Faults = faults ?? EmptyFaultPlan.Instance,
             Events = events ?? DiscardingSurlEventPublisher.Instance,
+            ShutdownToken = shutdownToken,
+            DecryptedBytes = decryptedBytes ?? DiscardingDecryptedBytesSink.Instance,
         };
-        _ = client.Serve(new WebTransportApplicationProtocol(acceptedPath, authenticationPolicy ?? new AnonymousAuthenticationPolicy(), flowControlSettings ?? WebTransportFlowControlSettings.Default, context), time, cancellationToken, WebTransportApplicationProtocol.MaxDatagramFrameSize);
+        _ = client.Serve(new WebTransportApplicationProtocol(acceptedPath, authenticationPolicy ?? new AnonymousAuthenticationPolicy(), flowControlSettings ?? WebTransportFlowControlSettings.Default, context), provider, cancellationToken, WebTransportApplicationProtocol.MaxDatagramFrameSize);
         if (openControlStream)
         {
             await client.OpenAsync(cancellationToken, clientSettings ?? WebTransportSettings, openQpackStreams);
@@ -174,6 +183,51 @@ internal static class UnitTestWebTransport
                 return false;
             },
             cancellationToken);
+
+    /// <summary>Opens what the server sends until <paramref name="condition"/> holds, acknowledging every new packet, so the connection stays alive and its congestion window open.</summary>
+    public static Task AcknowledgeUntilAsync(Http3TestQuicClient client, Func<bool> condition, CancellationToken cancellationToken)
+    {
+        var acknowledged = 0;
+        return client.UntilAsync(
+            () =>
+            {
+                var received = client.Quic.PacketNumbersReceived[QuicPacketType.OneRtt].Count;
+                if (received > acknowledged)
+                {
+                    acknowledged = received;
+                    client.Flow.DeliverFromClient(client.Quic.SealOneRtt(client.Quic.AckFrame(QuicPacketType.OneRtt)));
+                }
+
+                return condition();
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Leaves session 0's CONNECT stream unable to take another byte, part way through a frame: sends a
+    /// DATAGRAM capsule larger than the stream's credit (32 KiB, curl's) and <c>Surl.Quic</c>'s 64 KiB
+    /// of unsent bytes together, never granting more, and waits until the echo has used all the credit.
+    /// </summary>
+    /// <returns>The capsule, as hex: what the whole echo is.</returns>
+    public static async Task<string> StallConnectStreamAsync(Http3TestQuicClient client, CancellationToken cancellationToken)
+    {
+        var capsule = SendDatagramCapsule(client, StallPayloadLength);
+        await AcknowledgeUntilAsync(client, () => client.OneRttFrames<QuicStreamDataBlockedFrame>().Any(frame => frame.StreamId == 0), cancellationToken);
+        return capsule;
+    }
+
+    /// <summary>Sends a DATAGRAM capsule of <paramref name="payloadLength"/> bytes on stream 0, in one DATA frame cut into packets.</summary>
+    /// <returns>The capsule, as hex.</returns>
+    public static string SendDatagramCapsule(Http3TestQuicClient client, int payloadLength)
+    {
+        var capsule = "00" + VariableLengthHex((ulong)payloadLength) + string.Concat(Enumerable.Repeat("61", payloadLength));
+        foreach (var piece in Data(capsule).Chunk(1000))
+        {
+            client.Send(0, piece);
+        }
+
+        return capsule;
+    }
 
     private static Func<byte[], byte[]> ReplaceParameters(string toHex)
     {

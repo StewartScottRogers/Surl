@@ -51,9 +51,10 @@ internal sealed class OciReply(bool isHead, bool leavesRequestBodyUnread, DateTi
 
     /// <summary>
     /// An error answer with the JSON error body; a <c>HEAD</c> gets the status and no body. An
-    /// error past a size bound that leaves the request body unread is a refusal, so it is written
-    /// within one second or given up on (ADR-0006, section 5); one that leaves nothing unread is
-    /// not, and keeps the connection open when the request lets it.
+    /// error past a size bound is written within one second or given up on (ADR-0006, section 5).
+    /// One that leaves the request body unread is a refusal and closes the connection; one that
+    /// leaves nothing unread is not, and, written in time, keeps the connection open when the
+    /// request lets it.
     /// </summary>
     /// <param name="error">The error.</param>
     /// <param name="fields">Fields the error carries beside the common ones, such as <c>Allow</c>.</param>
@@ -62,6 +63,7 @@ internal sealed class OciReply(bool isHead, bool leavesRequestBodyUnread, DateTi
         Bytes(error.Status, "application/json", fields, OciErrorBody.Render(error)) with
         {
             IsRefusal = error.IsPastSizeBound && leavesRequestBodyUnread,
+            AsksForWriteDeadline = error.IsPastSizeBound,
         };
 
     /// <summary>

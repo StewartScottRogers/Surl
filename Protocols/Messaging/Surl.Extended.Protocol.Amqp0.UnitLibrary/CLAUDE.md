@@ -41,7 +41,10 @@ The connection class (BL-505, ADR-0112 decisions 2, 3, 4 and 7):
   refusal is `connection.close` 403. `ANONYMOUS` is offered only with
   `Amqp0BrokerOptions.OffersAnonymous`.
 - Heartbeats run on `ExchangeContext.TimeProvider`: a heartbeat whenever nothing was written for
-  the interval, and a peer silent for two intervals is closed without `connection.close`.
+  the interval, and a peer silent for two intervals is closed without `connection.close`. A
+  heartbeat write that throws stops the heartbeats; when the connection ends, its consumers and
+  bus connection are released and then the failure is thrown from `ServeAsync`, unless serving
+  had already failed or been cancelled, in which case that is thrown (BL-2201).
 - `Amqp0ConnectionStart`, `Amqp0ConnectionStartOk`, `Amqp0ConnectionTuning`, `Amqp0ConnectionOpen`
   and `Amqp0ConnectionClose` are the connection methods' codecs; `Amqp0ConnectionMethodId` their IDs.
 Channels, exchanges, queues and the basic class (BL-506, ADR-0112 decisions 5, 6 and 7):

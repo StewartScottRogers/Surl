@@ -186,6 +186,20 @@ internal static class WsServerHarness
         await WaitForTimersAsync(clock, 1);
     }
 
+    /// <summary>
+    /// Waits, at most ten seconds of real time, until <paramref name="condition"/> holds.
+    /// </summary>
+    public static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (!condition() && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(1));
+        }
+
+        Assert.IsTrue(condition());
+    }
+
     public static async Task WaitForTimersAsync(ManualTimeProvider clock, int count)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);

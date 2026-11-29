@@ -5,9 +5,9 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.AzureStorage;
 
 /// <summary>
-/// The one-second write deadline (ADR-0006, section 5) of a <c>413 RequestBodyTooLarge</c> that
-/// closes the connection because the request's body was left unread, and the too-large answers
-/// that follow a body read whole, which keep an HTTP/1.1 connection open.
+/// The one-second write deadline (ADR-0006, section 5) of every <c>413 RequestBodyTooLarge</c>:
+/// one that closes the connection because the request's body was left unread, and one that
+/// follows a body read whole, which, written in time, keeps an HTTP/1.1 connection open.
 /// </summary>
 [TestClass]
 public sealed class AzureTooLargeWriteDeadlineTests
@@ -31,20 +31,39 @@ public sealed class AzureTooLargeWriteDeadlineTests
         harness.WriteFile("photos/a.txt", string.Empty);
         harness.Scheme = scheme;
         var bearer = string.Concat(AzureServerHarness.Bearer.Select(field => field + "\r\n"));
-        var connection = new UnitTestWriteStallingConnection(
-            new InMemoryConnection([Encoding.ASCII.GetBytes($"{requestLine} HTTP/1.1\r\nHost: h\r\n{bearer}{rest}")], peerHalfClosesWhenExhausted: false));
-        var limits = ExchangeLimits.Default with { MaxUploadBytes = 10 };
 
-        var serving = harness.Server.ServeAsync(connection, harness.Context(limits));
-        await connection.WriteStalled;
-        harness.TimeProvider.Advance(TimeSpan.FromMilliseconds(999));
-        var servedBeforeTheDeadline = serving.IsCompleted;
-        harness.TimeProvider.Advance(TimeSpan.FromMilliseconds(1));
-        await serving.WaitAsync(TimeSpan.FromSeconds(30));
+        await AssertGivenUpAfterOneSecondAsync(harness, $"{requestLine} HTTP/1.1\r\nHost: h\r\n{bearer}{rest}", maxUploadBytes: 10);
+    }
 
-        Assert.IsFalse(servedBeforeTheDeadline);
-        Assert.IsFalse(connection.Aborted);
-        Assert.Contains(DeadlineNote, harness.Log.Notes);
+    [TestMethod]
+    [DataRow("", DisplayName = "kept-alive request")]
+    [DataRow("Connection: close\r\n", DisplayName = "request asking for the close")]
+    public async Task ServeAsync_PutBlockListPastTheLimitNeverRead_IsGivenUpAfterOneSecondWithoutAnAbort(string connectionField)
+    {
+        var harness = Writable(maxUploadBytes: 6);
+        await PutBlockAsync(harness, "QUFB", "one ");
+        var list = $"{BlockListHead}<Latest>QUFB</Latest><Latest>QUFB</Latest></BlockList>";
+
+        await AssertGivenUpAfterOneSecondAsync(harness, BearerRequest("PUT /photos/big.bin?comp=blocklist", connectionField, list), maxUploadBytes: 6);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_BlocksTogetherPastTheLimitNeverRead_IsGivenUpAfterOneSecondWithoutAnAbort()
+    {
+        var harness = Writable(maxUploadBytes: 6);
+        await PutBlockAsync(harness, "QUFB", "one ");
+
+        await AssertGivenUpAfterOneSecondAsync(harness, BearerRequest("PUT /photos/big.bin?comp=block&blockid=QkJC", string.Empty, "two "), maxUploadBytes: 6);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AppendEndingPastTheLimitNeverRead_IsGivenUpAfterOneSecondWithoutAnAbort()
+    {
+        var harness = Writable(maxUploadBytes: 6);
+        harness.WriteFile("photos/a.txt", string.Empty);
+        harness.ServingDataLake();
+
+        await AssertGivenUpAfterOneSecondAsync(harness, BearerRequest("PATCH /photos/a.txt?action=append&position=4", string.Empty, "two "), maxUploadBytes: 6);
     }
 
     [TestMethod]
@@ -94,8 +113,29 @@ public sealed class AzureTooLargeWriteDeadlineTests
 
     // One HTTP/1.1 request with no Connection field, so the server decides whether it closes.
     private static Task<string> SendKeptAliveAsync(AzureServerHarness harness, string requestLine, string body) =>
-        harness.SendRawAsync(
-            $"{requestLine} HTTP/1.1\r\nHost: h\r\n{string.Concat(AzureServerHarness.Bearer.Select(field => field + "\r\n"))}Content-Length: {body.Length}\r\n\r\n{body}");
+        harness.SendRawAsync(BearerRequest(requestLine, string.Empty, body));
+
+    private static string BearerRequest(string requestLine, string connectionField, string body) =>
+        $"{requestLine} HTTP/1.1\r\nHost: h\r\n{connectionField}{string.Concat(AzureServerHarness.Bearer.Select(field => field + "\r\n"))}Content-Length: {body.Length}\r\n\r\n{body}";
+
+    // Serves the request to a client that reads nothing: the exchange ends at one second, not before.
+    private static async Task AssertGivenUpAfterOneSecondAsync(AzureServerHarness harness, string request, long maxUploadBytes)
+    {
+        var connection = new UnitTestWriteStallingConnection(
+            new InMemoryConnection([Encoding.ASCII.GetBytes(request)], peerHalfClosesWhenExhausted: false));
+        var limits = ExchangeLimits.Default with { MaxUploadBytes = maxUploadBytes };
+
+        var serving = harness.Server.ServeAsync(connection, harness.Context(limits));
+        await connection.WriteStalled.WaitAsync(TimeSpan.FromSeconds(30));
+        harness.TimeProvider.Advance(TimeSpan.FromMilliseconds(999));
+        var servedBeforeTheDeadline = serving.IsCompleted;
+        harness.TimeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.IsFalse(servedBeforeTheDeadline);
+        Assert.IsFalse(connection.Aborted);
+        Assert.Contains(DeadlineNote, harness.Log.Notes);
+    }
 
     private static AzureServerHarness Writable(long maxUploadBytes)
     {

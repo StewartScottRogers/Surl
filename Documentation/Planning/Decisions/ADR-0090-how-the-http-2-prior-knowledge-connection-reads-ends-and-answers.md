@@ -8,6 +8,9 @@
   leave a choice open, and applies
   [ADR-0059](ADR-0059-how-a-protocol-server-tells-a-limit-from-shutdown.md) to HTTP/2 (decision 4).
   Every byte ADR-0081 pins is unchanged.
+- **Amended by:** [ADR-0006 Amendment 6](ADR-0006-hardening-for-internet-facing-use.md#amendment-6-bl-2158-2026-11-28-one-head-clock-covers-an-implicit-tls-handshake-and-the-first-head)
+  (2026-11-28): decision 1's preface read and the HTTP/1.x head after it share one head
+  timeout, not up to two; not built at the time of the amendment
 
 ## Context
 

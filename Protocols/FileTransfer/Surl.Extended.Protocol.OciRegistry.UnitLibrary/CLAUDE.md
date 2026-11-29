@@ -27,9 +27,11 @@ one that does not is `BLOB_UNKNOWN` or `MANIFEST_UNKNOWN` and noted. With an `Ob
 (length and last write time): a passed check is recorded with `RecordVerifiedDigestAsync` against the
 status read before hashing, and `IsDigestVerifiedAsync` answers later reads, so a blob pulled twice is
 read whole once to hash and once per serve (BL-865, ADR-0115 decision 2.1). A file changed through the
-store gets a new stamp and is checked again. A repository in a share (outside the root the index keys)
-and a server built without an index check on every read. Manifests are read up to 4 MiB and
-`index.json` up to 16 MiB; an `index.json` that does not parse is read as empty and noted.
+store gets a new stamp and is checked again. A repository whose first segment names a share (in the
+share, outside the root the index keys, or, for a caller who may not read it, under
+`.surl/hidden-share-names`, not at the key's path; ADR-0194) and a server built without an index check
+on every read. Manifests are read up to 4 MiB and `index.json` up to 16 MiB; an `index.json` that does
+not parse is read as empty and noted.
 
 Every other request: a path no endpoint matches `404 UNSUPPORTED`; an endpoint's path with another
 method `405 UNSUPPORTED` with `Allow`; a name off the grammar or past 255 bytes `400 NAME_INVALID`;
@@ -59,15 +61,19 @@ allows uploads (`--allow-uploads`), and `403 DENIED` where the share forbids the
   (`202`).
 - The first upload session or manifest push creates the repository (`oci-layout`, `blobs`);
   a file in the way, a name inside another repository's `blobs`, or a non-empty non-repository
-  folder is `400 NAME_INVALID`; a share the caller may not see `404 NAME_UNKNOWN`.
+  folder is `400 NAME_INVALID`; a share the caller may read whose own directory is missing is
+  `404 NAME_UNKNOWN` and is never created; to a caller who may not read a share, a push under its
+  name creates a repository as under a missing name (ADR-0194).
 
-Write deadline of a size refusal (ADR-0006 section 5; BL-2180): a `413` past a size bound that
-leaves the request body unread (a blob past `--max-filesize`, a manifest announced or chunked past
-a bound before it was read whole) is an `HttpAnswer` refusal, so it is written within one second on
-the exchange's `TimeProvider` or given up on, and the connection closes without an abort. The two
-that leave nothing unread - a mount past `--max-filesize` with no request body, and a chunked
-manifest read whole and then found past 4 MiB - are no refusal: they keep the connection open when
-the request lets it, and their writes have no deadline.
+Write deadline of a size refusal (ADR-0006 section 5; BL-2180, BL-2197): every `413` past a size
+bound is written within one second on the exchange's `TimeProvider` or given up on, with an
+exchange-log note, and the connection then closes without an abort. One that leaves the request body
+unread (a blob past `--max-filesize`, a manifest announced or chunked past a bound before it was
+read whole) is an `HttpAnswer` refusal, which always closes the connection. The two that leave
+nothing unread - a mount past `--max-filesize` with no request body, and a chunked manifest read
+whole and then found past 4 MiB - are no refusal: they ask for the deadline
+(`HttpAnswer.AsksForWriteDeadline`) and, written in time, keep the connection open when the request
+lets it. `OciReply.Error` sets both from `OciError.IsPastSizeBound`.
 
 Token authentication (BL-438, ADR-0115 decision 4 and Amendment 1):
 

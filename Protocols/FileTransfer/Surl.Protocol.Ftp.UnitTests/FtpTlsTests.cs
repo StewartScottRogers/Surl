@@ -262,6 +262,41 @@ public sealed class FtpTlsTests
         Assert.AreEqual(ContentEntryKind.None, fileSystem.GetEntryKind(Path.Join(InMemoryContentFileSystem.RootPath, "b.txt")));
     }
 
+    [TestMethod]
+    public async Task Stor_UnderProtPRefusedByAnOutOfSpaceRule_ShakesHandsClosesTheDataConnectionAndAnswers552()
+    {
+        var fileSystem = StandardFileSystem();
+        var dataConnection = new InMemoryConnection(Ascii("uploaded body\n"));
+        var control = TlsControl(SecureLogin + "EPSV\r\nSTOR b.txt\r\n");
+        var faults = new ScriptedFaultPlan(new FaultRule("f7", FaultKind.OutOfSpace));
+
+        await Server(contentStore: FtpUploadTests.Store(fileSystem, faults: faults)).ServeAsync(
+            control, Context(new ManualTimeProvider(), TestContext.CancellationToken, dataConnections: Passive(dataConnection), scheme: "ftps"));
+
+        StringAssert.EndsWith(Text(control.WrittenBytes), PassiveReply + "150 Opening data connection for b.txt\r\n552 Upload exceeds the size limit\r\n");
+        Assert.IsTrue(dataConnection.UpgradeRequested);
+        Assert.IsTrue(dataConnection.Disposed);
+        Assert.IsTrue(dataConnection.WritesCompleted);
+        Assert.IsFalse(dataConnection.Aborted);
+    }
+
+    [TestMethod]
+    public async Task Stor_UnderProtPRefusedByAnOutOfSpaceRuleWithAFailedHandshake_Answers425After150()
+    {
+        var fileSystem = StandardFileSystem();
+        var dataConnection = new InMemoryConnection(Ascii("uploaded body\n"), upgradeFails: true);
+        var control = TlsControl(SecureLogin + "EPSV\r\nSTOR b.txt\r\n");
+        var faults = new ScriptedFaultPlan(new FaultRule("f7", FaultKind.OutOfSpace));
+
+        await Server(contentStore: FtpUploadTests.Store(fileSystem, faults: faults)).ServeAsync(
+            control, Context(new ManualTimeProvider(), TestContext.CancellationToken, dataConnections: Passive(dataConnection), scheme: "ftps"));
+
+        Assert.AreEqual(
+            Greeting + SecureLoginReplies + PassiveReply + "150 Opening data connection for b.txt\r\n" + CannotOpenDataConnection,
+            Text(control.WrittenBytes));
+        Assert.IsTrue(dataConnection.Disposed);
+    }
+
     // A control connection already under TLS, as the engine hands over an ftps:// exchange.
     private static InMemoryConnection TlsControl(string request) =>
         new(Ascii(request), initialTlsSession: InMemoryConnection.DefaultUpgradeTlsSession);

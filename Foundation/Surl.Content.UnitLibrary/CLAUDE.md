@@ -36,7 +36,9 @@ it with `ContentUploadResult.NotPermitted` (and a new name in it, from `CreateDi
 missing - whatever `ContentExposureOptions.ServeDotFiles` and `FollowSymbolicLinks` say.
 The match is case-insensitive on every platform and whole-segment only: `.surlx`,
 `.surl-upload-<guid>` and `sub/.surl` are ordinary dot-files. Never weaken this rule; the
-rule holds in memory too, so an upload can never create a `.surl`.
+rule holds in memory too, so an upload can never create a `.surl`. The one folder under it that
+content is served from is `.surl/hidden-share-names`, reached only through the name of a share
+the caller may not read (ADR-0194, below), never through a path that names `.surl`.
 
 Named shares and buckets (ADR-0102 decisions 2.1 and 2.4, built by BL-655) arrive through the
 `shares` and `buckets` parameters of `ContentStore`'s constructor as `ContentShare` (name, full
@@ -46,7 +48,7 @@ under every rule of the root (exposure options, segment refusals, no escape thro
 `.surl` hidden); the share shadows the root entry of its name for every scheme. A lookup
 names its scheme with `MapRequestPathForScheme`; a share the scheme does not see, and any
 share with `Schemes` set to a lookup through `MapRequestPath` (no scheme), is answered as
-absent. A `readonly` share makes every write `NotPermitted`; a rename never crosses between
+a name that is not there (see hidden share names, below). A `readonly` share makes every write `NotPermitted`; a rename never crosses between
 the root and a share or between two shares (`NotPermitted`), and a share's own directory can be
 neither renamed nor removed. The root's listing shows each share the scheme sees whose
 directory exists. Only `MapBucketRequestPath` reads bucket names, replacing a first segment
@@ -61,12 +63,22 @@ grants is closed to every account not granted and every anonymous caller not rea
 `@everyone`; an account gets the wider of its own grant and `@everyone`'s. Servers pass who
 asks as a `ContentCaller` (`ForAccount(name, scheme)` or `Anonymous(scheme)`) to
 `MapRequestPathForCaller` or `MapBucketRequestPathForCaller`. A share the caller may not read
-is answered as absent - the one outcome a missing path gets, and it leaves the root listing -
-and in a share it may only read every write is `NotPermitted`, ANDed with `--allow-uploads`
+is answered as a name that is not there, and it leaves the root listing (hidden share names,
+below), and in a share it may only read every write is `NotPermitted`, ANDed with `--allow-uploads`
 and `readonly`. The lookups that name no caller (`MapRequestPath`, `MapRequestPathForScheme`,
 `MapBucketRequestPath`) are answered as an anonymous caller, so with no grants configured they
 behave exactly as before, and with grants they never open a closed share. The root has no
 access rows.
+
+Hidden share names (ADR-0194, BL-2137): for a caller who may not read a share, `/<share>` and
+everything below it map into `<root>/.surl/hidden-share-names` (an internal `ContentContainer`
+on the root's file system whose `RenameBoundary` is the root's), so every read, listing and
+write - upload, append, upload session, folder create, delete, rename between root names -
+answers as at a missing root name, and never touches the share or the root entry it shadows.
+Never answer one write there differently from a missing name: that tells a peer the share exists.
+All denied callers see the same entries; callers who read the share never do. Events publish the
+request path. The folder is created only when such a caller writes a name directly in it, the
+abandoned-upload sweep covers it, and reset and snapshots treat it as any in-memory content.
 
 Stand-in events and faults (ADR-0124 decisions 1 and 4, ADR-0129, built by BL-789):
 `ContentStore`'s constructor that takes `shares` and `buckets` also takes optional `events`

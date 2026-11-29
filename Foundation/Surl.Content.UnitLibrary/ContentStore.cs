@@ -79,6 +79,13 @@ namespace Surl.Content;
 /// is reserved: <c>/.surlx</c>, <c>/.surl-upload-</c>... and <c>/sub/.surl</c> are ordinary
 /// dot-files.
 /// </para>
+/// <para>
+/// To a caller who may not read a share, the share's name is a root name like any other that
+/// holds nothing of the share's or of the root's: reads, listings and writes at it and below it
+/// answer exactly as at a name that is not there, and what such callers write is kept in
+/// <c>/.surl/hidden-share-names</c>, which they all share and no caller who reads the share sees
+/// (ADR-0194).
+/// </para>
 /// </remarks>
 public sealed partial class ContentStore
 {
@@ -86,7 +93,12 @@ public sealed partial class ContentStore
 
     internal const string ServiceStateFolderName = ".surl";
 
+    private const string HiddenShareNamesFolderName = "hidden-share-names";
+
     private readonly ContentContainer rootContainer;
+
+    // Where the names of shares lead for the callers who may not read them (ADR-0194).
+    private readonly ContentContainer hiddenShareNames;
 
     private readonly ContentStoreEventsAndFaults eventsAndFaults;
 
@@ -149,6 +161,12 @@ public sealed partial class ContentStore
         ExposureOptions = exposureOptions;
         eventsAndFaults = new ContentStoreEventsAndFaults(events, faults);
         rootContainer = new ContentContainer(servedRoot, fileSystem, isReadOnly: false, publishedPrefix: string.Empty);
+        hiddenShareNames = new ContentContainer(
+            Path.Join(servedRoot, ServiceStateFolderName, HiddenShareNamesFolderName),
+            fileSystem,
+            isReadOnly: false,
+            publishedPrefix: string.Empty,
+            renameBoundary: rootContainer);
         foreach (ContentShare share in shares)
         {
             ArgumentNullException.ThrowIfNull(share, nameof(shares));
@@ -226,9 +244,10 @@ public sealed partial class ContentStore
     /// </summary>
     /// <remarks>
     /// A first segment naming a share the scheme sees maps the rest of the path inside the share,
-    /// with every rule of the root. A first segment naming a share the scheme does not see is
-    /// answered as absent, so a peer cannot learn that the share exists, and the root entry of
-    /// that name stays unreachable (ADR-0102 decisions 2.1 and 2.3). Bucket names are not read.
+    /// with every rule of the root. A first segment naming a share the scheme does not see maps
+    /// as a root name that holds nothing of the share's or of the root's, so a peer cannot learn
+    /// that the share exists, and the root entry of that name stays unreachable (ADR-0102
+    /// decisions 2.1 and 2.3; ADR-0194). Bucket names are not read.
     /// The lookup names no caller, so it is answered as an anonymous caller on the scheme is
     /// (<see cref="MapRequestPathForCaller(string, ContentCaller)"/>): with no
     /// <see cref="ContentShare.Grants"/> configured, exactly as before share access existed.
@@ -250,8 +269,9 @@ public sealed partial class ContentStore
     /// </summary>
     /// <remarks>
     /// A share the caller's scheme does not see, or one whose <see cref="ContentShare.Grants"/>
-    /// give the caller nothing, is answered as absent - the same outcome as a path that does not
-    /// exist, so a peer cannot learn that the share or anything in it exists. In a share the
+    /// give the caller nothing, is answered as a name that does not exist - for every read and
+    /// every write, so a peer cannot learn that the share or anything in it exists; what such a
+    /// caller writes there is kept apart from the share and from the root (ADR-0194). In a share the
     /// caller may only read (<see cref="ContentShareAccess.Read"/>), every write through the
     /// mapping is not permitted, as in a <c>readonly</c> share. A write always also needs
     /// <see cref="ContentExposureOptions.AllowUploads"/>. The root has no access rows. Bucket
@@ -325,7 +345,7 @@ public sealed partial class ContentStore
         ContentShareAccess? access = AccessOf(named.Share, caller);
         return access is not null
             ? MapInside(named.Container, segments[1..], namesADirectory, caller, deniesWrites: access == ContentShareAccess.Read)
-            : ContentPathMapping.AnsweredAsAbsent(Path.Join([rootContainer.ResolvedRoot, .. segments]), rootContainer, caller, deniesWrites: false);
+            : MapInside(hiddenShareNames, segments, namesADirectory, caller, deniesWrites: false);
     }
 
     // ADR-0102 decisions 2.1 to 2.3: a share the scheme does not see is no more there than one the
@@ -579,22 +599,32 @@ public sealed partial class ContentStore
 
     // ADR-0102 decisions 2.1 and 2.2: a share shadows the root entry of its name for every scheme,
     // and the root's listing shows each share the caller may read, on a scheme that sees it, as a
-    // directory beside the root's own entries.
+    // directory beside the root's own entries. Under the name of a share the caller may not read it
+    // shows what such callers wrote there, if anything (ADR-0194).
     private void ListSharesInPlaceOfTheirNamesakes(List<ContentDirectoryEntry> entries, ContentCaller caller)
     {
         entries.RemoveAll(entry => sharesByName.ContainsKey(entry.Name));
         foreach ((ContentShare share, ContentContainer container) in sharesByName.Values)
         {
-            if (AccessOf(share, caller) is not null && container.FileSystem.GetEntryKind(container.Root) == ContentEntryKind.Directory)
+            ContentDirectoryEntry? entry = AccessOf(share, caller) is not null
+                ? DescribeShareDirectory(share.Name, container)
+                : DescribeDirectoryEntry(hiddenShareNames.FileSystem, hiddenShareNames.ResolvedRoot, share.Name, hiddenShareNames.ResolvedRoot);
+            if (entry is not null)
             {
-                entries.Add(new ContentDirectoryEntry(
-                    share.Name,
-                    ContentEntryKind.Directory,
-                    null,
-                    container.FileSystem.GetLastWriteTimeUtc(container.Root).ToUniversalTime()));
+                entries.Add(entry);
             }
         }
     }
+
+    // Null when the share's own directory is missing.
+    private static ContentDirectoryEntry? DescribeShareDirectory(string name, ContentContainer container) =>
+        container.FileSystem.GetEntryKind(container.Root) == ContentEntryKind.Directory
+            ? new ContentDirectoryEntry(
+                name,
+                ContentEntryKind.Directory,
+                null,
+                container.FileSystem.GetLastWriteTimeUtc(container.Root).ToUniversalTime())
+            : null;
 
     /// <summary>
     /// Writes an upload read from <paramref name="source"/> to the file at a mapped location,
@@ -701,6 +731,7 @@ public sealed partial class ContentStore
         string location = RequireLocation(mapping);
         ArgumentNullException.ThrowIfNull(opening);
         cancellationToken.ThrowIfCancellationRequested();
+        CreateHiddenShareNamesFolderBeforeAWriteOfAName(mapping);
         IContentFileSystem fileSystem = FileSystemOf(mapping);
         ContentEntryKind kind = mapping.IsAnsweredAsAbsent ? ContentEntryKind.None : fileSystem.GetEntryKind(location);
         ContentUploadOpeningResult result = UploadOpeningResult(mapping, location, kind, opening);
@@ -857,6 +888,7 @@ public sealed partial class ContentStore
             return ContentChangeResult.NotPermitted;
         }
 
+        CreateHiddenShareNamesFolderBeforeAWriteOfAName(mapping);
         IContentFileSystem fileSystem = FileSystemOf(mapping);
         if (fileSystem.GetEntryKind(location) != ContentEntryKind.None)
         {
@@ -926,6 +958,7 @@ public sealed partial class ContentStore
             return ContentChangeResult.Absent;
         }
 
+        CreateHiddenShareNamesFolderBeforeAWriteOfAName(destination);
         ContentChangeResult refusal = RenameRefusal(sourceKind, source, from, destination, to, replacingAFile);
         if (refusal != ContentChangeResult.Done || IsSamePath(from, to))
         {
@@ -942,7 +975,7 @@ public sealed partial class ContentStore
     // file system, and each is governed by its own rules (ADR-0102 decision 2.1).
     private static ContentChangeResult RenameRefusal(ContentEntryKind sourceKind, ContentPathMapping source, string from, ContentPathMapping destination, string to, bool replacingAFile)
     {
-        bool isForbidden = source.Container != destination.Container
+        bool isForbidden = source.Container!.RenameBoundary != destination.Container!.RenameBoundary
             || IsContainerRoot(source, from)
             || IsContainerRoot(destination, to)
             || destination.IsAnsweredAsAbsent
@@ -999,6 +1032,20 @@ public sealed partial class ContentStore
     private bool PermitsWrites(ContentPathMapping mapping) =>
         ExposureOptions.AllowUploads && !mapping.Container!.IsReadOnly && !mapping.DeniesWrites;
 
+    // The names of hidden shares lie in a folder made only when a permitted write is about to be
+    // judged at one of them, so a store no such caller writes to never gains it (ADR-0194). A path
+    // below a name needs that name's folder to be there already. Creating a folder that is already
+    // there does nothing.
+    private void CreateHiddenShareNamesFolderBeforeAWriteOfAName(ContentPathMapping mapping)
+    {
+        if (mapping.Container == hiddenShareNames
+            && PermitsWrites(mapping)
+            && IsSamePath(ParentDirectoryOf(mapping.Location!), hiddenShareNames.ResolvedRoot))
+        {
+            hiddenShareNames.FileSystem.CreateDirectory(hiddenShareNames.Root);
+        }
+    }
+
     private static IContentFileSystem FileSystemOf(ContentPathMapping mapping) => mapping.Container!.FileSystem;
 
     private static bool IsDirectlyInsideADirectory(IContentFileSystem fileSystem, string location) =>
@@ -1011,6 +1058,7 @@ public sealed partial class ContentStore
         string location = RequireLocation(mapping);
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
+        CreateHiddenShareNamesFolderBeforeAWriteOfAName(mapping);
         if (!IsUploadPermitted(mapping, location))
         {
             return ContentUploadResult.NotPermitted;
@@ -1068,13 +1116,8 @@ public sealed partial class ContentStore
 
     private ContentUploadOpeningResult UploadOpeningResult(ContentPathMapping mapping, string location, ContentEntryKind kind, ContentUploadOpening opening)
     {
-        if (!PermitsWrites(mapping))
-        {
-            return ContentUploadOpeningResult.NotPermitted;
-        }
-
         // A reserved or hidden path is refused before its folder is looked for (ADR-0031 decision 5).
-        if (mapping.IsReservedOrHidden)
+        if (!PermitsWrites(mapping) || mapping.IsAnsweredAsAbsent)
         {
             return ContentUploadOpeningResult.NotPermitted;
         }
@@ -1089,7 +1132,7 @@ public sealed partial class ContentStore
             return ContentUploadOpeningResult.NoSuchDirectory;
         }
 
-        return mapping.IsAnsweredAsAbsent || mapping.NamesADirectory
+        return mapping.NamesADirectory
             ? ContentUploadOpeningResult.NotPermitted
             : UploadOpeningResultFor(kind == ContentEntryKind.File, opening);
     }

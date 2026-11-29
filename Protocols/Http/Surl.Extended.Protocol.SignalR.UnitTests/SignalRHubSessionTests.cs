@@ -9,7 +9,7 @@ namespace Surl.Extended.Protocol.SignalR;
 /// "Completion and results", "Errors" and "Ping" (ADR-0119, decisions 1, 3, 4 and 7).
 /// </summary>
 [TestClass]
-public sealed class SignalRHubSessionTests
+public sealed partial class SignalRHubSessionTests
 {
     private const string ProtocolErrorClose = "{\"type\":7,\"error\":\"Connection closed with an error.\"}\u001e";
 
@@ -532,7 +532,7 @@ public sealed class SignalRHubSessionTests
         client.Connection.HoldWrites();
 
         await shutdown.CancelAsync();
-        await harness.Clock.AdvanceWhenWaitingAsync(SignalRHubSession.FarewellWriteDeadline);
+        await harness.Clock.AdvanceWhenWaitingAsync(SignalRHubSession.EndWriteDeadline);
         await client.Serving.WaitAsync(TimeSpan.FromSeconds(10));
 
         CollectionAssert.AreEqual(new[] { SignalRHubClient.HandshakeResponse }, client.Records());

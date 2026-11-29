@@ -37,8 +37,9 @@ namespace Surl.HttpServing;
 /// connection, the half-close - within one second on the exchange's clock (ADR-0006, section 5),
 /// as a size refusal that keeps the connection open must. Written in time, it is sent as it would
 /// be without this; past the deadline the connection is closed, never aborted. A refusal has the
-/// deadline whatever this says, and a <see cref="Takeover"/> answer never has it. Only HTTP/1.x
-/// reads it.
+/// deadline on HTTP/1.x whatever this says, and a <see cref="Takeover"/> answer never has it. The
+/// HTTP server's HTTP/2 writer gives the deadline to an answer that asks, refusal or not, as its
+/// size limits' refusals do (ADR-0006, amendment 7). HTTP/3 does not read it.
 /// </param>
 public sealed record HttpAnswer(
     HttpStatus Status,

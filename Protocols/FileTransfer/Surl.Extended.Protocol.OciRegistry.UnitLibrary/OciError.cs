@@ -13,8 +13,8 @@ namespace Surl.Extended.Protocol.OciRegistry;
 internal sealed record OciError(string Code, string Message, HttpStatus Status)
 {
     /// <summary>
-    /// Whether the error refuses a blob or manifest for being past its size bound, so an answer
-    /// that closes the connection has a write deadline (ADR-0006, section 5).
+    /// Whether the error refuses a blob or manifest for being past its size bound, so its answer
+    /// has a write deadline (ADR-0006, section 5), whether or not it closes the connection.
     /// </summary>
     public bool IsPastSizeBound { get; init; }
 

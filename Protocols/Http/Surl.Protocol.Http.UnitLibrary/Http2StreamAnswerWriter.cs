@@ -26,6 +26,12 @@ namespace Surl.Protocol.Http;
 /// and so is one whose answer is a <c>401</c> challenging for nothing else. Curl then retries
 /// over HTTP/1.1; the connection carries on.
 /// </para>
+/// <para>
+/// A limit's refusal, an answer that <see cref="HttpAnswer.AsksForWriteDeadline"/>, has one second
+/// to be written (<see cref="Http2RequestStream.TryWriteLimitRefusalAsync"/>); given up on, it is
+/// noted and the whole connection is closed, never aborted (ADR-0006, amendment 7). No other
+/// answer has a write deadline.
+/// </para>
 /// </remarks>
 /// <param name="answerer">Decides the answer to every request.</param>
 /// <param name="context">The exchange: its limits and log.</param>
@@ -72,7 +78,17 @@ internal sealed class Http2StreamAnswerWriter(IHttpRequestHandler answerer, Exch
             return;
         }
 
-        await WriteAsync(stream, answer, cancellationToken);
+        await (answer.AsksForWriteDeadline
+            ? WriteLimitRefusalAsync(stream, answer, cancellationToken)
+            : WriteAsync(stream, answer, cancellationToken));
+    }
+
+    private async Task WriteLimitRefusalAsync(Http2RequestStream stream, HttpAnswer answer, CancellationToken cancellationToken)
+    {
+        if (!await stream.TryWriteLimitRefusalAsync(() => WriteAsync(stream, answer, cancellationToken)))
+        {
+            context.Log.Note($"Stream {stream.Id}: the {answer.Status.Code} was not written within its {Http2ConnectionServer.FarewellWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.");
+        }
     }
 
     private async Task WriteAsync(Http2RequestStream stream, HttpAnswer answer, CancellationToken cancellationToken)

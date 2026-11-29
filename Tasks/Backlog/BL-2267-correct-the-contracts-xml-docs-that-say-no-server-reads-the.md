@@ -1,0 +1,35 @@
+---
+id: BL-2267
+title: Correct the contracts' XML docs that say no server reads the first head clock
+priority: Normal
+assignee: Claude
+pipeline: docs
+depends-on: [BL-2242]
+touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary]
+requirement: NFR-012
+created: 2026-11-29
+completed:
+---
+# BL-2267 — Correct the contracts' XML docs that say no server reads the first head clock
+
+## Goal
+
+The XML docs and project documents of `Surl.Protocol.Abstractions` say which parts of ADR-0006 Amendment 6's head clock the code builds.
+
+## Context
+
+ADR-0006 Amendment 6. `ExchangeContext.cs` (the docs of `FirstHeadClockStartTimestamp` and `GetFirstHeadTimeLeft`) says the serving engine does not set the start and no server calls the method; `ExchangeLimits.cs` (`HeadTimeout`) says no server reads the time left. BL-2231 made the LDAP server call it, and the other Amendment 6 tasks (BL-2242's `depends-on`) build the rest. Read the code, not only the tasks, and write what it does when this task runs. Found by BL-2231, which could not change these files without clashing with the sibling tasks running beside it.
+
+Stand-in: documentation only; no new store, event or fault.
+
+## Acceptance criteria
+
+- [ ] No XML doc, README or `CLAUDE.md` under `Foundation/Surl.Protocol.Abstractions.UnitLibrary` says that no server reads the first head clock, or that the engine does not set its start, where the code now does.
+- [ ] Each statement left about what is not built names something the code does not do.
+- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+
+## Notes
+
+## Log
+
+- 2026-11-29: Created.

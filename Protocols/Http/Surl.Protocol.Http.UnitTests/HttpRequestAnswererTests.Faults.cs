@@ -99,6 +99,17 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_ChosenErrorOfALimitsStatus_AsksForNoWriteDeadline()
+    {
+        var answerer = FaultAnswerer(new ScriptedFaultPlan(new FaultRule("f1", FaultKind.Error) { Command = "POST", Reply = "413" }));
+
+        var answer = await answerer.AnswerAsync(Request("POST", "/file.txt", new UnitTestRequestBody(isReadable: true, isAnnounced: true)), TestContext.CancellationToken);
+
+        Assert.IsTrue(answer.IsRefusal);
+        Assert.IsFalse(answer.AsksForWriteDeadline);
+    }
+
+    [TestMethod]
     [DataRow("399")]
     [DataRow("600")]
     [DataRow("503 ")]

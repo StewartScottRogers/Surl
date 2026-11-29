@@ -41,8 +41,9 @@ Public, because a server uses them:
   without it; past the deadline an exchange-log note says so and the connection is closed, never
   aborted, and not drained. A refusal has the deadline whatever this says; a takeover answer never
   has it. A `Streamed` body's producer must pass the token it is given to its chunk writer and its
-  own waits, or the deadline cannot end them. Only `Http1AnswerWriter` reads the opt-in, so it does
-  nothing over HTTP/2 or HTTP/3.
+  own waits, or the deadline cannot end them. In this library only `Http1AnswerWriter` reads it. The
+  HTTP server's HTTP/2 writer reads it too, giving the deadline to an answer that asks, refusal or
+  not, as its size limits' `413`s do (ADR-0006 amendment 7; BL-2206); nothing reads it over HTTP/3.
 - `IHttpConnectionTakeover` - an `HttpAnswer.Takeover` is awaited after its `101` head is
   written, with the connection and its reader; nothing is drained or written after it.
 

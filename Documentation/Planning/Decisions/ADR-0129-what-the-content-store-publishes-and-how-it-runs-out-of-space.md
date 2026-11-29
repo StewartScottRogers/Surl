@@ -7,7 +7,7 @@
 - **Amends:** [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) decision 1: `StoreChange` gains
   `Renamed`, `Created` and `MetadataStored`, and `StoreChangedEvent` gains `PreviousName`.
 - **Amended by:** [ADR-0168](ADR-0168-how-the-content-store-and-the-mail-store-learn-the-exchange-behind-a-write.md) (the content-change rule: `ExchangeId` is set when the caller was built for an exchange).
-- **Amended by:** [ADR-0052](ADR-0052-how-the-ftp-server-answers-and-the-ftp-data-connection-seam.md) Amendment 1 (amendment 1, item 2: the FTP note is to end "the data connection was closed", not "reset"; BL-2204 changes the server).
+- **Amended by:** [ADR-0052](ADR-0052-how-the-ftp-server-answers-and-the-ftp-data-connection-seam.md) Amendment 1 (amendment 1, item 2: the FTP note ends "the data connection was closed", not "reset", since BL-2210).
 - **Details:** ADR-0124 decision 4's `out-of-space` row for the content store.
 
 ## Context
@@ -85,7 +85,8 @@ servers, so:
 2. **The note.** A server that gets `TooLarge` reads `caller.RefusedByFaultRuleId`. When it is set the
    note names the rule and states no limit; when it is `null` the note is today's, because the
    upload really did grow past the limit:
-   - FTP: `The upload was refused by the fault rule <id> (out-of-space); the partial upload was deleted and the data connection was reset.`
+   - FTP: `The upload was refused by the fault rule <id> (out-of-space); the partial upload was deleted and the data connection was closed.`
+     (it ended `reset` until ADR-0052 Amendment 1, built by BL-2210)
    - TFTP: `The write was refused by the fault rule <id> (out-of-space); the transfer was ended with an error.`
    - HTTP `PUT`: `the upload was refused by the fault rule <id> (out-of-space)`.
    The other servers (SMB, CoAP, S3, Azure, GCS, MCP `write_file`) take the same wording with their

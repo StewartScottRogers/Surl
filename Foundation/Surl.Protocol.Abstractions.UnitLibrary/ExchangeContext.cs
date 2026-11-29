@@ -39,6 +39,18 @@ public sealed record ExchangeContext(
     public ExchangeLimits Limits { get; init; } = ExchangeLimits.Default;
 
     /// <summary>
+    /// The <see cref="System.TimeProvider.GetTimestamp"/> value of <see cref="TimeProvider"/> at which
+    /// the first head clock started, or <see langword="null"/>, the default, when the exchange carries
+    /// no start (ADR-0006, Amendment 6). On a new connection that one clock is to cover an implicit-TLS
+    /// handshake, whatever a server reads to choose how to read the first head, and the first head,
+    /// except as the amendment's decision 5 lists. An in-protocol TLS upgrade is to have a head timeout
+    /// of its own (except one already inside a head clock, decision 4), and every later head the whole
+    /// <see cref="ExchangeLimits.HeadTimeout"/>. The serving engine is meant to set it on every
+    /// connection exchange and on no datagram exchange; it does not set it yet.
+    /// </summary>
+    public long? FirstHeadClockStartTimestamp { get; init; }
+
+    /// <summary>
     /// Opens the exchange's FTP data connections (ADR-0052, decision 9):
     /// <see cref="RefusingDataConnectionOpener.Instance"/>, which refuses every one, unless the
     /// engine sets another.
@@ -96,4 +108,30 @@ public sealed record ExchangeContext(
     /// </summary>
     public bool IsCancelledForALimit =>
         CancellationToken.IsCancellationRequested && !ShutdownToken.IsCancellationRequested;
+
+    /// <summary>
+    /// How long the client has left, now, to complete the exchange's first head (ADR-0006,
+    /// Amendment 6). A protocol server is meant to time its first head with this, except as the
+    /// amendment's decision 5 lists, and every later one with
+    /// <see cref="ExchangeLimits.HeadTimeout"/>; not every server does yet.
+    /// </summary>
+    /// <returns>
+    /// <see cref="Timeout.InfiniteTimeSpan"/> when the head timeout is that. Otherwise the whole head
+    /// timeout when <see cref="FirstHeadClockStartTimestamp"/> is <see langword="null"/>, and else the
+    /// head timeout less the time <see cref="TimeProvider"/> says has elapsed since that timestamp,
+    /// never less than <see cref="TimeSpan.Zero"/>.
+    /// </returns>
+    public TimeSpan GetFirstHeadTimeLeft()
+    {
+        var headTimeout = Limits.HeadTimeout;
+
+        if (headTimeout == Timeout.InfiniteTimeSpan || FirstHeadClockStartTimestamp is not { } startTimestamp)
+        {
+            return headTimeout;
+        }
+
+        var timeLeft = headTimeout - TimeProvider.GetElapsedTime(startTimestamp);
+
+        return timeLeft > TimeSpan.Zero ? timeLeft : TimeSpan.Zero;
+    }
 }

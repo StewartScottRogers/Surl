@@ -296,6 +296,170 @@ public sealed class CrlfLineReaderTests
             () => reader.ReadCountedRunAsync(1, null!, TestContext.CancellationToken).AsTask());
     }
 
+    [TestMethod]
+    [DataRow(0.25, DisplayName = "A first-line timeout shorter than the head timeout")]
+    [DataRow(4.0, DisplayName = "A first-line timeout longer than the head timeout")]
+    public async Task ReadLineAsync_FirstLineNotCompleteWithinTheFirstLineTimeout_TimesOutAtIt(double headTimeouts)
+    {
+        var clock = new ManualTimeProvider();
+        var firstLineTimeout = HeadTimeout * headTimeouts;
+        using var reader = ReaderWithFirstLineTimeout(OpenConnection("EHL"), firstLineTimeout, clock);
+
+        var reading = reader.ReadLineAsync(TestContext.CancellationToken).AsTask();
+        clock.Advance(firstLineTimeout - TimeSpan.FromTicks(1));
+        Assert.IsFalse(reading.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(CrlfLineReadOutcome.HeadTimedOut, (await reading).Outcome);
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_FirstLineTimeoutWithSplitChunks_RunsFromCreationAndIsNotRestarted()
+    {
+        var clock = new ManualTimeProvider();
+        var firstLineTimeout = HeadTimeout / 4;
+        using var reader = ReaderWithFirstLineTimeout(OpenConnection("E", "HL"), firstLineTimeout, clock);
+
+        clock.Advance(firstLineTimeout - TimeSpan.FromTicks(1));
+        var reading = reader.ReadLineAsync(TestContext.CancellationToken).AsTask();
+        Assert.IsFalse(reading.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(CrlfLineReadOutcome.HeadTimedOut, (await reading).Outcome);
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "The next line's first byte arrives in a later read")]
+    [DataRow(true, DisplayName = "The next line's first byte arrived behind the previous line")]
+    public async Task ReadLineAsync_LaterLineAfterAShortFirstLineTimeout_HasTheWholeHeadTimeoutFromItsFirstByte(bool sameRead)
+    {
+        var clock = new ManualTimeProvider();
+        var connection = sameRead ? OpenConnection("NOOP\r\nQU") : OpenConnection("NOOP\r\n", "QU");
+        using var reader = ReaderWithFirstLineTimeout(connection, HeadTimeout / 4, clock);
+
+        Assert.AreEqual("NOOP", await ReadTextAsync(reader));
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        var reading = reader.ReadLineAsync(TestContext.CancellationToken).AsTask();
+        clock.Advance(JustUnderHeadTimeout);
+        Assert.IsFalse(reading.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(CrlfLineReadOutcome.HeadTimedOut, (await reading).Outcome);
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_InfiniteFirstLineTimeoutWithAFiniteHeadTimeout_NeverTimesOutTheFirstLine()
+    {
+        var clock = new ManualTimeProvider();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        using var reader = ReaderWithFirstLineTimeout(OpenConnection("E", "HL"), Timeout.InfiniteTimeSpan, clock);
+
+        var reading = reader.ReadLineAsync(cancellation.Token).AsTask();
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        clock.Advance(TimeSpan.FromDays(1));
+        Assert.IsFalse(reading.IsCompleted);
+
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => reading);
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_SecondLineAfterAnInfiniteFirstLineTimeout_TimesOutAtTheHeadTimeout()
+    {
+        var clock = new ManualTimeProvider();
+        using var reader = ReaderWithFirstLineTimeout(OpenConnection("NOOP\r\n", "QU"), Timeout.InfiniteTimeSpan, clock);
+
+        Assert.AreEqual("NOOP", await ReadTextAsync(reader));
+        var reading = reader.ReadLineAsync(TestContext.CancellationToken).AsTask();
+        clock.Advance(JustUnderHeadTimeout);
+        Assert.IsFalse(reading.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(CrlfLineReadOutcome.HeadTimedOut, (await reading).Outcome);
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_SecondLineWithAFiniteFirstLineTimeoutAndAnInfiniteHeadTimeout_NeverTimesOut()
+    {
+        var clock = new ManualTimeProvider();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        using var reader = ReaderWithFirstLineTimeout(OpenConnection("NOOP\r\n", "QU"), HeadTimeout, clock, limits);
+
+        Assert.AreEqual("NOOP", await ReadTextAsync(reader));
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        var reading = reader.ReadLineAsync(cancellation.Token).AsTask();
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        clock.Advance(TimeSpan.FromDays(1));
+        Assert.IsFalse(reading.IsCompleted);
+
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => reading);
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_FirstLineTimeoutOfZero_TimesOutWithoutReadingAWaitingLine()
+    {
+        var clock = new ManualTimeProvider();
+        var connection = OpenConnection("NOOP\r\n");
+        using var reader = ReaderWithFirstLineTimeout(connection, TimeSpan.Zero, clock);
+
+        var result = await reader.ReadLineAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(CrlfLineReadOutcome.HeadTimedOut, result.Outcome);
+        Assert.IsNull(result.Line);
+        // A zero delay makes an already cancelled source, which never asks the clock for a timer.
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        var unread = new byte[16];
+        var read = await connection.ReadAsync(unread, TestContext.CancellationToken);
+        Assert.AreEqual("NOOP\r\n", Text(unread.AsSpan(0, read)));
+    }
+
+    [TestMethod]
+    [DataRow(-1L, DisplayName = "One tick below zero")]
+    [DataRow(-2 * TimeSpan.TicksPerMillisecond, DisplayName = "Two milliseconds below zero")]
+    public void Constructor_NegativeFirstLineTimeout_Throws(long ticks)
+    {
+        var connection = Connection();
+        var clock = new ManualTimeProvider();
+
+        var thrown = Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+            () => new CrlfLineReader(connection, ExchangeLimits.Default, clock, TimeSpan.FromTicks(ticks)));
+
+        Assert.AreEqual("firstLineTimeout", thrown.ParamName);
+    }
+
+    [TestMethod]
+    public void Dispose_WithAFirstLineTimeout_StopsItsClock()
+    {
+        var clock = new ManualTimeProvider();
+        var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        var reader = ReaderWithFirstLineTimeout(OpenConnection(), HeadTimeout, clock, limits);
+        Assert.AreEqual(1, clock.PendingTimerCount);
+
+        reader.Dispose();
+
+        Assert.AreEqual(0, clock.PendingTimerCount);
+    }
+
+    [TestMethod]
+    public void Constructor_NullArgumentWithAFirstLineTimeout_Throws()
+    {
+        var connection = Connection();
+        var clock = new ManualTimeProvider();
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => new CrlfLineReader(null!, ExchangeLimits.Default, clock, HeadTimeout));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new CrlfLineReader(connection, null!, clock, HeadTimeout));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new CrlfLineReader(connection, ExchangeLimits.Default, null!, HeadTimeout));
+    }
+
+    private static CrlfLineReader ReaderWithFirstLineTimeout(
+        IConnection connection,
+        TimeSpan firstLineTimeout,
+        TimeProvider clock,
+        ExchangeLimits? limits = null) =>
+        new(connection, limits ?? ExchangeLimits.Default, clock, firstLineTimeout);
+
     private async Task<string?> ReadTextAsync(CrlfLineReader reader)
     {
         var result = await reader.ReadLineAsync(TestContext.CancellationToken);

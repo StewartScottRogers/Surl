@@ -18,8 +18,12 @@ namespace Surl.Protocol.Ftp;
 /// <see cref="FtpPath.ToQuotedReplyText"/> and <see cref="FtpPath.ToReplyText(byte[])"/>
 /// (ADR-0006, section 3); a listing sent over a data connection names each entry in UTF-8, as
 /// <c>FEAT</c>'s <c>UTF8</c> says. TLS is <c>AUTH TLS</c> (or <c>AUTH SSL</c>), <c>PBSZ</c> and
-/// <c>PROT</c>, with <c>CCC</c> always refused (ADR-0052, decision 5). It is not safe for
-/// concurrent calls.
+/// <c>PROT</c>, with <c>CCC</c> always refused (ADR-0052, decision 5). A data connection is
+/// reset when its transfer breaks (<c>426</c>) or the file system fails it (<c>451</c>), and
+/// closed without a reset when the transfer succeeds or an upload is refused as too large; that
+/// refusal's <c>552</c> is written within
+/// <see cref="FtpProtocolServer.LimitReplyWriteDeadline"/> (ADR-0052, Amendment 1). It is not
+/// safe for concurrent calls.
 /// </remarks>
 internal sealed partial class FtpCommandResponder : IAsyncDisposable
 {
@@ -31,6 +35,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     private const string TransferComplete = "226 Transfer complete";
     private const string TransferAborted = "426 Connection closed; transfer aborted";
     private const string FileUnreadable = "451 Cannot read the file";
+    private const string UploadTooLarge = "552 Upload exceeds the size limit";
     private const string NoSuchDirectory = "550 No such directory";
     private const string NotPermitted = "550 Not permitted";
     private const string NoSuchParentDirectory = "553 No such directory";
@@ -160,7 +165,12 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     /// Answers one command line.
     /// </summary>
     /// <param name="line">The line's bytes, without its line ending.</param>
-    /// <returns><see langword="true"/> when the connection stays open for the next command; <see langword="false"/> after <c>QUIT</c>.</returns>
+    /// <returns>
+    /// <see langword="true"/> when the connection stays open for the next command;
+    /// <see langword="false"/> after <c>QUIT</c>, after a <c>drop</c> fault rule aborted the
+    /// connection, and when the <c>552</c> to an upload refused as too large was not written within
+    /// its deadline.
+    /// </returns>
     public ValueTask<bool> AnswerAsync(byte[] line)
     {
         var commandLine = FtpCommandLine.Split(line);
@@ -703,12 +713,14 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             return await ReplyAsync(refusal);
         }
 
-        return await ReplyAsync(await ReceiveUploadAsync(target!.Value.Mapping, appends || offset > 0, argument));
+        var reply = await ReceiveUploadAsync(target!.Value.Mapping, appends || offset > 0, argument);
+        return reply == UploadTooLarge ? await ReplyToALimitAsync(reply) : await ReplyAsync(reply);
     }
 
     // Everything the server can see is checked before a data connection is used; what only the
-    // content store can see (a hidden new name, a directory in the way) it refuses before it
-    // reads a byte, so before the data connection is opened too.
+    // content store can see as not permitted (a hidden new name, a directory in the way) it
+    // refuses before it reads a byte, so before the data connection is opened too. An upload it
+    // refuses as too large is another matter (RefuseTooLargeUploadAsync).
     private string? FindUploadRefusal((IReadOnlyList<string> Path, ContentPathMapping Mapping)? target, byte[] argument, long offset)
     {
         if (!contentStore.ExposureOptions.AllowUploads || target is not { } resolved)
@@ -734,7 +746,8 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
 
     // The upload is written through the content store's temporary dot-file and renamed into
     // place only once all of it has arrived, so every failure leaves nothing behind (ADR-0006,
-    // section 5). A data connection that is refused an upload, or breaks, is reset.
+    // section 5). The data connection of an upload that breaks, or that the file system fails,
+    // is reset; that of one refused as too large is closed.
     private async Task<string> ReceiveUploadAsync(ContentPathMapping mapping, bool appends, byte[] argument)
     {
         await using var upload = new DataConnectionUploadStream(
@@ -744,7 +757,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             var result = appends
                 ? await contentStore.AppendUploadAsync(mapping, upload, context.CancellationToken)
                 : await contentStore.WriteUploadAsync(mapping, upload, context.CancellationToken);
-            return AnswerUploadResult(result, upload);
+            return await AnswerUploadResultAsync(result, upload);
         }
         catch (FtpDataConnectionNotOpenedException)
         {
@@ -759,20 +772,33 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
         }
     }
 
-    private string AnswerUploadResult(ContentUploadResult result, DataConnectionUploadStream upload)
-    {
-        switch (result)
+    private async ValueTask<string> AnswerUploadResultAsync(ContentUploadResult result, DataConnectionUploadStream upload) =>
+        result switch
         {
-            case ContentUploadResult.Written:
-                return TransferComplete;
-            case ContentUploadResult.TooLarge:
-                upload.AbortConnection();
-                return NoteFailedTransfer("552 Upload exceeds the size limit", contentCaller!.RefusedByFaultRuleId is { } ruleId
-                    ? $"The upload was refused by the fault rule {ruleId} (out-of-space); the partial upload was deleted and the data connection was reset."
-                    : $"The upload grew past the limit of {contentStore.ExposureOptions.MaxUploadBytes} bytes; the partial upload was deleted and the data connection was reset.");
-            default:
-                return NotPermitted;
+            ContentUploadResult.Written => TransferComplete,
+            ContentUploadResult.TooLarge => await RefuseTooLargeUploadAsync(upload),
+            _ => NotPermitted,
+        };
+
+    // A limit never resets a connection (ADR-0006, section 5): the data connection is closed,
+    // then the 552 is sent (ADR-0052, Amendment 1). An out-of-space fault rule refuses before
+    // the first read, so the connection is opened to be closed: pinned curl exits 70 on a 552
+    // after the 150, and 25 on one with no 150.
+    private async ValueTask<string> RefuseTooLargeUploadAsync(DataConnectionUploadStream upload)
+    {
+        var cause = contentCaller!.RefusedByFaultRuleId is { } ruleId
+            ? $"The upload was refused by the fault rule {ruleId} (out-of-space)"
+            : $"The upload grew past the limit of {contentStore.ExposureOptions.MaxUploadBytes} bytes";
+        try
+        {
+            await upload.OpenIfUnopenedThenCloseConnectionAsync();
         }
+        catch (FtpDataConnectionNotOpenedException)
+        {
+            return NoteFailedTransfer(FtpDataConnections.CannotOpenDataConnection, $"{cause}; nothing was stored and no data connection could be opened, so answered 425.");
+        }
+
+        return NoteFailedTransfer(UploadTooLarge, $"{cause}; the partial upload was deleted and the data connection was closed.");
     }
 
     // Every file-management command needs --allow-uploads (ADR-0006, section 2; ADR-0052,
@@ -943,6 +969,13 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
 
         return true;
     }
+
+    // The reply to a limit that leaves the session going: the connection stays open when the
+    // reply is written within the deadline, and the exchange ends when it is not (ADR-0006,
+    // section 5; ADR-0052, Amendment 1).
+    private async ValueTask<bool> ReplyToALimitAsync(string reply) =>
+        await FtpProtocolServer.TryWriteWithinLimitReplyDeadlineAsync(
+            context, cancellationToken => connection.WriteAsync(Encoding.ASCII.GetBytes(reply + "\r\n"), cancellationToken));
 
     private ValueTask WriteControlAsync(byte[] bytes) =>
         upstreamTestCaseReplies?.SlowsControlReplies == true

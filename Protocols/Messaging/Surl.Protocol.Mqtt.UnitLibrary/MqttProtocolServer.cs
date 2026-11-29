@@ -98,8 +98,14 @@ namespace Surl.Protocol.Mqtt;
 /// so does a <c>PUBLISH</c> whose payload is longer than
 /// <see cref="ExchangeLimits.MaxUploadBytes"/>, refused once the two bytes of its topic
 /// name's length are read and before any more of it is; and so does a first packet
-/// (<c>CONNECT</c>) not complete within <see cref="ExchangeLimits.HeadTimeout"/> of the
-/// start of <see cref="ServeAsync"/>. Once it is complete, the head timeout no longer
+/// (<c>CONNECT</c>) not complete within the time the first head clock has left
+/// (<see cref="ExchangeContext.GetFirstHeadTimeLeft"/>, read as <see cref="ServeAsync"/> starts
+/// to wait for it; ADR-0006, Amendment 6). With a
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/> that is
+/// <see cref="ExchangeLimits.HeadTimeout"/> less the time since that start, so what came before,
+/// such as an <c>mqtts</c> handshake after it, is already spent, and with none left the
+/// connection is closed at once; with none set it is the whole head timeout; an infinite head
+/// timeout never closes it. Once the packet is complete, the head clock no longer
 /// applies: a quiet client is bounded only by <c>Surl.Core</c>'s idle timeout. MQTT 3.1.1
 /// has no packet a server sends to say why, so each limit closes with no bytes, and a
 /// connection past a connection limit is closed bare too: there is no
@@ -201,16 +207,17 @@ public sealed class MqttProtocolServer : IConnectionProtocolServer, IExchangeByt
         }
     }
 
-    // The head timeout runs from here until the first packet is complete; later packets are
-    // bounded only by Surl.Core's idle timeout (ADR-0006, section 1).
+    // The first packet has what is left of the first head clock; later packets are bounded only by
+    // Surl.Core's idle timeout (ADR-0006, section 1 and Amendment 6).
     private static async ValueTask<MqttPacketReadResult> ReadFirstPacketAsync(MqttPacketReader reader, ExchangeContext context)
     {
-        if (context.Limits.HeadTimeout == Timeout.InfiniteTimeSpan)
+        var timeLeft = context.GetFirstHeadTimeLeft();
+        if (timeLeft == Timeout.InfiniteTimeSpan)
         {
             return await reader.ReadPacketAsync(context.CancellationToken);
         }
 
-        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(timeLeft, context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         try
         {

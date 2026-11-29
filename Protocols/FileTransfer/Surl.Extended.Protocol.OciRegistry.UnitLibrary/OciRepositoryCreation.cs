@@ -11,8 +11,10 @@ namespace Surl.Extended.Protocol.OciRegistry;
 /// Refused with <c>400 NAME_INVALID</c>: a segment the store refuses (a reserved device name), a
 /// segment that is a file, a name inside another repository's <c>blobs</c> folder, and a folder
 /// that exists, is not empty and holds no <c>oci-layout</c>. A first segment naming a share the
-/// caller may not see is <c>404 NAME_UNKNOWN</c>, as for a read; a folder or file the store does
-/// not permit the caller to write is <c>403 DENIED</c>.
+/// caller may read, whose own directory is missing, is <c>404 NAME_UNKNOWN</c>: a push never
+/// creates it. To a caller who may not read a share, its name is an ordinary root name, so a push
+/// under it creates a repository as under a missing name (ADR-0194). A folder or file the store
+/// does not permit the caller to write is <c>403 DENIED</c>.
 /// </remarks>
 internal static class OciRepositoryCreation
 {
@@ -77,13 +79,18 @@ internal static class OciRepositoryCreation
             return ExistingFolderRefusal(store, caller, path, folder, count == segments.Length ? null : segments[count], cancellationToken);
         }
 
-        if (count == 1 && store.Shares.Any(share => share.Name == segments[0]))
+        if (count == 1 && NamesAShareTheCallerMayRead(store, caller, segments[0]))
         {
             return OciError.NameUnknown;
         }
 
         return store.CreateDirectory(folder) == ContentChangeResult.Done ? null : OciError.Denied;
     }
+
+    // A share the caller's scheme sees and the caller has access to. A push never creates its own
+    // missing directory; to any other caller the name is an ordinary root name (ADR-0194).
+    private static bool NamesAShareTheCallerMayRead(ContentStore store, ContentCaller caller, string name) =>
+        store.Shares.Any(share => share.Name == name && share.IsVisibleTo(caller.Scheme) && share.AccessFor(caller) is not null);
 
     // An existing folder on the way refuses a name inside its blobs folder when it is a
     // repository; the repository's own folder refuses when it holds other files.

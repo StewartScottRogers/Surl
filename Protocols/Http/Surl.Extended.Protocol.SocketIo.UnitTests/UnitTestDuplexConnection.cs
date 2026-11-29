@@ -19,6 +19,10 @@ internal sealed class UnitTestDuplexConnection(TlsSession? tlsSession = null) : 
     private readonly MemoryStream written = new();
     private TaskCompletionSource writtenChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TaskCompletionSource writesReleased = CompletedSource();
+    private readonly TaskCompletionSource writeHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private Task writeCompletion = Task.CompletedTask;
+    private Task cancelledWritesUnwound = Task.CompletedTask;
+    private int pendingWrites;
     private ReadOnlyMemory<byte> current;
     private volatile bool writesFail;
 
@@ -29,6 +33,24 @@ internal sealed class UnitTestDuplexConnection(TlsSession? tlsSession = null) : 
     public EndPoint RemoteEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 50000);
 
     public bool WritesCompleted { get; private set; }
+
+    /// <summary>Whether the server aborted the connection.</summary>
+    public bool IsAborted { get; private set; }
+
+    /// <summary>Whether the server ever began a write while an earlier one was still pending.</summary>
+    public bool HasOverlappedWrites { get; private set; }
+
+    /// <summary>
+    /// Makes a held write that is cancelled from now on stay pending until the returned source
+    /// completes, as a socket write whose cancellation completes later.
+    /// </summary>
+    public TaskCompletionSource DelayCancelledWrites()
+    {
+        var unwound = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        cancelledWritesUnwound = unwound.Task;
+
+        return unwound;
+    }
 
     public byte[] WrittenBytes
     {
@@ -55,6 +77,15 @@ internal sealed class UnitTestDuplexConnection(TlsSession? tlsSession = null) : 
 
     /// <summary>Lets held writes, and later ones, through.</summary>
     public void ReleaseWrites() => writesReleased.TrySetResult();
+
+    /// <summary>Waits until the server has begun a write that <see cref="HoldWrites"/> holds.</summary>
+    public Task WaitForHeldWriteAsync() => writeHeld.Task.WaitAsync(WaitLimit);
+
+    /// <summary>
+    /// Makes every <see cref="CompleteWritesAsync"/> from now on never finish, whatever its token, as a
+    /// TLS close_notify to a client that stopped reading.
+    /// </summary>
+    public void HoldWriteCompletion() => writeCompletion = new TaskCompletionSource().Task;
 
     /// <summary>Waits until what the server wrote satisfies <paramref name="condition"/>.</summary>
     public async Task<byte[]> WaitForWrittenAsync(Func<byte[], bool> condition)
@@ -107,7 +138,40 @@ internal sealed class UnitTestDuplexConnection(TlsSession? tlsSession = null) : 
 
     public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
-        await writesReleased.Task.WaitAsync(cancellationToken);
+        if (Interlocked.Increment(ref pendingWrites) > 1)
+        {
+            HasOverlappedWrites = true;
+        }
+
+        try
+        {
+            await WriteOnceReleasedAsync(bytes, cancellationToken);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref pendingWrites);
+        }
+    }
+
+    private async Task WriteOnceReleasedAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    {
+        var released = writesReleased.Task;
+        if (!released.IsCompleted)
+        {
+            writeHeld.TrySetResult();
+        }
+
+        try
+        {
+            await released.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            await cancelledWritesUnwound;
+
+            throw;
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         if (writesFail)
         {
@@ -122,16 +186,13 @@ internal sealed class UnitTestDuplexConnection(TlsSession? tlsSession = null) : 
         }
     }
 
-    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
+    public async ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
     {
+        await writeCompletion;
         WritesCompleted = true;
-
-        return ValueTask.CompletedTask;
     }
 
-    public void Abort()
-    {
-    }
+    public void Abort() => IsAborted = true;
 
     public ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 

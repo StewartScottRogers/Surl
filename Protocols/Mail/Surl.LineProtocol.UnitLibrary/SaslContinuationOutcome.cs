@@ -32,7 +32,8 @@ public enum SaslContinuationOutcome
     LineTooLong,
 
     /// <summary>
-    /// The head timeout ran out before the line was complete.
+    /// The line's time ran out before it was complete, as
+    /// <see cref="CrlfLineReadOutcome.HeadTimedOut"/> describes.
     /// </summary>
     HeadTimedOut,
 }

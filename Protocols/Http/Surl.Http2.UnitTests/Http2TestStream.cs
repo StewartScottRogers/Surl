@@ -5,7 +5,8 @@ namespace Surl.Http2;
 /// <summary>
 /// One <see cref="Http2RequestStream"/> on stream 1 of an in-memory connection, built without a
 /// connection server, so a handler or what it writes can be tested on its own. A reset writes
-/// <c>RST_STREAM</c> and ends the body, as the connection's does.
+/// <c>RST_STREAM</c> and ends the body, as the connection's does. With no connection server, a
+/// limit refusal is followed by no <c>RST_STREAM</c> and abandons nothing.
 /// </summary>
 internal sealed class Http2TestStream
 {
@@ -41,6 +42,8 @@ internal sealed class Http2TestStream
 
                 return frames.WriteAsync(new Http2RstStreamFrame(1, code), cancellationToken);
             },
+            () => Task.CompletedTask,
+            () => Task.CompletedTask,
             cancellationToken,
             cancellationToken,
             timeProvider ?? TimeProvider.System);

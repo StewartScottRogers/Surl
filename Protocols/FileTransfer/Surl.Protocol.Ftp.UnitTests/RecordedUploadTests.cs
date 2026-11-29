@@ -62,7 +62,8 @@ public sealed class RecordedUploadTests
 
         Assert.AreEqual(RecordedFixture.ReadServerReplies("upload-too-large"), Text(control.WrittenBytes));
         CollectionAssert.AreEquivalent(StandardRootEntries, RootEntries(fileSystem));
-        Assert.IsTrue(dataConnection.Aborted);
+        Assert.IsTrue(dataConnection.Disposed);
+        Assert.IsFalse(dataConnection.Aborted);
         Assert.AreEqual("70", ExitCode("upload-too-large"));
     }
 

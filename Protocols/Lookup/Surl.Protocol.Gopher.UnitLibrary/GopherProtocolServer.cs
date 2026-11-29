@@ -60,10 +60,18 @@ namespace Surl.Protocol.Gopher;
 /// </para>
 /// <para>
 /// A client that closes before a whole line, a line longer than
-/// <see cref="ExchangeLimits.MaxLineBytes"/> (line ending included), and a line that takes
-/// longer than <see cref="ExchangeLimits.HeadTimeout"/> from the start of
-/// <see cref="ServeAsync"/>, get no bytes: writes are completed and the connection is closed
-/// (ADR-0006 section 5). A line is never read past the limit.
+/// <see cref="ExchangeLimits.MaxLineBytes"/> (line ending included), and a line that is not whole
+/// within the time <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when the read starts,
+/// get no bytes: writes are completed and the connection is closed (ADR-0006 section 5). A line
+/// is never read past the limit.
+/// </para>
+/// <para>
+/// The selector line is the connection's one head, so it shares the first head clock (ADR-0006,
+/// Amendment 6). With <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/> set, the line has
+/// <see cref="ExchangeLimits.HeadTimeout"/> less the time elapsed since that start, which an
+/// implicit-TLS handshake uses up too, and none once that much has elapsed. With no start it has the
+/// whole <see cref="ExchangeLimits.HeadTimeout"/> from the start of the read. An infinite head
+/// timeout never ends the read. The clock stops when the line is read: it does not time the answer.
 /// </para>
 /// <para>
 /// The server does not implement <see cref="IConnectionRefusalWriter"/>: ADR-0006 section 5
@@ -139,7 +147,8 @@ public sealed class GopherProtocolServer : IConnectionProtocolServer
 
     internal static async Task<(GopherSelectorReadOutcome Outcome, byte[] Line)> ReadSelectorLineAsync(IConnection connection, ExchangeContext context)
     {
-        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        // A Gopher connection has one head, its first, so it has what is left of the first head clock.
+        using var headTimeout = new CancellationTokenSource(context.GetFirstHeadTimeLeft(), context.TimeProvider);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         try
         {

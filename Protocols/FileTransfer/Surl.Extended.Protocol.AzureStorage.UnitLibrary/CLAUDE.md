@@ -202,12 +202,14 @@ characters):
 - Errors are the JSON `{"error":{"code":…,"message":…}}` (`AzureDataLakeErrorBody`) with
   `Content-Type: application/json;charset=utf-8`; `code` and `message` only.
 
-The write deadline (BL-2178; ADR-0006 section 5), on both endpoints: a `413 RequestBodyTooLarge`
-that leaves the request's body unread - a `Content-Length` past `--max-filesize`, or a chunked body
-cut at it - closes the connection, so `AzureReply.Error` marks it a refusal: it is written within one
-second on the exchange's clock, then the connection closes without an abort. A `RequestBodyTooLarge`
-decided after the body was read whole (Put Block List, or blocks or an append that together pass the
-limit) is no refusal and keeps an HTTP/1.1 connection open; its write has no one-second deadline yet.
+The write deadline (BL-2178, BL-2199; ADR-0006 section 5), on both endpoints: every
+`413 RequestBodyTooLarge` must be written within one second on the exchange's clock; past it an
+exchange-log note says so and the connection closes without an abort. One that leaves the request's
+body unread - a `Content-Length` past `--max-filesize`, or a chunked body cut at it - closes the
+connection, so `AzureReply.Error` marks it a refusal. One decided after the body was read whole (Put
+Block List, or blocks or an append that together pass the limit) is no refusal: it asks for the
+deadline (`HttpAnswer.AsksForWriteDeadline`) and, written in time, keeps an HTTP/1.1 connection
+open unless the request asked for the close.
 
 The chosen-error fault (BL-981, ADR-0124 decisions 4 and 9), on both endpoints: once a request has
 logged in, and before its operation is recognized or the content store is touched,

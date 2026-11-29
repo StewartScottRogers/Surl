@@ -1,11 +1,13 @@
+using System.Text.RegularExpressions;
+using Surl.Protocol.Abstractions;
 using static Surl.Extended.Protocol.GoogleCloudStorage.GcsUploadRequests;
 
 namespace Surl.Extended.Protocol.GoogleCloudStorage;
 
 /// <summary>
-/// The write of a too-large upload answer (ADR-0006, section 5): when the request announced a body, the
-/// answer closes the connection and is written within one second on the exchange's clock; with no body
-/// announced, the connection stays open as the request asks.
+/// The write of a too-large answer (ADR-0006, section 5): it is written within one second on the
+/// exchange's clock. When the request announced a body, the answer also closes the connection; with no
+/// body announced, the connection stays open as the request asks.
 /// </summary>
 [TestClass]
 public sealed class GcsReplyTests
@@ -61,6 +63,62 @@ public sealed class GcsReplyTests
         StringAssert.StartsWith(response, tooLarge + "HTTP/1.1 404 Not Found\r\n");
     }
 
+    [TestMethod]
+    public async Task ServeAsync_XmlStatusCheckPastMaxFilesizeToAStalledClient_EndsAtOneSecond()
+    {
+        var harness = LimitedHarness();
+        var uploadId = await StartSessionAsync(harness, "/photos/a.txt");
+
+        await AssertEndsAtOneSecondAsync(
+            harness,
+            $"PUT /photos/a.txt?upload_id={uploadId} HTTP/1.1\r\n{Head}Content-Range: bytes */11\r\nContent-Length: 0\r\n\r\n",
+            400);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_JsonResumableOpeningPastMaxFilesizeToAStalledClient_EndsAtOneSecond()
+    {
+        await AssertEndsAtOneSecondAsync(
+            $"POST /upload/storage/v1/b/photos/o?uploadType=resumable&name=b.txt HTTP/1.1\r\n{Head}X-Upload-Content-Length: 11\r\nContent-Length: 0\r\n\r\n",
+            413);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_JsonStatusCheckPastMaxFilesizeToAStalledClient_EndsAtOneSecond()
+    {
+        var harness = LimitedHarness();
+        var opened = await harness.SendWithBearerAndBodyAsync("POST", "/upload/storage/v1/b/photos/o?uploadType=resumable&name=b.txt", string.Empty);
+        var uploadId = Regex.Match(opened, "upload_id=([0-9a-f]{32})\r\n").Groups[1].Value;
+
+        await AssertEndsAtOneSecondAsync(
+            harness,
+            $"PUT /upload/storage/v1/b/photos/o?uploadType=resumable&upload_id={uploadId} HTTP/1.1\r\n{Head}Content-Range: bytes */11\r\nContent-Length: 0\r\n\r\n",
+            413);
+    }
+
+    [TestMethod]
+    [DataRow("copyTo", DisplayName = "copyTo")]
+    [DataRow("rewriteTo", DisplayName = "rewriteTo")]
+    public async Task ServeAsync_JsonBodylessCopyPastMaxFilesizeToAStalledClient_EndsAtOneSecond(string method)
+    {
+        var harness = LimitedHarness();
+        harness.WriteFile("photos/a.txt", "hello world");
+
+        await AssertEndsAtOneSecondAsync(
+            harness,
+            $"POST /storage/v1/b/photos/o/a.txt/{method}/b/photos/o/b.txt HTTP/1.1\r\n{Head}\r\n",
+            413);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_HeadAnsweredEntityTooLargeByAFaultToAStalledClient_EndsAtOneSecond()
+    {
+        var harness = LimitedHarness();
+        harness.Faults = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.Error) { Scheme = "gs", Reply = "400 EntityTooLarge" });
+
+        await AssertEndsAtOneSecondAsync(harness, $"HEAD /photos/a.txt HTTP/1.1\r\n{Head}\r\n", 400);
+    }
+
     private static GcsServerHarness LimitedHarness()
     {
         var harness = new GcsServerHarness(exposure: GcsServerHarness.Writable with { MaxUploadBytes = 4 });
@@ -69,9 +127,11 @@ public sealed class GcsReplyTests
         return harness;
     }
 
-    private async Task AssertEndsAtOneSecondAsync(string request, int status)
+    private Task AssertEndsAtOneSecondAsync(string request, int status) =>
+        AssertEndsAtOneSecondAsync(LimitedHarness(), request, status);
+
+    private async Task AssertEndsAtOneSecondAsync(GcsServerHarness harness, string request, int status)
     {
-        var harness = LimitedHarness();
         var clock = new ManualTimeProvider(GcsServerHarness.Now);
         harness.ExchangeClock = clock;
         var connection = new UnitTestStalledWriteConnection(request);

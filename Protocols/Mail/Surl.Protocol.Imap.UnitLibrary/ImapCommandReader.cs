@@ -11,8 +11,9 @@ namespace Surl.Protocol.Imap;
 /// <remarks>
 /// The whole command, every line with its CRLF and every literal, is bounded by
 /// <see cref="ExchangeLimits.MaxLineBytes"/> (0 means no limit): a literal that would pass it is
-/// refused before its continuation is sent. Each line is under the line reader's head timeout,
-/// and each literal under a head timeout of its own.
+/// refused before its continuation is sent. Each line is under the line reader's head clock (the
+/// connection's first line has the time that reader was created with, every later one the whole
+/// <see cref="ExchangeLimits.HeadTimeout"/>), and each literal under a head timeout of its own.
 /// </remarks>
 internal sealed class ImapCommandReader
 {

@@ -77,8 +77,17 @@ namespace Surl.Protocol.Smb;
 /// <para>
 /// <b>Limits</b> (decision 7). A message past <see cref="ExchangeLimits.MaxMessageBytes"/> is
 /// answered <c>ERRSRV/ERRerror</c> once its header is in, the rest is discarded, and the
-/// session goes on. No negotiate within <see cref="ExchangeLimits.HeadTimeout"/> closes the
-/// connection with nothing sent. When the engine cancels the exchange for its idle timeout or
+/// session goes on. The first frame that is not a NetBIOS keep-alive, normally the negotiate, is
+/// the connection's one head, so it shares the first head clock (ADR-0006, Amendment 6): it has
+/// the time <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when the read starts. With
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/> set, that is
+/// <see cref="ExchangeLimits.HeadTimeout"/> less the time elapsed since that start, which an
+/// implicit-TLS handshake uses up too, and none once that much has elapsed; with no start it is
+/// the whole head timeout from the start of the read; an infinite head timeout never ends the
+/// read. No such frame in that time closes the connection with nothing sent, noted
+/// <c>SMB connection closed: head timeout</c>. The clock stops when that frame is read, whether or
+/// not it holds a negotiate; later messages have no head timeout. When the engine cancels the
+/// exchange for its idle timeout or
 /// maximum duration, a request being answered is answered <c>ERRSRV/ERRerror</c> within
 /// <see cref="LimitReplyWriteDeadline"/> and the connection closed; with none being answered it
 /// is closed with nothing sent. At shutdown the cancellation propagates, with no farewell

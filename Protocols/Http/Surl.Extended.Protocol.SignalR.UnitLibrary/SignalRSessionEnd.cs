@@ -49,10 +49,28 @@ internal sealed record SignalRSessionEnd(HubClose? HubCloseMessage, ushort? Clos
     public static SignalRSessionEnd HubProtocolError(string why) => HubClose(ProtocolErrorText, ProtocolError, why);
 
     /// <summary>
-    /// Whether this is the farewell to a cancelled exchange, written on its own deadline because the
-    /// exchange's cancellation token is already cancelled (ADR-0119 decision 7 and its BL-772 amendment).
+    /// Whether this is the farewell to a cancelled exchange, whose write cannot ride the exchange's
+    /// cancellation token, already cancelled (ADR-0119 decision 7 and its BL-772 amendment).
     /// </summary>
     public bool IsFarewell { get; private init; }
+
+    /// <summary>
+    /// Whether the connection ends because the client passed a limit: a slow consumer, the
+    /// stateful-reconnect buffer's bound, the handshake or client timeout, or <c>--max-message</c>.
+    /// </summary>
+    public bool IsAtLimit { get; private init; }
+
+    /// <summary>
+    /// Whether this end has a write deadline running from the moment it is decided: a limit's end or the
+    /// farewell (ADR-0006 section 5 and amendment 3). The WebSocket and Server-Sent Events transports apply
+    /// it; the Long Polling transport does not.
+    /// </summary>
+    public bool HasWriteDeadline => IsAtLimit || IsFarewell;
+
+    /// <summary>
+    /// This end, marked as one for a limit.
+    /// </summary>
+    public SignalRSessionEnd AtLimit() => this with { IsAtLimit = true };
 
     /// <summary>
     /// Nothing more written: the client is gone.

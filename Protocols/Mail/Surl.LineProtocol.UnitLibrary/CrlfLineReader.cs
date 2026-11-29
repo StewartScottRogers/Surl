@@ -15,12 +15,14 @@ namespace Surl.LineProtocol;
 /// commands are answered in order.
 /// </para>
 /// <para>
-/// The head timeout (<see cref="ExchangeLimits.HeadTimeout"/>) bounds how long one line may take
-/// to arrive. For the first line its clock starts when the reader is created, which a server does
-/// at the start of its exchange; for every later line it starts at the line's first byte, when a
-/// read returns it or, for a byte already buffered, when the line is asked for. It stops when the
-/// line is complete. Counted runs and bodies are not under the head timeout; the engine's idle
-/// timeout and maximum duration cancel them through the caller's token.
+/// A head clock bounds how long one line may take to arrive. The first line gets the time the
+/// reader is created with, counted from its creation: the head timeout
+/// (<see cref="ExchangeLimits.HeadTimeout"/>) unless another time is given. A server that means
+/// to follow ADR-0006 Amendment 6 passes <see cref="ExchangeContext.GetFirstHeadTimeLeft"/>,
+/// read as it creates the reader. Every later line gets the whole head timeout from its first
+/// byte: when a read returns it or, for a byte already buffered, when the line is asked for. The
+/// clock stops when the line is complete. Counted runs and bodies are not under the head clock;
+/// the engine's idle timeout and maximum duration cancel them through the caller's token.
 /// </para>
 /// <para>
 /// Outcomes are values, not exceptions: the server answers each in its own words (ADR-0006,
@@ -41,25 +43,59 @@ public sealed class CrlfLineReader : IDisposable
     private int bufferedStart;
     private int bufferedEnd;
     private int scannedCount;
+    private TimeSpan currentLineTimeout;
     private CancellationTokenSource? headTimeoutClock;
 
     /// <summary>
-    /// Creates a reader over <paramref name="connection"/> and starts the first line's head timeout.
+    /// Creates a reader over <paramref name="connection"/> and starts the first line's clock with
+    /// the whole head timeout.
     /// </summary>
     /// <param name="connection">The connection to read from.</param>
     /// <param name="limits">The exchange's limits: the line limit, the head timeout and the upload limit; a size of 0 means no limit.</param>
     /// <param name="timeProvider">The clock the head timeout runs on.</param>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public CrlfLineReader(IConnection connection, ExchangeLimits limits, TimeProvider timeProvider)
+        : this(connection, limits, timeProvider, HeadTimeoutOf(limits))
+    {
+    }
+
+    /// <summary>
+    /// Creates a reader over <paramref name="connection"/> and starts the first line's clock with
+    /// <paramref name="firstLineTimeout"/>; every later line gets the whole head timeout.
+    /// </summary>
+    /// <param name="connection">The connection to read from.</param>
+    /// <param name="limits">The exchange's limits: the line limit, the head timeout and the upload limit; a size of 0 means no limit.</param>
+    /// <param name="timeProvider">The clock the line timeouts run on.</param>
+    /// <param name="firstLineTimeout">
+    /// How long, from now, the first line has to arrive; it may be shorter or longer than the head
+    /// timeout. <see cref="TimeSpan.Zero"/> means the first line times out at once, and
+    /// <see cref="Timeout.InfiniteTimeSpan"/> that it never does.
+    /// </param>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="firstLineTimeout"/> is negative and not
+    /// <see cref="Timeout.InfiniteTimeSpan"/>, or longer than a
+    /// <see cref="CancellationTokenSource"/> can wait.
+    /// </exception>
+    public CrlfLineReader(IConnection connection, ExchangeLimits limits, TimeProvider timeProvider, TimeSpan firstLineTimeout)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(timeProvider);
+        if (firstLineTimeout < TimeSpan.Zero && firstLineTimeout != Timeout.InfiniteTimeSpan)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(firstLineTimeout),
+                firstLineTimeout,
+                "The first line's timeout must be zero or more, or Timeout.InfiniteTimeSpan.");
+        }
 
         this.connection = connection;
         maxLineBytes = limits.MaxLineBytes;
         maxUploadBytes = limits.MaxUploadBytes;
         headTimeout = limits.HeadTimeout;
         this.timeProvider = timeProvider;
+        currentLineTimeout = firstLineTimeout;
         StartHeadTimeout();
     }
 
@@ -213,7 +249,7 @@ public sealed class CrlfLineReader : IDisposable
     }
 
     /// <summary>
-    /// Stops the head timeout's clock.
+    /// Stops the head clock, if one is running.
     /// </summary>
     public void Dispose() => StopHeadTimeout();
 
@@ -233,6 +269,7 @@ public sealed class CrlfLineReader : IDisposable
         var line = buffer.AsSpan(bufferedStart, lineLength - 2).ToArray();
         Consume(lineLength);
         StopHeadTimeout();
+        currentLineTimeout = headTimeout;
 
         return line;
     }
@@ -304,10 +341,17 @@ public sealed class CrlfLineReader : IDisposable
 
     private void StartHeadTimeout()
     {
-        if (headTimeoutClock is null && headTimeout != Timeout.InfiniteTimeSpan)
+        if (headTimeoutClock is null && currentLineTimeout != Timeout.InfiniteTimeSpan)
         {
-            headTimeoutClock = new CancellationTokenSource(headTimeout, timeProvider);
+            headTimeoutClock = new CancellationTokenSource(currentLineTimeout, timeProvider);
         }
+    }
+
+    private static TimeSpan HeadTimeoutOf(ExchangeLimits limits)
+    {
+        ArgumentNullException.ThrowIfNull(limits);
+
+        return limits.HeadTimeout;
     }
 
     private void StopHeadTimeout()

@@ -43,6 +43,9 @@ internal sealed class SignalRWebSocketTransport : ISignalRHubTransport
     public bool CarriesBinary => true;
 
     /// <inheritdoc/>
+    public bool AppliesEndWriteDeadline => true;
+
+    /// <inheritdoc/>
     public void Dispose() => WriteGate.Dispose();
 
     /// <inheritdoc/>
@@ -64,7 +67,7 @@ internal sealed class SignalRWebSocketTransport : ISignalRHubTransport
         connection.WriteAsync(WebSocketFrameEncoder.EncodeFrame(true, Opcode(isBinary), record), token).AsTask();
 
     /// <inheritdoc/>
-    public async Task WriteEndAsync(SignalRSessionEnd end, byte[]? hubClose, bool isBinary, CancellationToken token)
+    public async Task WriteEndAsync(SignalRSessionEnd end, byte[]? hubClose, bool isBinary, CancellationToken endDeadline, CancellationToken token)
     {
         if (end.CloseCode is not { } code)
         {
@@ -73,13 +76,12 @@ internal sealed class SignalRWebSocketTransport : ISignalRHubTransport
 
         if (end.IsFarewell)
         {
-            await SayFarewellAsync(end, code, hubClose, isBinary);
+            await SayFarewellAsync(code, hubClose, isBinary, endDeadline);
 
             return;
         }
 
-        await WriteCloseAsync(code, hubClose, isBinary, token);
-        await lingeringClose.LingerAsync(token);
+        await CloseAsync(code, hubClose, isBinary, endDeadline, token);
     }
 
     private async Task WriteCloseAsync(ushort code, byte[]? hubClose, bool isBinary, CancellationToken token)
@@ -93,21 +95,54 @@ internal sealed class SignalRWebSocketTransport : ISignalRHubTransport
         await connection.CompleteWritesAsync(token);
     }
 
-    // ADR-0119 decision 7 as its Amendment 2 reads it, after ADR-0059: the exchange's token is already
-    // cancelled, so the farewell has a deadline of its own - cut short by shutdown when a limit
-    // cancelled the exchange - and the lingering close follows only at a limit.
-    private async Task SayFarewellAsync(SignalRSessionEnd end, ushort code, byte[]? hubClose, bool isBinary)
+    // False when cutOff stopped the writing first; nothing is written when it already has, since a write
+    // the session left behind may still be in progress. The wait is cut off as well as the writes, since
+    // the completion of writes of an SslStream connection (its close_notify) takes no token.
+    private async Task<bool> TryWriteCloseAsync(ushort code, byte[]? hubClose, bool isBinary, CancellationToken cutOff)
     {
-        var isShutdown = context.ShutdownToken.IsCancellationRequested;
-        using var deadline = new CancellationTokenSource(SignalRHubSession.FarewellWriteDeadline, context.TimeProvider);
-        using var deadlineOrShutdown = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, isShutdown ? CancellationToken.None : context.ShutdownToken);
+        if (cutOff.IsCancellationRequested)
+        {
+            return false;
+        }
+
         try
         {
-            await WriteCloseAsync(code, hubClose, isBinary, deadlineOrShutdown.Token);
+            await WriteCloseAsync(code, hubClose, isBinary, cutOff).WaitAsync(cutOff);
+
+            return true;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cutOff.IsCancellationRequested)
         {
-            context.Log.Note($"The farewell was not written within its {SignalRHubSession.FarewellWriteDeadline.TotalSeconds}-second deadline, or shutdown cut it short; the connection is closed without it.");
+            return false;
+        }
+    }
+
+    // The end of a connection whose exchange goes on. endDeadline passes only for a limit's end (ADR-0006
+    // section 5), and the lingering close follows only a Close written in time.
+    private async Task CloseAsync(ushort code, byte[]? hubClose, bool isBinary, CancellationToken endDeadline, CancellationToken token)
+    {
+        using var deadlineOrExchange = CancellationTokenSource.CreateLinkedTokenSource(endDeadline, token);
+        if (await TryWriteCloseAsync(code, hubClose, isBinary, deadlineOrExchange.Token))
+        {
+            await lingeringClose.LingerAsync(token);
+
+            return;
+        }
+
+        token.ThrowIfCancellationRequested();
+        context.Log.Note($"The WebSocket Close and the completion of writes did not finish within the limit's {SignalRHubSession.EndWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without waiting for them.");
+    }
+
+    // ADR-0119 decision 7 as its Amendment 2 reads it, after ADR-0059: the exchange's token is already
+    // cancelled, so the farewell runs on its deadline - cut short by shutdown when a limit cancelled the
+    // exchange - and the lingering close follows only at a limit.
+    private async Task SayFarewellAsync(ushort code, byte[]? hubClose, bool isBinary, CancellationToken endDeadline)
+    {
+        var isShutdown = context.ShutdownToken.IsCancellationRequested;
+        using var deadlineOrShutdown = CancellationTokenSource.CreateLinkedTokenSource(endDeadline, isShutdown ? CancellationToken.None : context.ShutdownToken);
+        if (!await TryWriteCloseAsync(code, hubClose, isBinary, deadlineOrShutdown.Token))
+        {
+            context.Log.Note(SignalRHubSession.FarewellMissedNote);
 
             return;
         }
@@ -123,7 +158,7 @@ internal sealed class SignalRWebSocketTransport : ISignalRHubTransport
     private static SignalRSessionEnd FrameNotRead(WebSocketFrameReadOutcome outcome) => outcome switch
     {
         WebSocketFrameReadOutcome.ConnectionClosed => SignalRSessionEnd.Silent("the client closed the connection without a WebSocket Close"),
-        WebSocketFrameReadOutcome.FrameTooLarge => SignalRSessionEnd.WebSocketClose(SignalRSessionEnd.MessageTooBig, "a client frame is past --max-message"),
+        WebSocketFrameReadOutcome.FrameTooLarge => SignalRSessionEnd.WebSocketClose(SignalRSessionEnd.MessageTooBig, "a client frame is past --max-message").AtLimit(),
         WebSocketFrameReadOutcome.CloseReasonNotUtf8 => SignalRSessionEnd.WebSocketClose(SignalRSessionEnd.InvalidPayload, "a client Close's reason is not valid UTF-8"),
         _ => SignalRSessionEnd.WebSocketClose(SignalRSessionEnd.ProtocolError, $"a client frame is malformed ({outcome})"),
     };
@@ -133,7 +168,7 @@ internal sealed class SignalRWebSocketTransport : ISignalRHubTransport
 
     private static SignalRSessionEnd ReassemblyFailure(WebSocketReassemblyOutcome outcome) => outcome switch
     {
-        WebSocketReassemblyOutcome.MessageTooLarge => SignalRSessionEnd.WebSocketClose(SignalRSessionEnd.MessageTooBig, "a client message is past --max-message"),
+        WebSocketReassemblyOutcome.MessageTooLarge => SignalRSessionEnd.WebSocketClose(SignalRSessionEnd.MessageTooBig, "a client message is past --max-message").AtLimit(),
         WebSocketReassemblyOutcome.TextNotUtf8 => SignalRSessionEnd.WebSocketClose(SignalRSessionEnd.InvalidPayload, "a client text message is not valid UTF-8"),
         _ => SignalRSessionEnd.WebSocketClose(SignalRSessionEnd.ProtocolError, $"a client frame is out of its message's order ({outcome})"),
     };

@@ -24,7 +24,14 @@ What it holds, all in namespace `Surl.Protocol.Ws`:
   `WebSocketServedEntry`. `WebSocketUpgradeResponder.Faults.cs` answers a fault rule's chosen close
   (ADR-0134 decision 3): after the login and the field checks, the `101`, then a `CLOSE` with the
   rule's code and reason, asked through `Surl.HttpMessage`'s `HttpCommandFaults`.
-- The exchange after the `101` (decisions 4 to 7): `WebSocketExchange`.
+- The exchange after the `101` (decisions 4 to 7): `WebSocketExchange`. A `CLOSE` 1009 has one
+  second from the violation on the context's `TimeProvider` (ADR-0006 section 5 and amendment 3;
+  BL-2215, BL-2216) for the data frame queued ahead of it, the `CLOSE` and the completion of writes;
+  past it, or at the idle timeout or maximum duration if that comes first, the log notes it and the
+  exchange ends with no `CLOSE` 1001, no linger and no abort. To see the violation while a write
+  stalls, client frames are read while a file or listing frame is written, up to the first `PING`.
+  While a `PONG` or an echo is written nothing is read. An exchange whose write stalls with a
+  violation still unread is ended by its idle timeout or maximum duration.
 
 Every type but `WsProtocolServer` is `internal`, visible to `Surl.Protocol.Ws.UnitTests` only.
 The handshake checks, the frame codec, reassembly, close codes and the lingering close are in

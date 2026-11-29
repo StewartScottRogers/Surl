@@ -14,8 +14,25 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// <para>
 /// When the session ends, every stream still open is ended with <c>WT_SESSION_GONE</c>: the server's
 /// half by <c>RESET_STREAM_AT</c> keeping its stream header, the client's by <c>STOP_SENDING</c>.
-/// Shutdown (the exchange cancelled) sends <c>WT_DRAIN_SESSION</c>, then <c>WT_CLOSE_SESSION</c>
-/// code 0 <c>server shutting down</c> and FIN, before <c>Surl.Http3</c> sends <c>GOAWAY</c>.
+/// Shutdown or <c>--max-time</c> (the exchange cancelled) sends <c>WT_DRAIN_SESSION</c> before
+/// <c>Surl.Http3</c> sends <c>GOAWAY</c>, keeps serving the session through the drain and, when the
+/// drain cuts it off, sends <c>WT_CLOSE_SESSION</c> code 0 <c>server shutting down</c> and FIN. A
+/// session cut off because its connection failed, outside a drain, writes no capsule: the
+/// <c>CONNECTION_CLOSE</c> is the whole answer (ADR-0006 amendment 4, decision 6).
+/// </para>
+/// <para>
+/// Every write of a capsule or the FIN on the CONNECT stream takes its turn through a
+/// <see cref="WebTransportConnectStreamWriter"/>, so none is queued behind part of another's frame,
+/// and a reader or echo cut off while it waits leaves a write it began running. No capsule is begun
+/// after the FIN. The data limit's close, the cancellation's close and the FIN that answers the
+/// client's own close each have <see cref="ClosingWriteDeadline"/>, on the exchange's clock and bound
+/// to neither the exchange's token nor <c>ShutdownToken</c>, for what is queued ahead, their capsules
+/// and the FIN (decisions 3 to 5; amendment 5). Past it the data limit's close resets the CONNECT
+/// stream <c>H3_EXCESSIVE_LOAD</c>, the answer to the client's close resets the server's half
+/// <c>WT_SESSION_GONE</c>, both leaving the connection open, and the cancellation's close gives up,
+/// after which the connection closes <c>H3_NO_ERROR</c>. The data limit's close and the answer to the
+/// client's close are given up at once, with no reset, when the connection fails outside a drain. A
+/// reset of the CONNECT stream waits for no turn.
 /// </para>
 /// <para>
 /// A client reset of a stream it sends on is mirrored on the half the server writes for it, with the
@@ -34,11 +51,17 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// <c>H3_MESSAGE_ERROR</c>. Either way, once the payload the session received on its streams and as
 /// HTTP datagrams reaches <c>--max-filesize</c>, the server sends <c>WT_CLOSE_SESSION</c> code 1
 /// <c>session data limit reached</c> and FIN (decision 8); <c>--max-filesize 0</c> is no limit
-/// (ADR-0006 section 1).
+/// (ADR-0006 section 1). The two are summed. An HTTP datagram counts whether it arrived in a QUIC
+/// <c>DATAGRAM</c> frame, one dropped from a full echo queue included, or in a <c>DATAGRAM</c> capsule
+/// (RFC 9297 section 3.5). Only payload counts: not a stream's header, a capsule's type and length,
+/// or any other capsule. The payload that reaches the limit is not echoed.
 /// </para>
 /// </remarks>
 internal sealed class WebTransportSession : IDisposable
 {
+    /// <summary>How long a close with data to write has to queue it, the bytes ahead of it on the CONNECT stream included (ADR-0006 section 5 and amendment 4).</summary>
+    public static readonly TimeSpan ClosingWriteDeadline = TimeSpan.FromSeconds(1);
+
     /// <summary>The most bytes one read of a client stream takes before they are echoed.</summary>
     public const int EchoChunkLength = 65536;
 
@@ -59,9 +82,11 @@ internal sealed class WebTransportSession : IDisposable
     private readonly CancellationTokenSource endingByServer = new();
     private readonly Lock gate = new();
     private readonly List<Task> echoes = [];
+    private readonly WebTransportConnectStreamWriter connectStream = new();
+    private CancellationToken connectionToken; // ServeAsync's: cancelled only as the connection cuts the session off.
     private Func<Task>? serverEnd;
     private long received;
-    private int drainSent;
+    private bool isDrainBegun; // Read and written only in the CONNECT stream's turn.
     private readonly TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Creates the session's server.</summary>
@@ -87,12 +112,14 @@ internal sealed class WebTransportSession : IDisposable
     /// <returns>A task that completes when the session and its streams are over.</returns>
     public async Task ServeAsync(CancellationToken cancellationToken)
     {
+        connectionToken = cancellationToken;
         using var linked = cancellationToken.Register(ending.Cancel);
         using var readingToken = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, endingByServer.Token);
         var accepting = AcceptStreamsAsync();
         var datagrams = EchoDatagramsAsync();
         var reading = ReadCapsulesAsync(readingToken.Token);
         await reading.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await connectStream.StopAsync();
         await EndStreamsAsync();
         await Task.WhenAll(accepting, datagrams);
         await reading;
@@ -223,8 +250,19 @@ internal sealed class WebTransportSession : IDisposable
         }
         catch (OperationCanceledException)
         {
-            await (serverEnd ?? CloseForShutdownAsync)();
+            await EndCutOffSessionAsync();
         }
+    }
+
+    // The reader was cut off: by the server ending the session, by a drain, or by the connection failing, which writes nothing (ADR-0006 amendment 4, decision 6).
+    private Task EndCutOffSessionAsync()
+    {
+        if (serverEnd is { } end)
+        {
+            return end();
+        }
+
+        return session.IsShuttingDown ? CloseForCancellationAsync() : Task.CompletedTask;
     }
 
     // False once the capsule has ended the session.
@@ -241,8 +279,9 @@ internal sealed class WebTransportSession : IDisposable
             case WebTransportDrainSessionCapsule:
                 context.Log.Note($"The client sent WT_DRAIN_SESSION on session {session.Id}; it is still served.");
                 return true;
-            case WebTransportDatagramCapsule:
-                await session.WriteCapsuleAsync(capsule, cancellationToken);
+            case WebTransportDatagramCapsule datagram:
+                CountReceived(datagram.Payload.Length);
+                await connectStream.WriteAsync(token => session.WriteCapsuleAsync(capsule, token), cancellationToken);
                 return true;
             case WebTransportLimitCapsule limit when flowControl is not null:
                 return await TakeClientLimitAsync(flowControl, limit, cancellationToken);
@@ -278,7 +317,7 @@ internal sealed class WebTransportSession : IDisposable
             return;
         }
 
-        await FinishConnectStreamAsync(cancellationToken);
+        await FinishConnectStreamAsync();
     }
 
     // WTH3 6: the client's FIN is WT_CLOSE_SESSION code 0; its reset ends the session too.
@@ -292,35 +331,122 @@ internal sealed class WebTransportSession : IDisposable
             return;
         }
 
-        await FinishConnectStreamAsync(cancellationToken);
+        await FinishConnectStreamAsync();
     }
 
-    // WTH3 4.7: WT_DRAIN_SESSION goes out once, before GOAWAY (Surl.Http3 awaits this write), or at the close when shutdown left no time for it.
+    // WTH3 4.7: WT_DRAIN_SESSION goes out once, after the 200 and before GOAWAY (Surl.Http3 awaits this write), or at the close when it could not.
     private async Task SendDrainAsync(CancellationToken cancellationToken)
     {
-        if (Interlocked.Exchange(ref drainSent, 1) == 0)
+        await answered.Task.WaitAsync(cancellationToken);
+        await connectStream.WriteAsync(WriteDrainOnceAsync, cancellationToken);
+    }
+
+    // Runs in the CONNECT stream's turn.
+    private async Task WriteDrainOnceAsync(CancellationToken cancellationToken)
+    {
+        if (!isDrainBegun)
         {
-            await answered.Task.WaitAsync(cancellationToken);
+            isDrainBegun = true;
             await session.WriteCapsuleAsync(ToHttp3Capsule(new WebTransportDrainSessionCapsule()), cancellationToken);
         }
     }
 
-    // WTH3 4.7 and 6: once the shutdown grace has passed, WT_CLOSE_SESSION 0 and FIN (WT_DRAIN_SESSION first if it has not gone).
-    private async Task CloseForShutdownAsync()
+    // WTH3 4.7 and 6: the drain has cut the session off, at shutdown or --max-time: WT_DRAIN_SESSION if it has not
+    // gone, WT_CLOSE_SESSION 0 and FIN, within the deadline or not at all (ADR-0006 amendment 4, decision 4).
+    private async Task CloseForCancellationAsync()
     {
-        context.Log.Note($"Session {session.Id} was drained and closed for shutdown.");
-        await SendDrainAsync(CancellationToken.None);
-        await session.WriteCapsuleAsync(ToHttp3Capsule(new WebTransportCloseSessionCapsule(0, ShutdownMessage)), CancellationToken.None);
-        await session.RequestStream.WriteDataAsync(ReadOnlyMemory<byte>.Empty, endStream: true, CancellationToken.None);
+        using var deadline = new CancellationTokenSource(ClosingWriteDeadline, context.TimeProvider);
+        context.Log.Note(context.ShutdownToken.IsCancellationRequested
+            ? $"Session {session.Id} is closing for shutdown."
+            : $"Session {session.Id} is closing: the exchange was cancelled.");
+        var close = new WebTransportCloseSessionCapsule(0, ShutdownMessage);
+        var wasWritten = await TryWriteClosingAsync(
+            async token =>
+            {
+                await WriteDrainOnceAsync(token);
+                await WriteCloseThenFinAsync(close, token);
+            },
+            deadline.Token);
+        if (!wasWritten)
+        {
+            context.Log.Note($"Session {session.Id}'s closing writes did not finish within the 1 s deadline; the connection closes without them.");
+        }
     }
 
-    // ADR-0117 decision 8: WT_CLOSE_SESSION code 1, then FIN (WTH3 6: "MUST immediately send a FIN").
-    private async Task CloseForDataLimitAsync()
+    // ADR-0117 decision 8: WT_CLOSE_SESSION code 1, then FIN (WTH3 6: "MUST immediately send a FIN"), within the
+    // deadline counted from the violation, or the CONNECT stream is reset (ADR-0006 amendment 4, decision 3).
+    private Task CloseForDataLimitAsync()
     {
-        context.Log.Note($"Session {session.Id} was closed: its payload reached --max-filesize ({context.Limits.MaxUploadBytes} bytes).");
+        var close = new WebTransportCloseSessionCapsule(DataLimitCode, DataLimitMessage);
+        return CloseWithinDeadlineAsync(
+            $"Session {session.Id} was closed: its payload reached --max-filesize ({context.Limits.MaxUploadBytes} bytes).",
+            token => WriteCloseThenFinAsync(close, token),
+            () => session.RequestStream.ResetAsync(Http3ErrorCode.ExcessiveLoad, "WT_CLOSE_SESSION could not be written within the 1 s deadline", CancellationToken.None));
+    }
+
+    // The FIN that answers the client's own close, within the deadline, or the server's half is reset WT_SESSION_GONE (ADR-0006 amendment 5).
+    private Task FinishConnectStreamAsync() => CloseWithinDeadlineAsync(
+        $"Session {session.Id} is answering the client's close with FIN.",
+        WriteFinAsync,
+        ResetUnfinishedConnectStreamAsync);
+
+    private Task ResetUnfinishedConnectStreamAsync()
+    {
+        context.Log.Note($"Session {session.Id}'s FIN could not be written within the 1 s deadline; the server's half of the CONNECT stream was reset WT_SESSION_GONE.");
+        return session.RequestStream.ResetResponseAsync((Http3ErrorCode)WebTransportHttp3Codes.SessionGone, CancellationToken.None);
+    }
+
+    // A close of the CONNECT stream that leaves the connection open. Its deadline starts here, before closeNote is
+    // logged; then the session's streams end and closing is queued, or past the deadline the stream is reset. A
+    // drain leaves the close its deadline; a connection that fails outside one ends it at once, with no reset.
+    private async Task CloseWithinDeadlineAsync(string closeNote, Func<CancellationToken, Task> closing, Func<Task> resetPastDeadline)
+    {
+        using var deadline = new CancellationTokenSource(ClosingWriteDeadline, context.TimeProvider);
+        using var givingUp = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
+        await using var failure = connectionToken.Register(() => GiveUpUnlessShuttingDown(givingUp));
+        context.Log.Note(closeNote);
         await EndStreamsAsync();
-        await session.WriteCapsuleAsync(ToHttp3Capsule(new WebTransportCloseSessionCapsule(DataLimitCode, DataLimitMessage)), CancellationToken.None);
-        await FinishConnectStreamAsync(CancellationToken.None);
+        if (!await TryWriteClosingAsync(closing, givingUp.Token) && deadline.IsCancellationRequested)
+        {
+            await resetPastDeadline();
+        }
+    }
+
+    // A drain cutting the session off leaves a close under way its deadline (ADR-0006 amendment 4, decision 6).
+    private void GiveUpUnlessShuttingDown(CancellationTokenSource givingUp)
+    {
+        if (!session.IsShuttingDown)
+        {
+            givingUp.Cancel();
+        }
+    }
+
+    // False once givingUp is cancelled before the closing writes are queued; what is left of them is abandoned.
+    private async Task<bool> TryWriteClosingAsync(Func<CancellationToken, Task> closing, CancellationToken givingUp)
+    {
+        try
+        {
+            await WriteUnlessResetAsync(closing, givingUp);
+            return true;
+        }
+        catch (OperationCanceledException) when (givingUp.IsCancellationRequested)
+        {
+            connectStream.Abandon();
+            return false;
+        }
+    }
+
+    private async Task WriteCloseThenFinAsync(WebTransportCloseSessionCapsule close, CancellationToken cancellationToken)
+    {
+        await session.WriteCapsuleAsync(ToHttp3Capsule(close), cancellationToken);
+        await WriteFinAsync(cancellationToken);
+    }
+
+    // Runs in the CONNECT stream's turn. Nothing follows the FIN: a capsule still to take the turn is never begun.
+    private async Task WriteFinAsync(CancellationToken cancellationToken)
+    {
+        await session.RequestStream.WriteDataAsync(ReadOnlyMemory<byte>.Empty, endStream: true, cancellationToken);
+        connectStream.Abandon();
     }
 
     private async Task ResetConnectStreamAsync(Http3ErrorCode code, string reason, CancellationToken cancellationToken)
@@ -329,12 +455,12 @@ internal sealed class WebTransportSession : IDisposable
         await session.RequestStream.ResetAsync(code, reason, cancellationToken);
     }
 
-    // A CONNECT stream Surl.Http3 has reset already (a capsule past --max-message, or cut short) takes no FIN.
-    private async Task FinishConnectStreamAsync(CancellationToken cancellationToken)
+    // A CONNECT stream reset already (a capsule past --max-message or cut short, or the client's STOP_SENDING) takes no more.
+    private async Task WriteUnlessResetAsync(Func<CancellationToken, Task> write, CancellationToken cancellationToken)
     {
         try
         {
-            await session.RequestStream.WriteDataAsync(ReadOnlyMemory<byte>.Empty, endStream: true, cancellationToken);
+            await connectStream.WriteAsync(write, cancellationToken);
         }
         catch (InvalidOperationException)
         {
@@ -356,7 +482,7 @@ internal sealed class WebTransportSession : IDisposable
     private Func<Task> ResetForFlowControl(string reason) =>
         () => ResetConnectStreamAsync((Http3ErrorCode)WebTransportHttp3Codes.FlowControlError, reason, CancellationToken.None);
 
-    // ADR-0117 decision 8: streams and HTTP datagrams count towards --max-filesize alike; 0 is no limit (ADR-0006 section 1).
+    // ADR-0117 decision 8: streams and HTTP datagrams, in QUIC DATAGRAM frames or DATAGRAM capsules, count towards --max-filesize alike; 0 is no limit (ADR-0006 section 1).
     private void CountReceived(int count)
     {
         var limit = context.Limits.MaxUploadBytes;
@@ -399,13 +525,13 @@ internal sealed class WebTransportSession : IDisposable
         await SendCapsuleAsync(raise);
     }
 
-    // A flow-control capsule of the server's own. Only the session's streams send them, and the session
-    // cancels and waits for every one of them before it finishes the CONNECT stream, so none follows the FIN.
+    // A flow-control capsule of the server's own. One already begun goes ahead of the FIN, which takes the turn
+    // after it; one that takes the turn once the FIN is written is never begun (WriteFinAsync).
     private async Task SendCapsuleAsync(WebTransportCapsule? capsule)
     {
         if (capsule is not null)
         {
-            await session.WriteCapsuleAsync(ToHttp3Capsule(capsule), endingToken);
+            await connectStream.WriteAsync(token => session.WriteCapsuleAsync(ToHttp3Capsule(capsule), token), endingToken);
         }
     }
 

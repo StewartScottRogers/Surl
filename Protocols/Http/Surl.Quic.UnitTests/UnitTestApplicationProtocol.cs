@@ -5,14 +5,18 @@ internal sealed class UnitTestApplicationProtocol(Func<QuicApplicationConnection
 {
     private int calls;
 
-    public int Calls => calls;
+    /// <summary>How many calls <see cref="ServeAsync"/> has recorded; a test that sees a call counted also sees its <see cref="Connection"/>.</summary>
+    public int Calls => Volatile.Read(ref calls);
 
+    /// <summary>The connection of the latest call, or null before the first.</summary>
     public QuicApplicationConnection? Connection { get; private set; }
 
     public Task ServeAsync(QuicApplicationConnection connection, CancellationToken cancellationToken)
     {
-        Interlocked.Increment(ref calls);
+        // The connection is stored before the call is counted: a test waits for Calls on another
+        // thread and reads Connection as soon as it sees the count.
         Connection = connection;
+        Interlocked.Increment(ref calls);
         return script(connection, cancellationToken);
     }
 }

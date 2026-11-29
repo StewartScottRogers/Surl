@@ -139,11 +139,22 @@ protocol server.
   (`PeerClosed`), the read throws `IOException` (`PeerReset`; the faulted read stays, so the next
   `ReadAsync` throws it too, after the bytes read ahead) or `maxBufferedBytes` are held
   (`BufferFull`); cancelling the token throws `OperationCanceledException` and loses nothing. The
-  next `ReadAsync` returns the read-ahead bytes first, in order. `UpgradeToTlsAsync` refuses while a
-  read is still waiting and otherwise hands the handshake a `ReadAheadPrefixStream` - the read-ahead
-  bytes, then the transport - so the ClientHello arrives whole. `DisposeAsync` waits for the read in
-  flight (within the lingering time) before discarding. `StreamConnectionPeekTests` and
-  `StreamConnectionWatchTests` (a scripted stream: bytes then FIN, bytes then reset) cover it.
+  next `ReadAsync` returns the read-ahead bytes first, in order.
+- Which waiting reads a TLS upgrade accepts (ADR-0141 amendment 4; BL-2260). `UpgradeToTlsAsync`
+  refuses (`InvalidOperationException`) while any `ReadAsync`, `PeekByteAsync`,
+  `WatchForPeerCloseAsync` or `WriteAsync` call has not completed. It accepts the transport read
+  left by an ended (cancelled or `BufferFull`) watch, or by a timed-out or cancelled peek (also
+  after a cancelled `ReadAsync` that waited on it), whether that read is still waiting or has
+  finished. The handshake then gets a `ReadAheadPrefixStream`: the read-ahead bytes, then that
+  read's bytes, then the transport, which is not read while that read is outstanding, so the
+  ClientHello arrives whole. If that read ends at a half-close or fails (a reset, an abort), the
+  handshake is `TlsHandshakeException`; cancelling the handshake while it waits for that read is
+  `OperationCanceledException`; either way the connection is unusable. The internal
+  `ReadAheadCompletion` completes when an untaken read has finished, without taking its bytes, so a
+  test can wait until a timed-out peek's read has finished (BL-2203). `DisposeAsync` waits for an
+  untaken read (within the lingering time) before discarding, unless a handshake took it over.
+  `StreamConnectionPeekTests` and `StreamConnectionWatchTests` (a scripted stream: bytes then FIN,
+  bytes then reset; real handshakes over `InMemoryDuplexStream`) cover it.
 - TLS minimums (ADR-0006, section 4; BL-048). `ServerTlsSettings.AcceptedVersions` is a
   `TlsVersionRange` (public): a lowest and a highest of TLS 1.0, 1.1, 1.2, 1.3, TLS 1.2 to
   1.3 by default; a lowest above the highest is `ArgumentException`.

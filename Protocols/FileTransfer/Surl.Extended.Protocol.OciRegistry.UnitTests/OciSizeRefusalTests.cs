@@ -5,9 +5,9 @@ using H = Surl.Extended.Protocol.OciRegistry.OciRegistryServerHarness;
 namespace Surl.Extended.Protocol.OciRegistry;
 
 /// <summary>
-/// The <c>413</c> answers to a blob or manifest past its size bound: one that closes the
-/// connection is written within one second or given up on (ADR-0006, section 5), and one that
-/// keeps the connection open still does.
+/// The <c>413</c> answers to a blob or manifest past its size bound: each is written within one
+/// second or given up on (ADR-0006, section 5), whether it closes the connection or keeps it
+/// open, and one that keeps it open still does when written in time.
 /// </summary>
 [TestClass]
 public sealed class OciSizeRefusalTests
@@ -77,14 +77,40 @@ public sealed class OciSizeRefusalTests
         Assert.AreEqual(KeptOpen("MANIFEST_INVALID", "manifest invalid"), response);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_MountPastMaxFilesizeWithNoBodyToAStalledClient_GivesUpAfterOneSecondWithoutAborting()
+    {
+        var harness = AcceptingBlobsOfAtMost40Bytes();
+        harness.CreateRepository("source");
+        var large = harness.WriteBlob("source", new string('x', 50));
+
+        await AssertGivesUpAfterOneSecondAsync(
+            harness,
+            $"POST /v2/app/blobs/uploads/?mount={large}&from=source",
+            "Content-Length: 0\r\n\r\n",
+            "repository:source:pull");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ChunkedManifestPast4MiBReadWholeToAStalledClient_GivesUpAfterOneSecondWithoutAborting()
+    {
+        var size = OciRepository.MaxManifestBytes + 1;
+        var body = new string(' ', (int)size);
+
+        await AssertGivesUpAfterOneSecondAsync(
+            H.AllowingUploads(),
+            "PUT /v2/app/manifests/v1",
+            $"Content-Type: {H.ManifestMediaType}\r\nTransfer-Encoding: chunked\r\n\r\n{size:x}\r\n{body}\r\n0\r\n\r\n");
+    }
+
     private static H AcceptingBlobsOfAtMost40Bytes() => new(new ContentExposureOptions { AllowUploads = true, MaxUploadBytes = 40 });
 
     private static string KeptOpen(string code, string message) =>
         H.ExpectedError("413 Content Too Large", code, message).Replace("Connection: close\r\n", string.Empty, StringComparison.Ordinal);
 
-    private static async Task AssertGivesUpAfterOneSecondAsync(H harness, string requestLine, string fieldsAndBody)
+    private static async Task AssertGivesUpAfterOneSecondAsync(H harness, string requestLine, string fieldsAndBody, params string[] moreScopes)
     {
-        var token = await harness.FetchTokenAsync("repository:app:*");
+        var token = await harness.FetchTokenAsync(["repository:app:*", .. moreScopes]);
         var connection = new UnitTestStalledWriteConnection(Encoding.Latin1.GetBytes(
             $"{requestLine} HTTP/1.1\r\nHost: registry.test\r\nAuthorization: Bearer {token}\r\n{fieldsAndBody}"));
 

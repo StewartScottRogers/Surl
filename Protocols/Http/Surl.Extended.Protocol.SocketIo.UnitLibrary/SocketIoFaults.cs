@@ -11,7 +11,8 @@ namespace Surl.Extended.Protocol.SocketIo;
 /// event's name as <c>command</c>, the namespace as <c>path</c> and the login's user name.
 /// </summary>
 /// <remarks>
-/// A <see cref="FaultKind.Delay"/> rule holds the packet's answer; a <see cref="FaultKind.Drop"/> rule
+/// A <see cref="FaultKind.Delay"/> rule holds the packet's answer until its time is up or
+/// <see cref="FindAsync"/>'s token is cancelled; a <see cref="FaultKind.Drop"/> rule
 /// ends the session in place of the answer. A <see cref="FaultKind.Error"/> rule with a reply is
 /// handed back, to be sent as a CONNECT_ERROR <c>message</c> or an error acknowledgement
 /// (<see cref="ErrorArguments"/>), and publishes one <see cref="FaultAppliedEvent"/>. Any other rule
@@ -31,9 +32,13 @@ internal static class SocketIoFaults
     /// <param name="account">The login's user name, or <see langword="null"/>.</param>
     /// <param name="name">The packet's namespace.</param>
     /// <param name="command"><see cref="ConnectCommand"/> or the event's name.</param>
+    /// <param name="cancellationToken">
+    /// Ends the plan's search and a delay's hold: on a WebSocket the token the session's end cancels,
+    /// for a polling <c>POST</c> the cancellation of the exchange that opened the session.
+    /// </param>
     /// <returns>The error or drop rule, or <see langword="null"/> to serve the packet as usual - after a delay too.</returns>
-    /// <exception cref="OperationCanceledException">The exchange was cancelled during a delay.</exception>
-    public static async ValueTask<FaultRule?> FindAsync(ExchangeContext context, string? account, string name, string command)
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled during a delay.</exception>
+    public static async ValueTask<FaultRule?> FindAsync(ExchangeContext context, string? account, string name, string command, CancellationToken cancellationToken)
     {
         var point = new FaultPoint(FaultStage.Command)
         {
@@ -44,7 +49,8 @@ internal static class SocketIoFaults
             Path = name,
             Command = command,
         };
-        var rule = await CommandStageFaults.FindAndApplyAsync(context, point, name);
+        // CommandStageFaults ends its hold on the context's token, so it gets a context carrying this one.
+        var rule = await CommandStageFaults.FindAndApplyAsync(context with { CancellationToken = cancellationToken }, point, name);
         if (rule is null or { Kind: FaultKind.Delay or FaultKind.Drop })
         {
             return rule is { Kind: FaultKind.Drop } ? rule : null;

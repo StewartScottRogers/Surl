@@ -21,7 +21,8 @@ public sealed partial class ContentStore
     /// <remarks>
     /// <para>
     /// Never removed: a younger file, a name of any other shape, a directory, anything in a
-    /// <c>readonly</c> share, anything under the top-level <c>.surl</c> folder, anything reached
+    /// <c>readonly</c> share, anything under the top-level <c>.surl</c> folder but what is in its
+    /// <c>hidden-share-names</c> folder, where uploads land too (ADR-0194), anything reached
     /// through a symbolic link to a directory, and a file the file system refuses to delete (an
     /// open one on Windows). A file that cannot be examined or deleted is skipped, never thrown.
     /// </para>
@@ -37,7 +38,7 @@ public sealed partial class ContentStore
         ArgumentNullException.ThrowIfNull(timeProvider);
         DateTimeOffset cutoff = timeProvider.GetUtcNow() - AbandonedUploadAge;
         int removed = 0;
-        foreach (ContentContainer container in new[] { rootContainer }.Concat(sharesByName.Values.Select(named => named.Container)))
+        foreach (ContentContainer container in new[] { rootContainer, hiddenShareNames }.Concat(sharesByName.Values.Select(named => named.Container)))
         {
             if (!container.IsReadOnly)
             {

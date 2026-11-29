@@ -115,7 +115,8 @@ namespace Surl.Protocol.Http;
 /// <see cref="Http2ConnectionServer"/>, which answers each request stream through the same
 /// answerer; anything else is read as an HTTP/1.x request, the bytes already read first, and
 /// answered exactly as above. A head timeout that runs out with part of the preface read closes
-/// the connection with no bytes.
+/// the connection with no bytes. On a stream, the <c>413</c> of a size limit that is not written
+/// within one second closes the whole connection, never an abort (ADR-0006, amendment 7).
 /// </para>
 /// <para>
 /// HTTP/2 by <c>Upgrade: h2c</c> (ADR-0081, decision 3; ADR-0091): on a cleartext connection, an

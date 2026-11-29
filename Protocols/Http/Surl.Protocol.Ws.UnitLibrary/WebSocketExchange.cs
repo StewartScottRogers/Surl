@@ -14,8 +14,9 @@ namespace Surl.Protocol.Ws;
 /// </summary>
 /// <remarks>
 /// <para>
-/// One frame read is always pending while the exchange is open, so client frames are answered
-/// between the frames surl sends: a <c>PING</c> with a <c>PONG</c> carrying its payload, a
+/// A frame read is pending while the exchange is open, except while the frame last read is being
+/// answered, so client frames are answered between the frames surl sends: a <c>PING</c> with a
+/// <c>PONG</c> carrying its payload, a
 /// <c>CLOSE</c> with a <c>CLOSE</c> echoing its code (the message being sent stops after the
 /// current frame), and a frame or message RFC 6455 makes invalid with a <c>CLOSE</c> carrying
 /// <c>1002</c>, <c>1007</c> or <c>1009</c>. A <c>PONG</c> is ignored, and a data message is
@@ -35,6 +36,22 @@ namespace Surl.Protocol.Ws;
 /// is answered <c>CLOSE</c> <c>1001</c>, written and lingered on ADR-0059's own deadlines; one
 /// cancelled at shutdown ends with nothing more written.
 /// </para>
+/// <para>
+/// A <c>CLOSE</c> <c>1009</c> has one second, from when surl reads the violation, for the data frame
+/// still being written ahead of it, the <c>CLOSE</c> and the completion of writes (ADR-0006 section
+/// 5 and amendment 3). Past it, or if the idle timeout or maximum duration comes first, surl gives
+/// up on them, writes nothing more - no <c>1001</c> either - does not linger and does not abort.
+/// </para>
+/// <para>
+/// So that a violation is read while a write stalls, client frames are read on while a data frame of
+/// a file or listing is written, up to the first <c>PING</c>. That <c>PING</c> and the frames behind
+/// it are left until the write ended; after the message's last data frame they are not answered. A
+/// <c>CLOSE</c> or a protocol error read during a data frame decides surl's <c>CLOSE</c>, even
+/// during the last one. While a <c>PONG</c> or an echo is written no frame is read. An exchange
+/// whose write stalls with a violation still unread is ended by its idle timeout or maximum
+/// duration. A client that stops reading but whose frames are still being read is not idle
+/// (ADR-0006 section 1); the maximum duration still ends its exchange.
+/// </para>
 /// </remarks>
 internal sealed class WebSocketExchange : IDisposable
 {
@@ -42,7 +59,9 @@ internal sealed class WebSocketExchange : IDisposable
     public const int MaxFramePayloadBytes = 65536;
 
     /// <summary>
-    /// How long the <c>CLOSE</c> <c>1001</c> after a limit may take to write (ADR-0059 decision 3).
+    /// How long the <c>CLOSE</c> a limit is answered with may take to write: <c>1001</c> after the
+    /// idle timeout or maximum duration (ADR-0059 decision 3), and <c>1009</c> from the violation,
+    /// with what is queued ahead of it and the completion of writes (ADR-0006 section 5).
     /// </summary>
     public static readonly TimeSpan LimitCloseWriteDeadline = TimeSpan.FromSeconds(1);
 
@@ -81,11 +100,21 @@ internal sealed class WebSocketExchange : IDisposable
     private readonly WebSocketMessageReassembler reassembler;
     private readonly CancellationTokenSource readCancellation;
 
+    // Cancels data frames and the CLOSE: with the exchange, or once they are given up on.
+    private readonly CancellationTokenSource writeCancellation;
+
     // The client frame being read; null once the client closed its end or surl stopped reading.
     private Task<WebSocketFrameReadResult>? pendingRead;
 
     // The CLOSE surl ends with, once it is decided.
     private byte[]? closeFrame;
+
+    // The CLOSE 1009's write deadline, running from the violation; null while no limit was passed.
+    private CancellationTokenSource? messageTooBigDeadline;
+
+    // Set once that deadline, or the exchange's limit, came with a write unfinished: nothing more
+    // is written.
+    private bool gaveUpWriting;
 
     /// <summary>
     /// Creates the exchange that follows one <c>101</c>.
@@ -105,6 +134,7 @@ internal sealed class WebSocketExchange : IDisposable
         frameReader = new WebSocketFrameReader(reader.ReadAsync, maxMessageBytes == 0 ? 0 : maxMessageBytes + MaxClientFrameHeaderBytes);
         reassembler = new WebSocketMessageReassembler(maxMessageBytes);
         readCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
+        writeCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
     }
 
     /// <summary>
@@ -140,7 +170,12 @@ internal sealed class WebSocketExchange : IDisposable
     }
 
     /// <inheritdoc/>
-    public void Dispose() => readCancellation.Dispose();
+    public void Dispose()
+    {
+        readCancellation.Dispose();
+        writeCancellation.Dispose();
+        messageTooBigDeadline?.Dispose();
+    }
 
     private async Task EchoMessagesAsync()
     {
@@ -196,7 +231,7 @@ internal sealed class WebSocketExchange : IDisposable
     }
 
     // Sends one message in frames of at most MaxFramePayloadBytes; returns the bytes and
-    // frames sent, fewer when a CLOSE was decided first.
+    // frames sent, fewer when a CLOSE was decided first or a frame was given up on.
     private async Task<(long BytesSent, int FramesSent)> SendMessageAsync(
         WebSocketOpcode opcode, long length, Func<long, int, Task<ReadOnlyMemory<byte>?>> readSlice, bool answersClientFramesBetween)
     {
@@ -210,14 +245,77 @@ internal sealed class WebSocketExchange : IDisposable
                 break;
             }
 
+            var frame = WebSocketFrameEncoder.EncodeFrame(bytesSent + count >= length, framesSent == 0 ? opcode : WebSocketOpcode.Continuation, bytes.Span);
+            if (!await TryWriteDataFrameAsync(frame))
+            {
+                break;
+            }
+
             bytesSent += count;
-            var frame = WebSocketFrameEncoder.EncodeFrame(bytesSent >= length, framesSent == 0 ? opcode : WebSocketOpcode.Continuation, bytes.Span);
-            await connection.WriteAsync(frame, context.CancellationToken);
             framesSent++;
         }
         while (bytesSent < length);
 
         return (bytesSent, framesSent);
+    }
+
+    // Writes one data frame; false when it was given up on because a CLOSE 1009 was due.
+    private async Task<bool> TryWriteDataFrameAsync(byte[] frame)
+    {
+        var write = connection.WriteAsync(frame, writeCancellation.Token).AsTask();
+        await AnswerFramesReadDuringAsync(write);
+
+        return await TryFinishWritingAsync(write);
+    }
+
+    // Reads on while a data frame is written, so a frame or message past --max-message starts the
+    // CLOSE 1009's deadline even when the write stalls. Reading stops at a PING, whose PONG is a
+    // second write, or a failed read; either is left until the write ended.
+    private async Task AnswerFramesReadDuringAsync(Task write)
+    {
+        while (closeFrame is null && pendingRead is { } read && await Task.WhenAny(write, read) == read && read.IsCompletedSuccessfully)
+        {
+            var result = await read;
+            if (result.Frame is { Opcode: WebSocketOpcode.Ping })
+            {
+                return;
+            }
+
+            await AnswerAsync(result, echoes: false);
+        }
+    }
+
+    // Waits for a write to end; once a CLOSE 1009 is due, only until its deadline or the
+    // exchange's limit, past which every write is given up on and false is returned, so no CLOSE
+    // 1001 follows a decided 1009. Shutdown escapes. The wait is cut off too: a TLS close_notify
+    // takes no token.
+    private async Task<bool> TryFinishWritingAsync(Task write)
+    {
+        if (messageTooBigDeadline is not { } deadline)
+        {
+            await write;
+
+            return true;
+        }
+
+        using var deadlineOrExchange = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, deadline.Token);
+        try
+        {
+            await write.WaitAsync(deadlineOrExchange.Token);
+
+            return true;
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested || context.IsCancelledForALimit)
+        {
+            var missed = context.IsCancelledForALimit
+                ? "before the exchange reached its idle timeout or maximum duration"
+                : $"within their {LimitCloseWriteDeadline.TotalSeconds}-second write deadline";
+            context.Log.Note($"The CLOSE {MessageTooBig} and the completion of writes did not finish {missed}; the connection is closed without waiting for them.");
+            gaveUpWriting = true;
+            await writeCancellation.CancelAsync();
+
+            return false;
+        }
     }
 
     // The next frame's payload, after answering the client frames that arrived when asked to;
@@ -291,7 +389,7 @@ internal sealed class WebSocketExchange : IDisposable
                 context.Log.Note("The client closed the connection without a CLOSE.");
                 break;
             case WebSocketFrameReadOutcome.FrameTooLarge:
-                CloseWith(MessageTooBig, $"a client frame is past --max-message {context.Limits.MaxMessageBytes}");
+                CloseAsTooBig($"a client frame is past --max-message {context.Limits.MaxMessageBytes}");
                 break;
             case WebSocketFrameReadOutcome.CloseReasonNotUtf8:
                 CloseWith(InvalidPayload, "a client CLOSE's reason is not valid UTF-8");
@@ -319,7 +417,7 @@ internal sealed class WebSocketExchange : IDisposable
                 CloseWith(ProtocolError, "a client data frame arrived inside an unfinished message");
                 break;
             case WebSocketReassemblyOutcome.MessageTooLarge:
-                CloseWith(MessageTooBig, $"a client message is past --max-message {context.Limits.MaxMessageBytes}");
+                CloseAsTooBig($"a client message is past --max-message {context.Limits.MaxMessageBytes}");
                 break;
             default:
                 CloseWith(InvalidPayload, "a client text message is not valid UTF-8");
@@ -367,6 +465,14 @@ internal sealed class WebSocketExchange : IDisposable
         closeFrame = WebSocketFrameEncoder.EncodeClose(code, "");
     }
 
+    // The one CLOSE a limit on what the client sends is answered with, its deadline started here,
+    // at the violation.
+    private void CloseAsTooBig(string why)
+    {
+        messageTooBigDeadline = new CancellationTokenSource(LimitCloseWriteDeadline, context.TimeProvider);
+        CloseWith(MessageTooBig, why);
+    }
+
     private void StartReading() => pendingRead = frameReader.ReadFrameAsync(readCancellation.Token).AsTask();
 
     private async Task StopReadingAsync()
@@ -379,17 +485,27 @@ internal sealed class WebSocketExchange : IDisposable
     }
 
     // Decision 5: the CLOSE, if one was decided (none when the client closed without one), the
-    // sending side shut down, and a lingering read.
+    // sending side shut down, and a lingering read. No linger follows a write given up on.
     private async Task CloseAsync()
     {
+        var closed = !gaveUpWriting && await TryFinishWritingAsync(WriteCloseAndCompleteWritesAsync());
+        await StopReadingAsync();
+        if (closed)
+        {
+            await lingeringClose.LingerAsync(context.CancellationToken);
+        }
+    }
+
+    private async Task WriteCloseAndCompleteWritesAsync()
+    {
+        // Taken before the first await: a write given up on may end after the source is disposed.
+        var cancellationToken = writeCancellation.Token;
         if (closeFrame is { } frame)
         {
-            await connection.WriteAsync(frame, context.CancellationToken);
+            await connection.WriteAsync(frame, cancellationToken);
         }
 
-        await connection.CompleteWritesAsync(context.CancellationToken);
-        await StopReadingAsync();
-        await lingeringClose.LingerAsync(context.CancellationToken);
+        await connection.CompleteWritesAsync(cancellationToken);
     }
 
     // ADR-0071 decision 7 and ADR-0059: CLOSE 1001 within its own one-second deadline, which

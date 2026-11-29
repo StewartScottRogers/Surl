@@ -755,8 +755,9 @@ internal sealed partial class Mqtt5BrokerConnection
         return Mqtt5ConnectionEnd.ClosedNormally;
     }
 
-    // Only the client's acknowledgements free a slot of its Receive Maximum (section 4.9), so its
-    // packets are read here until one is free or the connection ends.
+    // Room within its Receive Maximum comes from the client's acknowledgements (section 4.9), so
+    // its packets are read here until there is room or the connection ends. Room a reset makes by
+    // dropping what is in flight is seen after the client's next packet.
     private async ValueTask<Mqtt5ConnectionEnd> ReadUntilRoomForAsync(Mqtt5ConnectedClient client, int qualityOfService)
     {
         var end = Mqtt5ConnectionEnd.StaysOpen;

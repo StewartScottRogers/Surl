@@ -64,6 +64,36 @@ public sealed class StreamConnectionTls13Tests
         CollectionAssert.AreEqual(new[] { ProtectedAlertRecord, ShutdownSendCalled }, transport.Events);
     }
 
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
+    public async Task UpgradeToTlsAsync_HandBuiltTls13AfterACancelledWatch_CompletesTheHandshake()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
+        await using var connection = CreateConnection(new RecordingTransport(serverStream), settings);
+        await using var client = new SslStream(clientStream, leaveInnerStreamOpen: true);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var clientHandshake = client.AuthenticateAsClientAsync(Tls13ClientOptions(), TestContext.CancellationToken);
+        await serverStream.BytesQueuedAsync(TestContext.CancellationToken)
+            .WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken);
+        // The watch reads the queued ClientHello, then starts a second read, which is left waiting.
+        var watch = connection.WatchForPeerCloseAsync(64 * 1024, cancellation.Token).AsTask();
+        await serverStream.ReadWaitingAsync(TestContext.CancellationToken)
+            .WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken);
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => watch.WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken));
+
+        var session = await connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask()
+            .WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken);
+        await clientHandshake.WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken);
+
+        Assert.AreEqual(SslProtocols.Tls13, session.Protocol);
+        await SecuredConnectionAssert.ExchangesBytesBothWaysAsync(connection, client, TestContext.CancellationToken);
+        clientStream.CompleteWrites();
+    }
+
     private static StreamConnection CreateConnection(RecordingTransport transport, ServerTlsSettings settings) =>
         new(transport, Local, Remote, transport, new ServerTlsHandshake(settings, [], new FakeTls13Support(true)));
 
@@ -72,19 +102,21 @@ public sealed class StreamConnectionTls13Tests
     {
         var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
         var client = new SslStream(clientStream, leaveInnerStreamOpen: true);
-        var options = new SslClientAuthenticationOptions
+
+        await client.AuthenticateAsClientAsync(Tls13ClientOptions(), TestContext.CancellationToken);
+        await upgrade;
+
+        return client;
+    }
+
+    private static SslClientAuthenticationOptions Tls13ClientOptions() =>
+        new()
         {
             TargetHost = "localhost",
             EnabledSslProtocols = SslProtocols.Tls13,
             RemoteCertificateValidationCallback = (_, _, _, _) => true,
             CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
         };
-
-        await client.AuthenticateAsClientAsync(options, TestContext.CancellationToken);
-        await upgrade;
-
-        return client;
-    }
 
     private sealed record FakeTls13Support(bool SslStreamLacksTls13Server) : ITls13Support;
 

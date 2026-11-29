@@ -159,7 +159,7 @@ public sealed class SignalRInvocationFaultsTests
         var faults = new ScriptedFaultPlan(ErrorRule() with { Account = "alice" });
         var invocation = new HubInvocation(false, "1", "Echo", [], []);
 
-        var outcome = await new SignalRInvocationFaults(harness.Context() with { Faults = faults }, "/chat", "alice").ApplyAsync(invocation);
+        var outcome = await new SignalRInvocationFaults(harness.Context() with { Faults = faults }, "/chat", "alice").ApplyAsync(invocation, CancellationToken.None);
 
         Assert.AreEqual("try later", outcome.ChosenError);
         Assert.AreEqual("alice", faults.Points.Single().Account);

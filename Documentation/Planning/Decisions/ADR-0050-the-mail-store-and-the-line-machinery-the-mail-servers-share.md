@@ -12,6 +12,10 @@
   Decision 7's index format by
   [ADR-0192](ADR-0192-the-mail-store-index-keeps-folder-uses-and-a-configured-use-wins-at-start.md)
   (2026-11-27): it keeps folder uses.
+  Decision 8's first line's head timeout by
+  [ADR-0006 Amendment 6](ADR-0006-hardening-for-internet-facing-use.md#amendment-6-bl-2158-2026-11-28-one-head-clock-covers-an-implicit-tls-handshake-and-the-first-head)
+  (2026-11-28): its clock includes an implicit TLS handshake; not built at the time of the
+  amendment.
 - **Amends:** [ADR-0002](ADR-0002-mirror-the-curl-ports-project-map.md) decision 3: its table of
   horizontal libraries gains the two rows of decision 1 below. Everything else in ADR-0002
   stands.

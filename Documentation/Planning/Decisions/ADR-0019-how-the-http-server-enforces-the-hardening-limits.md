@@ -5,6 +5,9 @@
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-09-29
 - **Supersedes:** in ADR-0008, the `431` row, the persistence rule for a GET or HEAD that
   announces a body, and "Refusals close" where it says every refusal is simply half-closed
+- **Amended by:** [ADR-0006 Amendment 6](ADR-0006-hardening-for-internet-facing-use.md#amendment-6-bl-2158-2026-11-28-one-head-clock-covers-an-implicit-tls-handshake-and-the-first-head)
+  (2026-11-28): decision 2's first head is timed from when the engine begins to serve the
+  connection, not from the start of `ServeAsync`; not built at the time of the amendment
 
 ## Context
 

@@ -83,6 +83,67 @@ public sealed class HeadTimeoutTests
     }
 
     [TestMethod]
+    public async Task PartialConnect_FirstHeadClockAlreadyRunning_ClosesWhenItsTimeLeftHasPassed()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        var alreadySpent = TimeSpan.FromSeconds(12);
+        clock.Advance(alreadySpent);
+        var log = new RecordingExchangeLog();
+        var connect = RecordedFixture.ReadRequestBytes("closed-before-connack");
+        var connection = new InMemoryConnection([connect.AsMemory(0, connect.Length / 2)], peerHalfClosesWhenExhausted: false);
+        var context = Context(clock, TestContext.CancellationToken, log: log) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = Server().ServeAsync(connection, context);
+        clock.Advance(HeadTimeout - alreadySpent - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("The first packet was not complete within the head timeout; closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task PartialConnect_FirstHeadClockAlreadySpent_ClosesAtOnce()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(HeadTimeout);
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection([new byte[] { 0x10 }], peerHalfClosesWhenExhausted: false);
+        var context = Context(clock, TestContext.CancellationToken, log: log) with { FirstHeadClockStartTimestamp = start };
+
+        await Server().ServeAsync(connection, context);
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.AreEqual("The first packet was not complete within the head timeout; closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task InfiniteHeadTimeout_WithAFirstHeadClockStart_NeverCloses()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromDays(1));
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        var connection = new InMemoryConnection([new byte[] { 0x10 }], peerHalfClosesWhenExhausted: false);
+        var context = Context(clock, idleTimeout.Token, limits) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = Server().ServeAsync(connection, context);
+        clock.Advance(TimeSpan.FromDays(1));
+
+        Assert.IsFalse(serving.IsCompleted);
+        Assert.AreEqual(0, clock.PendingTimerCount);
+
+        await idleTimeout.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.IsEmpty(connection.WrittenBytes);
+    }
+
+    [TestMethod]
     public async Task ExchangeCancelledMidConnect_IsNotTakenForAHeadTimeout()
     {
         var clock = new ManualTimeProvider();

@@ -66,7 +66,8 @@ internal static class ImapTestExchange
         CancellationToken cancellationToken,
         ExchangeLimits? limits = null,
         IExchangeLog? log = null,
-        CancellationToken shutdownToken = default) => new(
+        CancellationToken shutdownToken = default,
+        long? firstHeadClockStartTimestamp = null) => new(
             1,
             new ListenUrl("imap", "127.0.0.1", 18143).WithBoundPort(18143),
             new IPEndPoint(IPAddress.Loopback, 18143),
@@ -77,6 +78,7 @@ internal static class ImapTestExchange
         {
             Limits = limits ?? ExchangeLimits.Default,
             ShutdownToken = shutdownToken,
+            FirstHeadClockStartTimestamp = firstHeadClockStartTimestamp,
         };
 
     /// <summary>

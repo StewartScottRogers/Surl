@@ -44,9 +44,15 @@ namespace Surl.Protocol.Imap;
 /// <para>
 /// <b>Limits.</b> A command, its lines and literals together, longer than
 /// <see cref="ExchangeLimits.MaxLineBytes"/> is answered <c>BAD Command line too long</c> (or
-/// <c>* BYE</c> when its first line is the one too long, so no tag was read) and one not complete
-/// within <see cref="ExchangeLimits.HeadTimeout"/> <c>* BYE</c>; each then closes the connection,
-/// the response written within <see cref="LimitReplyWriteDeadline"/>. A literal that would pass
+/// <c>* BYE</c> when its first line is the one too long, so no tag was read), and a command with a
+/// line or a literal not complete within its head clock <c>* BYE</c>; each then closes the
+/// connection, the response written within <see cref="LimitReplyWriteDeadline"/>. The head clocks
+/// (ADR-0006, Amendment 6): the connection's first line has the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when <see cref="ServeAsync"/> starts;
+/// every later line has the whole <see cref="ExchangeLimits.HeadTimeout"/> from its first byte,
+/// and each literal one of its own. The handshake after <c>STARTTLS</c> has one whole head timeout
+/// from the upgrade call; past it the exchange log notes it and the session ends with nothing more
+/// written and no reset. A literal that would pass
 /// the bound is answered <c>BAD Literal too long</c> before its continuation, and the session goes
 /// on. <c>APPEND</c>'s message is the exception: it is checked against
 /// <see cref="ExchangeLimits.MaxUploadBytes"/> (<c>NO [TOOBIG]</c> before the continuation), then
@@ -148,7 +154,7 @@ public sealed class ImapProtocolServer : IConnectionProtocolServer, IConnectionR
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(context);
 
-        using var reader = new CrlfLineReader(connection, context.Limits, context.TimeProvider);
+        using var reader = new CrlfLineReader(connection, context.Limits, context.TimeProvider, context.GetFirstHeadTimeLeft());
         await new ImapSession(connection, context, reader, authenticationPolicy, mailAuthenticationPolicy, mailStore, isTlsUpgradeAvailable, isSpecialUseOffered, UpstreamTestCaseReplies).RunAsync();
     }
 

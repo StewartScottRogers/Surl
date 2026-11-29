@@ -187,6 +187,63 @@ public sealed partial class Mqtt5BrokerTests
     private static byte[] DisconnectWithSessionExpiry(uint seconds) =>
         [0xE0, 0x07, 0x00, 0x05, 0x11, (byte)(seconds >> 24), (byte)(seconds >> 16), (byte)(seconds >> 8), (byte)seconds];
 
+    [TestMethod]
+    public async Task ServeAsync_ConnectionEndsWhileAMessageWaitsForTheReceiveMaximum_TheResumedSessionGetsBoth_MQTT5_4_1()
+    {
+        var clock = new ManualTimeProvider();
+        var broker = Broker(NewState(clock));
+        var publisher = await KeepAMessageWaitingBehindAnUnacknowledgedOneAsync(broker, clock);
+
+        var resumed = await ResumeWithAReceiveMaximumOf1Async(broker, clock);
+
+        CollectionAssert.AreEqual(new byte[] { 0x3A, 0x07, 0x00, 0x01, 0x74, 0x00, 0x01, 0x00, 0x61 }, await resumed.ReadPacketAsync());
+        resumed.Send([0x40, 0x02, 0x00, 0x01]);
+        CollectionAssert.AreEqual(new byte[] { 0x32, 0x07, 0x00, 0x01, 0x74, 0x00, 0x02, 0x00, 0x62 }, await resumed.ReadPacketAsync());
+        resumed.Send([0x40, 0x02, 0x00, 0x02]);
+        Assert.IsEmpty(await resumed.DisconnectAsync());
+        Assert.IsEmpty(await publisher.DisconnectAsync());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_MessageQueuedWithNoConnectionBehindAWaitingOne_ArrivesAfterIt_MQTT5_4_6()
+    {
+        var clock = new ManualTimeProvider();
+        var broker = Broker(NewState(clock));
+        var publisher = await KeepAMessageWaitingBehindAnUnacknowledgedOneAsync(broker, clock);
+        publisher.Send(Publish("t", "c", 1, 3));
+        CollectionAssert.AreEqual(new byte[] { 0x40, 0x02, 0x00, 0x03 }, await publisher.ReadPacketAsync());
+
+        var resumed = await ResumeWithAReceiveMaximumOf1Async(broker, clock);
+
+        CollectionAssert.AreEqual(new byte[] { 0x3A, 0x07, 0x00, 0x01, 0x74, 0x00, 0x01, 0x00, 0x61 }, await resumed.ReadPacketAsync());
+        resumed.Send([0x40, 0x02, 0x00, 0x01]);
+        CollectionAssert.AreEqual(new byte[] { 0x32, 0x07, 0x00, 0x01, 0x74, 0x00, 0x02, 0x00, 0x62 }, await resumed.ReadPacketAsync());
+        resumed.Send([0x40, 0x02, 0x00, 0x02]);
+        CollectionAssert.AreEqual(new byte[] { 0x32, 0x07, 0x00, 0x01, 0x74, 0x00, 0x03, 0x00, 0x63 }, await resumed.ReadPacketAsync());
+        resumed.Send([0x40, 0x02, 0x00, 0x03]);
+        Assert.IsEmpty(await resumed.DisconnectAsync());
+        Assert.IsEmpty(await publisher.DisconnectAsync());
+    }
+
+    // Client s, Receive Maximum 1, subscribes to t at QoS 1 and is sent "a"; "b" waits for the slot
+    // "a" holds when the connection is lost before the PUBACK. Returns the publisher, still connected.
+    private async Task<Mqtt5TestClient> KeepAMessageWaitingBehindAnUnacknowledgedOneAsync(Mqtt5Broker broker, TimeProvider clock)
+    {
+        var subscriber = await Mqtt5TestClient.ConnectAsync(broker, Context(clock, TestContext.CancellationToken), Connect("s", properties: [SessionExpiry(60), ReceiveMaximumProperty(1)]));
+        await SubscribeAsync(subscriber, "t", 1);
+        var publisher = await ConnectClientAsync(broker, "p", clock);
+        publisher.Send(Publish("t", "a", 1, 1), Publish("t", "b", 1, 2));
+        CollectionAssert.AreEqual(PubackSuccess, await publisher.ReadPacketAsync());
+        CollectionAssert.AreEqual(new byte[] { 0x40, 0x02, 0x00, 0x02 }, await publisher.ReadPacketAsync());
+        CollectionAssert.AreEqual(new byte[] { 0x32, 0x07, 0x00, 0x01, 0x74, 0x00, 0x01, 0x00, 0x61 }, await subscriber.ReadPacketAsync());
+        subscriber.Abort();
+        await subscriber.ServingEndedAsync();
+        return publisher;
+    }
+
+    private Task<Mqtt5TestClient> ResumeWithAReceiveMaximumOf1Async(Mqtt5Broker broker, TimeProvider clock) =>
+        Mqtt5TestClient.ConnectAsync(broker, Context(clock, TestContext.CancellationToken), Connect("s", properties: [SessionExpiry(60), ReceiveMaximumProperty(1)], cleanStart: false));
+
     private static ConcurrentQueue<BusMessage> PublishedBy(out Mqtt5BrokerState state, TimeProvider clock)
     {
         state = NewState(clock);

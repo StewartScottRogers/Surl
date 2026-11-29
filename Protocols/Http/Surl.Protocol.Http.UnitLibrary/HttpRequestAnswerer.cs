@@ -260,13 +260,13 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         var maxUploadBytes = context.Limits.MaxUploadBytes;
 
         return request.Body.AnnouncedLength is { } length && maxUploadBytes != 0 && length > maxUploadBytes
-            ? Refuse(request, HttpStatus.ContentTooLarge, null, challenges, $"{request.Method} {request.Target}: the {length}-byte body is past the upload limit of {maxUploadBytes} bytes")
+            ? RefuseTooLarge(request, challenges, $"the {length}-byte body is past the upload limit of {maxUploadBytes} bytes")
             : null;
     }
 
     private HttpAnswer RefuseBody(HttpRequest request, HttpRequestBodyDiscardOutcome bodyOutcome, IReadOnlyList<string> challenges) =>
         bodyOutcome == HttpRequestBodyDiscardOutcome.TooLarge
-            ? Refuse(request, HttpStatus.ContentTooLarge, null, challenges, $"{request.Method} {request.Target}: the chunked body went past the upload limit of {context.Limits.MaxUploadBytes} bytes")
+            ? RefuseTooLarge(request, challenges, $"the chunked body went past the upload limit of {context.Limits.MaxUploadBytes} bytes")
             : Refuse(request, HttpStatus.BadRequest, null, challenges, $"{request.Method} {request.Target}: the body was malformed or ended early");
 
     private HttpAnswer RefuseMethod(HttpRequest request, IReadOnlyList<string> challenges)
@@ -278,6 +278,12 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
 
         return Refuse(request, status, isKnown ? allow : null, challenges, $"{request.Method} {request.Target}: the method is not served");
     }
+
+    // A size limit's refusal (ADR-0006, section 5): it asks for the write deadline, which HTTP/1.x
+    // gives every refusal and HTTP/2 only an answer that asks (amendment 7). A fault rule's chosen
+    // 413 is no limit's refusal and does not come through here.
+    private HttpAnswer RefuseTooLarge(HttpRequest request, IReadOnlyList<string> challenges, string why) =>
+        Refuse(request, HttpStatus.ContentTooLarge, null, challenges, $"{request.Method} {request.Target}: {why}") with { AsksForWriteDeadline = true };
 
     private HttpAnswer Refuse(HttpRequest request, HttpStatus status, string? allow, IReadOnlyList<string> challenges, string note)
     {

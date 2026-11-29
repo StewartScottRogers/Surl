@@ -9,7 +9,8 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// in flight, again with DUP 1, and its <c>PUBREL</c>s, in their original order
 /// (<c>[MQTT-4.4.0-1]</c>); then the waiting messages in the order they arrived, never more
 /// unacknowledged QoS 1 and 2 <c>PUBLISH</c>es than the client's Receive Maximum
-/// (<c>[MQTT-4.9.0-1]</c>), with Packet Identifiers unique among those in flight
+/// (<c>[MQTT-4.9.0-1]</c>; one a control reset dropped from the session is no longer counted,
+/// acknowledged by the client or not), with Packet Identifiers unique among those in flight
 /// (<c>[MQTT-2.2.1-4]</c>), Topic Aliases as <see cref="Mqtt5OutboundTopicAliases"/> assigns them,
 /// and the Message Expiry Interval left. A message that expired while it waited is dropped
 /// (<c>[MQTT-3.3.2-5]</c>), as is one on a topic the client cannot name and one larger than the
@@ -18,16 +19,12 @@ namespace Surl.Extended.Protocol.Mqtt5;
 internal sealed class Mqtt5OutboundDeliveries
 {
     private readonly Mqtt5Session session;
-    private readonly SemaphoreSlim inFlightSlots;
+    private readonly int receiveMaximum;
     private readonly Mqtt5OutboundTopicAliases aliases;
     private readonly Func<byte[], CancellationToken, ValueTask> write;
     private readonly TopicNameLookup names;
     private readonly ExchangeContext context;
     private readonly long maxPacketBytes;
-
-    // Slots a resumed session's in-flight PUBLISHes hold past the new Receive Maximum: the
-    // acknowledgements that free them give no slot back.
-    private int slotsOwed;
 
     /// <summary>
     /// Prepares to send to one connection's client.
@@ -39,14 +36,7 @@ internal sealed class Mqtt5OutboundDeliveries
     /// <param name="write">Writes a packet's bytes to the connection, one write at a time.</param>
     public Mqtt5OutboundDeliveries(Mqtt5Session session, Mqtt5ConnectedClient client, TopicNameLookup names, ExchangeContext context, Func<byte[], CancellationToken, ValueTask> write)
     {
-        int carried;
-        lock (session.InFlightGate)
-        {
-            carried = session.InFlight.Count;
-        }
-
-        inFlightSlots = new SemaphoreSlim(Math.Max(0, client.ReceiveMaximum - carried), int.MaxValue);
-        slotsOwed = Math.Max(0, carried - client.ReceiveMaximum);
+        receiveMaximum = client.ReceiveMaximum;
         aliases = new Mqtt5OutboundTopicAliases(client.TopicAliasMaximum);
         maxPacketBytes = client.MaximumPacketSize;
         this.session = session;
@@ -68,7 +58,7 @@ internal sealed class Mqtt5OutboundDeliveries
             await ResendInFlightAsync(cancellationToken);
             while (true)
             {
-                await SendAsync(await session.TakeAsync(cancellationToken), cancellationToken);
+                await SendNextWaitingAsync(cancellationToken);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -103,7 +93,7 @@ internal sealed class Mqtt5OutboundDeliveries
             }
         }
 
-        Forget(identifier);
+        session.EndFlight(identifier);
         return null;
     }
 
@@ -112,55 +102,92 @@ internal sealed class Mqtt5OutboundDeliveries
 
     private async ValueTask ResendInFlightAsync(CancellationToken cancellationToken)
     {
-        List<KeyValuePair<ushort, Mqtt5InFlightPublish>> carried;
+        List<ushort> carried;
         lock (session.InFlightGate)
         {
-            carried = [.. session.InFlight.OrderBy(entry => entry.Value.Sequence)];
+            carried = [.. session.InFlight.OrderBy(entry => entry.Value.Sequence).Select(entry => entry.Key)];
         }
 
-        foreach (var (identifier, publish) in carried)
+        foreach (var identifier in carried)
         {
-            if (publish.Awaited == Mqtt5PacketType.PublishComplete)
+            await ResendIfStillInFlightAsync(identifier, cancellationToken);
+        }
+    }
+
+    // Judged as it is now, not as when the resending began: one dropped or acknowledged since is no
+    // longer in flight and is not sent again, and one a PUBREC has moved on gets its PUBREL, never
+    // its PUBLISH again ([MQTT-4.3.3-6]).
+    private async ValueTask ResendIfStillInFlightAsync(ushort identifier, CancellationToken cancellationToken)
+    {
+        Mqtt5InFlightPublish? publish;
+        lock (session.InFlightGate)
+        {
+            if (!session.InFlight.TryGetValue(identifier, out publish))
             {
-                await write(Mqtt5PacketEncoder.Encode(Release(identifier, Mqtt5ReasonCode.Success)), cancellationToken);
+                return;
             }
-            else
-            {
-                await ResendAsync(publish.Delivery, identifier, cancellationToken);
-            }
+        }
+
+        if (publish.Awaited == Mqtt5PacketType.PublishComplete)
+        {
+            await write(Mqtt5PacketEncoder.Encode(Release(identifier, Mqtt5ReasonCode.Success)), cancellationToken);
+        }
+        else
+        {
+            await ResendAsync(publish.Delivery, identifier, cancellationToken);
         }
     }
 
     /// <summary>
     /// Whether <see cref="SendAsync"/> would send at <paramref name="qualityOfService"/> without waiting: at QoS 0, or
-    /// while an in-flight slot within the client's Receive Maximum is free.
+    /// while fewer <c>PUBLISH</c>es are in flight than the client's Receive Maximum.
     /// </summary>
     /// <param name="qualityOfService">The delivery's QoS.</param>
     /// <returns>Whether there is room for it.</returns>
-    public bool HasRoomFor(int qualityOfService) => qualityOfService == 0 || inFlightSlots.CurrentCount > 0;
+    public bool HasRoomFor(int qualityOfService) => qualityOfService == 0 || session.HasRoomInFlight(receiveMaximum);
 
     /// <summary>
-    /// Sends one delivery now: waits for an in-flight slot when its QoS is above 0, then writes it. Besides the sending
-    /// loop, only the one-shot read calls it, after the loop has stopped and once <see cref="HasRoomFor"/> says yes.
+    /// Sends one delivery now: waits for room in flight when its QoS is above 0, then writes it. Only the one-shot
+    /// read calls it, after the sending loop has stopped and once <see cref="HasRoomFor"/> says yes.
     /// </summary>
     /// <param name="delivery">The delivery.</param>
     /// <param name="cancellationToken">Ends the wait and the write.</param>
     /// <returns>A task that completes when it is written or dropped.</returns>
     public async ValueTask SendAsync(Mqtt5Delivery delivery, CancellationToken cancellationToken)
     {
-        if (delivery.QualityOfService > 0)
+        await WaitForRoomAsync(delivery.QualityOfService, cancellationToken);
+        var now = context.TimeProvider.GetUtcNow();
+        if (TopicNameToSend(delivery, now) is { } topicName)
         {
-            await inFlightSlots.WaitAsync(cancellationToken);
+            await WriteAsync(delivery, topicName, session.PutInFlight(delivery), duplicate: false, now, cancellationToken);
         }
+    }
 
+    // The message stays in the session while it waits for room, so a connection that ends
+    // meanwhile leaves it for the next one, still ahead of those that arrived after it. It leaves
+    // the session and goes in flight in one step; one the session dropped before that is not sent.
+    private async ValueTask SendNextWaitingAsync(CancellationToken cancellationToken)
+    {
+        var delivery = await session.PeekAsync(cancellationToken);
+        await WaitForRoomAsync(delivery.QualityOfService, cancellationToken);
         var now = context.TimeProvider.GetUtcNow();
         if (TopicNameToSend(delivery, now) is not { } topicName)
         {
-            FreeSlot(delivery.QualityOfService);
-            return;
+            session.TryTake(delivery);
         }
+        else if (session.TryTakeIntoFlight(delivery, out var packetIdentifier))
+        {
+            await WriteAsync(delivery, topicName, packetIdentifier, duplicate: false, now, cancellationToken);
+        }
+    }
 
-        await WriteAsync(delivery, topicName, NextPacketIdentifier(delivery), duplicate: false, now, cancellationToken);
+    // A QoS 0 PUBLISH is never in flight, so it waits for no room.
+    private async ValueTask WaitForRoomAsync(int qualityOfService, CancellationToken cancellationToken)
+    {
+        if (qualityOfService > 0)
+        {
+            await session.WaitForRoomInFlightAsync(receiveMaximum, cancellationToken);
+        }
     }
 
     private async ValueTask ResendAsync(Mqtt5Delivery delivery, ushort packetIdentifier, CancellationToken cancellationToken)
@@ -168,7 +195,7 @@ internal sealed class Mqtt5OutboundDeliveries
         var now = context.TimeProvider.GetUtcNow();
         if (TopicNameToSend(delivery, now) is not { } topicName)
         {
-            Forget(packetIdentifier);
+            session.EndFlight(packetIdentifier);
             return;
         }
 
@@ -214,59 +241,6 @@ internal sealed class Mqtt5OutboundDeliveries
         var properties = Mqtt5BusMessages.PropertiesOf(delivery.Message, now);
         properties.AddRange(delivery.SubscriptionIdentifiers.Select(identifier => Mqtt5Property.FromInteger(Mqtt5PropertyIdentifier.SubscriptionIdentifier, identifier)));
         return properties;
-    }
-
-    // Ends a PUBLISH in flight and frees its slot.
-    private void Forget(ushort packetIdentifier)
-    {
-        lock (session.InFlightGate)
-        {
-            session.InFlight.Remove(packetIdentifier);
-        }
-
-        FreeSlot(1);
-    }
-
-    // A QoS 0 PUBLISH holds no slot; a slot owed past the Receive Maximum is not given back.
-    private void FreeSlot(int qualityOfService)
-    {
-        if (qualityOfService == 0)
-        {
-            return;
-        }
-
-        bool owed;
-        lock (session.InFlightGate)
-        {
-            owed = slotsOwed > 0;
-            slotsOwed -= owed ? 1 : 0;
-        }
-
-        if (!owed)
-        {
-            inFlightSlots.Release();
-        }
-    }
-
-    private ushort NextPacketIdentifier(Mqtt5Delivery delivery)
-    {
-        if (delivery.QualityOfService == 0)
-        {
-            return 0;
-        }
-
-        lock (session.InFlightGate)
-        {
-            do
-            {
-                session.LastPacketIdentifier = (ushort)((session.LastPacketIdentifier % ushort.MaxValue) + 1);
-            }
-            while (session.InFlight.ContainsKey(session.LastPacketIdentifier));
-
-            var awaited = delivery.QualityOfService == 1 ? Mqtt5PacketType.PublishAcknowledgement : Mqtt5PacketType.PublishReceived;
-            session.InFlight[session.LastPacketIdentifier] = new(++session.LastInFlightSequence, awaited, delivery);
-            return session.LastPacketIdentifier;
-        }
     }
 
     private static Mqtt5PublishPacket PublishOf(Mqtt5Delivery delivery, bool duplicate, string topicName, ushort packetIdentifier, IReadOnlyList<Mqtt5Property> properties) =>

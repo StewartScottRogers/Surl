@@ -24,6 +24,11 @@ namespace Surl.Extended.Protocol.SocketIo;
 /// exchange cancelled, ends with nothing written, except that a limit's cancellation (ADR-0059) gets
 /// each connected namespace a DISCONNECT, then Close <c>1001</c>.
 /// </para>
+/// <para>
+/// A limit's Close (<see cref="SocketIoSessionEnd.IsForALimit"/>), and what is queued ahead of it,
+/// is given up on at its <see cref="SocketIoLimitCloseDeadline"/>; the exchange then ends with no
+/// linger and no abort.
+/// </para>
 /// </remarks>
 internal sealed class SocketIoWebSocketTransport
 {
@@ -84,7 +89,9 @@ internal sealed class SocketIoWebSocketTransport
         {
             session.CancelProbe();
             context.Log.Note($"Upgrade abandoned: {failure.Why}.");
-            await WriteCloseAsync(failure);
+            using var deadline = new SocketIoLimitCloseDeadline(context);
+            deadline.StartFor(failure);
+            await WriteCloseAsync(failure, deadline);
 
             return;
         }
@@ -96,14 +103,14 @@ internal sealed class SocketIoWebSocketTransport
     private static SocketIoSessionEnd FrameNotRead(WebSocketFrameReadOutcome outcome) => outcome switch
     {
         WebSocketFrameReadOutcome.ConnectionClosed => SocketIoSessionEnd.Silent("the client closed the connection without a WebSocket Close"),
-        WebSocketFrameReadOutcome.FrameTooLarge => SocketIoSessionEnd.WebSocketClose(SocketIoSessionEnd.MessageTooBig, "a client frame is past --max-message"),
+        WebSocketFrameReadOutcome.FrameTooLarge => SocketIoSessionEnd.LimitClose(SocketIoSessionEnd.MessageTooBig, "a client frame is past --max-message"),
         WebSocketFrameReadOutcome.CloseReasonNotUtf8 => SocketIoSessionEnd.WebSocketClose(SocketIoSessionEnd.InvalidPayload, "a client Close's reason is not valid UTF-8"),
         _ => SocketIoSessionEnd.ProtocolErrorClose($"a client frame is malformed ({outcome})"),
     };
 
     private static SocketIoSessionEnd ReassemblyFailure(WebSocketReassemblyOutcome outcome) => outcome switch
     {
-        WebSocketReassemblyOutcome.MessageTooLarge => SocketIoSessionEnd.WebSocketClose(SocketIoSessionEnd.MessageTooBig, "a client message is past --max-message"),
+        WebSocketReassemblyOutcome.MessageTooLarge => SocketIoSessionEnd.LimitClose(SocketIoSessionEnd.MessageTooBig, "a client message is past --max-message"),
         WebSocketReassemblyOutcome.TextNotUtf8 => SocketIoSessionEnd.WebSocketClose(SocketIoSessionEnd.InvalidPayload, "a client text message is not valid UTF-8"),
         _ => SocketIoSessionEnd.ProtocolErrorClose($"a client frame is out of its message's order ({outcome})"),
     };
@@ -163,27 +170,30 @@ internal sealed class SocketIoWebSocketTransport
     private async Task CarryAsync()
     {
         isCarrying = true;
+        using var deadline = new SocketIoLimitCloseDeadline(context);
         SocketIoSessionEnd end;
         using (context.CancellationToken.Register(() => session.Decide(SocketIoSessionEnd.Silent("the exchange was cancelled"))))
         {
-            var writer = WriteOutboxAsync();
+            var writer = WriteOutboxAsync(deadline);
             var readLoop = session.GuardAsync(ReadLoopAsync);
             end = await session.Finished;
+            deadline.StartFor(end);
             await readLoop;
             await writer;
         }
 
-        await WriteEndAsync(end);
+        await WriteEndAsync(end, deadline);
     }
 
-    // Runs until the outbox is completed, so what was queued before the end is written.
-    private async Task WriteOutboxAsync()
+    // Runs until the outbox is completed, so what was queued before the end is written, or until
+    // the exchange is cancelled or a limit Close's deadline passes.
+    private async Task WriteOutboxAsync(SocketIoLimitCloseDeadline deadline)
     {
         try
         {
-            await session.Outbox.WriteAllAsync((item, token) => connection.WriteAsync(Frames(item), token).AsTask(), context.CancellationToken);
+            await session.Outbox.WriteAllAsync((item, _) => deadline.WriteAsync(token => connection.WriteAsync(Frames(item), token)), deadline.WriteToken);
         }
-        catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (deadline.HasPassed || context.CancellationToken.IsCancellationRequested)
         {
         }
         catch (IOException failure)
@@ -284,7 +294,7 @@ internal sealed class SocketIoWebSocketTransport
         await connection.WriteAsync(WebSocketFrameEncoder.EncodeFrame(true, WebSocketOpcode.Pong, payload), token);
     }
 
-    private async Task WriteEndAsync(SocketIoSessionEnd end)
+    private async Task WriteEndAsync(SocketIoSessionEnd end, SocketIoLimitCloseDeadline deadline)
     {
         if (end.CloseCode is null && context.IsCancelledForALimit)
         {
@@ -293,20 +303,30 @@ internal sealed class SocketIoWebSocketTransport
             return;
         }
 
-        await WriteCloseAsync(end);
+        await WriteCloseAsync(end, deadline);
     }
 
-    private async Task WriteCloseAsync(SocketIoSessionEnd end)
+    // The linger follows only a Close written, and writes completed, before the deadline passes.
+    private async Task WriteCloseAsync(SocketIoSessionEnd end, SocketIoLimitCloseDeadline deadline)
     {
         if (end.CloseCode is not { } code)
         {
             return;
         }
 
-        var token = context.CancellationToken;
-        await connection.WriteAsync(WebSocketFrameEncoder.EncodeClose(code, string.Empty), token);
-        await connection.CompleteWritesAsync(token);
-        await lingeringClose.LingerAsync(token);
+        try
+        {
+            await deadline.WriteAsync(token => connection.WriteAsync(WebSocketFrameEncoder.EncodeClose(code, string.Empty), token));
+            await deadline.WriteAsync(connection.CompleteWritesAsync);
+        }
+        catch (OperationCanceledException) when (deadline.HasPassed)
+        {
+            context.Log.Note($"Writing the WebSocket Close {code} and completing writes did not finish within the {SocketIoLimitCloseDeadline.Duration.TotalSeconds}-second write deadline; the connection is closed without a linger.");
+
+            return;
+        }
+
+        await lingeringClose.LingerAsync(context.CancellationToken);
     }
 
     // ADR-0120 decision 7 on ADR-0059's terms: a DISCONNECT for each connected namespace, then Close
@@ -323,7 +343,7 @@ internal sealed class SocketIoWebSocketTransport
             }
 
             await connection.WriteAsync(WebSocketFrameEncoder.EncodeClose(SocketIoSessionEnd.GoingAway, string.Empty), deadlineOrShutdown.Token);
-            await connection.CompleteWritesAsync(deadlineOrShutdown.Token);
+            await connection.CompleteWritesAsync(deadlineOrShutdown.Token).AsTask().WaitAsync(deadlineOrShutdown.Token);
         }
         catch (OperationCanceledException) when (!context.ShutdownToken.IsCancellationRequested)
         {

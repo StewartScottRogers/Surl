@@ -38,7 +38,8 @@ internal static class GopherTestExchange
         TimeProvider clock,
         IExchangeLog log,
         CancellationToken cancellationToken,
-        ExchangeLimits? limits = null) => new(
+        ExchangeLimits? limits = null,
+        long? firstHeadClockStartTimestamp = null) => new(
         1,
         new ListenUrl("gopher", "127.0.0.1", 18634).WithBoundPort(18634),
         new IPEndPoint(IPAddress.Loopback, 18634),
@@ -48,6 +49,7 @@ internal static class GopherTestExchange
         cancellationToken)
         {
             Limits = limits ?? ExchangeLimits.Default,
+            FirstHeadClockStartTimestamp = firstHeadClockStartTimestamp,
         };
 
     /// <summary>

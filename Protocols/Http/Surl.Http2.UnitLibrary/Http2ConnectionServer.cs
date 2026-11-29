@@ -61,6 +61,12 @@ namespace Surl.Http2;
 /// notes that in the exchange log, cuts the streams' writes off and returns without aborting
 /// the connection.
 /// </para>
+/// <para>
+/// A handler's limit refusal given up on at its own write deadline
+/// (<see cref="Http2RequestStream.TryWriteLimitRefusalAsync"/>) abandons the connection: every
+/// stream is cut off, nothing more is written, no <c>GOAWAY</c> either, and the server returns
+/// without completing writes or aborting the connection (ADR-0006, amendment 7).
+/// </para>
 /// </remarks>
 public sealed class Http2ConnectionServer
 {
@@ -84,7 +90,10 @@ public sealed class Http2ConnectionServer
     private readonly ConcurrentDictionary<int, Http2Stream> streams = new();
     private readonly List<Task> answering = [];
 
-    // Cuts the streams' writes off: the exchange's cancellation, or a limit close's deadline.
+    // Ends the connection's reads and writes: the exchange's cancellation, or its abandonment.
+    private readonly CancellationTokenSource connectionEnd;
+
+    // Cuts the streams' writes off: the connection's end, or a limit close's deadline.
     private readonly CancellationTokenSource streamWrites;
     private readonly MemoryStream headerBlock = new();
     private Http2HeadersFrame? headerBlockStart;
@@ -92,6 +101,7 @@ public sealed class Http2ConnectionServer
     private bool headerBlockOpensStream;
     private int lastStreamId;
     private bool hasReadClientSettings;
+    private bool isAbandoned;
 
     /// <summary>
     /// Creates a server for one connection whose client preface has been read.
@@ -107,17 +117,18 @@ public sealed class Http2ConnectionServer
         this.handler = handler;
         this.context = context;
         this.connection = connection;
-        streamWrites = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
+        connectionEnd = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
+        streamWrites = CancellationTokenSource.CreateLinkedTokenSource(connectionEnd.Token);
         reader = new Http2FrameReader(connection, Http2FrameReader.DefaultMaxFrameSize);
         frames = new Http2FrameWriter(connection);
         decoder = new HpackDecoder(HpackDecoder.DefaultMaximumTableSize, (int)Math.Min(NoLimitAsMax(context.Limits.MaxMessageBytes), int.MaxValue));
     }
 
-    private CancellationToken ConnectionToken => context.CancellationToken;
+    private CancellationToken ConnectionToken => connectionEnd.Token;
 
     /// <summary>
-    /// Serves the connection until the client closes it, a connection error ends it, or the
-    /// exchange is cancelled.
+    /// Serves the connection until the client closes it, a connection error ends it, a limit's
+    /// refusal on a stream is given up on, or the exchange is cancelled.
     /// </summary>
     /// <returns>A task that completes when the exchange is over.</returns>
     /// <exception cref="OperationCanceledException">The exchange was cancelled at shutdown.</exception>
@@ -162,6 +173,11 @@ public sealed class Http2ConnectionServer
         }
 
         await Task.WhenAll(answering);
+        if (isAbandoned)
+        {
+            return;
+        }
+
         await WriteFarewellAsync();
         if (context.IsCancelledForALimit)
         {
@@ -510,7 +526,18 @@ public sealed class Http2ConnectionServer
         streams[streamId] = stream;
         windows.OpenStream(streamId);
         answering.RemoveAll(task => task.IsCompletedSuccessfully);
-        var requestStream = new Http2RequestStream(stream, head, frames, windows, (code, reason) => ResetStreamAsync(streamId, code, reason), streamWrites.Token, ConnectionToken, context.TimeProvider);
+        var opened = stream;
+        var requestStream = new Http2RequestStream(
+            stream,
+            head,
+            frames,
+            windows,
+            (code, reason) => ResetStreamAsync(streamId, code, reason),
+            () => ResetUnendedRequestAsync(opened),
+            AbandonAsync,
+            streamWrites.Token,
+            context.CancellationToken,
+            context.TimeProvider);
         answering.Add(ServeStreamAsync(stream, requestStream));
     }
 
@@ -519,10 +546,7 @@ public sealed class Http2ConnectionServer
         try
         {
             await handler.ServeStreamAsync(requestStream, stream.Token);
-            if (stream.Body.IsStillArriving)
-            {
-                await frames.WriteAsync(new Http2RstStreamFrame(stream.Id, Http2ErrorCode.NoError), streamWrites.Token);
-            }
+            await ResetUnendedRequestAsync(stream);
         }
         catch (OperationCanceledException) when (stream.Token.IsCancellationRequested)
         {
@@ -538,6 +562,28 @@ public sealed class Http2ConnectionServer
             windows.CloseStream(stream.Id);
             stream.Dispose();
         }
+    }
+
+    // An answered stream whose client's half is still open is reset NO_ERROR (RFC 9113 section
+    // 8.1), once: a limit's refusal sends it within its write deadline, ahead of the handler's return.
+    private async Task ResetUnendedRequestAsync(Http2Stream stream)
+    {
+        // Nothing follows an abandonment, even from a second refusal given up on while the first
+        // one's cancellation has not yet reached the streams' writes.
+        if (!isAbandoned && stream.Body.IsStillArriving && !stream.IsUnendedRequestReset)
+        {
+            stream.IsUnendedRequestReset = true;
+            await frames.WriteAsync(new Http2RstStreamFrame(stream.Id, Http2ErrorCode.NoError), streamWrites.Token);
+        }
+    }
+
+    // A stream's limit refusal missed its write deadline (ADR-0006, amendment 7): the read loop and
+    // every write are cut off, and nothing more is written.
+    private Task AbandonAsync()
+    {
+        isAbandoned = true;
+
+        return connectionEnd.CancelAsync();
     }
 
     private async Task<Http2ConnectionError?> AcceptDataAsync(Http2DataFrame data)
@@ -643,6 +689,13 @@ public sealed class Http2ConnectionServer
     private async Task CloseAsync(Http2ConnectionError? error)
     {
         await Task.WhenAll(answering);
+
+        // An abandoned connection is not completed either: its completion of writes may take no token.
+        if (isAbandoned)
+        {
+            return;
+        }
+
         if (error is not null)
         {
             context.Log.Note(AnsweredNote(error));

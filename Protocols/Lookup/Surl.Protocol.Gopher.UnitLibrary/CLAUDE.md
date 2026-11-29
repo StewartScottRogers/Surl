@@ -39,6 +39,14 @@ also keeps every byte read (`ReceivedBytesRecordingConnection`). Gopher has no `
 Expected bytes come from a build pinned in `UpstreamCurlBuilds.json`, measured with
 `Record-CurlExchange.ps1`, and never from the Curl port (ADR-0003).
 
+**First head clock** (ADR-0006, Amendment 6; BL-2232): the selector line is a connection's one head, read within
+`ExchangeContext.GetFirstHeadTimeLeft()`. With `ExchangeContext.FirstHeadClockStartTimestamp` set, that is the head
+timeout less the time elapsed since the start (an implicit-TLS handshake included, none once it is all spent); with no
+start, the whole head timeout from the start of the read; an infinite head timeout never fires. Past it the client gets
+no bytes: writes are completed, the connection is closed, not reset, and the exchange log notes `HeadTimedOut`. The
+clock does not time the answer. `GopherUpstreamTestCaseServer` times its selector line the same way. A test clock used
+with the start (`ManualTimeProvider`) overrides `GetTimestamp` and `TimestampFrequency` so they move with its timers.
+
 **Selector faults** (ADR-0138, BL-798; ADR-0141, BL-914): once the selector is read, `GopherProtocolServer` asks
 `ExchangeContext.Faults` through `GopherSelectorFaults` at the `Command` stage with the request path
 (`/a`); a matching `error` rule is answered with the error menu `3<reply>\t\terror.host\t1` before the

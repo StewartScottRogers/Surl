@@ -124,11 +124,15 @@ BL-1041), `x-goog-stored-content-*`, `x-goog-storage-class: STANDARD`
 Every other request - another method, a subresource or unlisted query parameter, an XML API copy, a `POST` that is no
 upload, `x-goog-encryption-*` - is `400 NotImplemented`, judged after the login. Every error is `GcsError`'s fixed
 code and message in the one-line XML body (`GcsErrorBody`); no client byte is echoed, and a `HEAD` error has
-no body. `EntityTooLarge` and the JSON API's `uploadTooLarge` answering a request that announced a body are
-marked refusals (`GcsReply`; BL-2179), so `Surl.HttpServing` writes them within one second on the exchange's
-`TimeProvider` and then closes (ADR-0006 section 5), with the same bytes; one answering a request with no body
-(a resumable status check or opening, a bodyless copy) is no refusal, so it may keep the connection open and
-is written under the exchange token with no one-second bound (BL-2200 is to bound it). A connection past a
+no body. The XML API's `400 EntityTooLarge` and the JSON API's `413 uploadTooLarge` - a fault rule choosing
+that row included (XML `400 EntityTooLarge`, any JSON `413`; a rule giving `EntityTooLarge` another status is
+not that row) - are written by
+`Surl.HttpServing` within one second on the exchange's `TimeProvider` (ADR-0006 section 5); past it an
+exchange-log note says so and the connection is closed, never aborted (`GcsReply`). One answering a request
+that announced a body is a marked refusal, so the connection then closes (BL-2179). One answering a request
+with no body (a resumable status check or opening, a bodyless copy) is no refusal and sets
+`HttpAnswer.AsksForWriteDeadline` (BL-2200), so written in time it keeps the connection open when the request
+allows it. No other error has that deadline unless it is a refusal. A connection past a
 limit is `503 SlowDown` (`WriteRefusalAsync`). A head past `--max-request-head`
 is `400 MaxMessageLengthExceeded` with the `Error` body, then closed (ADR-0110 decision 7; BL-774):
 `GcsRequestAnswerer` is also `Surl.HttpServing`'s `IHttpHeadNotReadRefuser`, and every other head that

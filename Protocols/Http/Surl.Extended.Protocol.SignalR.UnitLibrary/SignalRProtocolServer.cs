@@ -68,6 +68,18 @@ public sealed class SignalRProtocolServer : IConnectionProtocolServer, IExchange
         var authentication = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
         var answerer = new SignalRRequestAnswerer(hubPath, connections, authentication, context);
 
-        return new Http1ConnectionServer(answerer, context).ServeAsync(connection);
+        return ServeUntilClosedAsync(new Http1ConnectionServer(answerer, context), connection);
+    }
+
+    private static async Task ServeUntilClosedAsync(Http1ConnectionServer server, IConnection connection)
+    {
+        try
+        {
+            await server.ServeAsync(connection);
+        }
+        catch (SignalREventStreamAbandonedException)
+        {
+            // The session noted why. Returning leaves the close to the engine's dispose, never an abort.
+        }
     }
 }

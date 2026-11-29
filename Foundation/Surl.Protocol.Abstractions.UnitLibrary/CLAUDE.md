@@ -27,6 +27,18 @@ What it holds:
   `IConnectionRefusalWriter`'s overload that also takes the listen URL's scheme, a default
   interface member that writes the scheme-blind refusal, so a server whose refusal differs by
   scheme (the Azure Storage server's XML on `az`, JSON on `abfs`; BL-758) overrides it.
+- The first head clock's elapsed time (ADR-0006, Amendment 6; BL-2245):
+  `ExchangeContext.FirstHeadClockStartTimestamp` (a `TimeProvider.GetTimestamp()` value, `null`
+  by default) and `ExchangeContext.GetFirstHeadTimeLeft()`, the head timeout less the time elapsed
+  since then, never below zero (the whole head timeout with no start; infinite when the head
+  timeout is). On a new connection that one clock is to cover an implicit-TLS handshake and the
+  first head (except as the amendment's decision 5 lists); an in-protocol TLS upgrade is to have a
+  head timeout of its own (except one already inside a head clock, decision 4), and later heads keep
+  the whole `ExchangeLimits.HeadTimeout`. The engine does not set the start yet, and not every server
+  times its first head with the method yet (`Surl.HttpMessage`'s `HttpConnectionReader.ReadNextRequestHeadAsync`
+  does). A test clock used with the start overrides `GetTimestamp` and `TimestampFrequency` so
+  they move with its timers (`ManuallyAdvancedTimestampTimeProvider` in the tests has no timers and
+  throws on creating one).
 - How a server tells a limit's cancellation from shutdown (ADR-0059):
   `ExchangeContext.ShutdownToken`, set by the engine, and `ExchangeContext.IsCancelledForALimit`.
 - The listener seam `Surl.Networking` implements: `IListenerFactory`,

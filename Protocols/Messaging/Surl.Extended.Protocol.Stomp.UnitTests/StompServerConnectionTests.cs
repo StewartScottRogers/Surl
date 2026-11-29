@@ -373,16 +373,18 @@ public sealed partial class StompServerConnectionTests
     public async Task ServeAsync_ClientStillSendingAfterAnError_IsReadForOneSecondThenClosed()
     {
         var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
         var connection = new UnitTestStompClientConnection();
-        var serving = new StompServer(new UnitTestStompAuthenticationPolicy(), NewBus()).ServeAsync(connection, Context(clock));
+        var serving = new StompServer(new UnitTestStompAuthenticationPolicy(), NewBus()).ServeAsync(connection, Context(clock, log));
         connection.Send("FLY\n\n\0");
-        await WaitUntilAsync(() => connection.Written.Length > 0 && clock.PendingTimerCount == 1);
+        await connection.ReadAfterCompletedWrites.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
         connection.Send("more the server discards");
 
         clock.Advance(StompServerConnection.Linger);
         await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
 
         Assert.AreEqual("ERROR\nmessage:Not connected\n\n\0", connection.Written);
+        CollectionAssert.DoesNotContain(log.Notes.ToList(), DeadlineMissed);
     }
 
     [TestMethod]
@@ -393,7 +395,7 @@ public sealed partial class StompServerConnectionTests
         var connection = new UnitTestStompClientConnection();
         var serving = new StompServer(new UnitTestStompAuthenticationPolicy(), NewBus()).ServeAsync(connection, Context(clock, cancellation: cancellation.Token));
         connection.Send("FLY\n\n\0");
-        await WaitUntilAsync(() => connection.Written.Length > 0 && clock.PendingTimerCount == 1);
+        await connection.ReadAfterCompletedWrites.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
 
         await cancellation.CancelAsync();
 

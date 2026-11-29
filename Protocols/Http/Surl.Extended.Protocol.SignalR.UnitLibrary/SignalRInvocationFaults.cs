@@ -30,9 +30,13 @@ internal sealed class SignalRInvocationFaults(ExchangeContext context, string hu
     /// the Completion's <c>error</c> text.
     /// </summary>
     /// <param name="invocation">An invocation that has an <c>invocationId</c>.</param>
+    /// <param name="connectionEnding">
+    /// Cancelled when the connection's end is decided, which ends a delay's hold: the end is then written
+    /// without waiting for it (ADR-0006, section 5).
+    /// </param>
     /// <returns>What the invocation is answered with.</returns>
-    /// <exception cref="OperationCanceledException">The exchange was cancelled during a delay.</exception>
-    public async Task<SignalRInvocationFaultOutcome> ApplyAsync(HubInvocation invocation)
+    /// <exception cref="OperationCanceledException">The connection began to end during a delay.</exception>
+    public async Task<SignalRInvocationFaultOutcome> ApplyAsync(HubInvocation invocation, CancellationToken connectionEnding)
     {
         var point = new FaultPoint(FaultStage.Command)
         {
@@ -43,7 +47,7 @@ internal sealed class SignalRInvocationFaults(ExchangeContext context, string hu
             Path = hubPath,
             Command = invocation.Target,
         };
-        var rule = await CommandStageFaults.FindAndApplyAsync(context, point, hubPath);
+        var rule = await CommandStageFaults.FindAndApplyAsync(context with { CancellationToken = connectionEnding }, point, hubPath);
 
         return rule?.Kind switch
         {

@@ -100,8 +100,20 @@ Sessions, DISCONNECT and AUTH (BL-499, ADR-0093 decisions 2, 3 and 6):
   Clean Start 0 and the same account (Session Present 1) or ends it. A session another
   connection holds is never resumed; a takeover first waits for that connection to end.
 - `Mqtt5OutboundDeliveries` is per connection, over the session: it resends a resumed session's
-  in-flight PUBLISHes with DUP 1 and its PUBRELs in sending order first, and a resumed session
-  holding more in flight than the new Receive Maximum owes those slots back.
+  in-flight PUBLISHes with DUP 1 and its PUBRELs in sending order first, skipping any that has
+  left flight meanwhile.
+- Room within the client's Receive Maximum is counted from the session's `InFlight`, never held
+  beside it (BL-2226): a QoS 1 or 2 message is sent only while fewer are in flight, so a resumed
+  session holding more sends nothing new until enough are acknowledged, and a reset that drops
+  the in-flight PUBLISHes (`DropDeliveries`) makes room at once and wakes the sending loop. The
+  client's late `PUBACK` for a dropped one is ignored (a late `PUBREC` is answered `PUBREL`
+  `0x92`) and makes no further room. A client therefore may still owe an acknowledgement for a
+  dropped PUBLISH while its Receive Maximum is full again; the broker does not count it.
+- A waiting QoS 1 or 2 message leaves the session's queue only once there is room (BL-2176):
+  the sending loop reads it with `PeekAsync`, waits with `WaitForRoomInFlightAsync`, then takes
+  it and puts it in flight in one step (`TryTakeIntoFlight`), so a connection that ends during
+  the wait leaves it for the next, in its order (section 4.6), and one `DropDeliveries` dropped
+  before that step is not sent.
 - A client DISCONNECT `0x00` discards the Will, any other code keeps it; its Session Expiry
   Interval replaces the session's (capped), raising it from 0 is DISCONNECT `0x82`.
 - Enhanced authentication: `Mqtt5EnhancedAuthentication` runs `SCRAM-SHA-256` and `SCRAM-SHA-1`
@@ -129,7 +141,7 @@ Sessions, DISCONNECT and AUTH (BL-499, ADR-0093 decisions 2, 3 and 6):
   published. Ping is answered pong. Once a close is sent the broker's writes are dropped; when
   the broker is done, close `1000` follows unless a close was sent.
 
-One-shot read (BL-976, ADR-0093 decision 9): `Mqtt5Broker`'s `disconnectsAfterRetained` (`--mqtt5-disconnect-after-retained`, off by default) makes a SUBSCRIBE end with SUBACK, the retained messages, DISCONNECT `0x00` and a close, the Will discarded. Such a SUBSCRIBE is answered only once every earlier connection to the bus has handled what its client has sent (BL-2117, ADR-0100 decision 3.11): each connection joins the bus's `PublishingConnections`, `Mqtt5PacketReader` and a delay fault count it as caught up while they wait, and the wait is at most 2 seconds, past which it is noted and answered. While the retained QoS 1 and 2 messages outnumber the client's Receive Maximum, `ReadUntilRoomForAsync` reads the client's packets under the Keep Alive until an acknowledgement frees a slot (BL-2167): any but a `SUBSCRIBE`, which is noted and not answered, is answered as usual, and a connection that ends meanwhile gets no more messages and settles its Will as at any other time. `DISCONNECT` `0x00` follows the last message written, without waiting for its acknowledgement; a message that is then dropped waits for a free slot first, like one that is sent.
+One-shot read (BL-976, ADR-0093 decision 9): `Mqtt5Broker`'s `disconnectsAfterRetained` (`--mqtt5-disconnect-after-retained`, off by default) makes a SUBSCRIBE end with SUBACK, the retained messages, DISCONNECT `0x00` and a close, the Will discarded. Such a SUBSCRIBE is answered only once every earlier connection to the bus has handled what its client has sent (BL-2117, ADR-0100 decision 3.11): each connection joins the bus's `PublishingConnections`, `Mqtt5PacketReader` and a delay fault count it as caught up while they wait, and the wait is at most 2 seconds, past which it is noted and answered. While the retained QoS 1 and 2 messages outnumber the client's Receive Maximum, `ReadUntilRoomForAsync` reads the client's packets under the Keep Alive until there is room (BL-2167): any but a `SUBSCRIBE`, which is noted and not answered, is answered as usual, and a connection that ends meanwhile gets no more messages and settles its Will as at any other time. `DISCONNECT` `0x00` follows the last message written, without waiting for its acknowledgement; a message that is then dropped waits for room first, like one that is sent.
 
 Write deadline (BL-2142, ADR-0006 section 5): every refusing `CONNACK` and every broker `DISCONNECT` (`0x00` and `0x8B` included) goes through `SendFarewellAsync` in `Mqtt5BrokerConnection.Farewell.cs`, which gives it one second on `context.TimeProvider` to stop the deliveries, take the write gate and write; past it the packet is noted as given up on, a delivery still writing is not waited for again, and the exchange ends without an abort, the Will settled as before. Send a new connection-ending packet through it, never through `WriteAsync`. `Mqtt5WebSocketServer` gives the close that follows its own one second. A connection past a connection limit is closed with no bytes.
 

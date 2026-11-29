@@ -11,6 +11,11 @@
 - **Amended by:** [ADR-0097](ADR-0097-how-the-coap-server-answers-coap-and-coaps.md) (section 5: the CoAP server's answer to each limit, `5.03` with Max-Age for a refused `coap` flow and `4.13` with Size1 for a message or upload too large, is ADR-0097 decision 7's)
 - **Amended by:** [Amendment 3](#amendment-3-bl-2138-2026-11-28) of this record (section 5: the NATS and STOMP slow-consumer errors have the one-second write deadline too, not five seconds)
 - **Amended by:** [ADR-0052](ADR-0052-how-the-ftp-server-answers-and-the-ftp-data-connection-seam.md) Amendment 1 (section 5: no FTP exception - an upload answered `552` closes its data connection gracefully, never with a reset, and the `552`, on a control connection that stays open, has the one-second write deadline)
+- **Amended by:** [ADR-0117](ADR-0117-how-the-webtransport-server-answers-webtransport.md) decision 6 (section 5: at `--max-time` a `webtransport` connection drains its sessions for five seconds and then closes with bytes, in place of "close with no bytes"; it stands, as [Amendment 4](#amendment-4-bl-2188-2026-11-28) says)
+- **Amended by:** [Amendment 4](#amendment-4-bl-2188-2026-11-28) of this record (section 5 on QUIC: the one second bounds queueing, not delivery; a WebTransport session's closing writes have it, counted from the violation or from the end of the drain; the HTTP/3 and DNS over QUIC limit closes wait for no write of the client's and have no timer; the QUIC closing period follows and is outside it)
+- **Amended by:** [Amendment 5](#amendment-5-bl-2207-2026-11-28-the-fin-answering-a-webtransport-clients-own-close-has-the-one-second-too) of this record (section 5 on `webtransport`: the `FIN` answering the client's own close has the one second, then the server's half of the `CONNECT` stream is reset `WT_SESSION_GONE`)
+- **Amended by:** [Amendment 6](#amendment-6-bl-2158-2026-11-28-one-head-clock-covers-an-implicit-tls-handshake-and-the-first-head) of this record (sections 1 and 4: one head clock covers an implicit-TLS handshake and the first head, and starts after an `accept`-stage delay; an in-protocol TLS upgrade has a head timeout of its own; which transports and protocols time the first head otherwise; not built at the time of the amendment)
+- **Amended by:** [Amendment 7](#amendment-7-bl-2206-2026-11-29-section-5s-write-deadline-on-an-http2-stream) of this record (section 5 on an HTTP/2 stream: a limit's refusal has the one second, and past it the whole connection closes with nothing more written; a refusal that is no limit's has no deadline on a stream)
 
 ## Context
 
@@ -354,3 +359,312 @@ so a transport that does not take one short line within a second is unlikely to 
 extra seconds hold a connection that counts against `--max-connections`. The error is best effort either way
 (ADR-0113 decision 7's table, ADR-0118 decision 8's), and a second number would make one rule, and NFR-017,
 carry an exception that no client or test needs.
+
+## Amendment 4 (BL-2188, 2026-11-28): section 5's write deadline on QUIC
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"). It covers HTTP/3
+([ADR-0082](ADR-0082-how-surl-serves-http-3-over-quic.md) decision 7), WebTransport
+([ADR-0117](ADR-0117-how-the-webtransport-server-answers-webtransport.md) decisions 6 and 8) and DNS over QUIC
+([ADR-0092](ADR-0092-how-the-dns-server-answers-dns-and-its-encrypted-transports.md) decision 6). What it says of the
+code comes from reading it on 2026-11-28; nothing was run, and nothing of upstream curl's was measured for it. No byte
+of `https` or `dns` changes; `webtransport` is judged by its specification (ADR-0083).
+
+### What can block on QUIC
+
+| Call on `Surl.Quic`'s `QuicApplicationConnection` | Waits for the client? |
+| --- | --- |
+| `WriteAsync` with data | **Yes.** It queues only what keeps the stream's bytes not yet in a sent packet within `MaxUnsentLength` (65536); past that it waits for the client's `MAX_STREAM_DATA`, `MAX_DATA` or acknowledgements (ADR-0082 amendment 3), until its token is cancelled or the connection ends |
+| `WriteAsync` with no data, the `FIN` alone | No |
+| `ResetAsync`, `ResetAtAsync`, `StopSendingAsync` | No: the frame is queued and what can be sent is sent |
+| `CloseAsync` | No: `QuicServerConnection.Close` drops everything else waiting to be sent and queues `CONNECTION_CLOSE`, which the congestion window does not hold back (ADR-0082 amendment 2) |
+
+Each of these also takes the connection's one lock, which no call holds while it waits for the client, and hands its
+datagrams to `IDatagramFlow.SendAsync` under it. Over UDP that ends in `Socket.SendToAsync`, which waits for no answer
+from the client. Whether the operating system's UDP send can pend, on a full send buffer for example, was not measured,
+and Surl sets no time limit on it.
+
+No call waits for a queued frame to be delivered or acknowledged. After `CONNECTION_CLOSE` the application's side of
+the connection ends at once, and `QuicDatagramFlowLoop` keeps the flow, and so the exchange, through the closing state:
+three probe timeouts as measured at the close, the client's `max_ack_delay` included (ADR-0082 amendments 2 and 6), on
+the instance's `TimeProvider`.
+
+### Decision
+
+1. **On QUIC, "written" means queued.** The one second bounds queueing what the refusal sends, and completing the
+   writes is queueing the `FIN` or the `CONNECTION_CLOSE`. Delivery is QUIC's: a frame is sent, and sent again, for
+   as long as the connection holds it. The closing state is not a write, and the deadline does not cover it.
+2. **A refusal or close that cannot wait on the client has no timer of its own.** It is queued at the violation, and
+   nothing between the two waits for the client:
+
+   | Refusal or close | Queued |
+   | --- | --- |
+   | HTTP/3 `H3_EXCESSIVE_LOAD` closing the connection for a frame past `--max-message` | once the connection's other streams are cut off |
+   | HTTP/3 `:status 431` (`--max-message`) and `413` (`--max-filesize`) | at once: a request stream with no answer yet holds far less than 65536 bytes |
+   | HTTP/3 `H3_REQUEST_INCOMPLETE` (`--head-timeout`) and a capsule's `H3_EXCESSIVE_LOAD` reset | at once |
+   | HTTP/3 on `https` at `--max-time`: `GOAWAY`, then `H3_NO_ERROR` | once the open streams are cut off; `GOAWAY` goes on the control stream, which holds only `SETTINGS` and `GOAWAY` |
+   | DNS over QUIC `DOQ_PROTOCOL_ERROR` for a message past `--max-message` | once the connection's other streams are cut off |
+   | DNS over QUIC at `--max-time`: `DOQ_NO_ERROR` | once the open streams are cut off |
+   | QUIC's own: the handshake past `--head-timeout`, `STREAM_LIMIT_ERROR`, `FLOW_CONTROL_ERROR` | by `Surl.Quic` at the violation |
+   | WebTransport: the session limit's `H3_REQUEST_REJECTED`, `WT_FLOW_CONTROL_ERROR`, `WT_BUFFERED_STREAM_REJECTED` | at once: stream resets, no data |
+
+   A flow past a connection limit keeps the serving engine's one-second `RefusalWriteDeadline` around its
+   `IDatagramRefusalWriter` call. A `--max-time` reached before the handshake completes stops the flow with no bytes
+   on all three servers.
+3. **A WebTransport session's data limit has the one second, from the violation.** For `WT_CLOSE_SESSION` code 1
+   (`--max-filesize`) it covers ending the session's streams, the bytes queued ahead on the `CONNECT` stream, the
+   capsule and the `FIN`. Past it the server notes that in the exchange log and resets the `CONNECT` stream,
+   `RESET_STREAM` and `STOP_SENDING` `H3_EXCESSIVE_LOAD`. The session has then ended, and the connection, with any
+   other session on it, stays open. A stream reset is not the connection reset section 5 rules out.
+4. **`--max-time` on `webtransport` keeps ADR-0117 decision 6, and the one second follows the drain.** That decision
+   stands: `WT_DRAIN_SESSION` and `GOAWAY`; the sessions served until the request streams open at `GOAWAY` are done,
+   or until the five seconds of `WebTransportApplicationProtocol.ShutdownGrace` have passed since the cancellation;
+   then `WT_CLOSE_SESSION` code 0, `FIN` and `CONNECTION_CLOSE` `H3_NO_ERROR`. The grace is a drain in which the
+   session works, not a refusal's write window. The one second starts when the drain cuts a session off, at the latest
+   five seconds after the cancellation, and covers `WT_DRAIN_SESSION` if it is still unwritten, the other bytes queued
+   ahead, `WT_CLOSE_SESSION` and the `FIN`. Past it the server notes that in the exchange log, gives up, and closes
+   the connection `H3_NO_ERROR`, so the `CONNECTION_CLOSE` is queued within six seconds of `--max-time`. Shutdown runs
+   the same writes with the same bound, which is not linked to `ShutdownToken`, already cancelled by then (as ADR-0090
+   decision 4 has it for HTTP/2).
+5. **The bytes queued ahead include a write already begun on the `CONNECT` stream.** Under 3 and 4 the server lets it
+   finish within the same second and never queues `WT_CLOSE_SESSION` behind part of a frame; if it cannot finish, the
+   deadline has passed.
+6. **A connection error writes nothing on a session.** Outside a shutdown drain, a session cut off because its
+   connection failed, by `H3_EXCESSIVE_LOAD` on another stream for example, writes no capsule: ADR-0117 decision 6
+   gives `server shutting down` to shutdown and `--max-time` only, and the `CONNECTION_CLOSE` is the whole answer. A
+   connection that fails during a drain is under 4: the session's closing writes get the second, then the
+   `CONNECTION_CLOSE` carries the error's code.
+7. **A delay fault is not cut short.** A fault rule's delay already holding another stream's request or query on the
+   connection waits on the exchange's cancellation alone (`CommandStageFaults`), so a connection close of decision 2
+   is queued when the hold ends: after its delay, or when `--max-time` or shutdown cancels the exchange. It is
+   misbehaviour the operator asked for, not a client stalling a write.
+
+At the time of this amendment the code differs from decisions 3 to 6 in `WebTransportSession` alone.
+`CloseForDataLimitAsync` and `CloseForShutdownAsync` write with `CancellationToken.None` and no deadline, so a client
+that keeps its connection alive while the `CONNECT` stream can take no more holds the close, the exchange past
+`--max-time`, and `surl`'s shutdown. A write on that stream cut off part way can be followed by the close capsule. A
+session cut off by a connection error also runs `CloseForShutdownAsync`, ahead of the `CONNECTION_CLOSE`.
+
+### What a test sees (stand-in)
+
+Every time is on the instance's `TimeProvider`. A write waits only when it would leave more than 65536 bytes of its
+stream not yet in a sent packet; below that, `WT_CLOSE_SESSION` is queued at once and no deadline passes, whether or
+not the client ever reads it. To stall a `CONNECT` stream, a test sends `DATAGRAM` capsules, which are echoed on it,
+withholds that stream's credit, and keeps the connection alive. Once decisions 3 to 6 are built:
+
+| The client | Observes |
+| --- | --- |
+| Stalls a WebTransport `CONNECT` stream, then passes `--max-filesize` | Its session streams end `WT_SESSION_GONE` at once; one second after the violation the `CONNECT` stream is reset and stopped `H3_EXCESSIVE_LOAD`; the connection stays open |
+| Stalls a WebTransport `CONNECT` stream until `--max-time` | `GOAWAY` at once, or five seconds later if `WT_DRAIN_SESSION` is what is stalled; `CONNECTION_CLOSE` `H3_NO_ERROR` at six seconds, with no complete `WT_CLOSE_SESSION` before it |
+| Stalls any stream, then meets a close of decision 2 on HTTP/3 or DNS over QUIC | The close without the clock moving |
+| Receives or ignores `CONNECTION_CLOSE`, on any of the three | The exchange ends, and frees its `--max-connections` place, once the clock passes the closing state. Shutdown does not shorten it: the three servers cancel the flow loop only before serving starts |
+| Sends no packet at all | QUIC's idle timeout, where either side sets one, discards the connection, and a waiting write ends with it |
+
+Rejected:
+
+- **One second from `--max-time`, with no drain.** It reads section 5 literally, but drops the draining WTH3 4.7
+  describes, which ADR-0117 chose and which a test can exercise against a running server with a short `--max-time`.
+  The few seconds more on a limit of 3600 are bounded.
+- **A one-second timer on every QUIC `CONNECTION_CLOSE`.** No client behaviour holds one. A flow that stopped sending
+  would still hold the exchange, because the flow loop sends under the same lock with no timer.
+- **Counting a refusal written only once it is acknowledged.** A TCP refusal counts when the transport takes it, and
+  the closing state already repeats a lost `CONNECTION_CLOSE`.
+- **Closing the whole connection when a data limit's close misses its second.** A connection holds up to 16 sessions
+  (ADR-0117 decision 5), and one session's limit is not the others'.
+
+## Amendment 5 (BL-2207, 2026-11-28): the `FIN` answering a WebTransport client's own close has the one second too
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"), while building amendment 4, which
+`WebTransportSession` now does. `webtransport` is judged by its specification (ADR-0083); nothing was measured from
+upstream curl, which does not have the scheme.
+
+Amendment 4's decision 5 keeps every frame whole: no write on a `CONNECT` stream is queued behind part of another's.
+The `FIN` with which the server answers the client's `WT_CLOSE_SESSION` or `FIN` (ADR-0117 decision 6) waits for no
+credit of its own, but it now waits for a write already begun on the stream, a flow-control capsule for example. A
+client that closes its session and grants no more credit would hold the session, and its place under the connection's
+session limit, until `--max-time`.
+
+**Decision.** That `FIN` has section 5's one second, timed on `context.TimeProvider` from the moment the client's `FIN`
+has arrived, and covering the bytes queued ahead. Past it the server notes that in the exchange log and resets its
+half of the `CONNECT` stream, `RESET_STREAM` `WT_SESSION_GONE`, the code it answers a client's reset of that stream
+with. The client's half has ended, so there is no `STOP_SENDING`. The connection stays open. As for a data limit's
+close, a shutdown drain leaves it its second, and a connection that fails outside a drain ends it at once with nothing
+written.
+
+For a stand-in, a test that closes a session whose `CONNECT` stream is stalled advances its clock by one second and
+sees the reset.
+
+Rejected: **cutting the begun write off and sending the `FIN` at once**, which leaves the client part of a frame ahead
+of the `FIN`, a malformed stream (RFC 9114 section 7.1), where a reset says plainly that the stream was abandoned; and
+**no deadline**, which leaves a session a client has already ended counting against its connection for an hour.
+
+## Amendment 6 (BL-2158, 2026-11-28): one head clock covers an implicit-TLS handshake and the first head
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"). What it says of the code comes
+from reading it on 2026-11-28; nothing was run, and nothing of upstream curl's was measured for it. The choice rests
+on sections 1 and 4 and on what a test needs of a stand-in, not on a measured curl behaviour: curl's own time limits
+bound curl's side and set no rule for the server's. The default stays 30 s, and no new reply is added: a server whose
+first head runs out of time answers as it does for a head timeout now, sooner after a slow handshake.
+
+### What the code does at the time of this amendment
+
+- `ServingEngine.CompleteImplicitHandshakeAsync` times the handshake of a listen URL that is TLS from the first byte
+  with a whole head timeout of its own. The protocol server then starts another whole one for the first head, so a
+  peer may take close to twice `--head-timeout`. So do `CrlfLineReader` (SMTP, IMAP, POP3),
+  `HttpConnectionReader.ReadNextRequestHeadAsync` (HTTP/1.x, RTSP, WebSocket and the servers on `Surl.HttpServing`),
+  the HTTP/2 preface read of the HTTP server and the HTTP proxy, and the FTP, LDAP, Gopher, MQTT, SMB, Kafka,
+  Redis, STOMP, AMQP 0-9-1, AMQP 1.0, MQTT 5 and XMPP servers. XMPP's login deadline of twice the head timeout
+  also starts after the handshake.
+- On a cleartext connection the HTTP server's preface read and its HTTP/1.x head are two whole clocks
+  ([ADR-0090](ADR-0090-how-the-http-2-prior-knowledge-connection-reads-ends-and-answers.md) decision 1).
+- The gRPC server and `Surl.Composition`'s DNS over HTTPS on HTTP/2 read the preface with no head timeout at all.
+- The upgrades after `STARTTLS` (SMTP, IMAP), `STLS` (POP3), `AUTH TLS` and on a protected data connection (FTP),
+  and `StartTLS` (LDAP) take the exchange's cancellation alone, so only the idle timeout and the maximum exchange
+  duration bound them, against section 4. XMPP, AMQP 1.0 and NATS run their upgrades inside a head clock.
+
+### Decision
+
+1. **One head clock for a new connection.** On a connection exchange the clock starts when the serving engine begins
+   to serve the connection: once it is past the connection limits and any `accept`-stage delay fault has ended, before
+   an implicit TLS handshake and, on a cleartext listen URL, before the server sees the connection. It covers the
+   handshake, whatever a server reads to choose how to read the first head (the HTTP/2 preface), and the first head.
+   A connection whose first head is not complete one `--head-timeout` after the clock started has hit the limit,
+   however the time was divided. What a complete first head is stays as section 1 and each protocol's ADR say. Where
+   a protocol's ADR runs its head timeout "from accept" further, to a finished login for example, the same start
+   applies, and so it does to XMPP's login deadline of twice the head timeout.
+2. **Later heads do not change.** On a kept-alive connection, and between commands, each head or line keeps a whole
+   head timeout from where it starts now. `ExchangeLimits.HeadTimeout` is never reduced to carry elapsed time.
+3. **How the elapsed time reaches the server.** `ExchangeContext` gains, in `Surl.Protocol.Abstractions`:
+   - `long? FirstHeadClockStartTimestamp`, an init-only property: the `TimeProvider.GetTimestamp()` value at which
+     the clock of decision 1 started, `null` by default;
+   - `TimeSpan GetFirstHeadTimeLeft()`: `Timeout.InfiniteTimeSpan` when the head timeout is that; the whole head
+     timeout when the property is `null`; otherwise the head timeout less
+     `TimeProvider.GetElapsedTime(FirstHeadClockStartTimestamp)`, and never less than zero.
+
+   The engine sets the property on every connection exchange and keeps its own handshake clock, which starts at the
+   same moment. A server times its first head with `GetFirstHeadTimeLeft()` and every later one with
+   `Limits.HeadTimeout`. Both members are additions, so no existing caller or implementation breaks, and a server
+   handed a context without the property times its first head as before. A test's `TimeProvider` must move
+   `GetTimestamp` with its timers.
+4. **An in-protocol upgrade has a head timeout of its own.** After the server writes its go-ahead to `STARTTLS`,
+   `STLS`, `AUTH TLS` or LDAP `StartTLS`, the handshake has one whole head timeout on `context.TimeProvider`,
+   starting when the server calls `UpgradeToTlsAsync`. Past it the server notes that in the exchange log and ends
+   the exchange with nothing more written and no reset. The next command is timed as any later one, from its first
+   byte. The handshake of a protected FTP data connection has the same bound, from its own call; past it the data
+   connection is closed, not reset (section 5), and the transfer is answered `425`, the reply a failed handshake
+   gets. An upgrade already inside a head clock stays as it is: XMPP's, from `<proceed/>` to the new stream header
+   ([ADR-0114](ADR-0114-how-the-xmpp-server-answers-xmpp-and-xmpps.md)), and AMQP 1.0's and NATS's, inside the first
+   head's clock.
+5. **What times its first head otherwise, and stays so.**
+
+   | Where | Rule |
+   | --- | --- |
+   | QUIC: HTTP/3, WebTransport, DNS over QUIC | [ADR-0082](ADR-0082-how-surl-serves-http-3-over-quic.md) decision 7: the handshake has one head timeout from the first datagram; each HTTP/3 request stream's `HEADERS` has its own from its first byte; a DNS over QUIC query has none. A connection whose handshake is complete and which sends no request is bounded by the idle timeouts and `--max-time`. The engine sets no start on a datagram exchange |
+   | HTTP/2 over TCP | [ADR-0081](ADR-0081-how-surl-serves-http-2.md) decision 5: the clock of decision 1 ends with the preface; each header block, the first included, has its own from its `HEADERS` frame |
+   | DNS over TCP and TLS | [ADR-0092](ADR-0092-how-the-dns-server-answers-dns-and-its-encrypted-transports.md): the handshake has the engine's clock; each message, the first included, has its own from its first byte |
+   | SOCKS | [ADR-0121](ADR-0121-how-surl-serves-socks4-socks4a-socks5-and-socks5h.md) decision 6: from the connection's first byte |
+   | DTLS (`coaps`) | [ADR-0087](ADR-0087-how-surls-dtls-1-2-server-handshakes-for-coaps.md) decision 9: the handshake alone |
+   | TELNET | Section 1: no head timeout |
+
+This replaces, in [ADR-0050](ADR-0050-the-mail-store-and-the-line-machinery-the-mail-servers-share.md) decision 8, the
+accepted "difference from 'at accept' of the handshake's length"; in ADR-0090 decision 1, the up to two head timeouts
+of an HTTP/1.x request whose first bytes match the preface; and in
+[ADR-0019](ADR-0019-how-the-http-server-enforces-the-hardening-limits.md) decision 2, the timing of the first head
+from the start of `ServeAsync`. NFR-012's "TLS handshake included" is read with this amendment.
+
+### What a test sees (stand-in)
+
+With `--head-timeout` T and an `accept`-stage delay fault of D, every time on the instance's `TimeProvider`, once
+this amendment is built, and but for the protocols decision 5 lists:
+
+| The client | Is cut off |
+| --- | --- |
+| Never finishes an implicit TLS handshake | At D + T |
+| Finishes it before D + T and sends no complete first head | At D + T, answered as section 5 and the protocol's ADR say |
+| Sends no complete first head on a cleartext connection | At D + T, answered the same way |
+| Stalls the handshake after `STARTTLS`, `STLS`, `AUTH TLS` or `StartTLS` | T after the server calls the upgrade |
+
+A command-stage delay is unchanged (ADR-0141).
+
+### Rejected
+
+- **Amend sections 1 and 4 to two clocks.** No code would change for implicit TLS, but the slow-sender bound would
+  stay close to twice the option's value, a test could not say when a connection is dropped (between T and 2T, by how
+  long the handshake took), and ADR-0093, ADR-0105 to ADR-0107, ADR-0112 to ADR-0114 and ADR-0118, which run a clock
+  from accept, would each have to be amended.
+- **The engine shortens `Limits.HeadTimeout`.** Every later head on the connection would be shortened too.
+- **The engine passes the time the handshake took as a duration.** It misses what a server spends before its first
+  head clock, so the preface and the HTTP/1.x head would stay two clocks.
+- **The engine passes a `CancellationToken` that fires at the deadline.** `CrlfLineReader` and `FtpLineReader` take
+  durations, and the SSH server stops its head clock after login with `CancelAfter`, which would not stop a linked
+  token.
+- **A `DateTimeOffset` start read from `GetUtcNow`.** A wall clock can be stepped while the exchange runs;
+  `GetTimestamp` is the `TimeProvider`'s clock for elapsed time.
+- **Leave in-protocol upgrades to the idle timeout.** Section 4 already puts the handshake inside the head timeout,
+  and a test that sets a short `--head-timeout` would wait 120 s for a stalled `STARTTLS`.
+- **One connection clock on QUIC too, up to the first request.** No clock runs there between the handshake and a
+  request stream's first byte, so this would be a new limit with its own close on three servers, not elapsed time
+  carried over. A request can arrive on any of many streams, and ADR-0082 times each.
+
+### Tasks that build it
+
+| Task | Where | What it builds |
+| --- | --- | --- |
+| BL-2245 | `Surl.Protocol.Abstractions` | The two members of decision 3 |
+| BL-2246 | `Surl.Core` | The engine sets the start (decisions 1 and 3) |
+| BL-2247 | `Surl.HttpMessage` | The first HTTP/1.x and RTSP head takes the time left |
+| BL-2248 | `Surl.Protocol.Http` | The preface takes the time left |
+| BL-2249 | `Surl.Protocol.HttpProxy` | The preface takes the time left |
+| BL-2250 | `Surl.Extended.Protocol.Grpc` | The preface is bounded by the time left |
+| BL-2251 | `Surl.Composition` | The DNS over HTTPS preface is bounded by the time left |
+| BL-2252 | `Surl.LineProtocol` | `CrlfLineReader` takes the first line's time |
+| BL-2253 | `Surl.Protocol.Smtp` | The first line; the `STARTTLS` handshake |
+| BL-2254 | `Surl.Protocol.Imap` | The first line; the `STARTTLS` handshake |
+| BL-2255 | `Surl.Protocol.Pop3` | The first line; the `STLS` handshake |
+| BL-2256 | `Surl.Protocol.Ftp` | The first line; the `AUTH TLS` and data-connection handshakes |
+| BL-2231 | `Surl.Protocol.Ldap` | The first message; the `StartTLS` handshake |
+| BL-2232 | `Surl.Protocol.Gopher` | The selector line |
+| BL-2233 | `Surl.Protocol.Mqtt` | The first packet |
+| BL-2234 | `Surl.Protocol.Smb` | The negotiate |
+| BL-2235 | `Surl.Extended.Protocol.Kafka` | The first request and the login |
+| BL-2236 | `Surl.Extended.Protocol.Redis` | The first command |
+| BL-2237 | `Surl.Extended.Protocol.Stomp` | `CONNECT` |
+| BL-2238 | `Surl.Extended.Protocol.Amqp0` | Up to `connection.open-ok` |
+| BL-2239 | `Surl.Extended.Protocol.Amqp1` | Up to `open` |
+| BL-2240 | `Surl.Extended.Protocol.Mqtt5` | Up to `CONNACK`, `mqtt5+ws` included |
+| BL-2241 | `Surl.Extended.Protocol.Xmpp` | The first stream header and the login deadline |
+| BL-2242 | `Surl.Cli` | `--aihelp` and the manual say what the head timeout covers |
+| BL-2243 | `Documentation/Product` | NFR-012 re-stated from the code |
+
+## Amendment 7 (BL-2206, 2026-11-29): section 5's write deadline on an HTTP/2 stream
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"). No upstream curl behaviour was
+measured for it and no byte `surl` sends changed: it says when the server stops trying to send one.
+
+### Decision
+
+1. **A limit's refusal on a stream has the one second.** It starts when the refusal is written, on the exchange's
+   `TimeProvider`, and covers the header block, the `DATA`, the wait for the client's flow-control windows, and the
+   `RST_STREAM` `NO_ERROR` that follows when the client's half is still open.
+2. **Past it the whole connection closes.** Every stream is cut off, nothing more is written, no `GOAWAY` either,
+   writes are not completed and the connection is not aborted: the engine's dispose closes it. A note in the exchange
+   log names the stream and the status.
+3. **In the HTTP server the limit's refusal on a stream is the `413`** of an upload past a size limit, a store that an
+   `out-of-space` fault rule reports full included. A fault rule's chosen error is no limit's answer, whatever its
+   status, as on the HTTP proxy. A refusal that is no limit's (`401`, `403`, `405` and the like) has no deadline of
+   its own on a stream: unlike HTTP/1.x, where the deadline covers every refusal because each closes the connection,
+   an HTTP/2 connection carries on after it, and the idle timeout and maximum duration bound it.
+4. **Where it lives.** `Http2RequestStream.TryWriteLimitRefusalAsync` in `Surl.Http2` times the write and abandons
+   the connection, so another server's stream handler gets the same close by writing its limit refusal through it.
+   The HTTP server asks for it by `HttpAnswer.AsksForWriteDeadline`. The HTTP proxy keeps its own equivalent
+   (`NoWritesOnceAbandonedConnection`).
+
+For a stand-in, a test whose client stops reading or grants no window advances its clock by one second, and the
+exchange ends.
+
+### Rejected
+
+- **Reset only the stream and keep the connection.** A write stalled on a connection holds the one frame writer every
+  stream shares, so the `RST_STREAM` could not be sent either; and section 5 closes the connection at a limit.
+- **`GOAWAY` after the missed deadline.** It would wait on the same stalled connection, or follow a cut frame.
+- **The deadline on every refusal on a stream.** A client slow to take a `401` it is about to answer with a login
+  would lose every other transfer on the connection, for no limit.
