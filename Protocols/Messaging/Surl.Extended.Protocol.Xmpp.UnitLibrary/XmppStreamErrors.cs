@@ -9,7 +9,7 @@ public static class XmppStreamErrors
     /// <summary>The stream's resource was bound again by a newer stream of the same account (4.9.3.3; 7.7.2.2).</summary>
     public const string Conflict = "conflict";
 
-    /// <summary>No stream header within the head timeout, or no byte within the idle timeout (4.9.3.4).</summary>
+    /// <summary>No stream header within its head clock (ADR-0006 amendment 6), or no byte within the idle timeout (4.9.3.4).</summary>
     public const string ConnectionTimeout = "connection-timeout";
 
     /// <summary>A <c>to</c> naming a domain the server does not serve (4.9.3.6).</summary>

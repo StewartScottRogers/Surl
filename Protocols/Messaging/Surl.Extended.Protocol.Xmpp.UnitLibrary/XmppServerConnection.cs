@@ -5,11 +5,14 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.Xmpp;
 
 /// <summary>
-/// One XMPP connection (ADR-0114 decisions 1 to 4, 6 and 7): the client's stream header within the
-/// head timeout, the response header and the features of the connection's phase, then first-level
-/// elements until the client closes the stream, the input ends, or a stream error ends it. After
-/// <c>&lt;starttls/&gt;</c> upgrades the connection, and after SASL success, the client opens a new
-/// stream on the same connection.
+/// One XMPP connection (ADR-0114 decisions 1 to 4, 6 and 7): the client's first stream header
+/// within what the first head clock has left (<see cref="ExchangeContext.GetFirstHeadTimeLeft"/>,
+/// ADR-0006 amendment 6), the response header and the features of the connection's phase, then
+/// first-level elements until the client closes the stream, the input ends, or a stream error ends
+/// it. After <c>&lt;starttls/&gt;</c> upgrades the connection, and after SASL success, the client
+/// opens a new stream on the same connection, whose header has a whole head timeout. No resource
+/// bound within what the first head clock had left when the connection was taken, plus a head
+/// timeout, is <c>policy-violation</c>.
 /// </summary>
 internal sealed class XmppServerConnection
 {
@@ -75,10 +78,12 @@ internal sealed class XmppServerConnection
         readCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, endRequest.Token);
         closingDeadline = new CancellationTokenSource(Timeout.InfiniteTimeSpan, context.TimeProvider);
 
-        // Decision 7: no resource bound within twice the head timeout of accept is policy-violation.
+        // Decision 7 and ADR-0006 amendment 6: no resource bound within twice the head timeout of the
+        // first head clock's start (of now, when the exchange has none) is policy-violation.
         var headTimeout = context.Limits.HeadTimeout;
         loginDeadline = new CancellationTokenSource(
-            headTimeout == Timeout.InfiniteTimeSpan ? Timeout.InfiniteTimeSpan : headTimeout * 2, context.TimeProvider);
+            headTimeout == Timeout.InfiniteTimeSpan ? Timeout.InfiniteTimeSpan : context.GetFirstHeadTimeLeft() + headTimeout,
+            context.TimeProvider);
         loginDeadline.Token.Register(() => RequestEnd(XmppStreamErrors.PolicyViolation));
     }
 
@@ -165,7 +170,7 @@ internal sealed class XmppServerConnection
     // after SASL success (6.4.6).
     private async Task ServeStreamsAsync()
     {
-        var header = await ReadHeaderWithinHeadTimeoutAsync(upgradeFirst: false);
+        var header = await ReadHeaderWithinHeadTimeoutAsync(context.GetFirstHeadTimeLeft(), upgradeFirst: false);
         while (header is not null)
         {
             header = await ServeStreamAsync(header);
@@ -173,7 +178,7 @@ internal sealed class XmppServerConnection
     }
 
     // One stream: its header answered, then its elements; returns the next stream's header when
-    // the connection was upgraded or logged in and the client opened one, else null. The head
+    // the connection was upgraded or logged in and the client opened one, else null. A whole head
     // timeout runs from <proceed/> or <success/> to the new header (decision 7).
     private async Task<XmppStreamHeader?> ServeStreamAsync(XmppStreamHeader header)
     {
@@ -191,7 +196,7 @@ internal sealed class XmppServerConnection
             {
                 return outcome == ElementOutcome.EndStream
                     ? null
-                    : await ReadHeaderWithinHeadTimeoutAsync(upgradeFirst: outcome == ElementOutcome.RestartAfterTls);
+                    : await ReadHeaderWithinHeadTimeoutAsync(context.Limits.HeadTimeout, upgradeFirst: outcome == ElementOutcome.RestartAfterTls);
             }
         }
 
@@ -204,11 +209,12 @@ internal sealed class XmppServerConnection
         return null;
     }
 
-    // Decision 7: the head timeout runs from accept, or from <proceed/>, to a complete stream
-    // header, the TLS handshake included.
-    private async Task<XmppStreamHeader?> ReadHeaderWithinHeadTimeoutAsync(bool upgradeFirst)
+    // Decision 7: a complete stream header within timeAllowed, the TLS handshake included when
+    // upgradeFirst. For the first header that is what the first head clock has left (ADR-0006
+    // amendment 6); from <proceed/> or <success/> it is a whole head timeout.
+    private async Task<XmppStreamHeader?> ReadHeaderWithinHeadTimeoutAsync(TimeSpan timeAllowed, bool upgradeFirst)
     {
-        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(timeAllowed, context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(readCancellation.Token, headTimeout.Token);
         if (upgradeFirst && !await UpgradedToTlsAsync(cancellation.Token))
         {

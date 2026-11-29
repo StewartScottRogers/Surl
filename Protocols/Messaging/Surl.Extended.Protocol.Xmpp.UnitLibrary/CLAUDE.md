@@ -17,7 +17,15 @@ Streams, the XML stream reader and stream errors (BL-536, ADR-0114 decisions 1, 
 
 - `XmppServer` is the `IConnectionProtocolServer` for `xmpp` and its refusal writer (a response
   header, then `resource-constraint`); its remarks list every answer.
-- `XmppServerConnection` answers one connection: the stream header within the head timeout,
+- The head clocks (ADR-0114 decision 7, ADR-0006 amendment 6): the first stream header has only
+  `ExchangeContext.GetFirstHeadTimeLeft()`, the head timeout counted from
+  `FirstHeadClockStartTimestamp` (a whole one when that is `null`), so an implicit TLS handshake
+  counts. The headers after `<proceed/>` (the upgrade included) and after `<success/>` each have a
+  whole `Limits.HeadTimeout`. The login deadline (no resource bound: `policy-violation`) is the
+  time left when the connection is taken plus the head timeout, so twice the head timeout from the
+  same start. An infinite head timeout sets none of them. A test clock used with the start
+  timestamp overrides `GetTimestamp` and `TimestampFrequency` (`ManualTimeProvider` does).
+- `XmppServerConnection` answers one connection: the stream header within its head clock,
   checked for namespaces, `to` and version; the response header (`from`, a 32-hex-digit `id`
   from the injected `IXmppRandomSource`, `version='1.0'`, `xml:lang`) and the phase's features
   (below); then first-level elements: STARTTLS's and SASL's are served (below), and before login
@@ -60,7 +68,7 @@ STARTTLS (BL-537, ADR-0114 decision 2):
   SCRAM-SHA-256, SCRAM-SHA-1, PLAIN, then `ANONYMOUS` last, offered and served by the server itself (not the policy) only under `XmppServerOptions.OffersAnonymous` (`--allow-anonymous`; RFC 4505, a new `anon-` JID per login). STARTTLS is never offered once TLS is in force.
 - `<starttls/>` is answered `<proceed/>`, then `UpgradeToTlsAsync`; a new `XmppStreamReader`
   reads the restarted stream, so bytes pipelined after `<starttls/>` are dropped. A failed or
-  unfinished handshake closes with no more bytes. The head timeout runs from `<proceed/>` to the
+  unfinished handshake closes with no more bytes. A whole head timeout runs from `<proceed/>` to the
   new header, handshake included. `<starttls/>` with no upgrade available or after TLS is the
   TLS `<failure/>`, `</stream:stream>` and the close.
 - While TLS is required, `<auth/>` is `<failure><encryption-required/></failure>` and the stream

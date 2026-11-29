@@ -10,11 +10,19 @@ namespace Surl.Extended.Protocol.Xmpp;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each connection must send its stream header within the head timeout. The header is checked in
-/// this order (decision 1): the stream namespace and the default namespace <c>jabber:client</c>
-/// (else <c>invalid-namespace</c>), the <c>to</c> domain (else <c>host-unknown</c>; none opens a
-/// stream for the first domain served), and a major version of 1 (else
-/// <c>unsupported-version</c>). The answer is <c>&lt;?xml version='1.0'?&gt;</c> and a response
+/// Each connection must send its first stream header within what the first head clock has left
+/// (<see cref="ExchangeContext.GetFirstHeadTimeLeft"/>, ADR-0006 amendment 6): the head timeout
+/// counted from <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, so time spent before
+/// the server was called counts, or a whole head timeout when the exchange has no start. A stream
+/// with no resource bound within twice the head timeout of that same start (of when the server
+/// takes the connection, when there is none) is <c>policy-violation</c> (ADR-0114 decision 7). An
+/// infinite head timeout sets neither deadline.
+/// </para>
+/// <para>
+/// The header is checked in this order (decision 1): the stream namespace and the default
+/// namespace <c>jabber:client</c> (else <c>invalid-namespace</c>), the <c>to</c> domain (else
+/// <c>host-unknown</c>; none opens a stream for the first domain served), and a major version of 1
+/// (else <c>unsupported-version</c>). The answer is <c>&lt;?xml version='1.0'?&gt;</c> and a response
 /// header with <c>from</c> the stream's domain, a new 32-hex-digit <c>id</c>, <c>version='1.0'</c>
 /// and the client's <c>xml:lang</c> or <c>en</c>, then the features of the connection's phase
 /// (decision 2): when a TLS upgrade is available
@@ -29,8 +37,8 @@ namespace Surl.Extended.Protocol.Xmpp;
 /// <para>
 /// <c>&lt;starttls/&gt;</c> is answered <c>&lt;proceed/&gt;</c>, then the upgrade through the listener
 /// seam; any byte sent after it before the handshake is thrown away, a failed or unfinished
-/// handshake closes with no more bytes, and the client's new stream header must arrive within the
-/// head timeout of <c>&lt;proceed/&gt;</c>, handshake included, and is answered with a new
+/// handshake closes with no more bytes, and the client's new stream header must arrive within a
+/// whole head timeout of <c>&lt;proceed/&gt;</c>, handshake included, and is answered with a new
 /// <c>id</c>. With no TLS upgrade available, or on a connection already TLS, <c>&lt;starttls/&gt;</c>
 /// is answered with the TLS <c>&lt;failure/&gt;</c>, <c>&lt;/stream:stream&gt;</c> and a close. While
 /// TLS is required, a SASL <c>&lt;auth/&gt;</c> is answered
@@ -43,7 +51,7 @@ namespace Surl.Extended.Protocol.Xmpp;
 /// (<c>not-authorized</c>, <c>invalid-mechanism</c>, <c>malformed-request</c>,
 /// <c>incorrect-encoding</c>, <c>encryption-required</c>, or <c>aborted</c> for <c>&lt;abort/&gt;</c>);
 /// the third failure but <c>aborted</c> ends the stream with <c>policy-violation</c>. After success
-/// the client's new stream header, within the head timeout, is answered with <c>&lt;bind/&gt;</c>
+/// the client's new stream header, within a whole head timeout, is answered with <c>&lt;bind/&gt;</c>
 /// alone. Binding (decision 4, <see cref="XmppResourceBinding"/>): an IQ <c>set</c> of
 /// <c>&lt;bind/&gt;</c> is answered with the full JID, the client's resource or a generated
 /// <c>surl-</c> one; a stanza before it is <c>not-authorized</c>.
@@ -59,7 +67,7 @@ namespace Surl.Extended.Protocol.Xmpp;
 /// <para>
 /// Every refusal is a stream error with no text, then <c>&lt;/stream:stream&gt;</c> and a close,
 /// preceded by a response header when none was sent (decision 6); <see cref="XmppStreamReader"/>
-/// lists what the XML itself is refused for. No header within the head timeout, or a limit
+/// lists what the XML itself is refused for. No header within its time (above), or a limit
 /// cancelling the exchange, is <c>connection-timeout</c>; shutdown is <c>system-shutdown</c>.
 /// Before login a stanza is <c>not-authorized</c>, another element in <c>jabber:client</c> is
 /// <c>unsupported-stanza-type</c>, and any other element but SASL's is <c>policy-violation</c>.
