@@ -284,10 +284,16 @@ Durable and shared topic subscriptions (BL-960; ADR-0146 decision 3):
   A subscription already there under the name is judged on its own filter too
   (`Amqp1SubscriptionQueue.FromDescription`), so an account without that right gets
   `amqp:unauthorized-access` whether it asks the same filter, another one or no source, and the queue,
-  its binding and its messages stay. The consume is `BusConnection.ConsumeSubscriptionQueue`, which
-  takes only the queue carrying this description and bound to exactly this filter; one another client
-  bound further is `amqp:unauthorized-access`. The bus takes no direct send to a described queue, so no
-  other protocol's `$queue` send reaches a subscription.
+  its binding and its messages stay. A queue carrying a description takes one filter and no unbind,
+  and its first only from a connection that declared it naming that description (ADR-0146 Amendment 13),
+  so no client can bind a subscription's queue further. A bind the bus refuses `AccessDenied`, as when
+  the queue was deleted and made again between the container's declare and its bind, is followed by one
+  more declare and one more bind (`BindQueueDeclaringOnceMoreIfRefused`; BL-2165): a queue then
+  carrying this subscription's description is bound and consumed, one carrying another refuses the
+  attach with `amqp:resource-locked` and stays, and a second refused bind is
+  `amqp:unauthorized-access`. The consume is `BusConnection.ConsumeSubscriptionQueue`, which takes
+  only the queue carrying this description and bound to exactly this filter. The bus takes no direct
+  send to a described queue, so no other protocol's `$queue` send reaches a subscription.
 - Another link or connection holding the queue is `amqp:resource-locked` (a shared one is held only by a
   different description), another description replaces it, the same resumes it. A queue to be replaced
   that gains a consumer between the inspect and the delete is kept, and the attach is

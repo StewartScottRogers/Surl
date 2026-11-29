@@ -99,12 +99,9 @@ public sealed partial class Amqp1ContainerConnection
             ? SubscriptionInUse()
             : SubscriptionQueueRefusal(outcome);
 
-    // ADR-0146 Amendment 3: with no-local the queue takes no topic publish of any AMQP 1.0 connection
-    // whose open carried this connection's container-id, attached or not.
     private MessageBusOutcome DeclareBindAndConsume(Amqp1Link link, Amqp1SubscriptionQueue planned)
     {
-        var excludedPublisherName = link.Filters.NoLocal ? busConnection.PublisherName : null;
-        var declared = busConnection.DeclareQueue(planned.QueueName, planned.QueueFlags, planned.Description, excludedPublisherName).Outcome;
+        var declared = DeclareSubscriptionQueue(link, planned);
         if (declared != MessageBusOutcome.Succeeded)
         {
             return declared;
@@ -122,9 +119,33 @@ public sealed partial class Amqp1ContainerConnection
         return outcome;
     }
 
-    private MessageBusOutcome BindAndConsume(Amqp1Link link, Amqp1SubscriptionQueue planned)
+    // ADR-0146 Amendment 3: with no-local the queue takes no topic publish of any AMQP 1.0 connection
+    // whose open carried this connection's container-id, attached or not.
+    private MessageBusOutcome DeclareSubscriptionQueue(Amqp1Link link, Amqp1SubscriptionQueue planned)
+    {
+        var excludedPublisherName = link.Filters.NoLocal ? busConnection.PublisherName : null;
+        return busConnection.DeclareQueue(planned.QueueName, planned.QueueFlags, planned.Description, excludedPublisherName).Outcome;
+    }
+
+    // ADR-0146 Amendment 13: a described queue takes its first filter only from a connection that
+    // declared it naming its description, so one made again since the declare refuses the bind.
+    // Declaring once more either makes this connection such a declarer or answers what now holds
+    // the name.
+    private MessageBusOutcome BindQueueDeclaringOnceMoreIfRefused(Amqp1Link link, Amqp1SubscriptionQueue planned)
     {
         var bound = busConnection.BindQueue(planned.QueueName, planned.TopicFilter);
+        if (bound != MessageBusOutcome.AccessDenied)
+        {
+            return bound;
+        }
+
+        var declared = DeclareSubscriptionQueue(link, planned);
+        return declared == MessageBusOutcome.Succeeded ? busConnection.BindQueue(planned.QueueName, planned.TopicFilter) : declared;
+    }
+
+    private MessageBusOutcome BindAndConsume(Amqp1Link link, Amqp1SubscriptionQueue planned)
+    {
+        var bound = BindQueueDeclaringOnceMoreIfRefused(link, planned);
         if (bound != MessageBusOutcome.Succeeded)
         {
             return bound;
