@@ -38,3 +38,4 @@ Stand-in: with a short `--head-timeout`, the drop time is exact on the injected 
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
