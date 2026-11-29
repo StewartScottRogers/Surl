@@ -37,3 +37,4 @@ Start in `Protocols/Http/Surl.HttpMessage.UnitLibrary/HttpConnectionReader.cs`, 
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
