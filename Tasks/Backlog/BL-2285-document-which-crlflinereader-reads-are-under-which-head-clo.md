@@ -1,24 +1,24 @@
 ---
-id: BL-2281
+id: BL-2285
 title: Document which CrlfLineReader reads are under which head clock
 priority: Normal
 assignee: Claude
 pipeline: docs
-depends-on: [BL-2280]
+depends-on: [BL-2284]
 touches: [Protocols/Mail/Surl.LineProtocol.UnitLibrary, Documentation/Planning/Decisions]
 requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2281 — Document which CrlfLineReader reads are under which head clock
+# BL-2285 — Document which CrlfLineReader reads are under which head clock
 
 ## Goal
 
-The reader's XML docs, its project's `CLAUDE.md` and ADR-0050's header say which reads are under which clock, true of the code BL-2280 landed.
+The reader's XML docs, its project's `CLAUDE.md` and ADR-0050's header say which reads are under which clock, true of the code BL-2284 landed.
 
 ## Context
 
-Split from BL-2278, whose run timed out. BL-2280 lands `ReadLineUnderLineClockAsync`, `ReadCountedRunUnderLineClockAsync` and `CountedRunReadOutcome` in `Protocols/Mail/Surl.LineProtocol.UnitLibrary/CrlfLineReader.cs`, with the XML docs the stash wrote; check those against the code as landed and correct them if BL-2280 changed anything.
+Split from BL-2278, whose run timed out. BL-2284 lands `ReadLineUnderLineClockAsync`, `ReadCountedRunUnderLineClockAsync` and `CountedRunReadOutcome` in `Protocols/Mail/Surl.LineProtocol.UnitLibrary/CrlfLineReader.cs`, with the XML docs the stash wrote; check those against the code as landed and correct them if BL-2284 changed anything.
 
 The stash named `darkfactory BL-2278 20261129-043753` (find N with `git stash list`) holds drafts of the rest. All three are tracked files; take each with `git diff "stash@{N}^" "stash@{N}" -- <path> | git apply`, then check every statement against the code:
 
