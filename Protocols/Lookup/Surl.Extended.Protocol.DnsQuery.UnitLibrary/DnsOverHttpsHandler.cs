@@ -109,7 +109,9 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
     /// <summary>
     /// Answers the request on one HTTP/2 stream as <see cref="AnswerAsync"/> decides it: one
     /// header block, then the DNS response as <c>DATA</c> ending the stream, or a reset when the
-    /// request's <c>DATA</c> did not add up to its <c>content-length</c>. The <c>413</c> has one
+    /// request's <c>DATA</c> did not add up to its <c>content-length</c> (<c>PROTOCOL_ERROR</c>).
+    /// A query a drop fault rule drops gets no header block: its stream is reset with
+    /// <c>INTERNAL_ERROR</c> and the connection carries on (ADR-0141, amendment 1). The <c>413</c> has one
     /// second on the exchange's clock to be written
     /// (<see cref="Http2RequestStream.TryWriteLimitRefusalAsync"/>); given up on, it is noted in
     /// the exchange's log, when this handler serves an exchange, and the whole connection is
@@ -127,6 +129,12 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
         if (stream.HasContentLengthMismatch)
         {
             await stream.ResetAsync(Http2ErrorCode.ProtocolError, "its DATA did not add up to its content-length");
+            return;
+        }
+
+        if (answer.DropsExchange)
+        {
+            await stream.ResetAsync(Http2ErrorCode.InternalError, "a fault rule dropped the exchange");
             return;
         }
 

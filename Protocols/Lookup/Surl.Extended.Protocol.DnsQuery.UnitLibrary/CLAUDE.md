@@ -80,6 +80,9 @@ DNS over HTTPS (BL-483, ADR-0092 decision 5; RFC 8484):
   `Allow: GET, POST`. A dropped query is `400`; every other is `200` with the DNS response and
   `Cache-Control: max-age` from `DnsOverHttpsCacheLifetime` (the smallest answer TTL, else the
   negative answer's SOA TTL, else 0).
+- A query a `drop` fault rule drops (ADR-0141, amendment 1) is answered with `HttpAnswer.DropsExchange`, so nothing of
+  it is written: HTTP/1.1 aborts the connection, and on an HTTP/2 stream `ServeStreamAsync` resets that stream with
+  `INTERNAL_ERROR` (BL-2280), the connection carrying on.
 - The `413`'s write deadline (BL-2263; ADR-0006, section 5 and amendment 7): the answer sets
   `AsksForWriteDeadline`, and on an HTTP/2 stream `ServeStreamAsync` writes it through
   `Http2RequestStream.TryWriteLimitRefusalAsync`; not written within one second on the exchange's clock, it is
