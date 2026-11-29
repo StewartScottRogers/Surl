@@ -5,9 +5,11 @@ namespace Surl.Conformance;
 /// <c>surl --allow-anonymous ftp://</c>, each upload case ADR-0052 decision 12 lists:
 /// <c>-T</c> with and without <c>--allow-uploads</c>, <c>-a -T</c>, <c>-C - -T</c>,
 /// <c>--ftp-create-dirs</c>, an upload past <c>--max-filesize</c>, and <c>-Q</c> deletes,
-/// renames, directory changes and <c>SITE</c>, with the exit code curl gives. surl serves a
-/// fresh temporary directory holding <c>a.txt</c> and <c>c.txt</c>, which each test reads back.
-/// Inconclusive where no pinned build is installed for the platform.
+/// renames, directory changes and <c>SITE</c>, with the exit code curl gives. A 64 MiB upload
+/// past <c>--max-filesize</c>, which curl is still sending when it is refused (ADR-0052
+/// Amendment 1), also runs as an account over <c>--ssl-reqd</c> against <c>--self-signed</c>.
+/// surl serves a fresh temporary directory holding <c>a.txt</c> and <c>c.txt</c>; tests read
+/// their changes back from it. Inconclusive where no pinned build is installed for the platform.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -21,6 +23,10 @@ public sealed class UpstreamCurlUploadsToSurlOverFtpTests
 
     // CURLE_REMOTE_DISK_FULL: the upload was answered 552.
     private const int RemoteDiskFull = 70;
+
+    // 64 MiB: curl is still sending it when surl refuses it, and ADR-0052 Amendment 1 measured the
+    // rest drained within the two-second lingering close.
+    private const int LargeUploadLength = 64 * 1024 * 1024;
 
     private static readonly byte[] HelloWorld = "hello world\n"u8.ToArray();
     private static readonly byte[] HelloAgain = "hello again"u8.ToArray();
@@ -110,6 +116,35 @@ public sealed class UpstreamCurlUploadsToSurlOverFtpTests
     }
 
     [TestMethod]
+    public async Task Upload_LargeFilePastMaxFilesize_ExitsRemoteDiskFullAndWritesNothing()
+    {
+        await using var surl = await StartSurlAsync("--allow-uploads", "--max-filesize", "4");
+
+        var result = await RunCurlAsync("-T", await WriteLargeUploadAsync(), surl.UrlOf("b.txt"));
+
+        Assert.AreEqual(RemoteDiskFull, result.ExitCode, result.StandardError);
+        Assert.IsFalse(File.Exists(ServedPath(surl, "b.txt")));
+    }
+
+    [TestMethod]
+    public async Task Upload_LargeFilePastMaxFilesizeOverExplicitTls_ExitsRemoteDiskFullAndWritesNothing()
+    {
+        var account = $"{AccountsFile.User}:{AccountsFile.Password}";
+        await using var surl = await SurlOnLoopback.StartAsync(
+            "ftp",
+            ServedFiles,
+            [],
+            ["--user", account, "--self-signed", "--allow-uploads", "--max-filesize", "4"],
+            TestContext.CancellationToken);
+
+        var result = await RunCurlAsync(
+            "-k", "--ssl-reqd", "-u", account, "-T", await WriteLargeUploadAsync(), surl.UrlOf("b.txt"));
+
+        Assert.AreEqual(RemoteDiskFull, result.ExitCode, result.StandardError);
+        Assert.IsFalse(File.Exists(ServedPath(surl, "b.txt")));
+    }
+
+    [TestMethod]
     public async Task Quote_Delete_DeletesTheFile()
     {
         await using var surl = await StartSurlAsync("--allow-uploads", "--list-directories");
@@ -177,6 +212,9 @@ public sealed class UpstreamCurlUploadsToSurlOverFtpTests
         File.ReadAllBytesAsync(ServedPath(surl, relativePath), TestContext.CancellationToken);
 
     private Task<string> WriteUploadAsync() => localFiles.WriteFileAsync("up.txt", HelloAgain, TestContext.CancellationToken);
+
+    private Task<string> WriteLargeUploadAsync() =>
+        localFiles.WriteFileAsync("large.bin", new byte[LargeUploadLength], TestContext.CancellationToken);
 
     private Task<SurlOnLoopback> StartSurlAsync(params string[] options) =>
         SurlOnLoopback.StartAsync("ftp", ServedFiles, [], ["--allow-anonymous", .. options], TestContext.CancellationToken);
