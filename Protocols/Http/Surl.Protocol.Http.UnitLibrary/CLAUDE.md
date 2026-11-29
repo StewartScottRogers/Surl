@@ -80,7 +80,11 @@ limit, with the interim `:status 100` for `expect: 100-continue`), has the same
 did not add up to its `content-length`, resets it `HTTP_1_1_REQUIRED` when the answer is a `401`
 whose every challenge is NTLM or Negotiate, and writes the answer as one header block and `DATA`
 within the client's windows, resetting `INTERNAL_ERROR` when a content-store file cannot be sent
-whole.
+whole. A size limit's `413`, the one answer the answerer marks `AsksForWriteDeadline`, is written
+through `Http2RequestStream.TryWriteLimitRefusalAsync`: not written within one second, it is noted
+in the exchange log and the whole connection closes, never aborted (ADR-0006 amendment 7;
+BL-2206). Every other answer on a stream, other refusals and a fault rule's chosen `413` included,
+has no write deadline.
 
 The HTTP/3 connection (RFC 9114; ADR-0082 decisions 7 to 9 and its Amendment 1) - frames, the
 control and QPACK streams, `SETTINGS`, `GOAWAY` and request streams - lives in

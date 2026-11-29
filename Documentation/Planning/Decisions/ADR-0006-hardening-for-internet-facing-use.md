@@ -15,6 +15,7 @@
 - **Amended by:** [Amendment 4](#amendment-4-bl-2188-2026-11-28) of this record (section 5 on QUIC: the one second bounds queueing, not delivery; a WebTransport session's closing writes have it, counted from the violation or from the end of the drain; the HTTP/3 and DNS over QUIC limit closes wait for no write of the client's and have no timer; the QUIC closing period follows and is outside it)
 - **Amended by:** [Amendment 5](#amendment-5-bl-2207-2026-11-28-the-fin-answering-a-webtransport-clients-own-close-has-the-one-second-too) of this record (section 5 on `webtransport`: the `FIN` answering the client's own close has the one second, then the server's half of the `CONNECT` stream is reset `WT_SESSION_GONE`)
 - **Amended by:** [Amendment 6](#amendment-6-bl-2158-2026-11-28-one-head-clock-covers-an-implicit-tls-handshake-and-the-first-head) of this record (sections 1 and 4: one head clock covers an implicit-TLS handshake and the first head, and starts after an `accept`-stage delay; an in-protocol TLS upgrade has a head timeout of its own; which transports and protocols time the first head otherwise; not built at the time of the amendment)
+- **Amended by:** [Amendment 7](#amendment-7-bl-2206-2026-11-29-section-5s-write-deadline-on-an-http2-stream) of this record (section 5 on an HTTP/2 stream: a limit's refusal has the one second, and past it the whole connection closes with nothing more written; a refusal that is no limit's has no deadline on a stream)
 
 ## Context
 
@@ -633,3 +634,37 @@ A command-stage delay is unchanged (ADR-0141).
 | BL-2241 | `Surl.Extended.Protocol.Xmpp` | The first stream header and the login deadline |
 | BL-2242 | `Surl.Cli` | `--aihelp` and the manual say what the head timeout covers |
 | BL-2243 | `Documentation/Product` | NFR-012 re-stated from the code |
+
+## Amendment 7 (BL-2206, 2026-11-29): section 5's write deadline on an HTTP/2 stream
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"). No upstream curl behaviour was
+measured for it and no byte `surl` sends changed: it says when the server stops trying to send one.
+
+### Decision
+
+1. **A limit's refusal on a stream has the one second.** It starts when the refusal is written, on the exchange's
+   `TimeProvider`, and covers the header block, the `DATA`, the wait for the client's flow-control windows, and the
+   `RST_STREAM` `NO_ERROR` that follows when the client's half is still open.
+2. **Past it the whole connection closes.** Every stream is cut off, nothing more is written, no `GOAWAY` either,
+   writes are not completed and the connection is not aborted: the engine's dispose closes it. A note in the exchange
+   log names the stream and the status.
+3. **In the HTTP server the limit's refusal on a stream is the `413`** of an upload past a size limit, a store that an
+   `out-of-space` fault rule reports full included. A fault rule's chosen error is no limit's answer, whatever its
+   status, as on the HTTP proxy. A refusal that is no limit's (`401`, `403`, `405` and the like) has no deadline of
+   its own on a stream: unlike HTTP/1.x, where the deadline covers every refusal because each closes the connection,
+   an HTTP/2 connection carries on after it, and the idle timeout and maximum duration bound it.
+4. **Where it lives.** `Http2RequestStream.TryWriteLimitRefusalAsync` in `Surl.Http2` times the write and abandons
+   the connection, so another server's stream handler gets the same close by writing its limit refusal through it.
+   The HTTP server asks for it by `HttpAnswer.AsksForWriteDeadline`. The HTTP proxy keeps its own equivalent
+   (`NoWritesOnceAbandonedConnection`).
+
+For a stand-in, a test whose client stops reading or grants no window advances its clock by one second, and the
+exchange ends.
+
+### Rejected
+
+- **Reset only the stream and keep the connection.** A write stalled on a connection holds the one frame writer every
+  stream shares, so the `RST_STREAM` could not be sent either; and section 5 closes the connection at a limit.
+- **`GOAWAY` after the missed deadline.** It would wait on the same stalled connection, or follow a cut frame.
+- **The deadline on every refusal on a stream.** A client slow to take a `401` it is about to answer with a login
+  would lose every other transfer on the connection, for no limit.

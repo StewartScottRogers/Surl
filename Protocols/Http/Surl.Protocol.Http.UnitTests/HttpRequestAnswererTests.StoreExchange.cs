@@ -35,6 +35,7 @@ public sealed partial class HttpRequestAnswererTests
         var answer = await UploadAnswerer(store, log: log).AnswerAsync(Request("PUT", "/up.bin", new UnitTestCopyingRequestBody(Encoding.ASCII.GetBytes("abc"))), TestContext.CancellationToken);
 
         Assert.AreEqual(413, answer.Status.Code);
+        Assert.IsTrue(answer.AsksForWriteDeadline, "An out-of-space fault is answered as the full store is.");
         Assert.Contains("PUT /up.bin: the upload was refused by the fault rule f1 (out-of-space); answered 413 and closed.", log.Notes);
     }
 
@@ -47,6 +48,7 @@ public sealed partial class HttpRequestAnswererTests
         var answer = await UploadAnswerer(store, log: log).AnswerAsync(Request("PUT", "/up.bin", new UnitTestCopyingRequestBody(Encoding.ASCII.GetBytes("abc"))), TestContext.CancellationToken);
 
         Assert.AreEqual(413, answer.Status.Code);
+        Assert.IsTrue(answer.AsksForWriteDeadline);
         Assert.Contains("PUT /up.bin: the body went past the upload limit of 2 bytes; answered 413 and closed.", log.Notes);
     }
 

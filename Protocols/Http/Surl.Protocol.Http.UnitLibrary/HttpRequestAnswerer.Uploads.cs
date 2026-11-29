@@ -112,7 +112,7 @@ internal sealed partial class HttpRequestAnswerer
             var refusalNote = target.Caller.RefusedByFaultRuleId is { } faultRuleId
                 ? $"the upload was refused by the fault rule {faultRuleId} (out-of-space)"
                 : $"the body went past the upload limit of {contentStore.ExposureOptions.MaxUploadBytes} bytes";
-            return Refuse(request, HttpStatus.ContentTooLarge, null, challenges, $"{request.Method} {request.Target}: {refusalNote}");
+            return RefuseTooLarge(request, challenges, refusalNote);
         }
 
         if (committed != ContentUploadResult.Written)
