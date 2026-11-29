@@ -55,3 +55,4 @@ and record it as an ADR-0113 / ADR-0141 amendment.
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
