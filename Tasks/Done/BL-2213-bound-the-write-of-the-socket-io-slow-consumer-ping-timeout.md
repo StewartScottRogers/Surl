@@ -53,11 +53,11 @@ Taking the stash: BL-2195's run left its work in the stash whose message is `dar
   carrying it, so nothing outside the Socket.IO projects changes.
 - Decision: only a WebSocket's hold ends with the session (`SocketIoSession.FaultHoldToken`). A polling `POST`'s
   hold stays on the exchange that opened the session, as before: the `POST`'s own token would cut a long delay off at
-  that connection's idle timeout, whose clock the hold does not pause. Filed as BL-2226.
+  that connection's idle timeout, whose clock the hold does not pause. Filed as BL-2229.
 - From the review, a held packet whose session ends is now discarded (before, it was served once the delay ran out,
   so a held `broadcast` still reached other sessions). The library's `CLAUDE.md` says so.
 - Also from the review, an oversize polling body's `1009` after an upgrade has no deadline: BL-2214 already covers it
-  (BL-2225, filed here for it, is Deferred as its duplicate).
+  (BL-2228, filed here for it, is Deferred as its duplicate).
 - Results: `dotnet build` clean (0 warnings), `dotnet format --verify-no-changes` clean, fast tests 31271 passed,
   3 skipped, 0 failed; Socket.IO tests 308 passed (5 repeat runs), library coverage 100% line and 100% branch.
 

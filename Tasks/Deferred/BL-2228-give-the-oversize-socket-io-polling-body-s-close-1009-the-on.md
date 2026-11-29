@@ -1,5 +1,5 @@
 ---
-id: BL-2225
+id: BL-2228
 title: Give the oversize Socket.IO polling body's Close 1009 the one-second write deadline
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-29
 completed:
 ---
-# BL-2225 — Give the oversize Socket.IO polling body's Close 1009 the one-second write deadline
+# BL-2228 — Give the oversize Socket.IO polling body's Close 1009 the one-second write deadline
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-2226
+id: BL-2229
 title: End a Socket.IO polling POST's fault hold on the session's end and pause the POST's idle clock
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-29
 completed:
 ---
-# BL-2226 — End a Socket.IO polling POST's fault hold on the session's end and pause the POST's idle clock
+# BL-2229 — End a Socket.IO polling POST's fault hold on the session's end and pause the POST's idle clock
 
 ## Goal
 
