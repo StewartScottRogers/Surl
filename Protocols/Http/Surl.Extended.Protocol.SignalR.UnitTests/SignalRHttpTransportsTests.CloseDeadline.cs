@@ -6,12 +6,14 @@ namespace Surl.Extended.Protocol.SignalR;
 /// <summary>
 /// The one-second write deadline of a Server-Sent Events session ended for a limit, and of the farewell
 /// (ADR-0006, section 5 and amendment 3; ADR-0119, amendment 2): it runs on the exchange's clock from the
-/// violation, covers what is queued ahead of the end and the hub Close, and past it the response gets no
-/// last chunk and the connection is neither kept nor aborted.
+/// violation, covers what is queued ahead of the end, the hub Close and, for a limit's end, the response's
+/// last chunk and the completion of writes, and past it the connection is neither kept nor aborted.
 /// </summary>
 public sealed partial class SignalRHttpTransportsTests
 {
     private const string LimitMissedNote = "The event stream's end was not written within the limit's 1-second write deadline; the connection is closed without waiting for it.";
+
+    private const string ResponseEndMissedNote = "The end of the 200 response was not written by its write deadline; the connection is closed without waiting for it.";
 
     private const string EventStreamFarewellMissedNote = "The farewell was not written within its 1-second deadline, or shutdown cut it short; the connection is closed without it.";
 
@@ -72,6 +74,97 @@ public sealed partial class SignalRHttpTransportsTests
             stream.WrittenText);
         Assert.IsTrue(stream.Connection.WritesCompleted);
         Assert.DoesNotContain(LimitMissedNote, harness.Log.Notes);
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "the write gives up when cancelled")]
+    [DataRow(true, DisplayName = "the write never completes")]
+    public async Task AnswerAsync_ServerSentEventsLimitCloseWrittenAndTheLastChunkStalls_EndsOneSecondAfterTheViolation(bool ignoresCancellation)
+    {
+        var harness = SmallMessageHarness();
+        var stalled = await OpenHandshakenStreamAsync(harness, harness.Context());
+        stalled.Connection.HoldWrites();
+        stalled.Connection.HoldWritesOf(Encoding.ASCII.GetBytes(LastChunk), ignoresCancellation);
+        var violatedAt = harness.Clock.GetUtcNow();
+        await PostRecordPastMaxMessageAsync(harness, stalled.Id);
+        await stalled.Connection.WaitForAHeldWriteAsync();
+
+        // The hub Close takes 400 ms; the last chunk has what is left of the second, not a second of its own.
+        harness.Clock.Advance(TimeSpan.FromMilliseconds(400));
+        stalled.Connection.ReleaseWrites();
+        await stalled.Connection.WaitForAWriteOfTheHeldPieceAsync();
+        await harness.Clock.WaitForTimerDueAtAsync(violatedAt + TimeSpan.FromSeconds(1));
+        harness.Clock.Advance(TimeSpan.FromMilliseconds(599));
+        Assert.IsFalse(stalled.Serving.IsCompleted);
+
+        harness.Clock.Advance(OneMillisecond);
+
+        await stalled.Serving.WaitAsync(WaitLimit);
+        Assert.Contains(ResponseEndMissedNote, harness.Log.Notes);
+        Assert.DoesNotContain(LimitMissedNote, harness.Log.Notes);
+        Assert.DoesNotEndWith(LastChunk, stalled.WrittenText);
+        Assert.IsFalse(stalled.Connection.WritesCompleted);
+        Assert.IsFalse(stalled.Connection.Aborted);
+        Assert.AreEqual(0, harness.Connections.Count);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_ServerSentEventsLimitCloseWrittenAndTheCompletionOfWritesStalls_EndsOneSecondAfterTheViolation()
+    {
+        var harness = SmallMessageHarness();
+        var stalled = await OpenHandshakenStreamAsync(harness, harness.Context());
+        stalled.Connection.HoldCompletion();
+        var violatedAt = harness.Clock.GetUtcNow();
+
+        await PostRecordPastMaxMessageAsync(harness, stalled.Id);
+
+        await stalled.Connection.WaitForWrittenAsync(written => Encoding.UTF8.GetString(written).EndsWith(LastChunk, StringComparison.Ordinal));
+        await harness.Clock.WaitForTimerDueAtAsync(violatedAt + TimeSpan.FromSeconds(1));
+        harness.Clock.Advance(AlmostOneSecond);
+        Assert.IsFalse(stalled.Serving.IsCompleted);
+        harness.Clock.Advance(OneMillisecond);
+        await stalled.Serving.WaitAsync(WaitLimit);
+        Assert.Contains(ResponseEndMissedNote, harness.Log.Notes);
+        Assert.IsFalse(stalled.Connection.Aborted);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_ServerSentEventsHandshakeTimeoutAndTheLastChunkStalls_EndsOneSecondLater()
+    {
+        var harness = new SignalRServerHarness();
+        var stalled = await OpenStreamAsync(harness, harness.Context());
+        stalled.Connection.HoldWritesOf(Encoding.ASCII.GetBytes(LastChunk), ignoresCancellation: true);
+
+        await harness.Clock.AdvanceWhenWaitingAsync(ExchangeLimits.Default.HeadTimeout);
+        await stalled.Connection.WaitForAWriteOfTheHeldPieceAsync();
+
+        await AssertStreamEndsAtTheDeadlineAsync(harness, stalled, harness.Clock.GetUtcNow(), ResponseEndMissedNote);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_ServerSentEventsLimitCloseWrittenInTimeOnAKeptConnection_SendsTheSameBytesAndBoundsNoLaterRequest()
+    {
+        var harness = SmallMessageHarness();
+        var stream = await OpenHandshakenStreamAsync(harness, harness.Context(), keepsConnection: true);
+
+        await PostRecordPastMaxMessageAsync(harness, stream.Id);
+        await stream.Connection.WaitForWrittenAsync(written => Encoding.UTF8.GetString(written).EndsWith(LastChunk, StringComparison.Ordinal));
+
+        Assert.DoesNotContain("\r\nConnection: close\r\n", stream.WrittenText);
+        Assert.EndsWith(
+            "\r\n\r\n" + Chunk(":\r\n\r\n") + Chunk("data: {}\u001e\r\n\r\n") + Chunk(ProtocolErrorCloseEvent) + LastChunk,
+            stream.WrittenText);
+        stream.Connection.HoldWrites();
+        stream.Connection.Send("GET /elsewhere HTTP/1.1\r\nHost: 127.0.0.1:5000\r\n\r\n"u8.ToArray());
+        await stream.Connection.WaitForAHeldWriteAsync();
+        harness.Clock.Advance(TimeSpan.FromSeconds(2));
+        Assert.IsFalse(stream.Serving.IsCompleted);
+        stream.Connection.ReleaseWrites();
+        stream.Connection.HalfClose();
+        await stream.Serving.WaitAsync(WaitLimit);
+        Assert.Contains(LastChunk + "HTTP/1.1 ", stream.WrittenText);
+        Assert.IsFalse(stream.Connection.WritesCompleted);
+        Assert.DoesNotContain(ResponseEndMissedNote, harness.Log.Notes);
     }
 
     [TestMethod]
@@ -179,12 +272,13 @@ public sealed partial class SignalRHttpTransportsTests
     }
 
     // An event stream whose comment line has been written.
-    private static async Task<ServedStream> OpenStreamAsync(SignalRServerHarness harness, ExchangeContext context)
+    private static async Task<ServedStream> OpenStreamAsync(SignalRServerHarness harness, ExchangeContext context, bool keepsConnection = false)
     {
         var id = Negotiate(harness);
         var connection = new UnitTestDuplexConnection();
+        var connectionField = keepsConnection ? string.Empty : "Connection: close\r\n";
         connection.Send(Encoding.ASCII.GetBytes(
-            $"GET /chat?id={id} HTTP/1.1\r\nHost: 127.0.0.1:5000\r\n{SignalRServerHarness.BearerField}\r\n{EventStreamField}\r\nConnection: close\r\n\r\n"));
+            $"GET /chat?id={id} HTTP/1.1\r\nHost: 127.0.0.1:5000\r\n{SignalRServerHarness.BearerField}\r\n{EventStreamField}\r\n{connectionField}\r\n"));
         var stream = new ServedStream(id, connection, harness.Server.ServeAsync(connection, context));
         await connection.WaitForWrittenAsync(written => Encoding.UTF8.GetString(written).EndsWith(Chunk(":\r\n\r\n"), StringComparison.Ordinal));
 
@@ -192,9 +286,9 @@ public sealed partial class SignalRHttpTransportsTests
     }
 
     // An event stream past its handshake, whose session is waiting on its clock.
-    private static async Task<ServedStream> OpenHandshakenStreamAsync(SignalRServerHarness harness, ExchangeContext context)
+    private static async Task<ServedStream> OpenHandshakenStreamAsync(SignalRServerHarness harness, ExchangeContext context, bool keepsConnection = false)
     {
-        var stream = await OpenStreamAsync(harness, context);
+        var stream = await OpenStreamAsync(harness, context, keepsConnection);
         await harness.SendRawAsync(Post(stream.Id, SignalRHubClient.HandshakeRequest));
         await stream.Connection.WaitForWrittenAsync(written => Encoding.UTF8.GetString(written).EndsWith(Chunk("data: {}\u001e\r\n\r\n"), StringComparison.Ordinal));
         await harness.Clock.WaitForTimerDueAtAsync(harness.Clock.GetUtcNow() + SignalRHubSession.KeepAliveInterval);

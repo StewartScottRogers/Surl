@@ -48,10 +48,15 @@ What is here so far (BL-448, BL-449 and BL-772, ADR-0119 decisions 0 to 5 and 7,
   writes by it; past it, it notes that in the exchange log and closes without lingering or aborting.
   The Server-Sent Events transport bounds the hub Close by it (BL-2225); past it, it notes that, and
   `SignalREventStreamAbandonedException` ends the response with no last chunk, which
-  `SignalRProtocolServer` catches so the connection is closed, never aborted. A last chunk written
-  after an end completed in time, with or without a hub Close, is outside the deadline. A farewell over
+  `SignalRProtocolServer` catches so the connection is closed, never aborted. After a limit's end
+  completed in time, with or without a hub Close, the response's last chunk and, when the connection
+  closes, the completion of writes have what is left of the same second (BL-2259): the Streamed body's
+  `EndWriteDueAt` gives `Surl.HttpServing` the session's `LimitEndWriteDueAt`, and past it
+  `Surl.HttpServing` notes `The end of the 200 response was not written by its write deadline` and
+  closes the connection, never aborting it. It bounds that answer alone: a later request on a kept
+  connection has no deadline from it. A farewell over
   either runs on the deadline, not the cancelled exchange's token, and shutdown cuts it short when a
-  limit cancelled the exchange.
+  limit cancelled the exchange; a farewell's last chunk rides the cancelled token and is not sent.
   The Long Polling transport only queues its records and does not read the session's deadline. One poll
   answer has its own (BL-2258): the one whose records hold the hub Close of a session ended for a limit
   (`SignalRPollResult.CarriesLimitClose`) sets `HttpAnswer.AsksForWriteDeadline`, so `Surl.HttpServing`

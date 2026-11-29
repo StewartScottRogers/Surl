@@ -29,10 +29,12 @@ namespace Surl.Extended.Protocol.SignalR;
 /// decided (ADR-0006 section 5 and amendment 3). Over the WebSocket and Server-Sent Events transports
 /// that bounds the wait for the work queued ahead of the end - work still running then is left behind,
 /// and nothing of the end is written - and the end's own writes: over WebSockets the hub Close, the
-/// WebSocket Close and the completion of writes; over Server-Sent Events the hub Close, not the
-/// response's last chunk. The Long Polling transport, which only queues its records, does not apply it
-/// (its poll answer carrying a limit's hub Close has a deadline of its own, from the moment its write
-/// begins), and any other end waits for the queued work with no deadline.
+/// WebSocket Close and the completion of writes; over Server-Sent Events the hub Close and, for a limit's
+/// end, the response's last chunk and the completion of writes, which the HTTP writer sends after
+/// <see cref="RunAsync"/> and ends by <see cref="LimitEndWriteDueAt"/> (a farewell's last chunk rides the
+/// cancelled exchange's token and is not sent). The Long Polling transport, which only queues its records,
+/// does not apply it (its poll answer carrying a limit's hub Close has a deadline of its own, from the
+/// moment its write begins), and any other end waits for the queued work with no deadline.
 /// </para>
 /// </remarks>
 internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
@@ -133,6 +135,14 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
     }
 
     /// <summary>
+    /// When what ends a connection closed for a limit must be written, on the exchange's clock:
+    /// <see cref="EndWriteDeadline"/> after that end was decided. <see langword="null"/> while no end is
+    /// decided and for every other end, the farewell included. The Server-Sent Events response, whose last
+    /// chunk and completion of writes follow <see cref="RunAsync"/>, ends by it.
+    /// </summary>
+    public DateTimeOffset? LimitEndWriteDueAt { get; private set; }
+
+    /// <summary>
     /// Serves the connection until its end is decided, then writes that end.
     /// </summary>
     /// <returns>How the connection ended.</returns>
@@ -183,6 +193,7 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
                 endWriteDeadline.CancelAfter(EndWriteDeadline);
             }
 
+            LimitEndWriteDueAt = end.IsAtLimit ? context.TimeProvider.GetUtcNow() + EndWriteDeadline : null;
             ended.SetResult(end);
         }
     }

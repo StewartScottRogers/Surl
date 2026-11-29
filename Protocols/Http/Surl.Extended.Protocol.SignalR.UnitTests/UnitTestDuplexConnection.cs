@@ -21,6 +21,9 @@ internal sealed class UnitTestDuplexConnection : IConnection
     private TaskCompletionSource writesReleased = Released();
     private bool heldWritesIgnoreCancellation;
     private bool isCompletionHeld;
+    private byte[]? heldPiece;
+    private bool heldPieceIgnoresCancellation;
+    private readonly TaskCompletionSource heldPieceWrite = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int heldWriteCount;
     private readonly TaskCompletionSource completionOfWrites = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource firstHeldWrite = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -132,8 +135,21 @@ internal sealed class UnitTestDuplexConnection : IConnection
         writesReleased = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    /// <summary>Lets held writes, and every later one, complete.</summary>
+    /// <summary>Lets held writes, and every later one but a <see cref="HoldWritesOf"/> piece's, complete.</summary>
     public void ReleaseWrites() => writesReleased.TrySetResult();
+
+    /// <summary>Completes once a write of a <see cref="HoldWritesOf"/> piece has started.</summary>
+    public Task WaitForAWriteOfTheHeldPieceAsync() => heldPieceWrite.Task.WaitAsync(WaitLimit);
+
+    /// <summary>
+    /// Makes every later write of exactly <paramref name="piece"/> never complete, though the other writes do.
+    /// With <paramref name="ignoresCancellation"/>, it outlasts its token too.
+    /// </summary>
+    public void HoldWritesOf(byte[] piece, bool ignoresCancellation = false)
+    {
+        heldPieceIgnoresCancellation = ignoresCancellation;
+        heldPiece = piece;
+    }
 
     /// <summary>Makes the completion of writes never complete, whatever its token, as a TLS close_notify the client never takes.</summary>
     public void HoldCompletion() => isCompletionHeld = true;
@@ -141,6 +157,12 @@ internal sealed class UnitTestDuplexConnection : IConnection
     public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (heldPiece is { } piece && bytes.Span.SequenceEqual(piece))
+        {
+            heldPieceWrite.TrySetResult();
+            await new TaskCompletionSource().Task.WaitAsync(heldPieceIgnoresCancellation ? CancellationToken.None : cancellationToken);
+        }
+
         var released = writesReleased.Task;
         if (!released.IsCompleted)
         {

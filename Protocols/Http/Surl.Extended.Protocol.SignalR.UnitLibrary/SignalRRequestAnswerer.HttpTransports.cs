@@ -166,15 +166,27 @@ internal sealed partial class SignalRRequestAnswerer
                 new("Content-Type", "text/event-stream"),
                 new("Cache-Control", "no-cache"),
             ],
-            new HttpAnswerBody.Streamed((writer, token) => RunServerSentEventsAsync(hubConnection, posts, writer, token)),
+            ServerSentEventsBody(hubConnection, posts),
             IsRefusal: false,
             LeavesRequestBodyUnread: request.Body.IsAnnounced);
     }
 
+    // The session's records, streamed; the response of a session ended for a limit must also end - its last
+    // chunk and, when the connection closes, the completion of writes - by that end's write deadline.
+    private HttpAnswerBody.Streamed ServerSentEventsBody(SignalRNegotiatedConnection hubConnection, SignalRPostedPayloads posts)
+    {
+        DateTimeOffset? endWriteDueAt = null;
+
+        return new HttpAnswerBody.Streamed(async (writer, token) => endWriteDueAt = await RunServerSentEventsAsync(hubConnection, posts, writer, token))
+        {
+            EndWriteDueAt = () => endWriteDueAt,
+        };
+    }
+
     // The open response is the session's: it ends when the session does, and the id is then forgotten. A
     // session whose end was given up, at its write deadline or at shutdown, throws, so the response gets no
-    // last chunk.
-    private async Task RunServerSentEventsAsync(SignalRNegotiatedConnection hubConnection, SignalRPostedPayloads posts, HttpAnswerChunkWriter writer, CancellationToken token)
+    // last chunk. Returns when a limit's end must be written, else null.
+    private async Task<DateTimeOffset?> RunServerSentEventsAsync(SignalRNegotiatedConnection hubConnection, SignalRPostedPayloads posts, HttpAnswerChunkWriter writer, CancellationToken token)
     {
         try
         {
@@ -188,6 +200,8 @@ internal sealed partial class SignalRRequestAnswerer
             {
                 throw new SignalREventStreamAbandonedException();
             }
+
+            return session.LimitEndWriteDueAt;
         }
         finally
         {
