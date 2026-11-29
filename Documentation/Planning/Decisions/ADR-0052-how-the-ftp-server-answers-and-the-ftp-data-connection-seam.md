@@ -561,8 +561,8 @@ pinned per platform in its own test (root `CLAUDE.md`), and recorded against thi
 ## Amendment 1 (BL-2187, 2026-11-28): an upload past a limit closes its data connection gracefully
 
 **Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"). Decision 8 says the server
-"closes the data connection" of an upload past `--max-filesize`; the code resets it
-(`FtpCommandResponder.AnswerUploadResult` calls `DataConnectionUploadStream.AbortConnection`), and
+"closes the data connection" of an upload past `--max-filesize`; at the time of this amendment the code reset it
+(`FtpCommandResponder.AnswerUploadResult` called `DataConnectionUploadStream.AbortConnection`), and
 [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) section 5 says surl never resets a connection for a
 limit.
 
@@ -588,8 +588,30 @@ grew past `--max-filesize` or because an `out-of-space` rule refused it:
 Not changed: item 5's reset after `451`, and the reset after a failed `RETR` or a broken upload (`426`). None is a
 limit.
 
-At the time of this amendment the server still resets the data connection and writes `552` with no deadline of its
-own; BL-2204 changes both, and BL-2205 then proves a large upload against `surl` with pinned curl.
+At the time of this amendment the server reset the data connection and wrote `552` with no deadline of its own.
+BL-2204, filed to change both, was split: BL-2210 built items 1, 2 and 4, and BL-2211 is to build item 3 (until
+then `552` is written like any other reply). BL-2205 is then to prove a large upload against `surl` with pinned
+curl.
+
+### An upload refused before its first read (BL-2210)
+
+**Decided by Claude under Stewart's delegation**, 2026-11-28. An `out-of-space` rule refuses an upload before the
+content store reads a byte, and an `APPE` to a file already past the limit may be refused the same way, so no data
+connection is open yet. The server opens it first - the `150`, then under `PROT P` the TLS handshake - and then
+closes it as item 1 says. When it cannot be opened, or the handshake fails, the reply is `425 Cannot open data
+connection`, no `552` is sent, and the exchange log still names the cause (the rule, for `out-of-space`):
+`<cause>; nothing was stored and no data connection could be opened, so answered 425.` Decision 8's cases 2 and 3 (`550 Not permitted`, `553 No such directory`) still
+use no data connection.
+
+Measured with the build and tool named below, 2026-11-28, uploading an 11-byte file, three runs of each row with
+the same exit code, plain and with `-k --ssl-reqd`:
+
+| What the recorder answers `STOR` with | Exit | stderr |
+| --- | --- | --- |
+| `552` with no `150` (`-FtpReply 'STOR=552 Upload exceeds the size limit'`) | 25 | `curl: (25) Failed FTP upload: 552` |
+| `150`, a graceful close of the data connection with nothing read, then `552` (`-FtpMaxUploadBytes 0 -FtpUploadCapClose Graceful -FtpReply 'STORDONE=552 Upload exceeds the size limit'`) | 70 | `curl: (70) Exceeded storage allocation` |
+
+So the second is what a test sees from an `out-of-space` rule: the same exit 70 as `--max-filesize`.
 
 ### What upstream curl does (measured)
 
@@ -621,7 +643,7 @@ which does not tell the two closes apart. Linux and macOS were not measured.
 
 ### What a test sees (stand-in)
 
-`--max-filesize` or `out-of-space`, once BL-2204 is built:
+`--max-filesize` or `out-of-space` (the last row once BL-2211 is built):
 
 | The client, after the server refuses its upload | Observes |
 | --- | --- |

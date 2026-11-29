@@ -31,6 +31,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     private const string TransferComplete = "226 Transfer complete";
     private const string TransferAborted = "426 Connection closed; transfer aborted";
     private const string FileUnreadable = "451 Cannot read the file";
+    private const string UploadTooLarge = "552 Upload exceeds the size limit";
     private const string NoSuchDirectory = "550 No such directory";
     private const string NotPermitted = "550 Not permitted";
     private const string NoSuchParentDirectory = "553 No such directory";
@@ -707,8 +708,9 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     }
 
     // Everything the server can see is checked before a data connection is used; what only the
-    // content store can see (a hidden new name, a directory in the way) it refuses before it
-    // reads a byte, so before the data connection is opened too.
+    // content store can see as not permitted (a hidden new name, a directory in the way) it
+    // refuses before it reads a byte, so before the data connection is opened too. An upload it
+    // refuses as too large is another matter (RefuseTooLargeUploadAsync).
     private string? FindUploadRefusal((IReadOnlyList<string> Path, ContentPathMapping Mapping)? target, byte[] argument, long offset)
     {
         if (!contentStore.ExposureOptions.AllowUploads || target is not { } resolved)
@@ -734,7 +736,8 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
 
     // The upload is written through the content store's temporary dot-file and renamed into
     // place only once all of it has arrived, so every failure leaves nothing behind (ADR-0006,
-    // section 5). A data connection that is refused an upload, or breaks, is reset.
+    // section 5). The data connection of an upload that breaks, or that the file system fails,
+    // is reset; that of one refused as too large is closed.
     private async Task<string> ReceiveUploadAsync(ContentPathMapping mapping, bool appends, byte[] argument)
     {
         await using var upload = new DataConnectionUploadStream(
@@ -744,7 +747,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             var result = appends
                 ? await contentStore.AppendUploadAsync(mapping, upload, context.CancellationToken)
                 : await contentStore.WriteUploadAsync(mapping, upload, context.CancellationToken);
-            return AnswerUploadResult(result, upload);
+            return await AnswerUploadResultAsync(result, upload);
         }
         catch (FtpDataConnectionNotOpenedException)
         {
@@ -759,20 +762,33 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
         }
     }
 
-    private string AnswerUploadResult(ContentUploadResult result, DataConnectionUploadStream upload)
-    {
-        switch (result)
+    private async ValueTask<string> AnswerUploadResultAsync(ContentUploadResult result, DataConnectionUploadStream upload) =>
+        result switch
         {
-            case ContentUploadResult.Written:
-                return TransferComplete;
-            case ContentUploadResult.TooLarge:
-                upload.AbortConnection();
-                return NoteFailedTransfer("552 Upload exceeds the size limit", contentCaller!.RefusedByFaultRuleId is { } ruleId
-                    ? $"The upload was refused by the fault rule {ruleId} (out-of-space); the partial upload was deleted and the data connection was reset."
-                    : $"The upload grew past the limit of {contentStore.ExposureOptions.MaxUploadBytes} bytes; the partial upload was deleted and the data connection was reset.");
-            default:
-                return NotPermitted;
+            ContentUploadResult.Written => TransferComplete,
+            ContentUploadResult.TooLarge => await RefuseTooLargeUploadAsync(upload),
+            _ => NotPermitted,
+        };
+
+    // A limit never resets a connection (ADR-0006, section 5): the data connection is closed,
+    // then the 552 is sent (ADR-0052, Amendment 1). An out-of-space fault rule refuses before
+    // the first read, so the connection is opened to be closed: pinned curl exits 70 on a 552
+    // after the 150, and 25 on one with no 150.
+    private async ValueTask<string> RefuseTooLargeUploadAsync(DataConnectionUploadStream upload)
+    {
+        var cause = contentCaller!.RefusedByFaultRuleId is { } ruleId
+            ? $"The upload was refused by the fault rule {ruleId} (out-of-space)"
+            : $"The upload grew past the limit of {contentStore.ExposureOptions.MaxUploadBytes} bytes";
+        try
+        {
+            await upload.OpenIfUnopenedThenCloseConnectionAsync();
         }
+        catch (FtpDataConnectionNotOpenedException)
+        {
+            return NoteFailedTransfer(FtpDataConnections.CannotOpenDataConnection, $"{cause}; nothing was stored and no data connection could be opened, so answered 425.");
+        }
+
+        return NoteFailedTransfer(UploadTooLarge, $"{cause}; the partial upload was deleted and the data connection was closed.");
     }
 
     // Every file-management command needs --allow-uploads (ADR-0006, section 2; ADR-0052,

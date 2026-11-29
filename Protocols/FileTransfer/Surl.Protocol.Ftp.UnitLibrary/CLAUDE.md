@@ -51,7 +51,12 @@ connection with no reply and ends the session, both through `CommandStageFaults.
   data connection comes from `ExchangeContext.DataConnections` (decision 9).
 - `DataConnectionUploadStream` and `DataConnectionWriteStream`: the data connection as the
   content store reads an upload and copies a download onto it; an upload's data connection is
-  opened only at the store's first read, so a refused upload never uses one.
+  opened at the store's first read, so an upload refused as not permitted never uses one. An
+  upload refused as too large (`--max-filesize`, or an `out-of-space` fault rule) has its data
+  connection closed, never reset, before the `552` (ADR-0052 Amendment 1); one refused before
+  the first read opens it first, with the `150` (and the handshake under `PROT P`), or answers
+  `425` when none can be opened. A broken upload (`426`) and a failing file system (`451`)
+  still reset it.
 - The server half of upstream curl's test cases (ADR-0080 decision 2, BL-394), never composed by
   the shipped `surl`: `FtpUpstreamTestCaseServer` is `FtpProtocolServer` with the case's
   `FtpUpstreamTestCaseReplies` (parts `data`, `dataNUM`, `size`, `mdtm` and the `<servercmd>`

@@ -40,6 +40,38 @@ public sealed class DataConnectionUploadStreamTests
     }
 
     [TestMethod]
+    public async Task OpenIfUnopenedThenCloseConnectionAsync_BeforeAnyRead_OpensItThenDisposesItWithoutAReset()
+    {
+        var dataConnection = new InMemoryConnection(Ascii("abc"));
+        var openingReplies = 0;
+        await using var stream = await StreamOverAsync(dataConnection, () => openingReplies++);
+
+        await stream.OpenIfUnopenedThenCloseConnectionAsync();
+        stream.AbortConnection();
+
+        Assert.AreEqual(1, openingReplies);
+        Assert.IsTrue(dataConnection.Disposed);
+        Assert.IsTrue(dataConnection.WritesCompleted);
+        Assert.IsFalse(dataConnection.Aborted);
+    }
+
+    [TestMethod]
+    public async Task OpenIfUnopenedThenCloseConnectionAsync_AfterARead_DisposesTheOpenConnectionWithoutOpeningAgain()
+    {
+        var dataConnection = new InMemoryConnection(Ascii("abc"));
+        var openingReplies = 0;
+        await using var stream = await StreamOverAsync(dataConnection, () => openingReplies++);
+        var read = await stream.ReadAsync(new byte[8], TestContext.CancellationToken);
+
+        await stream.OpenIfUnopenedThenCloseConnectionAsync();
+
+        Assert.AreEqual(3, read);
+        Assert.AreEqual(1, openingReplies);
+        Assert.IsTrue(dataConnection.Disposed);
+        Assert.IsFalse(dataConnection.Aborted);
+    }
+
+    [TestMethod]
     public async Task Members_ThatAConnectionCannotHonour_Throw()
     {
         await using var stream = await StreamOverAsync(new InMemoryConnection([]), () => { });

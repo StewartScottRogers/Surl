@@ -4,9 +4,11 @@ namespace Surl.Protocol.Ftp;
 
 /// <summary>
 /// The upload of one <c>STOR</c> or <c>APPE</c>, read from its data connection: the data
-/// connection is opened, and the <c>150</c> reply sent, only at the first read, so a content
-/// store that refuses the upload before reading it refuses it before any data connection is
-/// used (ADR-0052, decision 8).
+/// connection is opened, and the <c>150</c> reply sent, at the first read, so a content store
+/// that refuses the upload as not permitted before reading it refuses it before any data
+/// connection is used (ADR-0052, decision 8). One it refuses as too large before reading it
+/// still opens its data connection, to close it
+/// (<see cref="OpenIfUnopenedThenCloseConnectionAsync"/>).
 /// </summary>
 /// <remarks>
 /// Under <c>PROT P</c> the data connection's TLS handshake runs after the <c>150</c>. A read
@@ -23,7 +25,7 @@ internal sealed class DataConnectionUploadStream : Stream
     private IConnection? connection;
 
     /// <summary>
-    /// Creates the stream; nothing is opened until the first read.
+    /// Creates the stream; the constructor opens nothing.
     /// </summary>
     /// <param name="dataConnections">The data connection the session prepared.</param>
     /// <param name="sendOpeningReplyAsync">Sends the <c>150</c> reply once the data connection is open.</param>
@@ -53,10 +55,26 @@ internal sealed class DataConnectionUploadStream : Stream
     }
 
     /// <summary>
-    /// Resets the data connection, if one was opened, so the client never takes a refused or
-    /// broken upload for a finished one.
+    /// Resets the data connection, if one is open, so the client never takes a broken upload,
+    /// or one the file system failed, for a finished one.
     /// </summary>
     public void AbortConnection() => connection?.Abort();
+
+    /// <summary>
+    /// Closes the data connection of an upload refused as too large: disposes it, which
+    /// completes its writes, and never resets it (ADR-0052, Amendment 1). One not yet opened -
+    /// the content store refused the upload before its first read - is opened first, <c>150</c>
+    /// and TLS handshake included.
+    /// </summary>
+    /// <exception cref="FtpDataConnectionNotOpenedException">
+    /// The data connection was not yet open and could not be opened.
+    /// </exception>
+    public async ValueTask OpenIfUnopenedThenCloseConnectionAsync()
+    {
+        var closing = connection ?? await OpenAsync();
+        connection = null;
+        await closing.DisposeAsync();
+    }
 
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
     {
