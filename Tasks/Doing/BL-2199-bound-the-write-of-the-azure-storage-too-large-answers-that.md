@@ -32,3 +32,4 @@ Filed while working BL-2178 (2026-11-28). `AzureReply.Error` marks a `RequestBod
 
 - 2026-11-28: Created.
 - 2026-11-28: Renumbered from BL-2197, which another lane took too. Now depends on BL-2196; BL-2198 duplicated it.
+- 2026-11-28: Backlog -> Doing.
