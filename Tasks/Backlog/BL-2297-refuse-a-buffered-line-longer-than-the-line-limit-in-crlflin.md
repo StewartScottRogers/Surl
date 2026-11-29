@@ -1,5 +1,5 @@
 ---
-id: BL-2286
+id: BL-2297
 title: Refuse a buffered line longer than the line limit in CrlfLineReader
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2286 — Refuse a buffered line longer than the line limit in CrlfLineReader
+# BL-2297 — Refuse a buffered line longer than the line limit in CrlfLineReader
 
 ## Goal
 

@@ -56,7 +56,7 @@ Stand-in: with a short `--head-timeout`, the drop time is exact on the injected 
   worst CRAP 8. No wire byte changes, so nothing was measured of upstream curl.
 - Stand-in: the drop time is exact on the injected `TimeProvider` (a test fake overrides `GetTimestamp`
   and `TimestampFrequency` with its timers). No new store, event or fault.
-- Filed BL-2286: from reading the code, a line buffered by a counted run or body read can be returned although
+- Filed BL-2297: from reading the code, a line buffered by a counted run or body read can be returned although
   it is longer than the line limit (older than this task). Added a Context bullet to BL-2266 so its
   too-long-time rule reaches the new reads.
 
