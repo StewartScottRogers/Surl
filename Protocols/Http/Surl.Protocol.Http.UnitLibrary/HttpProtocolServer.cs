@@ -47,11 +47,16 @@ namespace Surl.Protocol.Http;
 /// </para>
 /// <para>
 /// The head timeout (<see cref="ExchangeLimits.HeadTimeout"/>, on the exchange's
-/// <see cref="ExchangeContext.TimeProvider"/>) bounds the first head from the moment
-/// <see cref="ServeAsync"/> starts, and each later head from its first byte; the wait for
-/// that first byte on a kept-alive connection is left to the engine's idle timeout. When it
-/// runs out part way through a head the answer is <c>408 Request Timeout</c> as a refusal;
-/// when no byte of the head has arrived, the connection closes with no bytes.
+/// <see cref="ExchangeContext.TimeProvider"/>) bounds every HTTP/1.x head. The first has what
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives (ADR-0006, amendment 6): the head
+/// timeout less the time elapsed since
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, or, with no start, the whole head
+/// timeout from where the read starts. Each later head has the whole head timeout from its first
+/// byte; the wait for that first byte on a kept-alive connection is left to the engine's idle
+/// timeout. When the time runs out part way through a head the answer is
+/// <c>408 Request Timeout</c> as a refusal; when no byte of the head has arrived, the connection
+/// closes with no bytes. Bytes still being matched against the HTTP/2 connection preface, below,
+/// close with no bytes too.
 /// </para>
 /// <para>
 /// Authentication (ADR-0032, sections 4 and 6): each connection gets one
@@ -110,13 +115,17 @@ namespace Surl.Protocol.Http;
 /// </para>
 /// <para>
 /// HTTP/2 with prior knowledge (ADR-0081, decision 3; ADR-0090): on a connection that is not
-/// secured with TLS, the first bytes are read within the head timeout until they stop matching
-/// the HTTP/2 connection preface. The whole preface hands the connection to
+/// secured with TLS, and on a TLS connection that agreed <c>h2</c>, the first bytes are read
+/// within what is left of the first head clock until they stop matching the HTTP/2 connection
+/// preface. The whole preface hands the connection to
 /// <see cref="Http2ConnectionServer"/>, which answers each request stream through the same
-/// answerer; anything else is read as an HTTP/1.x request, the bytes already read first, and
-/// answered exactly as above. A head timeout that runs out with part of the preface read closes
-/// the connection with no bytes. On a stream, the <c>413</c> of a size limit that is not written
-/// within one second closes the whole connection, never an abort (ADR-0006, amendment 7).
+/// answerer and times each header block with its own clock (ADR-0081, decision 5); anything else
+/// is read as an HTTP/1.x request, the bytes already read first, and answered exactly as above,
+/// its first head within what is then left of the same clock - with no
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, a whole head timeout of its own.
+/// A clock that runs out with part of the preface read closes the connection with no bytes. On a
+/// stream, the <c>413</c> of a size limit that is not written within one second closes the whole
+/// connection, never an abort (ADR-0006, amendment 7).
 /// </para>
 /// <para>
 /// HTTP/2 by <c>Upgrade: h2c</c> (ADR-0081, decision 3; ADR-0091): on a cleartext connection, an
@@ -265,7 +274,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         // HTTP/2 streams share the connection, so their answerer holds none (ADR-0141 amendment 2).
         var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession), connection, context);
         var preface = new Http2ConnectionPreface();
-        if (!await ReadPrefaceWithinHeadTimeoutAsync(preface, connection, context))
+        if (!await ReadPrefaceWithinFirstHeadTimeLeftAsync(preface, connection, context))
         {
             return;
         }
@@ -293,12 +302,13 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
             cookies,
             context);
 
-    // The head timeout bounds the preface as it bounds a first request head: when it runs out
+    // The preface has what is left of the first head clock (ADR-0006, amendment 6), as the
+    // HTTP/1.x head read after a mismatch does, so the two share that one clock. When it runs out
     // the connection closes with no bytes (ADR-0081, decision 5), as HTTP/1.x closes one that
     // sent no byte of its head. False when it ran out.
-    private static async Task<bool> ReadPrefaceWithinHeadTimeoutAsync(Http2ConnectionPreface preface, IConnection connection, ExchangeContext context)
+    private static async Task<bool> ReadPrefaceWithinFirstHeadTimeLeftAsync(Http2ConnectionPreface preface, IConnection connection, ExchangeContext context)
     {
-        using var headTimeout = new CancellationTokenSource(HeadTimeoutDelay.For(context.Limits.HeadTimeout), context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(HeadTimeoutDelay.For(context.GetFirstHeadTimeLeft()), context.TimeProvider);
         using var headTimeoutOrExchange = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         try
         {

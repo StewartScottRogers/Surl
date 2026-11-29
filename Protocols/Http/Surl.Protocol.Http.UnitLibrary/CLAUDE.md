@@ -86,6 +86,16 @@ in the exchange log and the whole connection closes, never aborted (ADR-0006 ame
 BL-2206). Every other answer on a stream, other refusals and a fault rule's chosen `413` included,
 has no write deadline.
 
+The first head clock (ADR-0006, amendment 6): `HttpProtocolServer.ServeAsync`'s preface read has
+`ExchangeContext.GetFirstHeadTimeLeft()` - the head timeout less the time since
+`FirstHeadClockStartTimestamp`, or the whole head timeout when that is `null` - and closes with no
+bytes when it runs out. The HTTP/1.x first head after a mismatched preface takes what is then left of
+the same clock (`HttpConnectionReader`; with a `null` start, a whole head timeout of its own). Later
+HTTP/1.x heads have the whole `Limits.HeadTimeout`, and HTTP/2 header blocks their own clock
+(ADR-0081 decision 5). The connection refusal's preface read (the engine's deadline) and HTTP/3
+(ADR-0082 decision 7) do not use it. A test clock used with the start overrides `GetTimestamp` and
+`TimestampFrequency`, as the tests' `ManualTimeProvider` does.
+
 The HTTP/3 connection (RFC 9114; ADR-0082 decisions 7 to 9 and its Amendment 1) - frames, the
 control and QPACK streams, `SETTINGS`, `GOAWAY` and request streams - lives in
 `Surl.Http3.UnitLibrary` (ADR-0086 decision 2, moved by BL-410); its `CLAUDE.md` describes it.
