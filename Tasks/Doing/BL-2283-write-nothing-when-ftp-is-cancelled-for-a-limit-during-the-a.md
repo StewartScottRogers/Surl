@@ -35,3 +35,4 @@ Start with a failing test whose fake connection throws `IOException` on writes a
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
