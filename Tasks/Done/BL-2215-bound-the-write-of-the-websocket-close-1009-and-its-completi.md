@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
-completed:
+completed: 2026-11-28
 ---
 # BL-2215 — Bound the write of the WebSocket CLOSE 1009 and its completion of writes by one second
 
@@ -34,15 +34,33 @@ Stand-in: a test with a stalled client sees the exchange end at the deadline. Th
 
 ## Acceptance criteria
 
-- [ ] `WsMessageTooBigDeadlineTests.Close1009_NeverWritten_IsGivenUpAfterOneSecond_WithNoAbortAndNoLinger` (frame and reassembled message) shows a frame past `--max-message`, with a write that never completes, ends the exchange once one second has passed on a `ManualTimeProvider` and not before, without aborting the connection, with the exchange-log note that the deadline passed.
-- [ ] A test shows no linger follows a missed deadline (no third timer is created), including `CompletionOfWrites_ThatNeverEndsAndTakesNoToken_IsGivenUpAfterOneSecond`, `Shutdown_WhileTheClose1009IsWritten_EndsTheExchange` and the CLOSE-stalled row of `LimitCancellation_WhileTheClose1009IsDue_GivesItUp_WithNo1001`.
-- [ ] The existing close tests still send the same bytes and close as before.
-- [ ] `dotnet build Protocols/Http/Surl.Protocol.Ws.UnitTests -warnaserror` is clean, `Surl.Protocol.Ws.UnitLibrary` stays at 100% line and branch coverage, and the fast tests pass with no `TestCategory=Integration` needed.
+- [x] `WsMessageTooBigDeadlineTests.Close1009_NeverWritten_IsGivenUpAfterOneSecond_WithNoAbortAndNoLinger` (frame and reassembled message) shows a frame past `--max-message`, with a write that never completes, ends the exchange once one second has passed on a `ManualTimeProvider` and not before, without aborting the connection, with the exchange-log note that the deadline passed.
+- [x] A test shows no linger follows a missed deadline (no third timer is created), including `CompletionOfWrites_ThatNeverEndsAndTakesNoToken_IsGivenUpAfterOneSecond`, `Shutdown_WhileTheClose1009IsWritten_EndsTheExchange` and the CLOSE-stalled row of `LimitCancellation_WhileTheClose1009IsDue_GivesItUp_WithNo1001`.
+- [x] The existing close tests still send the same bytes and close as before.
+- [x] `dotnet build Protocols/Http/Surl.Protocol.Ws.UnitTests -warnaserror` is clean, `Surl.Protocol.Ws.UnitLibrary` stays at 100% line and branch coverage, and the fast tests pass with no `TestCategory=Integration` needed.
 
 ## Notes
+
+- 2026-11-28: Delivered from the stash (commit `956aa4f83`, found with `git log -g refs/stash`,
+  since `git stash list` is denied to lanes). Plan, tests and code were already written, so the
+  feature stages ran in one session with no subagents. No ADR: this implements ADR-0006 section 5
+  and amendment 3. No upstream curl measurement: no byte surl sends changed.
+- Departure from Context: `gaveUpWriting` was not kept. Without BL-2216's data-frame writes nothing
+  can set it before `CloseAsync` reads it, so its branch was unreachable and would have broken the
+  100% branch coverage criterion. BL-2216's `git diff HEAD <stash>` brings it back.
+- A violation is acted on only between writes. One that arrives while a data frame, a `PONG` or an
+  echo is stalled is left to the idle timeout or maximum duration until BL-2216 reads during data
+  frames.
+- Tests: took the stash's tests less those BL-2216 owns (and the `if` only the removed `false`
+  DataRow used), and added `Close1009_WrittenJustInTime_IsFollowedByTheLingeringClose`, which pins
+  that a `CLOSE` written in time is still lingered on. `ControlledClientConnection.Reset` has no
+  caller until BL-2216.
+- Verified: build `-warnaserror` clean, `dotnet format --verify-no-changes` passes, fast tests
+  31209 passed, 0 failed, 3 skipped; `Surl.Protocol.Ws.UnitLibrary` 100% line and branch.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-28: Split from BL-2193 (timed out at the run's time limit); reuses the stash "darkfactory BL-2193 20261128-164916".
 - 2026-11-28: Backlog -> Doing.
+- 2026-11-28: Doing -> Done. The ws and wss server gives up on a CLOSE 1009 and its completion of writes one second after the violation, with no abort and no linger

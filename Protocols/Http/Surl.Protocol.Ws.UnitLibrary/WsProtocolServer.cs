@@ -47,7 +47,10 @@ namespace Surl.Protocol.Ws;
 /// carrying <c>1002</c>, <c>1007</c> or <c>1009</c> (past <see cref="ExchangeLimits.MaxMessageBytes"/>).
 /// An exchange cancelled for its idle timeout or maximum duration is answered <c>CLOSE</c>
 /// <c>1001</c>. After its <c>CLOSE</c> the server half-closes and reads what the client still
-/// sends for at most one second (ADR-0071 decisions 4 to 7).
+/// sends for at most one second (ADR-0071 decisions 4 to 7). When a <c>CLOSE</c> <c>1009</c> and
+/// the completion of writes do not finish within one second of the violation - or before the idle
+/// timeout or maximum duration, if that comes first - they are given up on: nothing more is
+/// written, no linger follows and the connection is not aborted (ADR-0006 section 5).
 /// </para>
 /// </remarks>
 public sealed class WsProtocolServer : IConnectionProtocolServer, IExchangeBytesRedactingServer

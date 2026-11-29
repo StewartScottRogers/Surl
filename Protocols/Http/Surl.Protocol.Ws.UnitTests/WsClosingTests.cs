@@ -116,17 +116,6 @@ public sealed class WsClosingTests
         Assert.AreEqual("The CLOSE 1001 was not written within its 1-second write deadline; the connection is closed without it.", log.Notes[^1]);
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
-        while (!condition() && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(1));
-        }
-
-        Assert.IsTrue(condition());
-    }
-
     [TestMethod]
     public async Task ExchangeCancelled_DuringTheLingeringClose_EndsTheExchange()
     {

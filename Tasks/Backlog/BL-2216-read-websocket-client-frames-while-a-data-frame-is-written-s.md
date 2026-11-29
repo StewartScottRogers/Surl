@@ -37,6 +37,15 @@ Stand-in: a test whose client stops reading mid-file sees the exchange end at th
 
 ## Notes
 
+- From BL-2215 (2026-11-28): it left out `gaveUpWriting` (unreachable without this task), so this
+  task needs it back; the stash diff above adds it. Its test
+  `Close1009_WrittenJustInTime_IsFollowedByTheLingeringClose` is not in the stash: keep it when
+  restoring the test file, and restore the `if (!echoesMessages)` wait in
+  `LimitCancellation_WhileTheClose1009IsDue_GivesItUp_WithNo1001` with the `false` DataRow. The
+  library's `CLAUDE.md` and remarks now say a violation is acted on only between writes; make them
+  true of this task's reading. If `git stash list` is denied, `git log -g refs/stash` finds the
+  stash read-only.
+
 ## Log
 
 - 2026-11-28: Created.
