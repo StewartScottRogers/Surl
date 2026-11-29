@@ -31,7 +31,7 @@ ADR-0052 Amendment 1 (BL-2187): after a reset of the data connection curl exits 
 - Tests: `Upload_LargeFilePastMaxFilesize_ExitsRemoteDiskFullAndWritesNothing` and `Upload_LargeFilePastMaxFilesizeOverExplicitTls_ExitsRemoteDiskFullAndWritesNothing`. The first also passes `--allow-anonymous` (added by the class's `StartSurlAsync`), so curl can log in; the second starts surl with an account and no anonymous login, and also asserts no file was written.
 - The existing small-file test is kept: it covers an upload sent whole before the refusal.
 - Checked that the new tests can fail: with `FtpCommandResponder.RefuseTooLargeUploadAsync` temporarily resetting the data connection (not committed), both exited 55 (`curl: (55) Send failure: Connection was reset`) and the small-file test still exited 70.
-- Linux and macOS are not measured: a lane cannot, and CI cannot see these tests until the shift pushes them. Both tests run there with the same expectation; BL-2284 reads the CI answer.
+- Linux and macOS are not measured: a lane cannot, and CI cannot see these tests until the shift pushes them. Both tests run there with the same expectation; BL-2286 reads the CI answer.
 - No `Integration` mirror was added to `CurlPortBesideUpstreamCurlOverFtpTests`; that is the Curl port's last-phase comparison, not part of this task.
 - Gates: build 0 warnings; `dotnet format --verify-no-changes` clean; fast tests 31576 passed, 0 failed, 3 skipped; FTP `Integration` conformance tests (excluding the Curl port comparisons) 61 passed, 0 failed, 3 skipped. The other `Integration` tests were not run: only this test class changed.
 

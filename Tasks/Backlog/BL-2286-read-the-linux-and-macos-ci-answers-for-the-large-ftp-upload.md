@@ -1,5 +1,5 @@
 ---
-id: BL-2284
+id: BL-2286
 title: Read the Linux and macOS CI answers for the large FTP uploads past --max-filesize
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-29
 completed:
 ---
-# BL-2284 — Read the Linux and macOS CI answers for the large FTP uploads past --max-filesize
+# BL-2286 — Read the Linux and macOS CI answers for the large FTP uploads past --max-filesize
 
 ## Goal
 
