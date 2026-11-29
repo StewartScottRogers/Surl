@@ -14,6 +14,7 @@
 - **Amended by:** [ADR-0117](ADR-0117-how-the-webtransport-server-answers-webtransport.md) decision 6 (section 5: at `--max-time` a `webtransport` connection drains its sessions for five seconds and then closes with bytes, in place of "close with no bytes"; it stands, as [Amendment 4](#amendment-4-bl-2188-2026-11-28) says)
 - **Amended by:** [Amendment 4](#amendment-4-bl-2188-2026-11-28) of this record (section 5 on QUIC: the one second bounds queueing, not delivery; a WebTransport session's closing writes have it, counted from the violation or from the end of the drain; the HTTP/3 and DNS over QUIC limit closes wait for no write of the client's and have no timer; the QUIC closing period follows and is outside it)
 - **Amended by:** [Amendment 5](#amendment-5-bl-2207-2026-11-28-the-fin-answering-a-webtransport-clients-own-close-has-the-one-second-too) of this record (section 5 on `webtransport`: the `FIN` answering the client's own close has the one second, then the server's half of the `CONNECT` stream is reset `WT_SESSION_GONE`)
+- **Amended by:** [Amendment 6](#amendment-6-bl-2158-2026-11-28-one-head-clock-covers-an-implicit-tls-handshake-and-the-first-head) of this record (sections 1 and 4: one head clock covers an implicit-TLS handshake and the first head, and starts after an `accept`-stage delay; an in-protocol TLS upgrade has a head timeout of its own; which transports and protocols time the first head otherwise; not built at the time of the amendment)
 
 ## Context
 
@@ -494,3 +495,141 @@ sees the reset.
 Rejected: **cutting the begun write off and sending the `FIN` at once**, which leaves the client part of a frame ahead
 of the `FIN`, a malformed stream (RFC 9114 section 7.1), where a reset says plainly that the stream was abandoned; and
 **no deadline**, which leaves a session a client has already ended counting against its connection for an hour.
+
+## Amendment 6 (BL-2158, 2026-11-28): one head clock covers an implicit-TLS handshake and the first head
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"). What it says of the code comes
+from reading it on 2026-11-28; nothing was run, and nothing of upstream curl's was measured for it. The choice rests
+on sections 1 and 4 and on what a test needs of a stand-in, not on a measured curl behaviour: curl's own time limits
+bound curl's side and set no rule for the server's. The default stays 30 s, and no new reply is added: a server whose
+first head runs out of time answers as it does for a head timeout now, sooner after a slow handshake.
+
+### What the code does at the time of this amendment
+
+- `ServingEngine.CompleteImplicitHandshakeAsync` times the handshake of a listen URL that is TLS from the first byte
+  with a whole head timeout of its own. The protocol server then starts another whole one for the first head, so a
+  peer may take close to twice `--head-timeout`. So do `CrlfLineReader` (SMTP, IMAP, POP3),
+  `HttpConnectionReader.ReadNextRequestHeadAsync` (HTTP/1.x, RTSP, WebSocket and the servers on `Surl.HttpServing`),
+  the HTTP/2 preface read of the HTTP server and the HTTP proxy, and the FTP, LDAP, Gopher, MQTT, SMB, Kafka,
+  Redis, STOMP, AMQP 0-9-1, AMQP 1.0, MQTT 5 and XMPP servers. XMPP's login deadline of twice the head timeout
+  also starts after the handshake.
+- On a cleartext connection the HTTP server's preface read and its HTTP/1.x head are two whole clocks
+  ([ADR-0090](ADR-0090-how-the-http-2-prior-knowledge-connection-reads-ends-and-answers.md) decision 1).
+- The gRPC server and `Surl.Composition`'s DNS over HTTPS on HTTP/2 read the preface with no head timeout at all.
+- The upgrades after `STARTTLS` (SMTP, IMAP), `STLS` (POP3), `AUTH TLS` and on a protected data connection (FTP),
+  and `StartTLS` (LDAP) take the exchange's cancellation alone, so only the idle timeout and the maximum exchange
+  duration bound them, against section 4. XMPP, AMQP 1.0 and NATS run their upgrades inside a head clock.
+
+### Decision
+
+1. **One head clock for a new connection.** On a connection exchange the clock starts when the serving engine begins
+   to serve the connection: once it is past the connection limits and any `accept`-stage delay fault has ended, before
+   an implicit TLS handshake and, on a cleartext listen URL, before the server sees the connection. It covers the
+   handshake, whatever a server reads to choose how to read the first head (the HTTP/2 preface), and the first head.
+   A connection whose first head is not complete one `--head-timeout` after the clock started has hit the limit,
+   however the time was divided. What a complete first head is stays as section 1 and each protocol's ADR say. Where
+   a protocol's ADR runs its head timeout "from accept" further, to a finished login for example, the same start
+   applies, and so it does to XMPP's login deadline of twice the head timeout.
+2. **Later heads do not change.** On a kept-alive connection, and between commands, each head or line keeps a whole
+   head timeout from where it starts now. `ExchangeLimits.HeadTimeout` is never reduced to carry elapsed time.
+3. **How the elapsed time reaches the server.** `ExchangeContext` gains, in `Surl.Protocol.Abstractions`:
+   - `long? FirstHeadClockStartTimestamp`, an init-only property: the `TimeProvider.GetTimestamp()` value at which
+     the clock of decision 1 started, `null` by default;
+   - `TimeSpan GetFirstHeadTimeLeft()`: `Timeout.InfiniteTimeSpan` when the head timeout is that; the whole head
+     timeout when the property is `null`; otherwise the head timeout less
+     `TimeProvider.GetElapsedTime(FirstHeadClockStartTimestamp)`, and never less than zero.
+
+   The engine sets the property on every connection exchange and keeps its own handshake clock, which starts at the
+   same moment. A server times its first head with `GetFirstHeadTimeLeft()` and every later one with
+   `Limits.HeadTimeout`. Both members are additions, so no existing caller or implementation breaks, and a server
+   handed a context without the property times its first head as before. A test's `TimeProvider` must move
+   `GetTimestamp` with its timers.
+4. **An in-protocol upgrade has a head timeout of its own.** After the server writes its go-ahead to `STARTTLS`,
+   `STLS`, `AUTH TLS` or LDAP `StartTLS`, the handshake has one whole head timeout on `context.TimeProvider`,
+   starting when the server calls `UpgradeToTlsAsync`. Past it the server notes that in the exchange log and ends
+   the exchange with nothing more written and no reset. The next command is timed as any later one, from its first
+   byte. The handshake of a protected FTP data connection has the same bound, from its own call; past it the data
+   connection is closed, not reset (section 5), and the transfer is answered `425`, the reply a failed handshake
+   gets. An upgrade already inside a head clock stays as it is: XMPP's, from `<proceed/>` to the new stream header
+   ([ADR-0114](ADR-0114-how-the-xmpp-server-answers-xmpp-and-xmpps.md)), and AMQP 1.0's and NATS's, inside the first
+   head's clock.
+5. **What times its first head otherwise, and stays so.**
+
+   | Where | Rule |
+   | --- | --- |
+   | QUIC: HTTP/3, WebTransport, DNS over QUIC | [ADR-0082](ADR-0082-how-surl-serves-http-3-over-quic.md) decision 7: the handshake has one head timeout from the first datagram; each HTTP/3 request stream's `HEADERS` has its own from its first byte; a DNS over QUIC query has none. A connection whose handshake is complete and which sends no request is bounded by the idle timeouts and `--max-time`. The engine sets no start on a datagram exchange |
+   | HTTP/2 over TCP | [ADR-0081](ADR-0081-how-surl-serves-http-2.md) decision 5: the clock of decision 1 ends with the preface; each header block, the first included, has its own from its `HEADERS` frame |
+   | DNS over TCP and TLS | [ADR-0092](ADR-0092-how-the-dns-server-answers-dns-and-its-encrypted-transports.md): the handshake has the engine's clock; each message, the first included, has its own from its first byte |
+   | SOCKS | [ADR-0121](ADR-0121-how-surl-serves-socks4-socks4a-socks5-and-socks5h.md) decision 6: from the connection's first byte |
+   | DTLS (`coaps`) | [ADR-0087](ADR-0087-how-surls-dtls-1-2-server-handshakes-for-coaps.md) decision 9: the handshake alone |
+   | TELNET | Section 1: no head timeout |
+
+This replaces, in [ADR-0050](ADR-0050-the-mail-store-and-the-line-machinery-the-mail-servers-share.md) decision 8, the
+accepted "difference from 'at accept' of the handshake's length"; in ADR-0090 decision 1, the up to two head timeouts
+of an HTTP/1.x request whose first bytes match the preface; and in
+[ADR-0019](ADR-0019-how-the-http-server-enforces-the-hardening-limits.md) decision 2, the timing of the first head
+from the start of `ServeAsync`. NFR-012's "TLS handshake included" is read with this amendment.
+
+### What a test sees (stand-in)
+
+With `--head-timeout` T and an `accept`-stage delay fault of D, every time on the instance's `TimeProvider`, once
+this amendment is built, and but for the protocols decision 5 lists:
+
+| The client | Is cut off |
+| --- | --- |
+| Never finishes an implicit TLS handshake | At D + T |
+| Finishes it before D + T and sends no complete first head | At D + T, answered as section 5 and the protocol's ADR say |
+| Sends no complete first head on a cleartext connection | At D + T, answered the same way |
+| Stalls the handshake after `STARTTLS`, `STLS`, `AUTH TLS` or `StartTLS` | T after the server calls the upgrade |
+
+A command-stage delay is unchanged (ADR-0141).
+
+### Rejected
+
+- **Amend sections 1 and 4 to two clocks.** No code would change for implicit TLS, but the slow-sender bound would
+  stay close to twice the option's value, a test could not say when a connection is dropped (between T and 2T, by how
+  long the handshake took), and ADR-0093, ADR-0105 to ADR-0107, ADR-0112 to ADR-0114 and ADR-0118, which run a clock
+  from accept, would each have to be amended.
+- **The engine shortens `Limits.HeadTimeout`.** Every later head on the connection would be shortened too.
+- **The engine passes the time the handshake took as a duration.** It misses what a server spends before its first
+  head clock, so the preface and the HTTP/1.x head would stay two clocks.
+- **The engine passes a `CancellationToken` that fires at the deadline.** `CrlfLineReader` and `FtpLineReader` take
+  durations, and the SSH server stops its head clock after login with `CancelAfter`, which would not stop a linked
+  token.
+- **A `DateTimeOffset` start read from `GetUtcNow`.** A wall clock can be stepped while the exchange runs;
+  `GetTimestamp` is the `TimeProvider`'s clock for elapsed time.
+- **Leave in-protocol upgrades to the idle timeout.** Section 4 already puts the handshake inside the head timeout,
+  and a test that sets a short `--head-timeout` would wait 120 s for a stalled `STARTTLS`.
+- **One connection clock on QUIC too, up to the first request.** No clock runs there between the handshake and a
+  request stream's first byte, so this would be a new limit with its own close on three servers, not elapsed time
+  carried over. A request can arrive on any of many streams, and ADR-0082 times each.
+
+### Tasks that build it
+
+| Task | Where | What it builds |
+| --- | --- | --- |
+| BL-2219 | `Surl.Protocol.Abstractions` | The two members of decision 3 |
+| BL-2220 | `Surl.Core` | The engine sets the start (decisions 1 and 3) |
+| BL-2221 | `Surl.HttpMessage` | The first HTTP/1.x and RTSP head takes the time left |
+| BL-2222 | `Surl.Protocol.Http` | The preface takes the time left |
+| BL-2223 | `Surl.Protocol.HttpProxy` | The preface takes the time left |
+| BL-2224 | `Surl.Extended.Protocol.Grpc` | The preface is bounded by the time left |
+| BL-2225 | `Surl.Composition` | The DNS over HTTPS preface is bounded by the time left |
+| BL-2226 | `Surl.LineProtocol` | `CrlfLineReader` takes the first line's time |
+| BL-2227 | `Surl.Protocol.Smtp` | The first line; the `STARTTLS` handshake |
+| BL-2228 | `Surl.Protocol.Imap` | The first line; the `STARTTLS` handshake |
+| BL-2229 | `Surl.Protocol.Pop3` | The first line; the `STLS` handshake |
+| BL-2230 | `Surl.Protocol.Ftp` | The first line; the `AUTH TLS` and data-connection handshakes |
+| BL-2231 | `Surl.Protocol.Ldap` | The first message; the `StartTLS` handshake |
+| BL-2232 | `Surl.Protocol.Gopher` | The selector line |
+| BL-2233 | `Surl.Protocol.Mqtt` | The first packet |
+| BL-2234 | `Surl.Protocol.Smb` | The negotiate |
+| BL-2235 | `Surl.Extended.Protocol.Kafka` | The first request and the login |
+| BL-2236 | `Surl.Extended.Protocol.Redis` | The first command |
+| BL-2237 | `Surl.Extended.Protocol.Stomp` | `CONNECT` |
+| BL-2238 | `Surl.Extended.Protocol.Amqp0` | Up to `connection.open-ok` |
+| BL-2239 | `Surl.Extended.Protocol.Amqp1` | Up to `open` |
+| BL-2240 | `Surl.Extended.Protocol.Mqtt5` | Up to `CONNACK`, `mqtt5+ws` included |
+| BL-2241 | `Surl.Extended.Protocol.Xmpp` | The first stream header and the login deadline |
+| BL-2242 | `Surl.Cli` | `--aihelp` and the manual say what the head timeout covers |
+| BL-2243 | `Documentation/Product` | NFR-012 re-stated from the code |
