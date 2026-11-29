@@ -246,17 +246,87 @@ public sealed class StreamConnectionPeekTests
     }
 
     [TestMethod]
-    public async Task UpgradeToTlsAsync_WhileAPeeksReadWaits_ThrowsInvalidOperationException()
+    public async Task UpgradeToTlsAsync_AfterATimedOutPeekWhoseReadStillWaits_CompletesTheHandshake()
     {
         using var certificate = TestCertificates.CreateEcdsaServerCertificate();
         using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
-        var (server, _) = InMemoryDuplexStream.CreatePair();
+        var (server, clientStream) = InMemoryDuplexStream.CreatePair();
+        await using var connection = new StreamConnection(
+            server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
+        await using var client = new SslStream(clientStream, leaveInnerStreamOpen: true);
+        Assert.IsNull(await connection.PeekByteAsync(TimeSpan.Zero, TestContext.CancellationToken));
+        Assert.IsFalse(connection.ReadAheadCompletion.IsCompleted);
+
+        var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
+        var clientHandshake = client.AuthenticateAsClientAsync(ClientOptions(), TestContext.CancellationToken);
+        var session = await upgrade.WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken);
+        await clientHandshake.WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken);
+
+        Assert.AreSame(session, connection.TlsSession);
+        await SecuredConnectionAssert.ExchangesBytesBothWaysAsync(connection, client, TestContext.CancellationToken);
+        clientStream.CompleteWrites();
+    }
+
+    [TestMethod]
+    public async Task UpgradeToTlsAsync_AfterACancelledReadWaitingOnAPeeksRead_CompletesTheHandshake()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var (server, clientStream) = InMemoryDuplexStream.CreatePair();
+        await using var connection = new StreamConnection(
+            server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
+        await using var client = new SslStream(clientStream, leaveInnerStreamOpen: true);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        Assert.IsNull(await connection.PeekByteAsync(TimeSpan.Zero, TestContext.CancellationToken));
+        var read = connection.ReadAsync(new byte[1], cancellation.Token).AsTask();
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => read);
+
+        var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
+        var clientHandshake = client.AuthenticateAsClientAsync(ClientOptions(), TestContext.CancellationToken);
+        var session = await upgrade.WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken);
+        await clientHandshake.WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken);
+
+        Assert.AreSame(session, connection.TlsSession);
+        await SecuredConnectionAssert.ExchangesBytesBothWaysAsync(connection, client, TestContext.CancellationToken);
+        clientStream.CompleteWrites();
+    }
+
+    [TestMethod]
+    public async Task UpgradeToTlsAsync_WhileAPeekWaits_ThrowsInvalidOperationException()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var (server, clientStream) = InMemoryDuplexStream.CreatePair();
+        await using var connection = new StreamConnection(
+            server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
+        var peek = connection.PeekByteAsync(Wait, TestContext.CancellationToken).AsTask();
+
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask()
+                .WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken));
+
+        clientStream.CompleteWrites();
+        Assert.IsNull(await peek.WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken));
+    }
+
+    [TestMethod]
+    public async Task UpgradeToTlsAsync_WhileAReadWaitsOnAPeeksRead_ThrowsInvalidOperationException()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
         Assert.IsNull(await connection.PeekByteAsync(TimeSpan.Zero, TestContext.CancellationToken));
+        var read = connection.ReadAsync(new byte[1], TestContext.CancellationToken).AsTask();
 
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(
-            () => connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask());
+            () => connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask()
+                .WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken));
+
+        clientStream.CompleteWrites();
+        Assert.AreEqual(0, await read.WaitAsync(SecuredConnectionAssert.HangGuard, TestContext.CancellationToken));
     }
 
     private static SslClientAuthenticationOptions ClientOptions() =>

@@ -47,8 +47,7 @@ internal sealed class StreamConnection : IConnection
     private bool upgradeUnfinished;
     private bool readPending;
     private bool writePending;
-    private Task<int>? inflightRead;
-    private byte[] inflightBuffer = [];
+    private Task<ReadOnlyMemory<byte>>? inflightRead;
     private byte[] readAhead = [];
     private int readAheadStart;
     private int readAheadCount;
@@ -97,9 +96,8 @@ internal sealed class StreamConnection : IConnection
 
     /// <summary>
     /// Completes when the transport read a peek or watch started, and nobody has taken yet, has
-    /// finished; already complete when there is none. <see cref="UpgradeToTlsAsync"/> refuses until
-    /// then. The unit tests wait on it, so a timed-out peek's read has finished while its bytes are
-    /// still untaken; no production code calls it.
+    /// finished; already complete when there is none. The unit tests wait on it, so a timed-out
+    /// peek's read has finished while its bytes are still untaken; no production code calls it.
     /// </summary>
     internal Task ReadAheadCompletion => inflightRead ?? Task.CompletedTask;
 
@@ -133,7 +131,7 @@ internal sealed class StreamConnection : IConnection
     /// Waits up to <paramref name="wait"/>, on the injected <see cref="TimeProvider"/>, for the
     /// client's next byte and keeps it for the next read or TLS handshake (ADR-0113, decision 6).
     /// The one-byte read it starts is never cancelled, so a byte that arrives after the wait is
-    /// kept too: the next peek or read waits for that same read.
+    /// kept too: the next peek or read waits for that same read, or a TLS handshake takes it over.
     /// </summary>
     /// <param name="wait">The longest to wait; must not be negative.</param>
     /// <param name="cancellationToken">Cuts the wait off; the read goes on.</param>
@@ -143,23 +141,16 @@ internal sealed class StreamConnection : IConnection
         ThrowIfUnusable(cancellationToken);
         ArgumentOutOfRangeException.ThrowIfLessThan(wait, TimeSpan.Zero);
 
-        if (readAheadCount == 0 && !peerEnded)
+        readPending = true;
+
+        try
         {
-            inflightRead ??= StartReadAhead(1);
-
-            try
-            {
-                await inflightRead.WaitAsync(wait, timeProvider, cancellationToken);
-            }
-            catch (TimeoutException)
-            {
-                return null;
-            }
-
-            await TakeFinishedReadAsync();
+            return await PeekReadAheadByteAsync(wait, cancellationToken);
         }
-
-        return readAheadCount == 0 ? null : readAhead[readAheadStart];
+        finally
+        {
+            readPending = false;
+        }
     }
 
     /// <summary>
@@ -167,7 +158,8 @@ internal sealed class StreamConnection : IConnection
     /// until the peer half-closes, resets, the buffer is full or the token ends the watch
     /// (ADR-0141, amendment 2, decision 2). Every byte read ahead is returned first, in order, by
     /// the next <see cref="ReadAsync"/>, or handed to the TLS handshake ahead of the transport.
-    /// The transport read in flight is never cancelled, so ending the watch loses nothing.
+    /// The transport read in flight is never cancelled, so ending the watch loses nothing: the next
+    /// peek, read or watch waits for that same read, or a TLS handshake takes it over.
     /// </summary>
     /// <param name="maxBufferedBytes">The most the watch keeps read ahead; must be positive.</param>
     /// <param name="cancellationToken">Ends the watch; the read goes on.</param>
@@ -254,14 +246,20 @@ internal sealed class StreamConnection : IConnection
 
     /// <summary>
     /// Runs the server side of a TLS handshake with the listener's <see cref="ServerTlsHandshake"/>
-    /// (ADR-0010, section 1). A failed or cancelled handshake leaves the connection unusable:
-    /// every later call throws <see cref="IOException"/>, and disposing it writes nothing more.
+    /// (ADR-0010, section 1). The handshake reads, in order, the bytes a peek or watch read ahead
+    /// and nobody has read, then those of a transport read that an ended watch or a timed-out or
+    /// cancelled peek left behind (also after a cancelled <see cref="ReadAsync"/> waited on it),
+    /// then the transport's. A failed or cancelled handshake leaves the connection unusable:
+    /// every later read, peek, watch, write, half-close or upgrade throws
+    /// <see cref="IOException"/>, and disposing it writes nothing more.
     /// </summary>
     /// <param name="cancellationToken">Cuts the handshake off.</param>
     /// <returns>The negotiated session, also on <see cref="TlsSession"/> from then on.</returns>
     /// <exception cref="InvalidOperationException">
     /// The listener has no TLS settings, the connection is already secured,
-    /// <see cref="CompleteWritesAsync"/> has been called, or a read or write is pending.
+    /// <see cref="CompleteWritesAsync"/> has been called, or a <see cref="ReadAsync"/>,
+    /// <see cref="PeekByteAsync"/>, <see cref="WatchForPeerCloseAsync"/> or
+    /// <see cref="WriteAsync"/> call has not completed.
     /// </exception>
     /// <exception cref="TlsHandshakeException">The handshake failed.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> cut the handshake off.</exception>
@@ -275,8 +273,7 @@ internal sealed class StreamConnection : IConnection
 
         try
         {
-            var handshakeTransport = await TakeReadAheadAheadOfTransportAsync();
-            (securedStream, var session) = await tlsHandshake!.AuthenticateAsync(handshakeTransport, cancellationToken, tlsLoginJudge);
+            (securedStream, var session) = await tlsHandshake!.AuthenticateAsync(HandReadAheadToHandshake(), cancellationToken, tlsLoginJudge);
             stream = securedStream;
             TlsSession = session;
             upgradeUnfinished = false;
@@ -363,6 +360,27 @@ internal sealed class StreamConnection : IConnection
     private static IOException AbortedException(Exception? innerException) =>
         new("The connection was aborted.", innerException);
 
+    private async ValueTask<byte?> PeekReadAheadByteAsync(TimeSpan wait, CancellationToken cancellationToken)
+    {
+        if (readAheadCount == 0 && !peerEnded)
+        {
+            inflightRead ??= StartReadAhead(1);
+
+            try
+            {
+                await inflightRead.WaitAsync(wait, timeProvider, cancellationToken);
+            }
+            catch (TimeoutException)
+            {
+                return null;
+            }
+
+            await TakeFinishedReadAsync();
+        }
+
+        return readAheadCount == 0 ? null : readAhead[readAheadStart];
+    }
+
     private async ValueTask<PeerWatchOutcome> WatchReadingAheadAsync(int maxBufferedBytes, CancellationToken cancellationToken)
     {
         while (true)
@@ -422,18 +440,16 @@ internal sealed class StreamConnection : IConnection
     // Starts one read on the current stream that is never cancelled, so a byte arriving after a
     // peek's wait or a watch's end is still kept; it runs until bytes, the peer's half-close, a
     // reset, Abort or disposal ends it.
-    private Task<int> StartReadAhead(int size)
-    {
-        inflightBuffer = new byte[size];
+    private Task<ReadOnlyMemory<byte>> StartReadAhead(int size) => ReadAheadOnceAsync(new byte[size]);
 
-        return ReadAheadOnceAsync(inflightBuffer);
-    }
-
-    private async Task<int> ReadAheadOnceAsync(byte[] target)
+    // The bytes the read got; none when the peer half-closed.
+    private async Task<ReadOnlyMemory<byte>> ReadAheadOnceAsync(byte[] target)
     {
         try
         {
-            return await stream.ReadAsync(target, CancellationToken.None);
+            var count = await stream.ReadAsync(target, CancellationToken.None);
+
+            return target.AsMemory(0, count);
         }
         catch (ObjectDisposedException exception) when (aborted)
         {
@@ -445,11 +461,11 @@ internal sealed class StreamConnection : IConnection
     // in place, so every later call throws its exception again.
     private async ValueTask TakeFinishedReadAsync()
     {
-        var count = await inflightRead!;
+        var bytes = await inflightRead!;
 
         inflightRead = null;
 
-        if (count == 0)
+        if (bytes.IsEmpty)
         {
             peerEnded = true;
 
@@ -457,36 +473,34 @@ internal sealed class StreamConnection : IConnection
         }
 
         // Read-ahead is rare and small (a watch's bound is 64 KiB), so a new array per read keeps this simple.
-        var grown = new byte[readAheadCount + count];
+        var grown = new byte[readAheadCount + bytes.Length];
 
         readAhead.AsSpan(readAheadStart, readAheadCount).CopyTo(grown);
-        inflightBuffer.AsSpan(0, count).CopyTo(grown.AsSpan(readAheadCount));
+        bytes.Span.CopyTo(grown.AsSpan(readAheadCount));
         readAhead = grown;
         readAheadStart = 0;
         readAheadCount = grown.Length;
     }
 
-    // Only called once ThrowIfCannotUpgrade has made sure any read in flight has finished.
-    private async Task<Stream> TakeReadAheadAheadOfTransportAsync()
+    // The stream the handshake runs over. Only called once ThrowIfCannotUpgrade has made sure no
+    // call is pending, so a read still in flight is one an ended watch or peek left behind.
+    private Stream HandReadAheadToHandshake()
     {
-        if (inflightRead is not null)
-        {
-            await TakeFinishedReadAsync();
-        }
-
-        if (readAheadCount == 0)
+        if (readAheadCount == 0 && inflightRead is null)
         {
             return transportStream;
         }
 
-        var handedOver = readAhead.AsSpan(readAheadStart, readAheadCount).ToArray();
+        var handshakeTransport = new ReadAheadPrefixStream(
+            readAhead.AsSpan(readAheadStart, readAheadCount).ToArray(), inflightRead, transportStream);
 
         // The handshake reads them now, ahead of the transport; they are no longer the connection's to return.
         readAhead = [];
         readAheadStart = 0;
         readAheadCount = 0;
+        inflightRead = null;
 
-        return new ReadAheadPrefixStream(handedOver, transportStream);
+        return handshakeTransport;
     }
 
     private async Task TryCompleteWritesAsync()
@@ -514,7 +528,7 @@ internal sealed class StreamConnection : IConnection
         try
         {
             // A read in flight may still be waiting on the transport; two reads must not race.
-            if (peerEnded || (inflightRead is not null && await inflightRead.WaitAsync(lingering.Token) == 0))
+            if (peerEnded || (inflightRead is not null && (await inflightRead.WaitAsync(lingering.Token)).IsEmpty))
             {
                 return;
             }
@@ -547,14 +561,11 @@ internal sealed class StreamConnection : IConnection
             throw new InvalidOperationException("The connection was half-closed; it cannot be secured.");
         }
 
-        if (IsReadOrWritePending())
+        if (readPending || writePending)
         {
             throw new InvalidOperationException("A read or write is pending; the connection cannot be secured now.");
         }
     }
-
-    // A read ahead still waiting on the transport counts as a pending read.
-    private bool IsReadOrWritePending() => readPending || writePending || inflightRead is { IsCompleted: false };
 
     private void ThrowIfUnusable(CancellationToken cancellationToken)
     {

@@ -11,6 +11,7 @@ internal sealed class InMemoryDuplexStream : Stream
     private readonly Channel<byte[]> inbound;
     private readonly Channel<byte[]> outbound;
     private readonly CancellationTokenSource disposal = new();
+    private readonly SemaphoreSlim readsWaiting = new(0);
     private ReadOnlyMemory<byte> unread;
 
     private InMemoryDuplexStream(Channel<byte[]> inbound, Channel<byte[]> outbound)
@@ -48,6 +49,18 @@ internal sealed class InMemoryDuplexStream : Stream
     /// </summary>
     public void CompleteWrites() => outbound.Writer.TryComplete();
 
+    /// <summary>
+    /// Completes once what the other end wrote is queued for this end to read, taking none of it.
+    /// </summary>
+    public async Task BytesQueuedAsync(CancellationToken cancellationToken) =>
+        await inbound.Reader.WaitToReadAsync(cancellationToken);
+
+    /// <summary>
+    /// Completes once a read of this end has found nothing queued and waits; each such wait
+    /// completes one call.
+    /// </summary>
+    public Task ReadWaitingAsync(CancellationToken cancellationToken) => readsWaiting.WaitAsync(cancellationToken);
+
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, disposal.Token);
@@ -56,7 +69,14 @@ internal sealed class InMemoryDuplexStream : Stream
         {
             while (unread.IsEmpty)
             {
-                if (!await inbound.Reader.WaitToReadAsync(linked.Token))
+                var arrival = inbound.Reader.WaitToReadAsync(linked.Token);
+
+                if (!arrival.IsCompleted)
+                {
+                    readsWaiting.Release();
+                }
+
+                if (!await arrival)
                 {
                     return 0;
                 }

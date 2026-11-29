@@ -23,7 +23,9 @@
 - **Amended by:** [ADR-0006 amendment 3](ADR-0006-hardening-for-internet-facing-use.md#amendment-3-bl-2138-2026-11-28)
   (BL-2138: decision 8's wait to write `-ERR 'Slow Consumer'` is one second, not five);
   [amendment 1](#amendment-1-bl-2171-2026-11-28) (BL-2171: one entry at a time may pass the pending
-  bound of decisions 7 and 8, and `max_payload` leaves room for the message line below one array).
+  bound of decisions 7 and 8, and `max_payload` leaves room for the message line below one array);
+  [amendment 2](#amendment-2-bl-2260-2026-11-29) (BL-2260: a TLS upgrade takes over the read a
+  timed-out or cancelled peek of decision 6 left waiting).
 
 ## Context
 
@@ -311,6 +313,18 @@ line), as the documented "equal or smaller" rule suggests. The line's length dep
 `sid` and reply-to, so no cap is exact; it would lower a bound the operator raised with
 `--max-message`; and it would not help with a larger message another protocol publishes to the
 shared bus, which a test using surl as a stand-in expects to receive over NATS.
+
+## Amendment 2 (BL-2260, 2026-11-29)
+
+Decided by Claude under Stewart's delegation, 2026-11-29, in BL-2260. It amends decision 6's peek.
+
+The listener seam's TLS upgrade used to be refused while a peek's transport read was still waiting.
+Now the upgrade takes that read over: after a timed-out or cancelled peek, the handshake gets its
+bytes first and then the transport's. The upgrade is still refused while a peek call has not
+completed. The rule, its failures and the alternatives rejected are
+[ADR-0141 amendment 4](ADR-0141-how-a-server-applies-a-command-stage-delay-or-drop.md#amendment-4--a-tls-upgrade-takes-over-the-read-an-ended-watch-left-waiting-bl-2260).
+What the NATS server does and sends is unchanged: it upgrades only after a peek that saw `0x16` or,
+for TLS first, saw a byte.
 
 ## Alternatives considered
 

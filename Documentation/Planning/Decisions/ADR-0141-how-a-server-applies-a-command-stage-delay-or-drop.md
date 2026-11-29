@@ -118,3 +118,34 @@ duplication: the listen URL as the instance reports it was formatted by the engi
 2. **How the helper says so.** `CommandStageFaults` gains `FindAndApplyWithClientOutcomeAsync(ExchangeContext, IConnection, FaultPoint, string)`, returning `CommandStageFaultResult(FaultRule? Rule, PeerWatchOutcome ClientLeft)`; `ClientLeft` is `PeerClosed` or `PeerReset` when the hold ended because the client left and `NotWatched` otherwise (a completed hold, a `Drop`, no match). A server opts in by calling it and ending its session when `ClientLeft` is not `NotWatched`. The existing overloads, and so every server that does not opt in, behave exactly as amendment 2 decision 4 says (BL-1540). The servers that change are HTTP/1.x (through `HttpCommandFaults`, BL-1541), RTSP, the WebSocket upgrade, SMTP, IMAP and POP3. HTTP/2 and HTTP/3 stay out (amendment 2 decision 5). Servers whose next act after the hold is a read already see the half-close or reset and need no change.
 3. **What a test observes.** The log already says `Exchange <id>: the client closed the connection during the hold by fault rule <rule id>.` (or `reset`); nothing new is logged or published. The one `FaultAppliedEvent` is unchanged and `ExchangeEndedEvent` reports what was received and sent, now with nothing sent for the held command's answer, so "the client left during the hold and nothing was sent" is asserted from the log note, that event and the `Surl.Api` / `surl-mcp` exchange record showing no response bytes. No new event type, field or option.
 4. **No byte a staying client receives changes.** A client that stays is answered after the same delay with the same bytes; only an exchange whose client has already half-closed or reset loses its answer. Not measured against upstream curl: no byte Surl sends to a client that stays changes.
+
+## Amendment 4 — a TLS upgrade takes over the read an ended watch left waiting (BL-2260)
+
+- **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-11-29, in BL-2260.
+- **Why:** a cancelled watch leaves its transport read waiting (amendment 2 decision 2), and
+  `UpgradeToTlsAsync` refused while that read waited. So a `delay` hold that ended for a client that stayed,
+  on an implicit-TLS listener at `Accept` or before a server's `STARTTLS`-style upgrade at `Command`, left the
+  connection unable to start TLS. A temporary test and a reading of the code showed it; the engine and server
+  paths were not run end to end.
+
+1. **What an upgrade accepts.** `StreamConnection.UpgradeToTlsAsync` refuses (`InvalidOperationException`)
+   while a `ReadAsync`, `PeekByteAsync`, `WatchForPeerCloseAsync` or `WriteAsync` call has not completed. It
+   accepts the transport read left by an ended watch, or by a timed-out or cancelled peek (also after a
+   cancelled `ReadAsync` that waited on it), waiting or finished. A timed-out peek's read is treated as a
+   cancelled watch's is: no caller waits on it, its bytes belong to the connection, and a watch after a peek
+   shares the same read.
+2. **Byte order.** The handshake gets the read-ahead bytes, then that read's bytes, then the transport. The
+   transport is not read while that read is outstanding. No byte is lost or delivered twice.
+3. **Failures.** A read that ends at a half-close, or fails (a reset, before or during the handshake, or an
+   `Abort` during it), is `TlsHandshakeException`; a reset seen before the upgrade used to surface there as its
+   bare `IOException`, the base class of the new one. Cancelling the handshake's token while it waits for that
+   read is `OperationCanceledException`. Either way the connection is unusable, as after any failed handshake.
+4. **The abandoned read.** The read was started without the handshake's token, so a handshake that fails or is
+   cancelled while it waits leaves it waiting until the transport is disposed or aborted, and its outcome is
+   not observed. How a real socket closes (FIN or reset) with that receive outstanding has not been measured.
+5. **No byte Surl sends changes**, and no event, option or contract member does. Not measured against upstream
+   curl.
+
+**Alternatives rejected:** cancelling the transport read before the upgrade (it can lose bytes or break the
+transport), and waiting for it to finish before upgrading (a deadlock when the client has sent all it will
+until the server answers).
