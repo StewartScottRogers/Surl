@@ -36,7 +36,7 @@ Decided by Claude under Stewart's delegation, applying ADR-0006 section 5 and am
 - **Farewell before this task (read in the code, then shown by failing tests):** it was never written over Server-Sent Events. `WriteEndAsync` wrote it under the exchange's token, already cancelled, so the write threw. It now runs on the one-second deadline, cut short by shutdown when a limit cancelled the exchange, as over WebSockets. Written in time, the stream ends as before: the last chunk rides the cancelled token and the exchange ends as cancelled.
 - **Past the deadline:** the transport sets `MissedEndWriteDeadline`, and the streamed body throws `SignalREventStreamAbandonedException`, so `Http1AnswerWriter` writes no last chunk over the stalled write. `SignalRProtocolServer` catches it and returns, so the engine disposes the connection with no abort. This needed no change to `Surl.HttpServing`.
 - **Long Polling:** `WriteEndAsync` only queues, so the session never waits on the client. The poll answer that carries a limit's hub Close does need a bound (ADR-0006 section 5) and has none: `PollAnswer` does not set `AsksForWriteDeadline`. Filed as BL-2258.
-- **Left outside the deadline:** the last chunk after an end completed in time. Bounding it needs the HTTP writer, so it is BL-2257.
+- **Left outside the deadline:** the last chunk after an end completed in time. Bounding it needs the HTTP writer, so it is BL-2259.
 - **Checks:** `dotnet build` clean, `dotnet format --verify-no-changes` clean, the solution's fast tests pass (SignalR 565, run 15 times), `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.SignalR.UnitLibrary` reports 0 failing members.
 
 ## Log

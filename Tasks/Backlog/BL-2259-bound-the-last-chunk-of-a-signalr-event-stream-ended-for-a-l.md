@@ -1,5 +1,5 @@
 ---
-id: BL-2257
+id: BL-2259
 title: Bound the last chunk of a SignalR event stream ended for a limit by one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-29
 completed:
 ---
-# BL-2257 — Bound the last chunk of a SignalR event stream ended for a limit by one second
+# BL-2259 — Bound the last chunk of a SignalR event stream ended for a limit by one second
 
 ## Goal
 
