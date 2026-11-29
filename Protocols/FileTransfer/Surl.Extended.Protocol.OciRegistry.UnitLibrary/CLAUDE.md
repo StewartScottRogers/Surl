@@ -61,13 +61,15 @@ allows uploads (`--allow-uploads`), and `403 DENIED` where the share forbids the
   a file in the way, a name inside another repository's `blobs`, or a non-empty non-repository
   folder is `400 NAME_INVALID`; a share the caller may not see `404 NAME_UNKNOWN`.
 
-Write deadline of a size refusal (ADR-0006 section 5; BL-2180): a `413` past a size bound that
-leaves the request body unread (a blob past `--max-filesize`, a manifest announced or chunked past
-a bound before it was read whole) is an `HttpAnswer` refusal, so it is written within one second on
-the exchange's `TimeProvider` or given up on, and the connection closes without an abort. The two
-that leave nothing unread - a mount past `--max-filesize` with no request body, and a chunked
-manifest read whole and then found past 4 MiB - are no refusal: they keep the connection open when
-the request lets it, and their writes have no deadline.
+Write deadline of a size refusal (ADR-0006 section 5; BL-2180, BL-2197): every `413` past a size
+bound is written within one second on the exchange's `TimeProvider` or given up on, with an
+exchange-log note, and the connection then closes without an abort. One that leaves the request body
+unread (a blob past `--max-filesize`, a manifest announced or chunked past a bound before it was
+read whole) is an `HttpAnswer` refusal, which always closes the connection. The two that leave
+nothing unread - a mount past `--max-filesize` with no request body, and a chunked manifest read
+whole and then found past 4 MiB - are no refusal: they ask for the deadline
+(`HttpAnswer.AsksForWriteDeadline`) and, written in time, keep the connection open when the request
+lets it. `OciReply.Error` sets both from `OciError.IsPastSizeBound`.
 
 Token authentication (BL-438, ADR-0115 decision 4 and Amendment 1):
 
