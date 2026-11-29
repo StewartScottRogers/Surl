@@ -46,3 +46,4 @@ Take these files in part:
 ## Log
 
 - 2026-11-28: Created (split from BL-2195).
+- 2026-11-28: Backlog -> Doing.
