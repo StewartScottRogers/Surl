@@ -38,6 +38,12 @@ Taking the stash: BL-2195's run left its work in the stash whose message is `dar
 
 ## Notes
 
+- 2026-11-28, from BL-2212: it was written without the stash (`git stash list` was denied to its run), so its code
+  differs from the stash's draft. Writes go through `SocketIoLimitCloseDeadline.WriteAsync`, which gives up a wait
+  only at the deadline. `AssertEndsAtTheWriteDeadlineAsync(harness, client)` is in
+  `SocketIoWebSocketTransportTests.cs`; `WaitForNoteAsync` is only in `SocketIoSessionTests.cs`. If the stash cannot
+  be read, write the change from this task's Context.
+
 ## Log
 
 - 2026-11-28: Created (split from BL-2195).
