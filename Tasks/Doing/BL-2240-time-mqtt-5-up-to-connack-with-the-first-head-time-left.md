@@ -43,3 +43,4 @@ Tests: `Mqtt5BrokerTests.cs` and `Mqtt5WebSocketServerTests.cs`; the project's `
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
