@@ -44,6 +44,13 @@ Public, because a server uses them:
   own waits, or the deadline cannot end them. In this library only `Http1AnswerWriter` reads it. The
   HTTP server's HTTP/2 writer reads it too, giving the deadline to an answer that asks, refusal or
   not, as its size limits' `413`s do (ADR-0006 amendment 7; BL-2206); nothing reads it over HTTP/3.
+- `HttpAnswerBody.Streamed.EndWriteDueAt` (default: none) - asked once the producer has completed:
+  the instant on `ExchangeContext.TimeProvider` by which the last chunk and, when the connection
+  closes, the completion of writes must be written, for a producer that decides during the stream
+  that the response's end has a deadline (the SignalR server's Server-Sent Events limit end,
+  BL-2259). Written by then, the bytes and keep-alive behaviour are unchanged; otherwise (an instant
+  already reached included, when none of the end is written) an exchange-log note says so and the
+  connection is closed, never aborted, and not drained. It bounds that answer alone.
 - `IHttpConnectionTakeover` - an `HttpAnswer.Takeover` is awaited after its `101` head is
   written, with the connection and its reader; nothing is drained or written after it.
 
@@ -51,7 +58,7 @@ Internal, visible to `Surl.HttpServing.UnitTests` only: `Http1RequestResponder`,
 `Http1RequestBody` (`100 Continue` before the first read, ADR-0027), `HttpRequestBodyDiscarder`
 (`Content-Length` and chunked, the upload limit, the chunk-line limit), `Http1AnswerWriter`
 (status line, `Connection`, body, the one-second write deadline of a refusal or an answer that
-asks for it, half-close),
+asks for it, the end of a streamed answer by its instant, half-close),
 `HttpConnectionPersistence` (RFC 9112 section 9.3), `HttpUnreadRequestDrainer` (the lingering
 close, ADR-0024) and `ConnectionWriteStream`.
 

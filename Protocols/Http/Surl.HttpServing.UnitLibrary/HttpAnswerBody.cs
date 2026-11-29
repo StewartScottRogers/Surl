@@ -45,7 +45,18 @@ public abstract record HttpAnswerBody
     /// it too, and the deadline holds only when the producer hands it to the writer and to whatever
     /// else it awaits.
     /// </param>
-    public sealed record Streamed(Func<HttpAnswerChunkWriter, CancellationToken, Task> WriteAsync) : HttpAnswerBody;
+    public sealed record Streamed(Func<HttpAnswerChunkWriter, CancellationToken, Task> WriteAsync) : HttpAnswerBody
+    {
+        /// <summary>
+        /// Asked once <see cref="WriteAsync"/> has completed: the instant, on the exchange's clock, by which
+        /// what the writer sends after the body - the last chunk and, when the connection closes, the
+        /// completion of writes - must be written, or <see langword="null"/>, the default, when it has no such
+        /// instant. Written by then, it is sent as it would be without one; otherwise, an instant already
+        /// reached included, the connection is closed, never aborted, and not drained. It bounds this answer
+        /// alone: a later request on a kept connection has none of it.
+        /// </summary>
+        public Func<DateTimeOffset?> EndWriteDueAt { get; init; } = static () => null;
+    }
 
     /// <summary>
     /// Several ranges of one content-store file, each after bytes of its own, then closing
