@@ -15,7 +15,8 @@ internal static class LdapServerExchange
         ExchangeLimits? limits = null,
         RecordingExchangeLog? log = null,
         CancellationToken shutdownToken = default,
-        string scheme = "ldap") => new(
+        string scheme = "ldap",
+        long? firstHeadClockStartTimestamp = null) => new(
             1,
             new ListenUrl(scheme, "127.0.0.1", 18389).WithBoundPort(18389),
             new IPEndPoint(IPAddress.Loopback, 18389),
@@ -26,6 +27,7 @@ internal static class LdapServerExchange
         {
             Limits = limits ?? ExchangeLimits.Default,
             ShutdownToken = shutdownToken,
+            FirstHeadClockStartTimestamp = firstHeadClockStartTimestamp,
         };
 
     public static LdapProtocolServer Server(

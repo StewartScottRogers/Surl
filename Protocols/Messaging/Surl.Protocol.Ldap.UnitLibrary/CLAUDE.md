@@ -55,16 +55,28 @@ unbind; once a bind installs an `ISaslSecurityLayer` every message both ways is 
 whose tag or length it refuses or that does not decode (`LdapDiagnostics`), for an unknown
 operation that is not a write, for a message past `--max-message` outside a security layer,
 and for the idle timeout or maximum duration. It sends none, closing with no reply, when
-the first message is not whole within the head timeout, when a security-layer buffer is
-past the layer's maximum or `--max-message` or fails its check, and at shutdown.
+the first message is not whole in the time the first head clock has left, when a
+`StartTLS` handshake runs past its own head timeout (nothing follows the `success`
+response), when a security-layer buffer is past the layer's maximum or `--max-message` or
+fails its check, and at shutdown.
+
+The head clock (ADR-0006, Amendment 6): the first message is timed with
+`ExchangeContext.GetFirstHeadTimeLeft()` - the whole head timeout less what has elapsed
+since `FirstHeadClockStartTimestamp`, or all of it when the context carries no start - on
+the context's `TimeProvider`. The `StartTLS` handshake has one whole `Limits.HeadTimeout`
+of its own, from the `UpgradeToTlsAsync` call; past it the session notes it and returns,
+with no Notice of Disconnection and no `Abort`. No other message has a head timeout, after
+an upgrade too. An infinite head timeout bounds neither. A test clock used with a start
+timestamp must override `GetTimestamp` and `TimestampFrequency`, as this project's tests'
+`ManualTimeProvider` does.
 
 Its log notes (peer text and result code names rendered by `LdapLogText`) cover bind refusals
 and checked logins (a SASL or Sicily step's as the SASL contract words them), an installed
 security layer, `StartTLS` accepted or refused and the bytes discarded after it, each search it
 sends a result for, a write refused as read-only, a fault rule's chosen error or one that is not
 applied, the Notice of Disconnection and its write missing the deadline, and the closes with no
-reply for the head timeout, a close part way through a message and a security-layer buffer that
-is too large or fails its check. A delay or drop rule is noted by `CommandStageFaults`. The
+reply for the head timeout (the first message's or the `StartTLS` handshake's), a close part way
+through a message and a security-layer buffer that is too large or fails its check. A delay or drop rule is noted by `CommandStageFaults`. The
 library writes no note for a critical-control refusal, an unsupported extended operation,
 abandon, unbind, a compare no fault rule answers (a bind-first refusal included), a close
 between messages or a shutdown.

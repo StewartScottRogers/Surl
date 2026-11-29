@@ -40,6 +40,9 @@ internal sealed partial class LdapSession
     private bool isBound;
     private ISaslSecurityLayer? securityLayer;
 
+    // Set once a StartTLS handshake has run past its head timeout: nothing more is read or written.
+    private bool isStartTlsHandshakeTimedOut;
+
     public LdapSession(
         IConnection connection,
         ExchangeContext context,
@@ -90,16 +93,18 @@ internal sealed partial class LdapSession
         }
     }
 
-    // The head timeout runs until the first message is whole; null when it ran out. Later
-    // messages are bounded by the engine's idle timeout (ADR-0072 decision 6).
+    // The first message has the time the first head clock has left (ADR-0006, Amendment 6),
+    // which runs until it is whole; null when that ran out. Later messages have no head timeout:
+    // the engine's idle timeout bounds them (ADR-0072 decision 6).
     private async ValueTask<LdapFrameReadResult?> ReadFirstFrameAsync()
     {
-        if (context.Limits.HeadTimeout == Timeout.InfiniteTimeSpan)
+        var timeLeft = context.GetFirstHeadTimeLeft();
+        if (timeLeft == Timeout.InfiniteTimeSpan)
         {
             return await reader.ReadFrameAsync(CancellationToken);
         }
 
-        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(timeLeft, context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken, headTimeout.Token);
         try
         {
@@ -194,7 +199,7 @@ internal sealed partial class LdapSession
                 return await AnswerUnrecognizedAsync(messageId, unrecognized.Tag);
             default:
                 await AnswerRequestAsync(messageId, operation);
-                return !isDroppedByAFault;
+                return !isDroppedByAFault && !isStartTlsHandshakeTimedOut;
         }
     }
 
@@ -238,7 +243,8 @@ internal sealed partial class LdapSession
     }
 
     // ADR-0072 decision 5: success, then every byte read past the request thrown away unrun,
-    // then the handshake. A failed handshake throws TlsHandshakeException, which the engine notes.
+    // then the handshake, bounded by a head timeout of its own. A failed handshake throws
+    // TlsHandshakeException, which the engine notes.
     private async ValueTask AnswerStartTlsAsync(int messageId)
     {
         var refusal = connection.TlsSession is not null ? "TLS is already established"
@@ -262,7 +268,25 @@ internal sealed partial class LdapSession
             context.Log.Note(string.Create(CultureInfo.InvariantCulture, $"Discarded {discarded} bytes sent after StartTLS"));
         }
 
-        await connection.UpgradeToTlsAsync(CancellationToken);
+        await UpgradeToTlsWithinTheHeadTimeoutAsync();
+    }
+
+    // The handshake has one whole head timeout, from this call (ADR-0006, Amendment 6, decision
+    // 4). Past it the session ends with nothing more written and no reset. The exchange's own
+    // cancellation - a limit or shutdown - is not this timeout, and goes to RunAsync.
+    private async ValueTask UpgradeToTlsWithinTheHeadTimeoutAsync()
+    {
+        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken, headTimeout.Token);
+        try
+        {
+            await connection.UpgradeToTlsAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException) when (!CancellationToken.IsCancellationRequested)
+        {
+            isStartTlsHandshakeTimedOut = true;
+            context.Log.Note("The TLS handshake after StartTLS was not complete within the head timeout; closed with nothing more written.");
+        }
     }
 
     private async ValueTask AnswerSearchAsync(int messageId, LdapSearchRequest search)

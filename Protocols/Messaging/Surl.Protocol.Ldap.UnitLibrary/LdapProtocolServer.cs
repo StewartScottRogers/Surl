@@ -79,9 +79,13 @@ namespace Surl.Protocol.Ldap;
 /// <para>
 /// <b>Limits.</b> A message longer than <see cref="ExchangeLimits.MaxMessageBytes"/> is
 /// refused by its BER length before its body is read, with the Notice of Disconnection
-/// <c>protocolError</c>; a first message not whole within
-/// <see cref="ExchangeLimits.HeadTimeout"/> closes the connection with nothing sent; an
-/// exchange the engine cancels for its idle timeout or maximum duration
+/// <c>protocolError</c>; a first message not whole within the time the first head clock has
+/// left (<see cref="ExchangeContext.GetFirstHeadTimeLeft"/>: all of
+/// <see cref="ExchangeLimits.HeadTimeout"/> when the context carries no clock start) closes the
+/// connection with nothing sent. A <c>StartTLS</c> handshake has one whole head timeout of its
+/// own, from the upgrade call; past it the exchange ends with nothing more written and no
+/// reset (ADR-0006, Amendment 6). No message after the first has a head timeout, after an
+/// upgrade too. An exchange the engine cancels for its idle timeout or maximum duration
 /// (<see cref="ExchangeContext.IsCancelledForALimit"/>) gets the Notice of Disconnection
 /// <c>unavailable</c> (52) within <see cref="LimitReplyWriteDeadline"/>, protected inside a
 /// security layer; one cancelled at shutdown ends with no farewell (ADR-0059).
