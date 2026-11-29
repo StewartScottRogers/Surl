@@ -38,3 +38,4 @@ Start in `Protocols/Mail/Surl.Protocol.Pop3.UnitLibrary/Pop3ProtocolServer.cs` l
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
