@@ -43,3 +43,4 @@ The run never built or ran these tests: build, run them, and fix what fails. Sta
 
 - 2026-11-28: Created.
 - 2026-11-28: Split from BL-2194 after its run timed out; reuses its stash.
+- 2026-11-29: Backlog -> Doing.
