@@ -21,7 +21,7 @@
   checks and refusals), [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) (limits and fixed
   error text) and [ADR-0059](ADR-0059-how-a-protocol-server-tells-a-limit-from-shutdown.md)
   (shutdown grace).
-- **Amends:** [ADR-0059](ADR-0059-how-a-protocol-server-tells-a-limit-from-shutdown.md) decision 4, for this server only (Amendment 2, BL-772: a farewell at shutdown). Amendment 1 (BL-757) adds the Server-Sent Events and Long Polling transports to decision 2.
+- **Amends:** [ADR-0059](ADR-0059-how-a-protocol-server-tells-a-limit-from-shutdown.md) decision 4, for this server only (Amendment 2, BL-772: a farewell at shutdown). Amendment 1 (BL-757) adds the Server-Sent Events and Long Polling transports to decision 2. Amendment 3 (BL-2281) bounds the records a Long Polling connection holds untaken.
 
 ## Context
 
@@ -427,3 +427,30 @@ HUB "Upload streaming", "Cancellation" and "Completion and results" and by ADR-0
 Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions").
 
 Decision 5 now names `IsWrite: true`: negotiate, the upgrade and every request are judged as writes, so a server with no account refuses a caller without a login unless `--allow-anonymous` is given. `IsWrite: false` let `HttpAuthenticationSession` proceed anonymously when no account exists (ADR-0032 section 4's HTTP read rule); ADR-0032 Context items 1 and 2 keep anonymous access to HTTP, Gopher and TFTP only. Code: commit 6b1fc29be (BL-1091, 2026-11-12, `SignalRRequestAnswerer.cs`), which did not amend this ADR.
+
+## Amendment 3 - the records a Long Polling connection holds while no poll takes them (BL-2281, 2026-11-29)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions").
+
+Long Polling's writes only queue, so the session saw every record as written and decision 7's cap never
+applied: a client that kept posting and never polled grew the queue without limit.
+
+1. **The Long Polling transport counts the bytes.** It refuses a record that would leave more than
+   1048576 bytes queued and taken by no poll, whoever sends it - the session's own records and Pings as
+   well as broadcasts - and refuses every record after it. A poll takes everything queued, so the count
+   starts again from nothing; a connection whose polls keep up has no limit on its total.
+2. **A waiting poll takes the next record whatever its length**, so a client that is polling still
+   receives one record longer than the bound (a `Collect` result up to `--max-filesize`, say). The same
+   record with no poll waiting is refused. A broadcast longer than the bound is refused either way, by
+   the session's own cap (decision 7), as before.
+3. **The connection ends as a slow consumer**: the protocol-error Close, marked as an end for a limit,
+   queued on top of the bound. The hub forgets the connection, so only a poll that found it before then
+   receives what is queued (with the one-second write deadline of an answer carrying a limit's hub
+   Close); a later request is `404`. The post that brought the refused record is answered as Amendment 1,
+   point 5, says: `200` once processed, `404` if the connection ended first.
+
+Amendment 2, point 2, still holds for the WebSocket and Server-Sent Events transports, whose writes wait
+for the client: the session's own records are always sent there, and only broadcasts are refused.
+
+Why: the transport alone knows what a poll has taken, so the count lives there; ending is what the slow
+consumer already gets, and dropping records silently would leave a test with a hole it cannot see.

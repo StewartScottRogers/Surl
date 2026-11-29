@@ -34,13 +34,19 @@ internal interface ISignalRHubTransport : IDisposable
     Task<SignalRTransportRead> ReadAsync(CancellationToken token);
 
     /// <summary>
-    /// Sends one hub record, its <c>0x1E</c> included when the encoding has one.
+    /// Sends one hub record, its <c>0x1E</c> included when the encoding has one, unless the transport
+    /// holds as many bytes of unsent records as it may.
     /// </summary>
     /// <param name="record">The record's bytes.</param>
     /// <param name="isBinary">Whether the connection speaks MessagePack, so the record is binary.</param>
     /// <param name="token">Cancels the write.</param>
-    /// <returns>A task that completes once the record is handed to the transport.</returns>
-    Task WriteRecordAsync(byte[] record, bool isBinary, CancellationToken token);
+    /// <returns>
+    /// <see langword="true"/> once the record is written or queued; <see langword="false"/> when it is
+    /// refused because the records waiting for the client would pass
+    /// <see cref="SignalRHubSession.MaxUnsentBytes"/>, which only the Long Polling transport does: the
+    /// others complete once the record is written, so they hold none.
+    /// </returns>
+    Task<bool> TryWriteRecordAsync(byte[] record, bool isBinary, CancellationToken token);
 
     /// <summary>
     /// Writes the connection's end and releases what the transport holds for it.

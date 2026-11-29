@@ -61,7 +61,12 @@ internal sealed class SignalRServerSentEventsTransport(SignalRPostedPayloads pos
     public Task<SignalRTransportRead> ReadAsync(CancellationToken token) => posts.ReadAsync(token);
 
     /// <inheritdoc/>
-    public Task WriteRecordAsync(byte[] record, bool isBinary, CancellationToken token) => writer(Event(record), token).AsTask();
+    public async Task<bool> TryWriteRecordAsync(byte[] record, bool isBinary, CancellationToken token)
+    {
+        await writer(Event(record), token);
+
+        return true;
+    }
 
     /// <inheritdoc/>
     public async Task WriteEndAsync(SignalRSessionEnd end, byte[]? hubClose, bool isBinary, CancellationToken endDeadline, CancellationToken token)

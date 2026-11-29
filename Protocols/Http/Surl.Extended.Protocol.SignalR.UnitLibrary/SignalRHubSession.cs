@@ -36,11 +36,18 @@ namespace Surl.Extended.Protocol.SignalR;
 /// does not apply it (its poll answer carrying a limit's hub Close has a deadline of its own, from the
 /// moment its write begins), and any other end waits for the queued work with no deadline.
 /// </para>
+/// <para>
+/// A connection holding more than <see cref="MaxUnsentBytes"/> bytes ends as a slow consumer: the session
+/// counts the broadcasts queued and not yet written, and the Long Polling transport, whose writes never
+/// wait, refuses any record that would leave more than that many bytes no poll has taken.
+/// </para>
 /// </remarks>
 internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
 {
     /// <summary>
-    /// The most bytes of records queued for a connection and not yet written (ADR-0119, decision 7).
+    /// The most bytes of records queued for a connection and not yet written (ADR-0119, decision 7), which
+    /// the session counts for broadcasts; and the most the Long Polling transport queues for polls to take
+    /// (amendment 3).
     /// </summary>
     public const long MaxUnsentBytes = 1048576;
 
@@ -267,8 +274,12 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
             }
         }
 
-        Decide(SignalRSessionEnd.HubClose(SignalRSessionEnd.ProtocolErrorText, SignalRSessionEnd.PolicyViolation, $"a broadcast would have left more than {MaxUnsentBytes} bytes unsent").AtLimit());
+        EndAsSlowConsumer($"a broadcast would have left more than {MaxUnsentBytes} bytes unsent");
     }
+
+    // The protocol-error Close and, over WebSockets, 1008 (ADR-0119, decision 7).
+    private void EndAsSlowConsumer(string why) =>
+        Decide(SignalRSessionEnd.HubClose(SignalRSessionEnd.ProtocolErrorText, SignalRSessionEnd.PolicyViolation, why).AtLimit());
 
     // Writes a record already counted as unsent, and counts it sent once written or given up.
     private async Task WriteCountedAsync(byte[] record, CancellationToken token)
@@ -788,7 +799,7 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
                 return;
             }
 
-            await transport.WriteRecordAsync(record, isMessagePack, token);
+            await WriteToTransportAsync(record, token);
         }
         finally
         {
@@ -811,11 +822,21 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
         await writeGate.WaitAsync(token);
         try
         {
-            await transport.WriteRecordAsync(record, isMessagePack, token);
+            await WriteToTransportAsync(record, token);
         }
         finally
         {
             writeGate.Release();
+        }
+    }
+
+    // The caller holds the write gate. A record the transport refuses, as the Long Polling one does past
+    // its bound on the bytes no poll has taken, ends the connection.
+    private async Task WriteToTransportAsync(byte[] record, CancellationToken token)
+    {
+        if (!await transport.TryWriteRecordAsync(record, isMessagePack, token))
+        {
+            EndAsSlowConsumer($"a record would have left more than {MaxUnsentBytes} bytes untaken by any poll");
         }
     }
 

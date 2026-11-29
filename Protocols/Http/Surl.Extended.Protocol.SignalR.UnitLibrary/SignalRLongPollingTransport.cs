@@ -6,13 +6,26 @@ namespace Surl.Extended.Protocol.SignalR;
 /// amendment 1). It carries Text and Binary.
 /// </summary>
 /// <remarks>
+/// <para>
 /// It only queues its records, so the session never waits on the client and no end's write deadline
-/// applies here. The one poll answer with a write deadline is the one whose records hold the hub Close of a
+/// applies here.
+/// </para>
+/// <para>
+/// So it bounds what it queues itself (ADR-0119, amendment 3): it refuses a record that would leave more
+/// than <see cref="SignalRHubSession.MaxUnsentBytes"/> bytes no poll has taken, whoever sends it, a Ping
+/// included, and every record after it; the session then ends the connection. A poll takes every record
+/// queued, so the count starts again from nothing. A poll that is waiting has already got the next record,
+/// however long, which is therefore not counted. The end's hub Close is queued on top of the bound. A
+/// <c>DELETE</c> drops what is queued.
+/// </para>
+/// <para>
+/// The one poll answer with a write deadline is the one whose records hold the hub Close of a
 /// session ended for a limit (<see cref="SignalRPollResult.CarriesLimitClose"/>): it must be written
 /// within one second of the moment its write begins, which may be after the violation, and past that the
 /// connection is closed, never aborted (ADR-0006, section 5). Every other poll answer, the one carrying the
 /// farewell or another hub Close included, has none. The farewell is queued at shutdown, which also cancels
 /// the poll's request, so it is not sent.
+/// </para>
 /// </remarks>
 /// <param name="posts">The client's posted payloads.</param>
 /// <param name="timeProvider">The clock the poll timeout runs on.</param>
@@ -28,6 +41,10 @@ internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, T
     private TaskCompletionSource<bool>? poll;
     private bool isEnded;
     private bool queuesLimitClose;
+    private bool refusesRecords;
+
+    // The bytes of the records queued, the hub Close of the end not among them.
+    private long queuedBytes;
 
     /// <inheritdoc/>
     public SemaphoreSlim WriteGate { get; } = new(1, 1);
@@ -45,12 +62,8 @@ internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, T
     public Task<SignalRTransportRead> ReadAsync(CancellationToken token) => posts.ReadAsync(token);
 
     /// <inheritdoc/>
-    public Task WriteRecordAsync(byte[] record, bool isBinary, CancellationToken token)
-    {
-        Enqueue(record);
-
-        return Task.CompletedTask;
-    }
+    public Task<bool> TryWriteRecordAsync(byte[] record, bool isBinary, CancellationToken token) =>
+        Task.FromResult(TryEnqueue(record));
 
     /// <inheritdoc/>
     public Task WriteEndAsync(SignalRSessionEnd end, byte[]? hubClose, bool isBinary, CancellationToken endDeadline, CancellationToken token)
@@ -79,7 +92,7 @@ internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, T
         posts.Close(SignalRSessionEnd.Silent("the client sent DELETE"));
         lock (gate)
         {
-            queued.Clear();
+            DropQueued();
             isEnded = true;
             poll?.TrySetResult(true);
         }
@@ -133,12 +146,25 @@ internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, T
         }
     }
 
-    private void Enqueue(byte[] record)
+    // Queues the record unless the bytes no poll has taken would pass the bound. A waiting poll has
+    // already got the first record queued, however long, so that one is not counted. Once one record is
+    // refused every later one is, so no poll is given records with one missing between them.
+    private bool TryEnqueue(byte[] record)
     {
         lock (gate)
         {
+            var waitingPollsBytes = poll is null ? 0 : queued.Append(record).First().Length;
+            refusesRecords |= queuedBytes + record.Length - waitingPollsBytes > SignalRHubSession.MaxUnsentBytes;
+            if (refusesRecords)
+            {
+                return false;
+            }
+
             queued.Add(record);
+            queuedBytes += record.Length;
             poll?.TrySetResult(true);
+
+            return true;
         }
     }
 
@@ -160,8 +186,15 @@ internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, T
         }
 
         var body = queued.SelectMany(record => record).ToArray();
-        queued.Clear();
+        DropQueued();
 
         return new SignalRPollResult(200, body, queuesLimitClose);
+    }
+
+    // The caller holds the gate.
+    private void DropQueued()
+    {
+        queued.Clear();
+        queuedBytes = 0;
     }
 }

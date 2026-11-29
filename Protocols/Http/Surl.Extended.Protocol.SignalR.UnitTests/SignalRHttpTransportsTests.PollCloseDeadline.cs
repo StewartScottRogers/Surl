@@ -118,7 +118,7 @@ public sealed partial class SignalRHttpTransportsTests
     {
         if (queued == "records")
         {
-            return transport.WriteRecordAsync([1], false, CancellationToken.None);
+            return transport.TryWriteRecordAsync([1], false, CancellationToken.None);
         }
 
         var limit = SignalRSessionEnd.HubProtocolError("a test").AtLimit();
