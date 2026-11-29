@@ -17,7 +17,10 @@
   BL-1979): `354` and `334` carry no enhanced status code;
   [Amendment 3](#amendment-3-2026-11-28-what-the-message-stored-note-counts-and-no-note-when-nothing-is-stored)
   (2026-11-28, BL-2066; built by BL-2080): the `Message stored` note counts the copies stored, and
-  is not written when none is.
+  is not written when none is;
+  [ADR-0006 Amendment 8](ADR-0006-hardening-for-internet-facing-use.md#amendment-8-bl-2274-2026-11-29-a-limit-during-an-in-protocol-tls-upgrade-writes-nothing)
+  (2026-11-29, BL-2274): decision 7's `421` is not written when the idle timeout or maximum
+  duration cancels the `STARTTLS` handshake.
 
 ## Context
 

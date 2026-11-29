@@ -85,9 +85,11 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   also answered `552 5.3.4` (`SmtpMailParameters.FindRefusal`, through `AnswerMailAsync`), but
   that one opens no transaction and the session stays open. An
   exchange cancelled for a limit (`ExchangeContext.IsCancelledForALimit`) is answered
-  `421 4.4.2 surl Timeout, closing`, and shutdown ends it with no farewell. During the
-  `STARTTLS` handshake that `421` is still tried, and a real connection, unusable after a
-  cancelled handshake, throws `IOException` out of `ServeAsync` (BL-2274 is to end that).
+  `421 4.4.2 surl Timeout, closing`, and shutdown ends it with no farewell. A limit during the
+  `STARTTLS` handshake is the exception, because a cancelled handshake leaves the connection
+  unusable: a note is logged, `ServeAsync` returns without throwing, and nothing more is
+  written, no `421` and no reset. Shutdown during the handshake throws
+  `OperationCanceledException` with no note.
 - Command-stage faults (ADR-0124 decision 4, BL-796, BL-901; `SmtpSession.Faults.cs`): every recognized
   command asks `ExchangeContext.Faults` at `FaultStage.Command` with its verb, the account an
   `AUTH` logged in (null otherwise, and again after `STARTTLS`), the listen URL as

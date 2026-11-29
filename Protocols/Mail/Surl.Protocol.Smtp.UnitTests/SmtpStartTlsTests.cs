@@ -132,6 +132,28 @@ public sealed class SmtpStartTlsTests
         Assert.AreEqual("The TLS handshake after STARTTLS was not complete within the head timeout; the connection was closed.", log.Notes.Single());
     }
 
+    // ADR-0006, Amendment 8: a limit never resets, and a cancelled handshake leaves the connection
+    // unusable (IConnection.UpgradeToTlsAsync), so no 421 can follow.
+    [TestMethod]
+    public async Task ServeAsync_CancelledForALimitDuringTheHandshake_NotesItAndEndsWithNothingMoreWritten()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new HandshakeStallingConnection(Ascii("STARTTLS\r\n"));
+
+        var serving = StartTlsServer(AnonymousStore(clock))
+            .ServeAsync(connection, Context(clock, limit.Token, log: log));
+        Assert.IsTrue(connection.UpgradeRequested);
+        await limit.CancelAsync();
+        await serving;
+
+        Assert.AreEqual(Greeting + ReadyToStartTls, Utf8(connection.WrittenBytes));
+        Assert.IsFalse(connection.WritesCompleted);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("The exchange was cancelled for a limit during the TLS handshake after STARTTLS; the connection was closed.", log.Notes.Single());
+    }
+
     [TestMethod]
     public async Task ServeAsync_ShutdownDuringTheHandshake_Throws()
     {
@@ -145,6 +167,8 @@ public sealed class SmtpStartTlsTests
         await shutdown.CancelAsync();
 
         await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.AreEqual(Greeting + ReadyToStartTls, Utf8(connection.WrittenBytes));
+        Assert.IsFalse(connection.Aborted);
         Assert.IsEmpty(log.Notes);
     }
 

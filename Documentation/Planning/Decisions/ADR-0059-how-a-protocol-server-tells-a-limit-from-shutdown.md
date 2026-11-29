@@ -7,6 +7,8 @@
 - **Amends:** [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) section 6, where it
   says the idle timeout and maximum duration reach a server only as the cancellation of
   `ExchangeContext.CancellationToken`. Nothing else ADR-0006 says is changed.
+- **Amended by:** [ADR-0006 Amendment 8](ADR-0006-hardening-for-internet-facing-use.md#amendment-8-bl-2274-2026-11-29-a-limit-during-an-in-protocol-tls-upgrade-writes-nothing)
+  (decision 2: no farewell when the limit cancels an in-protocol TLS upgrade).
 
 ## Context
 

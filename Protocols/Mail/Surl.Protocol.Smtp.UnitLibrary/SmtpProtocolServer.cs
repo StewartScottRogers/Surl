@@ -108,11 +108,13 @@ namespace Surl.Protocol.Smtp;
 /// exchange the engine cancels for a limit - its idle timeout or maximum duration, as
 /// <see cref="ExchangeContext.IsCancelledForALimit"/> says - is answered <c>421 4.4.2 surl
 /// Timeout, closing</c> within the same deadline, on that deadline alone; one cancelled at
-/// shutdown ends with no farewell (ADR-0059). During the <c>STARTTLS</c> handshake the server
-/// still tries that <c>421</c>, and a connection whose cancelled handshake left it unusable, as
-/// <see cref="IConnection.UpgradeToTlsAsync"/> allows, throws <see cref="IOException"/> out of
-/// <see cref="ServeAsync"/> (BL-2274 is to end that). A connection past a connection limit is
-/// answered <c>421</c> by <see cref="WriteRefusalAsync"/>.
+/// shutdown ends with no farewell (ADR-0059). A limit's cancellation during the <c>STARTTLS</c>
+/// handshake is the exception: a cancelled handshake leaves the connection unusable
+/// (<see cref="IConnection.UpgradeToTlsAsync"/>), so the exchange log notes that the limit ended
+/// the handshake, <see cref="ServeAsync"/> returns without throwing, and nothing more is written,
+/// no <c>421</c> and no reset. Shutdown during the handshake throws
+/// <see cref="OperationCanceledException"/> out of <see cref="ServeAsync"/> with no note. A
+/// connection past a connection limit is answered <c>421</c> by <see cref="WriteRefusalAsync"/>.
 /// </para>
 /// </remarks>
 public sealed class SmtpProtocolServer : IConnectionProtocolServer, IConnectionRefusalWriter, IExchangeBytesRedactingServer

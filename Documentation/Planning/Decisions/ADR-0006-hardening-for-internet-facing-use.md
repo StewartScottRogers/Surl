@@ -16,6 +16,7 @@
 - **Amended by:** [Amendment 5](#amendment-5-bl-2207-2026-11-28-the-fin-answering-a-webtransport-clients-own-close-has-the-one-second-too) of this record (section 5 on `webtransport`: the `FIN` answering the client's own close has the one second, then the server's half of the `CONNECT` stream is reset `WT_SESSION_GONE`)
 - **Amended by:** [Amendment 6](#amendment-6-bl-2158-2026-11-28-one-head-clock-covers-an-implicit-tls-handshake-and-the-first-head) of this record (sections 1 and 4: one head clock covers an implicit-TLS handshake and the first head, and starts after an `accept`-stage delay; an in-protocol TLS upgrade has a head timeout of its own; which transports and protocols time the first head otherwise; not built at the time of the amendment)
 - **Amended by:** [Amendment 7](#amendment-7-bl-2206-2026-11-29-section-5s-write-deadline-on-an-http2-stream) of this record (section 5 on an HTTP/2 stream: a limit's refusal has the one second, and past it the whole connection closes with nothing more written; a refusal that is no limit's has no deadline on a stream)
+- **Amended by:** [Amendment 8](#amendment-8-bl-2274-2026-11-29-a-limit-during-an-in-protocol-tls-upgrade-writes-nothing) of this record (section 5: the idle timeout or maximum duration during an in-protocol TLS upgrade writes no limit reply and resets nothing; built for SMTP)
 
 ## Context
 
@@ -668,3 +669,32 @@ exchange ends.
 - **`GOAWAY` after the missed deadline.** It would wait on the same stalled connection, or follow a cut frame.
 - **The deadline on every refusal on a stream.** A client slow to take a `401` it is about to answer with a login
   would lose every other transfer on the connection, for no limit.
+
+## Amendment 8 (BL-2274, 2026-11-29): a limit during an in-protocol TLS upgrade writes nothing
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"). No upstream curl behaviour was
+measured for it. Once a handshake has started, a real connection cannot send the farewell this drops. A limit that
+fires after the go-ahead and before the handshake starts finds the connection still writable, but the client has been
+told to start TLS, so nothing is written there either.
+
+### Decision
+
+1. **No farewell.** When the idle timeout or the maximum exchange duration cancels an exchange while its in-protocol
+   TLS upgrade runs, the protocol's limit reply (section 5's table, and ADR-0059 decision 2) is not tried: a
+   cancelled handshake leaves the connection unusable (`IConnection.UpgradeToTlsAsync`).
+2. **A graceful end.** The server notes in the exchange log that a limit ended the exchange during the handshake and
+   returns without throwing. Nothing more is written, and the connection is not aborted: the engine's dispose closes
+   it.
+3. **Shutdown is unchanged** (ADR-0059 decision 4): the cancellation leaves `ServeAsync` and the server writes no
+   note.
+
+`Surl.Protocol.Smtp` does this for `STARTTLS` (BL-2274), in place of the `421 4.4.2 surl Timeout, closing` of
+ADR-0053 decision 7. BL-2275 (IMAP `STARTTLS`) and BL-2268 (LDAP `StartTLS`) are filed to do the same; the other
+in-protocol upgrades were not examined for this amendment.
+
+### Rejected
+
+- **Try the `421` and swallow the `IOException`.** The log would claim a reply no client could receive, and the catch
+  would also hide a write that failed for another reason.
+- **Leave the limit unarmed during the handshake.** The head timeout bounds the handshake, but may be turned off or
+  be longer than the maximum exchange duration, which must still hold.
