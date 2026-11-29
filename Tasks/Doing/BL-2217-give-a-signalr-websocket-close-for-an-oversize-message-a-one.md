@@ -56,3 +56,4 @@ Then, with the Edit tool, take out what belongs to BL-2218 so every line left is
 
 - 2026-11-28: Created.
 - 2026-11-28: Split from BL-2194 after its run timed out; reuses its stash.
+- 2026-11-28: Backlog -> Doing.
