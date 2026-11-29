@@ -1,5 +1,5 @@
 ---
-id: BL-2262
+id: BL-2265
 title: Say in the first head clock's docs that the engine and servers use it
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2262 — Say in the first head clock's docs that the engine and servers use it
+# BL-2265 — Say in the first head clock's docs that the engine and servers use it
 
 ## Goal
 

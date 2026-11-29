@@ -37,7 +37,7 @@ Start in `Protocols/Lookup/Surl.Protocol.Gopher.UnitLibrary/GopherProtocolServer
 - The `/feature` stages were done in the lane's session, without subagents: the change is one line, with no new seam, byte or exit code. No ADR: ADR-0006 Amendment 6 already decides it. No upstream curl measurement: the bytes sent on a head timeout are unchanged (none; fixture `closed-with-no-bytes`).
 - Tests (`HeadTimeoutTests`): earlier start (T - S, to the tick), time already spent (ends at once, nothing written, even with the whole line available), infinite head timeout with a start. The first two failed before the change. The existing `null`-start tests are unchanged. `ManualTimeProvider` now overrides `GetTimestamp` and `TimestampFrequency`; `FixedTimeProvider` is never used with a start.
 - Gates (2026-11-29): build 0 warnings; fast tests green (Gopher 98 passed); Gopher library 100% line and branch, 59 members, 0 failing, worst CRAP 6; `dotnet format --verify-no-changes` clean on both projects. The project has no README.
-- Follow-up BL-2262: the Abstractions docs and the glossary still say no server calls the method; they are outside this task's `touches`.
+- Follow-up BL-2265: the Abstractions docs and the glossary still say no server calls the method; they are outside this task's `touches`.
 
 ## Log
 
