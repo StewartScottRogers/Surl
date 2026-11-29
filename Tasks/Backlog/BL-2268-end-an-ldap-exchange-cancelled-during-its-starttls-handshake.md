@@ -1,5 +1,5 @@
 ---
-id: BL-2262
+id: BL-2268
 title: End an LDAP exchange cancelled during its StartTLS handshake with nothing more written
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2262 — End an LDAP exchange cancelled during its StartTLS handshake with nothing more written
+# BL-2268 — End an LDAP exchange cancelled during its StartTLS handshake with nothing more written
 
 ## Goal
 

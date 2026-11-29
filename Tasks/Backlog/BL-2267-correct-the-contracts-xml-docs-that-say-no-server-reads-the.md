@@ -1,5 +1,5 @@
 ---
-id: BL-2261
+id: BL-2267
 title: Correct the contracts' XML docs that say no server reads the first head clock
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2261 — Correct the contracts' XML docs that say no server reads the first head clock
+# BL-2267 — Correct the contracts' XML docs that say no server reads the first head clock
 
 ## Goal
 

@@ -47,7 +47,7 @@ Start in `Protocols/Messaging/Surl.Protocol.Ldap.UnitLibrary/LdapSession.cs`: `R
   hang timeout). The infinite-timeout, shutdown and after-upgrade tests pin behaviour that already held.
 - Review: three tests asserted on `IsCompleted` and the timer count after the clock had moved, so they could pass with a
   wrong timer. They now read `ManualTimeProvider.PendingTimerCount` at the moments that tell them apart.
-- Filed BL-2261 (the contracts' XML docs still say no server reads the first head clock; outside `touches`) and BL-2262
+- Filed BL-2267 (the contracts' XML docs still say no server reads the first head clock; outside `touches`) and BL-2268
   (a limit cancellation during the handshake still tries to write the Notice of Disconnection; behaviour that predates
   this task).
 
