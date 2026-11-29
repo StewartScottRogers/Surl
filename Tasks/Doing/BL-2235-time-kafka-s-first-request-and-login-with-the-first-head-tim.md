@@ -37,3 +37,4 @@ Start in `Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitLibrary/KafkaBrok
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
