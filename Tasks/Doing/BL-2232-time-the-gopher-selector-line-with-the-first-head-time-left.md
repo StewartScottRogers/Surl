@@ -36,3 +36,4 @@ Start in `Protocols/Lookup/Surl.Protocol.Gopher.UnitLibrary/GopherProtocolServer
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
