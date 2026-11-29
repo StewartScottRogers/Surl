@@ -1,5 +1,5 @@
 ---
-id: BL-2261
+id: BL-2269
 title: Await the cancelled peer-close watch before an Accept-stage delay hold ends
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2261 — Await the cancelled peer-close watch before an Accept-stage delay hold ends
+# BL-2269 — Await the cancelled peer-close watch before an Accept-stage delay hold ends
 
 ## Goal
 

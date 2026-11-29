@@ -1,16 +1,16 @@
 ---
-id: BL-2262
+id: BL-2270
 title: Prove that delayed TLS handshakes complete end to end after an Accept or STARTTLS delay
 priority: Normal
 assignee: Claude
 pipeline: direct
-depends-on: [BL-2260, BL-2261]
+depends-on: [BL-2260, BL-2269]
 touches: [Foundation/Surl.Networking.UnitTests, Conformance/Surl.Conformance.UnitTests]
 requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2262 — Prove that delayed TLS handshakes complete end to end after an Accept or STARTTLS delay
+# BL-2270 — Prove that delayed TLS handshakes complete end to end after an Accept or STARTTLS delay
 
 ## Goal
 

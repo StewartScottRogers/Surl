@@ -67,7 +67,7 @@ and record it as an ADR-0113 / ADR-0141 amendment.
   Networking `Integration` tests 27 passed; 100% line and branch coverage on both changed source
   files, measured before a field rename and one added test. Review: no must-fix items. Conformance
   stage skipped: no option, exit code or wire byte changed.
-- Filed: BL-2261 (the engine's `Accept` hold does not await its cancelled watch), BL-2262 (end-to-end
+- Filed: BL-2269 (the engine's `Accept` hold does not await its cancelled watch), BL-2270 (end-to-end
   proof of delayed TLS handshakes, including with pinned curl).
 
 ## Log
