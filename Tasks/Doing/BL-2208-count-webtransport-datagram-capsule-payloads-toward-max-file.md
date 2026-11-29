@@ -33,3 +33,4 @@ Found by reading while working BL-2188 (2026-11-28); nothing was run, so show it
 
 - 2026-11-28: Created.
 - 2026-11-28: Filed while working BL-2188.
+- 2026-11-29: Backlog -> Doing.
