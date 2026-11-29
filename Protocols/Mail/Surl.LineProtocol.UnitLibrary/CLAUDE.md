@@ -8,13 +8,14 @@ and for binary logins (amendments 23 and 25):
 
 - `CrlfLineReader` - one buffer over one connection. `ReadLineAsync` ends a line only at
   CRLF (a bare LF or CR is part of the line), bounded by `ExchangeLimits.MaxLineBytes` with no
-  byte read past it, and by the head timeout (from creation for the first line, from the first
-  byte for later ones); outcomes are `CrlfLineReadOutcome` values, and pipelined bytes stay
-  buffered. `ReadCountedRunAsync` copies an IMAP literal, `ReadDotStuffedBodyAsync` reads SMTP
-  `DATA` unstuffed to CRLF `.` CRLF bounded by `ExchangeLimits.MaxUploadBytes`,
+  byte read past it, and by a head clock: the first line has `ExchangeLimits.HeadTimeout`, or the
+  `firstLineTimeout` a constructor overload takes, counted from the reader's creation; each later
+  line has the whole `ExchangeLimits.HeadTimeout` from its first byte. Outcomes are
+  `CrlfLineReadOutcome` values, and pipelined bytes stay buffered. `ReadCountedRunAsync` copies an IMAP literal, `ReadDotStuffedBodyAsync`
+  reads SMTP `DATA` unstuffed to CRLF `.` CRLF bounded by `ExchangeLimits.MaxUploadBytes`,
   `ReadSaslContinuationAsync` reads and classifies a SASL continuation, and `DiscardBuffered`
   throws away what is buffered before a `STARTTLS` or `STLS` upgrade. Counted runs and bodies
-  are not under the head timeout.
+  are not under the head clock.
 - `DotUnstuffer` - the body reader's state machine (internal).
 - `DotStuffedBodyWriter` - POP3 `RETR` and `TOP`: stuffs after CRLF only, adds a CRLF to a
   non-empty message that lacks one, ends with `.` CRLF; an empty message is `.` CRLF alone.
