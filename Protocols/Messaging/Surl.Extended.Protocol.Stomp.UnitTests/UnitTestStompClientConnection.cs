@@ -15,6 +15,7 @@ internal sealed class UnitTestStompClientConnection : IConnection
     private readonly Channel<byte[]> inbound = Channel.CreateUnbounded<byte[]>();
     private readonly Lock gate = new();
     private readonly StringBuilder written = new();
+    private readonly TaskCompletionSource readAfterCompletedWrites = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private ReadOnlyMemory<byte> current;
     private int writes;
 
@@ -35,6 +36,12 @@ internal sealed class UnitTestStompClientConnection : IConnection
     public bool AreWritesCompleted { get; private set; }
 
     public bool IsAborted { get; private set; }
+
+    /// <summary>
+    /// Completes when a read starts after the writes were completed: the server's linger read,
+    /// whose timer exists by then.
+    /// </summary>
+    public Task ReadAfterCompletedWrites => readAfterCompletedWrites.Task;
 
     public EndPoint LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 61613);
 
@@ -59,6 +66,11 @@ internal sealed class UnitTestStompClientConnection : IConnection
 
     public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
+        if (AreWritesCompleted)
+        {
+            readAfterCompletedWrites.TrySetResult();
+        }
+
         while (current.IsEmpty)
         {
             if (!await inbound.Reader.WaitToReadAsync(cancellationToken))
