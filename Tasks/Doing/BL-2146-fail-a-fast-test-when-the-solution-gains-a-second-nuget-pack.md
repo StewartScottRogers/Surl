@@ -33,3 +33,4 @@ Found while working BL-2120 (2026-11-28): central package management fails a ref
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-29: Backlog -> Doing.
