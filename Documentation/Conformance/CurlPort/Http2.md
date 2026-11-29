@@ -27,6 +27,9 @@ the `h2c` Upgrade) agree: same exit code, output and `surl` notes, and the same 
 same `SETTINGS`, connection `WINDOW_UPDATE`, decoded request header list and `GOAWAY`). The 9 `https`
 cases are one port defect, below. No case showed a Surl defect.
 
+On 2026-11-29 (BL-2264) one `http` case on `win-x64`, the prior-knowledge Digest `GET`, no longer agreed: its
+decoded request frames show [finding 2](#2-the-port-resets-stream-1-after-the-digest-401).
+
 ## Findings
 
 The test reads this table: its first column is the Phase 7 case's name (ADR-0089 decision 5). Each
@@ -38,7 +41,7 @@ case mirrors the `UpstreamCurlFetchesFromSurlOverHttp2Tests` test of the same na
 
 ### Findings (win-x64)
 
-Shown on Windows only (BL-1625, from run 45412760425): on osx-arm64 the port agrees with upstream curl on these eight cases, so the run reported each listing as stale. The linux-x64 job reported the same eight as stale (BL-1626), so the listing is scoped away from linux-x64 too. A heading that names a platform in parentheses applies on that platform alone.
+The eight finding 1 cases below show on Windows only (BL-1625, from run 45412760425): on osx-arm64 the port agrees with upstream curl on them, so the run reported each listing as stale. The linux-x64 job reported the same eight as stale (BL-1626), so the listing is scoped away from linux-x64 too. The finding 2 case was measured on win-x64 on 2026-11-29 (BL-2264); it is also listed for the two other platforms below. A heading that names a platform in parentheses applies on that platform alone.
 
 | Test | Mirrors | Finding |
 | --- | --- | --- |
@@ -50,6 +53,7 @@ Shown on Windows only (BL-1625, from run 45412760425): on osx-arm64 the port agr
 | `Upload_AllowUploads_IsStoredWith201OverHttp2` | `UpstreamCurlFetchesFromSurlOverHttp2Tests.Upload_AllowUploads_IsStoredWith201OverHttp2` | [1](#1-the-port-does-not-offer-h2-by-alpn-on-https) |
 | `Get_FileLargerThanTheInitialWindow_IsServedWholeOverHttp2` | `UpstreamCurlFetchesFromSurlOverHttp2Tests.Get_FileLargerThanTheInitialWindow_IsServedWholeOverHttp2` | [1](#1-the-port-does-not-offer-h2-by-alpn-on-https) |
 | `Get_TwoUrls_ReuseOneHttp2Connection` | `UpstreamCurlFetchesFromSurlOverHttp2Tests.Get_TwoUrls_ReuseOneHttp2Connection` | [1](#1-the-port-does-not-offer-h2-by-alpn-on-https) |
+| `GetWithDigest_PriorKnowledge_IsServedOverHttp2` | `UpstreamCurlFetchesFromSurlOverHttp2Tests.GetWithDigest_PriorKnowledge_IsServedOverHttp2` | [2](#2-the-port-resets-stream-1-after-the-digest-401) |
 
 ### Findings (osx-arm64)
 
@@ -96,7 +100,10 @@ Run 45412760425 (BL-1624), classified by BL-1626: the same extra `RST_STREAM` as
 ### 2. The port resets stream 1 after the Digest 401
 
 - **Case:** `curl -sS -f --http2-prior-knowledge --digest -u tester:secret -w %{http_version} {surl}/hello.txt`
-  against `surl --user-file <tester:secret>`, osx-arm64 and linux-x64 (run 45412760425, BL-1625 and BL-1626).
+  against `surl --user-file <tester:secret>`, osx-arm64 and linux-x64 (run 45412760425, BL-1625 and BL-1626),
+  and win-x64 (measured 2026-11-29, BL-2264: Surl commit `aa09d93a681dc7ebeb90fb49237bda7b53093bf7`, the same
+  Curl port client and upstream build as under [What was measured](#what-was-measured)). Windows agreed on
+  this case on 2026-11-16; why it differs on 2026-11-29 is not traced.
 - **Exit code and output:** both 0, same body and version.
 - **First differing item:** the decoded request frames (`http`, so frames are compared, ADR-0089 amendment 4).
   After the 401 both clients send the same `SETTINGS` ack and a second `HEADERS` on stream 3 with the Digest
