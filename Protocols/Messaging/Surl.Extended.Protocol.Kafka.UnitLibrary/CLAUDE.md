@@ -29,8 +29,13 @@ ApiVersions, Metadata and SASL (BL-518, ADR-0105 decisions 1, 2 and 5):
 
 - `KafkaBroker` takes an `IAuthenticationPolicy`, asked once a connection whether an anonymous
   caller is let in (`--allow-anonymous`). When not, only ApiVersions, SaslHandshake and
-  SaslAuthenticate are served before a login; anything else closes with no bytes, and
-  `--head-timeout` runs from accept until the login is accepted.
+  SaslAuthenticate are served before a login; anything else closes with no bytes.
+- The first head clock (ADR-0006 Amendment 6; BL-2235): `--head-timeout` covers the first request
+  and, when a login is required, the login until it is accepted. It has the time
+  `ExchangeContext.GetFirstHeadTimeLeft()` gives once the policy has answered about an anonymous
+  caller, so with `ExchangeContext.FirstHeadClockStartTimestamp` set it is the head timeout less
+  the time since then (zero closes at once), and with none the whole head timeout. Past it the
+  connection closes with no bytes and a log note. Later requests have no head timeout.
 - `KafkaConnectionState` is what the broker keeps of one connection (its TLS session, the
   pending `KafkaSaslLogin`, the account logged in); every `KafkaRequest` carries it.
 - `KafkaApiVersionsAnswerer` answers v0 to v3 with `KafkaServedApis`' ranges.

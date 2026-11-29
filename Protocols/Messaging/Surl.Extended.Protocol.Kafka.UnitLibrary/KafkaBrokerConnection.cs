@@ -28,9 +28,10 @@ internal sealed class KafkaBrokerConnection(
     {
         isAnonymousAllowed = await authenticationPolicy.CheckPasswordLoginAsync(
             new PasswordLogin(context.Scheme, null, null, connection.TlsSession, LoginExchange.Of(context)), context.CancellationToken) == PasswordLoginVerdict.AcceptedUnchecked;
-        using var headTimeout = context.Limits.HeadTimeout == Timeout.InfiniteTimeSpan
+        var headTimeLeft = context.GetFirstHeadTimeLeft();
+        using var headTimeout = headTimeLeft == Timeout.InfiniteTimeSpan
             ? null
-            : new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+            : new CancellationTokenSource(headTimeLeft, context.TimeProvider);
 
         var frame = await ReadRequestAsync(headTimeout);
         while (frame is not null && Received(frame) is { } request)
@@ -65,8 +66,9 @@ internal sealed class KafkaBrokerConnection(
         return false;
     }
 
-    // The head timeout runs from accept until the first request is complete and, when a login
-    // is required, until it is accepted (ADR-0105 decisions 5 and 7).
+    // One first head clock covers the first request and, when a login is required, the login
+    // until it is accepted (ADR-0105 decisions 5 and 7). It has the time the context says the
+    // first head has left (ADR-0006 Amendment 6); later requests have no head timeout.
     private async ValueTask<KafkaRequestFrameReadResult?> ReadRequestAsync(CancellationTokenSource? headTimeout)
     {
         var isHeadOver = isAnyRequestRead && (isAnonymousAllowed || state.IsAuthenticated);

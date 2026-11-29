@@ -11,8 +11,16 @@ namespace Surl.Extended.Protocol.Kafka;
 /// <para>
 /// <b>Framing</b> (ADR-0105 decisions 1 and 7). A request is an INT32 size and that many bytes.
 /// A size of zero or less, or over <see cref="ExchangeLimits.MaxMessageBytes"/>, closes the
-/// connection with no bytes, the body never read. The first request must be complete within
-/// <see cref="ExchangeLimits.HeadTimeout"/>, or the connection closes with no bytes.
+/// connection with no bytes, the body never read.
+/// </para>
+/// <para>
+/// <b>Head clock</b> (ADR-0105 decisions 5 and 7; ADR-0006 Amendment 6). One clock covers the
+/// first request and, when a login is required, the SASL login until it is accepted. It has the
+/// time <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives once the policy has said whether
+/// an anonymous caller is let in: <see cref="ExchangeLimits.HeadTimeout"/>, less the time elapsed
+/// since <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/> when that is set. Past it the
+/// connection closes with no bytes and the exchange log notes why. Later requests have no head
+/// timeout, and an infinite head timeout starts no clock.
 /// </para>
 /// <para>
 /// <b>Outside the ranges</b> (ADR-0105 decision 1). An ApiVersions request above the served
