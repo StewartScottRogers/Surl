@@ -38,3 +38,4 @@ Start in `Foundation/Surl.Core.UnitLibrary/ServingEngine.cs`: `FaultThenSecureTh
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
