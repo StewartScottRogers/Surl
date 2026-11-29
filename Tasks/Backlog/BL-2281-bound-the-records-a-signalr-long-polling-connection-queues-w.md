@@ -1,5 +1,5 @@
 ---
-id: BL-2277
+id: BL-2281
 title: Bound the records a SignalR Long Polling connection queues while no poll takes them
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-29
 completed:
 ---
-# BL-2277 — Bound the records a SignalR Long Polling connection queues while no poll takes them
+# BL-2281 — Bound the records a SignalR Long Polling connection queues while no poll takes them
 
 ## Goal
 

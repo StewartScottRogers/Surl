@@ -46,7 +46,7 @@ Found while working BL-2225 (2026-11-29), by reading the code; nothing was run. 
   `Surl.HttpServing`'s deadline cannot end a write that ignores its token.
 - Gates: `dotnet build` 0 warnings; all fast tests pass (SignalR 575); library coverage 100% line and
   branch, 0 failing members.
-- Filed BL-2277 (Long Polling's untaken records are unbounded) and BL-2278 (a hub Close queued with no
+- Filed BL-2281 (Long Polling's untaken records are unbounded) and BL-2282 (a hub Close queued with no
   poll waiting is dropped, the next poll `404`).
 
 ## Log

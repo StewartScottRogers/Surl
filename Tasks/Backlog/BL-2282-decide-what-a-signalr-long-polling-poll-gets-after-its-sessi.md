@@ -1,5 +1,5 @@
 ---
-id: BL-2278
+id: BL-2282
 title: Decide what a SignalR Long Polling poll gets after its session ended with no poll waiting
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2278 — Decide what a SignalR Long Polling poll gets after its session ended with no poll waiting
+# BL-2282 — Decide what a SignalR Long Polling poll gets after its session ended with no poll waiting
 
 ## Goal
 
