@@ -4,7 +4,7 @@ title: Re-state NFR-017 once every server bounds its limit refusal writes
 priority: Low
 assignee: Claude
 pipeline: docs
-depends-on: [BL-2191, BL-2192, BL-2215, BL-2216, BL-2194, BL-2212, BL-2213, BL-2214, BL-2178, BL-2179, BL-2180, BL-2181, BL-2182, BL-2183, BL-2184, BL-2185, BL-2186, BL-2187, BL-2188, BL-2196, BL-2197, BL-2199, BL-2200, BL-2207, BL-2210, BL-2211, BL-2205]
+depends-on: [BL-2191, BL-2192, BL-2215, BL-2216, BL-2218, BL-2212, BL-2213, BL-2214, BL-2178, BL-2179, BL-2180, BL-2181, BL-2182, BL-2183, BL-2184, BL-2185, BL-2186, BL-2187, BL-2188, BL-2196, BL-2197, BL-2199, BL-2200, BL-2207, BL-2210, BL-2211, BL-2205]
 touches: [Documentation/Product/Requirements.md]
 requirement: NFR-017
 created: 2026-11-28
@@ -43,3 +43,4 @@ Filed while working BL-2143 (2026-11-28), after a read-only audit found servers 
 - 2026-11-28: BL-2204 replaced in depends-on by BL-2210 and BL-2211, its split.
 - 2026-11-28: BL-2195 replaced in depends-on by BL-2212, BL-2213 and BL-2214 (BL-2195 split after its run timed out).
 - 2026-11-28: depends-on BL-2193 replaced by BL-2215, BL-2216, the tasks BL-2193 was split into.
+- 2026-11-28: Depends on BL-2218 in place of BL-2194, which was split into BL-2217 and BL-2218.
