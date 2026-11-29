@@ -58,7 +58,7 @@ misses it, so it is sent and stays in flight after the reset.
   `PUBREC` meanwhile gets `PUBREL`, not its `PUBLISH` again (`[MQTT-4.3.3-6]`).
 - Choice: the room is freed at the reset, as criterion 1 requires, though the client may not yet have
   acknowledged the dropped publish. Holding the room until it does would stall a client that never does.
-  Filed BL-2257 to amend ADR-0159: `Documentation/Planning/Decisions` was in BL-2221's `touches`.
+  Filed BL-2261 to amend ADR-0159: `Documentation/Planning/Decisions` was in BL-2221's `touches`.
 - In the one-shot read, room a reset makes is seen after the client's next packet.
 - `/feature` stages ran in the session, with `code-reviewer` for the review. No conformance run: upstream
   curl has no `mqtt5`.

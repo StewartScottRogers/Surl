@@ -1,5 +1,5 @@
 ---
-id: BL-2257
+id: BL-2261
 title: Record in ADR-0159 that a control reset frees the MQTT 5 Receive Maximum room of the publishes it drops
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2257 — Record in ADR-0159 that a control reset frees the MQTT 5 Receive Maximum room of the publishes it drops
+# BL-2261 — Record in ADR-0159 that a control reset frees the MQTT 5 Receive Maximum room of the publishes it drops
 
 ## Goal
 
