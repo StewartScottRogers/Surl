@@ -34,3 +34,4 @@ Start in `Protocols/Mail/Surl.Protocol.Smtp.UnitLibrary/SmtpSession.cs` (`TryHan
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
