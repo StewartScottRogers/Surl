@@ -8,7 +8,7 @@ depends-on: [BL-2212]
 touches: [Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
-completed:
+completed: 2026-11-29
 ---
 # BL-2213 — Bound the write of the Socket.IO slow-consumer, ping-timeout and connect-timeout Closes by one second
 
@@ -31,10 +31,10 @@ Taking the stash: BL-2195's run left its work in the stash whose message is `dar
 
 ## Acceptance criteria
 
-- [ ] Tests show the same for the slow consumer (the stalled write queued ahead in the outbox), the ping timeout and the connect timeout.
-- [ ] A test shows that the ping timeout's end ends a fault delay holding an event or a CONNECT, and that the Close `1000` is then written and writes are completed, with no missed-deadline note.
-- [ ] The existing fault tests in `Surl.Extended.Protocol.SocketIo.UnitTests` pass unchanged.
-- [ ] `dotnet build Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
+- [x] Tests show the same for the slow consumer (the stalled write queued ahead in the outbox), the ping timeout and the connect timeout.
+- [x] A test shows that the ping timeout's end ends a fault delay holding an event or a CONNECT, and that the Close `1000` is then written and writes are completed, with no missed-deadline note.
+- [x] The existing fault tests in `Surl.Extended.Protocol.SocketIo.UnitTests` pass unchanged.
+- [x] `dotnet build Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
 
 ## Notes
 
@@ -43,8 +43,26 @@ Taking the stash: BL-2195's run left its work in the stash whose message is `dar
   only at the deadline. `AssertEndsAtTheWriteDeadlineAsync(harness, client)` is in
   `SocketIoWebSocketTransportTests.cs`; `WaitForNoteAsync` is only in `SocketIoSessionTests.cs`. If the stash cannot
   be read, write the change from this task's Context.
+- **The stash was not used.** `git stash list` was denied by this run's permission mode too; no other route to the
+  stash was taken, and the change was written from this task's Context. Nothing was applied, popped or dropped.
+- Delivered in the session rather than through separate `/feature` agents (the task fixes the design); the new tests
+  failed first, and the `code-reviewer` agent reviewed it (no must-fix). No conformance stage: an extended server has
+  no upstream curl oracle (ADR-0083), and no Close's bytes change. No new ADR: ADR-0006 section 5 and amendment 3
+  decide the deadline, and ADR-0124 the delay.
+- `SocketIoFaults.FindAsync` takes the token that ends the hold and hands `CommandStageFaults` a copy of the context
+  carrying it, so nothing outside the Socket.IO projects changes.
+- Decision: only a WebSocket's hold ends with the session (`SocketIoSession.FaultHoldToken`). A polling `POST`'s
+  hold stays on the exchange that opened the session, as before: the `POST`'s own token would cut a long delay off at
+  that connection's idle timeout, whose clock the hold does not pause. Filed as BL-2226.
+- From the review, a held packet whose session ends is now discarded (before, it was served once the delay ran out,
+  so a held `broadcast` still reached other sessions). The library's `CLAUDE.md` says so.
+- Also from the review, an oversize polling body's `1009` after an upgrade has no deadline: BL-2214 already covers it
+  (BL-2225, filed here for it, is Deferred as its duplicate).
+- Results: `dotnet build` clean (0 warnings), `dotnet format --verify-no-changes` clean, fast tests 31271 passed,
+  3 skipped, 0 failed; Socket.IO tests 308 passed (5 repeat runs), library coverage 100% line and 100% branch.
 
 ## Log
 
 - 2026-11-28: Created (split from BL-2195).
 - 2026-11-28: Backlog -> Doing.
+- 2026-11-29: Doing -> Done. The slow-consumer, ping-timeout and connect-timeout Socket.IO Closes are given up on one second after the violation, and a WebSocket session's end ends a fault delay's hold.
