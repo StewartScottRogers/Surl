@@ -32,3 +32,4 @@ A Cloud Storage object in a `--bucket` bucket whose content path needs percent-e
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
