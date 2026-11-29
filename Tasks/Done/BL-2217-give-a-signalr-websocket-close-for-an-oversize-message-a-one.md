@@ -56,7 +56,7 @@ Then, with the Edit tool, take out what belongs to BL-2218 so every line left is
 - Added `RunAsync_ClientGoneReadAfterTheFarewellWasDecided_KeepsTheFarewell`: leaving out BL-2218's second-end test left `Decide`'s ignored-second-end branch uncovered.
 - Review (`code-reviewer`): no code defect. Acted on its findings: doc comments now say only the WebSocket transport applies the deadline; added `RunAsync_CloseForNoLimitStalledPastOneSecond_StillWaitsForTheWrite`; the stalled-limit-close cancellation test now waits for the held write (`UnitTestDuplexConnection.WaitForAHeldWriteAsync`); the `close_notify` comment names `SslStream`. `UnitTestDuplexConnection.HeldWriteCount` has no reader until BL-2218's slow-consumer test.
 - The session still waits, with no deadline, for work queued ahead of an end to stop (BL-2218). The library's `CLAUDE.md` is BL-2218's.
-- Filed BL-2219 (the Server-Sent Events transport ignores the deadline), with the board script directly, and added it to BL-2189's `depends-on`.
+- Filed BL-2225 (the Server-Sent Events transport ignores the deadline), with the board script directly, and added it to BL-2189's `depends-on`.
 - Results after the review fixes: `dotnet build -warnaserror` and `dotnet format --verify-no-changes` clean; the whole solution's fast tests 31212 passed, 3 skipped, 0 failed; the SignalR tests 548 passed with the library at 100% line and branch coverage.
 
 ## Log

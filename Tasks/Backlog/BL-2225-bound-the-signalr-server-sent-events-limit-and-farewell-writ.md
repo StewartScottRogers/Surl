@@ -1,5 +1,5 @@
 ---
-id: BL-2219
+id: BL-2225
 title: Bound the SignalR Server-Sent Events limit and farewell writes by one second
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2219 — Bound the SignalR Server-Sent Events limit and farewell writes by one second
+# BL-2225 — Bound the SignalR Server-Sent Events limit and farewell writes by one second
 
 ## Goal
 
