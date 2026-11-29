@@ -40,3 +40,4 @@ The clocks `ImapCommandReader` starts for literals and later lines are not chang
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
