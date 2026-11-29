@@ -31,3 +31,4 @@ Found while working BL-2143 (2026-11-28): in one full fast-test run the test abo
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-29: Backlog -> Doing.
