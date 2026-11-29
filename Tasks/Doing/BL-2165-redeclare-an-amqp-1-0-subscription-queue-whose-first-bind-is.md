@@ -52,3 +52,4 @@ and its bind declares it once more and binds, or answers what now holds the name
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-29: Backlog -> Doing.
