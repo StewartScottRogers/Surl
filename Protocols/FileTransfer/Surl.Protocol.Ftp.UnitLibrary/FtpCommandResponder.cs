@@ -18,8 +18,12 @@ namespace Surl.Protocol.Ftp;
 /// <see cref="FtpPath.ToQuotedReplyText"/> and <see cref="FtpPath.ToReplyText(byte[])"/>
 /// (ADR-0006, section 3); a listing sent over a data connection names each entry in UTF-8, as
 /// <c>FEAT</c>'s <c>UTF8</c> says. TLS is <c>AUTH TLS</c> (or <c>AUTH SSL</c>), <c>PBSZ</c> and
-/// <c>PROT</c>, with <c>CCC</c> always refused (ADR-0052, decision 5). It is not safe for
-/// concurrent calls.
+/// <c>PROT</c>, with <c>CCC</c> always refused (ADR-0052, decision 5). A data connection is
+/// reset when its transfer breaks (<c>426</c>) or the file system fails it (<c>451</c>), and
+/// closed without a reset when the transfer succeeds or an upload is refused as too large; that
+/// refusal's <c>552</c> is written within
+/// <see cref="FtpProtocolServer.LimitReplyWriteDeadline"/> (ADR-0052, Amendment 1). It is not
+/// safe for concurrent calls.
 /// </remarks>
 internal sealed partial class FtpCommandResponder : IAsyncDisposable
 {
@@ -161,7 +165,12 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     /// Answers one command line.
     /// </summary>
     /// <param name="line">The line's bytes, without its line ending.</param>
-    /// <returns><see langword="true"/> when the connection stays open for the next command; <see langword="false"/> after <c>QUIT</c>.</returns>
+    /// <returns>
+    /// <see langword="true"/> when the connection stays open for the next command;
+    /// <see langword="false"/> after <c>QUIT</c>, after a <c>drop</c> fault rule aborted the
+    /// connection, and when the <c>552</c> to an upload refused as too large was not written within
+    /// its deadline.
+    /// </returns>
     public ValueTask<bool> AnswerAsync(byte[] line)
     {
         var commandLine = FtpCommandLine.Split(line);
@@ -704,7 +713,8 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             return await ReplyAsync(refusal);
         }
 
-        return await ReplyAsync(await ReceiveUploadAsync(target!.Value.Mapping, appends || offset > 0, argument));
+        var reply = await ReceiveUploadAsync(target!.Value.Mapping, appends || offset > 0, argument);
+        return reply == UploadTooLarge ? await ReplyToALimitAsync(reply) : await ReplyAsync(reply);
     }
 
     // Everything the server can see is checked before a data connection is used; what only the
@@ -959,6 +969,13 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
 
         return true;
     }
+
+    // The reply to a limit that leaves the session going: the connection stays open when the
+    // reply is written within the deadline, and the exchange ends when it is not (ADR-0006,
+    // section 5; ADR-0052, Amendment 1).
+    private async ValueTask<bool> ReplyToALimitAsync(string reply) =>
+        await FtpProtocolServer.TryWriteWithinLimitReplyDeadlineAsync(
+            context, cancellationToken => connection.WriteAsync(Encoding.ASCII.GetBytes(reply + "\r\n"), cancellationToken));
 
     private ValueTask WriteControlAsync(byte[] bytes) =>
         upstreamTestCaseReplies?.SlowsControlReplies == true

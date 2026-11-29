@@ -16,7 +16,9 @@ namespace Surl.Protocol.Ftp;
 /// <see cref="FtpDataConnectionNotOpenedException"/>. A read the data connection fails with
 /// <see cref="IOException"/> sets <see cref="ConnectionReadFailed"/>, so the caller can tell
 /// the client going away from the file system failing. Disposing it disposes the data
-/// connection, if one was opened.
+/// connection, if one was opened, which closes it without a reset. It is reset only by
+/// <see cref="AbortConnection"/>, for an upload that broke or that the file system failed;
+/// one refused as too large is closed (<see cref="OpenIfUnopenedThenCloseConnectionAsync"/>).
 /// </remarks>
 internal sealed class DataConnectionUploadStream : Stream
 {

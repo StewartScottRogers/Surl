@@ -271,6 +271,87 @@ public sealed class FtpUploadTests
     }
 
     [TestMethod]
+    public async Task Stor_AfterA552WrittenInTime_AnswersTheNextCommand()
+    {
+        var fileSystem = StandardFileSystem();
+
+        var written = await ServeLoggedInAsync(
+            "EPSV\r\nSTOR b.txt\r\nNOOP\r\n", TestContext.CancellationToken, Passive(new InMemoryConnection(Ascii(Upload))), contentStore: Store(fileSystem, maxUploadBytes: 4));
+
+        Assert.AreEqual(PassiveReply + "150 Opening data connection for b.txt\r\n552 Upload exceeds the size limit\r\n200 NOOP ok\r\n", written);
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "Past --max-filesize")]
+    [DataRow(true, DisplayName = "Refused by an out-of-space rule")]
+    public async Task Stor_552NotTakenWithinTheWriteDeadline_EndsTheExchangeWithoutAbortingTheControlConnection(bool isOutOfSpace)
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var dataConnection = new InMemoryConnection(Ascii(Upload));
+        var connection = StallingAtThe552();
+        var store = isOutOfSpace
+            ? Store(StandardFileSystem(), faults: new ScriptedFaultPlan(new FaultRule("f7", FaultKind.OutOfSpace)))
+            : Store(StandardFileSystem(), maxUploadBytes: 4);
+
+        var serving = Server(contentStore: store)
+            .ServeAsync(connection, Context(clock, TestContext.CancellationToken, log: log, dataConnections: Passive(dataConnection)));
+        await connection.WriteStalled.WaitAsync(TestContext.CancellationToken);
+        AssertClosedNotReset(dataConnection);
+        clock.Advance(FtpProtocolServer.LimitReplyWriteDeadline - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.AreEqual(Greeting + AnonymousLoginReplies + PassiveReply + "150 Opening data connection for b.txt\r\n", Text(connection.WrittenBytes));
+        Assert.IsFalse(connection.WritesCompleted);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("The reply was not written within the one-second write deadline; the connection was closed.", log.Notes[^1]);
+    }
+
+    [TestMethod]
+    public async Task Stor_ExchangeCancelledWhileThe552IsWritten_StillGetsItsSecond()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = StallingAtThe552();
+
+        var serving = Server(contentStore: Store(StandardFileSystem(), maxUploadBytes: 4))
+            .ServeAsync(connection, Context(clock, idleTimeout.Token, log: log, dataConnections: Passive(new InMemoryConnection(Ascii(Upload)))));
+        await connection.WriteStalled.WaitAsync(TestContext.CancellationToken);
+        await idleTimeout.CancelAsync();
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(FtpProtocolServer.LimitReplyWriteDeadline);
+        await serving;
+
+        Assert.IsFalse(connection.Aborted);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "The upload grew past the limit of 4 bytes; the partial upload was deleted and the data connection was closed.",
+                "The reply was not written within the one-second write deadline; the connection was closed.",
+            },
+            log.Notes.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Stor_ShutdownWhileThe552IsWritten_Throws()
+    {
+        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = StallingAtThe552();
+
+        var serving = Server(contentStore: Store(StandardFileSystem(), maxUploadBytes: 4)).ServeAsync(
+            connection,
+            Context(new ManualTimeProvider(), shutdown.Token, dataConnections: Passive(new InMemoryConnection(Ascii(Upload))), shutdownToken: shutdown.Token));
+        await connection.WriteStalled.WaitAsync(TestContext.CancellationToken);
+        await shutdown.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.IsFalse(connection.Aborted);
+    }
+
+    [TestMethod]
     public async Task Stor_NoDataConnectionArrives_Answers425AndWritesNothing()
     {
         var fileSystem = StandardFileSystem();
@@ -333,6 +414,11 @@ public sealed class FtpUploadTests
 
     private static InMemoryDataConnections Passive(IConnection dataConnection) =>
         new InMemoryDataConnections().ScriptPassiveListener(PassiveEndPoint, dataConnection);
+
+    // A client that takes the greeting, the replies to USER, PASS and EPSV and the 150, and
+    // then reads no more: the next write, the 552, waits.
+    private static WriteStallingConnection StallingAtThe552() =>
+        new(Ascii(AnonymousLogin + "EPSV\r\nSTOR b.txt\r\n"), writesBeforeStalling: 5);
 
     private static void AssertClosedNotReset(InMemoryConnection dataConnection)
     {

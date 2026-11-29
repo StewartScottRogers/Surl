@@ -56,7 +56,11 @@ connection with no reply and ends the session, both through `CommandStageFaults.
   connection closed, never reset, before the `552` (ADR-0052 Amendment 1); one refused before
   the first read opens it first, with the `150` (and the handshake under `PROT P`), or answers
   `425` when none can be opened. A broken upload (`426`) and a failing file system (`451`)
-  still reset it.
+  still reset it. That `552` is written within `LimitReplyWriteDeadline`
+  (`FtpProtocolServer.TryWriteWithinLimitReplyDeadlineAsync`, which the `500` and the two `421`
+  replies to a late line and a cancelled exchange use too): written, the control connection stays
+  open for the next command; not written in time, the exchange ends and the control connection is
+  closed without a reset.
 - The server half of upstream curl's test cases (ADR-0080 decision 2, BL-394), never composed by
   the shipped `surl`: `FtpUpstreamTestCaseServer` is `FtpProtocolServer` with the case's
   `FtpUpstreamTestCaseReplies` (parts `data`, `dataNUM`, `size`, `mdtm` and the `<servercmd>`

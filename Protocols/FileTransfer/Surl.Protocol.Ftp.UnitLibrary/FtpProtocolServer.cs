@@ -68,6 +68,25 @@ namespace Surl.Protocol.Ftp;
 /// is opened, answers <c>425</c> when none can be, and otherwise sends <c>150</c>, the file
 /// from the offset, and <c>226</c> - or <c>426</c> when curl closes the data connection early,
 /// or <c>451</c> when the file fails to read part way, resetting the data connection either way.
+/// A listing whose data connection the client closes early is <c>426</c> and a reset too. A
+/// transfer that succeeds closes its data connection without a reset.
+/// </para>
+/// <para>
+/// <b>Uploads.</b> A <c>STOR</c> or <c>APPE</c> whose data connection fails before the whole
+/// upload arrived is <c>426</c>, and one the file system fails is <c>451</c>; either resets the
+/// data connection, if one is open.
+/// </para>
+/// <para>
+/// <b>Uploads past a limit.</b> An upload past <c>--max-filesize</c>, or refused by an
+/// <c>out-of-space</c> fault rule, has its data connection closed, never reset, and is then
+/// answered <c>552</c> (ADR-0052, Amendment 1); one refused before a data connection was open
+/// opens it first, and is answered <c>425</c> instead when it cannot be opened or its TLS
+/// handshake fails. The <c>552</c> is written within <see cref="LimitReplyWriteDeadline"/>,
+/// started when its write starts and linked to <see cref="ExchangeContext.ShutdownToken"/>, as
+/// the <c>500</c> and the two <c>421</c> replies to a late line and a cancelled exchange are;
+/// unlike them it leaves writes open, and once written the control connection stays open for the
+/// next command. One not written in time ends the exchange, the control connection closed
+/// without a reset.
 /// </para>
 /// <para>
 /// <b>Limits.</b> A command line longer than <see cref="ExchangeLimits.MaxLineBytes"/>, its line
@@ -90,7 +109,9 @@ namespace Surl.Protocol.Ftp;
 public sealed class FtpProtocolServer : IConnectionProtocolServer, IConnectionRefusalWriter, IExchangeBytesRedactingServer
 {
     /// <summary>
-    /// How long the reply to a line that is too long, or late, may take to write (ADR-0006, section 5).
+    /// How long the reply to a limit may take to write (ADR-0006, section 5): to a line that is
+    /// too long or late, to an exchange cancelled for a limit, and the <c>552</c> to an upload
+    /// refused as too large (ADR-0052, Amendment 1).
     /// </summary>
     public static readonly TimeSpan LimitReplyWriteDeadline = TimeSpan.FromSeconds(1);
 
@@ -156,7 +177,9 @@ public sealed class FtpProtocolServer : IConnectionProtocolServer, IConnectionRe
 
     /// <summary>
     /// Sends the greeting, then answers every command line on <paramref name="connection"/>
-    /// until the client quits or closes it, or a line is too long or late.
+    /// until the client quits or closes it, a line is too long or late, a <c>552</c> is not
+    /// written within its deadline, a <c>drop</c> fault rule aborts it, or the exchange is
+    /// cancelled.
     /// </summary>
     /// <param name="connection">The accepted control connection.</param>
     /// <param name="context">What the server is told about this exchange.</param>
@@ -255,25 +278,47 @@ public sealed class FtpProtocolServer : IConnectionProtocolServer, IConnectionRe
         return false;
     }
 
-    // A limit's reply gets one second to be written, and then writes are completed; a peer
-    // that does not read it in time is closed all the same, never aborted (ADR-0006, section 5).
-    // The deadline is linked to shutdown, never to the exchange's token: the reply to a limit's
-    // cancellation is written after that token is cancelled, and a reply already being written
-    // when the exchange is cancelled for a limit still gets its second; shutdown cuts it off (ADR-0059).
-    private static async Task WriteLimitReplyAsync(IConnection connection, ExchangeContext context, string reply)
+    /// <summary>
+    /// Runs <paramref name="writeAsync"/>, the write of a reply to a limit, under
+    /// <see cref="LimitReplyWriteDeadline"/> (ADR-0006, section 5). Past the deadline it notes
+    /// that in the exchange log and answers <see langword="false"/>: the caller then ends the
+    /// exchange, so the connection is closed without being aborted.
+    /// </summary>
+    /// <remarks>
+    /// The deadline is linked to shutdown, never to the exchange's token: the reply to a limit's
+    /// cancellation is written after that token is cancelled, and a reply already being written
+    /// when the exchange is cancelled for a limit still gets its second; shutdown cuts it off
+    /// (ADR-0059).
+    /// </remarks>
+    /// <param name="context">The exchange: its clock, shutdown token and log.</param>
+    /// <param name="writeAsync">Writes the reply, on the token it is given.</param>
+    /// <returns>Whether the reply was written within the deadline.</returns>
+    /// <exception cref="OperationCanceledException">Shutdown cut the write off.</exception>
+    internal static async Task<bool> TryWriteWithinLimitReplyDeadlineAsync(
+        ExchangeContext context, Func<CancellationToken, ValueTask> writeAsync)
     {
         using var deadline = new CancellationTokenSource(LimitReplyWriteDeadline, context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.ShutdownToken, deadline.Token);
         try
         {
-            await WriteAsync(connection, reply, cancellation.Token);
-            await connection.CompleteWritesAsync(cancellation.Token);
+            await writeAsync(cancellation.Token);
+            return true;
         }
         catch (OperationCanceledException) when (!context.ShutdownToken.IsCancellationRequested)
         {
             context.Log.Note("The reply was not written within the one-second write deadline; the connection was closed.");
+            return false;
         }
     }
+
+    // A limit's reply that ends the exchange: written, then writes completed, both within the
+    // one deadline.
+    private static Task WriteLimitReplyAsync(IConnection connection, ExchangeContext context, string reply) =>
+        TryWriteWithinLimitReplyDeadlineAsync(context, async cancellationToken =>
+        {
+            await WriteAsync(connection, reply, cancellationToken);
+            await connection.CompleteWritesAsync(cancellationToken);
+        });
 
     private static ValueTask WriteAsync(IConnection connection, string text, CancellationToken cancellationToken) =>
         connection.WriteAsync(Encoding.ASCII.GetBytes(text), cancellationToken);
