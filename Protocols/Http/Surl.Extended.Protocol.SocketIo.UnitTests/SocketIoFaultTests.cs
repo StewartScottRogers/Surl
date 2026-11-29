@@ -80,6 +80,43 @@ public sealed class SocketIoFaultTests
     }
 
     [TestMethod]
+    public async Task Connect_ExchangeCancelledForALimitDuringADelay_EndsTheHoldAndWritesTheFarewell()
+    {
+        var harness = new SocketIoServerHarness();
+        using var cancellation = new CancellationTokenSource();
+        var hold = TimeSpan.FromMinutes(10);
+        var rule = Rule(FaultKind.Delay) with { DelayMilliseconds = (int)hold.TotalMilliseconds };
+        var client = await SocketIoClient.ConnectAsync(harness, harness.Context(cancellationToken: cancellation.Token, faults: new ScriptedFaultPlan(rule)));
+        client.SendText("40" + TokenPayload);
+        await harness.Clock.WaitForTimerDueAtAsync(harness.Clock.GetUtcNow() + hold);
+
+        await cancellation.CancelAsync();
+
+        Assert.AreEqual(1001, await client.WaitForCloseCodeAsync());
+        await client.EndAsync();
+        Assert.HasCount(1, client.Messages());
+    }
+
+    [TestMethod]
+    public async Task Post_UnderADelayRuleWhenTheSessionEnds_IsStillHeldForTheWholeDelay()
+    {
+        var harness = new SocketIoServerHarness();
+        var hold = TimeSpan.FromMinutes(10);
+        var rule = Rule(FaultKind.Delay) with { DelayMilliseconds = (int)hold.TotalMilliseconds };
+        var polling = await SocketIoPollingClient.OpenAsync(harness, harness.Context(faults: new ScriptedFaultPlan(rule)));
+        var held = polling.PostAsync("40" + TokenPayload);
+        await harness.Clock.WaitForTimerDueAtAsync(harness.Clock.GetUtcNow() + hold);
+
+        // A second concurrent POST ends the session while the first is held.
+        await polling.PostAsync("6");
+        await SocketIoPollingClient.WaitForSessionCountAsync(harness, 0);
+
+        Assert.IsFalse(held.IsCompleted);
+        harness.Clock.Advance(hold);
+        Assert.AreEqual("ok", SocketIoPollingClient.Body(await held.WaitAsync(TimeSpan.FromSeconds(10))));
+    }
+
+    [TestMethod]
     [DataRow(FaultKind.Error, null)]
     [DataRow(FaultKind.RefuseLogin, null)]
     public async Task Connect_UnderARuleThatDoesNotFit_IsServedAndNoted(FaultKind kind, string? reply)

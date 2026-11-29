@@ -84,6 +84,84 @@ public sealed class SocketIoWebSocketTransportTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_SlowConsumerWithAStalledWriteQueuedAhead_GivesUpOnTheCloseAfterOneSecond()
+    {
+        var harness = new SocketIoServerHarness();
+        var client = await SocketIoClient.ConnectNamespaceAsync(harness, "/", TokenPayload);
+        // Two echoes of this are past the 1048576 bytes a session may have unsent.
+        var largeEvent = "42[\"" + new string('x', 600000) + "\"]";
+        client.Connection.HoldWrites();
+        client.SendText(largeEvent);
+        await client.Connection.WaitForHeldWriteAsync();
+
+        client.SendText(largeEvent);
+
+        await AssertEndsAtTheWriteDeadlineAsync(harness, client);
+        Assert.HasCount(2, client.Messages());
+        Assert.ContainsSingle(note => note.StartsWith("Frames dropped: ", StringComparison.Ordinal), harness.Log.Notes);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_PingTimeoutWithThePingStalled_GivesUpOnTheCloseAfterOneSecond()
+    {
+        var harness = new SocketIoServerHarness();
+        var client = await SocketIoClient.ConnectNamespaceAsync(harness, "/", TokenPayload);
+        client.Connection.HoldWrites();
+        await harness.Clock.AdvanceWhenWaitingAsync(SocketIoSession.PingInterval);
+        await client.Connection.WaitForHeldWriteAsync();
+
+        await harness.Clock.AdvanceWhenWaitingAsync(SocketIoSession.PingTimeout);
+
+        await AssertEndsAtTheWriteDeadlineAsync(harness, client);
+        Assert.IsFalse(client.Connection.WritesCompleted);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ConnectTimeoutWithWritesHeld_GivesUpOnTheCloseAfterOneSecond()
+    {
+        var harness = new SocketIoServerHarness();
+        var headTimeout = TimeSpan.FromSeconds(5);
+        var client = await SocketIoClient.ConnectAsync(harness, HeadTimeoutContext(harness, headTimeout));
+        client.Connection.HoldWrites();
+
+        await harness.Clock.AdvanceWhenWaitingAsync(headTimeout);
+
+        await AssertEndsAtTheWriteDeadlineAsync(harness, client);
+        Assert.IsFalse(client.Connection.WritesCompleted);
+    }
+
+    [TestMethod]
+    [DataRow("hello", DisplayName = "an event held")]
+    [DataRow("connect", DisplayName = "a CONNECT held")]
+    public async Task ServeAsync_PingTimeoutWhileAFaultHoldsAPacket_EndsTheHoldAndWritesTheClose(string command)
+    {
+        var harness = new SocketIoServerHarness();
+        var hold = TimeSpan.FromMinutes(10);
+        var rule = new FaultRule("f1", FaultKind.Delay) { Scheme = "socketio", Command = command, DelayMilliseconds = (int)hold.TotalMilliseconds };
+        var context = HeadTimeoutContext(harness, Timeout.InfiniteTimeSpan) with { Faults = new ScriptedFaultPlan(rule) };
+        var client = await SocketIoClient.ConnectAsync(harness, context);
+        client.SendText("40" + TokenPayload);
+        if (command == "hello")
+        {
+            await client.WaitForMessagesAsync(2);
+            client.SendText("42[\"hello\"]");
+        }
+
+        await harness.Clock.WaitForTimerDueAtAsync(harness.Clock.GetUtcNow() + hold);
+        var answered = client.Messages();
+        await harness.Clock.AdvanceWhenWaitingAsync(SocketIoSession.PingInterval);
+        await client.WaitForMessagesAsync(answered.Length + 1);
+
+        await harness.Clock.AdvanceWhenWaitingAsync(SocketIoSession.PingTimeout);
+
+        Assert.AreEqual(1000, await client.WaitForCloseCodeAsync());
+        await client.EndAsync();
+        Assert.IsTrue(client.Connection.WritesCompleted);
+        CollectionAssert.AreEqual(answered.Append("2").ToArray(), client.Messages());
+        Assert.IsFalse(harness.Log.Notes.Any(IsMissedDeadlineNote));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_OversizeMessageWithWriteCompletionHeld_GivesUpAfterOneSecondWithoutALinger()
     {
         var harness = new SocketIoServerHarness();
@@ -378,6 +456,9 @@ public sealed class SocketIoWebSocketTransportTests
 
     private static ExchangeContext SmallMessageContext(SocketIoServerHarness harness, CancellationToken cancellationToken = default) =>
         harness.Context(new ExchangeLimits(TimeSpan.FromSeconds(30), 102400, 8192, maxMessageBytes: 64, 104857600), cancellationToken);
+
+    private static ExchangeContext HeadTimeoutContext(SocketIoServerHarness harness, TimeSpan headTimeout) =>
+        harness.Context(ExchangeLimits.Default with { HeadTimeout = headTimeout });
 
     // A message past SmallMessageContext's 64 bytes: in one frame past the frame reader's limit, or
     // in two fragments, each within it.

@@ -156,7 +156,7 @@ internal sealed class SocketIoSession
         if (!Outbox.TryQueue(item))
         {
             context.Log.Note($"Frames dropped: more than {SocketIoOutbox.MaxUnsentBytes} bytes would be unsent.");
-            Decide(SocketIoSessionEnd.WebSocketClose(SocketIoSessionEnd.PolicyViolation, $"more than {SocketIoOutbox.MaxUnsentBytes} bytes would be unsent"));
+            Decide(SocketIoSessionEnd.LimitClose(SocketIoSessionEnd.PolicyViolation, $"more than {SocketIoOutbox.MaxUnsentBytes} bytes would be unsent"));
         }
     }
 
@@ -478,7 +478,7 @@ internal sealed class SocketIoSession
                 break;
             case SocketIoPacketType.Event:
             case SocketIoPacketType.BinaryEvent:
-                await AnswerEventAsync(packet, attachments);
+                await AnswerEventAsync(packet, attachments, token);
                 break;
         }
 
@@ -511,7 +511,7 @@ internal sealed class SocketIoSession
         }
 
         account = login.UserName;
-        if (await SocketIoFaults.FindAsync(context, account, name, SocketIoFaults.ConnectCommand) is { } fault)
+        if (await SocketIoFaults.FindAsync(context, account, name, SocketIoFaults.ConnectCommand, FaultHoldToken(token)) is { } fault)
         {
             ApplyConnectFault(name, fault);
 
@@ -531,6 +531,17 @@ internal sealed class SocketIoSession
 
     private void SendConnectError(string name, string message) =>
         Deliver(Item(TextPacket(SocketIoPacketType.ConnectError, name, "{\"message\":\"" + System.Text.Json.JsonEncodedText.Encode(message) + "\"}"), []));
+
+    // What ends a fault delay's hold: on a WebSocket the read loop's token, which the session's end
+    // cancels, so a held packet never holds back the end's Close; for a polling POST, the cancellation
+    // of the exchange that opened the session.
+    private CancellationToken FaultHoldToken(CancellationToken readToken)
+    {
+        lock (gate)
+        {
+            return transport == SocketIoTransportState.WebSocket ? readToken : context.CancellationToken;
+        }
+    }
 
     // BL-1064: a drop ends the session in place of the answer; an error rule's text is the CONNECT_ERROR message.
     private void ApplyConnectFault(string name, FaultRule fault)
@@ -560,7 +571,7 @@ internal sealed class SocketIoSession
 
     // Echo, or broadcast to every session on the namespace; an ack id is answered by an ACK
     // carrying the arguments instead of an echo (ADR-0120, decisions 5 and 6).
-    private async Task AnswerEventAsync(SocketIoPacket packet, IReadOnlyList<byte[]> attachments)
+    private async Task AnswerEventAsync(SocketIoPacket packet, IReadOnlyList<byte[]> attachments, CancellationToken token)
     {
         var name = packet.Namespace;
         if (!IsConnectedTo(name))
@@ -568,7 +579,7 @@ internal sealed class SocketIoSession
             return;
         }
 
-        if (await SocketIoFaults.FindAsync(context, account, name, SocketIoEventPayload.Name(packet.Payload)) is { } fault)
+        if (await SocketIoFaults.FindAsync(context, account, name, SocketIoEventPayload.Name(packet.Payload), FaultHoldToken(token)) is { } fault)
         {
             ApplyEventFault(packet, fault);
 
@@ -631,14 +642,14 @@ internal sealed class SocketIoSession
             var (pingDue, pongDue, connectDue, wake) = Deadlines();
             if (now >= pongDue)
             {
-                Decide(SocketIoSessionEnd.WebSocketClose(SocketIoSessionEnd.NormalClosure, "no pong arrived within pingTimeout"));
+                Decide(SocketIoSessionEnd.LimitClose(SocketIoSessionEnd.NormalClosure, "no pong arrived within pingTimeout"));
 
                 return;
             }
 
             if (now >= connectDue)
             {
-                Decide(SocketIoSessionEnd.WebSocketClose(SocketIoSessionEnd.NormalClosure, "no namespace was connected within --head-timeout"));
+                Decide(SocketIoSessionEnd.LimitClose(SocketIoSessionEnd.NormalClosure, "no namespace was connected within --head-timeout"));
 
                 return;
             }

@@ -41,14 +41,16 @@ long-polling and the WebSocket:
 - `SocketIoWebSocketTransport` carries a session over a WebSocket: frames to packets and back, the
   probe of a polling session's WebSocket (`2probe` answered `3probe`, then `5`), and the end's Close;
   a limit's cancellation gets a DISCONNECT per namespace then Close `1001`; shutdown gets nothing.
-- Write deadlines (ADR-0006 section 5 and amendment 3; BL-2212): an end made with
+- Write deadlines (ADR-0006 section 5 and amendment 3; BL-2212, BL-2213): an end made with
   `SocketIoSessionEnd.LimitClose` gives a `SocketIoLimitCloseDeadline` of one second, from the violation, on
   the context's `TimeProvider`, over the bytes queued ahead, the Close and the completion of writes, cutting
   off the wait even for a call that takes no token. Past it the log notes it and the exchange ends with no
   abort and no linger. Only the deadline gives up on a wait (`SocketIoLimitCloseDeadline.WriteAsync`): an
-  exchange cancellation is left to cancel the pending write, so the farewell never overlaps one. So far only the oversize ends (`1009`: a frame, a message, or a binary packet and its
-  attachments past `--max-message`) are marked; every other Close but the farewell, which has its own second,
-  waits as long as the exchange lasts.
+  exchange cancellation is left to cancel the pending write, so the farewell never overlaps one. Four kinds of
+  end are limits': an oversize message (`1009`: a frame, a message, or a binary packet and its attachments past
+  `--max-message`), the slow consumer (`1008`, whose deadline also covers the stalled write queued ahead), the
+  missing pong (`1000`) and the connect timeout (`1000`). Every other Close but the farewell, which has its own
+  second, waits as long as the exchange lasts.
 
 The codecs (BL-453, ADR-0120 decisions 0, 3 and 6 and the packet limits of 7):
 
@@ -72,7 +74,10 @@ Still to come: the command line (BL-455).
 
 Faults (BL-1064, ADR-0124 decisions 4 and 9): `SocketIoFaults` asks `ExchangeContext.Faults` for each namespace
 CONNECT after its login is accepted (`command` `connect`) and each event of a connected namespace (`command` the
-event name), with `path` the namespace and `account` the login's user name. A delay holds the packet; a drop ends
+event name), with `path` the namespace and `account` the login's user name. A delay holds the packet. On a
+WebSocket the session's end ends the hold, so it never holds back the end's Close, and the held packet is
+discarded unanswered (a held `broadcast` reaches no one); a polling `POST`'s hold is not ended by the session's
+end, only by the cancellation of the exchange that opened the session. A drop ends
 the session silently; an `error` rule with a reply answers a CONNECT with a CONNECT_ERROR whose `message` is the
 text, and an event that carried an ack id with an ACK holding `[{"error":"text"}]` (an event with no ack id is
 swallowed, as nothing can carry the error back). Each publishes a `FaultAppliedEvent`; any other rule is noted and
