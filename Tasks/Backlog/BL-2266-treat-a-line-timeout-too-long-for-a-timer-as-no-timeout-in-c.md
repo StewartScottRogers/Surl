@@ -1,5 +1,5 @@
 ---
-id: BL-2257
+id: BL-2266
 title: Treat a line timeout too long for a timer as no timeout in CrlfLineReader
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2257 — Treat a line timeout too long for a timer as no timeout in CrlfLineReader
+# BL-2266 — Treat a line timeout too long for a timer as no timeout in CrlfLineReader
 
 ## Goal
 

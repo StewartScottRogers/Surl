@@ -41,7 +41,7 @@ Start in `Protocols/Mail/Surl.LineProtocol.UnitLibrary/CrlfLineReader.cs`: the c
   a negative, non-infinite time throws `ArgumentOutOfRangeException`; a time longer than the head
   timeout is accepted as given.
 - No timer-delay clamp existed in this reader, so none was added; the existing behaviour past the
-  timer's maximum is filed as BL-2257.
+  timer's maximum is filed as BL-2266.
 - No test uses the start timestamp (the reader takes a `TimeSpan`), so no test clock needed
   `GetTimestamp` or `TimestampFrequency`. The project has no README.
 - No ADR: ADR-0006 Amendment 6 already decides this. Conformance stage skipped: no option, exit code
