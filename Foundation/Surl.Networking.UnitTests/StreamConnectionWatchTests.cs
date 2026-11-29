@@ -205,16 +205,20 @@ public sealed class StreamConnectionWatchTests
     {
         using var certificate = TestCertificates.CreateEcdsaServerCertificate();
         using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
-        var script = new ScriptedStream();
+        var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
-            script, Local, Remote, new ScriptedControl(), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
+            server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
+        await using var client = new SslStream(clientStream, leaveInnerStreamOpen: true);
+        Assert.IsTrue(connection.ReadAheadCompletion.IsCompleted);
         Assert.IsNull(await connection.PeekByteAsync(TimeSpan.Zero, TestContext.CancellationToken));
-        script.Send("x");
-        script.Finish();
-        await script.NextReadReturned();
 
-        await Assert.ThrowsExactlyAsync<TlsHandshakeException>(
-            () => connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask());
+        var clientHandshake = client.AuthenticateAsClientAsync(ClientOptions(), TestContext.CancellationToken);
+        // The peek's read takes the ClientHello's first byte; waiting for it here leaves that byte untaken.
+        await connection.ReadAheadCompletion.WaitAsync(TestContext.CancellationToken);
+        var session = await connection.UpgradeToTlsAsync(TestContext.CancellationToken);
+        await clientHandshake;
+
+        Assert.AreSame(session, connection.TlsSession);
     }
 
     private static StreamConnection NewConnection(ScriptedStream script) => new(script, Local, Remote, new ScriptedControl());
@@ -270,7 +274,6 @@ public sealed class StreamConnectionWatchTests
     {
         private readonly Channel<(byte[] Bytes, bool Reset)> script = Channel.CreateUnbounded<(byte[], bool)>();
         private readonly SemaphoreSlim readWaiting = new(0);
-        private readonly SemaphoreSlim readReturned = new(0);
         private byte[] unread = [];
         private int unreadOffset;
         private bool finished;
@@ -300,8 +303,6 @@ public sealed class StreamConnectionWatchTests
 
         public Task NextReadWaiting() => readWaiting.WaitAsync();
 
-        public Task NextReadReturned() => readReturned.WaitAsync();
-
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
             while (unreadOffset == unread.Length && !finished && !reset)
@@ -325,7 +326,6 @@ public sealed class StreamConnectionWatchTests
 
             unread.AsMemory(unreadOffset, count).CopyTo(buffer);
             unreadOffset += count;
-            readReturned.Release();
 
             return count;
         }

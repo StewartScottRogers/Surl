@@ -141,7 +141,10 @@ protocol server.
   (`BufferFull`); cancelling the token throws `OperationCanceledException` and loses nothing. The
   next `ReadAsync` returns the read-ahead bytes first, in order. `UpgradeToTlsAsync` refuses while a
   read is still waiting and otherwise hands the handshake a `ReadAheadPrefixStream` - the read-ahead
-  bytes, then the transport - so the ClientHello arrives whole. `DisposeAsync` waits for the read in
+  bytes, then the transport - so the ClientHello arrives whole. The internal `ReadAheadCompletion`
+  completes when that read has finished, without taking its bytes, so a test waits for it before
+  upgrading rather than for the stream's own signal, which comes before the read has completed
+  (BL-2203). `DisposeAsync` waits for the read in
   flight (within the lingering time) before discarding. `StreamConnectionPeekTests` and
   `StreamConnectionWatchTests` (a scripted stream: bytes then FIN, bytes then reset) cover it.
 - TLS minimums (ADR-0006, section 4; BL-048). `ServerTlsSettings.AcceptedVersions` is a

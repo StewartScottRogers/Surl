@@ -95,6 +95,14 @@ internal sealed class StreamConnection : IConnection
     /// <inheritdoc/>
     public TlsSession? TlsSession { get; private set; }
 
+    /// <summary>
+    /// Completes when the transport read a peek or watch started, and nobody has taken yet, has
+    /// finished; already complete when there is none. <see cref="UpgradeToTlsAsync"/> refuses until
+    /// then. The unit tests wait on it, so a timed-out peek's read has finished while its bytes are
+    /// still untaken; no production code calls it.
+    /// </summary>
+    internal Task ReadAheadCompletion => inflightRead ?? Task.CompletedTask;
+
     /// <inheritdoc/>
     public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
