@@ -1,5 +1,5 @@
 ---
-id: BL-2207
+id: BL-2215
 title: Bound the write of the WebSocket CLOSE 1009 and its completion of writes by one second
 priority: Normal
 assignee: Claude
@@ -10,11 +10,11 @@ requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2207 — Bound the write of the WebSocket CLOSE 1009 and its completion of writes by one second
+# BL-2215 — Bound the write of the WebSocket CLOSE 1009 and its completion of writes by one second
 
 ## Goal
 
-The `ws` and `wss` server gives up on a `CLOSE` 1009 (frame or message past `--max-message`) and its completion of writes one second after the violation, then closes with no abort and no linger. The data frame that may be queued ahead of the `CLOSE` is BL-2208's.
+The `ws` and `wss` server gives up on a `CLOSE` 1009 (frame or message past `--max-message`) and its completion of writes one second after the violation, then closes with no abort and no linger. The data frame that may be queued ahead of the `CLOSE` is BL-2216's.
 
 ## Context
 
@@ -23,10 +23,10 @@ Split from BL-2193, whose run finished and verified all of this and then timed o
 Take from the stash (lanes may not run git checkout or git stash):
 
 - Untracked fake: `git show "stash@{N}^3:Protocols/Http/Surl.Protocol.Ws.UnitTests/ControlledClientConnection.cs" > Protocols/Http/Surl.Protocol.Ws.UnitTests/ControlledClientConnection.cs`
-- Untracked tests: `git show "stash@{N}^3:Protocols/Http/Surl.Protocol.Ws.UnitTests/WsMessageTooBigDeadlineTests.cs" > Protocols/Http/Surl.Protocol.Ws.UnitTests/WsMessageTooBigDeadlineTests.cs`. Then delete the tests that need BL-2208's reading during a data frame: `DataFrameQueuedAheadOfTheClose_NeverWritten_IsGivenUpAfterOneSecond`, `OneDeadline_CoversTheDataFrameQueuedAhead_AndTheClose`, `DataFrameAndClose_WrittenInTime_AreFollowedByTheLingeringClose`, `Ping_WhileADataFrameIsWritten_IsAnsweredOnceItIsWritten`, `ConnectionReset_WhileADataFrameIsWritten_IsNotedOnceTheWriteEnds`, and the `false` DataRow of `LimitCancellation_WhileTheClose1009IsDue_GivesItUp_WithNo1001`.
+- Untracked tests: `git show "stash@{N}^3:Protocols/Http/Surl.Protocol.Ws.UnitTests/WsMessageTooBigDeadlineTests.cs" > Protocols/Http/Surl.Protocol.Ws.UnitTests/WsMessageTooBigDeadlineTests.cs`. Then delete the tests that need BL-2216's reading during a data frame: `DataFrameQueuedAheadOfTheClose_NeverWritten_IsGivenUpAfterOneSecond`, `OneDeadline_CoversTheDataFrameQueuedAhead_AndTheClose`, `DataFrameAndClose_WrittenInTime_AreFollowedByTheLingeringClose`, `Ping_WhileADataFrameIsWritten_IsAnsweredOnceItIsWritten`, `ConnectionReset_WhileADataFrameIsWritten_IsNotedOnceTheWriteEnds`, and the `false` DataRow of `LimitCancellation_WhileTheClose1009IsDue_GivesItUp_WithNo1001`.
 - Tracked, whole diffs: `git diff "stash@{N}^" "stash@{N}" -- Protocols/Http/Surl.Protocol.Ws.UnitTests/WsServerHarness.cs Protocols/Http/Surl.Protocol.Ws.UnitTests/WsClosingTests.cs | git apply`. `WaitUntilAsync` moves from `WsClosingTests` to `WsServerHarness`.
 - Tracked, `Protocols/Http/Surl.Protocol.Ws.UnitLibrary/WebSocketExchange.cs`: `git diff "stash@{N}^" "stash@{N}" -- <path> | git apply`, then take out the data-frame half by hand so this task's tests cover every line and branch. That means restoring `SendMessageAsync`'s direct `connection.WriteAsync(frame, ...)` (now under `writeCancellation.Token`) and deleting `TryWriteDataFrameAsync` and `AnswerFramesReadDuringAsync` and their remarks paragraph sentences about reading during a data frame. Keep `writeCancellation`, `messageTooBigDeadline`, `gaveUpWriting`, `CloseAsTooBig`, `TryFinishWritingAsync`, `WriteCloseAndCompleteWritesAsync` and the split `CloseAsync`.
-- Docs: apply the same way the stash's `Protocols/Http/Surl.Protocol.Ws.UnitLibrary/CLAUDE.md` and `WsProtocolServer.cs` remarks, keeping only the sentences true without BL-2208 (no "behind any data frame", no reading while a file or listing frame is written).
+- Docs: apply the same way the stash's `Protocols/Http/Surl.Protocol.Ws.UnitLibrary/CLAUDE.md` and `WsProtocolServer.cs` remarks, keeping only the sentences true without BL-2216 (no "behind any data frame", no reading while a file or listing frame is written).
 
 The stash's run notes: against unchanged code the deadline tests failed (no deadline timer was created). The idle timeout or maximum duration arriving inside the second gives the 1009 up too, with its own note, and no `CLOSE` 1001 follows a decided 1009 (a second write over a stalled one throws on TLS). Shutdown still cancels. A fault rule's chosen close and a client's own 1009 echoed back are no limit and have no deadline. No ADR: this implements ADR-0006 section 5 and amendment 3.
 
