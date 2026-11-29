@@ -43,6 +43,9 @@ internal sealed class SignalRWebSocketTransport : ISignalRHubTransport
     public bool CarriesBinary => true;
 
     /// <inheritdoc/>
+    public bool AppliesEndWriteDeadline => true;
+
+    /// <inheritdoc/>
     public void Dispose() => WriteGate.Dispose();
 
     /// <inheritdoc/>
@@ -92,10 +95,16 @@ internal sealed class SignalRWebSocketTransport : ISignalRHubTransport
         await connection.CompleteWritesAsync(token);
     }
 
-    // False when cutOff stopped the writing first. The wait is cut off as well as the writes, since the
-    // completion of writes of an SslStream connection (its close_notify) takes no token.
+    // False when cutOff stopped the writing first; nothing is written when it already has, since a write
+    // the session left behind may still be in progress. The wait is cut off as well as the writes, since
+    // the completion of writes of an SslStream connection (its close_notify) takes no token.
     private async Task<bool> TryWriteCloseAsync(ushort code, byte[]? hubClose, bool isBinary, CancellationToken cutOff)
     {
+        if (cutOff.IsCancellationRequested)
+        {
+            return false;
+        }
+
         try
         {
             await WriteCloseAsync(code, hubClose, isBinary, cutOff).WaitAsync(cutOff);

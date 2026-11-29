@@ -26,11 +26,11 @@ namespace Surl.Extended.Protocol.SignalR;
 /// gets the farewell.
 /// </para>
 /// <para>
-/// Over the WebSocket transport, an end for a message past <c>--max-message</c>, and the farewell, have
-/// <see cref="EndWriteDeadline"/> from the moment they are decided for their own writes and for the
-/// completion of writes (ADR-0006 section 5 and amendment 3). The session first waits, with no deadline,
-/// for the work queued ahead of the end to stop. The Server-Sent Events and Long Polling transports do
-/// not apply that deadline.
+/// An end for a limit, the farewell included, has <see cref="EndWriteDeadline"/> from the moment it is
+/// decided (ADR-0006 section 5 and amendment 3). Over the WebSocket transport that bounds the wait for
+/// the work queued ahead of the end - work still running then is left behind, and nothing of the end is
+/// written - and the end's own writes and the completion of writes. The Server-Sent Events and Long
+/// Polling transports do not apply it, and any other end waits for the queued work with no deadline.
 /// </para>
 /// </remarks>
 internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
@@ -41,8 +41,9 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
     public const long MaxUnsentBytes = 1048576;
 
     /// <summary>
-    /// How long after an end that <see cref="SignalRSessionEnd.HasWriteDeadline"/> is decided the WebSocket
-    /// transport may take to write it and complete writes (ADR-0006 section 5's limit-reply deadline).
+    /// How long after an end that <see cref="SignalRSessionEnd.HasWriteDeadline"/> is decided a transport
+    /// that applies the deadline may take over the work queued ahead of it, its writes and the completion
+    /// of writes (ADR-0006 section 5's limit-reply deadline).
     /// </summary>
     public static readonly TimeSpan EndWriteDeadline = TimeSpan.FromSeconds(1);
 
@@ -136,9 +137,7 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
             var clock = GuardAsync(RunClockAsync);
             end = await ended.Task;
             hub.Leave(this);
-            await ending.CancelAsync();
-            await Task.WhenAll(readLoop, clock);
-            await Task.WhenAll(StreamTasks());
+            await StopWorkAsync(readLoop, clock);
         }
 
         context.Log.Note($"SignalR connection ended: {end.Why}.");
@@ -160,7 +159,8 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
         transport.Dispose();
     }
 
-    // The first end decided wins. Its deadline, when it has one, runs from here.
+    // The first end decided wins. Its deadline, when it has one, runs from here, so it also covers the
+    // work queued ahead of the end.
     private void Decide(SignalRSessionEnd end)
     {
         lock (gate)
@@ -177,6 +177,32 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
 
             ended.SetResult(end);
         }
+    }
+
+    // Cancels the loops, the streams and the broadcasts and waits for them to stop. Over a transport that
+    // applies the end's deadline, work still running then, such as a write that never returns, is left
+    // behind, and no further broadcast is taken.
+    private async Task StopWorkAsync(Task readLoop, Task clock)
+    {
+        await ending.CancelAsync();
+        var cutOff = transport.AppliesEndWriteDeadline ? endWriteDeadline.Token : CancellationToken.None;
+        try
+        {
+            await WaitForWorkAsync(readLoop, clock).WaitAsync(cutOff);
+        }
+        catch (OperationCanceledException) when (cutOff.IsCancellationRequested)
+        {
+            lock (gate)
+            {
+                takesNoMoreWork = true;
+            }
+        }
+    }
+
+    private async Task WaitForWorkAsync(Task readLoop, Task clock)
+    {
+        await Task.WhenAll(readLoop, clock);
+        await Task.WhenAll(StreamTasks());
     }
 
     private byte[] Encode(HubMessage message) =>
@@ -222,7 +248,7 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
             }
         }
 
-        Decide(SignalRSessionEnd.HubClose(SignalRSessionEnd.ProtocolErrorText, SignalRSessionEnd.PolicyViolation, $"a broadcast would have left more than {MaxUnsentBytes} bytes unsent"));
+        Decide(SignalRSessionEnd.HubClose(SignalRSessionEnd.ProtocolErrorText, SignalRSessionEnd.PolicyViolation, $"a broadcast would have left more than {MaxUnsentBytes} bytes unsent").AtLimit());
     }
 
     // Writes a record already counted as unsent, and counts it sent once written or given up.
@@ -434,7 +460,7 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
 
         // ADR-0144: a chosen-error fault rule completes the invocation in place of the hub method; a
         // delay rule holds it; a drop rule ends the connection with nothing written (BL-943).
-        var fault = invocation.InvocationId is null ? SignalRInvocationFaultOutcome.CalledAsUsual : await invocationFaults.ApplyAsync(invocation);
+        var fault = invocation.InvocationId is null ? SignalRInvocationFaultOutcome.CalledAsUsual : await invocationFaults.ApplyAsync(invocation, token);
 
         if (fault.IsDropped)
         {
@@ -662,7 +688,7 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
     {
         if (!await WaitForHandshakeAsync(token))
         {
-            Decide(SignalRSessionEnd.WebSocketClose(SignalRSessionEnd.PolicyViolation, "no handshake request arrived within --head-timeout"));
+            Decide(SignalRSessionEnd.WebSocketClose(SignalRSessionEnd.PolicyViolation, "no handshake request arrived within --head-timeout").AtLimit());
 
             return;
         }
@@ -673,7 +699,7 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
             var (sendDue, receiveDue) = Deadlines();
             if (now >= receiveDue)
             {
-                Decide(SignalRSessionEnd.HubClose(SignalRSessionEnd.ClientTimeoutText, SignalRSessionEnd.NormalClosure, "the client sent nothing within the client timeout"));
+                Decide(SignalRSessionEnd.HubClose(SignalRSessionEnd.ClientTimeoutText, SignalRSessionEnd.NormalClosure, "the client sent nothing within the client timeout").AtLimit());
 
                 return;
             }
@@ -738,7 +764,7 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
         {
             if (!reconnect.TryKeep(record))
             {
-                Decide(SignalRSessionEnd.HubProtocolError("the unacknowledged records passed the reconnect buffer's bound"));
+                Decide(SignalRSessionEnd.HubProtocolError("the unacknowledged records passed the reconnect buffer's bound").AtLimit());
 
                 return;
             }

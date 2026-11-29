@@ -37,7 +37,16 @@ What is here so far (BL-448, BL-449 and BL-772, ADR-0119 decisions 0 to 5 and 7,
   message. More than 1048576 bytes queued and unwritten (`MaxUnsentBytes`) closes it with the
   protocol-error Close and `1008`. `SignalRSessionEnd` is how it ends: an optional hub Close, then a
   WebSocket Close code; nothing when the client vanished; and the farewell (`{"type":7}`, then
-  `1001`, on its own one-second deadline) when the exchange is cancelled at shutdown or at a limit.
+  `1001`) when the exchange is cancelled at shutdown or at a limit.
+- Write deadline (ADR-0006 section 5 and amendment 3, BL-2217 and BL-2218): the farewell and every
+  end marked `AtLimit()` - slow consumer, reconnect buffer's bound, handshake and client timeout,
+  message past `--max-message` - have one second (`EndWriteDeadline`) on `context.TimeProvider` from
+  the moment the end is decided. Only a transport whose `AppliesEndWriteDeadline` is true - the
+  WebSocket one - applies it: the session stops waiting for work queued ahead of the end (a stalled
+  write) that has not stopped by then, and the transport bounds the hub Close, the WebSocket Close and
+  the completion of writes by it, writing nothing once it has passed. Past it, it notes that in the
+  exchange log and closes without lingering or aborting. The Server-Sent Events and Long Polling
+  transports do not read it. Any other end has no deadline.
 - The hub's methods: `SignalRHubMethods` (`Echo`, `Broadcast`, `Count` up to 1000 items 100 ms
   apart, `Collect`, `Fail`, and the fixed error texts) answering each call as a `SignalRHubCall`;
   at most 100 streams and uploads in progress a connection. `SignalRUpload` is one `Collect`'s
@@ -90,4 +99,4 @@ A `HubJsonValue` on such a connection holds one MessagePack value's bytes (its m
 same WebSocket message are read as MessagePack. A connection that resumes (BL-755) with another protocol than it
 began with is not guarded: its kept records stay in the first encoding.
 
-**Command-stage delay and drop** (ADR-0144 amendment 1, BL-943): `SignalRInvocationFaults.ApplyAsync` also applies a `delay` rule (holds the Completion) and a `drop` rule (`SignalRSessionEnd.Silent`: the connection ends, no Completion, no Close). Non-blocking Invocations are still never offered.
+**Command-stage delay and drop** (ADR-0144 amendment 1, BL-943): `SignalRInvocationFaults.ApplyAsync` also applies a `delay` rule (holds the Completion, until the connection's end is decided at the latest) and a `drop` rule (`SignalRSessionEnd.Silent`: the connection ends, no Completion, no Close). Non-blocking Invocations are still never offered.

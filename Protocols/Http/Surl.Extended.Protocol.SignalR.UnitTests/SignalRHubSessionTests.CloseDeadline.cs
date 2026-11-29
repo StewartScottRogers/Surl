@@ -3,10 +3,10 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.SignalR;
 
 /// <summary>
-/// The one-second write deadline of a WebSocket session ended for a message past <c>--max-message</c>,
-/// and of the farewell (ADR-0006, section 5 and amendment 3): it runs on the exchange's clock from the
-/// violation, covers the hub Close, the WebSocket Close and the completion of writes, and no linger
-/// follows a missed one.
+/// The one-second write deadline of a WebSocket session ended for a limit, and of the farewell
+/// (ADR-0006, section 5 and amendment 3): it runs on the exchange's clock from the violation, covers
+/// what is queued ahead of the end, the hub Close, the WebSocket Close and the completion of writes,
+/// and no linger follows a missed one.
 /// </summary>
 public sealed partial class SignalRHubSessionTests
 {
@@ -36,6 +36,69 @@ public sealed partial class SignalRHubSessionTests
         client.Connection.HoldWrites(ignoresCancellation: true);
 
         SendOversize(client, oversize);
+
+        await AssertEndsAtTheDeadlineAsync(harness, client, harness.Clock.GetUtcNow(), DeadlineMissedNote);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_NoHandshakeAndWriteNeverCompletes_EndsOneSecondAfterTheHeadTimeout()
+    {
+        var harness = new SignalRServerHarness();
+        var client = await SignalRHubClient.ConnectAsync(harness, completesHandshake: false);
+        client.Connection.HoldWrites(ignoresCancellation: true);
+
+        await harness.Clock.AdvanceWhenWaitingAsync(ExchangeLimits.Default.HeadTimeout);
+
+        await AssertEndsAtTheDeadlineAsync(harness, client, harness.Clock.GetUtcNow(), DeadlineMissedNote);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ClientTimeoutAndWriteNeverCompletes_EndsOneSecondAfterIt()
+    {
+        var harness = new SignalRServerHarness();
+        var client = await SignalRHubClient.ConnectAsync(harness);
+        await harness.Clock.AdvanceWhenWaitingAsync(FifteenSeconds);
+        await client.WaitForRecordsAsync(2);
+        await harness.Clock.WaitForTimerDueAtAsync(harness.Clock.GetUtcNow() + FifteenSeconds);
+        client.Connection.HoldWrites(ignoresCancellation: true);
+
+        harness.Clock.Advance(FifteenSeconds);
+
+        await AssertEndsAtTheDeadlineAsync(harness, client, harness.Clock.GetUtcNow(), DeadlineMissedNote);
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "the queued write gives up when cancelled")]
+    [DataRow(true, DisplayName = "the queued write never completes")]
+    public async Task RunAsync_SlowConsumerWithAStalledWriteQueuedAhead_EndsOneSecondAfterTheViolation(bool ignoresCancellation)
+    {
+        var harness = new SignalRServerHarness();
+        var caller = await SignalRHubClient.ConnectAsync(harness);
+        var slow = await SignalRHubClient.ConnectAsync(harness);
+        slow.Connection.HoldWrites(ignoresCancellation);
+        var violatedAt = harness.Clock.GetUtcNow();
+
+        var broadcasts = SendBroadcastsPastTheUnsentCap(caller);
+        await caller.WaitForRecordsAsync(1 + (2 * broadcasts));
+
+        // The first broadcast's write was held; the close's own write may have been held after it.
+        Assert.IsGreaterThanOrEqualTo(1, slow.Connection.HeldWriteCount);
+        await AssertEndsAtTheDeadlineAsync(harness, slow, violatedAt, DeadlineMissedNote);
+        CollectionAssert.AreEqual(new[] { SignalRHubClient.HandshakeResponse }, slow.Records());
+        await caller.EndAsync();
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ReconnectBufferPastItsBoundAndCompletionNeverCompletes_EndsOneSecondLater()
+    {
+        var harness = new SignalRServerHarness();
+        var negotiated = harness.Connections.Negotiate(string.Empty, true, TimeSpan.FromSeconds(30), new UnitTestIdentifierRandom(1), isStateful: true)!;
+        var client = await SignalRHubClient.ConnectAsync(harness, target: "/chat?id=" + Uri.EscapeDataString(negotiated.UpgradeId));
+        var argument = "\"" + new string('a', 60000) + "\"";
+        client.Connection.HoldCompletion();
+
+        client.SendRecords("{\"type\":1,\"invocationId\":\"1\",\"target\":\"Echo\",\"arguments\":[" + argument + "]}");
+        client.SendRecords("{\"type\":1,\"invocationId\":\"2\",\"target\":\"Echo\",\"arguments\":[" + argument + "]}");
 
         await AssertEndsAtTheDeadlineAsync(harness, client, harness.Clock.GetUtcNow(), DeadlineMissedNote);
     }
@@ -72,6 +135,25 @@ public sealed partial class SignalRHubSessionTests
         harness.Clock.Advance(Surl.WebSocket.WebSocketLingeringClose.MaxLingerTime);
         await client.Serving.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Contains("Stopped reading what the client still sent at the 1-second lingering close.", harness.Log.Notes);
+        Assert.DoesNotContain(DeadlineMissedNote, harness.Log.Notes);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ClientTimeoutWhileADelayFaultHoldsAnInvocation_EndsTheHoldAndWritesTheTimeoutClose()
+    {
+        var harness = new SignalRServerHarness();
+        var delay = new FaultRule("f1", FaultKind.Delay) { Stage = FaultStage.Command, DelayMilliseconds = 40000 };
+        var client = await SignalRHubClient.ConnectAsync(harness, harness.Context() with { Faults = new ScriptedFaultPlan(delay) });
+        client.SendRecords("{\"type\":1,\"invocationId\":\"1\",\"target\":\"Echo\",\"arguments\":[1]}");
+        await harness.Clock.WaitForTimerDueAtAsync(harness.Clock.GetUtcNow() + TimeSpan.FromSeconds(40));
+        await harness.Clock.AdvanceWhenWaitingAsync(FifteenSeconds);
+        await client.WaitForRecordsAsync(2);
+
+        await harness.Clock.AdvanceWhenWaitingAsync(FifteenSeconds);
+
+        Assert.AreEqual(1000, await client.WaitForCloseCodeAsync());
+        Assert.AreEqual("{\"type\":7,\"error\":\"Server timeout elapsed without receiving a message from the client.\"}\u001e", client.Records()[^1]);
+        await client.EndAsync();
         Assert.DoesNotContain(DeadlineMissedNote, harness.Log.Notes);
     }
 
@@ -140,6 +222,30 @@ public sealed partial class SignalRHubSessionTests
         Assert.Contains("SignalR connection ended: the exchange was cancelled, at shutdown or at a limit.", harness.Log.Notes);
     }
 
+    [TestMethod]
+    public async Task RunAsync_ASecondEndDecided_KeepsTheFirstAndItsDeadline()
+    {
+        var harness = new SignalRServerHarness();
+        var connection = new UnitTestDuplexConnection();
+        var context = harness.Context();
+        using var session = new SignalRHubSession(
+            new SignalRWebSocketTransport(connection, new HttpMessage.HttpConnectionReader(connection, 8192), context), context, new SignalRInvocationFaults(context, "/chat", null), harness.Connections);
+        var argument = "\"" + new string('a', (int)SignalRHubSession.MaxUnsentBytes) + "\"";
+        var tooMuch = new HubInvocation(false, null, "Broadcast", [new HubJsonValue(System.Text.Encoding.UTF8.GetBytes(argument))], []);
+        connection.HoldWrites();
+
+        session.ReceiveBroadcast(tooMuch);
+        harness.Clock.Advance(AlmostOneSecond);
+        session.ReceiveBroadcast(tooMuch);
+        connection.HalfClose();
+        var running = session.RunAsync();
+        harness.Clock.Advance(OneMillisecond);
+        var end = await running.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.AreEqual(SignalRSessionEnd.PolicyViolation, end.CloseCode);
+        Assert.Contains(DeadlineMissedNote, harness.Log.Notes);
+    }
+
     private static void SendOversize(SignalRHubClient client, OversizeMessage oversize)
     {
         switch (oversize)
@@ -156,6 +262,19 @@ public sealed partial class SignalRHubSessionTests
                 client.SendText("\"arguments\":[\"and a good deal more\"]}\u001e");
                 break;
         }
+    }
+
+    // One more 40000-byte broadcast than the unsent cap holds.
+    private static int SendBroadcastsPastTheUnsentCap(SignalRHubClient caller)
+    {
+        var argument = "\"" + new string('a', 40000) + "\"";
+        var broadcasts = (int)(SignalRHubSession.MaxUnsentBytes / 40000) + 1;
+        for (var index = 0; index < broadcasts; index++)
+        {
+            caller.SendRecords("{\"type\":1,\"invocationId\":\"" + index + "\",\"target\":\"Broadcast\",\"arguments\":[" + argument + "]}");
+        }
+
+        return broadcasts;
     }
 
     // Still serving 999 ms after the violation; ended, without an abort and with the note, 1 ms later.

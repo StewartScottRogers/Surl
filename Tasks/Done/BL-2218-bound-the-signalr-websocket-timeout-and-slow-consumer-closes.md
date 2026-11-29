@@ -8,7 +8,7 @@ depends-on: [BL-2217]
 touches: [Protocols/Http/Surl.Extended.Protocol.SignalR.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.SignalR.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
-completed:
+completed: 2026-11-29
 ---
 # BL-2218 — Bound the SignalR WebSocket timeout and slow-consumer closes by the one-second write deadline
 
@@ -31,16 +31,24 @@ The run never built or ran these tests: build, run them, and fix what fails. Sta
 
 ## Acceptance criteria
 
-- [ ] Tests show an end one second after the violation on a fake `TimeProvider`, not before, without aborting the connection and with the deadline note, for the handshake timeout, the client timeout and the slow consumer, the last with the stalled write queued ahead of the close (both when that write gives up on cancellation and when it never completes).
-- [ ] A test shows the reconnect buffer's bound ends at the deadline when the completion of writes never completes, and one that a second end decided keeps the first and its deadline.
-- [ ] A test shows a client timeout during a delay fault's hold ends the hold and writes the timeout Close without the deadline note.
-- [ ] `Protocols/Http/Surl.Extended.Protocol.SignalR.UnitLibrary/CLAUDE.md` describes the write deadline as the code now has it.
-- [ ] `dotnet build Protocols/Http/Surl.Extended.Protocol.SignalR.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
+- [x] Tests show an end one second after the violation on a fake `TimeProvider`, not before, without aborting the connection and with the deadline note, for the handshake timeout, the client timeout and the slow consumer, the last with the stalled write queued ahead of the close (both when that write gives up on cancellation and when it never completes).
+- [x] A test shows the reconnect buffer's bound ends at the deadline when the completion of writes never completes, and one that a second end decided keeps the first and its deadline.
+- [x] A test shows a client timeout during a delay fault's hold ends the hold and writes the timeout Close without the deadline note.
+- [x] `Protocols/Http/Surl.Extended.Protocol.SignalR.UnitLibrary/CLAUDE.md` describes the write deadline as the code now has it.
+- [x] `dotnet build Protocols/Http/Surl.Extended.Protocol.SignalR.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
 
 ## Notes
+
+- Reused the BL-2194 stash (`stash@{1}`, identified with `git log -1 stash@{1}`; no `git stash` command run). BL-2217's tests that the stash did not have are kept.
+- Changed from the stash after review: only a transport whose new `ISignalRHubTransport.AppliesEndWriteDeadline` is true (WebSocket) lets the session leave a stalled queued write behind. The stash did so over every transport, which over Server-Sent Events would have written the hub Close over the pending write. Server-Sent Events and Long Polling behave as before; BL-2225 carries a note.
+- Also from the review: the WebSocket transport writes nothing once the deadline has passed (so writes never overlap, whatever the connection does with a cancelled token), and a session that left work behind takes no further broadcast.
+- No ADR: ADR-0006 section 5 and amendment 3 already decide the behaviour.
+- Verified 2026-11-29: `dotnet build -warnaserror` clean, `dotnet format --verify-no-changes` clean, fast tests 30961 passed and 3 skipped; SignalR library 555 tests, 100% line and branch coverage, no failing member.
+- Stand-in: a test with a stalled client sees the exchange end at the deadline; nothing new to seed, reset or publish.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-28: Split from BL-2194 after its run timed out; reuses its stash.
 - 2026-11-29: Backlog -> Doing.
+- 2026-11-29: Doing -> Done. SignalR WebSocket handshake-timeout, client-timeout, slow-consumer and reconnect-buffer ends give up one second after the violation, stalled queued writes included

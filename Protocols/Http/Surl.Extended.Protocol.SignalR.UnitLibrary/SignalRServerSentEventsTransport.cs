@@ -18,6 +18,9 @@ internal sealed class SignalRServerSentEventsTransport(SignalRPostedPayloads pos
     /// <inheritdoc/>
     public bool CarriesBinary => false;
 
+    /// <inheritdoc/>
+    public bool AppliesEndWriteDeadline => false;
+
     /// <summary>
     /// One record as an event: each of its lines is a <c>data</c> field, and a blank line ends the event
     /// (the HTML Standard's "Server-sent events"; TransportProtocols.md "Server-Sent Events").

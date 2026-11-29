@@ -26,6 +26,9 @@ internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, T
     public bool CarriesBinary => true;
 
     /// <inheritdoc/>
+    public bool AppliesEndWriteDeadline => false;
+
+    /// <inheritdoc/>
     public void Dispose() => WriteGate.Dispose();
 
     /// <inheritdoc/>

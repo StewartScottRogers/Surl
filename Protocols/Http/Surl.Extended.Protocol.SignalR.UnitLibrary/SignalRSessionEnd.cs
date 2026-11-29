@@ -55,8 +55,8 @@ internal sealed record SignalRSessionEnd(HubClose? HubCloseMessage, ushort? Clos
     public bool IsFarewell { get; private init; }
 
     /// <summary>
-    /// Whether the connection ends because the client passed a limit and the end is marked
-    /// <see cref="AtLimit"/>: so far only a message past <c>--max-message</c>.
+    /// Whether the connection ends because the client passed a limit: a slow consumer, the
+    /// stateful-reconnect buffer's bound, the handshake or client timeout, or <c>--max-message</c>.
     /// </summary>
     public bool IsAtLimit { get; private init; }
 

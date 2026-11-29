@@ -19,6 +19,13 @@ internal interface ISignalRHubTransport : IDisposable
     bool CarriesBinary { get; }
 
     /// <summary>
+    /// Whether <see cref="WriteEndAsync"/> gives up at its <c>endDeadline</c> and writes nothing once that
+    /// has passed, so the session may then leave a stalled write queued ahead of the end behind instead of
+    /// waiting for it.
+    /// </summary>
+    bool AppliesEndWriteDeadline { get; }
+
+    /// <summary>
     /// Waits for the client's next payload. Asking again tells a transport that acknowledges its payloads
     /// (HTTP Post) that the last one was processed.
     /// </summary>
