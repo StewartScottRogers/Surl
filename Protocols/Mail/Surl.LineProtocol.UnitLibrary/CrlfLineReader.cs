@@ -21,8 +21,18 @@ namespace Surl.LineProtocol;
 /// to follow ADR-0006 Amendment 6 passes <see cref="ExchangeContext.GetFirstHeadTimeLeft"/>,
 /// read as it creates the reader. Every later line gets the whole head timeout from its first
 /// byte: when a read returns it or, for a byte already buffered, when the line is asked for. The
-/// clock stops when the line is complete. Counted runs and bodies are not under the head clock;
-/// the engine's idle timeout and maximum duration cancel them through the caller's token.
+/// clock stops when the line is complete.
+/// </para>
+/// <para>
+/// A server whose command goes on past a line reads the rest of it under that line's clock
+/// (ADR-0055, Amendment 3), with <see cref="ReadCountedRunUnderLineClockAsync"/> and
+/// <see cref="ReadLineUnderLineClockAsync"/>. The line clock is that of the line last returned by
+/// <see cref="ReadLineAsync"/>, called directly or by <see cref="ReadSaslContinuationAsync"/>. It
+/// ends when that line's time has passed since that line's clock started, so the time spent
+/// between such reads counts against it. It cuts off a wait for more bytes and does not refuse
+/// bytes already buffered. A <see cref="ReadCountedRunAsync"/> run and a
+/// <see cref="ReadDotStuffedBodyAsync"/> body are under no head clock; the engine's idle timeout
+/// and maximum duration cancel them through the caller's token.
 /// </para>
 /// <para>
 /// Outcomes are values, not exceptions: the server answers each in its own words (ADR-0006,
@@ -44,7 +54,12 @@ public sealed class CrlfLineReader : IDisposable
     private int bufferedEnd;
     private int scannedCount;
     private TimeSpan currentLineTimeout;
+    private long currentLineClockStart;
     private CancellationTokenSource? headTimeoutClock;
+
+    // When the clock of the line last returned by ReadLineAsync started, and the time it allowed;
+    // null until a line has been returned. The start means nothing for an infinite time.
+    private (long Start, TimeSpan Timeout)? lastLineClock;
 
     /// <summary>
     /// Creates a reader over <paramref name="connection"/> and starts the first line's clock with
@@ -117,18 +132,50 @@ public sealed class CrlfLineReader : IDisposable
 
         while (true)
         {
-            var lineLength = FindLineLength();
-            if (lineLength > 0)
+            if (TakeBufferedLine() is { } result)
             {
-                return CrlfLineReadResult.Read(TakeLine(lineLength));
+                if (result.Outcome == CrlfLineReadOutcome.LineRead)
+                {
+                    EndLineClock();
+                }
+
+                return result;
             }
 
-            if (maxLineBytes > 0 && BufferedCount >= maxLineBytes)
+            if (await FillLineAsync(headTimeoutClock, cancellationToken) is { } outcome)
             {
-                return CrlfLineReadResult.NoLine(CrlfLineReadOutcome.LineTooLong);
+                return CrlfLineReadResult.NoLine(outcome);
             }
 
-            if (await FillLineAsync(cancellationToken) is { } outcome)
+            StartHeadTimeout();
+        }
+    }
+
+    /// <summary>
+    /// Reads a further CRLF-ended line of a command, under the clock of the line last returned by
+    /// <see cref="ReadLineAsync"/> and with no clock of its own. The line clock stays that line's.
+    /// </summary>
+    /// <param name="cancellationToken">The exchange's cancellation; cuts the read off.</param>
+    /// <returns>
+    /// The line without its CRLF, or the named reason there is none;
+    /// <see cref="CrlfLineReadOutcome.HeadTimedOut"/> when the line clock ran out while more bytes
+    /// were awaited.
+    /// </returns>
+    /// <exception cref="InvalidOperationException"><see cref="ReadLineAsync"/> has returned no line yet.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> cut the read off.</exception>
+    /// <exception cref="IOException">The connection was aborted, reset or failed.</exception>
+    public async ValueTask<CrlfLineReadResult> ReadLineUnderLineClockAsync(CancellationToken cancellationToken)
+    {
+        using var clock = ResumeLastLineClock();
+
+        while (true)
+        {
+            if (TakeBufferedLine() is { } result)
+            {
+                return result;
+            }
+
+            if (await FillLineAsync(clock, cancellationToken) is { } outcome)
             {
                 return CrlfLineReadResult.NoLine(outcome);
             }
@@ -158,7 +205,8 @@ public sealed class CrlfLineReader : IDisposable
 
     /// <summary>
     /// Copies the next <paramref name="byteCount"/> bytes, buffered first, to
-    /// <paramref name="destination"/>: an IMAP literal (<c>{n}</c>), bounded by the caller.
+    /// <paramref name="destination"/> under no head clock: an IMAP literal (<c>{n}</c>), bounded
+    /// by the caller.
     /// </summary>
     /// <param name="byteCount">How many bytes to copy.</param>
     /// <param name="destination">Where the bytes go.</param>
@@ -174,18 +222,56 @@ public sealed class CrlfLineReader : IDisposable
         var remaining = byteCount;
         while (remaining > 0)
         {
-            if (BufferedCount == 0 && await ReadMoreAsync(int.MaxValue, underHeadTimeout: false, cancellationToken) == 0)
+            if (BufferedCount == 0 && await ReadMoreAsync(int.MaxValue, clock: null, cancellationToken) == 0)
             {
                 return false;
             }
 
-            var taken = (int)Math.Min(remaining, BufferedCount);
-            await destination.WriteAsync(buffer.AsMemory(bufferedStart, taken), cancellationToken);
-            Consume(taken);
-            remaining -= taken;
+            remaining -= await CopyBufferedAsync(remaining, destination, cancellationToken);
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Copies the next <paramref name="byteCount"/> bytes, buffered first, to
+    /// <paramref name="destination"/>, under the clock of the line last returned by
+    /// <see cref="ReadLineAsync"/>: an IMAP literal (<c>{n}</c>) inside a command, bounded by the
+    /// caller. The line clock stays that line's.
+    /// </summary>
+    /// <param name="byteCount">How many bytes to copy.</param>
+    /// <param name="destination">Where the bytes go.</param>
+    /// <param name="cancellationToken">The exchange's cancellation; cuts the read off.</param>
+    /// <returns>
+    /// <see cref="CountedRunReadOutcome.RunRead"/> when every byte was copied, or the reason the
+    /// rest did not arrive.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="byteCount"/> is negative.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="destination"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException"><see cref="ReadLineAsync"/> has returned no line yet.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> cut the read off.</exception>
+    /// <exception cref="IOException">The connection was aborted, reset or failed.</exception>
+    public async ValueTask<CountedRunReadOutcome> ReadCountedRunUnderLineClockAsync(
+        long byteCount,
+        Stream destination,
+        CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(byteCount);
+        ArgumentNullException.ThrowIfNull(destination);
+        using var clock = ResumeLastLineClock();
+
+        var remaining = byteCount;
+        while (remaining > 0)
+        {
+            if (BufferedCount == 0 && await FillCountedRunAsync(clock, cancellationToken) is { } outcome)
+            {
+                return outcome;
+            }
+
+            remaining -= await CopyBufferedAsync(remaining, destination, cancellationToken);
+        }
+
+        return CountedRunReadOutcome.RunRead;
     }
 
     /// <summary>
@@ -210,7 +296,7 @@ public sealed class CrlfLineReader : IDisposable
         long written = 0;
         while (true)
         {
-            if (BufferedCount == 0 && await ReadMoreAsync(int.MaxValue, underHeadTimeout: false, cancellationToken) == 0)
+            if (BufferedCount == 0 && await ReadMoreAsync(int.MaxValue, clock: null, cancellationToken) == 0)
             {
                 return new DotStuffedBodyReadResult(DotStuffedBodyReadOutcome.Closed, written);
             }
@@ -264,12 +350,25 @@ public sealed class CrlfLineReader : IDisposable
         return found < 0 ? 0 : from + found + 2;
     }
 
+    // The buffered line, or LineTooLong once the line limit is buffered without a CRLF; null when
+    // more bytes are needed.
+    private CrlfLineReadResult? TakeBufferedLine()
+    {
+        var lineLength = FindLineLength();
+        if (lineLength > 0)
+        {
+            return CrlfLineReadResult.Read(TakeLine(lineLength));
+        }
+
+        return maxLineBytes > 0 && BufferedCount >= maxLineBytes
+            ? CrlfLineReadResult.NoLine(CrlfLineReadOutcome.LineTooLong)
+            : null;
+    }
+
     private byte[] TakeLine(int lineLength)
     {
         var line = buffer.AsSpan(bufferedStart, lineLength - 2).ToArray();
         Consume(lineLength);
-        StopHeadTimeout();
-        currentLineTimeout = headTimeout;
 
         return line;
     }
@@ -280,36 +379,57 @@ public sealed class CrlfLineReader : IDisposable
         scannedCount = 0;
     }
 
+    // Copies up to maxBytes of what is buffered to destination; returns how many it copied.
+    private async ValueTask<int> CopyBufferedAsync(long maxBytes, Stream destination, CancellationToken cancellationToken)
+    {
+        var taken = (int)Math.Min(maxBytes, BufferedCount);
+        await destination.WriteAsync(buffer.AsMemory(bufferedStart, taken), cancellationToken);
+        Consume(taken);
+
+        return taken;
+    }
+
     // Reads more of a line; returns why no more will come, or null when some arrived.
-    private async ValueTask<CrlfLineReadOutcome?> FillLineAsync(CancellationToken cancellationToken)
+    private async ValueTask<CrlfLineReadOutcome?> FillLineAsync(CancellationTokenSource? clock, CancellationToken cancellationToken)
     {
         var room = maxLineBytes > 0 ? maxLineBytes - BufferedCount : int.MaxValue;
-        int read;
+
+        return await ReadMoreUnlessTimedOutAsync((int)Math.Min(room, int.MaxValue), clock, cancellationToken) switch
+        {
+            null => CrlfLineReadOutcome.HeadTimedOut,
+            0 => CrlfLineReadOutcome.Closed,
+            _ => null,
+        };
+    }
+
+    // Reads more of a counted run; returns why no more will come, or null when some arrived.
+    private async ValueTask<CountedRunReadOutcome?> FillCountedRunAsync(CancellationTokenSource? clock, CancellationToken cancellationToken) =>
+        await ReadMoreUnlessTimedOutAsync(int.MaxValue, clock, cancellationToken) switch
+        {
+            null => CountedRunReadOutcome.HeadTimedOut,
+            0 => CountedRunReadOutcome.Closed,
+            _ => null,
+        };
+
+    // ReadMoreAsync, with null for a read that something other than the caller's token cancelled.
+    private async ValueTask<int?> ReadMoreUnlessTimedOutAsync(int maxBytes, CancellationTokenSource? clock, CancellationToken cancellationToken)
+    {
         try
         {
-            read = await ReadMoreAsync((int)Math.Min(room, int.MaxValue), underHeadTimeout: true, cancellationToken);
+            return await ReadMoreAsync(maxBytes, clock, cancellationToken);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return CrlfLineReadOutcome.HeadTimedOut;
+            return null;
         }
-
-        if (read == 0)
-        {
-            return CrlfLineReadOutcome.Closed;
-        }
-
-        StartHeadTimeout();
-
-        return null;
     }
 
-    // Reads at most maxBytes more into the buffer; a line's read is under the head timeout while its clock runs.
-    private async ValueTask<int> ReadMoreAsync(int maxBytes, bool underHeadTimeout, CancellationToken cancellationToken)
+    // Reads at most maxBytes more into the buffer, under clock when there is one.
+    private async ValueTask<int> ReadMoreAsync(int maxBytes, CancellationTokenSource? clock, CancellationToken cancellationToken)
     {
         MakeRoomToRead();
         var destination = buffer.AsMemory(bufferedEnd, Math.Min(maxBytes, buffer.Length - bufferedEnd));
-        var read = await ReadWithinAsync(destination, underHeadTimeout ? headTimeoutClock : null, cancellationToken);
+        var read = await ReadWithinAsync(destination, clock, cancellationToken);
         bufferedEnd += read;
 
         return read;
@@ -343,8 +463,34 @@ public sealed class CrlfLineReader : IDisposable
     {
         if (headTimeoutClock is null && currentLineTimeout != Timeout.InfiniteTimeSpan)
         {
+            currentLineClockStart = timeProvider.GetTimestamp();
             headTimeoutClock = new CancellationTokenSource(currentLineTimeout, timeProvider);
         }
+    }
+
+    // The line is complete: keeps its clock's start and time for the reads under it, stops the
+    // clock, and gives the next line the whole head timeout.
+    private void EndLineClock()
+    {
+        lastLineClock = (currentLineClockStart, currentLineTimeout);
+        StopHeadTimeout();
+        currentLineTimeout = headTimeout;
+    }
+
+    // A clock that ends when the last line's clock would have, already ended when that instant has
+    // passed; null when that line's time was infinite.
+    private CancellationTokenSource? ResumeLastLineClock()
+    {
+        var (start, timeout) = lastLineClock
+            ?? throw new InvalidOperationException("No line has been read yet, so there is no line clock to read under.");
+        if (timeout == Timeout.InfiniteTimeSpan)
+        {
+            return null;
+        }
+
+        var timeLeft = timeout - timeProvider.GetElapsedTime(start);
+
+        return new CancellationTokenSource(timeLeft > TimeSpan.Zero ? timeLeft : TimeSpan.Zero, timeProvider);
     }
 
     private static TimeSpan HeadTimeoutOf(ExchangeLimits limits)
