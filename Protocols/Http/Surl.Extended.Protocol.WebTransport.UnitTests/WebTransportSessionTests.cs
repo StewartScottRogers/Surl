@@ -567,7 +567,8 @@ public sealed partial class WebTransportSessionTests
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
         client.Send(0, UnitTestWebTransport.Data("00026869" + "00026F6B"));
-        await client.UntilAsync(() => client.StreamSent(0).Fin || client.Response(0).Body.Count >= 8, Token);
+        // The FIN is written after the close capsule, so only the FIN says that all asserted below has arrived.
+        await client.UntilAsync(() => client.StreamSent(0).Fin, Token);
 
         var close = "6843" + "1E" + "00000001" + Convert.ToHexString(Encoding.ASCII.GetBytes("session data limit reached"));
         Assert.AreEqual("00026869" + close, Convert.ToHexString([.. client.Response(0).Body]), "The 2 payload bytes within the limit 3 are echoed; the capsule that passes it is not.");
