@@ -59,7 +59,11 @@ namespace Surl.Protocol.Imap;
 /// streamed into the store under the idle timeout alone. An exchange the engine cancels for a
 /// limit - its idle timeout or maximum duration, as <see cref="ExchangeContext.IsCancelledForALimit"/>
 /// says - is answered <c>* BYE surl Timeout, closing</c> within the same deadline, on that deadline
-/// alone; one cancelled at shutdown ends with no farewell (ADR-0059). A connection past a
+/// alone; one cancelled at shutdown ends with no farewell (ADR-0059). The exception is a limit
+/// that cancels the exchange during the handshake after <c>STARTTLS</c>: a cancelled handshake
+/// leaves a connection that cannot be written on, so the exchange log notes it and the session ends
+/// with nothing more written, no <c>* BYE</c> and no reset; shutdown during the handshake lets the
+/// <see cref="OperationCanceledException"/> out, as the handshake threw it. A connection past a
 /// connection limit is answered <c>* BYE</c> by <see cref="WriteRefusalAsync"/>.
 /// </para>
 /// </remarks>

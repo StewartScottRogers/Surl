@@ -136,6 +136,27 @@ public sealed class ImapStartTlsTests
         Assert.AreEqual("The TLS handshake after STARTTLS was not complete within the head timeout; the connection was closed.", log.Notes.Single());
     }
 
+    // ADR-0006, section 5: no reset at a limit. A cancelled handshake leaves nothing to write on.
+    [TestMethod]
+    public async Task ServeAsync_CancelledForALimitDuringTheHandshake_NotesItAndEndsWithNothingMoreWritten()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new HandshakeStallingConnection(Bytes("a STARTTLS\r\n"));
+
+        var serving = Server(AnonymousStore(clock), new ScriptedLoginPolicy(), isTlsUpgradeAvailable: true)
+            .ServeAsync(connection, Context(clock, limit.Token, log: log));
+        Assert.IsTrue(connection.UpgradeRequested);
+        await limit.CancelAsync();
+        await serving;
+
+        Assert.AreEqual("a OK Begin TLS negotiation now\r\n", AfterGreetingOf(connection.WrittenBytes, Capabilities + " STARTTLS"));
+        Assert.IsFalse(connection.WritesCompleted);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("The exchange was cancelled for a limit during the TLS handshake after STARTTLS; the connection was closed.", log.Notes.Single());
+    }
+
     [TestMethod]
     public async Task ServeAsync_ShutdownDuringTheHandshake_Throws()
     {

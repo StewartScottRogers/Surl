@@ -118,7 +118,11 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
 - Limits (decision 12, ADR-0059): an exchange cancelled for its idle timeout or maximum
   duration (`ExchangeContext.IsCancelledForALimit`) is answered `* BYE surl Timeout, closing`
   and closed, within `LimitReplyWriteDeadline` on a deadline linked to `ShutdownToken`, never to
-  the exchange's token; shutdown ends it with no `BYE`.
+  the exchange's token; shutdown ends it with no `BYE`. The exception is a limit during the
+  handshake after `STARTTLS` (BL-2275): a cancelled upgrade leaves a `StreamConnection` that
+  throws `IOException` on every later read, write, half-close or upgrade, so a note is logged and
+  the session ends with nothing more written, no `BYE` and no reset. Shutdown during that handshake throws
+  `OperationCanceledException` with no note.
 
 ## References
 

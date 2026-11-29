@@ -125,7 +125,8 @@ internal sealed partial class ImapSession
     /// <summary>
     /// Sends the greeting, then answers every command until the session ends. An exchange the
     /// engine cancels for a limit - the idle timeout or the maximum exchange duration - is answered
-    /// <c>* BYE</c> and closed; one cancelled at shutdown ends with no farewell (ADR-0059).
+    /// <c>* BYE</c> and closed, except during the <c>STARTTLS</c> handshake, where the session ends
+    /// with nothing more written; one cancelled at shutdown ends with no farewell (ADR-0059).
     /// </summary>
     /// <returns>A task that completes when the session is over.</returns>
     public async Task RunAsync()
