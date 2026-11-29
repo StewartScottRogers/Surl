@@ -24,6 +24,9 @@ internal sealed class Mqtt5Session : IDisposable
     public const long MaxQueuedPayloadBytes = 16 * 1024 * 1024;
 
     private readonly Channel<Mqtt5Delivery> queued;
+
+    // Guards the head of the queue, which TryTake and DropDeliveries remove from.
+    private readonly Lock queueHeadGate = new();
     private readonly long maxQueuedPayloadBytes;
     private long queuedPayloadBytes;
     private volatile bool isConnected = true;
@@ -121,9 +124,12 @@ internal sealed class Mqtt5Session : IDisposable
     /// </summary>
     public void DropDeliveries()
     {
-        while (queued.Reader.TryRead(out var delivery))
+        lock (queueHeadGate)
         {
-            Interlocked.Add(ref queuedPayloadBytes, -delivery.Message.Payload.Length);
+            while (queued.Reader.TryRead(out var delivery))
+            {
+                Interlocked.Add(ref queuedPayloadBytes, -delivery.Message.Payload.Length);
+            }
         }
 
         lock (InFlightGate)
@@ -133,15 +139,42 @@ internal sealed class Mqtt5Session : IDisposable
     }
 
     /// <summary>
-    /// Takes the next waiting message, waiting for one.
+    /// Returns the next waiting message, waiting for one, and leaves it waiting: it stays in the
+    /// session until <see cref="TryTake"/> takes it.
     /// </summary>
     /// <param name="cancellationToken">Ends the wait.</param>
     /// <returns>The message.</returns>
-    public async ValueTask<Mqtt5Delivery> TakeAsync(CancellationToken cancellationToken)
+    public async ValueTask<Mqtt5Delivery> PeekAsync(CancellationToken cancellationToken)
     {
-        var delivery = await queued.Reader.ReadAsync(cancellationToken);
-        Interlocked.Add(ref queuedPayloadBytes, -delivery.Message.Payload.Length);
+        cancellationToken.ThrowIfCancellationRequested();
+        Mqtt5Delivery? delivery;
+        while (!queued.Reader.TryPeek(out delivery))
+        {
+            await queued.Reader.WaitToReadAsync(cancellationToken);
+        }
+
         return delivery;
+    }
+
+    /// <summary>
+    /// Takes <paramref name="delivery"/> from the waiting messages, if it is still the next of them.
+    /// </summary>
+    /// <param name="delivery">The message <see cref="PeekAsync"/> returned.</param>
+    /// <returns>Whether it was taken; <see langword="false"/> once <see cref="DropDeliveries"/> has dropped it.</returns>
+    public bool TryTake(Mqtt5Delivery delivery)
+    {
+        lock (queueHeadGate)
+        {
+            if (!queued.Reader.TryPeek(out var next) || !ReferenceEquals(next, delivery))
+            {
+                return false;
+            }
+
+            queued.Reader.TryRead(out _);
+        }
+
+        Interlocked.Add(ref queuedPayloadBytes, -delivery.Message.Payload.Length);
+        return true;
     }
 
     /// <summary>

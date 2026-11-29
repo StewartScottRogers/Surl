@@ -68,7 +68,7 @@ internal sealed class Mqtt5OutboundDeliveries
             await ResendInFlightAsync(cancellationToken);
             while (true)
             {
-                await SendAsync(await session.TakeAsync(cancellationToken), cancellationToken);
+                await SendNextWaitingAsync(cancellationToken);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -140,19 +140,46 @@ internal sealed class Mqtt5OutboundDeliveries
     public bool HasRoomFor(int qualityOfService) => qualityOfService == 0 || inFlightSlots.CurrentCount > 0;
 
     /// <summary>
-    /// Sends one delivery now: waits for an in-flight slot when its QoS is above 0, then writes it. Besides the sending
-    /// loop, only the one-shot read calls it, after the loop has stopped and once <see cref="HasRoomFor"/> says yes.
+    /// Sends one delivery now: waits for an in-flight slot when its QoS is above 0, then writes it. Only the one-shot
+    /// read calls it, after the sending loop has stopped and once <see cref="HasRoomFor"/> says yes.
     /// </summary>
     /// <param name="delivery">The delivery.</param>
     /// <param name="cancellationToken">Ends the wait and the write.</param>
     /// <returns>A task that completes when it is written or dropped.</returns>
     public async ValueTask SendAsync(Mqtt5Delivery delivery, CancellationToken cancellationToken)
     {
-        if (delivery.QualityOfService > 0)
+        await WaitForSlotAsync(delivery.QualityOfService, cancellationToken);
+        await SendIntoSlotAsync(delivery, cancellationToken);
+    }
+
+    // The message stays in the session while it waits for a slot, so a connection that ends
+    // meanwhile leaves it for the next one, still ahead of those that arrived after it. One the
+    // session dropped meanwhile is not sent.
+    private async ValueTask SendNextWaitingAsync(CancellationToken cancellationToken)
+    {
+        var delivery = await session.PeekAsync(cancellationToken);
+        await WaitForSlotAsync(delivery.QualityOfService, cancellationToken);
+        if (!session.TryTake(delivery))
+        {
+            FreeSlot(delivery.QualityOfService);
+            return;
+        }
+
+        await SendIntoSlotAsync(delivery, cancellationToken);
+    }
+
+    // A QoS 0 PUBLISH needs no slot.
+    private async ValueTask WaitForSlotAsync(int qualityOfService, CancellationToken cancellationToken)
+    {
+        if (qualityOfService > 0)
         {
             await inFlightSlots.WaitAsync(cancellationToken);
         }
+    }
 
+    // Writes a delivery whose slot, if it needs one, is held, or drops it and frees the slot.
+    private async ValueTask SendIntoSlotAsync(Mqtt5Delivery delivery, CancellationToken cancellationToken)
+    {
         var now = context.TimeProvider.GetUtcNow();
         if (TopicNameToSend(delivery, now) is not { } topicName)
         {

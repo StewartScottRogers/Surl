@@ -121,6 +121,26 @@ public sealed class Mqtt5OutboundDeliveriesTests
         await running;
     }
 
+    [TestMethod]
+    public async Task RunAsync_MessageTakenFromTheSessionWhileItWaitsForASlot_IsNotSentAndItsSlotGoesToTheNext()
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var deliveries = NewDeliveries(receiveMaximum: 1);
+        session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
+        session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
+        // The loop runs up to the second message's wait for the slot the first holds.
+        var running = deliveries.RunAsync(cancellation.Token);
+        await ReadWrittenAsync();
+
+        Assert.IsTrue(session.TryTake(await session.PeekAsync(cancellation.Token)));
+        session.Offer(Message(BusQualityOfService.AtLeastOnce) with { Payload = new byte[] { 0x63 } }, 1, retain: false, []);
+        Assert.IsNull(deliveries.Acknowledge(Response(Mqtt5PacketType.PublishAcknowledgement, 1)));
+
+        CollectionAssert.AreEqual(new byte[] { 0x32, 0x07, 0x00, 0x01, 0x74, 0x00, 0x02, 0x00, 0x63 }, await ReadWrittenAsync());
+        await cancellation.CancelAsync();
+        await running;
+    }
+
     private static BusMessage Message(BusQualityOfService qualityOfService) => new("t", Array.Empty<byte>()) { QualityOfService = qualityOfService };
 
     private static Mqtt5Delivery Delivery(int qualityOfService) =>

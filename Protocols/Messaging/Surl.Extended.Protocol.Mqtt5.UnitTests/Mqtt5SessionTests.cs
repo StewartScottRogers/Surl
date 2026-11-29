@@ -49,6 +49,42 @@ public sealed class Mqtt5SessionTests
     }
 
     [TestMethod]
+    public async Task PeekAsync_ThenAgain_LeavesTheMessageWaiting()
+    {
+        using var session = NewSession(maxMessages: 10, maxPayloadBytes: 100);
+        var peeking = session.PeekAsync(TestContext.CancellationToken);
+
+        session.Offer(Message("kept", BusQualityOfService.AtLeastOnce), 1, retain: false, []);
+        var first = await peeking;
+
+        Assert.AreSame(first, await session.PeekAsync(TestContext.CancellationToken));
+    }
+
+    [TestMethod]
+    public async Task PeekAsync_Cancelled_ThrowsThoughAMessageWaits()
+    {
+        using var session = NewSession(maxMessages: 10, maxPayloadBytes: 100);
+        session.Offer(Message("kept", BusQualityOfService.AtLeastOnce), 1, retain: false, []);
+
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(async () => await session.PeekAsync(new CancellationToken(canceled: true)));
+    }
+
+    [TestMethod]
+    public async Task TryTake_MessageDroppedSinceThePeek_IsRefusedAndTheNextStaysWaiting()
+    {
+        using var session = NewSession(maxMessages: 10, maxPayloadBytes: 100);
+        session.Offer(Message("dropped", BusQualityOfService.AtLeastOnce), 1, retain: false, []);
+        var peeked = await session.PeekAsync(TestContext.CancellationToken);
+        session.DropDeliveries();
+
+        Assert.IsFalse(session.TryTake(peeked));
+        session.Offer(Message("next", BusQualityOfService.AtLeastOnce), 1, retain: false, []);
+        Assert.IsFalse(session.TryTake(peeked));
+
+        Assert.AreEqual("next", (await TakeAsync(session)).Message.Topic);
+    }
+
+    [TestMethod]
     public void Dispose_WithAnExpiryTimer_DisposesIt()
     {
         var clock = new ManualTimeProvider();
@@ -74,6 +110,8 @@ public sealed class Mqtt5SessionTests
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
-        return await session.TakeAsync(timeout.Token);
+        var delivery = await session.PeekAsync(timeout.Token);
+        Assert.IsTrue(session.TryTake(delivery));
+        return delivery;
     }
 }

@@ -37,9 +37,7 @@ public sealed partial class Mqtt5BrokerStateTests
         Assert.IsTrue(state.HasSession("c"));
         Assert.IsTrue(session.IsConnected);
         Assert.IsEmpty(session.InFlight);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(30));
-        Assert.AreEqual("new", (await session.TakeAsync(timeout.Token)).Message.Topic);
+        Assert.AreEqual("new", (await TryTakeAsync(session, TimeSpan.FromSeconds(30)))?.Message.Topic);
     }
 
     [TestMethod]
@@ -165,14 +163,16 @@ public sealed partial class Mqtt5BrokerStateTests
         Assert.ThrowsExactly<InvalidOperationException>(() => NewState().Restore(snapshot));
     }
 
-    // The next waiting delivery, or null when none arrives within a moment.
-    private async Task<Mqtt5Delivery?> TryTakeAsync(Mqtt5Session session)
+    // The next waiting delivery, or null when none arrives within the wait: a moment, unless given.
+    private async Task<Mqtt5Delivery?> TryTakeAsync(Mqtt5Session session, TimeSpan? wait = null)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromMilliseconds(100));
+        timeout.CancelAfter(wait ?? TimeSpan.FromMilliseconds(100));
         try
         {
-            return await session.TakeAsync(timeout.Token);
+            var delivery = await session.PeekAsync(timeout.Token);
+            Assert.IsTrue(session.TryTake(delivery));
+            return delivery;
         }
         catch (OperationCanceledException) when (!TestContext.CancellationToken.IsCancellationRequested)
         {

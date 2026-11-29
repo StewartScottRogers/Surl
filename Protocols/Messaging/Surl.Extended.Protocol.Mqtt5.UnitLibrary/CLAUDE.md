@@ -102,6 +102,10 @@ Sessions, DISCONNECT and AUTH (BL-499, ADR-0093 decisions 2, 3 and 6):
 - `Mqtt5OutboundDeliveries` is per connection, over the session: it resends a resumed session's
   in-flight PUBLISHes with DUP 1 and its PUBRELs in sending order first, and a resumed session
   holding more in flight than the new Receive Maximum owes those slots back.
+- A waiting QoS 1 or 2 message leaves the session's queue only once it holds an in-flight slot (BL-2176):
+  the sending loop reads it with `PeekAsync`, waits for the slot, then takes it with `TryTake`,
+  so a connection that ends during the wait leaves it for the next, in its order (section 4.6),
+  and one `DropDeliveries` dropped meanwhile is not sent.
 - A client DISCONNECT `0x00` discards the Will, any other code keeps it; its Session Expiry
   Interval replaces the session's (capped), raising it from 0 is DISCONNECT `0x82`.
 - Enhanced authentication: `Mqtt5EnhancedAuthentication` runs `SCRAM-SHA-256` and `SCRAM-SHA-1`
