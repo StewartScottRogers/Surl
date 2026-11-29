@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitTests]
 requirement: none
 created: 2026-11-29
-completed:
+completed: 2026-11-29
 ---
 # BL-2294 — Percent-decode a --bucket content path before keying Azure Storage object metadata
 
@@ -25,11 +25,19 @@ An Azure blob in a `--bucket` container whose content path needs percent-encodin
 
 ## Acceptance criteria
 
-- [ ] A `Surl.Extended.Protocol.AzureStorage.UnitTests` test with a bucket whose content path is `/nothing/my%20photos` shows a stored blob's user metadata answered on a later read.
+- [x] A `Surl.Extended.Protocol.AzureStorage.UnitTests` test with a bucket whose content path is `/nothing/my%20photos` shows a stored blob's user metadata answered on a later read.
 
 ## Notes
+
+- Test `AzurePutBlobTests.ServeAsync_PutBlobBehindAPercentEncodedContentPath_AnswersItsUserMetadataOnALaterRead`
+  failed before the fix: Put Blob answered `201`, then `HEAD` answered `404 BlobNotFound`.
+- Fix: `AzureIndexKey.Of` percent-decodes the content path, as `S3IndexKey.DecodedFolder` does. No new ADR:
+  ADR-0194 Amendment 1 point 5 records the same rule.
+- The `feature` pipeline's stages were run in this session without subagents: the change is one expression.
+- Cloud Storage has the same expression in `GcsIndexKey`, already filed as BL-2295.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-11-29: Backlog -> Doing.
+- 2026-11-29: Doing -> Done. An Azure blob behind a percent-encoded --bucket content path keeps its metadata and is read back
