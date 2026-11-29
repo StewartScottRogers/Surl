@@ -37,3 +37,4 @@ Both passed in the plain fast test run made just before it. A failure stops `Mea
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
