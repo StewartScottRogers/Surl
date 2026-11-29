@@ -52,3 +52,4 @@ seed, reset or fault.
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-29: Backlog -> Doing.
