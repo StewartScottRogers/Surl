@@ -48,3 +48,4 @@ Stand-in: with a short `--head-timeout`, the drop time is exact on the injected 
 
 - 2026-11-29: Created.
 - 2026-11-29: Split from BL-2278 (timed out at the run's time limit); takes its stash's code and tests.
+- 2026-11-29: Backlog -> Doing.
