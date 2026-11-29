@@ -30,3 +30,4 @@ Found while working BL-2206 (2026-11-29) on Windows: the test fails with "A port
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
