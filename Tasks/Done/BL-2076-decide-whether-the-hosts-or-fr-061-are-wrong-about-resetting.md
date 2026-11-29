@@ -35,7 +35,7 @@ content store on disk no public reset reaches any store, those held in memory in
   on disk leaves no public reset for the stores held in memory (sessions among them).
 - A reset or restore of exactly one of the mail store and the accounts also brings the mail store's owners into line
   with the account book (ADR-0195 decision 4).
-- Follow-up: BL-2284 to BL-2290. BL-2287 touches four projects because the `IControlTarget` change cannot land in one
+- Follow-up: BL-2291 to BL-2290. BL-2287 touches four projects because the `IControlTarget` change cannot land in one
   library alone. BL-2104 already waits on this task and keeps the ADR-0158 note.
 - Current behaviour was established by reading the source; no code changed.
 
@@ -43,4 +43,4 @@ content store on disk no public reset reaches any store, those held in memory in
 
 - 2026-11-28: Created.
 - 2026-11-29: Backlog -> Doing.
-- 2026-11-29: Doing -> Done. ADR-0195 decides the hosts gain reset, snapshot and restore of a chosen set of stores; FR-061 matches the code; BL-2284 to BL-2290 filed
+- 2026-11-29: Doing -> Done. ADR-0195 decides the hosts gain reset, snapshot and restore of a chosen set of stores; FR-061 matches the code; BL-2291 to BL-2290 filed

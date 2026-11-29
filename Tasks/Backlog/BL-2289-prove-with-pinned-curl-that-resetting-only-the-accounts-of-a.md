@@ -4,7 +4,7 @@ title: Prove with pinned curl that resetting only the accounts of a --directory 
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2285]
+depends-on: [BL-2292]
 touches: [Conformance/Surl.Conformance.UnitTests]
 requirement: FR-061
 created: 2026-11-29

@@ -15,7 +15,7 @@
   removed account keeps no mail view, shared folders included; built by BL-2129).
 - **Amended by:** [ADR-0195](ADR-0195-the-hosts-reset-snapshot-and-restore-a-chosen-set-of-stores.md) decision 4
   (2026-11-29, BL-2076): after a reset or restore of exactly one of the mail store and the accounts,
-  `ComposedStores` calls `AddOwner` and `RetireOwner` so the two agree; to be built by BL-2284.
+  `ComposedStores` calls `AddOwner` and `RetireOwner` so the two agree; to be built by BL-2291.
 
 ## Context
 

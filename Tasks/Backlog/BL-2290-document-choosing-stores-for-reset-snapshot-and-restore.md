@@ -4,7 +4,7 @@ title: Document choosing stores for reset, snapshot and restore
 priority: Low
 assignee: Claude
 pipeline: docs
-depends-on: [BL-2286, BL-2287, BL-2288, BL-2289]
+depends-on: [BL-2293, BL-2287, BL-2288, BL-2289]
 touches: [README.md, Documentation/Wiki/Surl-As-A-Stand-In.md, Documentation/Wiki/Glossary.md, Documentation/Product/Requirements.md]
 requirement: FR-061
 created: 2026-11-29
@@ -19,7 +19,7 @@ stores on all three hosts as built.
 
 ## Context
 
-ADR-0195. Written on 2026-11-29, FR-061 states this as intent with the task IDs BL-2284 to BL-2290. Read the code
+ADR-0195. Written on 2026-11-29, FR-061 states this as intent with the task IDs BL-2291 to BL-2290. Read the code
 those tasks built before writing. The places: the README's "Using Surl from a test suite or an AI agent" section and
 its "Reset, snapshot and restore" row; "Controlling: seed, reset, snapshot, restore" and the control endpoint and
 `surl-mcp` sections of `Documentation/Wiki/Surl-As-A-Stand-In.md`, which says that with `DataDirectory` set reset and

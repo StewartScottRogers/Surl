@@ -4,7 +4,7 @@ title: Take a stores query key on the control endpoint's reset, snapshot and res
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2284]
+depends-on: [BL-2291]
 touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: FR-061
 created: 2026-11-29
@@ -27,7 +27,7 @@ snapshot is looked up. `IControlTarget.ResetAsync`, `SnapshotAsync` and `Restore
 `IReadOnlyCollection<StoreKind>? selectedStores` before the cancellation token (`null`: key absent).
 
 The two `Surl.Composition` projects are touched only because `ComposedControlTarget` implements that interface: it
-passes `null` to the existing `ComposedStores` members and a set to BL-2284's, keeping
+passes `null` to the existing `ComposedStores` members and a set to BL-2291's, keeping
 `ComposedStoreException` as `409 conflict`. The interface change cannot land in one library alone.
 `FakeControlTarget` and `TargetWrittenBeforeDeliveredToControlTarget` change with it.
 

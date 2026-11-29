@@ -1,5 +1,5 @@
 ---
-id: BL-2284
+id: BL-2291
 title: Reset, snapshot and restore a chosen set of stores in ComposedStores
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: FR-061
 created: 2026-11-29
 completed:
 ---
-# BL-2284 — Reset, snapshot and restore a chosen set of stores in ComposedStores
+# BL-2291 — Reset, snapshot and restore a chosen set of stores in ComposedStores
 
 ## Goal
 
@@ -39,7 +39,7 @@ Add, in a new partial file if that keeps `ComposedStores.cs` readable:
   not held. The whole-instance members behave exactly as today.
 
 Make the XML docs of `ComposedStores` and `ComposedServing.Stores` and the project's `CLAUDE.md` true: until
-BL-2285 to BL-2287 land, the three hosts act on every store together, which the class summary's "all drive
+BL-2292 to BL-2287 land, the three hosts act on every store together, which the class summary's "all drive
 this surface" does not say today.
 
 Stand-in: this is the seam by which a test resets or restores one store, the in-memory ones also with `--directory`.

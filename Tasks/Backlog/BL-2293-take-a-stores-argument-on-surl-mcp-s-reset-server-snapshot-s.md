@@ -1,16 +1,16 @@
 ---
-id: BL-2286
+id: BL-2293
 title: Take a stores argument on surl-mcp's reset_server, snapshot_server and restore_server
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2285]
+depends-on: [BL-2292]
 touches: [Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests]
 requirement: FR-061
 created: 2026-11-29
 completed:
 ---
-# BL-2286 — Take a stores argument on surl-mcp's reset_server, snapshot_server and restore_server
+# BL-2293 — Take a stores argument on surl-mcp's reset_server, snapshot_server and restore_server
 
 ## Goal
 
@@ -22,7 +22,7 @@ ADR-0195 decisions 2, 7 and 8 (`surl-mcp`). Each of `ResetServerTool`, `Snapshot
 (`Application/Surl.Mcp.UnitLibrary`) gains the optional property `stores`: an array, `minItems` 1, whose items are the
 enum `content`, `mail`, `bus`, `accounts`, `keyspace`, `directory`, `zones`, `exchanges`, `sessions`, `producers`,
 `uploads`, `proxy_accounts`, `tls_srp_accounts` (the spelling `EventToolFilter`'s `store` property uses). Absent calls
-the existing `SurlServer` member; present calls BL-2285's overload. One shared schema text and reader serve the three.
+the existing `SurlServer` member; present calls BL-2292's overload. One shared schema text and reader serve the three.
 `RunningServerTool` already answers an `InvalidOperationException` as `isError`, which covers both of the ADR's
 refusals. Results, snapshot IDs and the newest-4 shelf are unchanged.
 
