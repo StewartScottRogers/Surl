@@ -1,5 +1,5 @@
 ---
-id: BL-2286
+id: BL-2298
 title: Bind again an AMQP 1.0 subscription queue made again before its consume
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2286 — Bind again an AMQP 1.0 subscription queue made again before its consume
+# BL-2298 — Bind again an AMQP 1.0 subscription queue made again before its consume
 
 ## Goal
 

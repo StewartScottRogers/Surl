@@ -62,7 +62,7 @@ and its bind declares it once more and binds, or answers what now holds the name
   run: upstream curl cannot speak AMQP 1.0 (ADR-0083).
 - The change is small and already decided, so it was planned and implemented in the session; the review
   stage ran as `code-reviewer` (nothing blocking).
-- Follow-ups filed: BL-2286 (queue made again between the bind and the consume) and BL-2287 (queue with
+- Follow-ups filed: BL-2298 (queue made again between the bind and the consume) and BL-2299 (queue with
   no description takes the name between the declare and the bind and is left bound).
 
 ## Log

@@ -1,5 +1,5 @@
 ---
-id: BL-2287
+id: BL-2299
 title: Leave an undescribed queue unbound when it takes an AMQP 1.0 subscription queue's name
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2287 — Leave an undescribed queue unbound when it takes an AMQP 1.0 subscription queue's name
+# BL-2299 — Leave an undescribed queue unbound when it takes an AMQP 1.0 subscription queue's name
 
 ## Goal
 
