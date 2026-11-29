@@ -48,3 +48,4 @@ Stand-in: the non-.NET host's control of one store at a time; events and faults 
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
