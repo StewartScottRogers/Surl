@@ -44,8 +44,8 @@ other writes (create folder, rename) for the same difference.
 - Tests: `ContentStoreTests.HiddenShareNames.cs` (seen failing before the change). One existing expectation
   changed: a folder create below a hidden name is now `NoSuchDirectory`, as below a missing name.
 - Callers checked: the upload, upload-session, folder-create and rename paths in Content; the servers' uses of
-  `ContentStore.Shares` (OCI repository creation and the three object index keys still differ: BL-2212, BL-2210,
-  BL-2213, BL-2214). Also filed: BL-2211 (differently cased name on disk), BL-2215 (root last write time on disk).
+  `ContentStore.Shares` (OCI repository creation and the three object index keys still differ: BL-2221, BL-2219,
+  BL-2222, BL-2223). Also filed: BL-2220 (differently cased name on disk), BL-2224 (root last write time on disk).
 - `touches` widened: `Documentation/Planning/Decisions` for the ADR; `Application/Surl.Cli.UnitLibrary` and its
   tests because the manual and AI help said `.surl` is never served. No task in `Doing` named any of them.
 - Planned in the session (no `protocol-architect` run); reviewed by `code-reviewer`. No upstream curl

@@ -1,5 +1,5 @@
 ---
-id: BL-2212
+id: BL-2221
 title: Let an OCI push under a hidden share's name create a repository as under a missing name
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2212 — Let an OCI push under a hidden share's name create a repository as under a missing name
+# BL-2221 — Let an OCI push under a hidden share's name create a repository as under a missing name
 
 ## Goal
 

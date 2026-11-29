@@ -1,5 +1,5 @@
 ---
-id: BL-2215
+id: BL-2224
 title: Stop the served root's last write time telling a hidden share's name from a missing one
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2215 — Stop the served root's last write time telling a hidden share's name from a missing one
+# BL-2224 — Stop the served root's last write time telling a hidden share's name from a missing one
 
 ## Goal
 

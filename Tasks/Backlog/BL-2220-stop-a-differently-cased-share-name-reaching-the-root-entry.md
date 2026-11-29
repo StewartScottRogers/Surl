@@ -1,5 +1,5 @@
 ---
-id: BL-2211
+id: BL-2220
 title: Stop a differently cased share name reaching the root entry on a case-insensitive disk
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2211 — Stop a differently cased share name reaching the root entry on a case-insensitive disk
+# BL-2220 — Stop a differently cased share name reaching the root entry on a case-insensitive disk
 
 ## Goal
 

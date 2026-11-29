@@ -1,16 +1,16 @@
 ---
-id: BL-2213
+id: BL-2222
 title: Answer a Cloud Storage object under a hidden share's name as one under a root name
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2210]
+depends-on: [BL-2219]
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests]
 requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2213 — Answer a Cloud Storage object under a hidden share's name as one under a root name
+# BL-2222 — Answer a Cloud Storage object under a hidden share's name as one under a root name
 
 ## Goal
 
@@ -21,7 +21,7 @@ A denied caller's Cloud Storage object under a hidden share's name takes a metad
 ADR-0194. `GcsIndexKey.Of` gives no key whenever the first segment names a share, whoever asks. So a denied
 caller's `PATCH` or `PUT` of such an object's metadata is `403 forbidden` (`GcsJsonObjectUpdate`) where a root
 name's is `200`, its user metadata is not kept, and a zero-byte `x/` records no folder object (`GcsPutObject`), so
-a listing omits it. BL-2210 settles how Content tells S3 apart; use the same. Found reviewing BL-2137; read from
+a listing omits it. BL-2219 settles how Content tells S3 apart; use the same. Found reviewing BL-2137; read from
 the source, not run.
 
 ## Acceptance criteria

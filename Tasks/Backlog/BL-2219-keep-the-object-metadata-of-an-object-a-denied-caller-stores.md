@@ -1,5 +1,5 @@
 ---
-id: BL-2210
+id: BL-2219
 title: Keep the object metadata of an object a denied caller stores under a hidden share's name in S3
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-28
 completed:
 ---
-# BL-2210 — Keep the object metadata of an object a denied caller stores under a hidden share's name in S3
+# BL-2219 — Keep the object metadata of an object a denied caller stores under a hidden share's name in S3
 
 ## Goal
 
@@ -22,7 +22,7 @@ ADR-0194: to a caller who may not read a share, its name is an ordinary root nam
 `<root>/.surl/hidden-share-names`. `S3IndexKey.Of` gives no key whenever the first segment names a share, whoever
 asks, so that caller's `x-amz-meta-*` fields and `Content-Type` are not echoed, which tells the name apart from a
 missing one. The key must never collide with a share's own file. `AzureIndexKey` and `GcsIndexKey` key the same
-way (BL-2214, BL-2213). Found while working BL-2137; read from the source, not run.
+way (BL-2223, BL-2222). Found while working BL-2137; read from the source, not run.
 
 ## Acceptance criteria
 
