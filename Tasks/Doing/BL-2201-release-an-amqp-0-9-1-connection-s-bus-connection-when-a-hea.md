@@ -31,3 +31,4 @@ Found by the code review of BL-2182 (2026-11-28), by reading the code; nothing w
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-29: Backlog -> Doing.
