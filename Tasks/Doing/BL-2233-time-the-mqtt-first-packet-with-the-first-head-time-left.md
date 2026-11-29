@@ -36,3 +36,4 @@ Start in `Protocols/Messaging/Surl.Protocol.Mqtt.UnitLibrary/MqttProtocolServer.
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
