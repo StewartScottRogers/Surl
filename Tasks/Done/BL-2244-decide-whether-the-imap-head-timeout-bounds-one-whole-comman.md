@@ -8,7 +8,7 @@ depends-on: [BL-2254]
 touches: [Documentation/Planning/Decisions]
 requirement: NFR-012
 created: 2026-11-29
-completed:
+completed: 2026-11-29
 ---
 # BL-2244 — Decide whether the IMAP head timeout bounds one whole command, as ADR-0055 says
 
@@ -30,15 +30,27 @@ Stand-in: a test that sets a short `--head-timeout` needs one stated time, on th
 
 ## Acceptance criteria
 
-- [ ] A dated amendment of ADR-0055, marked "Decided by Claude under Stewart's delegation", states which clock bounds each of the cases listed in Context, with the alternative rejected and why.
-- [ ] ADR-0055's header links the amendment, and its row in `Documentation/Planning/Decisions/README.md` mentions it.
-- [ ] If the code is to change: the build tasks are filed in `Tasks/Backlog` (one library and its tests each, `Surl.LineProtocol` before `Surl.Protocol.Imap`, help text separate), their IDs are in this task's Log, and the amendment says it is not built.
-- [ ] If the rule is amended to what the code does: a task that corrects the `--aihelp` and manual text is filed with its ID in this task's Log, unless that text is already true.
-- [ ] No file outside `Documentation/` and `Tasks/` changes.
+- [x] A dated amendment of ADR-0055, marked "Decided by Claude under Stewart's delegation", states which clock bounds each of the cases listed in Context, with the alternative rejected and why.
+- [x] ADR-0055's header links the amendment, and its row in `Documentation/Planning/Decisions/README.md` mentions it.
+- [x] If the code is to change: the build tasks are filed in `Tasks/Backlog` (one library and its tests each, `Surl.LineProtocol` before `Surl.Protocol.Imap`, help text separate), their IDs are in this task's Log, and the amendment says it is not built.
+- [x] If the rule is amended to what the code does: a task that corrects the `--aihelp` and manual text is filed with its ID in this task's Log, unless that text is already true. (Does not apply: the rule is kept and the code changes.)
+- [x] No file outside `Documentation/` and `Tasks/` changes.
 
 ## Notes
+
+- Decision: build the whole-command clock (ADR-0055 Amendment 3). Decisions 9 and 12 stand. A clock
+  per line and literal gives no slow-sender bound, since one command can be split into more than a
+  thousand parts within `--max-line`. `APPEND`'s message has no head clock; the line after it and
+  each `AUTHENTICATE` continuation line keep a clock of their own.
+- The help text task is the existing BL-2242, which already covers `--aihelp` and the manual for the
+  head timeout; BL-2277 was added to its `depends-on` rather than filing a second task on the same
+  paragraphs.
+- No separate ADR number: the task asks for an amendment of ADR-0055. No code read beyond what the
+  amendment cites; nothing was run, and nothing of upstream curl's was newly measured.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-11-29: Backlog -> Doing.
+- 2026-11-29: Filed BL-2276 (`Surl.LineProtocol`) and BL-2277 (`Surl.Protocol.Imap`, depends on BL-2276); help text is BL-2242, which now depends on BL-2277.
+- 2026-11-29: Doing -> Done. ADR-0055 Amendment 3 decides one head clock bounds a whole IMAP command; build tasks BL-2276 and BL-2277 filed
