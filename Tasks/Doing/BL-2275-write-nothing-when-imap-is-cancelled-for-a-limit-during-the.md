@@ -34,3 +34,4 @@ Start in `Protocols/Mail/Surl.Protocol.Imap.UnitLibrary/ImapSession.Authenticati
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
