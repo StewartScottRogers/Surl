@@ -73,7 +73,7 @@ read to finish through the seam, not a delay. Time comes from the injected `Time
 - `/feature` stages: plan, test and implementation were done in the session (a test-race fix of a
   few lines); `code-reviewer` reviewed it (no Must fix; one wording point applied). Conformance was
   skipped: nothing user-visible.
-- **Separate bug found, filed as BL-2257 (High):** an upgrade after a *cancelled peer-close watch*
+- **Separate bug found, filed as BL-2260 (High):** an upgrade after a *cancelled peer-close watch*
   whose read is still waiting throws the same exception in production code. Confirmed with a
   temporary test, then removed.
 

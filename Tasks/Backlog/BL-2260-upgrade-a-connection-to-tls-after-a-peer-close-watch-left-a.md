@@ -1,5 +1,5 @@
 ---
-id: BL-2257
+id: BL-2260
 title: Upgrade a connection to TLS after a peer-close watch left a read waiting
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2257 — Upgrade a connection to TLS after a peer-close watch left a read waiting
+# BL-2260 — Upgrade a connection to TLS after a peer-close watch left a read waiting
 
 ## Goal
 
