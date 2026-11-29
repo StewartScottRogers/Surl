@@ -34,3 +34,4 @@ Added by BL-2218 (2026-11-29): `SignalRHubSession` leaves a stalled write queued
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-29: Backlog -> Doing.
