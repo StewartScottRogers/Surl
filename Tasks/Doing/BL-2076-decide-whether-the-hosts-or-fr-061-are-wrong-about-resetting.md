@@ -33,3 +33,4 @@ content store on disk no public reset reaches any store, those held in memory in
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-29: Backlog -> Doing.
