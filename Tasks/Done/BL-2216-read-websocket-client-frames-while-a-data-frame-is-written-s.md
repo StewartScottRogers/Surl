@@ -48,7 +48,7 @@ Stand-in: a test whose client stops reading mid-file sees the exchange end at th
 - Applied (2026-11-29) from stash commit `956aa4f83` (found with `git log -g refs/stash`): the three
   library files applied cleanly; the test file restored, with
   `Close1009_WrittenJustInTime_IsFollowedByTheLingeringClose` added back.
-- Decided by Claude under Stewart's delegation (recorded here; the ADR-0071 amendment is BL-2225,
+- Decided by Claude under Stewart's delegation (recorded here; the ADR-0071 amendment is BL-2227,
   because BL-2158 in Doing touched `Documentation/Planning/Decisions`):
   - A `CLOSE` or a protocol error read during a data frame now decides the close sooner than before,
     even on the last data frame (before, that frame was followed by `88 00`).

@@ -1,5 +1,5 @@
 ---
-id: BL-2225
+id: BL-2227
 title: Amend ADR-0071 for client frames read while a WebSocket data frame is written
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-29
 completed:
 ---
-# BL-2225 — Amend ADR-0071 for client frames read while a WebSocket data frame is written
+# BL-2227 — Amend ADR-0071 for client frames read while a WebSocket data frame is written
 
 ## Goal
 
