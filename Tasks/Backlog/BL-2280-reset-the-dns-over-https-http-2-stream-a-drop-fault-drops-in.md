@@ -1,5 +1,5 @@
 ---
-id: BL-2274
+id: BL-2280
 title: Reset the DNS over HTTPS HTTP/2 stream a drop fault drops instead of answering 500
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2274 — Reset the DNS over HTTPS HTTP/2 stream a drop fault drops instead of answering 500
+# BL-2280 — Reset the DNS over HTTPS HTTP/2 stream a drop fault drops instead of answering 500
 
 ## Goal
 

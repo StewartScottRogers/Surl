@@ -43,7 +43,7 @@ Found while working BL-2206 (2026-11-29), by reading the code; nothing was run. 
   upstream curl does not speak `dns`.
 - **Gates:** solution build 0 warnings; 31485 fast tests pass (475 in this library's tests);
   `Measure-CodeQuality.ps1` 0 failing members for the library; `dotnet format --verify-no-changes` clean for the project.
-- **Follow-up filed:** BL-2274, a `drop` fault on an HTTP/2 DoH stream is answered `500` instead of reset.
+- **Follow-up filed:** BL-2280, a `drop` fault on an HTTP/2 DoH stream is answered `500` instead of reset.
 
 ## Log
 
