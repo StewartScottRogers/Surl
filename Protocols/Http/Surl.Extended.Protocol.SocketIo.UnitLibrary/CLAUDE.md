@@ -47,10 +47,11 @@ long-polling and the WebSocket:
   off the wait even for a call that takes no token. Past it the log notes it and the exchange ends with no
   abort and no linger. Only the deadline gives up on a wait (`SocketIoLimitCloseDeadline.WriteAsync`): an
   exchange cancellation is left to cancel the pending write, so the farewell never overlaps one. Four kinds of
-  end are limits': an oversize message (`1009`: a frame, a message, or a binary packet and its attachments past
-  `--max-message`), the slow consumer (`1008`, whose deadline also covers the stalled write queued ahead), the
-  missing pong (`1000`) and the connect timeout (`1000`). Every other Close but the farewell, which has its own
-  second, waits as long as the exchange lasts.
+  end are limits': an oversize message (`1009`: a frame, a message, a binary packet and its attachments, or a
+  polling `POST` body past `--max-message`), the slow consumer (`1008`, whose deadline also covers the
+  stalled write queued ahead), the missing pong (`1000`) and the connect timeout (`1000`). Every other Close but the farewell, which has its own
+  second, waits as long as the exchange lasts. The long-polling `413` is a refusal (`IsRefusal`), so
+  `Http1AnswerWriter` gives its write one second and past it notes it and closes without an abort (BL-2214).
 
 The codecs (BL-453, ADR-0120 decisions 0, 3 and 6 and the packet limits of 7):
 

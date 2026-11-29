@@ -240,9 +240,8 @@ public sealed partial class SocketIoPollingAnswererTests
     {
         var harness = new SocketIoServerHarness();
         var client = await SocketIoPollingClient.OpenAsync(harness);
-        var limits = new ExchangeLimits(TimeSpan.FromSeconds(30), 102400, 8192, maxMessageBytes: 10, 104857600);
 
-        var response = await harness.SendRawAsync($"POST {client.Target} HTTP/1.1\r\nHost: h\r\n{fieldsAndBody}", harness.Context(limits));
+        var response = await harness.SendRawAsync($"POST {client.Target} HTTP/1.1\r\nHost: h\r\n{fieldsAndBody}", harness.Context(TenByteMessageLimit()));
 
         Assert.StartsWith("HTTP/1.1 413 Content Too Large\r\n", response);
         await SocketIoPollingClient.WaitForSessionCountAsync(harness, 0);
@@ -277,6 +276,47 @@ public sealed partial class SocketIoPollingAnswererTests
     }
 
     [TestMethod]
+    [DataRow("1.1")]
+    [DataRow("1.0")]
+    public async Task Post_BodyPastMaxPayload_Writes413WithNoBodyAndConnectionClose(string version)
+    {
+        var harness = new SocketIoServerHarness();
+        var client = await SocketIoPollingClient.OpenAsync(harness);
+
+        var response = await harness.SendRawAsync(
+            $"POST {client.Target} HTTP/{version}\r\nHost: h\r\nContent-Length: 11\r\n\r\n42[\"hello\"]",
+            harness.Context(TenByteMessageLimit()));
+
+        Assert.AreEqual("HTTP/1.1 413 Content Too Large\r\nDate: " + SocketIoServerHarness.NowHttpDate + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", response);
+        Assert.IsFalse(harness.Log.Notes.Any(note => note.Contains("write deadline", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task Post_BodyPastMaxPayloadWithWritesHeld_GivesUpOnThe413AfterOneSecond()
+    {
+        var harness = new SocketIoServerHarness();
+        var client = await SocketIoPollingClient.OpenAsync(harness);
+        var connection = new UnitTestDuplexConnection();
+        connection.HoldWrites();
+        connection.Send(System.Text.Encoding.ASCII.GetBytes($"POST {client.Target} HTTP/1.1\r\nHost: h\r\nContent-Length: 11\r\n\r\n42[\"hello\"]"));
+
+        var serving = harness.Server.ServeAsync(connection, harness.Context(TenByteMessageLimit()));
+        await connection.WaitForHeldWriteAsync();
+        harness.Clock.Advance(TimeSpan.FromMilliseconds(999));
+        await Task.Delay(50);
+        Assert.IsFalse(serving.IsCompleted);
+        harness.Clock.Advance(TimeSpan.FromMilliseconds(1));
+        await serving.WaitAsync(WaitLimit);
+
+        Assert.IsFalse(connection.IsAborted);
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.ContainsSingle(
+            note => note == "The 413 was not written within its 1-second write deadline; the connection is closed without it.",
+            harness.Log.Notes);
+        await SocketIoPollingClient.WaitForSessionCountAsync(harness, 0);
+    }
+
+    [TestMethod]
     public async Task Poll_Heartbeat_AnswersTheHeldPollWithAPingThenTheEndWithAClose()
     {
         var harness = new SocketIoServerHarness();
@@ -304,6 +344,9 @@ public sealed partial class SocketIoPollingAnswererTests
 
         await SocketIoPollingClient.WaitForSessionCountAsync(harness, 0);
     }
+
+    private static ExchangeLimits TenByteMessageLimit() =>
+        new(TimeSpan.FromSeconds(30), 102400, 8192, maxMessageBytes: 10, 104857600);
 
     [GeneratedRegex("^0\\{\"sid\":\"[A-Za-z0-9_-]{20}\",\"upgrades\":\\[\"websocket\"\\],\"pingInterval\":25000,\"pingTimeout\":20000,\"maxPayload\":1048576\\}$")]
     private static partial Regex PollingOpenPacketPattern();

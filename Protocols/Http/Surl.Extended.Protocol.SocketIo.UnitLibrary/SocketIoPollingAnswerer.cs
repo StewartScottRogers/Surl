@@ -20,9 +20,10 @@ namespace Surl.Extended.Protocol.SocketIo;
 /// </para>
 /// <para>
 /// A second concurrent <c>GET</c> or <c>POST</c> is code 3 and closes the session; so is a body that
-/// is not Engine.IO packets or not read whole, and one past <c>maxPayload</c> is <c>413</c> and closes
-/// it. A polling session lives on no connection: its heartbeat and connect timeout end a client that
-/// stops polling, and shutdown ends it with nothing more sent.
+/// is not Engine.IO packets or not read whole, and one past <c>maxPayload</c> is <c>413</c>, a refusal
+/// whose write is given one second, and closes it. A polling session lives on no connection: its
+/// heartbeat and connect timeout end a client that stops polling, and shutdown ends it with nothing
+/// more sent.
 /// </para>
 /// </remarks>
 /// <param name="listener">What the listener's sessions share.</param>
@@ -129,11 +130,12 @@ internal sealed class SocketIoPollingAnswerer(SocketIoListener listener, Exchang
         }
     }
 
-    // A client close is answered ok; a body past maxPayload 413; anything else code 3.
+    // A client close is answered ok; a body past maxPayload 413, a refusal so that its write has
+    // Http1AnswerWriter's one-second deadline (ADR-0006, section 5); anything else code 3.
     private HttpAnswer AnswerEnd(HttpRequest request, SocketIoSessionEnd end) => end.CloseCode switch
     {
         SocketIoSessionEnd.NormalClosure => answers.WithBody(request, HttpStatus.Ok, PostContentType, PostAnswer),
-        SocketIoSessionEnd.MessageTooBig => answers.Empty(request, HttpStatus.ContentTooLarge),
+        SocketIoSessionEnd.MessageTooBig => answers.Empty(request, HttpStatus.ContentTooLarge) with { IsRefusal = true },
         _ => answers.Refused(request, EngineIoRefusal.BadRequest),
     };
 
@@ -188,5 +190,5 @@ internal sealed class SocketIoPollingAnswerer(SocketIoListener listener, Exchang
     }
 
     private static SocketIoSessionEnd TooLarge() =>
-        SocketIoSessionEnd.WebSocketClose(SocketIoSessionEnd.MessageTooBig, "a polling body is past --max-message");
+        SocketIoSessionEnd.LimitClose(SocketIoSessionEnd.MessageTooBig, "a polling body is past --max-message");
 }

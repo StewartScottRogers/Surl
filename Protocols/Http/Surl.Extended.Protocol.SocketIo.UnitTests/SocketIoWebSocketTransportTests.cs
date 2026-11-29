@@ -84,6 +84,33 @@ public sealed class SocketIoWebSocketTransportTests
     }
 
     [TestMethod]
+    public async Task ProbeThenServeAsync_PollingBodyPastMaxPayloadAfterTheUpgrade_GivesUpOnTheCloseAfterOneSecond()
+    {
+        var harness = new SocketIoServerHarness();
+        var polling = await SocketIoPollingClient.OpenAsync(harness);
+        var post = new UnitTestDuplexConnection();
+        post.Send(System.Text.Encoding.ASCII.GetBytes($"POST {polling.Target} HTTP/1.1\r\nHost: h\r\nExpect: 100-continue\r\nTransfer-Encoding: chunked\r\n\r\n"));
+        var postServing = harness.Server.ServeAsync(post, SmallMessageContext(harness));
+        // 100 Continue: the post is begun on polling and its body is being read.
+        await post.WaitForWrittenAsync(bytes => bytes.Length > 0);
+        var webSocket = await SocketIoClient.ProbeAsync(harness, polling.SessionId);
+        webSocket.SendText("2probe");
+        webSocket.SendText("5");
+        webSocket.SendText("40" + TokenPayload);
+        await webSocket.WaitForMessagesAsync(2);
+        webSocket.Connection.HoldWrites();
+
+        post.Send(System.Text.Encoding.ASCII.GetBytes("c8\r\n" + new string('x', 200) + "\r\n0\r\n\r\n"));
+        post.HalfClose();
+        await postServing.WaitAsync(WaitLimit);
+        await webSocket.Connection.WaitForHeldWriteAsync();
+
+        Assert.Contains("HTTP/1.1 413 Content Too Large\r\n", System.Text.Encoding.ASCII.GetString(post.WrittenBytes));
+        await AssertEndsAtTheWriteDeadlineAsync(harness, webSocket);
+        Assert.IsFalse(webSocket.Connection.WritesCompleted);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_SlowConsumerWithAStalledWriteQueuedAhead_GivesUpOnTheCloseAfterOneSecond()
     {
         var harness = new SocketIoServerHarness();
