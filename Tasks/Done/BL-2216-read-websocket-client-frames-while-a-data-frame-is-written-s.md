@@ -8,7 +8,7 @@ depends-on: [BL-2215]
 touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
-completed:
+completed: 2026-11-29
 ---
 # BL-2216 — Read WebSocket client frames while a data frame is written so a CLOSE 1009 deadline covers it
 
@@ -31,9 +31,9 @@ Stand-in: a test whose client stops reading mid-file sees the exchange end at th
 
 ## Acceptance criteria
 
-- [ ] `WsMessageTooBigDeadlineTests.DataFrameQueuedAheadOfTheClose_NeverWritten_IsGivenUpAfterOneSecond` (frame and reassembled message) shows the exchange ends once one second has passed on a `ManualTimeProvider`, and not before, when the write that never completes is a data frame queued ahead of the `CLOSE`, without an abort and with the deadline note. `OneDeadline_CoversTheDataFrameQueuedAhead_AndTheClose` and the data-frame row of `LimitCancellation_WhileTheClose1009IsDue_GivesItUp_WithNo1001` pass too.
-- [ ] `DataFrameAndClose_WrittenInTime_AreFollowedByTheLingeringClose`, `Ping_WhileADataFrameIsWritten_IsAnsweredOnceItIsWritten` and `ConnectionReset_WhileADataFrameIsWritten_IsNotedOnceTheWriteEnds` pass, and the existing close and echo tests still send the same bytes as before.
-- [ ] `dotnet build Protocols/Http/Surl.Protocol.Ws.UnitTests -warnaserror` is clean, `Surl.Protocol.Ws.UnitLibrary` stays at 100% line and branch coverage, and the fast tests pass with no `TestCategory=Integration` needed.
+- [x] `WsMessageTooBigDeadlineTests.DataFrameQueuedAheadOfTheClose_NeverWritten_IsGivenUpAfterOneSecond` (frame and reassembled message) shows the exchange ends once one second has passed on a `ManualTimeProvider`, and not before, when the write that never completes is a data frame queued ahead of the `CLOSE`, without an abort and with the deadline note. `OneDeadline_CoversTheDataFrameQueuedAhead_AndTheClose` and the data-frame row of `LimitCancellation_WhileTheClose1009IsDue_GivesItUp_WithNo1001` pass too.
+- [x] `DataFrameAndClose_WrittenInTime_AreFollowedByTheLingeringClose`, `Ping_WhileADataFrameIsWritten_IsAnsweredOnceItIsWritten` and `ConnectionReset_WhileADataFrameIsWritten_IsNotedOnceTheWriteEnds` pass, and the existing close and echo tests still send the same bytes as before.
+- [x] `dotnet build Protocols/Http/Surl.Protocol.Ws.UnitTests -warnaserror` is clean, `Surl.Protocol.Ws.UnitLibrary` stays at 100% line and branch coverage, and the fast tests pass with no `TestCategory=Integration` needed.
 
 ## Notes
 
@@ -45,9 +45,30 @@ Stand-in: a test whose client stops reading mid-file sees the exchange end at th
   library's `CLAUDE.md` and remarks now say a violation is acted on only between writes; make them
   true of this task's reading. If `git stash list` is denied, `git log -g refs/stash` finds the
   stash read-only.
+- Applied (2026-11-29) from stash commit `956aa4f83` (found with `git log -g refs/stash`): the three
+  library files applied cleanly; the test file restored, with
+  `Close1009_WrittenJustInTime_IsFollowedByTheLingeringClose` added back.
+- Decided by Claude under Stewart's delegation (recorded here; the ADR-0071 amendment is BL-2225,
+  because BL-2158 in Doing touched `Documentation/Planning/Decisions`):
+  - A `CLOSE` or a protocol error read during a data frame now decides the close sooner than before,
+    even on the last data frame (before, that frame was followed by `88 00`).
+  - Reading on means a peer that stops reading but still sends frames is not idle (ADR-0006
+    section 1); `--max-time` still ends it.
+  - No frame is read while a `PONG` or an echo is written, or behind a `PING` during a stalled data
+    frame. A violation there is left to the idle timeout or maximum duration, because reading there
+    would change the order ADR-0071 answers frames in.
+  - A `PING` read during a message's last data frame is not answered, as before.
+- Review (code-reviewer, 2026-11-29): no code defect. Its comment findings are fixed in the class
+  remarks and `WsProtocolServer`'s, and
+  `ClientClose_WhileTheLastDataFrameIsWritten_IsEchoedAfterIt` pins the changed bytes.
+- Verified 2026-11-29: 150 Ws tests pass (seven runs), the library is at 100% line and branch
+  coverage with no failing member, the full build is clean, the fast tests pass in all 83
+  assemblies, and the `Surl.Conformance.UnitTests` tests matching `Ws` or `WebSocket` pass
+  (315 passed, 6 skipped by platform).
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-28: Split from BL-2193 (timed out at the run's time limit); reuses the stash "darkfactory BL-2193 20261128-164916".
 - 2026-11-28: Backlog -> Doing.
+- 2026-11-29: Doing -> Done. ws and wss read client frames while a file or listing data frame is written, so an over-limit frame during a stalled write starts the one-second CLOSE 1009 deadline
