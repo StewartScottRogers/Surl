@@ -4,8 +4,8 @@ namespace Surl.Extended.Protocol.AzureStorage;
 
 /// <summary>
 /// The key the object metadata index keeps a blob under: the file's path relative to the served
-/// root, a <c>--bucket</c> name replaced by its content path (ADR-0100, decision 2.3; ADR-0102,
-/// decision 2.4).
+/// root, a <c>--bucket</c> name replaced by its content path, percent-decoded (ADR-0100,
+/// decision 2.3; ADR-0102, decision 2.4).
 /// </summary>
 internal static class AzureIndexKey
 {
@@ -30,10 +30,16 @@ internal static class AzureIndexKey
     /// the served root the index keys, or a name the index cannot hold.</returns>
     public static string? Of(ContentStore store, string container, string blobName)
     {
-        var folder = store.Buckets.FirstOrDefault(named => named.Name == container)?.ContentPath.Trim('/') ?? container;
+        var folder = store.Buckets.FirstOrDefault(named => named.Name == container) is { } mapped
+            ? DecodedFolder(mapped)
+            : container;
         var indexKey = $"{folder}/{blobName}";
         var firstSegment = indexKey[..indexKey.IndexOf('/')];
 
         return store.Shares.Any(share => share.Name == firstSegment) || !ObjectMetadataIndex.IsValidKey(indexKey) ? null : indexKey;
     }
+
+    // A content path is percent-encoded, as a request path is; the files it names, and so their
+    // keys, are not. No segment decodes to a '/', which ContentBucket refuses.
+    private static string DecodedFolder(ContentBucket bucket) => Uri.UnescapeDataString(bucket.ContentPath.Trim('/'));
 }

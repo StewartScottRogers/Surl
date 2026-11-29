@@ -563,6 +563,23 @@ public sealed class AzurePutBlobTests
         StringAssert.Contains(response, "Content-Type: text/csv\r\n");
     }
 
+    // --bucket writes a content path percent-encoded, as ContentShareComposition does.
+    [TestMethod]
+    public async Task ServeAsync_PutBlobBehindAPercentEncodedContentPath_AnswersItsUserMetadataOnALaterRead()
+    {
+        var harness = new AzureServerHarness(exposure: AzureServerHarness.Writable, buckets: [new ContentBucket("box", "/nothing/my%20photos")]);
+        harness.CreateFolder("nothing");
+        harness.CreateFolder("nothing/my photos");
+
+        var stored = await harness.SendWithBearerAndBodyAsync("PUT", "/box/doc.txt", "hello world", "x-ms-blob-type: BlockBlob", "x-ms-meta-colour: green");
+        StringAssert.StartsWith(stored, "HTTP/1.1 201 Created\r\n");
+        var response = await harness.SendWithBearerAsync("HEAD", "/box/doc.txt");
+
+        Assert.AreEqual("hello world", harness.ReadFile("nothing/my photos/doc.txt"));
+        StringAssert.StartsWith(response, "HTTP/1.1 200 OK\r\n");
+        StringAssert.Contains(response, "\r\nx-ms-meta-colour: green\r\n");
+    }
+
     [TestMethod]
     public async Task ServeAsync_PutBlobWithTheIndexFull_Is503ServerBusyAndTheBlobIsRemoved()
     {
