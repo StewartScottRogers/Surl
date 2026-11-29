@@ -38,3 +38,4 @@ Start in `Protocols/Messaging/Surl.Protocol.Ldap.UnitLibrary/LdapSession.cs`: `R
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
