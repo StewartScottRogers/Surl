@@ -21,7 +21,12 @@
   decision 4 (one account set; a Bearer token is an empty-name account's password),
   [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) (limits and fixed error text) and
   [ADR-0059](ADR-0059-how-a-protocol-server-tells-a-limit-from-shutdown.md) (shutdown grace).
-- **Amends:** nothing.
+- **Amends:** [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) section 5: by decision 6, `--max-time` drains
+  the sessions and then closes with bytes, in place of "close with no bytes".
+- **Amended by:** [ADR-0006 amendment 4](ADR-0006-hardening-for-internet-facing-use.md#amendment-4-bl-2188-2026-11-28)
+  (2026-11-28, BL-2188): decision 6 stands; the closing writes after the drain, and the data limit's
+  `WT_CLOSE_SESSION`, have a one-second write deadline, and a connection error writes nothing on a session. At the time
+  of that amendment the code did not yet do this.
 
 ## Context
 

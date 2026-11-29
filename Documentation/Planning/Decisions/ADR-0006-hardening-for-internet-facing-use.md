@@ -11,6 +11,8 @@
 - **Amended by:** [ADR-0097](ADR-0097-how-the-coap-server-answers-coap-and-coaps.md) (section 5: the CoAP server's answer to each limit, `5.03` with Max-Age for a refused `coap` flow and `4.13` with Size1 for a message or upload too large, is ADR-0097 decision 7's)
 - **Amended by:** [Amendment 3](#amendment-3-bl-2138-2026-11-28) of this record (section 5: the NATS and STOMP slow-consumer errors have the one-second write deadline too, not five seconds)
 - **Amended by:** [ADR-0052](ADR-0052-how-the-ftp-server-answers-and-the-ftp-data-connection-seam.md) Amendment 1 (section 5: no FTP exception - an upload answered `552` closes its data connection gracefully, never with a reset, and the `552`, on a control connection that stays open, has the one-second write deadline)
+- **Amended by:** [ADR-0117](ADR-0117-how-the-webtransport-server-answers-webtransport.md) decision 6 (section 5: at `--max-time` a `webtransport` connection drains its sessions for five seconds and then closes with bytes, in place of "close with no bytes"; it stands, as [Amendment 4](#amendment-4-bl-2188-2026-11-28) says)
+- **Amended by:** [Amendment 4](#amendment-4-bl-2188-2026-11-28) of this record (section 5 on QUIC: the one second bounds queueing, not delivery; a WebTransport session's closing writes have it, counted from the violation or from the end of the drain; the HTTP/3 and DNS over QUIC limit closes wait for no write of the client's and have no timer; the QUIC closing period follows and is outside it)
 
 ## Context
 
@@ -354,3 +356,114 @@ so a transport that does not take one short line within a second is unlikely to 
 extra seconds hold a connection that counts against `--max-connections`. The error is best effort either way
 (ADR-0113 decision 7's table, ADR-0118 decision 8's), and a second number would make one rule, and NFR-017,
 carry an exception that no client or test needs.
+
+## Amendment 4 (BL-2188, 2026-11-28): section 5's write deadline on QUIC
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"). It covers HTTP/3
+([ADR-0082](ADR-0082-how-surl-serves-http-3-over-quic.md) decision 7), WebTransport
+([ADR-0117](ADR-0117-how-the-webtransport-server-answers-webtransport.md) decisions 6 and 8) and DNS over QUIC
+([ADR-0092](ADR-0092-how-the-dns-server-answers-dns-and-its-encrypted-transports.md) decision 6). What it says of the
+code comes from reading it on 2026-11-28; nothing was run, and nothing of upstream curl's was measured for it. No byte
+of `https` or `dns` changes; `webtransport` is judged by its specification (ADR-0083).
+
+### What can block on QUIC
+
+| Call on `Surl.Quic`'s `QuicApplicationConnection` | Waits for the client? |
+| --- | --- |
+| `WriteAsync` with data | **Yes.** It queues only what keeps the stream's bytes not yet in a sent packet within `MaxUnsentLength` (65536); past that it waits for the client's `MAX_STREAM_DATA`, `MAX_DATA` or acknowledgements (ADR-0082 amendment 3), until its token is cancelled or the connection ends |
+| `WriteAsync` with no data, the `FIN` alone | No |
+| `ResetAsync`, `ResetAtAsync`, `StopSendingAsync` | No: the frame is queued and what can be sent is sent |
+| `CloseAsync` | No: `QuicServerConnection.Close` drops everything else waiting to be sent and queues `CONNECTION_CLOSE`, which the congestion window does not hold back (ADR-0082 amendment 2) |
+
+Each of these also takes the connection's one lock, which no call holds while it waits for the client, and hands its
+datagrams to `IDatagramFlow.SendAsync` under it. Over UDP that ends in `Socket.SendToAsync`, which waits for no answer
+from the client. Whether the operating system's UDP send can pend, on a full send buffer for example, was not measured,
+and Surl sets no time limit on it.
+
+No call waits for a queued frame to be delivered or acknowledged. After `CONNECTION_CLOSE` the application's side of
+the connection ends at once, and `QuicDatagramFlowLoop` keeps the flow, and so the exchange, through the closing state:
+three probe timeouts as measured at the close, the client's `max_ack_delay` included (ADR-0082 amendments 2 and 6), on
+the instance's `TimeProvider`.
+
+### Decision
+
+1. **On QUIC, "written" means queued.** The one second bounds queueing what the refusal sends, and completing the
+   writes is queueing the `FIN` or the `CONNECTION_CLOSE`. Delivery is QUIC's: a frame is sent, and sent again, for
+   as long as the connection holds it. The closing state is not a write, and the deadline does not cover it.
+2. **A refusal or close that cannot wait on the client has no timer of its own.** It is queued at the violation, and
+   nothing between the two waits for the client:
+
+   | Refusal or close | Queued |
+   | --- | --- |
+   | HTTP/3 `H3_EXCESSIVE_LOAD` closing the connection for a frame past `--max-message` | once the connection's other streams are cut off |
+   | HTTP/3 `:status 431` (`--max-message`) and `413` (`--max-filesize`) | at once: a request stream with no answer yet holds far less than 65536 bytes |
+   | HTTP/3 `H3_REQUEST_INCOMPLETE` (`--head-timeout`) and a capsule's `H3_EXCESSIVE_LOAD` reset | at once |
+   | HTTP/3 on `https` at `--max-time`: `GOAWAY`, then `H3_NO_ERROR` | once the open streams are cut off; `GOAWAY` goes on the control stream, which holds only `SETTINGS` and `GOAWAY` |
+   | DNS over QUIC `DOQ_PROTOCOL_ERROR` for a message past `--max-message` | once the connection's other streams are cut off |
+   | DNS over QUIC at `--max-time`: `DOQ_NO_ERROR` | once the open streams are cut off |
+   | QUIC's own: the handshake past `--head-timeout`, `STREAM_LIMIT_ERROR`, `FLOW_CONTROL_ERROR` | by `Surl.Quic` at the violation |
+   | WebTransport: the session limit's `H3_REQUEST_REJECTED`, `WT_FLOW_CONTROL_ERROR`, `WT_BUFFERED_STREAM_REJECTED` | at once: stream resets, no data |
+
+   A flow past a connection limit keeps the serving engine's one-second `RefusalWriteDeadline` around its
+   `IDatagramRefusalWriter` call. A `--max-time` reached before the handshake completes stops the flow with no bytes
+   on all three servers.
+3. **A WebTransport session's data limit has the one second, from the violation.** For `WT_CLOSE_SESSION` code 1
+   (`--max-filesize`) it covers ending the session's streams, the bytes queued ahead on the `CONNECT` stream, the
+   capsule and the `FIN`. Past it the server notes that in the exchange log and resets the `CONNECT` stream,
+   `RESET_STREAM` and `STOP_SENDING` `H3_EXCESSIVE_LOAD`. The session has then ended, and the connection, with any
+   other session on it, stays open. A stream reset is not the connection reset section 5 rules out.
+4. **`--max-time` on `webtransport` keeps ADR-0117 decision 6, and the one second follows the drain.** That decision
+   stands: `WT_DRAIN_SESSION` and `GOAWAY`; the sessions served until the request streams open at `GOAWAY` are done,
+   or until the five seconds of `WebTransportApplicationProtocol.ShutdownGrace` have passed since the cancellation;
+   then `WT_CLOSE_SESSION` code 0, `FIN` and `CONNECTION_CLOSE` `H3_NO_ERROR`. The grace is a drain in which the
+   session works, not a refusal's write window. The one second starts when the drain cuts a session off, at the latest
+   five seconds after the cancellation, and covers `WT_DRAIN_SESSION` if it is still unwritten, the other bytes queued
+   ahead, `WT_CLOSE_SESSION` and the `FIN`. Past it the server notes that in the exchange log, gives up, and closes
+   the connection `H3_NO_ERROR`, so the `CONNECTION_CLOSE` is queued within six seconds of `--max-time`. Shutdown runs
+   the same writes with the same bound, which is not linked to `ShutdownToken`, already cancelled by then (as ADR-0090
+   decision 4 has it for HTTP/2).
+5. **The bytes queued ahead include a write already begun on the `CONNECT` stream.** Under 3 and 4 the server lets it
+   finish within the same second and never queues `WT_CLOSE_SESSION` behind part of a frame; if it cannot finish, the
+   deadline has passed.
+6. **A connection error writes nothing on a session.** Outside a shutdown drain, a session cut off because its
+   connection failed, by `H3_EXCESSIVE_LOAD` on another stream for example, writes no capsule: ADR-0117 decision 6
+   gives `server shutting down` to shutdown and `--max-time` only, and the `CONNECTION_CLOSE` is the whole answer. A
+   connection that fails during a drain is under 4: the session's closing writes get the second, then the
+   `CONNECTION_CLOSE` carries the error's code.
+7. **A delay fault is not cut short.** A fault rule's delay already holding another stream's request or query on the
+   connection waits on the exchange's cancellation alone (`CommandStageFaults`), so a connection close of decision 2
+   is queued when the hold ends: after its delay, or when `--max-time` or shutdown cancels the exchange. It is
+   misbehaviour the operator asked for, not a client stalling a write.
+
+At the time of this amendment the code differs from decisions 3 to 6 in `WebTransportSession` alone.
+`CloseForDataLimitAsync` and `CloseForShutdownAsync` write with `CancellationToken.None` and no deadline, so a client
+that keeps its connection alive while the `CONNECT` stream can take no more holds the close, the exchange past
+`--max-time`, and `surl`'s shutdown. A write on that stream cut off part way can be followed by the close capsule. A
+session cut off by a connection error also runs `CloseForShutdownAsync`, ahead of the `CONNECTION_CLOSE`.
+
+### What a test sees (stand-in)
+
+Every time is on the instance's `TimeProvider`. A write waits only when it would leave more than 65536 bytes of its
+stream not yet in a sent packet; below that, `WT_CLOSE_SESSION` is queued at once and no deadline passes, whether or
+not the client ever reads it. To stall a `CONNECT` stream, a test sends `DATAGRAM` capsules, which are echoed on it,
+withholds that stream's credit, and keeps the connection alive. Once decisions 3 to 6 are built:
+
+| The client | Observes |
+| --- | --- |
+| Stalls a WebTransport `CONNECT` stream, then passes `--max-filesize` | Its session streams end `WT_SESSION_GONE` at once; one second after the violation the `CONNECT` stream is reset and stopped `H3_EXCESSIVE_LOAD`; the connection stays open |
+| Stalls a WebTransport `CONNECT` stream until `--max-time` | `GOAWAY` at once, or five seconds later if `WT_DRAIN_SESSION` is what is stalled; `CONNECTION_CLOSE` `H3_NO_ERROR` at six seconds, with no complete `WT_CLOSE_SESSION` before it |
+| Stalls any stream, then meets a close of decision 2 on HTTP/3 or DNS over QUIC | The close without the clock moving |
+| Receives or ignores `CONNECTION_CLOSE`, on any of the three | The exchange ends, and frees its `--max-connections` place, once the clock passes the closing state. Shutdown does not shorten it: the three servers cancel the flow loop only before serving starts |
+| Sends no packet at all | QUIC's idle timeout, where either side sets one, discards the connection, and a waiting write ends with it |
+
+Rejected:
+
+- **One second from `--max-time`, with no drain.** It reads section 5 literally, but drops the draining WTH3 4.7
+  describes, which ADR-0117 chose and which a test can exercise against a running server with a short `--max-time`.
+  The few seconds more on a limit of 3600 are bounded.
+- **A one-second timer on every QUIC `CONNECTION_CLOSE`.** No client behaviour holds one. A flow that stopped sending
+  would still hold the exchange, because the flow loop sends under the same lock with no timer.
+- **Counting a refusal written only once it is acknowledged.** A TCP refusal counts when the transport takes it, and
+  the closing state already repeats a lost `CONNECTION_CLOSE`.
+- **Closing the whole connection when a data limit's close misses its second.** A connection holds up to 16 sessions
+  (ADR-0117 decision 5), and one session's limit is not the others'.
