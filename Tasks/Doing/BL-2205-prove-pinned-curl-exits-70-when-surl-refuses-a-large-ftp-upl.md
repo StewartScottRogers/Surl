@@ -33,3 +33,4 @@ ADR-0052 Amendment 1 (BL-2187): after a reset of the data connection curl exits 
 - 2026-11-28: Created.
 - 2026-11-28: Filed by BL-2187 to prove ADR-0052 Amendment 1 with pinned curl.
 - 2026-11-28: Depends on BL-2210, which took the graceful data-connection close when BL-2204 was split.
+- 2026-11-29: Backlog -> Doing.
