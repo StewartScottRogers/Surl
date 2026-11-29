@@ -59,3 +59,4 @@ No new store, seed or fault.
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
