@@ -25,10 +25,11 @@ internal sealed class Mqtt5Session : IDisposable
 
     private readonly Channel<Mqtt5Delivery> queued;
 
-    // Guards the head of the queue, which TryTake and DropDeliveries remove from.
-    private readonly Lock queueHeadGate = new();
     private readonly long maxQueuedPayloadBytes;
     private long queuedPayloadBytes;
+
+    // Completed, and replaced, whenever PUBLISHes leave InFlight; guarded by InFlightGate.
+    private TaskCompletionSource publishLeftFlight = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile bool isConnected = true;
 
     /// <summary>
@@ -74,7 +75,10 @@ internal sealed class Mqtt5Session : IDisposable
     /// <summary>The QoS 1 and 2 <c>PUBLISH</c>es sent to the client and not yet acknowledged, by Packet Identifier; guarded by <see cref="InFlightGate"/>.</summary>
     public Dictionary<ushort, Mqtt5InFlightPublish> InFlight { get; } = [];
 
-    /// <summary>Guards <see cref="InFlight"/>, <see cref="LastPacketIdentifier"/> and <see cref="LastInFlightSequence"/>.</summary>
+    /// <summary>
+    /// Guards <see cref="InFlight"/>, <see cref="LastPacketIdentifier"/>, <see cref="LastInFlightSequence"/> and the
+    /// removal of a waiting message, so taking one and putting it in flight is one step to <see cref="DropDeliveries"/>.
+    /// </summary>
     public Lock InFlightGate { get; } = new();
 
     /// <summary>The Packet Identifier given last; the next is the first above it, after 65535 wrapping to 1, not in flight.</summary>
@@ -124,17 +128,15 @@ internal sealed class Mqtt5Session : IDisposable
     /// </summary>
     public void DropDeliveries()
     {
-        lock (queueHeadGate)
+        lock (InFlightGate)
         {
             while (queued.Reader.TryRead(out var delivery))
             {
                 Interlocked.Add(ref queuedPayloadBytes, -delivery.Message.Payload.Length);
             }
-        }
 
-        lock (InFlightGate)
-        {
             InFlight.Clear();
+            SignalPublishLeftFlight();
         }
     }
 
@@ -163,7 +165,7 @@ internal sealed class Mqtt5Session : IDisposable
     /// <returns>Whether it was taken; <see langword="false"/> once <see cref="DropDeliveries"/> has dropped it.</returns>
     public bool TryTake(Mqtt5Delivery delivery)
     {
-        lock (queueHeadGate)
+        lock (InFlightGate)
         {
             if (!queued.Reader.TryPeek(out var next) || !ReferenceEquals(next, delivery))
             {
@@ -175,6 +177,102 @@ internal sealed class Mqtt5Session : IDisposable
 
         Interlocked.Add(ref queuedPayloadBytes, -delivery.Message.Payload.Length);
         return true;
+    }
+
+    /// <summary>
+    /// Takes <paramref name="delivery"/> as <see cref="TryTake"/> does and, in the same step, puts it in flight as
+    /// <see cref="PutInFlight"/> does.
+    /// </summary>
+    /// <param name="delivery">The message <see cref="PeekAsync"/> returned.</param>
+    /// <param name="packetIdentifier">The Packet Identifier to send it with; 0 at QoS 0 or when it was not taken.</param>
+    /// <returns>Whether it was taken; <see langword="false"/> once <see cref="DropDeliveries"/> has dropped it.</returns>
+    public bool TryTakeIntoFlight(Mqtt5Delivery delivery, out ushort packetIdentifier)
+    {
+        lock (InFlightGate)
+        {
+            var taken = TryTake(delivery);
+            packetIdentifier = taken ? PutInFlight(delivery) : (ushort)0;
+            return taken;
+        }
+    }
+
+    /// <summary>
+    /// Puts a QoS 1 or 2 <c>PUBLISH</c> of <paramref name="delivery"/> in flight under the next free Packet
+    /// Identifier; a QoS 0 one is never in flight.
+    /// </summary>
+    /// <param name="delivery">The message about to be sent.</param>
+    /// <returns>The Packet Identifier to send it with; 0 at QoS 0.</returns>
+    public ushort PutInFlight(Mqtt5Delivery delivery)
+    {
+        if (delivery.QualityOfService == 0)
+        {
+            return 0;
+        }
+
+        lock (InFlightGate)
+        {
+            do
+            {
+                LastPacketIdentifier = (ushort)((LastPacketIdentifier % ushort.MaxValue) + 1);
+            }
+            while (InFlight.ContainsKey(LastPacketIdentifier));
+
+            var awaited = delivery.QualityOfService == 1 ? Mqtt5PacketType.PublishAcknowledgement : Mqtt5PacketType.PublishReceived;
+            InFlight[LastPacketIdentifier] = new(++LastInFlightSequence, awaited, delivery);
+            return LastPacketIdentifier;
+        }
+    }
+
+    /// <summary>
+    /// Ends the <c>PUBLISH</c> in flight under <paramref name="packetIdentifier"/>, if there is one.
+    /// </summary>
+    /// <param name="packetIdentifier">Its Packet Identifier.</param>
+    public void EndFlight(ushort packetIdentifier)
+    {
+        lock (InFlightGate)
+        {
+            InFlight.Remove(packetIdentifier);
+            SignalPublishLeftFlight();
+        }
+    }
+
+    /// <summary>
+    /// Whether fewer <c>PUBLISH</c>es are in flight than <paramref name="receiveMaximum"/>.
+    /// </summary>
+    /// <param name="receiveMaximum">The connected client's Receive Maximum.</param>
+    /// <returns>Whether one more may be sent (<c>[MQTT-4.9.0-1]</c>).</returns>
+    public bool HasRoomInFlight(int receiveMaximum) => PublishLeavingFlightIfFull(receiveMaximum) is null;
+
+    /// <summary>
+    /// Waits until fewer <c>PUBLISH</c>es are in flight than <paramref name="receiveMaximum"/>: until one is
+    /// acknowledged, ended or dropped. Room is not reserved, so only one sender at a time may rely on it.
+    /// </summary>
+    /// <param name="receiveMaximum">The connected client's Receive Maximum.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <returns>A task that completes when there is room.</returns>
+    public async ValueTask WaitForRoomInFlightAsync(int receiveMaximum, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        while (PublishLeavingFlightIfFull(receiveMaximum) is { } leaving)
+        {
+            await leaving.WaitAsync(cancellationToken);
+        }
+    }
+
+    // Null while there is room; otherwise a task that completes when a PUBLISH next leaves flight.
+    private Task? PublishLeavingFlightIfFull(int receiveMaximum)
+    {
+        lock (InFlightGate)
+        {
+            return InFlight.Count < receiveMaximum ? null : publishLeftFlight.Task;
+        }
+    }
+
+    // Under InFlightGate.
+    private void SignalPublishLeftFlight()
+    {
+        publishLeftFlight.SetResult();
+        publishLeftFlight = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     /// <summary>

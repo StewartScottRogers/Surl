@@ -85,6 +85,21 @@ public sealed class Mqtt5SessionTests
     }
 
     [TestMethod]
+    public async Task TryTakeIntoFlight_MessageDroppedSinceThePeek_PutsNothingInFlight()
+    {
+        using var session = NewSession(maxMessages: 10, maxPayloadBytes: 100);
+        session.Offer(Message("dropped", BusQualityOfService.AtLeastOnce), 1, retain: false, []);
+        var peeked = await session.PeekAsync(TestContext.CancellationToken);
+        session.DropDeliveries();
+
+        var taken = session.TryTakeIntoFlight(peeked, out var packetIdentifier);
+
+        Assert.IsFalse(taken);
+        Assert.AreEqual((ushort)0, packetIdentifier);
+        Assert.IsEmpty(session.InFlight);
+    }
+
+    [TestMethod]
     public void Dispose_WithAnExpiryTimer_DisposesIt()
     {
         var clock = new ManualTimeProvider();
