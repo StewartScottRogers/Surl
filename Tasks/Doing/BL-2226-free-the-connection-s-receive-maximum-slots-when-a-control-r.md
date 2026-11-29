@@ -46,3 +46,4 @@ misses it, so it is sent and stays in flight after the reset.
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-29: Backlog -> Doing.
