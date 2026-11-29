@@ -130,6 +130,19 @@ public sealed class SignalRLongPollingTransportTests
     }
 
     [TestMethod]
+    public async Task WriteEndAsync_AtALimitWithAHubClose_MarksTheAnswerCarryingIt()
+    {
+        using var transport = NewTransport();
+
+        await transport.WriteEndAsync(SignalRSessionEnd.HubProtocolError("a test").AtLimit(), [7], false, CancellationToken.None, CancellationToken.None);
+
+        Assert.IsTrue((await transport.PollAsync(CancellationToken.None)).CarriesLimitClose);
+        var after = await transport.PollAsync(CancellationToken.None);
+        Assert.AreEqual(204, after.Status);
+        Assert.IsFalse(after.CarriesLimitClose);
+    }
+
+    [TestMethod]
     public void CarriesBinary_IsTrue()
     {
         using var transport = NewTransport();

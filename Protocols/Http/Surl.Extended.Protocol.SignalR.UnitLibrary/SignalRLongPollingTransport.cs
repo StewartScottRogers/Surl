@@ -5,6 +5,15 @@ namespace Surl.Extended.Protocol.SignalR;
 /// client's half arrives by HTTP Post (TransportProtocols.md "Long Polling"; ADR-0119, decision 2,
 /// amendment 1). It carries Text and Binary.
 /// </summary>
+/// <remarks>
+/// It only queues its records, so the session never waits on the client and no end's write deadline
+/// applies here. The one poll answer with a write deadline is the one whose records hold the hub Close of a
+/// session ended for a limit (<see cref="SignalRPollResult.CarriesLimitClose"/>): it must be written
+/// within one second of the moment its write begins, which may be after the violation, and past that the
+/// connection is closed, never aborted (ADR-0006, section 5). Every other poll answer, the one carrying the
+/// farewell or another hub Close included, has none. The farewell is queued at shutdown, which also cancels
+/// the poll's request, so it is not sent.
+/// </remarks>
 /// <param name="posts">The client's posted payloads.</param>
 /// <param name="timeProvider">The clock the poll timeout runs on.</param>
 internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, TimeProvider timeProvider) : ISignalRHubTransport
@@ -18,6 +27,7 @@ internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, T
     private readonly List<byte[]> queued = [];
     private TaskCompletionSource<bool>? poll;
     private bool isEnded;
+    private bool queuesLimitClose;
 
     /// <inheritdoc/>
     public SemaphoreSlim WriteGate { get; } = new(1, 1);
@@ -51,6 +61,7 @@ internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, T
             if (hubClose is not null)
             {
                 queued.Add(hubClose);
+                queuesLimitClose = end.IsAtLimit;
             }
 
             isEnded = true;
@@ -151,6 +162,6 @@ internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, T
         var body = queued.SelectMany(record => record).ToArray();
         queued.Clear();
 
-        return new SignalRPollResult(200, body);
+        return new SignalRPollResult(200, body, queuesLimitClose);
     }
 }

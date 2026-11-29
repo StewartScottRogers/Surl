@@ -30,8 +30,9 @@ namespace Surl.Extended.Protocol.SignalR;
 /// that bounds the wait for the work queued ahead of the end - work still running then is left behind,
 /// and nothing of the end is written - and the end's own writes: over WebSockets the hub Close, the
 /// WebSocket Close and the completion of writes; over Server-Sent Events the hub Close, not the
-/// response's last chunk. The Long Polling transport, which only queues its records, does not apply it,
-/// and any other end waits for the queued work with no deadline.
+/// response's last chunk. The Long Polling transport, which only queues its records, does not apply it
+/// (its poll answer carrying a limit's hub Close has a deadline of its own, from the moment its write
+/// begins), and any other end waits for the queued work with no deadline.
 /// </para>
 /// </remarks>
 internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver

@@ -52,8 +52,16 @@ What is here so far (BL-448, BL-449 and BL-772, ADR-0119 decisions 0 to 5 and 7,
   after an end completed in time, with or without a hub Close, is outside the deadline. A farewell over
   either runs on the deadline, not the cancelled exchange's token, and shutdown cuts it short when a
   limit cancelled the exchange.
-  The Long Polling transport only queues its records and does not read the deadline. Any other end has
-  no deadline.
+  The Long Polling transport only queues its records and does not read the session's deadline. One poll
+  answer has its own (BL-2258): the one whose records hold the hub Close of a session ended for a limit
+  (`SignalRPollResult.CarriesLimitClose`) sets `HttpAnswer.AsksForWriteDeadline`, so `Surl.HttpServing`
+  gives it one second from the moment its write begins - which may be after the violation - and past it
+  notes `The 200 was not written within its 1-second write deadline` and closes the connection, never
+  aborting it. Every other poll answer has none: waiting records, a hub Close for no limit, the farewell,
+  an empty `200` and a `204`. A Long Polling session is cancelled only at shutdown, which also cancels the
+  waiting poll's request, so its farewell is not sent. A hub Close queued while no poll waits reaches only
+  a poll that found the connection before the session ended and the hub forgot it; a later poll is `404`.
+  Any other end has no deadline.
 - The hub's methods: `SignalRHubMethods` (`Echo`, `Broadcast`, `Count` up to 1000 items 100 ms
   apart, `Collect`, `Fail`, and the fixed error texts) answering each call as a `SignalRHubCall`;
   at most 100 streams and uploads in progress a connection. `SignalRUpload` is one `Collect`'s

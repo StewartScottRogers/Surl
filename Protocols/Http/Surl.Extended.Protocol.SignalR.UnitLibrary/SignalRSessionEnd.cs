@@ -63,7 +63,8 @@ internal sealed record SignalRSessionEnd(HubClose? HubCloseMessage, ushort? Clos
     /// <summary>
     /// Whether this end has a write deadline running from the moment it is decided: a limit's end or the
     /// farewell (ADR-0006 section 5 and amendment 3). The WebSocket and Server-Sent Events transports apply
-    /// it; the Long Polling transport does not.
+    /// it; the Long Polling transport does not, and gives only the poll answer carrying a limit's hub Close
+    /// a deadline, from the moment its write begins.
     /// </summary>
     public bool HasWriteDeadline => IsAtLimit || IsFarewell;
 

@@ -17,6 +17,8 @@ namespace Surl.Extended.Protocol.SignalR;
 /// later one with the records waiting, <c>200</c> with no content after 90 s, or <c>204</c> when a newer poll
 /// superseded it or the connection ended. A <c>POST</c> is <c>200</c> once its payload is processed, <c>409</c>
 /// while an earlier post is unprocessed, <c>413</c> past <c>--max-message</c>; a <c>DELETE</c> is <c>202</c>.
+/// The poll answer carrying the hub Close of a session ended for a limit asks for a write deadline
+/// (<see cref="HttpAnswer.AsksForWriteDeadline"/>); no other poll answer does.
 /// </remarks>
 internal sealed partial class SignalRRequestAnswerer
 {
@@ -266,6 +268,7 @@ internal sealed partial class SignalRRequestAnswerer
             [.. CommonFields(result.Body.Length), new("Content-Type", "application/octet-stream")],
             new HttpAnswerBody.Bytes(result.Body),
             IsRefusal: false,
-            LeavesRequestBodyUnread: request.Body.IsAnnounced);
+            LeavesRequestBodyUnread: request.Body.IsAnnounced,
+            AsksForWriteDeadline: result.CarriesLimitClose);
     }
 }
