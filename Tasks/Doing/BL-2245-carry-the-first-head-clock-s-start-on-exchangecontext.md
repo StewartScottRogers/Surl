@@ -42,3 +42,4 @@ The test project's only test clock is `NeverFiringTimeProvider`, so the elapsed-
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
