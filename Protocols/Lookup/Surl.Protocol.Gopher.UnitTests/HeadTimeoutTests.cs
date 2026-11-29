@@ -59,6 +59,69 @@ public sealed class HeadTimeoutTests
     }
 
     [TestMethod]
+    public async Task PartialSelector_FirstHeadClockStartedEarlier_ClosesAfterTheTimeLeft()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection([Ascii("/file")], peerHalfClosesWhenExhausted: false);
+        var start = clock.GetTimestamp();
+        var alreadyElapsed = TimeSpan.FromSeconds(10);
+        clock.Advance(alreadyElapsed);
+
+        var serving = Server().ServeAsync(
+            connection, Context(clock, log, TestContext.CancellationToken, firstHeadClockStartTimestamp: start));
+        clock.Advance(JustUnderHeadTimeout - alreadyElapsed);
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        await serving;
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.IsTrue(connection.WritesCompleted);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("No selector was read (HeadTimedOut); the connection was closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task Selector_FirstHeadTimeAlreadySpent_ClosesAtOnceWithNoBytes()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection([Ascii("/file.txt\r\n")]);
+        var start = clock.GetTimestamp();
+        clock.Advance(HeadTimeout);
+
+        await Server().ServeAsync(
+            connection, Context(clock, log, TestContext.CancellationToken, firstHeadClockStartTimestamp: start));
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.IsTrue(connection.WritesCompleted);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("No selector was read (HeadTimedOut); the connection was closed with no reply.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task PartialSelector_InfiniteHeadTimeoutWithFirstHeadClockStarted_NeverTimesOut()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection([Ascii("/file")], peerHalfClosesWhenExhausted: false);
+        var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        var start = clock.GetTimestamp();
+        clock.Advance(HeadTimeout);
+        using var givingUp = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        var serving = Server().ServeAsync(connection, Context(clock, log, givingUp.Token, limits, start));
+        clock.Advance(TimeSpan.FromDays(1));
+
+        Assert.IsFalse(serving.IsCompleted);
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        await givingUp.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
     public void RecordedCloseWithNoBytes_WasAcceptedByUpstreamCurl()
     {
         Assert.AreEqual("/file.txt\r\n", Utf8(RecordedFixture.ReadRequestBytes("closed-with-no-bytes")));

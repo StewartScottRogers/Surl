@@ -4,7 +4,7 @@ namespace Surl.Protocol.Gopher;
 
 /// <summary>
 /// The Gopher server half of an upstream curl test case (ADR-0080 decision 2): Surl's own
-/// selector reader, with its line limit and head timeout, reads the client's selector, and the
+/// selector reader, with its line limit and first head clock, reads the client's selector, and the
 /// case's <see cref="GopherUpstreamTestCaseReplies"/> supplies the content sent back for it.
 /// </summary>
 /// <remarks>
