@@ -1,5 +1,5 @@
 ---
-id: BL-2272
+id: BL-2273
 title: Cut off the MQTT 5 login check and CONNACK writes at the head timeout
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-012
 created: 2026-11-29
 completed:
 ---
-# BL-2272 — Cut off the MQTT 5 login check and CONNACK writes at the head timeout
+# BL-2273 — Cut off the MQTT 5 login check and CONNACK writes at the head timeout
 
 ## Goal
 
