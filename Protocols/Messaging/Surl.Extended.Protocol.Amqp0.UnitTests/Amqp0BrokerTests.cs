@@ -382,7 +382,8 @@ public sealed class Amqp0BrokerTests
         var log = new RecordingExchangeLog();
         var connection = new InMemoryConnection([ProtocolHeader, PlainStartOk, DefaultTuneOk, Open("x")], peerHalfClosesWhenExhausted: false);
         var serving = new Amqp0Broker(new UnitTestAmqp0AuthenticationPolicy("PLAIN"), NewBus()).ServeAsync(connection, Context(clock, log));
-        await WaitUntilAsync(() => log.Notes.Any(note => note.StartsWith("Closed the connection with 530", StringComparison.Ordinal)) && clock.PendingTimerCount == 2);
+        var closed = Concat(Start("PLAIN AMQPLAIN"), Tune(), BrokerClose(530, "NOT_ALLOWED - unknown virtual host", 10, 40));
+        await WaitUntilAsync(() => connection.WrittenBytes.Length == closed.Length);
 
         clock.Advance(TimeSpan.FromSeconds(1));
         await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);

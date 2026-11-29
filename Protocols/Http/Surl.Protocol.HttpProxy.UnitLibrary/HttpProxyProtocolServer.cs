@@ -67,6 +67,14 @@ namespace Surl.Protocol.HttpProxy;
 /// curl's connection stays open unless the request asked to close it or carried a body. Every
 /// answer the proxy makes itself has <c>Date</c>, <c>Server: surl</c> and a fixed-text body.
 /// </para>
+/// <para>
+/// <b>Limit answers' write deadline</b> (ADR-0006 section 5 and amendment 3). A <c>408</c>,
+/// <c>413</c>, <c>431</c> or <c>504</c> the proxy answers at a limit, with the completion of
+/// writes when the connection closes after it, is given up on one second after the violation on
+/// the exchange's <see cref="ExchangeContext.TimeProvider"/>: the exchange log notes it and the
+/// connection closes, never aborted. Over HTTP/2 the whole connection closes, its other streams
+/// cut off and no <c>GOAWAY</c> written. A fault rule's chosen error has no such deadline.
+/// </para>
 /// </remarks>
 public sealed class HttpProxyProtocolServer : IConnectionProtocolServer, IConnectionRefusalWriter, IExchangeBytesRedactingServer
 {

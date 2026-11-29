@@ -87,43 +87,62 @@ internal sealed partial class Amqp0BrokerConnection
         return false;
     }
 
-    // Sends connection.close, then discards every frame until close-ok or close, for one second at most.
+    // Sends connection.close, then discards every frame until close-ok or close; the client's own
+    // close is answered close-ok. All of it has the close's deadline, one second from here.
     private async ValueTask CloseAsync(Amqp0ReplyCode replyCode, string replyText, ushort classId, ushort methodId)
     {
         closeSent = true;
+        StartCloseDeadline();
         context.Log.Note($"Closed the connection with {(ushort)replyCode} ({replyText}).");
         var close = new Amqp0ConnectionClose((ushort)replyCode, replyText, classId, methodId);
-        await WriteMethodAsync(close.ToMethod(), context.CancellationToken);
-
-        using var wait = new CancellationTokenSource(CloseOkWait, context.TimeProvider);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, wait.Token);
         try
         {
-            while (await ReadFrameAsync(cancellation.Token) is { Frame: { } frame } && !await EndsCloseAsync(frame))
+            await WriteMethodAsync(close.ToMethod(), writingCancellation.Token);
+            if (await ReadUntilTheCloseEndsAsync())
             {
+                await WriteMethodAsync(CloseOkMethod, writingCancellation.Token);
+            }
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+        {
+            NoteMissedCloseDeadline();
+        }
+    }
+
+    // Reads until the client's close-ok or close, its end or the close's deadline; true for the
+    // client's own close, which is due a close-ok.
+    private async ValueTask<bool> ReadUntilTheCloseEndsAsync()
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, closeDeadline!.Token);
+        try
+        {
+            while (await ReadFrameAsync(cancellation.Token) is { Frame: { } frame })
+            {
+                if (CloseEndingMethodIdOf(frame) is { } methodId)
+                {
+                    return methodId == Amqp0ConnectionMethodId.Close;
+                }
             }
         }
         catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
         {
             context.Log.Note("No connection.close-ok arrived within one second.");
         }
+
+        return false;
     }
 
-    // close-ok ends the close; so does the client's own close, answered close-ok.
-    private async ValueTask<bool> EndsCloseAsync(Amqp0Frame frame)
+    // The method ID of a connection.close or close-ok, either of which ends the close; null for any other frame.
+    private ushort? CloseEndingMethodIdOf(Amqp0Frame frame)
     {
         if (frame.Type != Amqp0FrameType.Method || frame.Channel != 0 || ReadMethodOrNull(frame) is not { } method)
         {
-            return false;
+            return null;
         }
 
-        if (IsConnectionMethod(method, Amqp0ConnectionMethodId.Close))
-        {
-            await WriteMethodAsync(CloseOkMethod, context.CancellationToken);
-            return true;
-        }
-
-        return IsConnectionMethod(method, Amqp0ConnectionMethodId.CloseOk);
+        return IsConnectionMethod(method, Amqp0ConnectionMethodId.Close) || IsConnectionMethod(method, Amqp0ConnectionMethodId.CloseOk)
+            ? method.MethodId
+            : null;
     }
 
     private static Amqp0MethodPayload CloseOkMethod { get; } = new(Amqp0ConnectionMethodId.ClassId, Amqp0ConnectionMethodId.CloseOk, ReadOnlyMemory<byte>.Empty);

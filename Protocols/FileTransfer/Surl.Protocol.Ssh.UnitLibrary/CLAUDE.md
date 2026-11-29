@@ -26,7 +26,9 @@ subsystem) are the glossary's, section "SSH, SCP and SFTP".
   `SshEcdhKeyExchange`, `SshFiniteFieldKeyExchange`, `SshGroupExchangeKeyExchange`), `NEWKEYS`,
   packet protection (`SshChaCha20Poly1305Protection`, `SshAesGcmProtection`,
   `SshCipherAndMacProtection` over `SshAesCtr`, `SshCbc`, `SshBlockCbc`, `SshArcfour` and
-  `SshHmac`), zlib compression, and key re-exchange (`SshReExchangeLimits`).
+  `SshHmac`), zlib compression, and key re-exchange (`SshReExchangeLimits`). A close with a
+  `DISCONNECT` has one second from the violation (`SshCloseDeadline`, ADR-0006 section 5 and
+  amendment 3), the wait for the channel handlers included.
 - **Host keys** (`SshHostKey`, `SshHostKeySet`, `SshHostKeyFile`): RSA, ECDSA, Ed25519 and DSA
   keys, read from OpenSSH (encrypted ones too), PKCS #8, PKCS #1 and SEC 1 files, each refusal
   typed as an `SshHostKeyRefusal`. Reading the files (and the `--hostcert` files) is

@@ -147,7 +147,9 @@ internal sealed class AzureReply
     /// <summary>
     /// An error answer: its status, <c>x-ms-error-code</c>, <paramref name="extraFields"/>, and,
     /// unless the request is a <c>HEAD</c>, <c>Content-Type</c> and the body - the XML <c>Error</c>,
-    /// or on the Data Lake endpoint the JSON error.
+    /// or on the Data Lake endpoint the JSON error. A <c>RequestBodyTooLarge</c> that leaves the
+    /// request's body unread, and so closes the connection, is a refusal, written within the
+    /// one-second refusal write deadline (ADR-0006, section 5); no other error is.
     /// </summary>
     /// <param name="refusal">The error and its extra elements.</param>
     /// <param name="extraFields">Fields after <c>x-ms-error-code</c>, such as <c>WWW-Authenticate</c>.</param>
@@ -164,7 +166,12 @@ internal sealed class AzureReply
         fields.Add(new("Content-Type", writesJsonErrors ? AzureDataLakeErrorBody.ContentType : "application/xml"));
         fields.Add(new("Content-Length", body.Length.ToString(CultureInfo.InvariantCulture)));
 
-        return Answer(refusal.Error.Status, fields, new HttpAnswerBody.Bytes(body));
+        var answer = Answer(refusal.Error.Status, fields, new HttpAnswerBody.Bytes(body));
+
+        // No HEAD request uploads, so the HEAD answer above is never too large.
+        return refusal.Error == AzureError.RequestBodyTooLarge
+            ? answer with { IsRefusal = answer.LeavesRequestBodyUnread }
+            : answer;
     }
 
     // Echoed when at most 1024 bytes of visible ASCII (ADR-0109, decision 1).

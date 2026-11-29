@@ -38,6 +38,16 @@ the proxy's own answer with the rule's status. A chosen `407`, whatever its reas
 HTTP/2 too, NTLM and Negotiate sent whole with no stream reset; a session offering none leaves it without
 the field and the exchange log notes it. No other chosen status, `401` included, gains a challenge.
 
+**Limit answers' write deadline** (ADR-0006 section 5 and amendment 3; BL-2192):
+`LimitAnswerWriteDeadline` gives a `408`, `413`, `431` or `504` the proxy answers at a limit, and the
+completion of writes when the answer closes the connection, one second on the context's
+`TimeProvider`, cutting off the wait even for a call that takes no token. Past it the log notes it and
+the connection ends without an abort, a kept connection too. On HTTP/2 `Http2RequestStream`'s writes
+take no token, so the stream's handler cancels the connection's own token and
+`NoWritesOnceAbandonedConnection` refuses every later write: the other streams are cut off, no
+`GOAWAY` follows, and the exchange ends at the deadline. A fault rule's chosen error has no deadline,
+whatever its status.
+
 **The HTTPS proxy** is this same server on a connection the serving engine secured before
 `ServeAsync` (an `https` listen URL with `ListenUrl.IsProxy`, whose listener offers ALPN
 `h2` then `http/1.1`, ADR-0088 Amendment 9). `HttpProxyExchange` notes the TLS once before the first request; a session that

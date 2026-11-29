@@ -27,6 +27,9 @@ namespace Surl.Protocol.Socks;
 /// longer than 255 bytes (refused without reading further), or proxy accounts on the listener
 /// without <c>--allow-anonymous</c>. A user ID that is not empty is logged as
 /// <c>SOCKS4 user ID &lt;id&gt;</c> and never checked; <c>5C</c> and <c>5D</c> are never sent.
+/// Each <c>00 5B</c> refusal, the one on a SOCKS5 listener included, and its completion of writes
+/// have <see cref="RefusalWriteDeadline"/> from the refusal; past it the reply is given up on, the
+/// log says so, and the exchange ends without aborting the connection.
 /// </para>
 /// <para>
 /// SOCKS5 (RFC 1928): the greeting's methods select <c>00</c> when the listener has no proxy
@@ -57,6 +60,12 @@ namespace Surl.Protocol.Socks;
 /// </remarks>
 public sealed class SocksProtocolServer : IConnectionProtocolServer, IExchangeBytesRedactingServer
 {
+    /// <summary>
+    /// How long a SOCKS4 refusal (<c>00 5B</c>) and its completion of writes may take (ADR-0006,
+    /// section 5).
+    /// </summary>
+    public static readonly TimeSpan RefusalWriteDeadline = TimeSpan.FromSeconds(1);
+
     private readonly IOriginConnector originConnector;
     private readonly IAuthenticationPolicy? proxyAccounts;
     private readonly SocksGssApiLogin? gssApi;

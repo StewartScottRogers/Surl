@@ -12,6 +12,12 @@ namespace Surl.Extended.Protocol.OciRegistry;
 /// <param name="Status">The status the error is sent with.</param>
 internal sealed record OciError(string Code, string Message, HttpStatus Status)
 {
+    /// <summary>
+    /// Whether the error refuses a blob or manifest for being past its size bound, so an answer
+    /// that closes the connection has a write deadline (ADR-0006, section 5).
+    /// </summary>
+    public bool IsPastSizeBound { get; init; }
+
     private static readonly HttpStatus TooManyRequestsStatus = new(429, "Too Many Requests");
 
     private static readonly HttpStatus RangeNotSatisfiableStatus = new(416, "Range Not Satisfiable");
@@ -55,7 +61,7 @@ internal sealed record OciError(string Code, string Message, HttpStatus Status)
     /// <summary>
     /// code-6 as <c>413</c>: a manifest past <see cref="OciRepository.MaxManifestBytes"/>.
     /// </summary>
-    public static OciError ManifestTooLarge { get; } = new("MANIFEST_INVALID", "manifest invalid", HttpStatus.ContentTooLarge);
+    public static OciError ManifestTooLarge { get; } = new("MANIFEST_INVALID", "manifest invalid", HttpStatus.ContentTooLarge) { IsPastSizeBound = true };
 
     /// <summary>
     /// code-10 as <c>400</c>: a chunk whose length is not its <c>Content-Range</c>'s span.
@@ -65,7 +71,7 @@ internal sealed record OciError(string Code, string Message, HttpStatus Status)
     /// <summary>
     /// code-10 as <c>413</c>: a blob past <c>--max-filesize</c>.
     /// </summary>
-    public static OciError SizeTooLarge { get; } = new("SIZE_INVALID", "provided length did not match content length", HttpStatus.ContentTooLarge);
+    public static OciError SizeTooLarge { get; } = new("SIZE_INVALID", "provided length did not match content length", HttpStatus.ContentTooLarge) { IsPastSizeBound = true };
 
     /// <summary>
     /// code-12: a write while <c>--allow-uploads</c> is off, or one the share forbids.

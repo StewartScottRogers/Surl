@@ -147,7 +147,8 @@ internal sealed class AzureBlobRequestAnswerer : IHttpRequestHandler, IHttpHeadN
 
     // Put Blob and Delete Blob discard the blob's uncommitted blocks once they succeed - 201 or 202
     // ("Put Blob", "Delete Blob") - so a later Put Block List cannot commit blocks staged before them
-    // (BL-924). An error answer keeps them; AzureReply.Error does not mark its answers as refusals.
+    // (BL-924). An error answer keeps them; the status tells one, since AzureReply.Error marks only
+    // some too-large answers as refusals.
     private async Task<HttpAnswer> DiscardingStagedBlocksAsync(HttpAnswer answer, AzureBlobTarget target, CancellationToken cancellationToken)
     {
         if (answer.Status.Code < 300)

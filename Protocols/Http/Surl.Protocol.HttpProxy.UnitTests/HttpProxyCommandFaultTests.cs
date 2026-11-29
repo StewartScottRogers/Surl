@@ -358,7 +358,8 @@ public sealed class HttpProxyCommandFaultTests
     {
         var stream = new Http2TestStream(head, isBodyAnnounced: false, CancellationToken.None);
         var context = Context(log ?? new RecordingExchangeLog()) with { Faults = plan };
-        using var handler = new Http2ProxyStreamHandler(context, origins, (policy ?? new AnonymousAuthenticationPolicy()).StartHttpConnection(null));
+        using var abandonment = new CancellationTokenSource();
+        using var handler = new Http2ProxyStreamHandler(context, origins, (policy ?? new AnonymousAuthenticationPolicy()).StartHttpConnection(null), abandonment);
 
         await handler.ServeStreamAsync(stream.Stream, CancellationToken.None);
 

@@ -28,6 +28,16 @@ internal sealed class UnitTestXmppClientConnection : IConnection
     /// <summary>While set, every write waits for this task before it is taken.</summary>
     public Task? WritesWaitFor { get; set; }
 
+    /// <summary>While set, completing the writes waits for this task and ignores its token, as a TLS close_notify does.</summary>
+    public Task? CompleteWritesWaitsFor { get; set; }
+
+    /// <summary>How many writes have started to wait for <see cref="WritesWaitFor"/>.</summary>
+    public int WritesHeld { get; private set; }
+
+    public bool IsCompletingWrites { get; private set; }
+
+    public bool IsAborted { get; private set; }
+
     public int ReadsWaiting { get; private set; }
 
     public EndPoint LocalEndPoint { get; init; } = new IPEndPoint(IPAddress.Loopback, 5222);
@@ -79,6 +89,7 @@ internal sealed class UnitTestXmppClientConnection : IConnection
     {
         if (WritesWaitFor is { } gateTask)
         {
+            WritesHeld++;
             await gateTask.WaitAsync(cancellationToken);
         }
 
@@ -98,9 +109,17 @@ internal sealed class UnitTestXmppClientConnection : IConnection
         }
     }
 
-    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
+    {
+        IsCompletingWrites = true;
+        return CompleteWritesWaitsFor is { } gateTask ? new ValueTask(gateTask) : ValueTask.CompletedTask;
+    }
 
-    public void Abort() => Close();
+    public void Abort()
+    {
+        IsAborted = true;
+        Close();
+    }
 
     public ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 

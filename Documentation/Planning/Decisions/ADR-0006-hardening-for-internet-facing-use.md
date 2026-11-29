@@ -10,6 +10,7 @@
 - **Amended by:** [ADR-0092](ADR-0092-how-the-dns-server-answers-dns-and-its-encrypted-transports.md) (section 1: `--max-message` also bounds a DNS message over TCP, DNS over TLS and DNS over QUIC; section 5: the DNS server's answer to each limit on each transport is ADR-0092 decision 6's)
 - **Amended by:** [ADR-0097](ADR-0097-how-the-coap-server-answers-coap-and-coaps.md) (section 5: the CoAP server's answer to each limit, `5.03` with Max-Age for a refused `coap` flow and `4.13` with Size1 for a message or upload too large, is ADR-0097 decision 7's)
 - **Amended by:** [Amendment 3](#amendment-3-bl-2138-2026-11-28) of this record (section 5: the NATS and STOMP slow-consumer errors have the one-second write deadline too, not five seconds)
+- **Amended by:** [ADR-0052](ADR-0052-how-the-ftp-server-answers-and-the-ftp-data-connection-seam.md) Amendment 1 (section 5: no FTP exception - an upload answered `552` closes its data connection gracefully, never with a reset, and the `552`, on a control connection that stays open, has the one-second write deadline)
 
 ## Context
 

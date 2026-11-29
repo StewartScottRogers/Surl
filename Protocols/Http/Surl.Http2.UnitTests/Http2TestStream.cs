@@ -42,6 +42,7 @@ internal sealed class Http2TestStream
                 return frames.WriteAsync(new Http2RstStreamFrame(1, code), cancellationToken);
             },
             cancellationToken,
+            cancellationToken,
             timeProvider ?? TimeProvider.System);
     }
 

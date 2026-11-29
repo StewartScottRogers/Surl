@@ -41,3 +41,4 @@ other writes (create folder, rename) for the same difference.
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
+- 2026-11-28: Doing -> Backlog. returned by the shift starting 20261128-144748: it was in Doing but no stopped lane held it; look for its work in 'git stash list' and in factory/BL-2137-* branches before redoing it

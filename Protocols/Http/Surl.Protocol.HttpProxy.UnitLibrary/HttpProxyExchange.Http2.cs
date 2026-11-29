@@ -30,8 +30,27 @@ internal sealed partial class HttpProxyExchange
             return;
         }
 
-        using var handler = new Http2ProxyStreamHandler(context, originConnector, authenticationSession);
-        await new Http2ConnectionServer(handler, context, new AlreadyReadBytesConnection(client, preface.BytesReadAfterPreface)).ServeAsync();
+        await ServeHttp2StreamsAsync(preface.BytesReadAfterPreface);
+    }
+
+    // A stream's limit answer that misses its write deadline abandons the whole connection: its
+    // streams are cut off and nothing more is written, so the exchange ends at the deadline and
+    // the engine's dispose closes the connection, never an abort.
+    private async Task ServeHttp2StreamsAsync(ReadOnlyMemory<byte> bytesReadAfterPreface)
+    {
+        using var abandonment = new CancellationTokenSource();
+        using var abandonmentOrExchange = CancellationTokenSource.CreateLinkedTokenSource(Cancellation, abandonment.Token);
+        var connectionContext = context with { CancellationToken = abandonmentOrExchange.Token };
+        var connection = new NoWritesOnceAbandonedConnection(new AlreadyReadBytesConnection(client, bytesReadAfterPreface), abandonment.Token);
+        using var handler = new Http2ProxyStreamHandler(connectionContext, originConnector, authenticationSession, abandonment);
+        try
+        {
+            await new Http2ConnectionServer(handler, connectionContext, connection).ServeAsync();
+        }
+        catch (OperationCanceledException) when (abandonment.IsCancellationRequested)
+        {
+            // The answer given up on was noted by its stream.
+        }
     }
 
     // The head timeout bounds the preface as it bounds a first request head: when it runs out

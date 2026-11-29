@@ -162,6 +162,45 @@ public sealed class SocksExchangeTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ServeAsync_NameTooLongRefusalNeverWritten_EndsAfterOneSecondWithoutAborting(bool stallsOnlyCompletion)
+    {
+        var clock = new ManualTimeProvider(Now);
+        var inner = HeldOpenConnectionOf(Socks4Request(0x01, 8080, Loopback, new string('u', 256))[..^1]);
+        var client = new StallingConnection(inner, stallsOnlyCompletion);
+        var log = new RecordingExchangeLog();
+        var serving = new SocksProtocolServer(new InMemoryOriginConnector()).ServeAsync(client, Context(log, clock));
+        await client.Stalled;
+
+        clock.Advance(TimeSpan.FromMilliseconds(999));
+        var endedEarly = serving.IsCompleted;
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.IsFalse(endedEarly);
+        Assert.IsFalse(inner.Aborted);
+        Assert.IsFalse(inner.WritesCompleted);
+        Assert.Contains("The 5B reply was not written within the one-second write deadline; the connection closes.", log.Notes);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledWhileARefusalStalls_LetsTheCancellationThrough()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var client = new StallingConnection(HeldOpenConnectionOf(Socks4Request(0x01, 0, Loopback, string.Empty)));
+        var log = new RecordingExchangeLog();
+        var serving = new SocksProtocolServer(new InMemoryOriginConnector())
+            .ServeAsync(client, Context(log, cancellationToken: cancellation.Token));
+        await client.Stalled;
+
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.DoesNotContain("The 5B reply was not written within the one-second write deadline; the connection closes.", log.Notes);
+    }
+
+    [TestMethod]
     [DataRow((byte)0x02, 8080, new byte[] { 127, 0, 0, 1 }, "", "the command 0x02 is not CONNECT")]
     [DataRow((byte)0x01, 8080, new byte[] { 0, 0, 0, 0 }, "", "the address 0.0.0.0 is not allowed (NotAllowed)")]
     [DataRow((byte)0x01, 0, new byte[] { 127, 0, 0, 1 }, "", "port 0 cannot be connected (NotAllowed)")]

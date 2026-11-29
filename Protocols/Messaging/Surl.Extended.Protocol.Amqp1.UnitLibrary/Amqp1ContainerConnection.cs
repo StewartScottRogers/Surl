@@ -48,6 +48,9 @@ public sealed partial class Amqp1ContainerConnection
     private readonly SemaphoreSlim stateGate = new(1, 1);
     private readonly Channel<bool> wakeups = Channel.CreateUnbounded<bool>(new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource emptyFramesCancellation = new();
+    // Cuts off every write but the empty frames' and an error close's: cancelled with the exchange, or
+    // when an error close misses its write deadline.
+    private readonly CancellationTokenSource writesCancellation;
     private readonly Dictionary<ushort, Amqp1Session> sessionsByIncomingChannel = [];
     // The dynamic nodes deleted since the links consuming them were last detached.
     private readonly List<string> deletedDynamicNodeAddresses = [];
@@ -99,6 +102,7 @@ public sealed partial class Amqp1ContainerConnection
 
         this.connection = connection;
         this.context = context;
+        writesCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
         this.options = options;
         this.bus = bus;
         this.accountName = accountName;
@@ -110,21 +114,12 @@ public sealed partial class Amqp1ContainerConnection
 
     private CancellationToken CancellationToken => context.CancellationToken;
 
-    /// <summary>
-    /// How long the <c>close</c> of an exchange cancelled for a limit may take to write (ADR-0006
-    /// section 5; ADR-0059).
-    /// </summary>
-    public static readonly TimeSpan LimitCloseWriteDeadline = TimeSpan.FromSeconds(1);
-
-    /// <summary>The <c>description</c> of the <c>close</c> written when the exchange is cancelled for a limit.</summary>
-    public const string LimitCloseDescription = "an exchange limit was reached";
-
     /// <summary>Serves the connection until it is closed by either side.</summary>
     /// <returns>A task that completes when the connection is over.</returns>
     /// <remarks>
     /// When the engine cancels the exchange for a limit (<c>--max-time</c>, or its idle timeout) once
     /// <c>open</c> has been exchanged, the container writes <c>close</c> with
-    /// <c>amqp:resource-limit-exceeded</c> within <see cref="LimitCloseWriteDeadline"/>, unless it had
+    /// <c>amqp:resource-limit-exceeded</c> within <see cref="ErrorCloseWriteDeadline"/>, unless it had
     /// already closed; before <c>open</c> it writes nothing. Either way the cancellation does not
     /// escape. At shutdown nothing more is written and the cancellation escapes.
     /// </remarks>
@@ -143,6 +138,7 @@ public sealed partial class Amqp1ContainerConnection
         emptyFramesCancellation.Dispose();
         wakeups.Writer.TryComplete();
         var pumpFailure = await CaptureFailureAsync(() => pumping);
+        writesCancellation.Dispose();
 
         // Every link ends, and the bus connection with them: unsettled queue deliveries go back.
         foreach (var session in sessionsByIncomingChannel.Values)
@@ -201,25 +197,6 @@ public sealed partial class Amqp1ContainerConnection
         }
     }
 
-    // ADR-0107 decision 7: --max-time once open has been exchanged is close with
-    // amqp:resource-limit-exceeded, on a deadline of its own since the exchange's token is cancelled.
-    private async Task CloseForALimitAsync()
-    {
-        closed = true;
-        var error = Error(Amqp1ErrorCondition.ResourceLimitExceeded, LimitCloseDescription);
-        using var deadline = new CancellationTokenSource(LimitCloseWriteDeadline, context.TimeProvider);
-        try
-        {
-            await WriteFrameAsync(Amqp1Frame.Carrying(0, new Amqp1Close(error)), deadline.Token);
-            await connection.CompleteWritesAsync(deadline.Token);
-            context.Log.Note($"The exchange was cancelled for a limit; closed with {error.Condition.Value}: {error.Description}.");
-        }
-        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
-        {
-            context.Log.Note("The close was not written within its one-second write deadline; the connection is closed without it.");
-        }
-    }
-
     private async Task ServeOpenedAsync()
     {
         while (await ReadOpenedFrameAsync() is { } frame)
@@ -257,20 +234,32 @@ public sealed partial class Amqp1ContainerConnection
         }
     }
 
-    // Sends what the bus handed links on other threads, once per wake-up.
+    // Sends what the bus handed links on other threads, once per wake-up, until serving ends or an error
+    // close that missed its write deadline cuts off the write in progress.
     private async Task PumpAsync()
     {
-        await foreach (var _ in wakeups.Reader.ReadAllAsync(CancellationToken))
+        try
         {
-            await stateGate.WaitAsync(CancellationToken);
-            try
+            await foreach (var _ in wakeups.Reader.ReadAllAsync(CancellationToken))
             {
-                await SendWaitingAsync();
+                await SendWaitingUnderGateAsync();
             }
-            finally
-            {
-                stateGate.Release();
-            }
+        }
+        catch (OperationCanceledException) when (!CancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task SendWaitingUnderGateAsync()
+    {
+        await stateGate.WaitAsync(CancellationToken);
+        try
+        {
+            await SendWaitingAsync();
+        }
+        finally
+        {
+            stateGate.Release();
         }
     }
 
@@ -319,30 +308,6 @@ public sealed partial class Amqp1ContainerConnection
         return false;
     }
 
-    // The pump writes under the gate too, so nothing it sends can follow the close.
-    private async ValueTask CloseUnderGateAsync(Amqp1Error error)
-    {
-        await stateGate.WaitAsync(CancellationToken);
-        try
-        {
-            await CloseWithErrorAsync(error);
-        }
-        finally
-        {
-            stateGate.Release();
-        }
-    }
-
-    // Part 2 section 2.4.3: close with an error, then end the outgoing stream; never goes on.
-    private async ValueTask<bool> CloseWithErrorAsync(Amqp1Error error)
-    {
-        closed = true;
-        context.Log.Note($"Closed with {error.Condition.Value}: {error.Description}.");
-        await WriteAsync(0, new Amqp1Close(error));
-        await connection.CompleteWritesAsync(CancellationToken);
-        return false;
-    }
-
     private void NoteClientError(string performative, Amqp1Error? error)
     {
         if (error is not null)
@@ -354,7 +319,7 @@ public sealed partial class Amqp1ContainerConnection
     private static Amqp1Error Error(Amqp1Symbol condition, string description) => new(condition) { Description = description };
 
     private ValueTask WriteAsync(ushort channel, Amqp1Performative performative) =>
-        WriteFrameAsync(Amqp1Frame.Carrying(channel, performative), CancellationToken);
+        WriteFrameAsync(Amqp1Frame.Carrying(channel, performative), writesCancellation.Token);
 
     // The reading of frames and the empty frames both write; one write at a time.
     private async ValueTask WriteFrameAsync(Amqp1Frame frame, CancellationToken cancellationToken)

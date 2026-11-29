@@ -92,6 +92,14 @@ namespace Surl.Extended.Protocol.Amqp0;
 /// discards every frame until <c>close-ok</c> or <c>close</c>, or for one second. The client's
 /// <c>connection.close</c> is answered <c>close-ok</c>.
 /// </para>
+/// <para>
+/// <b>The close's deadline</b> (ADR-0006 section 5 and amendment 3). Each <c>connection.close</c>
+/// the broker sends for a fault, a limit or a refusal has one second from it, on the exchange's
+/// <see cref="TimeProvider"/>, to be written with everything queued ahead of it and, once the close
+/// has ended, to have the writes completed. Past it the broker gives up, notes that in the exchange
+/// log, and ends the connection without aborting it. The <c>close</c> 320 of a cancelled exchange
+/// has a one-second write deadline of its own.
+/// </para>
 /// </remarks>
 public sealed class Amqp0Broker : IConnectionProtocolServer, IExchangeBytesRedactingServer
 {

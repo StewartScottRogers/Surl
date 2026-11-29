@@ -56,14 +56,21 @@ namespace Surl.Protocol.Telnet;
 /// <b>Limits.</b> <see cref="ExchangeLimits.MaxLineBytes"/> (ADR-0006, section 1) bounds a
 /// line and a subnegotiation. A line longer than it, its line ending included, is answered
 /// <c>line too long</c> and the connection closed, a departure from ADR-0006 section 5's
-/// close with no bytes that ADR-0025 records; a subnegotiation longer than it closes the
-/// connection with no answer (ADR-0006, section 5). A limit of 0 lets a line or subnegotiation grow without bound. A client that
-/// closes the connection ends the session; one that closes it part way through a command
-/// gets a note saying so.
+/// close with no bytes that ADR-0025 records. That reply, and the bytes queued ahead of it, are
+/// written within <see cref="LimitReplyWriteDeadline"/> or given up on with a note, and the
+/// connection is closed either way, never aborted for the limit. A subnegotiation longer than
+/// the limit closes the connection with no answer (ADR-0006, section 5). A limit of 0 lets a
+/// line or subnegotiation grow without bound. A client that closes the connection ends the
+/// session; one that closes it part way through a command gets a note saying so.
 /// </para>
 /// </remarks>
 public sealed class TelnetProtocolServer : IConnectionProtocolServer
 {
+    /// <summary>
+    /// How long the reply to a line that is too long may take to write (ADR-0006, section 5).
+    /// </summary>
+    public static readonly TimeSpan LimitReplyWriteDeadline = TimeSpan.FromSeconds(1);
+
     private const int ReadBufferBytes = 4096;
 
     private readonly TelnetUpstreamTestCaseReplies? upstreamTestCaseReplies;
@@ -121,7 +128,31 @@ public sealed class TelnetProtocolServer : IConnectionProtocolServer
 
             upstreamTestCaseReplies?.Record(buffer.AsSpan(0, read.Value));
             await ReceiveAsync(connection, session, buffer.AsMemory(0, read.Value), context);
-            await WriteOutboundAsync(connection, session, cancellationToken);
+            await WriteAnswersAsync(connection, session, context);
+        }
+    }
+
+    // Writes what a read was answered: within the limit's write deadline when it ends in
+    // "line too long", on the exchange's token alone otherwise.
+    private static Task WriteAnswersAsync(IConnection connection, TelnetSession session, ExchangeContext context) =>
+        session.IsClosingForLineTooLong
+            ? WriteLineTooLongReplyAsync(connection, session, context)
+            : WriteOutboundAsync(connection, session, context.CancellationToken);
+
+    // The reply, and the bytes queued ahead of it, get one second from the violation to be
+    // written; a client that does not read them in time is closed all the same, never aborted
+    // (ADR-0006, section 5 and amendment 3).
+    private static async Task WriteLineTooLongReplyAsync(IConnection connection, TelnetSession session, ExchangeContext context)
+    {
+        using var deadline = new CancellationTokenSource(LimitReplyWriteDeadline, context.TimeProvider);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, deadline.Token);
+        try
+        {
+            await WriteOutboundAsync(connection, session, either.Token);
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+        {
+            context.Log.Note("The line too long reply was not written within the one-second write deadline; the connection was closed.");
         }
     }
 

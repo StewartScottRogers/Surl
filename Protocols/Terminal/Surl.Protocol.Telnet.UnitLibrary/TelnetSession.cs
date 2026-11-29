@@ -67,6 +67,12 @@ internal sealed class TelnetSession
     public bool IsOver => cutShort || (quitReceived && unansweredSends == 0);
 
     /// <summary>
+    /// Whether a line was too long, so <c>line too long</c> ends what <see cref="TakeOutbound"/>
+    /// holds and the session is over.
+    /// </summary>
+    public bool IsClosingForLineTooLong { get; private set; }
+
+    /// <summary>
     /// The line the client completed and the server has not answered yet, or
     /// <see langword="null"/>; while one waits, <see cref="Receive"/> takes no more bytes.
     /// </summary>
@@ -194,6 +200,7 @@ internal sealed class TelnetSession
                 log.Note($"A line was longer than {maxLineBytes} bytes; answered line too long and closed.");
                 outbound.Write(LineTooLong);
                 cutShort = true;
+                IsClosingForLineTooLong = true;
                 break;
         }
     }

@@ -612,6 +612,38 @@ public sealed class XmppStanzaRouterTests
         await juliet.Serving;
     }
 
+    // ADR-0006 section 5 and amendment 3: the slow consumer's error waits behind the stalled routed
+    // writes for one second from the first stanza over the limit, which later ones do not restart.
+    [TestMethod]
+    public async Task ServeAsync_SlowConsumerWithAStalledWriteAheadOfItsError_EndsOneSecondAfterTheViolationWithoutAnAbort()
+    {
+        var server = NewServer();
+        var clock = new ManualTimeProvider();
+        var juliet = await OpenAsync(server, "juliet", "balcony", ExchangeLimits.Default with { MaxMessageBytes = 1024 * 1024 });
+        var romeo = await OpenAsync(server, "romeo", "orchard", clock: clock);
+        romeo.Connection.WritesWaitFor = new TaskCompletionSource().Task;
+        var flood = $"<message to='romeo@im.example.com/orchard' type='chat'><body>{new string('a', 512 * 1024)}</body></message>";
+        for (var number = 0; number < 32; number++)
+        {
+            await SendAsync(juliet, flood);
+        }
+
+        clock.Advance(TimeSpan.FromMilliseconds(500));
+        await SendAsync(juliet, flood);
+        clock.Advance(TimeSpan.FromMilliseconds(499));
+        Assert.IsFalse(romeo.Serving.IsCompleted);
+        Assert.AreEqual(1, romeo.Connection.WritesHeld);
+
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        await romeo.Serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsFalse(romeo.Connection.IsAborted);
+        CollectionAssert.Contains(
+            romeo.Log.Notes.ToList(),
+            "The stream error policy-violation was not written and the writes completed within the one-second write deadline; closed.");
+        await CloseAsync(juliet);
+    }
+
     // BL-1063 (ADR-0124 decisions 4 and 9): a stanza an error rule matches is answered with the rule's condition.
     private static FaultRule StanzaRule(FaultKind kind, string? reply = null, string command = "message") =>
         new("f1", kind) { Scheme = "xmpp", Command = command, Path = "romeo@im.example.com/orchard", Reply = reply, DelayMilliseconds = kind == FaultKind.Delay ? 1 : null };

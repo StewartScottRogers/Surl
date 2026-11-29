@@ -7,6 +7,8 @@ namespace Surl.Extended.Protocol.GoogleCloudStorage;
 /// <summary>
 /// Builds the answers to one request: each carries <c>Date</c> and <c>Server</c> (ADR-0110,
 /// decision 1.1), and an error carries the <c>Error</c> body, which a <c>HEAD</c> answer leaves out.
+/// A too-large error (<c>EntityTooLarge</c>, <c>uploadTooLarge</c>) to a request that announced a body is a
+/// refusal, so its write is bounded by one second (ADR-0006, section 5).
 /// </summary>
 /// <param name="request">The request answered.</param>
 /// <param name="now">When the answer is made, sent as <c>Date</c>.</param>
@@ -104,11 +106,12 @@ internal sealed class GcsReply(HttpRequest request, DateTimeOffset now)
         }
 
         var body = GcsJsonErrorBody.Render(error);
-
-        return Answer(
+        var answer = Answer(
             error.Status,
             [.. extraFields, new("Content-Type", GcsJson.ContentType), new("Content-Length", body.Length.ToString(CultureInfo.InvariantCulture))],
             new HttpAnswerBody.Bytes(body));
+
+        return RefusingWhenTooLargeClosesTheConnection(answer, error == GcsJsonError.UploadTooLarge);
     }
 
     /// <summary>
@@ -132,10 +135,17 @@ internal sealed class GcsReply(HttpRequest request, DateTimeOffset now)
         }
 
         var body = GcsErrorBody.Render(error);
-
-        return Answer(
+        var answer = Answer(
             error.Status,
             [.. extraFields, new("Content-Type", XmlContentType), new("Content-Length", body.Length.ToString(CultureInfo.InvariantCulture))],
             new HttpAnswerBody.Bytes(body));
+
+        return RefusingWhenTooLargeClosesTheConnection(answer, error == GcsError.EntityTooLarge);
     }
+
+    // ADR-0006, section 5: a too-large answer to a request that announced a body closes the connection, so it is
+    // a refusal, which Surl.HttpServing writes within one second; the bytes are the same either way. With no body
+    // announced the connection may stay open, which a refusal never lets it, so that answer is no refusal.
+    private HttpAnswer RefusingWhenTooLargeClosesTheConnection(HttpAnswer answer, bool isTooLarge) =>
+        answer with { IsRefusal = isTooLarge && request.Body.IsAnnounced };
 }
