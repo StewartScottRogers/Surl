@@ -36,3 +36,4 @@ Start in `Protocols/FileTransfer/Surl.Protocol.Smb.UnitLibrary/SmbExchange.cs`, 
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
