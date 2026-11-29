@@ -93,7 +93,7 @@ public sealed partial class ContentStore
 
     internal const string ServiceStateFolderName = ".surl";
 
-    private const string HiddenShareNamesFolderName = "hidden-share-names";
+    internal const string HiddenShareNamesFolderName = "hidden-share-names";
 
     private readonly ContentContainer rootContainer;
 
@@ -320,6 +320,41 @@ public sealed partial class ContentStore
     {
         ArgumentException.ThrowIfNullOrEmpty(scheme);
         return Map(requestPath, ContentCaller.AnonymousOn(scheme), readsBucketNames: true);
+    }
+
+    /// <summary>
+    /// The key the <see cref="ObjectMetadataIndex"/> of the served root keeps the object at
+    /// <paramref name="path"/> under, as <paramref name="caller"/> reaches it.
+    /// </summary>
+    /// <remarks>
+    /// A path whose first segment names no share is its own key. To a caller who may not read the
+    /// share it names, the object lies under <c>.surl/hidden-share-names</c>, and so does its key:
+    /// <c>.surl/hidden-share-names/</c> and the path, which is neither the key of the root's entry
+    /// of that name nor one of the share's files, which have none (ADR-0194, Amendment 1).
+    /// </remarks>
+    /// <param name="path">The object's path as a request names it, decoded, with no leading
+    /// <c>/</c> and a bucket name already replaced by its content path.</param>
+    /// <param name="caller">Who asks, and on which scheme.</param>
+    /// <returns>The key; <see langword="null"/> for a path in a share the caller may read, which
+    /// lies outside the served root the index keys, for a path
+    /// <see cref="ObjectMetadataIndex.IsValidKey"/> refuses, and for one too long to keep under
+    /// the hidden share names.</returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public string? ObjectMetadataKeyFor(string path, ContentCaller caller)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(caller);
+        if (!ObjectMetadataIndex.IsValidKey(path))
+        {
+            return null;
+        }
+
+        if (!sharesByName.TryGetValue(path.Split('/')[0], out var named))
+        {
+            return path;
+        }
+
+        return AccessOf(named.Share, caller) is null ? ObjectMetadataIndex.HiddenShareNameKeyOf(path) : null;
     }
 
     private ContentPathMapping Map(string requestPath, ContentCaller caller, bool readsBucketNames)

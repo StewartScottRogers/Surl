@@ -19,6 +19,14 @@ namespace Surl.Content;
 /// other protocols therefore lose metadata (ADR-0100's stated cost).
 /// </para>
 /// <para>
+/// <b>Hidden share names.</b> What a caller who may not read a share stores under its name lies
+/// under <c>.surl/hidden-share-names</c>, and is kept under the key
+/// <see cref="ContentStore.ObjectMetadataKeyFor"/> gives it, <c>.surl/hidden-share-names/</c> and
+/// the path. Every method that takes a key takes such a key too, though <see cref="IsValidKey"/>
+/// and <see cref="IsValidFolderObjectKey"/>, which judge a path a client named, refuse it. A
+/// change to one is published under the path, without that prefix (ADR-0194, Amendment 1).
+/// </para>
+/// <para>
 /// <b>Defaults.</b> A file with no current entry answers with
 /// the <c>Content-Type</c> <see cref="ContentMediaTypes.Of"/> names from its key's extension
 /// (<see cref="DefaultContentType"/> when the extension names none), no other header field, no user metadata, the quoted
@@ -102,6 +110,9 @@ public sealed class ObjectMetadataIndex
 
     private const string TemporaryIndexPrefix = ".index-";
 
+    private const string HiddenShareNameKeyPrefix =
+        ContentStore.ServiceStateFolderName + "/" + ContentStore.HiddenShareNamesFolderName + "/";
+
     private const int DigestBufferBytes = 81920;
 
     // The quoted MD5 of no bytes: a folder object's default ETag.
@@ -127,7 +138,8 @@ public sealed class ObjectMetadataIndex
     /// <param name="maxEntries">The most entries held; at least 0.</param>
     /// <param name="maxMetadataBytes">The most bytes of metadata per object; 0 to 65535.</param>
     /// <param name="events">Where each stored entry is published as a
-    /// <see cref="StoreChange.MetadataStored"/> change named <c>/</c> and its key (ADR-0129);
+    /// <see cref="StoreChange.MetadataStored"/> change named <c>/</c> and its key, without the
+    /// hidden share names' prefix (ADR-0129; ADR-0194, Amendment 1);
     /// <see langword="null"/> publishes nothing.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="servedRoot"/> is empty.</exception>
@@ -180,7 +192,7 @@ public sealed class ObjectMetadataIndex
     public int Count => entries.Count;
 
     /// <summary>
-    /// Whether <paramref name="key"/> names a file the index can keep metadata for: the path
+    /// Whether <paramref name="key"/> is a path a client named that the index can key: the path
     /// relative to the served root, segments joined by <c>/</c>, each a segment the content store
     /// accepts, and the first not <c>.surl</c>.
     /// </summary>
@@ -243,7 +255,8 @@ public sealed class ObjectMetadataIndex
     /// Stores the metadata an upload set for the file at <paramref name="key"/>, which the server
     /// has just written through the content store, replacing any it had.
     /// </summary>
-    /// <param name="key">The file's path relative to the served root; see <see cref="IsValidKey"/>.</param>
+    /// <param name="key">The file's path relative to the served root (see <see cref="IsValidKey"/>),
+    /// or the key <see cref="ContentStore.ObjectMetadataKeyFor"/> gives it.</param>
     /// <param name="metadata">The metadata set at upload.</param>
     /// <param name="cancellationToken">Cancels computing the ETag and writing the index.</param>
     /// <returns>Whether it is stored, what the object now answers with, and any failure to
@@ -262,8 +275,9 @@ public sealed class ObjectMetadataIndex
     /// replacing any it had. The folder object lasts while the folder exists; its length is 0, its
     /// default ETag the quoted MD5 of no bytes, and its last write time the folder's when stored.
     /// </summary>
-    /// <param name="key">The folder's path relative to the served root and a final <c>/</c>; see
-    /// <see cref="IsValidFolderObjectKey"/>.</param>
+    /// <param name="key">The folder's path relative to the served root and a final <c>/</c> (see
+    /// <see cref="IsValidFolderObjectKey"/>), or the key
+    /// <see cref="ContentStore.ObjectMetadataKeyFor"/> gives the folder and a final <c>/</c>.</param>
     /// <param name="metadata">The metadata set at upload.</param>
     /// <param name="cancellationToken">Cancels writing the index.</param>
     /// <returns>Whether it is stored (<see cref="ObjectMetadataStoreOutcome.NoSuchFile"/> when no
@@ -272,12 +286,7 @@ public sealed class ObjectMetadataIndex
     /// <paramref name="metadata"/>'s ETag is given and not valid.</exception>
     public async Task<ObjectMetadataStoreResult> StoreFolderObjectAsync(string key, ObjectMetadata metadata, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(key);
-        if (!IsValidFolderObjectKey(key))
-        {
-            throw new ArgumentException("The key is not a folder the content store can hold and a final '/'.", nameof(key));
-        }
-
+        RequireStorableFolderObjectKey(key);
         return await StoreEntryAsync(key, metadata, cancellationToken);
     }
 
@@ -287,19 +296,15 @@ public sealed class ObjectMetadataIndex
     /// <c>x/</c> forgets the object <c>x/</c> and leaves the keys under it. A key with no entry
     /// changes nothing.
     /// </summary>
-    /// <param name="key">The folder's path relative to the served root and a final <c>/</c>; see
-    /// <see cref="IsValidFolderObjectKey"/>.</param>
+    /// <param name="key">The folder's path relative to the served root and a final <c>/</c> (see
+    /// <see cref="IsValidFolderObjectKey"/>), or the key
+    /// <see cref="ContentStore.ObjectMetadataKeyFor"/> gives the folder and a final <c>/</c>.</param>
     /// <param name="cancellationToken">Cancels writing the index.</param>
     /// <returns>The failure to rewrite the index file, or <see langword="null"/>.</returns>
     /// <exception cref="ArgumentException"><paramref name="key"/> is not valid.</exception>
     public async Task<string?> ForgetFolderObjectAsync(string key, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(key);
-        if (!IsValidFolderObjectKey(key))
-        {
-            throw new ArgumentException("The key is not a folder the content store can hold and a final '/'.", nameof(key));
-        }
-
+        RequireStorableFolderObjectKey(key);
         await gate.WaitAsync(cancellationToken);
         try
         {
@@ -309,7 +314,7 @@ public sealed class ObjectMetadataIndex
             }
 
             var failure = await WriteIndexAsync(cancellationToken);
-            events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.Deleted, "/" + key, null, null));
+            events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.Deleted, PublishedNameOf(key), null, null));
             return failure;
         }
         finally
@@ -351,8 +356,8 @@ public sealed class ObjectMetadataIndex
     }
 
     /// <summary>
-    /// Whether <paramref name="key"/> names a folder object the index can keep: a key
-    /// <see cref="IsValidKey"/> accepts, then a final <c>/</c>.
+    /// Whether <paramref name="key"/> is a folder object's path a client named that the index can
+    /// key: a path <see cref="IsValidKey"/> accepts, then a final <c>/</c>.
     /// </summary>
     /// <param name="key">The key to check.</param>
     /// <returns><see langword="true"/> when the key is valid.</returns>
@@ -360,6 +365,36 @@ public sealed class ObjectMetadataIndex
     {
         ArgumentNullException.ThrowIfNull(key);
         return IsFolderObjectKey(key) && IsValidKey(key[..^1]);
+    }
+
+    // The key of what a caller who may not read a share keeps at path under its name, or null when
+    // the prefix makes it longer than the index file can hold.
+    internal static string? HiddenShareNameKeyOf(string path)
+    {
+        var key = HiddenShareNameKeyPrefix + path;
+        return IsStorableKey(key) ? key : null;
+    }
+
+    // A key the index keeps a file under: a valid key, or one under the hidden share names.
+    internal static bool IsStorableKey(string key) =>
+        Encoding.UTF8.GetByteCount(key) <= ushort.MaxValue && IsValidKey(PathOf(key));
+
+    // The same for a folder object's key.
+    internal static bool IsStorableFolderObjectKey(string key) => IsFolderObjectKey(key) && IsStorableKey(key[..^1]);
+
+    // A key without the hidden share names' prefix: the path a request names the object by.
+    private static string PathOf(string key) =>
+        key.StartsWith(HiddenShareNameKeyPrefix, StringComparison.Ordinal) ? key[HiddenShareNameKeyPrefix.Length..] : key;
+
+    private static string PublishedNameOf(string key) => "/" + PathOf(key);
+
+    private static void RequireStorableFolderObjectKey(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!IsStorableFolderObjectKey(key))
+        {
+            throw new ArgumentException("The key is not a folder the content store can hold and a final '/'.", nameof(key));
+        }
     }
 
     private static void RequireValidMetadata(ObjectMetadata metadata)
@@ -407,7 +442,7 @@ public sealed class ObjectMetadataIndex
                 fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], userMetadata, crc32c);
             entries[key] = entry;
             var failure = await WriteIndexAsync(cancellationToken);
-            events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.MetadataStored, "/" + key, null, null));
+            events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.MetadataStored, PublishedNameOf(key), null, null));
             return new ObjectMetadataStoreResult(ObjectMetadataStoreOutcome.Stored, PropertiesOf(key, entry), failure);
         }
         finally
@@ -420,7 +455,8 @@ public sealed class ObjectMetadataIndex
     /// Reads what the object at <paramref name="key"/> answers with: the metadata stored with its
     /// upload while its stamp still matches the file, else the defaults, caching the computed ETag.
     /// </summary>
-    /// <param name="key">The file's path relative to the served root; see <see cref="IsValidKey"/>.</param>
+    /// <param name="key">The file's path relative to the served root (see <see cref="IsValidKey"/>),
+    /// or the key <see cref="ContentStore.ObjectMetadataKeyFor"/> gives it.</param>
     /// <param name="cancellationToken">Cancels computing the ETag and writing the index.</param>
     /// <returns>The object's properties, <see langword="null"/> when no file is at the key, and
     /// any failure to rewrite the index file.</returns>
@@ -485,7 +521,8 @@ public sealed class ObjectMetadataIndex
     /// <paramref name="digest"/> by <see cref="RecordVerifiedDigestAsync"/>. A record whose stamp
     /// no longer matches the file is dropped.
     /// </summary>
-    /// <param name="key">The file's path relative to the served root; see <see cref="IsValidKey"/>.</param>
+    /// <param name="key">The file's path relative to the served root (see <see cref="IsValidKey"/>),
+    /// or the key <see cref="ContentStore.ObjectMetadataKeyFor"/> gives it.</param>
     /// <param name="digest">The digest, compared ordinally, e.g. <c>sha256:&lt;hex&gt;</c>.</param>
     /// <param name="cancellationToken">Cancels the wait for the index's lock.</param>
     /// <returns><see langword="true"/> when the digest is recorded for the file's current stamp.</returns>
@@ -521,7 +558,8 @@ public sealed class ObjectMetadataIndex
     /// its status was <paramref name="hashedStatus"/>. Nothing is recorded when the file has
     /// changed since, or when <see cref="MaxEntries"/> current records are already held.
     /// </summary>
-    /// <param name="key">The file's path relative to the served root; see <see cref="IsValidKey"/>.</param>
+    /// <param name="key">The file's path relative to the served root (see <see cref="IsValidKey"/>),
+    /// or the key <see cref="ContentStore.ObjectMetadataKeyFor"/> gives it.</param>
     /// <param name="digest">The digest its bytes hashed to.</param>
     /// <param name="hashedStatus">The file's length and last write time read before it was hashed.</param>
     /// <param name="cancellationToken">Cancels the wait for the index's lock.</param>
@@ -578,7 +616,8 @@ public sealed class ObjectMetadataIndex
 
     private static void RequireValidKey(string key)
     {
-        if (!IsValidKey(key))
+        ArgumentNullException.ThrowIfNull(key);
+        if (!IsStorableKey(key))
         {
             throw new ArgumentException("The key is not a path the content store can hold.", nameof(key));
         }

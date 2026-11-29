@@ -168,7 +168,7 @@ internal sealed class S3RequestAnswerer : IHttpRequestHandler, IHttpHeadNotReadR
 
         var mapping = store.MapBucketRequestPathForCaller(target.ObjectPath, caller);
         var found = mapping.IsMapped
-            ? await properties.ReadAsync(mapping, S3IndexKey.OfRaw(store, target.RawBucket, target.RawKey), cancellationToken)
+            ? await properties.ReadAsync(mapping, S3IndexKey.OfRaw(store, target.RawBucket, target.RawKey, caller), cancellationToken)
             : null;
 
         return found is null

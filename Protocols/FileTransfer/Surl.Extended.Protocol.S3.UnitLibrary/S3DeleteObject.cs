@@ -54,7 +54,7 @@ internal sealed class S3DeleteObject(ContentStore store, ObjectMetadataIndex ind
 
         if (target.RawKey.EndsWith('/'))
         {
-            return await DeleteFolderAsync(reply, target, mapping, cancellationToken);
+            return await DeleteFolderAsync(reply, target, mapping, caller, cancellationToken);
         }
 
         return store.DeleteFile(mapping) == ContentChangeResult.NotPermitted
@@ -63,15 +63,16 @@ internal sealed class S3DeleteObject(ContentStore store, ObjectMetadataIndex ind
     }
 
     // Removes the folder when empty, then forgets its folder object whether or not the folder
-    // stayed. A folder in a share has no index key, so it has no folder object to forget.
-    private async Task<HttpAnswer> DeleteFolderAsync(S3Reply reply, S3RequestTarget target, ContentPathMapping mapping, CancellationToken cancellationToken)
+    // stayed. A folder in a share the caller may read has no index key, so it has no folder object
+    // to forget.
+    private async Task<HttpAnswer> DeleteFolderAsync(S3Reply reply, S3RequestTarget target, ContentPathMapping mapping, ContentCaller caller, CancellationToken cancellationToken)
     {
         if (store.RemoveEmptyDirectory(mapping) == ContentChangeResult.NotPermitted)
         {
             return reply.Error(S3Error.AccessDenied);
         }
 
-        var indexKey = S3IndexKey.OfFolderObject(store, Uri.UnescapeDataString(target.RawBucket), Uri.UnescapeDataString(target.RawKey));
+        var indexKey = S3IndexKey.OfFolderObject(store, Uri.UnescapeDataString(target.RawBucket), Uri.UnescapeDataString(target.RawKey), caller);
         if (indexKey is not null && await index.ForgetFolderObjectAsync(indexKey, cancellationToken) is { } failure)
         {
             log.Note($"The object metadata index could not be written: {failure}");

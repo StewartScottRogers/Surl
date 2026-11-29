@@ -185,7 +185,7 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
         {
             return request.Body.IsAnnounced
                 ? reply.Error(S3Error.InvalidArgument, KeyArgument(target))
-                : await StoreFolderObjectAsync(reply, request.Fields, target, cancellationToken);
+                : await StoreFolderObjectAsync(reply, request.Fields, target, loginResult.Caller!, cancellationToken);
         }
 
         var opening = await store.OpenUploadAsync(mapping, new ContentUploadOpening(StartsFromExistingBytes: false, CreatesMissingFile: true, RefusesExistingFile: false), cancellationToken);
@@ -221,7 +221,7 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
             return reply.Error(commitRefusal);
         }
 
-        if (await StoreMetadataAsync(request.Fields, target, mapping, ETagOf(received.Md5), cancellationToken) is { } metadataRefusal)
+        if (await StoreMetadataAsync(request.Fields, target, mapping, loginResult.Caller!, ETagOf(received.Md5), cancellationToken) is { } metadataRefusal)
         {
             return reply.Error(metadataRefusal);
         }
@@ -265,12 +265,13 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
     /// <param name="fields">The fields of the request that named the metadata.</param>
     /// <param name="target">The object's bucket and key.</param>
     /// <param name="mapping">Where the object was written.</param>
+    /// <param name="caller">Who wrote it, on <c>s3</c>.</param>
     /// <param name="eTag">The object's quoted ETag.</param>
     /// <param name="cancellationToken">Cancels writing the index.</param>
     /// <returns><see langword="null"/> when the object stands, else the error.</returns>
-    internal async Task<S3Error?> StoreMetadataAsync(IReadOnlyList<KeyValuePair<string, string>> fields, S3RequestTarget target, ContentPathMapping mapping, string eTag, CancellationToken cancellationToken)
+    internal async Task<S3Error?> StoreMetadataAsync(IReadOnlyList<KeyValuePair<string, string>> fields, S3RequestTarget target, ContentPathMapping mapping, ContentCaller caller, string eTag, CancellationToken cancellationToken)
     {
-        if (S3IndexKey.OfRaw(store, target.RawBucket, target.RawKey) is not { } indexKey)
+        if (S3IndexKey.OfRaw(store, target.RawBucket, target.RawKey, caller) is not { } indexKey)
         {
             return null;
         }
@@ -292,11 +293,11 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
 
     // A zero-byte PUT of a key ending in '/': the folder, already created, is recorded as an object
     // in the index so ListObjectsV2 lists it as the key x/ (ADR-0108, decision 6). A folder in a
-    // share has no index key, so it stands as a folder only.
-    private async Task<HttpAnswer> StoreFolderObjectAsync(S3Reply reply, IReadOnlyList<KeyValuePair<string, string>> fields, S3RequestTarget target, CancellationToken cancellationToken)
+    // share the caller may read has no index key, so it stands as a folder only.
+    private async Task<HttpAnswer> StoreFolderObjectAsync(S3Reply reply, IReadOnlyList<KeyValuePair<string, string>> fields, S3RequestTarget target, ContentCaller caller, CancellationToken cancellationToken)
     {
         var digest = MD5.HashData(ReadOnlySpan<byte>.Empty);
-        var indexKey = S3IndexKey.OfFolderObject(store, Uri.UnescapeDataString(target.RawBucket), Uri.UnescapeDataString(target.RawKey));
+        var indexKey = S3IndexKey.OfFolderObject(store, Uri.UnescapeDataString(target.RawBucket), Uri.UnescapeDataString(target.RawKey), caller);
         if (indexKey is null)
         {
             return Stored(reply, ETagOf(digest));

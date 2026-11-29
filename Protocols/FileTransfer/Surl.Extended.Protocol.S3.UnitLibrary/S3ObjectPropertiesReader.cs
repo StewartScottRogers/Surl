@@ -6,8 +6,8 @@ namespace Surl.Extended.Protocol.S3;
 
 /// <summary>
 /// Reads what an object answers with (ADR-0100, decision 2.3): the object metadata index's
-/// properties for a file it keys, and the index's defaults, computed here, for a file in a share,
-/// which the index does not key.
+/// properties for a file it keys, and the index's defaults, computed here, for a file it does not
+/// key (<see cref="S3IndexKey"/>), such as one in a share the caller reads.
 /// </summary>
 /// <param name="store">The content store the object is read from.</param>
 /// <param name="index">The object metadata index of the store's served root.</param>

@@ -121,7 +121,7 @@ internal sealed class S3CompleteMultipartUpload(ContentStore store, S3PutObject 
         var mapping = store.MapBucketRequestPathForCaller(target.ObjectPath, caller);
         var eTag = MultipartETagOf(parts);
         var writeRefusal = await WriteObjectAsync(upload, parts, mapping, cancellationToken)
-            ?? await putObject.StoreMetadataAsync(upload.MetadataFields, target, mapping, eTag, cancellationToken);
+            ?? await putObject.StoreMetadataAsync(upload.MetadataFields, target, mapping, caller, eTag, cancellationToken);
         if (writeRefusal is not null)
         {
             return reply.Error(writeRefusal);

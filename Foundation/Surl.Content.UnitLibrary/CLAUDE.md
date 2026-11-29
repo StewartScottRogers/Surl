@@ -80,6 +80,14 @@ All denied callers see the same entries; callers who read the share never do. Ev
 request path. The folder is created only when such a caller writes a name directly in it, the
 abandoned-upload sweep covers it, and reset and snapshots treat it as any in-memory content.
 
+Object metadata keys (ADR-0194 Amendment 1, BL-2219): `ContentStore.ObjectMetadataKeyFor(path, caller)`
+says what key `ObjectMetadataIndex` keeps an object under - the path itself under a root name,
+`.surl/hidden-share-names/` and the path under a share the caller may not read, none under a share
+the caller reads. The index stores and loads the prefixed keys and publishes their changes under
+the path alone; `IsValidKey` and `IsValidFolderObjectKey` judge client-named paths and still refuse
+them. S3 asks the store for its keys; Azure Storage, Cloud Storage and the OCI registry still
+build theirs from `Shares` and give none under a share's name.
+
 Stand-in events and faults (ADR-0124 decisions 1 and 4, ADR-0129, built by BL-789):
 `ContentStore`'s constructor that takes `shares` and `buckets` also takes optional `events`
 (`ISurlEventPublisher?`) and `faults` (`IFaultPlan?`) (null: publish nothing, find nothing), held
@@ -94,7 +102,7 @@ publishes nothing. Before an upload writes and before a session commits it asks 
 `StoreWrite` point (`Path` the name, `Scheme`, `ListenUrl`, `Account` and `ExchangeId` from the `ContentCaller`; `ContentCaller.ForExchange(exchange, account)` fills ExchangeId, ListenUrl and Scheme, ADR-0168); an
 `OutOfSpace` rule answers `ContentUploadResult.TooLarge` without reading a byte and publishes
 `FaultAppliedEvent`. `ObjectMetadataIndex` takes an optional publisher too and publishes
-`MetadataStored` (`/` and the key) for each `Stored` outcome.
+`MetadataStored` (`/` and the key, without the hidden share names' prefix) for each `Stored` outcome.
 
 Store control for a test stand-in (ADR-0124 decision 3, built by BL-800), in `ContentStore.Control.cs`:
 `SeedFileAsync(requestPath, stream)` and `SeedFolder(requestPath)` are the test's own writes - no
@@ -152,7 +160,8 @@ last write time when stored. It lasts while the folder exists, whatever is writt
 `ReadFolderObjectsAsync` answers every one whose folder is still there and drops the rest, and a
 full index drops them first. The index file holds them as ordinary entries; `ReadAsync` and
 `StoreAsync` never take a folder key. `ForgetFolderObjectAsync` (BL-930) drops one whether or not its
-folder holds keys, rewrites the index file and publishes `Deleted` (`/` and the key).
+folder holds keys, rewrites the index file and publishes `Deleted` (`/` and the key, without the
+hidden share names' prefix).
 
 Verified digests (ADR-0115 decision 2.1, BL-865): `RecordVerifiedDigestAsync(key, digest, hashedStatus)`
 records that a file hashed to a content digest, only while the file's stamp still equals the

@@ -474,7 +474,11 @@ BL-419, and recorded here by BL-727 (BL-419 could not edit this folder while BL-
 6. **The object metadata index keys an object by its path under the served root, with a
    `--bucket` name replaced by that bucket's content path** (`S3IndexKey`); **a file in a share has
    no index key,** so PutObject keeps no metadata for it and GetObject and HeadObject answer the
-   computed defaults (MD5 ETag, default content type). Why: ADR-0100 decision 2.3's index covers
+   computed defaults (MD5 ETag, default content type). Since
+   [ADR-0194](ADR-0194-to-a-caller-who-may-not-read-a-share-its-name-is-an-ordinary-root-name-kept-apart.md)
+   Amendment 1 (BL-2219), "in a share" here and in Amendment 3 points 4 and 5 means a share the
+   caller may read: under the name of a share the caller may not read, objects and folder objects
+   are keyed under `.surl/hidden-share-names/`. Why: ADR-0100 decision 2.3's index covers
    the served root and a share lies outside it; keying a `--bucket` object by its content path makes
    S3 and every other protocol see one entry for one file. This also corrected BL-418's lookup of a
    `--bucket` object, which had used the bucket name as the key.
@@ -515,14 +519,14 @@ BL-728. It builds decision 6's last point: a folder a client put as `x/` is list
    - is not a key. Why read them all at once: the walk is synchronous and paged by
    `S3ListPage`, and a folder that turned out not to be an object after paging would have been
    counted against `max-keys` or rolled into a common prefix it should not make.
-4. **A folder put as an object in a share** has no index key (Amendment 2, point 6): the PUT still
+4. **A folder put as an object in a share the caller may read** has no index key (Amendment 2, point 6): the PUT still
    creates the folder and answers `200`, but nothing is recorded and ListObjectsV2 does not list it.
    A folder object the index refuses (the index full) is `503 ServiceUnavailable`; the folder stays,
    as a folder, because it may already hold other keys.
 5. **DeleteObject of `x/` forgets the folder object (BL-930).** It removes the folder when empty, and
    either way drops the folder object from the object metadata index (`ObjectMetadataIndex.ForgetFolderObjectAsync`),
    so ListObjectsV2 stops listing `x/` while the keys under a non-empty folder stay listed, as S3 does.
-   A refused delete (`403`) forgets nothing; a folder in a share has no index key. The index publishes
+   A refused delete (`403`) forgets nothing; a folder in a share the caller may read has no index key. The index publishes
    `StoreChange.Deleted` for the forgotten folder object, so deleting an empty folder publishes two.
 
 ## Amendment 4 - DeleteObject, HeadBucket and ListBuckets as BL-712 built them (BL-918, 2026-11-11)
