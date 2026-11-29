@@ -47,3 +47,4 @@ Taking the stash: BL-2195's run left its work in the stash whose message is `dar
 ## Log
 
 - 2026-11-28: Created (split from BL-2195).
+- 2026-11-28: Backlog -> Doing.
