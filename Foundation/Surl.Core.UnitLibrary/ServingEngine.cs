@@ -892,33 +892,43 @@ public sealed partial class ServingEngine
     // Waits out the delay, or until the client half-closes or resets, whichever comes first.
     // Bytes the client sent are read ahead into the connection's bounded buffer and kept for the
     // server's next read. Shutdown cancels the wait with OperationCanceledException as before.
+    // However the hold ends, this returns only once the watch has finished, so no watch call is
+    // still running when the handshake or the server's first read starts. One rule says whether the
+    // client left (ADR-0141, amendment 5): whichever ends first decides. A PeerClosed or PeerReset
+    // the watch reports only after the delay has run out is ignored, and the handshake or the
+    // server's first read meets the close or reset itself.
     private async Task<PeerWatchOutcome> HoldForDelayOrPeerLeavingAsync(
         TimeSpan delay, IConnection? connection, CancellationToken cancellationToken)
     {
         using var holdEnded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var hold = Task.Delay(delay, timeProvider, holdEnded.Token);
         var watch = connection is null ? Task.FromResult(PeerWatchOutcome.NotWatched) : WatchForPeerLeavingAsync(connection, holdEnded.Token);
+        var left = PeerWatchOutcome.NotWatched;
+        var failure = await CaptureFailureAsync(async () => left = await WaitForDelayOrPeerLeavingAsync(hold, watch));
 
-        try
+        holdEnded.Cancel();
+        await watch;
+        failure?.Throw();
+
+        return left;
+    }
+
+    // How the peer left, when its watch said so first; otherwise NotWatched, once the delay has run out.
+    private static async Task<PeerWatchOutcome> WaitForDelayOrPeerLeavingAsync(Task hold, Task<PeerWatchOutcome> watch)
+    {
+        if (await Task.WhenAny(hold, watch) == watch)
         {
-            if (await Task.WhenAny(hold, watch) == watch)
+            var left = await watch;
+
+            if (left is PeerWatchOutcome.PeerClosed or PeerWatchOutcome.PeerReset)
             {
-                var left = await watch;
-
-                if (left is PeerWatchOutcome.PeerClosed or PeerWatchOutcome.PeerReset)
-                {
-                    return left;
-                }
+                return left;
             }
-
-            await hold;
-
-            return PeerWatchOutcome.NotWatched;
         }
-        finally
-        {
-            holdEnded.Cancel();
-        }
+
+        await hold;
+
+        return PeerWatchOutcome.NotWatched;
     }
 
     private static async Task<PeerWatchOutcome> WatchForPeerLeavingAsync(IConnection connection, CancellationToken cancellationToken)
