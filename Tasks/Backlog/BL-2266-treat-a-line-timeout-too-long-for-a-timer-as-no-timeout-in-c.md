@@ -36,6 +36,9 @@ timeout, instead of throwing `ArgumentOutOfRangeException`.
 - `--head-timeout` caps at 2147483.647 seconds (`OptionArgumentReader.ReadSeconds` in
   `Application/Surl.Cli.UnitLibrary`), below the timer's limit, so only an `ExchangeLimits`
   built in code, or a `firstLineTimeout` passed in code, can reach this.
+- BL-2284 added `ReadLineUnderLineClockAsync` and `ReadCountedRunUnderLineClockAsync`:
+  `ResumeLastLineClock` makes a timer from the time of the line before them (`lastLineClock`),
+  so the same rule has to reach those reads.
 - A negative `firstLineTimeout` other than `Timeout.InfiniteTimeSpan` is still refused with
   `ArgumentOutOfRangeException`.
 - Stand-in: this affects a host that builds `ExchangeLimits` in code. It adds no store,
