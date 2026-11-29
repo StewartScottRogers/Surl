@@ -126,7 +126,15 @@ public sealed partial class Amqp1ContainerConnection
     public Task ServeAsync() => ServeAsync(CancellationToken.None);
 
     /// <summary>Serves the connection, ending it with no bytes when <paramref name="headDeadline"/> fires before the client's <c>open</c> is read.</summary>
-    /// <param name="headDeadline">Cancelled when the head timeout runs out (ADR-0107 decision 7).</param>
+    /// <param name="headDeadline">
+    /// Cancelled when the head timeout runs out (ADR-0107 decision 7; ADR-0006, Amendment 6): the one
+    /// clock <see cref="Amqp1Container.ServeAsync"/> starts with the time left then - the head timeout
+    /// less the time since <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, or the whole
+    /// head timeout from then when that is <see langword="null"/>. It covers the protocol headers, a
+    /// TLS upgrade a TLS header asks for and SASL, up to the client's <c>open</c>; with no time left
+    /// it is already cancelled, and the connection closes with no bytes and a log note. An infinite
+    /// head timeout never fires. Frames after <c>open</c> have no head timeout.
+    /// </param>
     /// <returns>A task that completes when the connection is over.</returns>
     internal async Task ServeAsync(CancellationToken headDeadline)
     {
