@@ -9,7 +9,7 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// the in-memory QUIC test connection, every client byte written from the specifications.
 /// </summary>
 [TestClass]
-public sealed class WebTransportSessionTests
+public sealed partial class WebTransportSessionTests
 {
     private const ulong ClientCode = 0x10c;
     private const ulong H3MessageError = 0x10e;
@@ -284,13 +284,16 @@ public sealed class WebTransportSessionTests
     {
         using var shutdown = new CancellationTokenSource();
         using var client = new Http3TestQuicClient();
-        var (_, time) = await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token);
+        var clock = new UnitTestTimerRecordingClock();
+        await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token, clock: clock);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61"));
         await client.UntilAsync(() => client.StreamSent(4).Data.Length == 1, Token);
 
         await shutdown.CancelAsync();
-        await UnitTestWebTransport.AdvanceUntilAsync(client, time, () => client.CloseCode is not null, Token);
+        await client.UntilAsync(() => FrameIndex(client, 3, "070108") >= 0, Token);
+        clock.Advance(WebTransportApplicationProtocol.ShutdownGrace);
+        await UnitTestWebTransport.AcknowledgeUntilAsync(client, () => client.CloseCode is not null, Token);
 
         var close = "6843" + "18" + "00000000" + Convert.ToHexString(Encoding.ASCII.GetBytes("server shutting down"));
         Assert.AreEqual(UnitTestWebTransport.DrainSessionCapsuleHex + close, Convert.ToHexString([.. client.Response(0).Body]));
@@ -306,7 +309,8 @@ public sealed class WebTransportSessionTests
     {
         using var shutdown = new CancellationTokenSource();
         using var client = new Http3TestQuicClient();
-        var (_, time) = await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token);
+        var clock = new UnitTestTimerRecordingClock();
+        await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token, clock: clock);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61"));
         await client.UntilAsync(() => client.StreamSent(4).Data.Length == 1, Token);
@@ -321,7 +325,8 @@ public sealed class WebTransportSessionTests
         Assert.AreEqual(UnitTestWebTransport.DrainSessionCapsuleHex, Convert.ToHexString([.. client.Response(0).Body]), "No WT_CLOSE_SESSION yet.");
         Assert.IsFalse(client.StreamSent(0).Fin);
 
-        await UnitTestWebTransport.AdvanceUntilAsync(client, time, () => client.CloseCode is not null, Token);
+        clock.Advance(WebTransportApplicationProtocol.ShutdownGrace);
+        await UnitTestWebTransport.AcknowledgeUntilAsync(client, () => client.CloseCode is not null, Token);
 
         Assert.StartsWith(UnitTestWebTransport.DrainSessionCapsuleHex + "6843", Convert.ToHexString([.. client.Response(0).Body]));
         Assert.IsTrue(client.StreamSent(0).Fin);

@@ -25,8 +25,11 @@
   the sessions and then closes with bytes, in place of "close with no bytes".
 - **Amended by:** [ADR-0006 amendment 4](ADR-0006-hardening-for-internet-facing-use.md#amendment-4-bl-2188-2026-11-28)
   (2026-11-28, BL-2188): decision 6 stands; the closing writes after the drain, and the data limit's
-  `WT_CLOSE_SESSION`, have a one-second write deadline, and a connection error writes nothing on a session. At the time
-  of that amendment the code did not yet do this.
+  `WT_CLOSE_SESSION`, have a one-second write deadline, and a connection error writes nothing on a session. BL-2207
+  built it.
+- **Amended by:** [ADR-0006 amendment 5](ADR-0006-hardening-for-internet-facing-use.md#amendment-5-bl-2207-2026-11-28-the-fin-answering-a-webtransport-clients-own-close-has-the-one-second-too)
+  (2026-11-28, BL-2207): the `FIN` answering the client's own close has the same one second, then the server's half of
+  the `CONNECT` stream is reset `WT_SESSION_GONE`.
 
 ## Context
 

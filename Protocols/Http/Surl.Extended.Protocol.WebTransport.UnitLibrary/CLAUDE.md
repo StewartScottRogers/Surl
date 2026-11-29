@@ -30,11 +30,28 @@ The server (BL-459, ADR-0117 decisions 0 to 3 and 6):
   client's `WT_CLOSE_SESSION`, FIN or reset of the CONNECT stream ends every stream of the session
   `WT_SESSION_GONE`, then FIN (a reset for a reset); a malformed capsule or one after
   `WT_CLOSE_SESSION` resets the CONNECT stream `H3_MESSAGE_ERROR`; `WT_DRAIN_SESSION`, flow-control
-  and unknown capsules are ignored. Shutdown (BL-895; `WebTransportApplicationProtocol.ShutdownGrace`, 5 seconds, set as
-  `Http3ServerOptions.ShutdownGrace`) sends `WT_DRAIN_SESSION` through `AddShutdownWrite` before
+  and unknown capsules are ignored. Shutdown or `--max-time` (BL-895; `WebTransportApplicationProtocol.ShutdownGrace`,
+  5 seconds, set as `Http3ServerOptions.ShutdownGrace`) sends `WT_DRAIN_SESSION` through `AddShutdownWrite` before
   `Surl.Http3`'s `GOAWAY`, keeps echoing through the grace, then sends `WT_CLOSE_SESSION` code 0
-  `server shutting down` and FIN. Datagrams that arrive before their CONNECT are held by `Surl.Http3`
-  and echoed once the session is accepted.
+  `server shutting down` and FIN, within the closing deadline below. Datagrams that arrive before their CONNECT are held
+  by `Surl.Http3` and echoed once the session is accepted.
+- `WebTransportConnectStreamWriter` (BL-2207, ADR-0006 amendment 4, decision 5) - every capsule and FIN the session
+  writes on its CONNECT stream takes its turn here, one at a time, because `Surl.Quic` does not serialize a stream's
+  writers. A caller cut off while it waits leaves a write it began running; only `Abandon` cuts one off (a close past
+  its deadline, the FIN once written, the session's end), after which no write begins. Resets wait for no turn.
+- Closing deadline (BL-2207, ADR-0006 amendments 4 and 5; `WebTransportSession.ClosingWriteDeadline`, 1 second on
+  `ExchangeContext.TimeProvider`, bound to neither the exchange's token nor `ShutdownToken`), covering the bytes queued
+  ahead, the close's capsules and the FIN:
+
+  | Close | The second starts | Past it |
+  | --- | --- | --- |
+  | Data limit (`WT_CLOSE_SESSION` code 1) | at the violation | CONNECT stream reset and stopped `H3_EXCESSIVE_LOAD`; the connection stays open |
+  | The FIN answering the client's `WT_CLOSE_SESSION` or FIN | once its FIN has arrived | the server's half reset `WT_SESSION_GONE`; the connection stays open |
+  | Shutdown or `--max-time` (`WT_DRAIN_SESSION` if not begun, `WT_CLOSE_SESSION` code 0) | when the drain cuts the session off | nothing more is written; the connection closes `H3_NO_ERROR` |
+
+  A session cut off because its connection failed outside a drain writes no capsule and no FIN, and a data limit's close
+  or a FIN still waiting then is given up at once with no reset (amendment 4, decision 6). The log note of the last row
+  says `is closing for shutdown` only when `ShutdownToken` is cancelled, else `is closing: the exchange was cancelled`.
 - `WebTransportSessionDirectory` - one connection's sessions as the streams naming them see them
   (WTH3 4.6): a stream for a session not answered yet is held (16 at once, `--head-timeout`) and
   served once it is accepted; refused, timed out, past the 16 or naming an ordinary request it gets
@@ -82,7 +99,7 @@ Flow control, the session limit, authentication and the limits (BL-460, ADR-0117
   limit value). A client `WT_MAX_*` that does not raise its last, or a `WT_MAX_STREAMS` above 2^60, is a
   `WT_FLOW_CONTROL_ERROR`; `WT_MAX_STREAM_DATA` and `WT_STREAM_DATA_BLOCKED` are `H3_MESSAGE_ERROR`.
 - Whatever the flow control, a session whose stream payload and HTTP datagrams reach `--max-filesize`
-  is closed `WT_CLOSE_SESSION` code 1 `session data limit reached`, then FIN. `--max-filesize 0` is no limit
+  is closed `WT_CLOSE_SESSION` code 1 `session data limit reached`, then FIN, within the closing deadline above. `--max-filesize 0` is no limit
   (ADR-0006 section 1): no session is closed for its payload, and `WT_MAX_DATA` is raised with no cap but the
   largest value a capsule carries (BL-2156).
 - `WebTransportDatagramEchoQueue` (BL-905, decision 8) holds at most 64 HTTP datagrams a session waiting for their echo and drops the newest past that, noting it in the log.

@@ -13,6 +13,7 @@
 - **Amended by:** [ADR-0052](ADR-0052-how-the-ftp-server-answers-and-the-ftp-data-connection-seam.md) Amendment 1 (section 5: no FTP exception - an upload answered `552` closes its data connection gracefully, never with a reset, and the `552`, on a control connection that stays open, has the one-second write deadline)
 - **Amended by:** [ADR-0117](ADR-0117-how-the-webtransport-server-answers-webtransport.md) decision 6 (section 5: at `--max-time` a `webtransport` connection drains its sessions for five seconds and then closes with bytes, in place of "close with no bytes"; it stands, as [Amendment 4](#amendment-4-bl-2188-2026-11-28) says)
 - **Amended by:** [Amendment 4](#amendment-4-bl-2188-2026-11-28) of this record (section 5 on QUIC: the one second bounds queueing, not delivery; a WebTransport session's closing writes have it, counted from the violation or from the end of the drain; the HTTP/3 and DNS over QUIC limit closes wait for no write of the client's and have no timer; the QUIC closing period follows and is outside it)
+- **Amended by:** [Amendment 5](#amendment-5-bl-2207-2026-11-28-the-fin-answering-a-webtransport-clients-own-close-has-the-one-second-too) of this record (section 5 on `webtransport`: the `FIN` answering the client's own close has the one second, then the server's half of the `CONNECT` stream is reset `WT_SESSION_GONE`)
 
 ## Context
 
@@ -467,3 +468,29 @@ Rejected:
   the closing state already repeats a lost `CONNECTION_CLOSE`.
 - **Closing the whole connection when a data limit's close misses its second.** A connection holds up to 16 sessions
   (ADR-0117 decision 5), and one session's limit is not the others'.
+
+## Amendment 5 (BL-2207, 2026-11-28): the `FIN` answering a WebTransport client's own close has the one second too
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"), while building amendment 4, which
+`WebTransportSession` now does. `webtransport` is judged by its specification (ADR-0083); nothing was measured from
+upstream curl, which does not have the scheme.
+
+Amendment 4's decision 5 keeps every frame whole: no write on a `CONNECT` stream is queued behind part of another's.
+The `FIN` with which the server answers the client's `WT_CLOSE_SESSION` or `FIN` (ADR-0117 decision 6) waits for no
+credit of its own, but it now waits for a write already begun on the stream, a flow-control capsule for example. A
+client that closes its session and grants no more credit would hold the session, and its place under the connection's
+session limit, until `--max-time`.
+
+**Decision.** That `FIN` has section 5's one second, timed on `context.TimeProvider` from the moment the client's `FIN`
+has arrived, and covering the bytes queued ahead. Past it the server notes that in the exchange log and resets its
+half of the `CONNECT` stream, `RESET_STREAM` `WT_SESSION_GONE`, the code it answers a client's reset of that stream
+with. The client's half has ended, so there is no `STOP_SENDING`. The connection stays open. As for a data limit's
+close, a shutdown drain leaves it its second, and a connection that fails outside a drain ends it at once with nothing
+written.
+
+For a stand-in, a test that closes a session whose `CONNECT` stream is stalled advances its clock by one second and
+sees the reset.
+
+Rejected: **cutting the begun write off and sending the `FIN` at once**, which leaves the client part of a frame ahead
+of the `FIN`, a malformed stream (RFC 9114 section 7.1), where a reset says plainly that the stream was abandoned; and
+**no deadline**, which leaves a session a client has already ended counting against its connection for an hour.
