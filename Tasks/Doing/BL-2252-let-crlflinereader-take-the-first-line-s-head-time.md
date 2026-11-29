@@ -37,3 +37,4 @@ Start in `Protocols/Mail/Surl.LineProtocol.UnitLibrary/CrlfLineReader.cs`: the c
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Backlog -> Doing.
