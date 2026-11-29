@@ -8,7 +8,7 @@ depends-on: [BL-2076]
 touches: [Documentation/Planning/Decisions/ADR-0158-how-the-redis-keyspace-the-ldap-directory-and-the-dns-zones-are-seeded-reset-snapshotted-restored-and-observed.md]
 requirement: FR-061
 created: 2026-11-28
-completed:
+completed: 2026-11-29
 ---
 # BL-2104 — Add a dated note to ADR-0158 decision 6 on what a host can do to a directory or zones loaded from --directory
 
@@ -42,14 +42,26 @@ seed, reset or fault.
 
 ## Acceptance criteria
 
-- [ ] ADR-0158 has an amendment, dated the day it is written, marked "Decided by Claude under Stewart's delegation", naming this task and linking the ADR in which BL-2076 recorded its decision.
-- [ ] The amendment says, for `Surl.Api`, `surl-mcp` and the control endpoint, whether each can reset, snapshot and restore the directory and the zones of a server given `--directory`, as the code is on that day, with anything BL-2076 decided to build and not yet built written as intent with its task IDs.
-- [ ] Decision 6 and the "Alternatives considered" bullet about treating a `--directory` copy as a disk store each point to the amendment.
-- [ ] The diff changes no file but ADR-0158 (and this task's own), and rewrites none of the original sentences.
+- [x] ADR-0158 has an amendment, dated the day it is written, marked "Decided by Claude under Stewart's delegation", naming this task and linking the ADR in which BL-2076 recorded its decision.
+- [x] The amendment says, for `Surl.Api`, `surl-mcp` and the control endpoint, whether each can reset, snapshot and restore the directory and the zones of a server given `--directory`, as the code is on that day, with anything BL-2076 decided to build and not yet built written as intent with its task IDs.
+- [x] Decision 6 and the "Alternatives considered" bullet about treating a `--directory` copy as a disk store each point to the amendment.
+- [x] The diff changes no file but ADR-0158 (and this task's own), and rewrites none of the original sentences.
 
 ## Notes
+
+- Added Amendment 6 to ADR-0158, plus a header "Amended" line and the two pointers; no original sentence rewritten.
+  The outcome recorded is ADR-0195's. As the code is on 2026-11-29, none of the three hosts can reset, snapshot or
+  restore the directory or zones of a `--directory` server: the content store, first in the order, refuses.
+- Read from source (`ComposedStores`, `ComposedControlTarget`, `ControlStoreRequests`, `SurlServer`,
+  `ResetServerTool`, `ContentStore.Control.cs`), not run against `--directory`; no code changed. BL-2291 was in
+  `Doing` on another lane and not in this checkout; it adds no host member, so the host table does not depend on it.
+- Written in the session rather than by `align-and-document`: one ADR, already read. No `.cs` or project file
+  changed; `dotnet build` was clean and the fast tests passed on 2026-11-29.
+- Filed BL-2294 (separate board commit, outside this task's diff): ID renumbering broke the ID ranges in ADR-0124,
+  ADR-0167, ADR-0195, the decisions README and BL-2290.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-29: Backlog -> Doing.
+- 2026-11-29: Doing -> Done. ADR-0158 Amendment 6 says no host can yet reset, snapshot or restore a --directory-loaded directory or zones, and what ADR-0195 is to build
