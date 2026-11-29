@@ -13,8 +13,10 @@ namespace Surl.Composition;
 /// The stores of one composed instance, as a test controls them (ADR-0124, decision 3): the content
 /// store with its object metadata index, the mail store, the message bus and the account book, plus
 /// each further store the instance holds. Seed through the path a protocol writes by;
-/// reset, snapshot and restore one store or all of them together. <c>Surl.Api</c>, <c>Surl.Mcp</c>
-/// and the loopback control endpoint all drive this surface, so they behave alike.
+/// reset, snapshot and restore one store, a chosen set of stores or all of them together.
+/// <c>Surl.Api</c>, <c>Surl.Mcp</c> and the loopback control endpoint all drive this surface, so they
+/// behave alike; each of the three resets, snapshots and restores every store together, and none yet
+/// offers one store or a chosen set (ADR-0195, decision 9).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,9 +26,19 @@ namespace Surl.Composition;
 /// accounts, the Redis keyspace, the LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
 /// sessions, DNS zones and uploads. The Redis keyspace, the LDAP directory and the DNS zones are
 /// held only when a listen URL serves them (ADR-0158, Amendment 1). A restore puts back the stores
-/// the snapshot holds, in the order they were taken. The first store that refuses stops the operation with a
-/// <see cref="ComposedStoreException"/> naming that store; in a reset or restore the stores before
-/// it are already reset or restored.
+/// the snapshot holds, in the order they were taken. A chosen set of stores is taken in the same
+/// orders and changes only the stores named (ADR-0195, decision 2). The first store that refuses
+/// stops the operation with a <see cref="ComposedStoreException"/> naming that store; in a reset or
+/// restore the stores before it are already reset or restored. When making the mail owners agree
+/// (below) fails, the exception names the mail store, and the store just reset or restored stays so.
+/// </para>
+/// <para>
+/// A reset or restore of exactly one of the mail store and the accounts, named alone, in a set or by
+/// a snapshot that holds only one of them, then makes the mail store's owners agree with the account
+/// book (ADR-0195, decision 4): an account the book no longer holds has no mail view, one it holds
+/// that may log in on a mail scheme, or was configured at start, reaches its mail, and a mailbox that
+/// has to be made publishes <see cref="StoreChange.Created"/>. With both, or neither, nothing extra
+/// happens.
 /// </para>
 /// <para>
 /// With <c>--directory</c>, the content store, the mail store, the message bus, the AMQP 0-9-1
@@ -58,6 +70,7 @@ public sealed partial class ComposedStores
     private readonly List<ComposedStoreRegistration> controls;
     private readonly AccountBook? proxyAccounts;
     private readonly ISurlEventPublisher events;
+    private readonly MailOwnerAgreement mailOwnerAgreement;
 
     internal ComposedStores(
         ContentStore content,
@@ -82,6 +95,7 @@ public sealed partial class ComposedStores
         this.mail = mail;
         this.bus = bus;
         this.accounts = accounts;
+        mailOwnerAgreement = new(accounts, mail);
         this.ldapServer = ldapServer;
         MaxSnapshotBytes = maxSnapshotBytes;
         controls =
@@ -693,14 +707,7 @@ public sealed partial class ComposedStores
     /// empty <c>INBOX</c>, or has its retired owner reached again (ADR-0185).
     /// </remarks>
     /// <exception cref="ArgumentException">An account of that user name exists.</exception>
-    public void AddAccount(Account account)
-    {
-        accounts.Add(account);
-        if (Account.MailSchemes.Any(account.MayLogInOn))
-        {
-            mail.AddOwner(account.UserName);
-        }
-    }
+    public void AddAccount(Account account) => mailOwnerAgreement.AddAccount(account);
 
     /// <summary>
     /// Gives an account a new password while the server runs, as <see cref="AccountBook.SetPassword"/> does:
@@ -734,16 +741,7 @@ public sealed partial class ComposedStores
     /// </remarks>
     /// <param name="userName">The user name.</param>
     /// <returns>Whether an account had that name.</returns>
-    public bool RemoveAccount(string userName)
-    {
-        var removed = accounts.Remove(userName);
-        if (removed)
-        {
-            mail.RetireOwner(userName);
-        }
-
-        return removed;
-    }
+    public bool RemoveAccount(string userName) => mailOwnerAgreement.RemoveAccount(userName);
 
     /// <summary>
     /// Whether any account is held; <see langword="false"/> means no account is held. It does not say whether a login
@@ -770,17 +768,14 @@ public sealed partial class ComposedStores
     /// <returns>A task that completes once every store is reset.</returns>
     /// <exception cref="ComposedStoreException">A store refused, such as one on disk; it names the
     /// store, and the stores before it are reset.</exception>
-    public async Task ResetAsync(CancellationToken cancellationToken)
-    {
-        foreach (var control in controls)
-        {
-            await ResetAsync(control, cancellationToken);
-        }
-    }
+    public Task ResetAsync(CancellationToken cancellationToken) =>
+        ResetStoresAsync(controls, cancellationToken);
 
     /// <summary>
     /// Returns one store to its configured state, publishing <see cref="StoreChange.Reset"/> as the
-    /// whole-instance reset does for that store.
+    /// whole-instance reset does for that store. A reset of <see cref="StoreKind.Mail"/> or
+    /// <see cref="StoreKind.Accounts"/> then makes the mail store's owners agree with the accounts
+    /// (ADR-0195, decision 4).
     /// </summary>
     /// <param name="store">The store.</param>
     /// <param name="cancellationToken">Cancels a wait for the content store's index lock, or, for
@@ -790,7 +785,7 @@ public sealed partial class ComposedStores
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="store"/> names no store this instance holds.</exception>
     /// <exception cref="ComposedStoreException">The store refused, such as one on disk.</exception>
     public Task ResetAsync(StoreKind store, CancellationToken cancellationToken) =>
-        ResetAsync(ControlOf(store), cancellationToken);
+        ResetStoresAsync([ControlOf(store)], cancellationToken);
 
     /// <summary>
     /// Takes a snapshot of every registered store, in <see cref="RegisteredStoreOrder"/>. Changes
@@ -801,7 +796,7 @@ public sealed partial class ComposedStores
     /// <exception cref="ComposedStoreException">A store refused, such as one on disk, or the
     /// snapshot would pass <see cref="MaxSnapshotBytes"/> at that store.</exception>
     public Task<ComposedSnapshot> TakeSnapshotAsync(CancellationToken cancellationToken) =>
-        TakeSnapshotAsync(controls, cancellationToken);
+        TakeSnapshotOfAsync(controls, cancellationToken);
 
     /// <summary>
     /// Takes a snapshot of one store. Changes nothing and publishes nothing.
@@ -813,14 +808,16 @@ public sealed partial class ComposedStores
     /// <exception cref="ComposedStoreException">The store refused, or the snapshot would pass
     /// <see cref="MaxSnapshotBytes"/>.</exception>
     public Task<ComposedSnapshot> TakeSnapshotAsync(StoreKind store, CancellationToken cancellationToken) =>
-        TakeSnapshotAsync([ControlOf(store)], cancellationToken);
+        TakeSnapshotOfAsync([ControlOf(store)], cancellationToken);
 
     /// <summary>
     /// Replaces the contents of each store <paramref name="snapshot"/> holds with the snapshot's,
     /// one at a time in the order they were taken, that of <see cref="RegisteredStoreOrder"/>. Each
     /// publishes one <see cref="StoreChange.Restored"/>, except <see cref="StoreKind.Sessions"/> and
     /// <see cref="StoreKind.Uploads"/>, which publish one for each kind of server whose state they
-    /// hold; a restored mail store gives every mailbox a new <c>UIDVALIDITY</c>.
+    /// hold; a restored mail store gives every mailbox a new <c>UIDVALIDITY</c>. A snapshot holding
+    /// exactly one of <see cref="StoreKind.Mail"/> and <see cref="StoreKind.Accounts"/> is followed by
+    /// making the mail store's owners agree with the accounts (ADR-0195, decision 4).
     /// </summary>
     /// <param name="snapshot">A snapshot this instance took.</param>
     /// <param name="cancellationToken">Cancels a wait for the content store's index lock, or for the uploads of the
@@ -832,16 +829,8 @@ public sealed partial class ComposedStores
     /// before it are restored.</exception>
     public async Task RestoreAsync(ComposedSnapshot snapshot, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        if (!ReferenceEquals(snapshot.Owner, this))
-        {
-            throw new ArgumentException("The snapshot was taken by another instance.", nameof(snapshot));
-        }
-
-        foreach (var taken in snapshot.Taken)
-        {
-            await RunNamingTheStoreAsync(taken.Store, "restored", () => taken.RestoreAsync(cancellationToken));
-        }
+        ThrowIfNotTakenHere(snapshot);
+        await RestoreStoresAsync(snapshot.Taken, cancellationToken);
     }
 
     private static Task Run(Action action)
@@ -862,14 +851,11 @@ public sealed partial class ComposedStores
         }
     }
 
-    private static Task ResetAsync(ComposedStoreRegistration control, CancellationToken cancellationToken) =>
-        RunNamingTheStoreAsync(control.Store, "reset", () => control.ResetAsync(cancellationToken));
-
     private ComposedStoreRegistration ControlOf(StoreKind store) =>
         controls.FirstOrDefault(control => control.Store == store)
         ?? throw new ArgumentOutOfRangeException(nameof(store), store, "The store is not one an instance holds.");
 
-    private async Task<ComposedSnapshot> TakeSnapshotAsync(IReadOnlyList<ComposedStoreRegistration> taken, CancellationToken cancellationToken)
+    private async Task<ComposedSnapshot> TakeSnapshotOfAsync(IReadOnlyList<ComposedStoreRegistration> taken, CancellationToken cancellationToken)
     {
         List<TakenSnapshot> snapshots = [];
         long byteCount = 0;

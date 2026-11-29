@@ -166,7 +166,8 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   `DeleteFileAsync` (BL-954; Done or Absent, never the fault plan), `SeedFolder`, `AddAccount`, `RemoveAccount`.
   Whole-instance reset, snapshot and restore (`ResetAsync`, `TakeSnapshotAsync`, `RestoreAsync`) cover every store
   in `ComposedStores.RegisteredStoreOrder`, in that order (a restore: the stores the snapshot holds, in the order
-  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreKind`. `ComposedStores.StoreOrder` is only its
+  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreKind`, and all three also take a set of them
+  (ADR-0195, BL-2291; below). `ComposedStores.StoreOrder` is only its
   first four (content, mail, bus, accounts); others can follow them, each only when composed or served, in this
   order: proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
   sessions, DNS zones, uploads. The Redis keyspace, the LDAP directory and the DNS zones are held only when a
@@ -180,6 +181,21 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   a whole-instance reset or snapshot stops at `Content` (a `--share` on disk makes the content store and the
   uploads refuse too); seeding content, mail and the bus is allowed, and accounts stay controllable. Tests:
   `ComposedStoresTests`.
+- A chosen set of stores (ADR-0195 decisions 2, 3, 4, 5 and 8, BL-2291; `ComposedStores.ChosenStores.cs`):
+  `ResetAsync`, `TakeSnapshotAsync` and `RestoreAsync` over an `IReadOnlyCollection<StoreKind>` change only the
+  named stores, in `RegisteredStoreOrder` (a restore: the snapshot's order), a name given twice counting once.
+  Before anything changes, a null set is an `ArgumentNullException`, an empty one an `ArgumentException`, a store
+  not held `<Store>: This instance does not hold this store.` and, for a restore, one not in the snapshot
+  `<Store>: The snapshot does not hold this store.` (each a `ComposedStoreException` naming the first in `StoreKind`
+  declaration order). No store follows another, with one exception: a reset or restore of exactly one of `Mail` and
+  `Accounts` (a set, a single `StoreKind`, or a snapshot holding only one) is followed at once by
+  `MailOwnerAgreement`, which for each name ever held (the configured names and every `AddAccount` name, but the
+  empty one and the shared folders' owner's) calls `MailboxStore.AddOwner` when the book holds it and it is
+  mail-eligible or configured, else `RetireOwner` when the book does not hold it or it was mail-eligible before;
+  its failure names the `Mail` store. With both, or neither, nothing extra happens. `AddAccount` and
+  `RemoveAccount` go through the same class, under the one lock the agreement holds, so neither is seen half done. The three hosts (`Surl.Api`, `surl-mcp`, the control endpoint) call only the
+  whole-instance members; ADR-0195 decision 9 plans their set of stores. Tests: `ComposedStoresChosenStoresTests`,
+  `ComposedStoresMailAgreementTests`.
 - The Redis keyspace (ADR-0158, BL-1161): `ComposedProtocolServices.RedisKeyspace` is the instance's one keyspace (built on first use over its `TimeProvider` and `Events`), which the `redis`/`rediss` `RedisServer` is built over; when that server is composed and a `redis` or `rediss` listen URL is served (never with `SURL_EXTENSIONS=0`; ADR-0158 Amendment 1, BL-1410) `RedisKeyspaceStoreRegistration` joins `StoreKind.Keyspace` to the order after the accounts and before the directory, and `ComposedStores.SeedKeyAsync` seeds a string key. A reset drops it unless it was seeded through the overload with `keepOnReset: true` (BL-2030), and then writes it back, its expiry measured again from the reset. Tests: `RedisKeyspaceStoreTests`.
 - The DNS zones (ADR-0158, BL-1165): when a `dns` server is composed and a `dns` listen URL is served (never with `SURL_EXTENSIONS=0`; BL-1410) `DnsZoneStoreRegistration` joins `StoreKind.Zones` to the order, after the broker stores (which already follow the directory) and before the uploads entry (`StoreKind.Uploads`), over `ServiceState.DnsZones`, which `LoadDnsZonesAsync` builds over the instance's events; `ComposedStores.SeedZoneAsync` seeds a zone. Zones loaded from `--directory` are an in-memory copy of files read once (decision 6): a reset returns to them plus every zone seeded with `keepOnReset: true` (BL-2030), drops every other, and writes no file. The LDAP directory likewise is held and registered only when an `ldap` or `ldaps` listen URL is served, and `ComposedStores.SeedEntriesAsync` seeds it: a reset returns to the entries loaded at start plus every seed made with `keepOnReset: true`, writing no file. A seed of an unserved store is an `InvalidOperationException` (BL-1410). The control endpoint seeds through the signatures without the flag, so a reset drops what it seeds. Tests: `DnsZoneStoreTests`, `LdapDirectoryStoreTests`, `ServedStoresTests`, `ComposedStoresTests`.
 - The control endpoint's target (ADR-0124 decision 7, BL-1022): the internal `ComposedControlTarget` is
