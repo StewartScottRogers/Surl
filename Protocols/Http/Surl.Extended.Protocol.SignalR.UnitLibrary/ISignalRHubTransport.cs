@@ -41,7 +41,12 @@ internal interface ISignalRHubTransport : IDisposable
     /// <param name="end">How the connection ended.</param>
     /// <param name="hubClose">The hub Close record to send first, or <see langword="null"/>.</param>
     /// <param name="isBinary">Whether <paramref name="hubClose"/> is binary.</param>
+    /// <param name="endDeadline">
+    /// Cancelled <see cref="SignalRHubSession.EndWriteDeadline"/> after an <paramref name="end"/> that
+    /// <see cref="SignalRSessionEnd.HasWriteDeadline"/> was decided, and never for another end. The
+    /// WebSocket transport gives up on its end then; the HTTP transports do not read it.
+    /// </param>
     /// <param name="token">Cancels the write.</param>
-    /// <returns>A task that completes when the end is written.</returns>
-    Task WriteEndAsync(SignalRSessionEnd end, byte[]? hubClose, bool isBinary, CancellationToken token);
+    /// <returns>A task that completes when the end is written or given up.</returns>
+    Task WriteEndAsync(SignalRSessionEnd end, byte[]? hubClose, bool isBinary, CancellationToken endDeadline, CancellationToken token);
 }

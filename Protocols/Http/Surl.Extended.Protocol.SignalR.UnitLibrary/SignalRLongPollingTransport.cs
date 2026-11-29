@@ -40,7 +40,7 @@ internal sealed class SignalRLongPollingTransport(SignalRPostedPayloads posts, T
     }
 
     /// <inheritdoc/>
-    public Task WriteEndAsync(SignalRSessionEnd end, byte[]? hubClose, bool isBinary, CancellationToken token)
+    public Task WriteEndAsync(SignalRSessionEnd end, byte[]? hubClose, bool isBinary, CancellationToken endDeadline, CancellationToken token)
     {
         posts.Close(end);
         lock (gate)

@@ -112,7 +112,7 @@ public sealed class SignalRLongPollingTransportTests
         using var transport = new SignalRLongPollingTransport(posts, clock);
         var poll = transport.PollAsync(CancellationToken.None);
 
-        await transport.WriteEndAsync(SignalRSessionEnd.HubProtocolError("a test"), [7, 7], false, CancellationToken.None);
+        await transport.WriteEndAsync(SignalRSessionEnd.HubProtocolError("a test"), [7, 7], false, CancellationToken.None, CancellationToken.None);
 
         CollectionAssert.AreEqual(new byte[] { 7, 7 }, (await poll).Body);
         Assert.AreEqual(204, (await transport.PollAsync(CancellationToken.None)).Status);
@@ -124,7 +124,7 @@ public sealed class SignalRLongPollingTransportTests
     {
         using var transport = NewTransport();
 
-        await transport.WriteEndAsync(SignalRSessionEnd.Silent("a test"), null, false, CancellationToken.None);
+        await transport.WriteEndAsync(SignalRSessionEnd.Silent("a test"), null, false, CancellationToken.None, CancellationToken.None);
 
         Assert.AreEqual(204, (await transport.PollAsync(CancellationToken.None)).Status);
     }
