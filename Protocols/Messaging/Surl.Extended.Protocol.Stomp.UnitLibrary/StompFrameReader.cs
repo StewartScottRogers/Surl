@@ -18,9 +18,11 @@ namespace Surl.Extended.Protocol.Stomp;
 /// than <see cref="MaxHeaders"/> headers, a body over the body limit, and a malformed frame - a
 /// header line without <c>:</c>, an undefined escape, invalid UTF-8, a bad <c>content-length</c>,
 /// or no NUL after the body. A body over the limit is refused from <c>content-length</c> before it
-/// is read, or as it is read without one, and its ERROR names the frame's <c>receipt</c> as
-/// <c>receipt-id</c>. A line, or a body with its NUL, is held in one byte array, so neither
-/// passes what an array holds, whatever the limits allow.
+/// is read, or as it is read without one. The ERROR for a body over the limit, a bad
+/// <c>content-length</c> or no NUL after a <c>content-length</c> body names the frame's
+/// <c>receipt</c> as <c>receipt-id</c>; a breach found in a line names none. A line, or a body with
+/// its NUL, is held in one byte array, so neither passes what an array holds, whatever the limits
+/// allow.
 /// </remarks>
 /// <param name="connection">The connection read from.</param>
 /// <param name="maxLineBytes">The longest command or header line, its EOL included (<c>--max-line</c>); 0 for no limit.</param>
@@ -166,7 +168,7 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
 
         if (!long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var length))
         {
-            throw Malformed("A content-length header was not a non-negative decimal integer");
+            throw Malformed("A content-length header was not a non-negative decimal integer", receipt);
         }
 
         ThrowIfBodyOverLimit(length, receipt);
@@ -175,10 +177,10 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
 
     private async ValueTask<byte[]?> ReadBodyAsync(long? contentLength, string? receipt, CancellationToken cancellationToken) =>
         contentLength is { } length
-            ? await ReadCountedBodyAsync((int)length, cancellationToken)
+            ? await ReadCountedBodyAsync((int)length, receipt, cancellationToken)
             : await ReadBodyToNulAsync(receipt, cancellationToken);
 
-    private async ValueTask<byte[]?> ReadCountedBodyAsync(int length, CancellationToken cancellationToken)
+    private async ValueTask<byte[]?> ReadCountedBodyAsync(int length, string? receipt, CancellationToken cancellationToken)
     {
         while (end - start <= length)
         {
@@ -190,7 +192,7 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
 
         if (buffer[start + length] != 0)
         {
-            throw Malformed("No NUL followed the content-length body");
+            throw Malformed("No NUL followed the content-length body", receipt);
         }
 
         return Take(length);
@@ -305,5 +307,6 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
         }
     }
 
-    private static StompProtocolViolationException Malformed(string reason) => new(StompErrors.MalformedFrame, reason);
+    private static StompProtocolViolationException Malformed(string reason, string? receipt = null) =>
+        new(StompErrors.MalformedFrame, reason, receipt);
 }

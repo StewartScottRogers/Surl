@@ -38,7 +38,8 @@ Frame codec and connection negotiation (BL-531, ADR-0118 decisions 0 to 3, 6 and
   smaller of `--max-message` (0 is off) and the bus's `MaxMessageBytes`, judged from
   `content-length` before the body is read, or as it is read without one, its ERROR carrying
   `receipt-id` when the frame carried `receipt` (BL-2169), so the bus never finds a SEND too
-  large. A line, or a body with its NUL, never passes `Array.MaxLength` bytes. A part frame at
+  large. The `Malformed frame` ERROR for a bad `content-length`, or for no NUL after a
+  `content-length` body, carries `receipt-id` the same way (BL-2174). A line, or a body with its NUL, never passes `Array.MaxLength` bytes. A part frame at
   end of stream is dropped.
 - `StompFrameWriter` writes frames with LF line ends and a NUL, escaping by a version or not at all.
 - `StompHeaderEscaping` is "Value Encoding" by version; `StompVersionNegotiation` chooses the

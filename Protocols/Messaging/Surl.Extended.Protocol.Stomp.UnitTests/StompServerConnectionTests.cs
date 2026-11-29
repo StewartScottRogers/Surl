@@ -273,6 +273,24 @@ public sealed partial class StompServerConnectionTests
         Assert.AreEqual(Connected12 + "ERROR\nmessage:Frame too large\nreceipt-id:r\\c1\n\n\0", answers);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_ABadContentLengthOnAFrameWithAReceipt_IsMalformedFrameWithItsReceiptId()
+    {
+        var (answers, _) = await ServeAsync(
+            new UnitTestStompAuthenticationPolicy(), AliceConnect + "SEND\ndestination:/topic/a\nreceipt:r\\c1\ncontent-length:x\n\nab\0");
+
+        Assert.AreEqual(Connected12 + "ERROR\nmessage:Malformed frame\nreceipt-id:r\\c1\n\n\0", answers);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoNulAfterTheContentLengthBodyOfAFrameWithAReceipt_IsMalformedFrameWithItsReceiptId()
+    {
+        var (answers, _) = await ServeAsync(
+            new UnitTestStompAuthenticationPolicy(), AliceConnect + "SEND\ndestination:/topic/a\nreceipt:r\\c1\ncontent-length:1\n\nab\0");
+
+        Assert.AreEqual(Connected12 + "ERROR\nmessage:Malformed frame\nreceipt-id:r\\c1\n\n\0", answers);
+    }
+
     private async Task<string> AnswersToACutOffSendPastABusBoundOfFourAsync(long maxMessageBytes, string send)
     {
         var limits = new ExchangeLimits(TimeSpan.FromSeconds(30), 102400, 8192, maxMessageBytes, 104857600);

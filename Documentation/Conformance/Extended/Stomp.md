@@ -32,7 +32,7 @@ row, and each MAY the server takes.
 | Stomp:STOMP12-ContentLength-1 | MUST | With `content-length`, that many octets are the body, NULs included, and a NUL must follow. | `StompFrameReaderTests.ReadFrameAsync_BodyWithNulAndContentLength_IsReadByContentLength` |
 | Stomp:STOMP12-ContentLength-2 | MUST | Without `content-length`, the body ends at the first NUL. | `StompFrameReaderTests.ReadFrameAsync_SpecificationSendExample_ReadsAndWritesByteForByte` |
 | Stomp:STOMP12-ContentLength-3 | SHOULD | Every MESSAGE the server writes carries `content-length`. | `StompServerConnectionTests.Send_ToATopic_IsDeliveredAsMessageWithTheSpecificationsHeaders` |
-| Stomp:STOMP12-ContentLength-4 | MUST | A `content-length` that is not a non-negative decimal integer, or no NUL after the body, is ERROR `Malformed frame`, then close. | `StompFrameReaderTests.ReadFrameAsync_MalformedFrame_IsMalformedFrame` |
+| Stomp:STOMP12-ContentLength-4 | MUST | A `content-length` that is not a non-negative decimal integer, or no NUL after the body, is ERROR `Malformed frame`, then close. | `StompFrameReaderTests.ReadFrameAsync_MalformedFrame_IsMalformedFrame`; with `receipt-id`: `StompServerConnectionTests.ServeAsync_ABadContentLengthOnAFrameWithAReceipt_IsMalformedFrameWithItsReceiptId`, `StompServerConnectionTests.ServeAsync_NoNulAfterTheContentLengthBodyOfAFrameWithAReceipt_IsMalformedFrameWithItsReceiptId` |
 
 ## Connecting ("CONNECT or STOMP Frame", "CONNECTED Frame", "Protocol Negotiation")
 
