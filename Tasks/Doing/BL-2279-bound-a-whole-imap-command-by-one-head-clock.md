@@ -39,3 +39,4 @@ Stand-in: a test that sets a short `--head-timeout` T sees a slow command droppe
 
 - 2026-11-29: Created.
 - 2026-11-29: Depends on BL-2284 instead of BL-2278, which was split into BL-2284 and BL-2285.
+- 2026-11-29: Backlog -> Doing.
