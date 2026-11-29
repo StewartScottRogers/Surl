@@ -31,3 +31,4 @@ Noticed while working BL-2169. `StompFrameReader.ReadFrameAsync` has read every 
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-29: Backlog -> Doing.
