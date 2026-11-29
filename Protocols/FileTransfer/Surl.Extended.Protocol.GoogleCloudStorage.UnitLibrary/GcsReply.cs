@@ -7,8 +7,8 @@ namespace Surl.Extended.Protocol.GoogleCloudStorage;
 /// <summary>
 /// Builds the answers to one request: each carries <c>Date</c> and <c>Server</c> (ADR-0110,
 /// decision 1.1), and an error carries the <c>Error</c> body, which a <c>HEAD</c> answer leaves out.
-/// A too-large error (<c>EntityTooLarge</c>, <c>uploadTooLarge</c>) to a request that announced a body is a
-/// refusal, so its write is bounded by one second (ADR-0006, section 5).
+/// A too-large error (<c>EntityTooLarge</c>, <c>uploadTooLarge</c>) has one second to be written
+/// (ADR-0006, section 5); to a request that announced a body it is also a refusal.
 /// </summary>
 /// <param name="request">The request answered.</param>
 /// <param name="now">When the answer is made, sent as <c>Date</c>.</param>
@@ -111,7 +111,7 @@ internal sealed class GcsReply(HttpRequest request, DateTimeOffset now)
             [.. extraFields, new("Content-Type", GcsJson.ContentType), new("Content-Length", body.Length.ToString(CultureInfo.InvariantCulture))],
             new HttpAnswerBody.Bytes(body));
 
-        return RefusingWhenTooLargeClosesTheConnection(answer, error == GcsJsonError.UploadTooLarge);
+        return BoundingTheWriteWhenTooLarge(answer, error == GcsJsonError.UploadTooLarge);
     }
 
     /// <summary>
@@ -129,9 +129,12 @@ internal sealed class GcsReply(HttpRequest request, DateTimeOffset now)
     /// <returns>The answer.</returns>
     public HttpAnswer Error(GcsError error, params KeyValuePair<string, string>[] extraFields)
     {
+        var isTooLarge = error == GcsError.EntityTooLarge;
         if (IsHead)
         {
-            return Answer(error.Status, [.. extraFields, new("Content-Type", XmlContentType)], HttpAnswerBody.None);
+            var headAnswer = Answer(error.Status, [.. extraFields, new("Content-Type", XmlContentType)], HttpAnswerBody.None);
+
+            return BoundingTheWriteWhenTooLarge(headAnswer, isTooLarge);
         }
 
         var body = GcsErrorBody.Render(error);
@@ -140,12 +143,13 @@ internal sealed class GcsReply(HttpRequest request, DateTimeOffset now)
             [.. extraFields, new("Content-Type", XmlContentType), new("Content-Length", body.Length.ToString(CultureInfo.InvariantCulture))],
             new HttpAnswerBody.Bytes(body));
 
-        return RefusingWhenTooLargeClosesTheConnection(answer, error == GcsError.EntityTooLarge);
+        return BoundingTheWriteWhenTooLarge(answer, isTooLarge);
     }
 
-    // ADR-0006, section 5: a too-large answer to a request that announced a body closes the connection, so it is
-    // a refusal, which Surl.HttpServing writes within one second; the bytes are the same either way. With no body
-    // announced the connection may stay open, which a refusal never lets it, so that answer is no refusal.
-    private HttpAnswer RefusingWhenTooLargeClosesTheConnection(HttpAnswer answer, bool isTooLarge) =>
-        answer with { IsRefusal = isTooLarge && request.Body.IsAnnounced };
+    // ADR-0006, section 5: Surl.HttpServing writes a too-large answer within one second. To a request that
+    // announced a body it closes the connection, so it is a refusal, which has that deadline; with no body
+    // announced the connection may stay open, which a refusal never lets it, so that answer asks for the
+    // deadline instead. The bytes and whether the connection stays open are the same as without either.
+    private HttpAnswer BoundingTheWriteWhenTooLarge(HttpAnswer answer, bool isTooLarge) =>
+        answer with { IsRefusal = isTooLarge && request.Body.IsAnnounced, AsksForWriteDeadline = isTooLarge };
 }
