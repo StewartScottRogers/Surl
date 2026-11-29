@@ -11,6 +11,14 @@ namespace Surl.Extended.Protocol.Grpc;
 /// <c>grpc</c> is HTTP/2 with prior knowledge and <c>grpcs</c> is the same inside TLS from the first byte
 /// (the serving engine wraps it; ALPN offers <c>h2</c> only). Bytes that are not the preface are answered
 /// with <c>GOAWAY</c> <c>PROTOCOL_ERROR</c> (RFC 9113 section 3.4) and the connection is closed.
+/// <para>
+/// The preface is read against the connection's first head clock (ADR-0006, Amendment 6): it has the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when <see cref="ServeAsync"/> starts. When
+/// that runs out first, the server notes it in the exchange log and returns having written nothing. An
+/// infinite head timeout, or a time left longer than a timer can wait (<see cref="uint.MaxValue"/> - 1
+/// milliseconds), starts no timer. The clock ends with the preface: each header block after it has the
+/// head timeout of <c>Surl.Http2</c> (ADR-0081, decision 5).
+/// </para>
 /// </remarks>
 /// <param name="authenticationPolicy">Judges each call's <c>authorization</c> through one session per connection.</param>
 public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolicy) : IConnectionProtocolServer, IExchangeBytesRedactingServer
@@ -23,6 +31,9 @@ public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolic
 
     // RFC 9113 section 6.8: GOAWAY, stream 0, last stream 0, PROTOCOL_ERROR (1), no debug data.
     private static readonly byte[] GoAwayProtocolError = [0, 0, 8, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+
+    // The longest a timer can wait; a time left past it (about 49.7 days) never runs out in practice.
+    private static readonly TimeSpan LongestTimerDelay = TimeSpan.FromMilliseconds(uint.MaxValue - 1.0);
 
     private static readonly GrpcService[] ServedServices =
     [
@@ -50,7 +61,11 @@ public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolic
         ArgumentNullException.ThrowIfNull(context);
 
         var preface = new Http2ConnectionPreface();
-        await preface.ReadAsync(connection, context.CancellationToken);
+        if (!await ReadPrefaceWithinFirstHeadClockAsync(preface, connection, context))
+        {
+            return;
+        }
+
         if (!preface.IsComplete)
         {
             await connection.WriteAsync(GoAwayProtocolError, context.CancellationToken);
@@ -62,5 +77,28 @@ public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolic
         var session = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
         var handler = new GrpcStreamHandler(ServedServices, session, context);
         await new Http2ConnectionServer(handler, context, new AlreadyReadBytesConnection(connection, preface.BytesReadAfterPreface)).ServeAsync();
+    }
+
+    // False, with the head timeout noted, when the first head clock ran out part way through the read.
+    // A cancellation of the exchange itself is thrown on to the caller.
+    private static async Task<bool> ReadPrefaceWithinFirstHeadClockAsync(Http2ConnectionPreface preface, IConnection connection, ExchangeContext context)
+    {
+        var timeLeft = context.GetFirstHeadTimeLeft();
+        using var headTimeout = new CancellationTokenSource(
+            timeLeft > LongestTimerDelay ? Timeout.InfiniteTimeSpan : timeLeft,
+            context.TimeProvider);
+        using var headTimeoutOrExchange = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
+        try
+        {
+            await preface.ReadAsync(connection, headTimeoutOrExchange.Token);
+
+            return true;
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+        {
+            context.Log.Note("The HTTP/2 connection preface was not complete within the head timeout; closed with no bytes.");
+
+            return false;
+        }
     }
 }

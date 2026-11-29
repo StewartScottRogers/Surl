@@ -5,6 +5,17 @@ upstream curl does not have. ADR-0116 decides how. It is judged by its specifica
 PROTOCOL-HTTP2.md, statuscodes.md and compression.md, and the protobuf encoding guide - never by the Curl
 port's output, and its unit tests replay bytes written by hand from those documents.
 
+The first head clock (ADR-0006, Amendment 6; BL-2250): `GrpcProtocolServer` reads the HTTP/2 preface
+within the time `ExchangeContext.GetFirstHeadTimeLeft()` gives when `ServeAsync` starts - the head
+timeout less the time since `ExchangeContext.FirstHeadClockStartTimestamp`, or the whole head timeout
+from then when that is null. When it runs out before the preface is complete the server notes it in the
+exchange log and returns with nothing written (with no time left, whatever the client sent). A client
+that sends something else or half-closes first still gets `GOAWAY` `PROTOCOL_ERROR`. An infinite head
+timeout, or a time left longer than a timer can wait, starts no timer. The clock covers the preface
+alone: each header block after it has its own head timeout in `Surl.Http2` (ADR-0081 decision 5). A
+test clock used with the start timestamp moves `GetTimestamp` with its timers
+(`ManuallyAdvancedTimeProvider` in the tests).
+
 The calls on HTTP/2 (BL-443, ADR-0116 decisions 0 to 8), through `Surl.Http2`:
 
 - `GrpcStreamHandler` is the `IHttp2StreamHandler` for one connection, built from the services served,
