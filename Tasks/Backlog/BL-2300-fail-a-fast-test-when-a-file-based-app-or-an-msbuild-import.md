@@ -1,5 +1,5 @@
 ---
-id: BL-2294
+id: BL-2300
 title: Fail a fast test when a file-based app or an MSBuild import brings a package in
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-007
 created: 2026-11-29
 completed:
 ---
-# BL-2294 — Fail a fast test when a file-based app or an MSBuild import brings a package in
+# BL-2300 — Fail a fast test when a file-based app or an MSBuild import brings a package in
 
 ## Goal
 
@@ -32,3 +32,4 @@ Found while working BL-2146 (2026-11-29). `PackageDependencyTests` in `Foundatio
 ## Log
 
 - 2026-11-29: Created.
+- 2026-11-29: Renumbered from BL-2294 to BL-2300; an archived task holds BL-2294.
