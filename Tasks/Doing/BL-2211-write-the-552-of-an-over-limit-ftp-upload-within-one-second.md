@@ -38,3 +38,4 @@ Second half of BL-2204, split after its run timed out; ADR-0052 Amendment 1 (BL-
 
 - 2026-11-28: Created.
 - 2026-11-28: Split from BL-2204 after its run timed out; takes its last three acceptance criteria.
+- 2026-11-28: Backlog -> Doing.
