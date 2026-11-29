@@ -4,8 +4,8 @@ namespace Surl.Extended.Protocol.GoogleCloudStorage;
 
 /// <summary>
 /// The key the object metadata index keeps an object under: the file's path relative to the
-/// served root, a <c>--bucket</c> name replaced by its content path (ADR-0100, decision 2.3;
-/// ADR-0102, decision 2.4).
+/// served root, a <c>--bucket</c> name replaced by its content path, percent-decoded (ADR-0100,
+/// decision 2.3; ADR-0102, decision 2.4).
 /// </summary>
 internal static class GcsIndexKey
 {
@@ -30,12 +30,18 @@ internal static class GcsIndexKey
     /// the served root the index keys, or a key the index cannot hold.</returns>
     public static string? Of(ContentStore store, string bucket, string key)
     {
-        var folder = store.Buckets.FirstOrDefault(named => named.Name == bucket)?.ContentPath.Trim('/') ?? bucket;
+        var folder = store.Buckets.FirstOrDefault(named => named.Name == bucket) is { } mapped
+            ? DecodedFolder(mapped)
+            : bucket;
         var indexKey = $"{folder}/{key}";
         var firstSegment = indexKey[..indexKey.IndexOf('/')];
 
         return store.Shares.Any(share => share.Name == firstSegment) || !ObjectMetadataIndex.IsValidKey(indexKey) ? null : indexKey;
     }
+
+    // A content path is percent-encoded, as a request path is; the files it names, and so their
+    // keys, are not. No segment decodes to a '/', which ContentBucket refuses.
+    private static string DecodedFolder(ContentBucket bucket) => Uri.UnescapeDataString(bucket.ContentPath.Trim('/'));
 
     /// <summary>
     /// The index key of the folder object at <paramref name="bucket"/> and <paramref name="key"/>:
