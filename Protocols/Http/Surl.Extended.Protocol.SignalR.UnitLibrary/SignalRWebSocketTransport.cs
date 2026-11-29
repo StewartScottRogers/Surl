@@ -142,7 +142,7 @@ internal sealed class SignalRWebSocketTransport : ISignalRHubTransport
         using var deadlineOrShutdown = CancellationTokenSource.CreateLinkedTokenSource(endDeadline, isShutdown ? CancellationToken.None : context.ShutdownToken);
         if (!await TryWriteCloseAsync(code, hubClose, isBinary, deadlineOrShutdown.Token))
         {
-            context.Log.Note($"The farewell was not written within its {SignalRHubSession.EndWriteDeadline.TotalSeconds}-second deadline, or shutdown cut it short; the connection is closed without it.");
+            context.Log.Note(SignalRHubSession.FarewellMissedNote);
 
             return;
         }

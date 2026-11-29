@@ -169,17 +169,23 @@ internal sealed partial class SignalRRequestAnswerer
             LeavesRequestBodyUnread: request.Body.IsAnnounced);
     }
 
-    // The open response is the session's: it ends when the session does, and the id is then forgotten.
+    // The open response is the session's: it ends when the session does, and the id is then forgotten. A
+    // session whose end was given up, at its write deadline or at shutdown, throws, so the response gets no
+    // last chunk.
     private async Task RunServerSentEventsAsync(SignalRNegotiatedConnection hubConnection, SignalRPostedPayloads posts, HttpAnswerChunkWriter writer, CancellationToken token)
     {
         try
         {
-            using var session = new SignalRHubSession(
-                new SignalRServerSentEventsTransport(posts, writer), context, FaultsFor(hubConnection), connections);
+            var transport = new SignalRServerSentEventsTransport(posts, writer, context);
+            using var session = new SignalRHubSession(transport, context, FaultsFor(hubConnection), connections);
 
             // An event stream's comment line: it makes the client see the stream open before any record.
             await writer(":\r\n\r\n"u8.ToArray(), token);
             await session.RunAsync();
+            if (transport.MissedEndWriteDeadline)
+            {
+                throw new SignalREventStreamAbandonedException();
+            }
         }
         finally
         {

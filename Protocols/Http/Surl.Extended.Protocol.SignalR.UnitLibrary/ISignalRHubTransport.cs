@@ -21,7 +21,7 @@ internal interface ISignalRHubTransport : IDisposable
     /// <summary>
     /// Whether <see cref="WriteEndAsync"/> gives up at its <c>endDeadline</c> and writes nothing once that
     /// has passed, so the session may then leave a stalled write queued ahead of the end behind instead of
-    /// waiting for it.
+    /// waiting for it. True for the WebSocket and Server-Sent Events transports, false for Long Polling.
     /// </summary>
     bool AppliesEndWriteDeadline { get; }
 
@@ -51,7 +51,8 @@ internal interface ISignalRHubTransport : IDisposable
     /// <param name="endDeadline">
     /// Cancelled <see cref="SignalRHubSession.EndWriteDeadline"/> after an <paramref name="end"/> that
     /// <see cref="SignalRSessionEnd.HasWriteDeadline"/> was decided, and never for another end. The
-    /// WebSocket transport gives up on its end then; the HTTP transports do not read it.
+    /// WebSocket and Server-Sent Events transports give up on their end then; the Long Polling transport
+    /// does not read it.
     /// </param>
     /// <param name="token">Cancels the write.</param>
     /// <returns>A task that completes when the end is written or given up.</returns>

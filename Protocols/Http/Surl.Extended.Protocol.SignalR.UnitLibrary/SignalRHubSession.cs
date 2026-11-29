@@ -6,31 +6,32 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.SignalR;
 
 /// <summary>
-/// One hub connection over the WebSocket transport, from the <c>101</c> to its close
-/// (TransportProtocols.md "WebSockets"; HubProtocol.md "Overview" to "Ping"; ADR-0119, decisions 1,
-/// 3, 4 and 7).
+/// One hub connection over an <see cref="ISignalRHubTransport"/>, from its start to its end
+/// (TransportProtocols.md; HubProtocol.md "Overview" to "Ping"; ADR-0119, decisions 1 to 4 and 7).
 /// </summary>
 /// <remarks>
 /// <para>
 /// Four kinds of work run at once, their writes one at a time and in the order they were queued: the
-/// read loop (WebSocket frames, then hub records cut at <c>0x1E</c>, then messages, <c>Collect</c>
-/// uploads included), the clock (the handshake deadline, the keep-alive Ping and the client timeout,
+/// read loop (the transport's payloads, then hub records cut at <c>0x1E</c> or, for MessagePack, by their
+/// length, then messages, <c>Collect</c> uploads included), the clock (the handshake deadline, the keep-alive Ping and the client timeout,
 /// all on <see cref="ExchangeContext.TimeProvider"/>), one task per <c>Count</c> stream, and one per
-/// <c>Broadcast</c> Invocation another connection queued. Each record is sent as one text message.
+/// <c>Broadcast</c> Invocation another connection queued. Over WebSockets each record is sent as one message.
 /// Once the handshake is accepted the session joins the hub's broadcast receivers.
 /// </para>
 /// <para>
-/// The first of them to decide the connection's end wins: the others stop, then the end's hub Close,
-/// if any, and its WebSocket Close are written, and the server lingers for the client's close. A
-/// client that vanished ends with nothing written; a cancelled exchange, at shutdown or at a limit,
-/// gets the farewell.
+/// The first of them to decide the connection's end wins: the others stop, then the transport writes the
+/// end - its hub Close, if any, and over WebSockets its WebSocket Close, after which the server lingers
+/// for the client's close. A client that vanished ends with nothing written; a cancelled exchange, at
+/// shutdown or at a limit, gets the farewell.
 /// </para>
 /// <para>
 /// An end for a limit, the farewell included, has <see cref="EndWriteDeadline"/> from the moment it is
-/// decided (ADR-0006 section 5 and amendment 3). Over the WebSocket transport that bounds the wait for
-/// the work queued ahead of the end - work still running then is left behind, and nothing of the end is
-/// written - and the end's own writes and the completion of writes. The Server-Sent Events and Long
-/// Polling transports do not apply it, and any other end waits for the queued work with no deadline.
+/// decided (ADR-0006 section 5 and amendment 3). Over the WebSocket and Server-Sent Events transports
+/// that bounds the wait for the work queued ahead of the end - work still running then is left behind,
+/// and nothing of the end is written - and the end's own writes: over WebSockets the hub Close, the
+/// WebSocket Close and the completion of writes; over Server-Sent Events the hub Close, not the
+/// response's last chunk. The Long Polling transport, which only queues its records, does not apply it,
+/// and any other end waits for the queued work with no deadline.
 /// </para>
 /// </remarks>
 internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
@@ -46,6 +47,12 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
     /// of writes (ADR-0006 section 5's limit-reply deadline).
     /// </summary>
     public static readonly TimeSpan EndWriteDeadline = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// The exchange-log note of a farewell given up at its deadline, or at shutdown.
+    /// </summary>
+    public static readonly string FarewellMissedNote =
+        $"The farewell was not written within its {EndWriteDeadline.TotalSeconds}-second deadline, or shutdown cut it short; the connection is closed without it.";
 
     /// <summary>
     /// The most streams in progress on one connection (ADR-0119, decision 7).

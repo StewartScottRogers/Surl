@@ -12,7 +12,7 @@ namespace Surl.Extended.Protocol.SignalR;
 /// (ADR-0119, decision 2, amendment 1).
 /// </summary>
 [TestClass]
-public sealed class SignalRHttpTransportsTests
+public sealed partial class SignalRHttpTransportsTests
 {
     private const string Echo = "{\"type\":1,\"invocationId\":\"1\",\"target\":\"Echo\",\"arguments\":[\"hi\"]}\u001e";
 

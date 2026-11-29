@@ -42,11 +42,18 @@ What is here so far (BL-448, BL-449 and BL-772, ADR-0119 decisions 0 to 5 and 7,
   end marked `AtLimit()` - slow consumer, reconnect buffer's bound, handshake and client timeout,
   message past `--max-message` - have one second (`EndWriteDeadline`) on `context.TimeProvider` from
   the moment the end is decided. Only a transport whose `AppliesEndWriteDeadline` is true - the
-  WebSocket one - applies it: the session stops waiting for work queued ahead of the end (a stalled
-  write) that has not stopped by then, and the transport bounds the hub Close, the WebSocket Close and
-  the completion of writes by it, writing nothing once it has passed. Past it, it notes that in the
-  exchange log and closes without lingering or aborting. The Server-Sent Events and Long Polling
-  transports do not read it. Any other end has no deadline.
+  WebSocket and Server-Sent Events ones - applies it: the session stops waiting for work queued ahead
+  of the end (a stalled write) that has not stopped by then, and the transport writes nothing once it
+  has passed. The WebSocket transport bounds the hub Close, the WebSocket Close and the completion of
+  writes by it; past it, it notes that in the exchange log and closes without lingering or aborting.
+  The Server-Sent Events transport bounds the hub Close by it (BL-2225); past it, it notes that, and
+  `SignalREventStreamAbandonedException` ends the response with no last chunk, which
+  `SignalRProtocolServer` catches so the connection is closed, never aborted. A last chunk written
+  after an end completed in time, with or without a hub Close, is outside the deadline. A farewell over
+  either runs on the deadline, not the cancelled exchange's token, and shutdown cuts it short when a
+  limit cancelled the exchange.
+  The Long Polling transport only queues its records and does not read the deadline. Any other end has
+  no deadline.
 - The hub's methods: `SignalRHubMethods` (`Echo`, `Broadcast`, `Count` up to 1000 items 100 ms
   apart, `Collect`, `Fail`, and the fixed error texts) answering each call as a `SignalRHubCall`;
   at most 100 streams and uploads in progress a connection. `SignalRUpload` is one `Collect`'s
