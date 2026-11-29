@@ -40,3 +40,4 @@ connection end, against ADR-0093 decision 3's session state.
 ## Log
 
 - 2026-11-28: Created.
+- 2026-11-28: Backlog -> Doing.
