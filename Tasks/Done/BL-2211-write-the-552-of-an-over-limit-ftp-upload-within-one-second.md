@@ -38,7 +38,7 @@ Second half of BL-2204, split after its run timed out; ADR-0052 Amendment 1 (BL-
 - Plan: `FtpProtocolServer.TryWriteWithinLimitReplyDeadlineAsync`, extracted from `WriteLimitReplyAsync`, times both; `FtpCommandResponder.ReplyToALimitAsync` writes the `552` through it and ends the session when it is not written. No byte changed, so nothing was measured; BL-2205 proves the exit code with pinned curl.
 - Tests: `FtpUploadTests` `Stor_AfterA552WrittenInTime_AnswersTheNextCommand`, `Stor_552NotTakenWithinTheWriteDeadline_EndsTheExchangeWithoutAbortingTheControlConnection` (both causes), `Stor_ExchangeCancelledWhileThe552IsWritten_StillGetsItsSecond`, `Stor_ShutdownWhileThe552IsWritten_Throws`.
 - Verified 2026-11-29: build 0 warnings, format clean, fast tests 31269 passed, 0 failed, 3 skipped (review fixes after that run touched only comments, the library `CLAUDE.md` and one FTP test; rebuilt, FTP tests 575 passed). `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ftp.UnitLibrary`: 0 failing members.
-- Review: `code-reviewer` found no production defect; its test and comment findings are fixed. ADR-0052's two stale sentences are BL-2225 (BL-2158 holds `Documentation/Planning/Decisions`).
+- Review: `code-reviewer` found no production defect; its test and comment findings are fixed. ADR-0052's two stale sentences are BL-2230 (BL-2158 holds `Documentation/Planning/Decisions`).
 
 ## Log
 

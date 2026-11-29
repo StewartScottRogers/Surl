@@ -1,5 +1,5 @@
 ---
-id: BL-2225
+id: BL-2230
 title: State in ADR-0052 Amendment 1 that the 552's write deadline is built
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-017
 created: 2026-11-29
 completed:
 ---
-# BL-2225 — State in ADR-0052 Amendment 1 that the 552's write deadline is built
+# BL-2230 — State in ADR-0052 Amendment 1 that the 552's write deadline is built
 
 ## Goal
 
