@@ -1,5 +1,5 @@
 ---
-id: BL-2294
+id: BL-2296
 title: List the ADR-0195 task IDs one by one where renumbering broke the ID ranges
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: FR-061
 created: 2026-11-29
 completed:
 ---
-# BL-2294 — List the ADR-0195 task IDs one by one where renumbering broke the ID ranges
+# BL-2296 — List the ADR-0195 task IDs one by one where renumbering broke the ID ranges
 
 ## Goal
 

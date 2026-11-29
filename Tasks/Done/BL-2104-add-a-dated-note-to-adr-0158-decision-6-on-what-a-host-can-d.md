@@ -57,7 +57,7 @@ seed, reset or fault.
   `Doing` on another lane and not in this checkout; it adds no host member, so the host table does not depend on it.
 - Written in the session rather than by `align-and-document`: one ADR, already read. No `.cs` or project file
   changed; `dotnet build` was clean and the fast tests passed on 2026-11-29.
-- Filed BL-2294 (separate board commit, outside this task's diff): ID renumbering broke the ID ranges in ADR-0124,
+- Filed BL-2296 (separate board commit, outside this task's diff): ID renumbering broke the ID ranges in ADR-0124,
   ADR-0167, ADR-0195, the decisions README and BL-2290.
 
 ## Log
