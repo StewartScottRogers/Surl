@@ -32,9 +32,7 @@ internal sealed partial class ImapSession
     }
 
     // OK, then every byte pipelined after the STARTTLS line thrown away unrun, then the handshake
-    // (ADR-0010, section 1). The session stays not authenticated, and the login with no
-    // credentials is asked about again with the TLS session. A failed handshake throws
-    // TlsHandshakeException, which the engine notes.
+    // (ADR-0010, section 1).
     private async ValueTask<bool> UpgradeToTlsAsync()
     {
         await WriteLineAsync($"{tag} {ImapResponses.BeginTls}", CancellationToken);
@@ -44,7 +42,27 @@ internal sealed partial class ImapSession
             context.Log.Note($"Discarded {discarded} bytes sent after STARTTLS");
         }
 
-        await connection.UpgradeToTlsAsync(CancellationToken);
+        return await HandshakeWithinTheHeadTimeoutAsync();
+    }
+
+    // The handshake has one whole head timeout from this call; past it the session ends with
+    // nothing more written and no reset (ADR-0006, Amendment 6, decision 4). After a handshake the
+    // session stays not authenticated, and the login with no credentials is asked about again with
+    // the TLS session. A failed handshake throws TlsHandshakeException, which the engine notes.
+    private async ValueTask<bool> HandshakeWithinTheHeadTimeoutAsync()
+    {
+        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken, headTimeout.Token);
+        try
+        {
+            await connection.UpgradeToTlsAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException) when (!CancellationToken.IsCancellationRequested)
+        {
+            context.Log.Note("The TLS handshake after STARTTLS was not complete within the head timeout; the connection was closed.");
+            return false;
+        }
+
         anonymousVerdict = null;
         return true;
     }
