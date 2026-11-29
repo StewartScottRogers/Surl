@@ -41,3 +41,4 @@ Use the opt-in BL-2196 adds to `HttpAnswer` in `Surl.HttpServing`; this task mak
 
 - 2026-11-28: Created.
 - 2026-11-28: Renumbered from BL-2196, which another lane took too. That task makes the `Surl.HttpServing` change, so this one now depends on it and covers only the Google Cloud Storage use.
+- 2026-11-28: Backlog -> Doing.
