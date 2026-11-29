@@ -45,3 +45,4 @@ Do not apply the stash's `FtpProtocolServer.cs` change; BL-2211 takes it. If the
 
 - 2026-11-28: Created.
 - 2026-11-28: Split from BL-2204 after its run timed out; takes its first three acceptance criteria.
+- 2026-11-28: Backlog -> Doing.
