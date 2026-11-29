@@ -1,16 +1,16 @@
 ---
-id: BL-2208
+id: BL-2211
 title: Write the 552 of an over-limit FTP upload within one second
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2207]
+depends-on: [BL-2210]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
 completed:
 ---
-# BL-2208 — Write the 552 of an over-limit FTP upload within one second
+# BL-2211 — Write the 552 of an over-limit FTP upload within one second
 
 ## Goal
 
@@ -18,11 +18,11 @@ The `552` of an FTP upload refused as too large is written within one second, or
 
 ## Context
 
-Second half of BL-2204, split after its run timed out; ADR-0052 Amendment 1 (BL-2187) decides it under ADR-0006 section 5 - read it first. BL-2207 closes the data connection before the `552`; this task bounds the `552` write. Today it is written on `ExchangeContext.CancellationToken` alone. Order stays: data connection closed, then `552`; the second starts when the `552` write starts, as `FtpProtocolServer.WriteLimitReplyAsync` times the other limit replies (ADR-0059), except that the control connection stays open after a written `552` and writes are not completed. Stand-in: the same deadline holds under an `out-of-space` fault rule, since both causes take the same path.
+Second half of BL-2204, split after its run timed out; ADR-0052 Amendment 1 (BL-2187) decides it under ADR-0006 section 5 - read it first. BL-2210 closes the data connection before the `552`; this task bounds the `552` write. Today it is written on `ExchangeContext.CancellationToken` alone. Order stays: data connection closed, then `552`; the second starts when the `552` write starts, as `FtpProtocolServer.WriteLimitReplyAsync` times the other limit replies (ADR-0059), except that the control connection stays open after a written `552` and writes are not completed. Stand-in: the same deadline holds under an `out-of-space` fault rule, since both causes take the same path.
 
 **Reuse the timed-out run's work.** The stash named `darkfactory BL-2204 20261128-164916` (find N with `git stash list`; it has no untracked files) holds it:
 - `Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary/FtpProtocolServer.cs`: take it whole with `git diff "stash@{N}^" "stash@{N}" -- Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary/FtpProtocolServer.cs | git apply`. It extracts `TryWriteWithinLimitReplyDeadlineAsync` from `WriteLimitReplyAsync` and documents the uploads-past-a-limit paragraph.
-- `Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary/FtpCommandResponder.cs`: BL-2207 applied this file without its deadline part. Read the stash's version (`git show "stash@{N}:Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary/FtpCommandResponder.cs"`) and copy in by hand `ReplyToALimitAsync`, its call (`reply == UploadTooLarge ? await ReplyToALimitAsync(reply) : await ReplyAsync(reply)`), the `<returns>` text on `AnswerAsync`, and the class remarks' sentence on the 552's deadline.
+- `Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary/FtpCommandResponder.cs`: BL-2210 applied this file without its deadline part. Read the stash's version (`git show "stash@{N}:Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary/FtpCommandResponder.cs"`) and copy in by hand `ReplyToALimitAsync`, its call (`reply == UploadTooLarge ? await ReplyToALimitAsync(reply) : await ReplyAsync(reply)`), the `<returns>` text on `AnswerAsync`, and the class remarks' sentence on the 552's deadline.
 - `Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests/FtpUploadTests.cs`: copy the two tests `Stor_AfterA552WrittenInTime_AnswersTheNextCommand` and `Stor_552NotTakenWithinTheWriteDeadline_EndsTheExchangeWithoutAbortingTheControlConnection` from `git show "stash@{N}:Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests/FtpUploadTests.cs"` (they use the existing `WriteStallingConnection`).
 
 ## Acceptance criteria
