@@ -8,7 +8,7 @@ depends-on: [BL-2242]
 touches: [Documentation/Product/Requirements.md]
 requirement: NFR-012
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2243 — Re-state NFR-012 from the code
 
@@ -30,12 +30,14 @@ Read the code, not only the tasks. Check these, seen on 2026-11-29 outside the a
 
 ## Acceptance criteria
 
-- [ ] NFR-012's target says what the code does: what the clock covers on a connection, the upgrade timeouts, and the exceptions of amendment 6 decision 5.
-- [ ] Its status is "Enforced by" the `ci.yml` fast-test job naming existing tests, or "Draft" naming what is still missing, in a form the section preamble allows.
-- [ ] Every test the row names exists in the repository.
-- [ ] No file outside `Documentation/` and `Tasks/` changes.
+- [x] NFR-012's target says what the code does: what the clock covers on a connection, the upgrade timeouts, and the exceptions of amendment 6 decision 5.
+- [x] Its status is "Enforced by" the `ci.yml` fast-test job naming existing tests, or "Draft" naming what is still missing, in a form the section preamble allows.
+- [x] Every test the row names exists in the repository.
+- [x] No file outside `Documentation/` and `Tasks/` changes.
 
 ## Notes
+
+- 2026-12-02: Recovered lane 1's Requirements.md row from branch factory/BL-2243-lane-1-20261202-082039 (its fast-test failure was a NATS test outside this docs-only change). Checked every test class and method the row names exists. Status is Enforced by; BL-2244 (IMAP head clock) is settled via ADR-0055 amendment 3 and ImapHeadClockTests; DICT, SSH and NATS clocks start with the engine's; Http2GatewayUpstreamTestCaseServer is conformance-only (ADR-0080 decision 2) so the row excludes it and no code task is filed.
 
 ## Log
 
@@ -43,3 +45,4 @@ Read the code, not only the tasks. Check these, seen on 2026-11-29 outside the a
 - 2026-12-02: Backlog -> Doing.
 - 2026-12-02: Doing -> Backlog. Lane 1 could not integrate: fast tests failed twice (Surl.Extended.Protocol.Nats.UnitTests failed; then Surl.Extended.Protocol.Nats.UnitTests: ServeAsync_PubWithoutVerboseMode_IsOnTheBusBeforeALaterConnectionsOneShotReadIsAnswered) after rebasing onto the other lanes' work. The work is on branch factory/BL-2243-lane-1-20261202-082039; start with git cherry-pick --no-commit factory/BL-2243-lane-1-20261202-082039 and fix it.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. NFR-012 re-stated from the code, Enforced by named existing tests
