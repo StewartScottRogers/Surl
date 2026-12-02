@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.OciRegistry.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.OciRegistry.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2257 — Check an OCI digest under a hidden share's name as often as under a missing name
 
@@ -27,9 +27,9 @@ shadowed root entry. Found planning BL-2221; read from the source, not run.
 
 ## Acceptance criteria
 
-- [ ] A `Surl.Extended.Protocol.OciRegistry.UnitTests` test shows a denied caller gets the same answer under a hidden share's name and under a missing name for a verified blob replaced with the same length and last write time.
-- [ ] A test shows a check cached under a hidden share's name never vouches for the share's file or the shadowed root entry.
-- [ ] ADR-0194's "Still told apart" list no longer names the difference.
+- [x] A `Surl.Extended.Protocol.OciRegistry.UnitTests` test shows a denied caller gets the same answer under a hidden share's name and under a missing name for a verified blob replaced with the same length and last write time.
+- [x] A test shows a check cached under a hidden share's name never vouches for the share's file or the shadowed root entry.
+- [x] ADR-0194's "Still told apart" list no longer names the difference.
 
 ## Notes
 
@@ -37,3 +37,4 @@ shadowed root entry. Found planning BL-2221; read from the source, not run.
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. OCI digest check under a hidden share's name now keyed via ObjectMetadataKeyFor and cached as under a missing name; ADR-0115 Amendment 4

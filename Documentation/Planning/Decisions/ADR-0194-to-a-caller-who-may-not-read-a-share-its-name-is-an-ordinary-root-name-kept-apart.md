@@ -63,9 +63,6 @@ root name like any other that holds nothing of the share's or of the root's.**
   - On a case-insensitive disk a differently cased name reaches the root, not this folder (BL-2220).
   - On disk a write under the name does not change the served root directory's last write time, as one at a
     missing name does (BL-2224).
-  - The OCI registry checks a file's digest on every read under a share's name but caches the check by
-    file stamp under a missing name, so a file another protocol replaces keeping its length and last
-    write time is answered absent under the first and served under the second (BL-2257).
 
 ## Amendment 1 — Object metadata under a hidden share's name has its own key (2026-11-29, BL-2219)
 

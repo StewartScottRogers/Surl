@@ -85,7 +85,7 @@ says what key `ObjectMetadataIndex` keeps an object under - the path itself unde
 `.surl/hidden-share-names/` and the path under a share the caller may not read, none under a share
 the caller reads. The index stores and loads the prefixed keys and publishes their changes under
 the path alone; `IsValidKey` and `IsValidFolderObjectKey` judge client-named paths and still refuse
-them. S3 asks the store for its keys; Azure Storage, Cloud Storage and the OCI registry still
+them. S3 and the OCI registry ask the store for their keys; Azure Storage and Cloud Storage still
 build theirs from `Shares` and give none under a share's name.
 
 Stand-in events and faults (ADR-0124 decisions 1 and 4, ADR-0129, built by BL-789):
