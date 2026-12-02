@@ -235,8 +235,9 @@ and writes what it receives, so `curl ws://host/file -o file` is a download:
 - Then **`CLOSE` with no payload** (`88 00`), because curl writes a `CLOSE`'s code into the
   downloaded file (measured), and an empty `CLOSE` is RFC 6455's normal end (status 1005 on the
   client side). Then decision 5's close.
-- Client frames arriving meanwhile are read between surl's frames and answered as decision 6 says;
-  a client `CLOSE` stops the message after the current frame.
+- Client frames arriving meanwhile are read between surl's frames and answered as decision 6 says
+  (also while a data frame is written: Amendment 3); a client `CLOSE` stops the message after the
+  current frame.
 
 **With `--ws-echo`, an echo server.** A new option (category `websocket`, no argument, not
 `testing`: it widens nothing): the request path is not looked up (check 10 is skipped), surl sends
@@ -520,3 +521,27 @@ So a client `CLOSE` with 1012, 1013 or 1014 and a reason that is valid UTF-8 is 
 1000, then decision 5; a client `CLOSE` with 1015 to 2999 (1015 must never be sent, the rest is
 unassigned) is answered close **1002**. Decision 6's table says so above. The Product overview
 and the Glossary already state this set (BL-305); no code changes.
+
+## Amendment 3 - client frames are read while a data frame is written (BL-2227, 2026-12-02)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-02, in
+BL-2227, from BL-2216's change. It adds to decision 4's "client frames arriving meanwhile are read
+between surl's frames".
+
+- **Read during a data frame.** While surl writes a data frame of a file or a listing, it also
+  reads client frames and answers them as decision 6 says, so a frame or message past
+  `--max-message` starts ADR-0006 section 5's one-second `CLOSE` 1009 deadline even while the write
+  stalls. Reading goes on up to the first `PING`.
+- **Why it stops at a `PING`.** Decision 6 answers frames in the order they arrive, and a `PING`'s
+  `PONG` is a second write. Answering it beside the data frame's write would interleave two
+  writes, so the `PING` and every frame behind it are left until the write has ended. After the
+  message's last data frame they stay unanswered: the exchange goes on to the empty `CLOSE`.
+- **No reading during a `PONG` or an echo.** While a `PONG` or an echo is written no frame is
+  read; those writes are the answer to a frame already read.
+- **`CLOSE` and protocol errors win.** A `CLOSE` or a protocol error read during a data frame
+  decides surl's `CLOSE`, even during the last data frame, as decision 6 says for either.
+- **Not idle.** A client that keeps sending frames while surl writes is not idle (ADR-0006
+  section 1), so the idle timeout does not end the exchange; the maximum duration still does.
+
+The code is `WebSocketExchange` in `Surl.Protocol.Ws.UnitLibrary` (`AnswerFramesReadDuringAsync`);
+no code changes.
