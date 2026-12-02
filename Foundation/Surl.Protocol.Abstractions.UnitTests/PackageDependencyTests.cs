@@ -9,8 +9,9 @@ namespace Surl.Protocol.Abstractions;
 /// second package or a new reference fails here the moment it is added. Read are the projects
 /// <c>Surl.slnx</c> lists, and every <c>.csproj</c>, <c>.props</c> and <c>.targets</c> file at the
 /// root or under the folders that hold those projects; <c>.github</c> is outside the solution.
-/// Item, metadata and SDK names are matched ignoring case, as MSBuild matches them. A file that an
-/// <c>Import</c> names from anywhere else, or with another extension, is not read.
+/// Item, metadata and SDK names are matched ignoring case, as MSBuild matches them. An
+/// <c>Import</c> of a file those do not include, or with a property or wildcard in its path,
+/// in a <c>.csproj</c>, <c>.props</c> or <c>.targets</c> file fails (Visual Studio shared projects are not built), and so does a <c>#:package</c> or <c>#:sdk</c> directive in a <c>.cs</c> file at the root.
 /// </summary>
 [TestClass]
 public sealed class PackageDependencyTests
@@ -90,6 +91,100 @@ public sealed class PackageDependencyTests
         }
 
         Assert.IsEmpty(violations, string.Join(Environment.NewLine, violations));
+    }
+
+    [TestMethod]
+    public void EveryRootFileBasedApp_NamesNoPackageOrSdk()
+    {
+        var root = ProtocolIsolationTests.RepositoryRoot();
+        var violations = new List<string>();
+
+        foreach (var app in Directory.EnumerateFiles(root, "*.cs"))
+        {
+            violations.AddRange(FileBasedAppViolations(Path.GetFileName(app), File.ReadLines(app)));
+        }
+
+        Assert.IsEmpty(violations, string.Join(Environment.NewLine, violations));
+    }
+
+    [TestMethod]
+    public void EveryImport_NamesAFileThatIsRead()
+    {
+        var root = ProtocolIsolationTests.RepositoryRoot();
+        var read = Projects(root).Where(path => path.EndsWith(".csproj", StringComparison.Ordinal))
+            .Concat(SharedMsBuildFiles(root)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var violations = new List<string>();
+
+        foreach (var file in read)
+        {
+            violations.AddRange(ImportViolations(file, XDocument.Load(Path.Combine(root, file)), read));
+        }
+
+        Assert.IsEmpty(violations, string.Join(Environment.NewLine, violations));
+    }
+
+    [TestMethod]
+    public void RootFileBasedApps_AreFoundAtTheRoot()
+    {
+        var apps = Directory.EnumerateFiles(ProtocolIsolationTests.RepositoryRoot(), "*.cs")
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.Contains("Run-TlsSrpRelay.cs", apps);
+    }
+
+    [TestMethod]
+    [DataRow("#:package Moq@1.0.0", "#:package")]
+    [DataRow("#:PACKAGE Moq", "#:package")]
+    [DataRow("  #:sdk Some.Sdk@1.0.0", "#:sdk")]
+    [DataRow("#:Sdk Microsoft.NET.Sdk.Web", "#:sdk")]
+    public void FileBasedAppViolations_PackageOrSdkDirective_IsReported(string line, string named)
+    {
+        var violations = FileBasedAppViolations("Run-Some.cs", ["#!/usr/bin/env dotnet", line, "return 0;"]);
+
+        Assert.HasCount(1, violations);
+        Assert.Contains("Run-Some.cs", violations[0]);
+        Assert.Contains(named, violations[0]);
+    }
+
+    [TestMethod]
+    [DataRow("#:project Foundation/Surl.Core.UnitLibrary/Surl.Core.UnitLibrary.csproj")]
+    [DataRow("#:property PublishAot=false")]
+    [DataRow("// #:package Moq")]
+    [DataRow("var packages = 0;")]
+    public void FileBasedAppViolations_OtherLine_ReportsNothing(string line)
+    {
+        Assert.IsEmpty(FileBasedAppViolations("Run-Some.cs", [line]));
+    }
+
+    [TestMethod]
+    [DataRow("""<Import Project="..\Other\Evil.props" />""", "Evil.props")]
+    [DataRow("""<Import Project="Packages.cfg" />""", "Packages.cfg")]
+    [DataRow("""<Import Project="$(SomeProperty)\x.props" />""", "$(SomeProperty)")]
+    [DataRow("""<import project="C:\elsewhere\x.targets" />""", "x.targets")]
+    [DataRow("""<Import Project="*.props" />""", "*.props")]
+    [DataRow("""<Import Project="../../../outside.props" />""", "outside.props")]
+    public void ImportViolations_FileNotRead_IsReported(string import, string named)
+    {
+        var violations = ImportViolations(
+            "Protocols/Directory.Build.props", ImportDocument(import), ["Protocols/Directory.Build.props"]);
+
+        Assert.HasCount(1, violations);
+        Assert.Contains("Protocols/Directory.Build.props", violations[0]);
+        Assert.Contains(named, violations[0]);
+    }
+
+    [TestMethod]
+    [DataRow("""<Import Project="Other.props" />""")]
+    [DataRow("""<Import Project="$(MSBuildThisFileDirectory)Other.props" />""")]
+    [DataRow("""<Import Project="..\Directory.Build.props" />""")]
+    [DataRow("""<Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />""")]
+    [DataRow("""<PropertyGroup><Import>text</Import></PropertyGroup>""")]
+    public void ImportViolations_FileRead_ReportsNothing(string import)
+    {
+        var read = new[] { "Protocols/Directory.Build.props", "Protocols/Other.props", "Directory.Build.props" };
+
+        Assert.IsEmpty(ImportViolations("Protocols/Directory.Build.props", ImportDocument(import), read));
     }
 
     [TestMethod]
@@ -314,6 +409,66 @@ public sealed class PackageDependencyTests
             .ToList();
     }
 
+    /// <summary>
+    /// Reports each <c>#:package</c> or <c>#:sdk</c> directive in a file-based app: the .NET SDK
+    /// fetches the package or SDK the directive names.
+    /// </summary>
+    private static List<string> FileBasedAppViolations(string relativePath, IEnumerable<string> lines) =>
+        lines
+            .Select(line => line.TrimStart())
+            .SelectMany(line => new[] { "#:package", "#:sdk" }
+                .Where(directive => line.StartsWith(directive + " ", StringComparison.OrdinalIgnoreCase)
+                    || line.Equals(directive, StringComparison.OrdinalIgnoreCase))
+                .Select(directive => $"{relativePath} may not have a {directive} directive: {line}"))
+            .ToList();
+
+    /// <summary>
+    /// Reports each <c>Import</c> that names a file <c>PackageDependencyTests</c> does not read:
+    /// one with a property or wildcard in its path, or whose target is not among
+    /// <paramref name="filesRead"/>. An <c>Import</c> with an <c>Sdk</c> attribute is the SDK
+    /// check's. <c>$(MSBuildThisFileDirectory)</c> is the importing file's folder.
+    /// </summary>
+    private static List<string> ImportViolations(string relativePath, XDocument file, IEnumerable<string> filesRead)
+    {
+        const string ThisFileDirectory = "$(MSBuildThisFileDirectory)";
+        var read = filesRead.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var folder = Path.GetDirectoryName(relativePath) ?? string.Empty;
+        var violations = new List<string>();
+
+        foreach (var import in file.Descendants().Where(element => IsNamed(element.Name, "Import")))
+        {
+            var project = AttributeValue(import, "Project");
+
+            if (project is null || AttributeValue(import, "Sdk") is not null)
+            {
+                continue;
+            }
+
+            var target = project.Replace('\\', '/');
+
+            if (target.StartsWith(ThisFileDirectory, StringComparison.OrdinalIgnoreCase))
+            {
+                target = target[ThisFileDirectory.Length..];
+            }
+
+            if (target.Contains("$(") || target.Contains('*') || !read.Contains(Resolve(folder, target)))
+            {
+                violations.Add($"{relativePath} imports {project}, a file that is not read.");
+            }
+        }
+
+        return violations;
+    }
+
+    /// <summary>Returns the target of an import, relative to the repository root, with forward slashes.</summary>
+    private static string Resolve(string folder, string target)
+    {
+        var anchor = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "import-root"));
+        var full = Path.GetFullPath(Path.Combine(anchor, folder, target));
+
+        return Path.GetRelativePath(anchor, full).Replace('\\', '/');
+    }
+
     private static bool IsAllowedReference(string projectName, XElement item, string packageName) =>
         IsPackageReference(item)
             && projectName.EndsWith(".UnitTests", StringComparison.Ordinal)
@@ -395,6 +550,9 @@ public sealed class PackageDependencyTests
             .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
             .ToList();
     }
+
+    private static XDocument ImportDocument(string import) =>
+        XDocument.Parse($"<Project>{import}</Project>");
 
     private static XDocument ItemsDocument(string items) =>
         XDocument.Parse($"<Project><ItemGroup>{items}</ItemGroup></Project>");

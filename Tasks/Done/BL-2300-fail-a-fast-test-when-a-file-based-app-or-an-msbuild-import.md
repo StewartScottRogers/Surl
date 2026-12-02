@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Protocol.Abstractions.UnitTests, Documentation/Product/Requirements.md]
 requirement: NFR-007
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2300 — Fail a fast test when a file-based app or an MSBuild import brings a package in
 
@@ -22,15 +22,18 @@ Found while working BL-2146 (2026-11-29). `PackageDependencyTests` in `Foundatio
 
 ## Acceptance criteria
 
-- [ ] A test fails when a `.cs` file at the repository root has a `#:package` or `#:sdk` directive, and a test feeds the detector such a line.
-- [ ] A test fails when a `.csproj`, or a `.props` or `.targets` file `PackageDependencyTests` reads, has an `Import` of a file it does not read, and a test feeds the detector in-memory XML with such an import.
-- [ ] NFR-007's status no longer says an imported file is not read, and says root file-based apps are checked, with the file's `Last updated` date that of the change.
-- [ ] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitTests -warnaserror` is clean and the fast tests pass.
+- [x] A test fails when a `.cs` file at the repository root has a `#:package` or `#:sdk` directive, and a test feeds the detector such a line.
+- [x] A test fails when a `.csproj`, or a `.props` or `.targets` file `PackageDependencyTests` reads, has an `Import` of a file it does not read, and a test feeds the detector in-memory XML with such an import.
+- [x] NFR-007's status no longer says an imported file is not read, and says root file-based apps are checked, with the file's `Last updated` date that of the change.
+- [x] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitTests -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+- Decision: an `Import` whose path has a property (other than a leading `$(MSBuildThisFileDirectory)`) or a wildcard fails, as it cannot be resolved. `.shproj` files (Visual Studio shared projects, not built) are not checked for imports. No import exists today.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-11-29: Renumbered from BL-2294 to BL-2300; an archived task holds BL-2294.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Root file-based apps and unread MSBuild imports now fail PackageDependencyTests
