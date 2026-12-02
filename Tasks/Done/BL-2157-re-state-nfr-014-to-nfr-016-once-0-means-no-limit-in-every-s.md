@@ -8,7 +8,7 @@ depends-on: [BL-2148, BL-2149, BL-2150, BL-2151, BL-2152, BL-2153, BL-2154, BL-2
 touches: [Documentation/Product/Requirements.md]
 requirement: NFR-014
 created: 2026-11-28
-completed:
+completed: 2026-12-02
 ---
 # BL-2157 — Re-state NFR-014 to NFR-016 once 0 means no limit in every server
 
@@ -22,15 +22,18 @@ BL-2148 marked the three rows `Draft` because some servers compared a limit of 0
 
 ## Acceptance criteria
 
-- [ ] NFR-014's status no longer says the Redis, NATS or STOMP servers hold 0 as a limit, and names the test classes that hold 0 for them.
-- [ ] NFR-015's status no longer says STOMP, NATS, XMPP, `coaps` or `mcp+stdio:` fail at 0, and names the test classes that hold 0 for them.
-- [ ] NFR-016's status no longer says the Redis server or a WebTransport session fails at 0, and names the test classes that hold 0 for them.
-- [ ] Each of the three statuses is `Enforced by` an existing gate, or `Draft` with what it waits on (a filed task's ID where one was needed) in brackets.
-- [ ] Every test class named exists in the repository, and the file's `Last updated` date is that of the change.
+- [x] NFR-014's status no longer says the Redis, NATS or STOMP servers hold 0 as a limit, and names the test classes that hold 0 for them.
+- [x] NFR-015's status no longer says STOMP, NATS, XMPP, `coaps` or `mcp+stdio:` fail at 0, and names the test classes that hold 0 for them.
+- [x] NFR-016's status no longer says the Redis server or a WebTransport session fails at 0, and names the test classes that hold 0 for them.
+- [x] Each of the three statuses is `Enforced by` an existing gate, or `Draft` with what it waits on (a filed task's ID where one was needed) in brackets.
+- [x] Every test class named exists in the repository, and the file's `Last updated` date is that of the change.
 
 ## Notes
+
+- Audit 2026-12-02: three read-only agents followed every production use of `MaxLineBytes`, `MaxMessageBytes` and `MaxUploadBytes`; none fails at 0. NFR-014 is `Enforced by` its tests. NFR-015 stays `Draft` on BL-2301 (Socket.IO `SocketIoSession.OpenPacket` writes `"maxPayload":0`, which ADR-0120 does not define) and BL-2302 (no test of 0 for gRPC, Kafka request frames, MQTT 5 WebSocket). NFR-016 stays `Draft` on BL-2302 (HTTP/1 proxy body, MQTT 5 packets). Both new tasks are filed in Backlog.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-29: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. NFR-014 Enforced by named tests; NFR-015 and NFR-016 re-stated from an audit of every use of 0, Draft on BL-2301 and BL-2302
