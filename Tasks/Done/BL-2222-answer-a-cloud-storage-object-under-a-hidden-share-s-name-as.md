@@ -31,7 +31,7 @@ the source, not run.
 
 ## Notes
 
-Used ContentStore.ObjectMetadataKeyFor (BL-2219) via GcsIndexKey; ADR-0194 amendment 1 text is BL-2301.
+Used ContentStore.ObjectMetadataKeyFor (BL-2219) via GcsIndexKey; ADR-0194 amendment 1 text is BL-2303.
 
 ## Log
 

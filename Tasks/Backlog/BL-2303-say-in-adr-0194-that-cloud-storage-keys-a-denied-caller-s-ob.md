@@ -1,5 +1,5 @@
 ---
-id: BL-2301
+id: BL-2303
 title: Say in ADR-0194 that Cloud Storage keys a denied caller's object metadata under a hidden share's name
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-11-29
 completed:
 ---
-# BL-2301 — Say in ADR-0194 that Cloud Storage keys a denied caller's object metadata under a hidden share's name
+# BL-2303 — Say in ADR-0194 that Cloud Storage keys a denied caller's object metadata under a hidden share's name
 
 ## Goal
 
