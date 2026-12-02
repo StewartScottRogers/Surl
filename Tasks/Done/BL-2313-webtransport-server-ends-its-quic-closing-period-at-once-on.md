@@ -8,7 +8,7 @@ depends-on: [BL-2311]
 touches: [Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests]
 requirement: none
 created: 2026-12-02
-completed:
+completed: 2026-12-02
 ---
 # BL-2313 — WebTransport server ends its QUIC closing period at once on shutdown
 
@@ -34,3 +34,4 @@ One-line change: the server passes `context.ShutdownToken` as `QuicDatagramFlowS
 
 - 2026-12-02: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. WebTransport passes ShutdownToken as the closing-end token; tests added
