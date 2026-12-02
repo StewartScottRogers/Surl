@@ -33,3 +33,4 @@ directory's creation time, so it does not differ there. Found reviewing BL-2137;
 ## Log
 
 - 2026-11-28: Created.
+- 2026-12-02: Backlog -> Doing.
