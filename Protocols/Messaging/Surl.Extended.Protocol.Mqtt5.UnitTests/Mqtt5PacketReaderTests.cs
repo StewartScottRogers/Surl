@@ -41,6 +41,21 @@ public sealed class Mqtt5PacketReaderTests
     }
 
     [TestMethod]
+    public async Task ReadPacketAsync_PublishPastTheDefaultLimitsWithNoLimits_IsRead()
+    {
+        const int payloadLength = 1048576 + 1000;
+        // PUBLISH QoS 0, topic "a", no properties: Remaining Length = 2 + 1 + 1 + payload, in four bytes.
+        const int remaining = 4 + payloadLength;
+        byte[] header = [0x30, (byte)(0x80 | (remaining & 0x7F)), (byte)(0x80 | ((remaining >> 7) & 0x7F)), (byte)(remaining >> 14), 0x00, 0x01, 0x61, 0x00];
+        var chunks = new[] { header, new byte[payloadLength] };
+
+        var result = await ReadAsync(chunks, maxPacketBytes: 0, maxPublishPayloadBytes: 0);
+
+        Assert.AreEqual(Mqtt5PacketReadOutcome.PacketRead, result.Outcome);
+        Assert.HasCount(payloadLength, ((Mqtt5PublishPacket)result.Packet!).Payload);
+    }
+
+    [TestMethod]
     public async Task ReadPacketAsync_NoBytes_IsConnectionClosed()
     {
         Assert.AreEqual(Mqtt5PacketReadOutcome.ConnectionClosed, (await ReadAsync(Array.Empty<byte[]>())).Outcome);

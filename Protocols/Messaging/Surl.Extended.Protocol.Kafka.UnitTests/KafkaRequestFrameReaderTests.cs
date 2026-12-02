@@ -53,6 +53,20 @@ public sealed class KafkaRequestFrameReaderTests
     }
 
     [TestMethod]
+    public async Task ReadRequestAsync_RequestPastTheDefaultLimitWithNoLimit_IsRead()
+    {
+        const int size = 1048576 + 1000;
+        byte[] prefix = [0x00, 0x10, 0x03, 0xE8];
+        var body = new byte[size];
+        var reader = new KafkaRequestFrameReader(new InMemoryConnection([prefix, body]), 0);
+
+        var result = await reader.ReadRequestAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(KafkaRequestFrameReadOutcome.RequestRead, result.Outcome);
+        Assert.AreEqual(size, result.Size);
+    }
+
+    [TestMethod]
     public async Task ReadRequestAsync_ClosedBeforeAnyByte_IsConnectionClosed()
     {
         var result = await Reader().ReadRequestAsync(TestContext.CancellationToken);

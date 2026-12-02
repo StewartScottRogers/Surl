@@ -76,6 +76,24 @@ public sealed class Mqtt5WebSocketConnectionTests
     }
 
     [TestMethod]
+    public async Task ReadAsync_FramePastTheDefaultMessageLimitWithNoLimit_HandsItsPayloadOver()
+    {
+        const int payloadLength = 1048576 + 1000;
+        // FIN + binary, masked with a 64-bit length, then an all-zero masking key so the payload is sent as is.
+        byte[] header = [0x82, 0xFF, 0, 0, 0, 0, 0, 0x10, 0x03, 0xE8, 0, 0, 0, 0];
+        var transport = new InMemoryConnection([header, new byte[payloadLength]]);
+        var limits = ExchangeLimits.Default with { MaxMessageBytes = 0 };
+        var framed = new Mqtt5WebSocketConnection(transport, transport.ReadAsync, Context(new ManualTimeProvider(), TestContext.CancellationToken, limits));
+        var buffer = new byte[payloadLength];
+
+        var read = await framed.ReadAsync(buffer, TestContext.CancellationToken);
+
+        Assert.IsGreaterThan(0, read);
+        Assert.IsFalse(framed.CloseSent);
+        Assert.IsEmpty(transport.WrittenBytes);
+    }
+
+    [TestMethod]
     public async Task WriteAsync_AfterACloseWasSent_WritesNothing()
     {
         var transport = new InMemoryConnection([ClientFrame(Text, [])]);
