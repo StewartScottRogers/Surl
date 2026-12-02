@@ -40,3 +40,4 @@ server joins. Too large for one run if all five need work: split by server.
 
 - 2026-11-28: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Deferred. Split into BL-2306, BL-2307, BL-2308, BL-2309, BL-2310 (one per server: NATS, STOMP, AMQP 0-9-1, AMQP 1.0, Redis); each needs a join, a read wrapper and tests, too large for one run as the task says
