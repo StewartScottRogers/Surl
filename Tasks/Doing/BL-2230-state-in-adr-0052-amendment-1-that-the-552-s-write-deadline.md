@@ -30,3 +30,4 @@ BL-2211 built item 3 and could not edit the ADR: BL-2158 was in `Doing` with `Do
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
