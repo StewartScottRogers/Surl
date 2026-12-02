@@ -66,3 +66,4 @@ release workflow's "Conformance against the published win-arm64" job gets past
 
 - 2026-12-02: Created.
 - 2026-12-02: Filed from pull request #170's release run 46947060489, where the win-arm64 conformance job found no pinned curl after a cache hit.
+- 2026-12-02: Backlog -> Doing.
