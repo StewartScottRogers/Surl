@@ -12,7 +12,8 @@ internal sealed class QuicDatagramFlowLoop(
     QuicApplicationConnection application,
     IDatagramFlow flow,
     IQuicApplicationProtocol applicationProtocol,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    CancellationToken closingEndToken)
 {
     private readonly Task neverServing = new TaskCompletionSource().Task;
     private Task? serving;
@@ -22,7 +23,7 @@ internal sealed class QuicDatagramFlowLoop(
     /// Runs until the connection is closed and its closing or draining state, if any, has ended
     /// (RFC 9000 section 10.2): the application's side ends as soon as the connection closes, and
     /// the loop keeps answering the client's datagrams and acting on <see cref="QuicServerConnection.NextDeadline"/>
-    /// until the state ends. Throws when the flow fails or <paramref name="cancellationToken"/> is
+    /// until the state ends or `closingEndToken` is cancelled (never before the close is sent). Throws when the flow fails or <paramref name="cancellationToken"/> is
     /// cancelled, in the closing state too.
     /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken)
@@ -35,7 +36,7 @@ internal sealed class QuicDatagramFlowLoop(
             if (isClosed)
             {
                 await EndApplicationOnceAsync();
-                if (deadline is null)
+                if (deadline is null || closingEndToken.IsCancellationRequested)
                 {
                     return;
                 }
@@ -75,7 +76,9 @@ internal sealed class QuicDatagramFlowLoop(
         using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var timing = WaitUntilAsync(deadline, timer.Token);
         var servingOrNever = isApplicationEnded ? neverServing : serving ?? neverServing;
-        var woken = await Task.WhenAny(receiving, timing, changed, servingOrNever);
+        using var closingEnd = CancellationTokenSource.CreateLinkedTokenSource(closingEndToken, timer.Token);
+        var closingEnded = isApplicationEnded ? Task.Delay(Timeout.InfiniteTimeSpan, closingEnd.Token) : neverServing;
+        var woken = await Task.WhenAny(receiving, timing, changed, servingOrNever, closingEnded);
         await timer.CancelAsync();
         if (woken == receiving)
         {

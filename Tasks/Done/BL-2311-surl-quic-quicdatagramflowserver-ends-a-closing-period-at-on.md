@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Quic.UnitTests]
 requirement: none
 created: 2026-12-02
-completed:
+completed: 2026-12-02
 ---
 # BL-2311 — Surl.Quic: QuicDatagramFlowServer ends a closing period at once once a shutdown token is cancelled
 
@@ -22,9 +22,9 @@ ADR-0196 (BL-2209) decides it; read it first. Today only the first token ends th
 
 ## Acceptance criteria
 
-- [ ] An overload or optional parameter takes the token; existing callers behave as before.
-- [ ] Tests: cancelled in the closing state, the flow ends at once on a clock that does not move; cancelled while the connection is open, the loop keeps running and sends the close when the application ends.
-- [ ] Coverage, complexity and CRAP gates held.
+- [x] An overload or optional parameter takes the token; existing callers behave as before.
+- [x] Tests: cancelled in the closing state, the flow ends at once on a clock that does not move; cancelled while the connection is open, the loop keeps running and sends the close when the application ends.
+- [x] Coverage, complexity and CRAP gates held.
 
 ## Notes
 
@@ -32,3 +32,4 @@ ADR-0196 (BL-2209) decides it; read it first. Today only the first token ends th
 
 - 2026-12-02: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. ServeAsync takes an optional closingEndToken; loop ends a closed flow at once on it; 2 tests, 517 pass
