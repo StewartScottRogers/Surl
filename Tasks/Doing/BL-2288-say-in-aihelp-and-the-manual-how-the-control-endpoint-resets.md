@@ -40,3 +40,4 @@ Stand-in: help text only; no store, event or fault changes.
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
