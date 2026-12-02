@@ -589,8 +589,9 @@ Not changed: item 5's reset after `451`, and the reset after a failed `RETR` or 
 limit.
 
 At the time of this amendment the server reset the data connection and wrote `552` with no deadline of its own.
-BL-2204, filed to change both, was split: BL-2210 built items 1, 2 and 4, and BL-2211 is to build item 3 (until
-then `552` is written like any other reply). BL-2205 is then to prove a large upload against `surl` with pinned
+BL-2204, filed to change both, was split: BL-2210 built items 1, 2 and 4, and BL-2211 built item 3 (the one-second
+write deadline on `552`, in `FtpProtocolServer.TryWriteWithinLimitReplyDeadlineAsync` and
+`FtpCommandResponder.ReplyToALimitAsync`). BL-2205 is to prove a large upload against `surl` with pinned
 curl.
 
 ### An upload refused before its first read (BL-2210)
@@ -643,7 +644,7 @@ which does not tell the two closes apart. Linux and macOS were not measured.
 
 ### What a test sees (stand-in)
 
-`--max-filesize` or `out-of-space` (the last row once BL-2211 is built):
+`--max-filesize` or `out-of-space`:
 
 | The client, after the server refuses its upload | Observes |
 | --- | --- |

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions]
 requirement: NFR-017
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2230 — State in ADR-0052 Amendment 1 that the 552's write deadline is built
 
@@ -22,8 +22,8 @@ BL-2211 built item 3 and could not edit the ADR: BL-2158 was in `Doing` with `Do
 
 ## Acceptance criteria
 
-- [ ] Amendment 1 says BL-2211 built item 3.
-- [ ] Neither `is to build item 3` nor `once BL-2211 is built` appears in the ADR.
+- [x] Amendment 1 says BL-2211 built item 3.
+- [x] Neither `is to build item 3` nor `once BL-2211 is built` appears in the ADR.
 
 ## Notes
 
@@ -31,3 +31,4 @@ BL-2211 built item 3 and could not edit the ADR: BL-2158 was in `Doing` with `Do
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. ADR-0052 Amendment 1 now says BL-2211 built the 552 write deadline (item 3)
