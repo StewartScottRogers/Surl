@@ -30,10 +30,10 @@ BL-2148 marked the three rows `Draft` because some servers compared a limit of 0
 
 ## Notes
 
-- Audit 2026-12-02: three read-only agents followed every production use of `MaxLineBytes`, `MaxMessageBytes` and `MaxUploadBytes`; none fails at 0. NFR-014 is `Enforced by` its tests. NFR-015 stays `Draft` on BL-2301 (Socket.IO `SocketIoSession.OpenPacket` writes `"maxPayload":0`, which ADR-0120 does not define) and BL-2302 (no test of 0 for gRPC, Kafka request frames, MQTT 5 WebSocket). NFR-016 stays `Draft` on BL-2302 (HTTP/1 proxy body, MQTT 5 packets). Both new tasks are filed in Backlog.
+- Audit 2026-12-02: three read-only agents followed every production use of `MaxLineBytes`, `MaxMessageBytes` and `MaxUploadBytes`; none fails at 0. NFR-014 is `Enforced by` its tests. NFR-015 stays `Draft` on BL-2304 (Socket.IO `SocketIoSession.OpenPacket` writes `"maxPayload":0`, which ADR-0120 does not define) and BL-2305 (no test of 0 for gRPC, Kafka request frames, MQTT 5 WebSocket). NFR-016 stays `Draft` on BL-2305 (HTTP/1 proxy body, MQTT 5 packets). Both new tasks are filed in Backlog.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-29: Backlog -> Doing.
-- 2026-12-02: Doing -> Done. NFR-014 Enforced by named tests; NFR-015 and NFR-016 re-stated from an audit of every use of 0, Draft on BL-2301 and BL-2302
+- 2026-12-02: Doing -> Done. NFR-014 Enforced by named tests; NFR-015 and NFR-016 re-stated from an audit of every use of 0, Draft on BL-2304 and BL-2305

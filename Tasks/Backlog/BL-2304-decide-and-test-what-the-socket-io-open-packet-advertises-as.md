@@ -1,5 +1,5 @@
 ---
-id: BL-2301
+id: BL-2304
 title: Decide and test what the Socket.IO open packet advertises as maxPayload when --max-message is 0
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-015
 created: 2026-12-02
 completed:
 ---
-# BL-2301 — Decide and test what the Socket.IO open packet advertises as maxPayload when --max-message is 0
+# BL-2304 — Decide and test what the Socket.IO open packet advertises as maxPayload when --max-message is 0
 
 ## Goal
 

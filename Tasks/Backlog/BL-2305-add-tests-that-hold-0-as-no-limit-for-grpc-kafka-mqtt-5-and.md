@@ -1,5 +1,5 @@
 ---
-id: BL-2302
+id: BL-2305
 title: Add tests that hold 0 as no limit for gRPC, Kafka, MQTT 5 and the HTTP proxy
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: NFR-015
 created: 2026-12-02
 completed:
 ---
-# BL-2302 — Add tests that hold 0 as no limit for gRPC, Kafka, MQTT 5 and the HTTP proxy
+# BL-2305 — Add tests that hold 0 as no limit for gRPC, Kafka, MQTT 5 and the HTTP proxy
 
 ## Goal
 
