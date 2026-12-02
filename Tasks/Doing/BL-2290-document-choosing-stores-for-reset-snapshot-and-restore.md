@@ -40,3 +40,4 @@ Stand-in: tells a test author how to control one store, and which stores a data 
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
