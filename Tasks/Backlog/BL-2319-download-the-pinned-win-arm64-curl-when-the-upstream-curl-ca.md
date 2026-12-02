@@ -43,16 +43,16 @@ release workflow's "Conformance against the published win-arm64" job gets past
 
 ## Acceptance criteria
 
-- [ ] `action.yml` decides whether to download by whether the pinned file exists at
+- [x] `action.yml` decides whether to download by whether the pinned file exists at
       `steps.pin.outputs.path` after the restore, not by `cache-hit` alone, on both the
       Windows and non-Windows download steps.
-- [ ] The verify step still checks the file's SHA-256 against the pin before anything runs
+- [x] The verify step still checks the file's SHA-256 against the pin before anything runs
       it (ADR-0016 decision 4). A mismatch still fails the job and is never re-pinned.
 - [ ] Dispatching the release workflow (or the workflow that runs the win-arm64
       conformance job) on the shift branch with `dispatch-workflow.ps1`: the
       "Conformance against the published win-arm64" job gets past "Verify the upstream
       curl build". Record the run ID in the Log.
-- [ ] No other cache key, matrix row or pin changes.
+- [x] No other cache key, matrix row or pin changes.
 
 ## Notes
 
@@ -62,8 +62,12 @@ release workflow's "Conformance against the published win-arm64" job gets past
   the cache a path the restore puts back in place (or a key suffix such as `-v2`). Keep it
   to `action.yml`.
 
+- Done 2026-12-02: added a "Check the restored upstream curl build" step (id `restored`, pwsh, writes `present=true|false`) after the cache restore; both download steps now run `if: steps.restored.outputs.present != 'true'`. Verify step untouched, so the SHA-256 check still gates everything. Only the reference-build steps changed; the OpenLDAP and Debug caches are as before.
+- Remaining: the dispatch criterion. The lane cannot push, so the change is not on the shift branch yet and a dispatch now would run the old action. After the shift integrates this commit, dispatch `release.yml` on the shift branch with `dispatch-workflow.ps1 -Id BL-2319 -Workflow release.yml -Ref <shift branch>`, then Block with `run:<id>`.
+
 ## Log
 
 - 2026-12-02: Created.
 - 2026-12-02: Filed from pull request #170's release run 46947060489, where the win-arm64 conformance job found no pinned curl after a cache hit.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Backlog. action.yml fix written; the CI dispatch needs it pushed to the shift branch first, so a later run dispatches release.yml after integration
