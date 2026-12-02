@@ -8,7 +8,7 @@ depends-on: [BL-2242]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary]
 requirement: NFR-012
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2267 — Correct the contracts' XML docs that say no server reads the first head clock
 
@@ -24,13 +24,16 @@ Stand-in: documentation only; no new store, event or fault.
 
 ## Acceptance criteria
 
-- [ ] No XML doc, README or `CLAUDE.md` under `Foundation/Surl.Protocol.Abstractions.UnitLibrary` says that no server reads the first head clock, or that the engine does not set its start, where the code now does.
-- [ ] Each statement left about what is not built names something the code does not do.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] No XML doc, README or `CLAUDE.md` under `Foundation/Surl.Protocol.Abstractions.UnitLibrary` says that no server reads the first head clock, or that the engine does not set its start, where the code now does.
+- [x] Each statement left about what is not built names something the code does not do.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
+
+ExchangeContext.cs and CLAUDE.md were already corrected by the sibling Amendment 6 tasks. Rewrote the two remaining vague "not yet" sentences (ExchangeLimits.HeadTimeout, IConnection.UpgradeToTlsAsync) to say what the code does.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Docs now state what the code does
