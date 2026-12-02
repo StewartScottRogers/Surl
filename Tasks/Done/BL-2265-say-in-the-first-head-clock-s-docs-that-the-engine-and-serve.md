@@ -8,7 +8,7 @@ depends-on: [BL-2246, BL-2247, BL-2248, BL-2249, BL-2250, BL-2251, BL-2252, BL-2
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Documentation/Wiki/Glossary.md]
 requirement: NFR-012
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2265 — Say in the first head clock's docs that the engine and servers use it
 
@@ -22,13 +22,16 @@ ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-i
 
 ## Acceptance criteria
 
-- [ ] `ExchangeContext.cs`'s XML docs for `FirstHeadClockStartTimestamp` and `GetFirstHeadTimeLeft()` say, from reading the code, that the engine sets the start and which servers time their first head with the method.
-- [ ] The library's `CLAUDE.md` and the glossary's "head timeout" row say the same, with no statement that the clock is not yet built where it is.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] `ExchangeContext.cs`'s XML docs for `FirstHeadClockStartTimestamp` and `GetFirstHeadTimeLeft()` say, from reading the code, that the engine sets the start and which servers time their first head with the method.
+- [x] The library's `CLAUDE.md` and the glossary's "head timeout" row say the same, with no statement that the clock is not yet built where it is.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
+
+Listed callers come from grep of GetFirstHeadTimeLeft() call sites; the glossary names no upgrade-timeout status because it was not checked here.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Docs now say the engine sets the start and which servers use the method
