@@ -8,7 +8,7 @@ depends-on: [BL-2292]
 touches: [Conformance/Surl.Conformance.UnitTests]
 requirement: FR-061
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2289 — Prove with pinned curl that resetting only the accounts of a --directory server refuses an added account
 
@@ -31,13 +31,16 @@ Stand-in: proves that a fixture over a mounted directory can forget the accounts
 
 ## Acceptance criteria
 
-- [ ] `StandInAccountResetRecipeTests` exists with the steps above and passes with `dotnet test Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~StandInAccountResetRecipeTests"` on Windows.
-- [ ] The test asserts exit 0 before the reset, exit 22 for the added account and exit 0 for the configured account after it.
-- [ ] `dotnet build` is clean and the fast tests pass.
+- [x] `StandInAccountResetRecipeTests` exists with the steps above and passes with `dotnet test Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~StandInAccountResetRecipeTests"` on Windows.
+- [x] The test asserts exit 0 before the reset, exit 22 for the added account and exit 0 for the configured account after it.
+- [x] `dotnet build` is clean and the fast tests pass.
 
 ## Notes
+
+Added `StandInAccountResetRecipeTests` (one test, three fetches). Used plain HTTP with `--digest` and `--fail`; the 401 is asserted from curl stderr. No new project touched.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. StandInAccountResetRecipeTests proves pinned curl is refused for an added account after ResetAsync([Accounts]) on a --directory server
