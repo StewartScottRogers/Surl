@@ -88,7 +88,10 @@ namespace Surl.Protocol.Ldap;
 /// upgrade too. An exchange the engine cancels for its idle timeout or maximum duration
 /// (<see cref="ExchangeContext.IsCancelledForALimit"/>) gets the Notice of Disconnection
 /// <c>unavailable</c> (52) within <see cref="LimitReplyWriteDeadline"/>, protected inside a
-/// security layer; one cancelled at shutdown ends with no farewell (ADR-0059).
+/// security layer, except during a <c>StartTLS</c> handshake, where the cancelled handshake has
+/// left the connection unusable: the exchange then ends with nothing more written, no reset and
+/// no exception, and notes that the limit ended it. One cancelled at shutdown ends with no
+/// farewell (ADR-0059).
 /// </para>
 /// </remarks>
 public sealed class LdapProtocolServer : IConnectionProtocolServer, IExchangeBytesRedactingServer

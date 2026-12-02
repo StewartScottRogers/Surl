@@ -190,6 +190,27 @@ public sealed class LdapProtocolServerLimitTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_LimitDuringAStartTlsHandshake_EndsWithNothingMoreWrittenAndNoException()
+    {
+        using var exchange = new CancellationTokenSource();
+        var log = new RecordingExchangeLog();
+        var inner = new InMemoryConnection([StartTls(1)]);
+        var connection = new StalledUpgradeConnection(inner) { RefusesWritesAfterACancelledUpgrade = true };
+
+        var serving = Server(new UnitTestAuthenticationPolicy(PasswordLoginVerdict.Accepted), isTlsUpgradeAvailable: true)
+            .ServeAsync(connection, Context(exchange.Token, new ManualTimeProvider(), log: log));
+        await exchange.CancelAsync();
+        await serving;
+
+        Assert.AreEqual(StartTlsAccepted, LdapResponseTranscript.Of(inner.WrittenBytes).Single());
+        Assert.IsFalse(inner.WritesCompleted);
+        Assert.IsFalse(inner.Aborted);
+        CollectionAssert.AreEqual(
+            new[] { "LDAP StartTLS accepted", "The idle timeout or maximum duration ended the exchange during the StartTLS handshake; closed with nothing more written." },
+            log.Notes.ToArray());
+    }
+
+    [TestMethod]
     [DataRow("", DisplayName = "No message")]
     [DataRow("3005", DisplayName = "Part of a message")]
     public async Task ServeAsync_AfterASuccessfulStartTls_TheNextMessageHasNoHeadTimeout(string sentAfterTheUpgrade)
@@ -320,7 +341,12 @@ public sealed class LdapProtocolServerLimitTests
     // A connection whose TLS upgrade ends only when cancelled, as a peer that never finishes the handshake.
     private sealed class StalledUpgradeConnection(InMemoryConnection inner) : IConnection
     {
+        private bool isUpgradeCancelled;
+
         public bool UpgradeCalled { get; private set; }
+
+        // As StreamConnection after a cancelled upgrade: every later write throws IOException.
+        public bool RefusesWritesAfterACancelledUpgrade { get; init; }
 
         public EndPoint LocalEndPoint => inner.LocalEndPoint;
 
@@ -330,7 +356,10 @@ public sealed class LdapProtocolServerLimitTests
 
         public ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken) => inner.ReadAsync(buffer, cancellationToken);
 
-        public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) => inner.WriteAsync(bytes, cancellationToken);
+        public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) =>
+            RefusesWritesAfterACancelledUpgrade && isUpgradeCancelled
+                ? throw new IOException("The connection is unusable after a cancelled TLS upgrade.")
+                : inner.WriteAsync(bytes, cancellationToken);
 
         public ValueTask CompleteWritesAsync(CancellationToken cancellationToken) => inner.CompleteWritesAsync(cancellationToken);
 
@@ -339,7 +368,16 @@ public sealed class LdapProtocolServerLimitTests
         public async ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken)
         {
             UpgradeCalled = true;
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                isUpgradeCancelled = true;
+                throw;
+            }
+
             throw new InvalidOperationException("A stalled handshake ends only by cancellation.");
         }
 

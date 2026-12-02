@@ -54,7 +54,9 @@ unbind; once a bind installs an `ISaslSecurityLayer` every message both ways is 
 4-byte-length buffer the layer protects. It sends the Notice of Disconnection for a message
 whose tag or length it refuses or that does not decode (`LdapDiagnostics`), for an unknown
 operation that is not a write, for a message past `--max-message` outside a security layer,
-and for the idle timeout or maximum duration. It sends none, closing with no reply, when
+and for the idle timeout or maximum duration - except during a `StartTLS` handshake, where the
+cancelled handshake leaves the connection unusable and the exchange ends with nothing more
+written, no `Abort`, no exception and a log note. It sends none, closing with no reply, when
 the first message is not whole in the time the first head clock has left, when a
 `StartTLS` handshake runs past its own head timeout (nothing follows the `success`
 response), when a security-layer buffer is past the layer's maximum or `--max-message` or
