@@ -1,3 +1,4 @@
+using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Nats;
@@ -8,9 +9,11 @@ namespace Surl.Extended.Protocol.Nats;
 /// ending included.
 /// </summary>
 /// <param name="connection">The connection read from.</param>
+/// <param name="progress">Where the connection stands with what its client has sent: caught up while a
+/// read has to wait for the client, handling as soon as one returns (ADR-0100 decision 3.11).</param>
 /// <param name="maxLineBytes">The longest line, its ending included (<c>--max-line</c>); 0 is no
 /// limit (ADR-0006 section 1), leaving only what one array holds.</param>
-internal sealed class NatsControlLineReader(IConnection connection, long maxLineBytes)
+internal sealed class NatsControlLineReader(IConnection connection, long maxLineBytes, PublishingConnectionProgress progress)
 {
     private const int InitialBufferBytes = 4096;
 
@@ -121,7 +124,7 @@ internal sealed class NatsControlLineReader(IConnection connection, long maxLine
             Array.Resize(ref buffer, GrownBufferBytes(buffer.Length));
         }
 
-        var read = await connection.ReadAsync(buffer.AsMemory(end), cancellationToken);
+        var read = await progress.CountAsCaughtUpWhileAsync(connection.ReadAsync(buffer.AsMemory(end), cancellationToken));
         end += read;
         return read > 0;
     }
