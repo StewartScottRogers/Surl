@@ -666,7 +666,7 @@ public sealed partial class Amqp1ContainerConnectionTests
 
     private async Task<List<(ushort Channel, Amqp1Performative? Performative)>> ReadWrittenAsync(byte[] written)
     {
-        var reader = new Amqp1FrameReader(new InMemoryConnection([written]));
+        var reader = new Amqp1FrameReader(new InMemoryConnection([written]), new MessageBus.MessageBus(new ManualTimeProvider()).PublishingConnections.Join());
         List<(ushort, Amqp1Performative?)> frames = [];
         while ((await reader.ReadFrameAsync(uint.MaxValue, TestContext.CancellationToken)).Frame is { } frame)
         {

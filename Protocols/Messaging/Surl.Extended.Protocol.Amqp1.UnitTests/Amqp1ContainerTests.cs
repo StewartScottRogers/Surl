@@ -345,7 +345,7 @@ public sealed class Amqp1ContainerTests
 
     private async Task<List<Amqp1Performative>> ReadFramesAsync(byte[] written)
     {
-        var reader = new Amqp1FrameReader(new InMemoryConnection([written]));
+        var reader = new Amqp1FrameReader(new InMemoryConnection([written]), new MessageBus.MessageBus(new ManualTimeProvider()).PublishingConnections.Join());
         List<Amqp1Performative> frames = [];
         while ((await reader.ReadFrameAsync(uint.MaxValue, TestContext.CancellationToken)).Frame is { } frame)
         {

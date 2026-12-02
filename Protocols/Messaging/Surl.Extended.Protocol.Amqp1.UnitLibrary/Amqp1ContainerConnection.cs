@@ -40,6 +40,7 @@ public sealed partial class Amqp1ContainerConnection
     private readonly Amqp1ContainerOptions options;
     private readonly MessageBus.MessageBus bus;
     private readonly BusConnection busConnection;
+    private readonly PublishingConnectionProgress progress;
     private readonly IAmqp1NodeDirectory nodes;
     private readonly string? accountName;
     private readonly Amqp1FrameReader reader;
@@ -113,7 +114,8 @@ public sealed partial class Amqp1ContainerConnection
         this.afterSubscriptionQueueBound = afterSubscriptionQueueBound;
         busConnection = bus.Connect(accountName);
         nodes = nodesFor is null ? new Amqp1BusNodeDirectory(bus, busConnection, context.Identifiers) : nodesFor(busConnection);
-        reader = new Amqp1FrameReader(connection);
+        progress = bus.PublishingConnections.Join();
+        reader = new Amqp1FrameReader(connection, progress);
         offeredMaxFrameSize = Amqp1FrameLimits.OfferedMaxFrameSize(context.Limits.MaxMessageBytes);
     }
 
@@ -160,6 +162,7 @@ public sealed partial class Amqp1ContainerConnection
         }
 
         busConnection.Dispose();
+        progress.Dispose();
         (UnlessCancelledForALimit(failure) ?? UnlessCancelledForALimit(pumpFailure))?.Throw();
     }
 
