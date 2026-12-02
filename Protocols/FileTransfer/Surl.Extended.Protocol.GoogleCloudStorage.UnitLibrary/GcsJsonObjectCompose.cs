@@ -87,7 +87,7 @@ internal sealed class GcsJsonObjectCompose(ContentStore store, GcsObjectProperti
         {
             var rawName = Uri.EscapeDataString(source.Name).Replace("%2F", "/", StringComparison.Ordinal);
             var mapping = store.MapBucketRequestPathForCaller($"/{route.RawBucket}/{rawName}", caller);
-            var found = mapping.IsMapped ? await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, route.RawBucket, rawName), cancellationToken) : null;
+            var found = mapping.IsMapped ? await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, route.RawBucket, rawName, caller), cancellationToken) : null;
             if (found is null || (source.Generation is { } generation && generation != found.Generation))
             {
                 return (null, GcsJsonError.NotFound);

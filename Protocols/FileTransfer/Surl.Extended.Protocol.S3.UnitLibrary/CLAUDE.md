@@ -40,8 +40,8 @@ What it serves now (BL-418, BL-419, BL-712, BL-713), path style or virtual-hoste
   only when a zero-byte PutObject of `x/` recorded it in the index as a folder object
   (`ObjectMetadataIndex.StoreFolderObjectAsync`; ADR-0108 Amendment 3, BL-728): the listing reads
   every folder object once and the walk yields `x/` just before the keys inside it. Every other
-  folder - empty, made for a deeper key, made by another protocol, or in a share - is not a key.
-  DeleteObject of `x/` does not yet forget the folder object (BL-930).
+  folder - empty, made for a deeper key, made by another protocol, or in a share the caller reads -
+  is not a key.
 - DeleteObject (`DELETE /<bucket>/<key>`, `S3DeleteObject`): needs `--allow-uploads` (off: `403`
   `AccessDenied`) and a login; removes the file, or for a key ending in `/` the folder only when it
   is empty; `204` for every key that holds no object (missing, a folder without the `/`, a key the
@@ -147,8 +147,11 @@ What it serves now (BL-418, BL-419, BL-712, BL-713), path style or virtual-hoste
 
 Every other request is `501 NotImplemented`. Object properties (`S3ObjectPropertiesReader`) come from `ObjectMetadataIndex` under the
 key `S3IndexKey` gives - the path under the served root, a `--bucket` name replaced by its
-content path - and are computed here (MD5, default content type) for a file in a share, which the
-index does not key; PutObject's metadata is kept only for files the index keys.
+content path, percent-decoded - and are computed here (MD5, default content type) for a file in a share the caller
+reads, which the index does not key; PutObject's metadata is kept only for files the index keys.
+Under the name of a share the caller may not read, the key is the one
+`ContentStore.ObjectMetadataKeyFor` gives under `.surl/hidden-share-names/`, so that caller's
+objects and folder objects keep their metadata as under a root name (ADR-0194, Amendment 1).
 
 - `S3ProtocolServer` (public) - `IConnectionProtocolServer` over `Http1ConnectionServer`, and
   `IConnectionRefusalWriter` writing `503 SlowDown`.

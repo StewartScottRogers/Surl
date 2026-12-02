@@ -45,8 +45,10 @@ internal sealed partial class ImapSession
         return await HandshakeWithinTheHeadTimeoutAsync();
     }
 
-    // The handshake has one whole head timeout from this call; past it the session ends with
-    // nothing more written and no reset (ADR-0006, Amendment 6, decision 4). After a handshake the
+    // The handshake has one whole head timeout from this call; past it (ADR-0006, Amendment 6,
+    // decision 4), or when the exchange is cancelled for a limit during it, the session ends with
+    // nothing more written and no reset (section 5): a cancelled upgrade leaves a connection that
+    // cannot be written on, so no * BYE. Shutdown's cancellation propagates. After a handshake the
     // session stays not authenticated, and the login with no credentials is asked about again with
     // the TLS session. A failed handshake throws TlsHandshakeException, which the engine notes.
     private async ValueTask<bool> HandshakeWithinTheHeadTimeoutAsync()
@@ -57,9 +59,11 @@ internal sealed partial class ImapSession
         {
             await connection.UpgradeToTlsAsync(cancellation.Token);
         }
-        catch (OperationCanceledException) when (!CancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!CancellationToken.IsCancellationRequested || context.IsCancelledForALimit)
         {
-            context.Log.Note("The TLS handshake after STARTTLS was not complete within the head timeout; the connection was closed.");
+            context.Log.Note(context.IsCancelledForALimit
+                ? "The exchange was cancelled for a limit during the TLS handshake after STARTTLS; the connection was closed."
+                : "The TLS handshake after STARTTLS was not complete within the head timeout; the connection was closed.");
             return false;
         }
 

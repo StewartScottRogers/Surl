@@ -13,6 +13,14 @@ and applied by the code that owns that stage. Each exchange's `ExchangeDeadlines
 `ExchangeContext.IdleClock`, so a server holding a command-stage delay pauses the idle timeout
 (ADR-0141).
 
+The first head clock (ADR-0006, Amendment 6; BL-2246): every connection exchange handed to a server carries
+`ExchangeContext.FirstHeadClockStartTimestamp`, the engine's `TimeProvider.GetTimestamp()` read after any
+`Accept`-stage delay and before an implicit TLS handshake, so a server that times its first head with
+`GetFirstHeadTimeLeft()` has the head timeout less the handshake's time. Not every server does yet, and the
+amendment's decision 5 lists what times its first head otherwise. The handshake keeps a head-timeout
+clock of its own, started at the same moment. A datagram exchange carries no start. The tests'
+`ManualTimeProvider` overrides `GetTimestamp` and `TimestampFrequency` so elapsed time moves with its timers.
+
 `FaultPlan.AddOverride(FaultOverrideScope, FaultOverride)` (BL-811, ADR-0124 decision 5) puts a
 `Surl.Api` response override in the plan's order under the next `f<n>`. While the plan holds no
 override `FindAsync` completes synchronously under the lock as before; with one, it snapshots the
@@ -69,3 +77,8 @@ closed|reset the connection during the hold by fault rule <rule id>.`, aborts th
 and frees the `--max-connections` slots in `RunExchangeAsync`'s `finally`; the idle clock is restarted either
 way. `IdleClockRestartingConnection` (without restarting the idle clock), `RecordingConnection` and
 `DroppingAfterBytesConnection` forward the watch. A datagram flow has no peer to watch and is held in full.
+The hold ends only once its watch has finished, so neither an implicit TLS handshake nor the server's first
+read overlaps a cancelled watch. Whichever of the delay and the watch ends first decides: a half-close or reset
+the watch reports only after the delay ran out is ignored, and the handshake or the first read meets it
+(ADR-0141, amendment 5; BL-2269). An `IConnection` whose watch ignores its token would hold the exchange open,
+shutdown included.

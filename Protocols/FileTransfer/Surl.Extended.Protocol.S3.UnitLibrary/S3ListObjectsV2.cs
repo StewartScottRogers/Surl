@@ -47,7 +47,7 @@ internal sealed class S3ListObjectsV2(ContentStore store, S3ObjectPropertiesRead
         var objects = new List<(string Key, ObjectProperties Properties)>();
         foreach (var file in page.Contents)
         {
-            if ((file.FolderObject ?? await properties.ReadAsync(file.Mapping, S3IndexKey.Of(store, bucket, file.Key), cancellationToken)) is { } found)
+            if ((file.FolderObject ?? await properties.ReadAsync(file.Mapping, S3IndexKey.Of(store, bucket, file.Key, caller), cancellationToken)) is { } found)
             {
                 objects.Add((file.Key, found));
             }

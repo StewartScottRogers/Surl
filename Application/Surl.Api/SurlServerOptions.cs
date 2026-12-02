@@ -251,8 +251,9 @@ public sealed class SurlServerOptions
     /// <summary>
     /// The string keys the Redis keyspace holds before any listener binds, set in order (a later one replaces an
     /// earlier one of the same database and key); none by default, and not a <c>surl</c> option. A reset returns the
-    /// keyspace to them (ADR-0158, decisions 3 and 4), but a server with a <see cref="DataDirectory"/> or a share on
-    /// disk refuses the reset (<see cref="SurlServer.ResetAsync"/>). Each publishes a
+    /// keyspace to them (ADR-0158, decisions 3 and 4); a server with a <see cref="DataDirectory"/> or a share on
+    /// disk refuses a reset of every store, and resets the keyspace when
+    /// <see cref="Protocol.Abstractions.StoreKind.Keyspace"/> is named (ADR-0195). Each publishes a
     /// <see cref="Protocol.Abstractions.StoreChangedEvent"/> with
     /// <see cref="Protocol.Abstractions.StoreChange.Seeded"/>; the fault plan is not consulted. A null item, an
     /// empty key, a database outside 0 to 15 or an expiry outside 1 millisecond to 365 days is an
@@ -270,8 +271,9 @@ public sealed class SurlServerOptions
     /// <summary>
     /// The LDIF content records (RFC 2849, at most 16 MiB) the LDAP directory holds before any listener binds, beside
     /// those read from <see cref="DataDirectory"/>; <see langword="null"/>, the default, for none, and not a
-    /// <c>surl</c> option. A reset returns the directory to them (ADR-0158, decisions 3 and 4), but a server with a
-    /// <see cref="DataDirectory"/> or a share on disk refuses the reset (<see cref="SurlServer.ResetAsync"/>). Each
+    /// <c>surl</c> option. A reset returns the directory to them (ADR-0158, decisions 3 and 4); a server with a
+    /// <see cref="DataDirectory"/> or a share on disk refuses a reset of every store, and resets the directory when
+    /// <see cref="Protocol.Abstractions.StoreKind.Directory"/> is named (ADR-0195). Each
     /// entry publishes a <see cref="Protocol.Abstractions.StoreChangedEvent"/> with
     /// <see cref="Protocol.Abstractions.StoreChange.Seeded"/>. Text the directory refuses, or any text when no
     /// <c>ldap</c> or <c>ldaps</c> listen URL is served, refuses the start with a
@@ -281,8 +283,9 @@ public sealed class SurlServerOptions
 
     /// <summary>
     /// The DNS zones held before any listener binds, beside those read from <see cref="DataDirectory"/>; none by
-    /// default, and not a <c>surl</c> option. A reset returns to them (ADR-0158, decisions 3 and 4), but a server with
-    /// a <see cref="DataDirectory"/> or a share on disk refuses the reset (<see cref="SurlServer.ResetAsync"/>). Each
+    /// default, and not a <c>surl</c> option. A reset returns to them (ADR-0158, decisions 3 and 4); a server with
+    /// a <see cref="DataDirectory"/> or a share on disk refuses a reset of every store, and resets the zones when
+    /// <see cref="Protocol.Abstractions.StoreKind.Zones"/> is named (ADR-0195). Each
     /// publishes a <see cref="Protocol.Abstractions.StoreChangedEvent"/> with
     /// <see cref="Protocol.Abstractions.StoreChange.Seeded"/>. A null item, apex or text is an
     /// <see cref="ArgumentException"/>. A zone the zones refuse, or any zone when no <c>dns</c> listen URL is served

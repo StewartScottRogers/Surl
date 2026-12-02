@@ -98,22 +98,59 @@ public sealed class SocketIoFaultTests
     }
 
     [TestMethod]
-    public async Task Post_UnderADelayRuleWhenTheSessionEnds_IsStillHeldForTheWholeDelay()
+    public async Task Post_UnderADelayRuleWhenTheSessionEnds_EndsTheHoldAndIsAnsweredOk()
     {
         var harness = new SocketIoServerHarness();
         var hold = TimeSpan.FromMinutes(10);
-        var rule = Rule(FaultKind.Delay) with { DelayMilliseconds = (int)hold.TotalMilliseconds };
-        var polling = await SocketIoPollingClient.OpenAsync(harness, harness.Context(faults: new ScriptedFaultPlan(rule)));
-        var held = polling.PostAsync("40" + TokenPayload);
+        var plan = new ScriptedFaultPlan(Rule(FaultKind.Delay) with { DelayMilliseconds = (int)hold.TotalMilliseconds });
+        var polling = await SocketIoPollingClient.OpenAsync(harness, harness.Context(faults: plan));
+        var held = polling.PostAsync("40" + TokenPayload, context: harness.Context(faults: plan));
         await harness.Clock.WaitForTimerDueAtAsync(harness.Clock.GetUtcNow() + hold);
 
-        // A second concurrent POST ends the session while the first is held.
+        // A second concurrent POST ends the session while the first is held; the clock is never advanced.
         await polling.PostAsync("6");
-        await SocketIoPollingClient.WaitForSessionCountAsync(harness, 0);
 
-        Assert.IsFalse(held.IsCompleted);
-        harness.Clock.Advance(hold);
         Assert.AreEqual("ok", SocketIoPollingClient.Body(await held.WaitAsync(TimeSpan.FromSeconds(10))));
+        await SocketIoPollingClient.WaitForSessionCountAsync(harness, 0);
+    }
+
+    [TestMethod]
+    public async Task Post_UnderADelayRule_PausesItsOwnIdleClockForTheHoldAndRestartsIt()
+    {
+        var harness = new SocketIoServerHarness();
+        var hold = TimeSpan.FromMinutes(10);
+        var plan = new ScriptedFaultPlan(Rule(FaultKind.Delay) with { DelayMilliseconds = (int)hold.TotalMilliseconds });
+        var openerClock = new RecordingIdleClock();
+        var postClock = new RecordingIdleClock();
+        var polling = await SocketIoPollingClient.OpenAsync(harness, harness.Context(faults: plan) with { IdleClock = openerClock });
+        var held = polling.PostAsync("40" + TokenPayload, context: harness.Context(faults: plan) with { IdleClock = postClock });
+        await postClock.FirstPause.WaitAsync(TimeSpan.FromSeconds(10));
+        await harness.Clock.WaitForTimerDueAtAsync(harness.Clock.GetUtcNow() + hold);
+
+        Assert.IsTrue(postClock.IsPaused);
+        harness.Clock.Advance(hold);
+        await held.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.IsFalse(postClock.IsPaused);
+        Assert.AreEqual(1, postClock.RestartCount);
+        Assert.AreEqual(0, openerClock.PauseCount);
+    }
+
+    [TestMethod]
+    public async Task Post_ExchangeCancelledDuringADelay_EndsTheHold()
+    {
+        var harness = new SocketIoServerHarness();
+        using var cancellation = new CancellationTokenSource();
+        var hold = TimeSpan.FromMinutes(10);
+        var plan = new ScriptedFaultPlan(Rule(FaultKind.Delay) with { DelayMilliseconds = (int)hold.TotalMilliseconds });
+        var polling = await SocketIoPollingClient.OpenAsync(harness, harness.Context(faults: plan));
+        var held = polling.PostAsync("40" + TokenPayload, context: harness.Context(cancellationToken: cancellation.Token, faults: plan));
+        await harness.Clock.WaitForTimerDueAtAsync(harness.Clock.GetUtcNow() + hold);
+
+        await cancellation.CancelAsync();
+
+        await held.WaitAsync(TimeSpan.FromSeconds(10)).ContinueWith(_ => { }, TaskScheduler.Default);
+        Assert.IsTrue(held.IsCompleted);
     }
 
     [TestMethod]

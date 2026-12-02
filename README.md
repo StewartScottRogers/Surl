@@ -13,7 +13,7 @@ download. Ctrl-click (⌘-click on a Mac) to open it in its own tab.*
 
 [![Code coverage: lines and branches covered across every production library - click for the full report](https://github.com/StewartScottRogers/Surl/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/Surl/coverage/)
 
-*Every production library, and the `Surl.Console` and `Surl.Api` hosts, is held to 100%
+*Every production library, and the `Surl.Console`, `Surl.Api` and `Surl.Mcp` hosts, is held to 100%
 line and branch coverage, cyclomatic complexity of at most 10 and a CRAP score of at most
 30. The [full report](https://stewartscottrogers.github.io/Surl/coverage/) shows each of
 them against those gates and every member outside one, measured on Windows and regenerated
@@ -564,8 +564,13 @@ registers these tools:
 | Change the stores | `seed_mail`, `put_file`, `delete_file`, `publish_message`, `set_key`, `add_ldap_entries`, `add_dns_zone` |
 | Read the stores back | `list_mailboxes`, `list_messages`, `read_message`, `read_file`, `list_files`, `browse_queue`, `read_retained_message`, `read_log`, `read_key`, `list_keys`, `read_directory`, `read_zone` |
 | Manage accounts | `add_account`, `remove_account`, `set_account_password`, `add_proxy_account`, `remove_proxy_account`, `set_proxy_account_password`, `add_tls_srp_account`, `remove_tls_srp_account`, `set_tls_srp_account_password` |
-| Reset, snapshot and restore | `reset_server`, `snapshot_server`, `restore_server` |
+| Reset, snapshot and restore (all stores, or the set named in `stores`) | `reset_server`, `snapshot_server`, `restore_server` |
 | Inject faults | `add_fault`, `list_faults`, `remove_fault` |
+
+A reset, snapshot or restore acts on every store unless a set is named: `stores` on these tools, an
+`IReadOnlyCollection<StoreKind>` on `Surl.Api` and the `stores` query key on the control endpoint. With a data
+directory the stores in memory can still be reset by naming them. See
+[Choosing the stores](Documentation/Wiki/Surl-As-A-Stand-In.md#choosing-the-stores).
 
 The `surl://aihelp` resources carry the pages of `surl --aihelp`, so the agent learns the
 options from the same text. Listen URLs must be loopback unless the host was started with
@@ -632,7 +637,7 @@ line of Claude Code agents shaped for this one job, not a general-purpose coding
    upstream curl at Surl and checks every exchange.
 4. **Gate.** A finished task lands only if the solution builds with warnings as errors,
    which holds cyclomatic complexity to at most 10, and the fast tests pass. Every
-   production library, and the `Surl.Console` and `Surl.Api` hosts, is also held to 100%
+   production library, and the `Surl.Console`, `Surl.Api` and `Surl.Mcp` hosts, is also held to 100%
    line and branch coverage and a Change Risk Anti-Patterns (CRAP) score of at most 30.
    `Measure-CodeQuality.ps1` measures those two; it is part of neither a lane's check
    before it pushes nor the CI workflow.

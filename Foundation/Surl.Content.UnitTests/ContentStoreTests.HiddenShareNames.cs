@@ -209,6 +209,31 @@ public sealed partial class ContentStoreTests
         Assert.AreEqual(ContentEntryKind.None, rootFiles.GetEntryKind(abandoned));
     }
 
+    [TestMethod]
+    [DataRow("bob")]
+    [DataRow("alice")]
+    public async Task ADifferentlyCasedShareName_OnACaseInsensitiveDisk_NeverReadsListsOrChangesTheRootEntryTheShareShadows(string account)
+    {
+        InMemoryContentFileSystem rootFiles = MemoryWith(("a.txt", "a"), ("team", "shadowed"), ("Folder/", ""));
+        InMemoryContentFileSystem shareFiles = MemoryWith(("doc.txt", "secret"));
+        ContentStore store = StoreWith(
+            new UnitTestCaseInsensitiveContentFileSystem(rootFiles),
+            GrantedShare(shareFiles, ("alice", ContentShareAccess.ReadWrite)));
+        ContentCaller caller = ContentCaller.ForAccount(account, "sftp");
+        ContentPathMapping upper = store.MapRequestPathForCaller("/TEAM", caller);
+        ContentPathMapping missing = store.MapRequestPathForCaller("/NOTHING", caller);
+
+        Assert.AreEqual(ContentEntryKind.None, upper.EntryKind);
+        Assert.AreEqual(missing.EntryKind, upper.EntryKind);
+        Assert.AreEqual(ContentEntryKind.None, store.GetEntryKind(upper));
+        Assert.AreEqual(ContentUploadResult.Written, await store.WriteUploadAsync(upper, Bytes("outsider"), CancellationToken.None));
+        Assert.AreEqual("outsider", await ReadAsync(store, store.MapRequestPathForCaller("/TEAM", caller)));
+        Assert.AreEqual(ContentChangeResult.Done, store.DeleteFile(store.MapRequestPathForCaller("/TEAM", caller)));
+        Assert.AreEqual("shadowed", TextAt(rootFiles, "team"));
+        Assert.AreEqual("secret", TextAt(shareFiles, "doc.txt"));
+        CollectionAssert.DoesNotContain(CallerRootListingNames(store, caller), "TEAM");
+    }
+
     // Bob has no grant in "team". The root holds a.txt and, as asked, an entry of the share's name.
     private static (ContentStore Store, InMemoryContentFileSystem RootFiles, InMemoryContentFileSystem ShareFiles) StoreHidingTeam(string rootNamesake)
     {

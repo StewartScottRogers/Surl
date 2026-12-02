@@ -6,17 +6,17 @@ namespace Surl.Composition;
 /// <summary>
 /// A connection that delivers <paramref name="request"/>, as much as each read's buffer holds, and
 /// then the end of the stream, keeps what the server writes in <see cref="WrittenBytes"/>, records
-/// whether it was aborted, and completes <see cref="Disposed"/> once the engine is done with it.
+/// whether it was aborted, can instead hold open after the request (<c>holdsOpen</c>), and completes <see cref="Disposed"/> once the engine is done with it.
 /// </summary>
 /// <param name="request">The bytes the client sends before closing its side.</param>
-internal sealed class FakeConnection(byte[] request) : IConnection
+internal sealed class FakeConnection(byte[] request, IPEndPoint? remoteEndPoint = null, bool holdsOpen = false) : IConnection
 {
     private readonly MemoryStream written = new();
     private int delivered;
 
     public EndPoint LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, FakeListenerFactory.BoundPort);
 
-    public EndPoint RemoteEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 50000);
+    public EndPoint RemoteEndPoint { get; } = remoteEndPoint ?? new IPEndPoint(IPAddress.Loopback, 50000);
 
     /// <summary>Null until a TLS handshake completed: the connection is plaintext.</summary>
     public TlsSession? TlsSession { get; private set; }
@@ -39,12 +39,23 @@ internal sealed class FakeConnection(byte[] request) : IConnection
     /// <summary>Completes when the engine disposes the connection: its exchange has ended.</summary>
     public TaskCompletionSource Disposed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken)
+    /// <summary>Completes at the first read: a server admitted the connection and is reading from it.</summary>
+    public TaskCompletionSource ReadStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
+        ReadStarted.TrySetResult();
+
+        // A connection held open sends nothing and never closes, so a read waits until the exchange is cancelled.
+        if (holdsOpen && delivered == request.Length)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
         var count = Math.Min(buffer.Length, request.Length - delivered);
         request.AsSpan(delivered, count).CopyTo(buffer.Span);
         delivered += count;
-        return ValueTask.FromResult(count);
+        return count;
     }
 
     public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)

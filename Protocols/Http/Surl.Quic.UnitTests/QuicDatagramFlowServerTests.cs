@@ -244,6 +244,46 @@ public sealed partial class QuicDatagramFlowServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ClosingEndTokenCancelledInTheClosingState_EndsAtOnceOnAClockThatDoesNotMove()
+    {
+        using var key = RSA.Create(2048);
+        using var client = new UnitTestFlowClient();
+        using var closingEnd = new CancellationTokenSource();
+        var protocol = new UnitTestApplicationProtocol((connection, token) => connection.CloseAsync(0x100, token).AsTask());
+
+        var serving = client.Server(UnitTestCertificates.Options(key), protocol).ServeAsync(client.Flow, TestContext.CancellationToken, closingEnd.Token);
+        await client.CompleteHandshakeAsync(TestContext.CancellationToken);
+        await client.UntilAsync(() => client.OneRttFrames<QuicConnectionCloseFrame>().Any(), TestContext.CancellationToken);
+        var completedBefore = serving.IsCompleted;
+        await closingEnd.CancelAsync();
+
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        Assert.IsFalse(completedBefore);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ClosingEndTokenCancelledBeforeTheClose_KeepsRunningAndSendsTheCloseWhenTheApplicationEnds()
+    {
+        using var key = RSA.Create(2048);
+        using var client = new UnitTestFlowClient();
+        using var closingEnd = new CancellationTokenSource();
+        using var release = new SemaphoreSlim(0);
+        var protocol = new UnitTestApplicationProtocol((_, token) => release.WaitAsync(token));
+
+        var serving = client.Server(UnitTestCertificates.Options(key), protocol).ServeAsync(client.Flow, TestContext.CancellationToken, closingEnd.Token);
+        await client.CompleteHandshakeAsync(TestContext.CancellationToken);
+        await client.UntilAsync(() => protocol.Calls == 1, TestContext.CancellationToken);
+        await closingEnd.CancelAsync();
+        await Task.Delay(100, TestContext.CancellationToken);
+        var completedWhileOpen = serving.IsCompleted;
+        release.Release();
+        await client.FinishAsync(serving, TestContext.CancellationToken);
+
+        Assert.IsFalse(completedWhileOpen);
+        Assert.AreEqual(0UL, client.OneRttFrames<QuicConnectionCloseFrame>().Single().ErrorCode);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_CancelledInTheClosingState_ThrowsOperationCanceledAtOnce()
     {
         using var key = RSA.Create(2048);

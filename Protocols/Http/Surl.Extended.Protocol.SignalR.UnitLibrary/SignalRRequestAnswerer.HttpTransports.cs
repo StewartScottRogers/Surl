@@ -17,6 +17,8 @@ namespace Surl.Extended.Protocol.SignalR;
 /// later one with the records waiting, <c>200</c> with no content after 90 s, or <c>204</c> when a newer poll
 /// superseded it or the connection ended. A <c>POST</c> is <c>200</c> once its payload is processed, <c>409</c>
 /// while an earlier post is unprocessed, <c>413</c> past <c>--max-message</c>; a <c>DELETE</c> is <c>202</c>.
+/// The poll answer carrying the hub Close of a session ended for a limit asks for a write deadline
+/// (<see cref="HttpAnswer.AsksForWriteDeadline"/>); no other poll answer does.
 /// </remarks>
 internal sealed partial class SignalRRequestAnswerer
 {
@@ -164,15 +166,27 @@ internal sealed partial class SignalRRequestAnswerer
                 new("Content-Type", "text/event-stream"),
                 new("Cache-Control", "no-cache"),
             ],
-            new HttpAnswerBody.Streamed((writer, token) => RunServerSentEventsAsync(hubConnection, posts, writer, token)),
+            ServerSentEventsBody(hubConnection, posts),
             IsRefusal: false,
             LeavesRequestBodyUnread: request.Body.IsAnnounced);
     }
 
+    // The session's records, streamed; the response of a session ended for a limit must also end - its last
+    // chunk and, when the connection closes, the completion of writes - by that end's write deadline.
+    private HttpAnswerBody.Streamed ServerSentEventsBody(SignalRNegotiatedConnection hubConnection, SignalRPostedPayloads posts)
+    {
+        DateTimeOffset? endWriteDueAt = null;
+
+        return new HttpAnswerBody.Streamed(async (writer, token) => endWriteDueAt = await RunServerSentEventsAsync(hubConnection, posts, writer, token))
+        {
+            EndWriteDueAt = () => endWriteDueAt,
+        };
+    }
+
     // The open response is the session's: it ends when the session does, and the id is then forgotten. A
     // session whose end was given up, at its write deadline or at shutdown, throws, so the response gets no
-    // last chunk.
-    private async Task RunServerSentEventsAsync(SignalRNegotiatedConnection hubConnection, SignalRPostedPayloads posts, HttpAnswerChunkWriter writer, CancellationToken token)
+    // last chunk. Returns when a limit's end must be written, else null.
+    private async Task<DateTimeOffset?> RunServerSentEventsAsync(SignalRNegotiatedConnection hubConnection, SignalRPostedPayloads posts, HttpAnswerChunkWriter writer, CancellationToken token)
     {
         try
         {
@@ -186,6 +200,8 @@ internal sealed partial class SignalRRequestAnswerer
             {
                 throw new SignalREventStreamAbandonedException();
             }
+
+            return session.LimitEndWriteDueAt;
         }
         finally
         {
@@ -266,6 +282,7 @@ internal sealed partial class SignalRRequestAnswerer
             [.. CommonFields(result.Body.Length), new("Content-Type", "application/octet-stream")],
             new HttpAnswerBody.Bytes(result.Body),
             IsRefusal: false,
-            LeavesRequestBodyUnread: request.Body.IsAnnounced);
+            LeavesRequestBodyUnread: request.Body.IsAnnounced,
+            AsksForWriteDeadline: result.CarriesLimitClose);
     }
 }

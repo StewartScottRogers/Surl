@@ -109,7 +109,13 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
     /// <summary>
     /// Answers the request on one HTTP/2 stream as <see cref="AnswerAsync"/> decides it: one
     /// header block, then the DNS response as <c>DATA</c> ending the stream, or a reset when the
-    /// request's <c>DATA</c> did not add up to its <c>content-length</c>.
+    /// request's <c>DATA</c> did not add up to its <c>content-length</c> (<c>PROTOCOL_ERROR</c>).
+    /// A query a drop fault rule drops gets no header block: its stream is reset with
+    /// <c>INTERNAL_ERROR</c> and the connection carries on (ADR-0141, amendment 1). The <c>413</c> has one
+    /// second on the exchange's clock to be written
+    /// (<see cref="Http2RequestStream.TryWriteLimitRefusalAsync"/>); given up on, it is noted in
+    /// the exchange's log, when this handler serves an exchange, and the whole connection is
+    /// closed, never aborted (ADR-0006, amendment 7). No other answer has a write deadline.
     /// </summary>
     /// <param name="stream">The request stream.</param>
     /// <param name="cancellationToken">Cancelled when the client resets the stream or the connection ends.</param>
@@ -126,6 +132,27 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
             return;
         }
 
+        if (answer.DropsExchange)
+        {
+            await stream.ResetAsync(Http2ErrorCode.InternalError, "a fault rule dropped the exchange");
+            return;
+        }
+
+        await (answer.AsksForWriteDeadline
+            ? WriteLimitRefusalAsync(stream, answer)
+            : WriteAsync(stream, answer));
+    }
+
+    private async Task WriteLimitRefusalAsync(Http2RequestStream stream, HttpAnswer answer)
+    {
+        if (!await stream.TryWriteLimitRefusalAsync(() => WriteAsync(stream, answer)))
+        {
+            exchange?.Log.Note($"Stream {stream.Id}: the {answer.Status.Code} was not written within its {Http2ConnectionServer.FarewellWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.");
+        }
+    }
+
+    private static async Task WriteAsync(Http2RequestStream stream, HttpAnswer answer)
+    {
         var body = answer.Body is HttpAnswerBody.Bytes bytes ? bytes.Content : ReadOnlyMemory<byte>.Empty;
         await stream.WriteHeadersAsync(Http2Fields(answer), endStream: body.IsEmpty);
         if (!body.IsEmpty)
@@ -152,7 +179,7 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
 
         if (request.Body.AnnouncedLength > MaxQueryLength)
         {
-            return Refusal(HttpStatus.ContentTooLarge);
+            return QueryTooLong();
         }
 
         return request.Body.IsReadable
@@ -169,7 +196,7 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
 
         if (buffer.IsPastLimit || outcome == HttpRequestBodyDiscardOutcome.TooLarge)
         {
-            return Refusal(HttpStatus.ContentTooLarge);
+            return QueryTooLong();
         }
 
         return outcome == HttpRequestBodyDiscardOutcome.Discarded
@@ -221,6 +248,9 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
     // A body that is too large or cannot be read whole: HTTP/1.1 closes the connection after it.
     private HttpAnswer Refusal(HttpStatus status) =>
         new(status, [.. CommonFields(), ContentLengthZero], HttpAnswerBody.None, IsRefusal: true, LeavesRequestBodyUnread: true);
+
+    // A query past MaxQueryLength is a limit's refusal, so its write has a deadline on HTTP/2 too.
+    private HttpAnswer QueryTooLong() => Refusal(HttpStatus.ContentTooLarge) with { AsksForWriteDeadline = true };
 
     private KeyValuePair<string, string>[] CommonFields() =>
     [

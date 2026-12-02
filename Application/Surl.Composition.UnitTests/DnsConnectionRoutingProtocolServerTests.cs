@@ -8,7 +8,7 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Composition;
 
 [TestClass]
-public sealed class DnsConnectionRoutingProtocolServerTests
+public sealed partial class DnsConnectionRoutingProtocolServerTests
 {
     private const string ExampleGetParameter = "AAABAAABAAAAAAAAA3d3dwdleGFtcGxlA2NvbQAAAQAB";
 

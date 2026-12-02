@@ -31,13 +31,18 @@ and 6), and the server with its connection commands (BL-489, decisions 1, 2, 4, 
   first byte so the server can time the command from it.
 - `RedisServer` is the `IConnectionProtocolServer` (`redis`, `rediss`) and the
   `IConnectionRefusalWriter` (`-ERR max number of clients reached`). `RedisServerConnection`
-  runs one connection: it asks the policy once whether an anonymous caller is let in, applies
-  `--head-timeout` to the first command from accept and to each later one from its first byte,
-  writes a reader protocol error then closes, and closes with no bytes on `CommandTooLarge`.
+  runs one connection: it asks the policy once whether an anonymous caller is let in, gives the
+  first command what `ExchangeContext.GetFirstHeadTimeLeft()` says is left of `--head-timeout` as
+  serving starts (ADR-0006 Amendment 6, BL-2236: with a `FirstHeadClockStartTimestamp`, the time
+  since that start counts, an implicit-TLS handshake after it included; with none, the whole
+  timeout, which is what a context gets until the serving engine sets the start, BL-2246) and each
+  later one the whole `--head-timeout` from its first byte, writes a reader protocol error then
+  closes, and closes with no bytes on `CommandTooLarge`.
   The error and the half-close, the wait for a message's write under way included, get
   `RedisServer.ProtocolErrorWriteDeadline` (one second, on the exchange's `TimeProvider`; BL-2139,
   ADR-0006 section 5), cut off by shutdown but not by a limit's cancellation (ADR-0059); past it
-  the log says so and the exchange ends without an abort.
+  the log says so and the exchange ends without an abort. A test clock used with the head clock's
+  start overrides `GetTimestamp` and `TimestampFrequency` (`ManualTimeProvider` does).
 - `RedisCommandTable` finds a command case-insensitively and answers an unknown command or
   subcommand and a wrong argument count before the login check, as Redis does; `RedisCommand`
   (and `RedisCommandContainer` for `CLIENT`) carries Redis's arity and whether it runs before a

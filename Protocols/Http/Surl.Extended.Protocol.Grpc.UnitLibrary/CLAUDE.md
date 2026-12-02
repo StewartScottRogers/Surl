@@ -5,6 +5,17 @@ upstream curl does not have. ADR-0116 decides how. It is judged by its specifica
 PROTOCOL-HTTP2.md, statuscodes.md and compression.md, and the protobuf encoding guide - never by the Curl
 port's output, and its unit tests replay bytes written by hand from those documents.
 
+The first head clock (ADR-0006, Amendment 6; BL-2250): `GrpcProtocolServer` reads the HTTP/2 preface
+within the time `ExchangeContext.GetFirstHeadTimeLeft()` gives when `ServeAsync` starts - the head
+timeout less the time since `ExchangeContext.FirstHeadClockStartTimestamp`, or the whole head timeout
+from then when that is null. When it runs out before the preface is complete the server notes it in the
+exchange log and returns with nothing written (with no time left, whatever the client sent). A client
+that sends something else or half-closes first still gets `GOAWAY` `PROTOCOL_ERROR`. An infinite head
+timeout, or a time left longer than a timer can wait, starts no timer. The clock covers the preface
+alone: each header block after it has its own head timeout in `Surl.Http2` (ADR-0081 decision 5). A
+test clock used with the start timestamp moves `GetTimestamp` with its timers
+(`ManuallyAdvancedTimeProvider` in the tests).
+
 The calls on HTTP/2 (BL-443, ADR-0116 decisions 0 to 8), through `Surl.Http2`:
 
 - `GrpcStreamHandler` is the `IHttp2StreamHandler` for one connection, built from the services served,
@@ -19,6 +30,15 @@ The calls on HTTP/2 (BL-443, ADR-0116 decisions 0 to 8), through `Surl.Http2`:
   `--max-time`) ends `UNAVAILABLE` `server shutting down` as Trailers or Trailers-Only, or `RST_STREAM`
   `CANCEL` when a reply was cut off mid-write (`GrpcResponseWriter.FinishAtShutdownAsync`), before the
   connection's `GOAWAY`, logged `ended UNAVAILABLE` (ADR-0116 amendment 1, BL-886).
+  A size limit's `RESOURCE_EXHAUSTED` - a status whose `GrpcStatus.IsSizeLimitRefusal` is true: one of
+  the very instances `MessageLargerThanTheLimit`, `CallLargerThanTheLimit` and
+  `ReplyLargerThanTheLimit` - is written through
+  `Http2RequestStream.TryWriteLimitRefusalAsync`: not written within one second on the exchange's clock,
+  it is noted in the exchange log and the whole connection closes, never aborted (ADR-0006 amendment 7;
+  BL-2262). A fault rule's or a request's own `RESOURCE_EXHAUSTED`, even with the same text, is a
+  different status with no write deadline. A method reports a reply past the limit by awaiting its
+  earlier `WriteReplyAsync` calls and then returning `ReplyLargerThanTheLimit`, so the second starts
+  once they are written.
 - `GrpcService` and `GrpcMethod` are what it serves: a method's `IsClientStreaming` decides whether the
   handler reads the whole request first and enforces exactly one message (`request cardinality
   violation`), and its `ServeAsync` answers through a `GrpcCall` and returns the status.

@@ -1,8 +1,7 @@
 # Surl.Extended.Protocol.Amqp0.UnitLibrary
 
 An extended server (ADR-0083) for the `amqp` and `amqps` schemes the Curl port adds, which
-upstream curl does not have; the composition registers it in BL-507, so `surl` does not serve
-them yet. ADR-0112 decides how. It is judged by its specification,
+upstream curl does not have; `Surl.Composition` registers it (BL-507). ADR-0112 decides how. It is judged by its specification,
 AMQP 0-9-1 (2008-11-13) with its XML protocol definition and RabbitMQ's errata, never by the
 Curl port's output, and its unit tests replay bytes written by hand from that specification.
 
@@ -36,6 +35,12 @@ The connection class (BL-505, ADR-0112 decisions 2, 3, 4 and 7):
   answer. `Amqp0BrokerConnection` (partial: login, heartbeats, the open connection) answers one
   connection: header, `start`, the login, `tune`, `open` of the one virtual host `/`, then frames
   until a `close` either way.
+- The first head clock (ADR-0006 Amendment 6; BL-2238): `--head-timeout` covers the opening, from
+  the protocol header to `connection.open-ok`. It has the time
+  `ExchangeContext.GetFirstHeadTimeLeft()` gives, so with
+  `ExchangeContext.FirstHeadClockStartTimestamp` set it is the head timeout less the time since then
+  (zero closes at once), and with none the whole head timeout. Past it the connection closes with no
+  further bytes and a log note. Frames after `open-ok` have no head timeout.
 - Logins go through `ISaslAuthenticationPolicy`: `AMQPLAIN` is turned into a `PLAIN` response
   (`Amqp0ConnectionStartOk.ToPlainResponse`), challenges travel as `secure`/`secure-ok`, and a
   refusal is `connection.close` 403. `ANONYMOUS` is offered only with

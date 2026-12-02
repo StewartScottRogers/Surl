@@ -8,7 +8,11 @@ namespace Surl.Extended.Protocol.Stomp;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each connection must send CONNECT or STOMP within the head timeout, or is closed with no bytes.
+/// Each connection must send a complete CONNECT or STOMP within the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when <see cref="ServeAsync"/> starts
+/// reading, or is closed with no bytes (ADR-0006 amendment 6): the whole head timeout, less, when
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/> is set, the time elapsed since then.
+/// An infinite head timeout never ends the wait, and no later frame has a head timeout.
 /// The version is the highest of 1.0, 1.1 and 1.2 the client's <c>accept-version</c> names (1.0
 /// without one); the login (<c>login</c> and <c>passcode</c>) is judged by the
 /// <see cref="IAuthenticationPolicy"/>; and CONNECTED carries <c>version</c>, <c>heart-beat</c>

@@ -80,6 +80,15 @@ DNS over HTTPS (BL-483, ADR-0092 decision 5; RFC 8484):
   `Allow: GET, POST`. A dropped query is `400`; every other is `200` with the DNS response and
   `Cache-Control: max-age` from `DnsOverHttpsCacheLifetime` (the smallest answer TTL, else the
   negative answer's SOA TTL, else 0).
+- A query a `drop` fault rule drops (ADR-0141, amendment 1) is answered with `HttpAnswer.DropsExchange`, so nothing of
+  it is written: HTTP/1.1 aborts the connection, and on an HTTP/2 stream `ServeStreamAsync` resets that stream with
+  `INTERNAL_ERROR` (BL-2280), the connection carrying on.
+- The `413`'s write deadline (BL-2263; ADR-0006, section 5 and amendment 7): the answer sets
+  `AsksForWriteDeadline`, and on an HTTP/2 stream `ServeStreamAsync` writes it through
+  `Http2RequestStream.TryWriteLimitRefusalAsync`; not written within one second on the exchange's clock, it is
+  noted in the exchange log and the connection closes without an abort. It has no body, so it waits for no
+  flow-control window. No other answer on a stream has a write deadline. On HTTP/1.1 `Surl.HttpServing` bounds
+  every refusal.
 - `DnsQueryAnswerer.AnswerOverHttp` answers one query; allowed AXFR and IXFR are `NOTIMP` there.
 - EDNS(0) padding is answered on DoH and DoQ (`DnsResponseWriter.WritePaddedWithin`, multiples of 468; UDP and TCP never pad).
 - The optional login (BL-827; ADR-0092 decision 5): a handler made with an `IHttpAuthenticationSession` (the exchange constructor's
@@ -95,7 +104,7 @@ DNS over QUIC (BL-484, ADR-0092 decision 5; RFC 9250):
   connection on `Surl.Quic`'s `QuicDatagramFlowServer`: ALPN `doq` only,
   `initial_max_streams_bidi` 100, `initial_max_streams_uni` 0, no `max_datagram_frame_size`, the
   idle timeout it is given, and the head timeout as the handshake timeout. Cancelled before the
-  handshake completes, the flow stops at once; after, `DnsOverQuicConnectionServer` answers it.
+  handshake completes, the flow stops at once; after, `DnsOverQuicConnectionServer` answers it. The exchange's `ShutdownToken` is the flow server's closing-end token (BL-2314, ADR-0196): shutdown never waits out a QUIC closing or draining state, while a limit cancellation still holds it.
 - `DnsOverQuicConnectionServer` (`IQuicApplicationProtocol`) serves each client bidirectional
   stream on a task of its own: the two-byte length and the query, answered with
   `DnsQueryAnswerer.AnswerOverStream` (each response length-prefixed, FIN after the last) without

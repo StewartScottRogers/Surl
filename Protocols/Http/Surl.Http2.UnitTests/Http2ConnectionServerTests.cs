@@ -119,6 +119,28 @@ public sealed class Http2ConnectionServerTests
         Assert.IsTrue(frames[^1] is Http2GoAwayFrame { LastStreamId: 1, ErrorCode: Http2ErrorCode.NoError });
     }
 
+    // The cancellation reaches a stream's token before it reaches the connection's stream writes.
+    // A handler that is done in that gap still leaves nothing between its farewell and the GOAWAY.
+    [TestMethod]
+    public async Task ServeAsync_HandlerDoneBeforeTheShutdownReachesTheStreamWrites_IsNotFollowedByRstStreamNoError()
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1, endStream: false))], peerHalfClosesWhenExhausted: false);
+        var handler = new InlineFarewellResetHandler();
+        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var context = Context(new RecordingExchangeLog()) with { CancellationToken = shutdown.Token, ShutdownToken = shutdown.Token };
+        var serving = new Http2ConnectionServer(handler, context, connection).ServeAsync();
+
+        await handler.Waiting.Task.WaitAsync(TestContext.CancellationToken);
+        await shutdown.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        var frames = Http2TestClient.Frames(connection.WrittenBytes);
+        Assert.IsTrue(frames[^2] is Http2RstStreamFrame { StreamId: 1, ErrorCode: Http2ErrorCode.Cancel });
+        Assert.IsTrue(frames[^1] is Http2GoAwayFrame { LastStreamId: 1, ErrorCode: Http2ErrorCode.NoError });
+        Assert.HasCount(1, frames.OfType<Http2RstStreamFrame>().ToArray());
+    }
+
     [TestMethod]
     public async Task ServeAsync_ClientClosesWhileAHandlerWaits_IsNotAnExchangeCancellation()
     {
@@ -166,6 +188,23 @@ public sealed class Http2ConnectionServerTests
                     ? stream.WriteFarewellResetAsync(Http2ErrorCode.Cancel)
                     : stream.WriteFarewellTrailersAsync([new HpackHeaderField(":status", "200"), new HpackHeaderField("grpc-status", "14")]));
             }
+        }
+    }
+
+    // Wakes on the stream's cancellation inline, on the cancelling thread, so its farewell
+    // RST_STREAM CANCEL and its return both happen before that thread cancels anything further.
+    private sealed class InlineFarewellResetHandler : IHttp2StreamHandler
+    {
+        public TaskCompletionSource Waiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task ServeStreamAsync(Http2RequestStream stream, CancellationToken cancellationToken)
+        {
+            // No RunContinuationsAsynchronously: the rest of this method runs inside the callback.
+            var cancelled = new TaskCompletionSource();
+            cancellationToken.Register(cancelled.SetResult);
+            Waiting.SetResult();
+            await cancelled.Task;
+            await stream.WriteFarewellResetAsync(Http2ErrorCode.Cancel);
         }
     }
 

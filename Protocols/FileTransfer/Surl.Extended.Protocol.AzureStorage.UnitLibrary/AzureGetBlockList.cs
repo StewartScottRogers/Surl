@@ -38,7 +38,7 @@ internal sealed class AzureGetBlockList(ContentStore store, AzureBlobPropertiesR
         }
 
         var mapping = store.MapBucketRequestPathForCaller(target.Path, caller);
-        var found = await ReadPropertiesAsync(target, mapping, cancellationToken);
+        var found = await ReadPropertiesAsync(target, mapping, caller, cancellationToken);
         var (committed, uncommitted) = await BlocksAsync(target, mapping, cancellationToken);
         if (found is null && uncommitted.Count == 0)
         {
@@ -74,9 +74,9 @@ internal sealed class AzureGetBlockList(ContentStore store, AzureBlobPropertiesR
             : AzureRefusal.InvalidQueryParameterValue("blocklisttype", sent, "The block list type must be committed, uncommitted or all.");
     }
 
-    private async Task<ObjectProperties?> ReadPropertiesAsync(AzureBlobTarget target, ContentPathMapping mapping, CancellationToken cancellationToken) =>
+    private async Task<ObjectProperties?> ReadPropertiesAsync(AzureBlobTarget target, ContentPathMapping mapping, ContentCaller caller, CancellationToken cancellationToken) =>
         mapping.IsMapped
-            ? await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob), cancellationToken)
+            ? await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller), cancellationToken)
             : null;
 
     // A copy of the blob's lists, taken in turn with the writers.

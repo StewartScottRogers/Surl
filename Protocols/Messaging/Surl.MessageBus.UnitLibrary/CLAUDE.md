@@ -130,6 +130,9 @@ What it holds now (BL-629):
   fanout, headers and declared topic exchanges; STOMP's `/queue/`) brings no message from outside its
   bindings. `SeedEnqueue`, the test host's own, still
   fills it.
+- **A subscription bind asks for the description (BL-2299, ADR-0146 Amendment 16).** `BusConnection.BindSubscriptionQueue`
+  binds as `BindQueue` does but is `QueueDescriptionDiffers` and binds nothing unless the queue carries exactly the
+  description given, judged under the binding lock; a queue with none is refused too. `BindQueue` is unchanged.
 - **A subscription queue's one filter (BL-2164, ADR-0146 Amendment 13).** `BindQueue` on a queue
   carrying a description succeeds for a filter it already has, changing nothing, and is `AccessDenied`
   for any other once it has one. While it has no filter, it takes a bind only from a connection that declared or

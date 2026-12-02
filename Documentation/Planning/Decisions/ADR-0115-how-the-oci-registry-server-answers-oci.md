@@ -149,7 +149,7 @@ How a path is read:
   claims; the check runs on the first read and its result is cached in ADR-0100's object metadata
   index against the file's stamp (size and last-write time), so a file replaced by another protocol
   is checked again. One that does not match is `404 BLOB_UNKNOWN` or `MANIFEST_UNKNOWN` and noted
-  (ADR-0100 decision 2.4). (Under a share's name nothing is cached: see Amendment 3.)
+  (ADR-0100 decision 2.4). (Under a share the caller may read nothing is cached; under one it may not, the key is the hidden one: Amendment 4.)
 
 #### 2.2 Names the store refuses (ADR-0100 decision 2.2's OCI row)
 
@@ -536,3 +536,14 @@ to the registry.
 3. **No verified digest is cached under a share's name,** for either kind of caller: the files are in
    the share, outside the root the object metadata index keys, or under `.surl/hidden-share-names`, not
    at the key's path. Every read there hashes the file again, narrowing decision 2.1.
+
+## Amendment 4 - the digest check under a hidden share's name is cached as under a missing name (BL-2257, 2026-12-02)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"). Amends Amendment 3 point 3.
+
+1. **The key is the store's.** The registry asks `ContentStore.ObjectMetadataKeyFor(path, caller)` for the key
+   of a blob file (ADR-0194 Amendment 1). To a caller who may not read the share a first segment names, that is
+   `.surl/hidden-share-names/` and the path, so the check is cached against the file's stamp exactly as under
+   a missing name, and never vouches for the share's file or the shadowed root entry, which have other keys.
+2. **A caller who may read the share** still gets no key: its files are outside the root the index keys, so
+   every read there hashes the file again.

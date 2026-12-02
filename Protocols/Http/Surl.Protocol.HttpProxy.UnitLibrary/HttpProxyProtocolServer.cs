@@ -18,6 +18,18 @@ namespace Surl.Protocol.HttpProxy;
 /// one <c>Host</c> is <c>400</c>.
 /// </para>
 /// <para>
+/// <b>First head clock</b> (ADR-0006, Amendment 6). The first request head, or on a connection
+/// whose TLS agreed ALPN <c>h2</c> the HTTP/2 connection preface, has the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when its read starts: the head
+/// timeout less what has elapsed since
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, and the whole head timeout when
+/// that is <see langword="null"/>. A preface not complete in time is noted and the connection
+/// closes with no bytes written. A later HTTP/1.x head has the whole head timeout from its first
+/// byte, each HTTP/2 header block has a clock of its own (ADR-0081 decision 5), and connecting
+/// to an origin and reading its response head have the whole
+/// <see cref="ExchangeLimits.HeadTimeout"/>.
+/// </para>
+/// <para>
 /// <b>Proxy login.</b> Every request and every <c>CONNECT</c> is first judged by the proxy
 /// authentication policy's session for curl's connection (ADR-0088 decision 5), given the
 /// request's fields with <c>Authorization</c> removed and <c>Proxy-Authorization</c> read as

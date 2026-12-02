@@ -182,6 +182,29 @@ public sealed class XmppServerStartTlsTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_FirstHeadClockStartedEarlier_HeaderAfterProceedHasTheWholeHeadTimeout()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var connection = new InMemoryConnection(Chunks(ClientHeader, StartTls), new IPEndPoint(IPAddress.Loopback, 5222), peerHalfClosesWhenExhausted: false);
+        var context = Context(clock, new RecordingExchangeLog()) with { FirstHeadClockStartTimestamp = start };
+        var serving = new XmppServer(Options()).ServeAsync(connection, context);
+        await WaitUntilAsync(() => connection.UpgradeRequested);
+
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(2, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual(
+            ResponseHeader(1) + RequiredStartTlsFeatures + Proceed + ErrorAndClose("connection-timeout"), Encoding.UTF8.GetString(connection.WrittenBytes));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_AllowPlaintextAuthentication_OffersVoluntaryStartTlsBesideThePlainTextMechanisms()
     {
         var options = Options() with { AllowPlaintextAuthentication = true };

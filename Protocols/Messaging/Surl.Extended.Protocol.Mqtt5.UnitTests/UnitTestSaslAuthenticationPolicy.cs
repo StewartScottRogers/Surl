@@ -16,6 +16,12 @@ internal sealed class UnitTestSaslAuthenticationPolicy(params string[] mechanism
     /// <summary>The steps the exchanges take, in order, across every exchange.</summary>
     public SaslLoginStep[] ScriptedSteps { get; init; } = [];
 
+    /// <summary>
+    /// The step, counted from 0 across every exchange, that stays waiting until its token cancels
+    /// it; <see langword="null"/> for none.
+    /// </summary>
+    public int? StallsAtStep { get; init; }
+
     /// <summary>Every exchange started, in order.</summary>
     public List<SaslExchangeStart> Starts { get; } = [];
 
@@ -41,16 +47,24 @@ internal sealed class UnitTestSaslAuthenticationPolicy(params string[] mechanism
         return new ScriptedExchange(this);
     }
 
-    private SaslLoginStep NextStep() => ScriptedSteps[next++];
+    private async ValueTask<SaslLoginStep> NextStepAsync(CancellationToken cancellationToken)
+    {
+        if (next == StallsAtStep)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
+
+        return ScriptedSteps[next++];
+    }
 
     private sealed class ScriptedExchange(UnitTestSaslAuthenticationPolicy policy) : ISaslExchange
     {
-        public ValueTask<SaslLoginStep> BeginAsync(CancellationToken cancellationToken) => ValueTask.FromResult(policy.NextStep());
+        public ValueTask<SaslLoginStep> BeginAsync(CancellationToken cancellationToken) => policy.NextStepAsync(cancellationToken);
 
         public ValueTask<SaslLoginStep> ContinueAsync(ReadOnlyMemory<byte> response, CancellationToken cancellationToken)
         {
             policy.Responses.Add(Encoding.ASCII.GetString(response.Span));
-            return ValueTask.FromResult(policy.NextStep());
+            return policy.NextStepAsync(cancellationToken);
         }
     }
 }

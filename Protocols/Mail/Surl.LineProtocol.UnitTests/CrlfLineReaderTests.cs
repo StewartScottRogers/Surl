@@ -9,6 +9,9 @@ public sealed class CrlfLineReaderTests
     private static readonly TimeSpan HeadTimeout = ExchangeLimits.Default.HeadTimeout;
     private static readonly TimeSpan JustUnderHeadTimeout = HeadTimeout - TimeSpan.FromTicks(1);
 
+    // One millisecond past the longest time a timer can wait, 4294967294 milliseconds.
+    private static readonly TimeSpan TooLongForATimer = TimeSpan.FromMilliseconds(uint.MaxValue);
+
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
@@ -89,6 +92,63 @@ public sealed class CrlfLineReaderTests
         Assert.AreEqual("G", await RemainingTextAsync(connection, TestContext.CancellationToken));
     }
 
+
+    [TestMethod]
+    [DataRow("NOOPQR", true, DisplayName = "A line exactly at the limit is read")]
+    [DataRow("NOOPQRS", false, DisplayName = "A line one byte past the limit is too long")]
+    public async Task ReadLineAsync_LineBufferedBehindACountedRun_IsHeldToTheLimit(string next, bool isRead)
+    {
+        var limits = ExchangeLimits.Default with { MaxLineBytes = 8 };
+        using var reader = Reader(Connection("A1 {3}\r\nabc" + next + "\r\nX"), limits);
+        await reader.ReadLineAsync(TestContext.CancellationToken);
+        await reader.ReadCountedRunAsync(3, new MemoryStream(), TestContext.CancellationToken);
+
+        var result = await reader.ReadLineAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(isRead ? CrlfLineReadOutcome.LineRead : CrlfLineReadOutcome.LineTooLong, result.Outcome);
+    }
+
+    [TestMethod]
+    [DataRow("NOOPQR", true)]
+    [DataRow("NOOPQRS", false)]
+    public async Task ReadLineUnderLineClockAsync_LineBufferedBehindACountedRun_IsHeldToTheLimit(string next, bool isRead)
+    {
+        var limits = ExchangeLimits.Default with { MaxLineBytes = 8 };
+        using var reader = Reader(Connection("A1 {3}\r\nabc" + next + "\r\nX"), limits);
+        await reader.ReadLineAsync(TestContext.CancellationToken);
+        await reader.ReadCountedRunUnderLineClockAsync(3, new MemoryStream(), TestContext.CancellationToken);
+
+        var result = await reader.ReadLineUnderLineClockAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(isRead ? CrlfLineReadOutcome.LineRead : CrlfLineReadOutcome.LineTooLong, result.Outcome);
+    }
+
+    [TestMethod]
+    [DataRow("NOOPQR", true)]
+    [DataRow("NOOPQRS", false)]
+    public async Task ReadLineAsync_LineBufferedBehindADotStuffedBody_IsHeldToTheLimit(string next, bool isRead)
+    {
+        var limits = ExchangeLimits.Default with { MaxLineBytes = 8 };
+        using var reader = Reader(Connection("DATA\r\nx\r\n.\r\n" + next + "\r\nX"), limits);
+        await reader.ReadLineAsync(TestContext.CancellationToken);
+        await reader.ReadDotStuffedBodyAsync(new MemoryStream(), TestContext.CancellationToken);
+
+        var result = await reader.ReadLineAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(isRead ? CrlfLineReadOutcome.LineRead : CrlfLineReadOutcome.LineTooLong, result.Outcome);
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_LimitOfZero_ReadsALongLineBufferedBehindACountedRun()
+    {
+        var limits = ExchangeLimits.Default with { MaxLineBytes = 0 };
+        var longLine = new string('x', 500);
+        using var reader = Reader(Connection("A1 {3}\r\nabc" + longLine + "\r\n"), limits);
+        await reader.ReadLineAsync(TestContext.CancellationToken);
+        await reader.ReadCountedRunAsync(3, new MemoryStream(), TestContext.CancellationToken);
+
+        Assert.AreEqual(longLine, await ReadTextAsync(reader));
+    }
     [TestMethod]
     public async Task ReadLineAsync_LimitOfZero_ReadsALineLongerThanTheBuffer()
     {
@@ -413,6 +473,83 @@ public sealed class CrlfLineReaderTests
         var unread = new byte[16];
         var read = await connection.ReadAsync(unread, TestContext.CancellationToken);
         Assert.AreEqual("NOOP\r\n", Text(unread.AsSpan(0, read)));
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_HeadTimeoutTooLongForATimer_MeansNoTimeoutForEveryLine()
+    {
+        var clock = new ManualTimeProvider();
+        var limits = ExchangeLimits.Default with { HeadTimeout = TooLongForATimer };
+        using var reader = new CrlfLineReader(OpenConnection("NOOP\r\n", "QU", "IT\r\n"), limits, clock);
+        Assert.AreEqual(0, clock.PendingTimerCount);
+
+        Assert.AreEqual("NOOP", await ReadTextAsync(reader));
+        Assert.AreEqual("QUIT", await ReadTextAsync(reader));
+
+        Assert.AreEqual(0, clock.PendingTimerCount);
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_FirstLineTimeoutTooLongForATimer_MeansNoTimeoutForTheFirstLine()
+    {
+        var clock = new ManualTimeProvider();
+        using var reader = ReaderWithFirstLineTimeout(OpenConnection("NO", "OP\r\n", "QU"), TooLongForATimer, clock);
+        Assert.AreEqual(0, clock.PendingTimerCount);
+
+        Assert.AreEqual("NOOP", await ReadTextAsync(reader));
+
+        Assert.AreEqual(0, clock.PendingTimerCount);
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_LaterLineUnderAHeadTimeoutTooLongForATimerAfterAFirstLineTimeout_StartsNoTimer()
+    {
+        var clock = new ManualTimeProvider();
+        var limits = ExchangeLimits.Default with { HeadTimeout = TooLongForATimer };
+        using var reader = ReaderWithFirstLineTimeout(OpenConnection("NOOP\r\nQU", "IT\r\n"), HeadTimeout, clock, limits);
+
+        Assert.AreEqual("NOOP", await ReadTextAsync(reader));
+        Assert.AreEqual("QUIT", await ReadTextAsync(reader));
+
+        Assert.AreEqual(0, clock.PendingTimerCount);
+    }
+
+    [TestMethod]
+    public async Task ReadLineUnderLineClockAsync_FirstLineTimeoutTooLongForATimer_StartsNoTimer()
+    {
+        var clock = new ManualTimeProvider();
+        using var reader = ReaderWithFirstLineTimeout(OpenConnection("NOOP\r\n", "MORE\r\n"), TooLongForATimer, clock);
+        Assert.AreEqual("NOOP", await ReadTextAsync(reader));
+
+        var more = await reader.ReadLineUnderLineClockAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(CrlfLineReadOutcome.LineRead, more.Outcome);
+        Assert.AreEqual(0, clock.PendingTimerCount);
+    }
+
+    [TestMethod]
+    public async Task ReadCountedRunUnderLineClockAsync_HeadTimeoutTooLongForATimer_StartsNoTimer()
+    {
+        var clock = new ManualTimeProvider();
+        var limits = ExchangeLimits.Default with { HeadTimeout = TooLongForATimer };
+        using var reader = new CrlfLineReader(OpenConnection("A {4}\r\n", "ABCD"), limits, clock);
+        Assert.AreEqual("A {4}", await ReadTextAsync(reader));
+
+        var outcome = await reader.ReadCountedRunUnderLineClockAsync(4, new MemoryStream(), TestContext.CancellationToken);
+
+        Assert.AreEqual(CountedRunReadOutcome.RunRead, outcome);
+        Assert.AreEqual(0, clock.PendingTimerCount);
+    }
+
+    [TestMethod]
+    public void Constructor_FirstLineTimeoutOfExactlyTheLongestTimer_StillStartsATimer()
+    {
+        var clock = new ManualTimeProvider();
+        var longestTimer = TooLongForATimer - TimeSpan.FromMilliseconds(1);
+
+        using var reader = ReaderWithFirstLineTimeout(OpenConnection(), longestTimer, clock);
+
+        Assert.AreEqual(1, clock.PendingTimerCount);
     }
 
     [TestMethod]

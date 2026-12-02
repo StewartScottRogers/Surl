@@ -164,8 +164,8 @@ internal sealed class GcsUploadStaging(ContentStore store, GcsPutObject putObjec
         var mapping = store.MapBucketRequestPathForCaller(target.ObjectPath, caller);
 
         return upload.Metadata is { } metadata
-            ? await putObject.StoreMetadataAsync(target.RawBucket, target.RawName, mapping, metadata, eTag, crc32c, uploads.TimeProvider.GetUtcNow(), cancellationToken)
-            : await putObject.StoreMetadataAsync(upload.MetadataFields, target, mapping, eTag, crc32c, uploads.TimeProvider.GetUtcNow(), cancellationToken);
+            ? await putObject.StoreMetadataAsync(target.RawBucket, target.RawName, caller, mapping, metadata, eTag, crc32c, uploads.TimeProvider.GetUtcNow(), cancellationToken)
+            : await putObject.StoreMetadataAsync(upload.MetadataFields, target, caller, mapping, eTag, crc32c, uploads.TimeProvider.GetUtcNow(), cancellationToken);
     }
 
     /// <summary>
@@ -202,7 +202,7 @@ internal sealed class GcsUploadStaging(ContentStore store, GcsPutObject putObjec
             return (OpeningRefusal(opening.Result), null);
         }
 
-        var upload = new GcsStagedUpload(RandomNumberGenerator.GetHexString(32, lowercase: true), kind, target, request.Fields, session, uploads.TimeProvider.GetUtcNow());
+        var upload = new GcsStagedUpload(RandomNumberGenerator.GetHexString(32, lowercase: true), kind, target, request.Fields, session, uploads.TimeProvider.GetUtcNow(), caller.AccountName);
         uploads.Add(upload);
 
         return (null, upload);

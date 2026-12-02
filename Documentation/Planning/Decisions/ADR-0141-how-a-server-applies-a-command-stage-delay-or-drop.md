@@ -149,3 +149,31 @@ duplication: the listen URL as the instance reports it was formatted by the engi
 **Alternatives rejected:** cancelling the transport read before the upgrade (it can lose bytes or break the
 transport), and waiting for it to finish before upgrading (a deadlock when the client has sent all it will
 until the server answers).
+
+## Amendment 5 — the `Accept` hold ends only once its watch has finished (BL-2269)
+
+- **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-11-29, in BL-2269.
+- **Why:** the engine's `Accept` hold cancelled its watch without waiting for it. A watch still running on
+  another thread made an implicit-TLS upgrade refuse (amendment 4 decision 1) or overlapped the server's first
+  read. A test reproduced the refusal with `InMemoryConnection`, which finishes a cancelled watch on another
+  thread.
+
+1. **The hold waits.** However an `Accept`-stage hold ends (the delay runs out, the client leaves, or the
+   exchange is cancelled, at shutdown included), the engine goes on only once the watch call has finished. The
+   cancelled transport read amendment 2 decision 2 leaves waiting is not waited for: the call that watched is.
+2. **One rule for how it ended: whichever ends first decides.** A watch that reports `PeerClosed` or
+   `PeerReset` before the delay runs out ends the exchange as amendment 2 decision 4 says. One that reports it
+   only after the delay ran out is ignored: the engine goes on, and the handshake or the server's first read
+   meets the close or reset itself, as for a client that leaves an instant later. When both have already ended
+   as the engine looks, the delay counts as first, so a delay of zero serves a client that has half-closed, as
+   before.
+3. **A watch must honour its token.** One that did not would keep the exchange open past the delay and past
+   shutdown. `StreamConnection`, `InMemoryConnection` and the wrappers that forward to them do.
+4. **The command stage is unchanged** and already follows decisions 1 and 2 for a hold that runs out:
+   `CommandStageFaults` waits for its watch and ignores what it then reports.
+5. **No byte Surl sends changes**, and no event, option or contract member does. Not measured against upstream
+   curl.
+
+**Alternative rejected:** letting the watch's late report end the exchange unserved. It changes what a delay of
+zero does for a client that half-closed, and makes the `Accept` stage differ from the `Command` stage, to decide
+a tie that no test can arrange on a real socket.

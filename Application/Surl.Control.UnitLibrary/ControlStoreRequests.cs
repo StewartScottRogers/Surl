@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Surl.HttpMessage;
 using Surl.HttpServing;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Control;
 
@@ -17,6 +18,9 @@ namespace Surl.Control;
 /// <param name="answers">Writes the answers.</param>
 internal sealed class ControlStoreRequests(IControlTarget target, ControlSnapshotShelf snapshots, ControlAnswers answers)
 {
+    /// <summary>The query keys the reset, snapshot and restore requests take.</summary>
+    public static readonly string[] StoreSelectionQueryKeys = ["stores"];
+
     private const int MaxDatabases = 16;
     private const long MaxExpireMilliseconds = 31_536_000_000;
 
@@ -267,36 +271,44 @@ internal sealed class ControlStoreRequests(IControlTarget target, ControlSnapsho
             ? answers.NoContent(request.Http)
             : throw NotFound($"no {kind} is named {request.Parameters[0]}");
 
-    /// <summary><c>POST /v1/reset</c>.</summary>
+    /// <summary><c>POST /v1/reset</c>: resets every store, or those <c>stores</c> names (ADR-0195 decision 8).</summary>
     /// <param name="request">The request.</param>
-    /// <returns><c>204</c>.</returns>
+    /// <returns><c>204</c>; <c>400</c> for a bad <c>stores</c>.</returns>
     public async Task<HttpAnswer> ResetAsync(ControlRequest request)
     {
-        await target.ResetAsync(request.CancellationToken);
+        await target.ResetAsync(SelectedStores(request), request.CancellationToken);
 
         return answers.NoContent(request.Http);
     }
 
-    /// <summary><c>POST /v1/snapshots</c>: takes and keeps a snapshot.</summary>
+    /// <summary><c>POST /v1/snapshots</c>: takes and keeps a snapshot of every store, or of those <c>stores</c> names.</summary>
     /// <param name="request">The request.</param>
-    /// <returns><c>201 {"snapshot_id"}</c>.</returns>
+    /// <returns><c>201 {"snapshot_id"}</c>; <c>400</c> for a bad <c>stores</c>.</returns>
     public async Task<HttpAnswer> SnapshotAsync(ControlRequest request)
     {
-        var snapshotId = snapshots.Keep(await target.SnapshotAsync(request.CancellationToken));
+        var snapshotId = snapshots.Keep(await target.SnapshotAsync(SelectedStores(request), request.CancellationToken));
 
         return answers.Json(request.Http, ControlError.Created, new ControlSnapshotIdJson(snapshotId), ControlJsonContext.Default.ControlSnapshotIdJson);
     }
 
-    /// <summary><c>POST /v1/snapshots/{id}/restore</c>.</summary>
+    /// <summary>
+    /// <c>POST /v1/snapshots/{id}/restore</c>: restores every store the snapshot holds, or those <c>stores</c> names.
+    /// </summary>
     /// <param name="request">The request.</param>
-    /// <returns><c>204</c>, or <c>404</c> for a snapshot not kept.</returns>
+    /// <returns>
+    /// <c>204</c>; <c>400</c> for a bad <c>stores</c>, judged first; <c>404</c> for a snapshot not kept.
+    /// </returns>
     public async Task<HttpAnswer> RestoreAsync(ControlRequest request)
     {
+        var selectedStores = SelectedStores(request);
         var snapshot = snapshots.Find(request.Parameters[0]) ?? throw NotFound($"no snapshot has ID {request.Parameters[0]}");
-        await target.RestoreAsync(snapshot, request.CancellationToken);
+        await target.RestoreAsync(snapshot, selectedStores, request.CancellationToken);
 
         return answers.NoContent(request.Http);
     }
+
+    private static IReadOnlyCollection<StoreKind>? SelectedStores(ControlRequest request) =>
+        ControlStoreNames.ReadSelection(request.Query.Text("stores"));
 
     private static async Task<string> ReadTextAsync(ControlRequest request)
     {

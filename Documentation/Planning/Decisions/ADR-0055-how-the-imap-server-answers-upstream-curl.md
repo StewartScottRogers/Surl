@@ -11,6 +11,10 @@
   [ADR-0050](ADR-0050-the-mail-store-and-the-line-machinery-the-mail-servers-share.md) (the store,
   its flags, bounds and outcomes, and the line machinery) are applied as written. No contract in
   `Surl.Protocol.Abstractions` changes.
+- **Amended by:** [Amendment 1](#amendment-1--special-use-rfc-6154-yes-explicit-off-until-a-start-asks-2026-11-20)
+  and [Amendment 2](#amendment-2--special-use-is-fixed-at-start-2026-11-27) of this record (`SPECIAL-USE`), and
+  [Amendment 3](#amendment-3--one-head-clock-bounds-a-whole-command-2026-11-29) (decisions 9, 12 and 18: which head
+  clock bounds each part of a command; built in BL-2279).
 
 ## Context
 
@@ -813,3 +817,78 @@ exchange changes.
 
 **Alternative rejected:** keeping the per-command answer. It needs no code, but it contradicts point 3's reason and
 leaves a client no way to make its Sent folder again without resetting or restarting the server.
+
+## Amendment 3 — One head clock bounds a whole command (2026-11-29)
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"), in BL-2244. **Built in BL-2279**
+(2026-11-29). It settles a difference between decisions 9 and 12 and the code, and gives
+[ADR-0006 Amendment 6](ADR-0006-hardening-for-internet-facing-use.md#amendment-6-bl-2158-2026-11-28-one-head-clock-covers-an-implicit-tls-handshake-and-the-first-head)
+decision 1 its IMAP answer: what a complete first head is. What it says of the code as it then was comes from
+reading it on 2026-11-29; nothing was run, and nothing new of upstream curl's was measured. No response text changes.
+
+### What the code did at the time of this amendment
+
+`ImapCommandReader` and `CrlfLineReader` timed the connection's first line with
+`ExchangeContext.GetFirstHeadTimeLeft()`, every later line with a whole head timeout from its first byte, and each
+literal with a whole head timeout of its own. Between a literal's last byte and the next line's first byte no head
+clock ran. So one command with literals could take many head timeouts: within `--max-line`'s 8192 bytes a peer could
+send more than a thousand empty literals, each starting new clocks, and hold one command open until the idle timeout
+or `--max-time` ended the exchange.
+
+### Decision: decisions 9 and 12 stand, and the code changes
+
+A **command** is its first line and, for each literal it announces other than `APPEND`'s message, that literal and
+the line after it. It is complete when its last line, or the line announcing `APPEND`'s message, has arrived. One head
+clock bounds it:
+
+| Case | The head clock that bounds it |
+| --- | --- |
+| The first command of a connection | The connection's clock of ADR-0006 Amendment 6 (`GetFirstHeadTimeLeft()`): the first head is the whole first command, so its first line, literals and later lines share that one deadline. A first command that is an `APPEND` ends the first head at the line announcing its message |
+| A later command | One whole head timeout from the command's first byte: when a read returns it or, for a byte already buffered, when the command is asked for. Until that byte the idle timeout governs |
+| A literal, other than `APPEND`'s message | The command's clock; none of its own. The clock runs on while the server writes the `+` continuation |
+| The line after such a literal | The command's clock; none of its own. So no part of a command, and no wait between two parts, is outside it |
+| An `AUTHENTICATE` continuation line | A whole head timeout of its own from its first byte, as decision 18 says. It is not part of the first head. Between the server's `+ ` line and that byte the idle timeout governs |
+| `APPEND`'s message | No head clock: the command's clock stops when the line announcing the message is complete, so neither the server's checks nor the `+` are timed, and the idle timeout and `--max-time` bound the message, as decision 9 says |
+| The line after `APPEND`'s message | A whole head timeout of its own from its first byte. It can announce nothing (decision 17), so it cannot be repeated |
+| The handshake after `STARTTLS` | Unchanged: a whole head timeout of its own (ADR-0006 Amendment 6 decision 4) |
+
+- A command that ends early (`BAD Literal too long`, a non-synchronizing literal, an invalid tag, a line past
+  `--max-line`) ends its clock with it.
+- The clock cuts off a wait for the command's bytes; it does not refuse bytes the server already holds.
+- A command out of time is decision 12's `* BYE surl Timeout waiting for a command, closing`, then close.
+- `--head-timeout 0` means no head clock anywhere above.
+- `Surl.LineProtocol`'s `CrlfLineReader` (ADR-0050 decision 8) gains reads of a counted run and a further line
+  under the clock of the line before them, the expiry an outcome. SMTP's and POP3's timing does not change.
+
+**What a test sees (stand-in).** With `--head-timeout` T, a command whose last byte has not arrived at S + T, on the
+instance's `TimeProvider`, is dropped then: S is the command's first byte, or for the first command the start of the
+connection's clock (after any `accept`-stage delay). `APPEND`'s message and each `AUTHENTICATE` continuation line are
+as the table says.
+
+**Why.** The head timeout is ADR-0006 section 1's slow-sender defence, and a clock per line and literal gives none
+against a peer that splits one command into many parts. One clock gives one stated drop time, and it makes decisions
+9 and 12 and the `--aihelp imap` text true. Upstream curl 8.21.0 is not affected: the one literal it sends is
+`APPEND`'s message, and its other commands are single lines (measured above).
+
+### Rejected
+
+- **A clock per line and per literal, amending decisions 9 and 12 to the code.** No code would change, but one command
+  could be held for the whole of `--max-time`, and a test could not say when a slow command is dropped.
+- **Literals under the command's clock, later lines under their own.** The same repetition remains: each line after a
+  literal would start a new clock.
+- **One clock over a whole `AUTHENTICATE` exchange.** It would charge the peer for the time the server takes to check
+  each response, and SMTP and POP3, on the same line machinery, time each continuation line. Each SASL mechanism ends
+  its exchange after a few challenges, so per-line clocks do not let it run without bound.
+- **The clock also over `APPEND`'s message.** A message up to `--max-filesize` would have to arrive within the head
+  timeout; ADR-0006 section 1 keeps uploads outside it.
+- **The line after `APPEND`'s message under what was left of the command's clock.** The clock would have to pause over
+  the message, and the line's time would depend on how long the first part took, for a line that is normally an empty
+  CRLF.
+
+### Tasks that build it
+
+| Task | Where | What it builds |
+| --- | --- | --- |
+| BL-2284 (split from BL-2278) | `Surl.LineProtocol` | `CrlfLineReader` reads a counted run and further lines under the clock of the line before them |
+| BL-2279 | `Surl.Protocol.Imap` | The table above |
+| BL-2242 | `Surl.Cli` | `--aihelp` and the manual say what the head timeout covers, after BL-2279 |

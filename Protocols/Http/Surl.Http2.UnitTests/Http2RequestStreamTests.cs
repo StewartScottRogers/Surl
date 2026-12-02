@@ -7,6 +7,17 @@ public sealed class Http2RequestStreamTests
 {
     public TestContext TestContext { get; set; } = null!;
 
+    [TestMethod]
+    public void IsConnectionEndedByServer_ReportsWhatTheConnectionSays()
+    {
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: false, TestContext.CancellationToken);
+        Assert.IsFalse(test.Stream.IsConnectionEndedByServer);
+
+        test.IsConnectionEndedByServer = true;
+
+        Assert.IsTrue(test.Stream.IsConnectionEndedByServer);
+    }
+
     // RFC 9113 section 8.1: a response is one HEADERS (and its CONTINUATIONs), zero or more DATA,
     // and optionally one trailing HEADERS carrying the trailer section; the last frame carries
     // END_STREAM. Here the response head, two DATA and trailers, as a gRPC answer is shaped.

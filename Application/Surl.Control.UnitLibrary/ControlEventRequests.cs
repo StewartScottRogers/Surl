@@ -110,24 +110,11 @@ internal sealed class ControlEventRequests(ControlEventLog events, ControlAnswer
             query.Text("name"));
     }
 
-    private static StoreKind? StoreOf(string? store)
-    {
-        if (store is null)
-        {
-            return null;
-        }
-
-        foreach (var kind in Enum.GetValues<StoreKind>())
-        {
-            if (ControlEventKinds.SnakeCase(kind) == store)
-            {
-                return kind;
-            }
-        }
-
-        throw new ControlErrorException(ControlError.BadRequest(
-            $"query key store must be one of {string.Join(", ", Enum.GetValues<StoreKind>().Select(ControlEventKinds.SnakeCase).Order(StringComparer.Ordinal))}"));
-    }
+    private static StoreKind? StoreOf(string? store) =>
+        store is null
+            ? null
+            : ControlStoreNames.Find(store) ?? throw new ControlErrorException(ControlError.BadRequest(
+                $"query key store must be one of {ControlStoreNames.AllInOrdinalOrder}"));
 
     private HttpAnswer Wait(ControlRequest request, ControlEventWaitJson answer) =>
         answers.Json(request.Http, HttpStatus.Ok, answer, ControlJsonContext.Default.ControlEventWaitJson);

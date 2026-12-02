@@ -5,10 +5,13 @@ namespace Surl.Composition;
 
 /// <summary>
 /// An opaque, in-memory snapshot of one composed instance's stores (ADR-0124, decision 3): one
-/// snapshot per store it holds, taken by <see cref="ComposedStores.TakeSnapshotAsync(CancellationToken)"/>
-/// or <see cref="ComposedStores.TakeSnapshotAsync(StoreKind, CancellationToken)"/> and given back by
-/// <see cref="ComposedStores.RestoreAsync"/> to the instance that took it, and to no other, any
-/// number of times.
+/// snapshot per store it holds, taken by <see cref="ComposedStores.TakeSnapshotAsync(CancellationToken)"/>,
+/// <see cref="ComposedStores.TakeSnapshotAsync(StoreKind, CancellationToken)"/> or
+/// <see cref="ComposedStores.TakeSnapshotAsync(IReadOnlyCollection{StoreKind}, CancellationToken)"/> and given
+/// back, whole by <see cref="ComposedStores.RestoreAsync(ComposedSnapshot, CancellationToken)"/> or some of its
+/// stores by
+/// <see cref="ComposedStores.RestoreAsync(ComposedSnapshot, IReadOnlyCollection{StoreKind}, CancellationToken)"/>,
+/// to the instance that took it, and to no other, any number of times.
 /// </summary>
 /// <remarks>
 /// Public because more than one host calls it, but not a supported programming interface: it may

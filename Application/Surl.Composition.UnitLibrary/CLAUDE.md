@@ -118,7 +118,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   `Listening on mcp+stdio:` line (info up) to the log only. The session's message limit is `--max-message`, with 0
   (no limit) and anything over `int.MaxValue` given as `int.MaxValue` (BL-2155). `SURL_EXTENSIONS=0` leaves the scheme
   unregistered.
-- DNS over HTTPS (ADR-0092 Amendment 4, BL-1018): `--dns-transport https` expands a `dns` listen URL to a connection-only one with `IsImplicitTls` and `IsDnsOverHttps` on 443; the `dns` connection registration is a `DnsConnectionRoutingProtocolServer` sending it to `Http2ConnectionServer` (ALPN `h2`) or `Http1ConnectionServer`, both over a `DnsOverHttpsHandler`, and every other listen URL to `DnsTcpProtocolServer`. Refused beside `tcp` or `tls` on one explicit port (2); needs `--cert` or `--self-signed` (58), except under TLS-SRP.
+- DNS over HTTPS (ADR-0092 Amendment 4, BL-1018): `--dns-transport https` expands a `dns` listen URL to a connection-only one with `IsImplicitTls` and `IsDnsOverHttps` on 443; the `dns` connection registration is a `DnsConnectionRoutingProtocolServer` sending it to `Http2ConnectionServer` (ALPN `h2`) or `Http1ConnectionServer`, both over a `DnsOverHttpsHandler`, and every other listen URL to `DnsTcpProtocolServer`. Refused beside `tcp` or `tls` on one explicit port (2); needs `--cert` or `--self-signed` (58), except under TLS-SRP. On HTTP/2 the router reads the connection preface within what the first head clock has left (`ExchangeContext.GetFirstHeadTimeLeft`, ADR-0006 Amendment 6, BL-2251): past it the connection closes with no bytes and an exchange log note; the clock ends with the preface, and a time left longer than a timer can wait is none. On HTTP/1.1 the head clock is `Surl.HttpMessage`'s. Tests: `DnsConnectionRoutingProtocolServerTests` (`.FirstHeadClock.cs`, over `ManualTimeProvider`).
 - DNS over QUIC (ADR-0092 decision 5, BL-1019): `--dns-transport quic` expands a `dns` listen URL to a datagram-only one with `IsImplicitTls` on 853 (`DnsTransportComposition`; refused beside `udp` on one explicit port and on port 53, exit 2); the `dns` datagram registration is a `DnsDatagramRoutingProtocolServer` sending that listen URL to a `DnsOverQuicProtocolServer` (built on its first flow from `QuicCertificate`) and every other to `DnsUdpProtocolServer`. It needs `--cert` or `--self-signed` (58), under TLS-SRP too (ADR-0122 Amendment 5). The router is an `IGracefulCutDatagramProtocolServer` that closes a cut flow gracefully only on that listen URL, so a `close=graceful` drop closes a DNS over QUIC connection with `CONNECTION_CLOSE` `NO_ERROR` and only silences a plain UDP flow, whose event says `Reset` (ADR-0188 amendment 6, BL-1815; `SurlServerCompositionTests.DnsGracefulCut.cs`).
 - `ComposeRegisteredSchemes` and `ComposeExtendedSchemes` list the registered schemes, built over
   `ComposeUnservedProtocolServers` with a policy of no accounts and no HTTP method
@@ -166,7 +166,8 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   `DeleteFileAsync` (BL-954; Done or Absent, never the fault plan), `SeedFolder`, `AddAccount`, `RemoveAccount`.
   Whole-instance reset, snapshot and restore (`ResetAsync`, `TakeSnapshotAsync`, `RestoreAsync`) cover every store
   in `ComposedStores.RegisteredStoreOrder`, in that order (a restore: the stores the snapshot holds, in the order
-  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreKind`. `ComposedStores.StoreOrder` is only its
+  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreKind`, and all three also take a set of them
+  (ADR-0195, BL-2291; below). `ComposedStores.StoreOrder` is only its
   first four (content, mail, bus, accounts); others can follow them, each only when composed or served, in this
   order: proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
   sessions, DNS zones, uploads. The Redis keyspace, the LDAP directory and the DNS zones are held only when a
@@ -180,6 +181,22 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   a whole-instance reset or snapshot stops at `Content` (a `--share` on disk makes the content store and the
   uploads refuse too); seeding content, mail and the bus is allowed, and accounts stay controllable. Tests:
   `ComposedStoresTests`.
+- A chosen set of stores (ADR-0195 decisions 2, 3, 4, 5 and 8, BL-2291; `ComposedStores.ChosenStores.cs`):
+  `ResetAsync`, `TakeSnapshotAsync` and `RestoreAsync` over an `IReadOnlyCollection<StoreKind>` change only the
+  named stores, in `RegisteredStoreOrder` (a restore: the snapshot's order), a name given twice counting once.
+  Before anything changes, a null set is an `ArgumentNullException`, an empty one an `ArgumentException`, a store
+  not held `<Store>: This instance does not hold this store.` and, for a restore, one not in the snapshot
+  `<Store>: The snapshot does not hold this store.` (each a `ComposedStoreException` naming the first in `StoreKind`
+  declaration order). No store follows another, with one exception: a reset or restore of exactly one of `Mail` and
+  `Accounts` (a set, a single `StoreKind`, or a snapshot holding only one) is followed at once by
+  `MailOwnerAgreement`, which for each name ever held (the configured names and every `AddAccount` name, but the
+  empty one and the shared folders' owner's) calls `MailboxStore.AddOwner` when the book holds it and it is
+  mail-eligible or configured, else `RetireOwner` when the book does not hold it or it was mail-eligible before;
+  its failure names the `Mail` store. With both, or neither, nothing extra happens. `AddAccount` and
+  `RemoveAccount` go through the same class, under the one lock the agreement holds, so neither is seen half done. The control endpoint calls the set members when its `stores` query key is given (`ComposedControlTarget`, BL-2287) and the whole-instance ones otherwise; `Surl.Api` calls the whole-instance members and the set
+  ones (BL-2292); `surl-mcp`, through `Surl.Api`, calls only the whole-instance ones, and
+  ADR-0195 decision 9 plans their set of stores. Tests: `ComposedStoresChosenStoresTests`,
+  `ComposedStoresMailAgreementTests`.
 - The Redis keyspace (ADR-0158, BL-1161): `ComposedProtocolServices.RedisKeyspace` is the instance's one keyspace (built on first use over its `TimeProvider` and `Events`), which the `redis`/`rediss` `RedisServer` is built over; when that server is composed and a `redis` or `rediss` listen URL is served (never with `SURL_EXTENSIONS=0`; ADR-0158 Amendment 1, BL-1410) `RedisKeyspaceStoreRegistration` joins `StoreKind.Keyspace` to the order after the accounts and before the directory, and `ComposedStores.SeedKeyAsync` seeds a string key. A reset drops it unless it was seeded through the overload with `keepOnReset: true` (BL-2030), and then writes it back, its expiry measured again from the reset. Tests: `RedisKeyspaceStoreTests`.
 - The DNS zones (ADR-0158, BL-1165): when a `dns` server is composed and a `dns` listen URL is served (never with `SURL_EXTENSIONS=0`; BL-1410) `DnsZoneStoreRegistration` joins `StoreKind.Zones` to the order, after the broker stores (which already follow the directory) and before the uploads entry (`StoreKind.Uploads`), over `ServiceState.DnsZones`, which `LoadDnsZonesAsync` builds over the instance's events; `ComposedStores.SeedZoneAsync` seeds a zone. Zones loaded from `--directory` are an in-memory copy of files read once (decision 6): a reset returns to them plus every zone seeded with `keepOnReset: true` (BL-2030), drops every other, and writes no file. The LDAP directory likewise is held and registered only when an `ldap` or `ldaps` listen URL is served, and `ComposedStores.SeedEntriesAsync` seeds it: a reset returns to the entries loaded at start plus every seed made with `keepOnReset: true`, writing no file. A seed of an unserved store is an `InvalidOperationException` (BL-1410). The control endpoint seeds through the signatures without the flag, so a reset drops what it seeds. Tests: `DnsZoneStoreTests`, `LdapDirectoryStoreTests`, `ServedStoresTests`, `ComposedStoresTests`.
 - The control endpoint's target (ADR-0124 decision 7, BL-1022): the internal `ComposedControlTarget` is
@@ -188,7 +205,8 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   full plan `Conflict`); `ListFaults` writes each rule back in that grammar through `FaultItemText`. Seeding mail
   refuses an invalid address `BadRequest`, no such account or a recipient outside the mail domains `NotFound`, a
   failed delivery `Conflict`; a file path a request may not name is `BadRequest`; a bus refusal maps by
-  `RefusalKindOf`; a store on disk refused reset, snapshot or restore is `Conflict`. `ReadEventsAsync` reads its own
+  `RefusalKindOf`; a store on disk refused reset, snapshot or restore is `Conflict`, as is a named store the
+  instance or the snapshot does not hold (BL-2287). `ReadEventsAsync` reads its own
   subscription, bytes included, and ends without throwing when cancelled. A removal that leaves no account writes
   `surl: warning: no local account left; the server still asks for a login wherever it did` to the log, with or
   without `--user-ldap`; one that leaves an account writes nothing. `ComposedStores.HasAccounts` `false` means no

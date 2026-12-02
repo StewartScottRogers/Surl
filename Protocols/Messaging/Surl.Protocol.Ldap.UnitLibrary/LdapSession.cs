@@ -43,6 +43,9 @@ internal sealed partial class LdapSession
     // Set once a StartTLS handshake has run past its head timeout: nothing more is read or written.
     private bool isStartTlsHandshakeTimedOut;
 
+    // Set when a limit cancelled the exchange during the StartTLS handshake: no Notice of Disconnection follows.
+    private bool isEndedByALimitDuringStartTlsHandshake;
+
     public LdapSession(
         IConnection connection,
         ExchangeContext context,
@@ -89,7 +92,10 @@ internal sealed partial class LdapSession
         }
         catch (OperationCanceledException) when (context.IsCancelledForALimit)
         {
-            await SendNoticeOfDisconnectionAsync(LdapResultCode.Unavailable, "idle timeout or maximum duration");
+            if (!isEndedByALimitDuringStartTlsHandshake)
+            {
+                await SendNoticeOfDisconnectionAsync(LdapResultCode.Unavailable, "idle timeout or maximum duration");
+            }
         }
     }
 
@@ -286,6 +292,13 @@ internal sealed partial class LdapSession
         {
             isStartTlsHandshakeTimedOut = true;
             context.Log.Note("The TLS handshake after StartTLS was not complete within the head timeout; closed with nothing more written.");
+        }
+        catch (OperationCanceledException) when (context.IsCancelledForALimit)
+        {
+            // A cancelled handshake leaves the connection unusable, so RunAsync writes no farewell.
+            isEndedByALimitDuringStartTlsHandshake = true;
+            context.Log.Note("The idle timeout or maximum duration ended the exchange during the StartTLS handshake; closed with nothing more written.");
+            throw;
         }
     }
 

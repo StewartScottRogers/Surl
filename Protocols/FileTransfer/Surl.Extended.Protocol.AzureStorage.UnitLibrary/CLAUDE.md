@@ -51,7 +51,8 @@ What the Blob endpoint serves now (BL-424, BL-425, BL-715, BL-716), on `az`:
   is `400 InvalidInput`, one not matching `Content-MD5` `400 Md5Mismatch`, and neither stores
   anything. A zero-byte name ending in `/` creates the folder. `x-ms-blob-content-type` (else
   `Content-Type`), the other `x-ms-blob-*` fields and each `x-ms-meta-*` go to `ObjectMetadataIndex`
-  under `AzureIndexKey` (none for a file in a share), and `x-ms-blob-content-md5`, kept as sent and
+  under `AzureIndexKey` (the path under the served root, a `--bucket` name replaced by its content
+  path, percent-decoded; none for a file in a share the caller may read; under the name of one it may not, the key `ContentStore.ObjectMetadataKeyFor` gives, ADR-0194 Amendment 1), and `x-ms-blob-content-md5`, kept as sent and
   never checked, becomes the blob's `Content-MD5` on Get Blob, Get Blob Properties and List Blobs
   (BL-736; a rename and Path - Update `setProperties` keep it, a flush drops it); an index refusal removes the blob (`400
   MetadataTooLarge`, `503 ServerBusy`). `201` with `ETag`, `Last-Modified`, `Content-MD5` and

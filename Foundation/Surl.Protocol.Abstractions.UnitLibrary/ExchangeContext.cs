@@ -45,8 +45,9 @@ public sealed record ExchangeContext(
     /// handshake, whatever a server reads to choose how to read the first head, and the first head,
     /// except as the amendment's decision 5 lists. An in-protocol TLS upgrade is to have a head timeout
     /// of its own (except one already inside a head clock, decision 4), and every later head the whole
-    /// <see cref="ExchangeLimits.HeadTimeout"/>. The serving engine is meant to set it on every
-    /// connection exchange and on no datagram exchange; it does not set it yet.
+    /// <see cref="ExchangeLimits.HeadTimeout"/>. The serving engine sets it on every connection
+    /// exchange it hands a server, after any <c>Accept</c>-stage delay fault and before an implicit-TLS
+    /// handshake, and on no datagram exchange.
     /// </summary>
     public long? FirstHeadClockStartTimestamp { get; init; }
 
@@ -111,9 +112,12 @@ public sealed record ExchangeContext(
 
     /// <summary>
     /// How long the client has left, now, to complete the exchange's first head (ADR-0006,
-    /// Amendment 6). A protocol server is meant to time its first head with this, except as the
-    /// amendment's decision 5 lists, and every later one with
-    /// <see cref="ExchangeLimits.HeadTimeout"/>; not every server does yet.
+    /// Amendment 6). These servers time their first head with it: the HTTP/1.x servers through
+    /// <c>HttpConnectionReader</c>, the HTTP server and proxy's HTTP/2 preface, gRPC, FTP, SMTP, IMAP,
+    /// POP3 (through <c>CrlfLineReader</c>), Gopher, LDAP, MQTT, SMB, Redis, AMQP 0-9-1, AMQP 1.0, Kafka,
+    /// MQTT 5, STOMP, XMPP and the DNS connection router. Every later head gets the whole
+    /// <see cref="ExchangeLimits.HeadTimeout"/>; a server not named here times its first head as the
+    /// amendment's decision 5 says or does not call this.
     /// </summary>
     /// <returns>
     /// <see cref="Timeout.InfiniteTimeSpan"/> when the head timeout is that. Otherwise the whole head

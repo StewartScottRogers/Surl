@@ -128,5 +128,8 @@ public sealed class NatsControlLineReaderTests
     }
 
     private static NatsControlLineReader Reader(long maxLineBytes, params string[] chunks) =>
-        new(new InMemoryConnection(chunks.Select(chunk => (ReadOnlyMemory<byte>)Encoding.UTF8.GetBytes(chunk))), maxLineBytes);
+        new(
+            new InMemoryConnection(chunks.Select(chunk => (ReadOnlyMemory<byte>)Encoding.UTF8.GetBytes(chunk))),
+            maxLineBytes,
+            UnitTestMessageBus.Create().PublishingConnections.Join());
 }

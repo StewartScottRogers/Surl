@@ -156,21 +156,39 @@ public interface IControlTarget
     /// <returns>Whether a TLS-SRP account had that name; refused <see cref="ControlRefusalKind.Conflict"/> when TLS-SRP is not configured.</returns>
     Task<bool> RemoveTlsSrpAccountAsync(string user, CancellationToken cancellationToken);
 
-    /// <summary>Returns every store to its configured state (ADR-0124 decision 3).</summary>
+    /// <summary>Returns stores to their configured state (ADR-0124 decision 3, ADR-0195).</summary>
+    /// <param name="selectedStores">
+    /// The stores to reset, at least one; <see langword="null"/> for every store the instance holds.
+    /// </param>
     /// <param name="cancellationToken">Cancels the reset.</param>
-    /// <returns>The reset.</returns>
-    Task ResetAsync(CancellationToken cancellationToken);
+    /// <returns>
+    /// The reset; refused <see cref="ControlRefusalKind.Conflict"/> for a named store the instance does not hold, and
+    /// then nothing is changed, or when a store refuses.
+    /// </returns>
+    Task ResetAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken);
 
-    /// <summary>Takes a snapshot of every store.</summary>
+    /// <summary>Takes a snapshot of stores (ADR-0124 decision 3, ADR-0195).</summary>
+    /// <param name="selectedStores">
+    /// The stores the snapshot is to hold, at least one; <see langword="null"/> for every store the instance holds.
+    /// </param>
     /// <param name="cancellationToken">Cancels the snapshot.</param>
-    /// <returns>The snapshot.</returns>
-    Task<IControlSnapshot> SnapshotAsync(CancellationToken cancellationToken);
+    /// <returns>
+    /// The snapshot; refused <see cref="ControlRefusalKind.Conflict"/> for a named store the instance does not hold,
+    /// or when a store refuses or the snapshot would pass its size bound.
+    /// </returns>
+    Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken);
 
-    /// <summary>Restores every store from a snapshot this target took.</summary>
+    /// <summary>Restores stores from a snapshot this target took (ADR-0124 decision 3, ADR-0195).</summary>
     /// <param name="snapshot">The snapshot.</param>
+    /// <param name="selectedStores">
+    /// The stores to restore, at least one; <see langword="null"/> for every store the snapshot holds.
+    /// </param>
     /// <param name="cancellationToken">Cancels the restore.</param>
-    /// <returns>The restore.</returns>
-    Task RestoreAsync(IControlSnapshot snapshot, CancellationToken cancellationToken);
+    /// <returns>
+    /// The restore; refused <see cref="ControlRefusalKind.Conflict"/> for a named store the instance does not hold or
+    /// the snapshot does not, and then nothing is changed, or when a store refuses.
+    /// </returns>
+    Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken);
 
     // The read-back members (ADR-0164 decisions 1 to 4). None publishes an event or consults the fault plan; each
     // refuses by throwing ControlRefusalException: NotFound for an absent item, TooLarge for one past 16 MiB and

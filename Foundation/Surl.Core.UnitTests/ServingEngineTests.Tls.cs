@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Security;
 using System.Security.Authentication;
@@ -169,11 +168,13 @@ public sealed partial class ServingEngineTests
     }
 
     /// <summary>
-    /// A plaintext connection whose TLS handshake never completes: it waits until its token is
-    /// cancelled, as a client that connects and sends no ClientHello does.
+    /// A plaintext connection whose TLS handshake completes only when the test calls
+    /// <see cref="CompleteHandshake"/>. Until then it waits for its token to be cancelled, as for a
+    /// client that connects and sends no ClientHello.
     /// </summary>
     private sealed class PendingHandshakeConnection : IConnection
     {
+        private readonly TaskCompletionSource<TlsSession> handshakeCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource handshakeStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource handshakeCancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -208,15 +209,17 @@ public sealed partial class ServingEngineTests
 
             try
             {
-                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                return await handshakeCompleted.Task.WaitAsync(cancellationToken);
             }
-            finally
+            catch (OperationCanceledException)
             {
                 handshakeCancelled.TrySetResult();
-            }
 
-            throw new UnreachableException();
+                throw;
+            }
         }
+
+        public void CompleteHandshake() => handshakeCompleted.TrySetResult(InMemoryConnection.DefaultUpgradeTlsSession);
 
         public ValueTask DisposeAsync()
         {

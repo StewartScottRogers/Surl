@@ -72,7 +72,7 @@ internal sealed class GcsJsonObjectCopy(ContentStore store, GcsObjectPropertiesR
         }
 
         var mapping = store.MapBucketRequestPathForCaller($"/{route.RawBucket}/{route.RawName}", caller);
-        var found = mapping.IsMapped ? await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, route.RawBucket, route.RawName), cancellationToken) : null;
+        var found = mapping.IsMapped ? await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, route.RawBucket, route.RawName, caller), cancellationToken) : null;
         if (found is null || (query.SourceGeneration is not null && query.SourceGeneration != found.Generation))
         {
             return (GcsJsonError.NotFound, null, null);

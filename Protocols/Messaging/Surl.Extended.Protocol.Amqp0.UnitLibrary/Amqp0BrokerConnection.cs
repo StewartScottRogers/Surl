@@ -27,6 +27,7 @@ internal sealed partial class Amqp0BrokerConnection
     private readonly Amqp0ExchangeTable exchanges;
     private readonly Amqp0ConsumerRegistry consumers;
     private readonly Amqp0FrameReader reader;
+    private readonly PublishingConnectionProgress progress;
     private readonly SemaphoreSlim writeGate = new(1, 1);
     private readonly CancellationTokenSource heartbeatsCancellation = new();
     private Task heartbeatsRunning = Task.CompletedTask;
@@ -60,7 +61,8 @@ internal sealed partial class Amqp0BrokerConnection
         this.bus = bus;
         topicNames = new(bus.Names, context.Scheme);
         this.exchanges = exchanges;
-        reader = new Amqp0FrameReader(connection);
+        progress = bus.PublishingConnections.Join();
+        reader = new Amqp0FrameReader(connection, progress);
         writingCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
     }
 
@@ -82,6 +84,7 @@ internal sealed partial class Amqp0BrokerConnection
         // so nothing more is queued for writing; then what was queued is written out.
         consumers.RemoveOwnedBy(this);
         busConnection?.Dispose();
+        progress.Dispose();
         outbound?.Writer.TryComplete();
         var writeFailure = await CaptureFailureAsync(FinishWritingAsync);
         DisposeWritingCancellationAndCloseDeadline();
@@ -171,10 +174,11 @@ internal sealed partial class Amqp0BrokerConnection
         }
     }
 
-    // ADR-0112 decision 8: the head timeout runs from accept to connection.open-ok.
+    // ADR-0112 decision 8: the head timeout runs from accept to connection.open-ok. It is the first
+    // head, so it has the time that clock has left (ADR-0006, Amendment 6); none left ends it at once.
     private async ValueTask<bool> NegotiateWithinHeadTimeoutAsync()
     {
-        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(context.GetFirstHeadTimeLeft(), context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         try
         {

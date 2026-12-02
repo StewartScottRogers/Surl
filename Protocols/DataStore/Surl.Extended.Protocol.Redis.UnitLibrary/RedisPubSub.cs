@@ -39,6 +39,10 @@ internal sealed class RedisPubSub(MessageBus.MessageBus bus, int maxSubscription
     {
     }
 
+    /// <summary>Joins the buss publishing connections for one client connection (ADR-0100 decision 3.11).</summary>
+    /// <returns>The connections progress; disposing it leaves.</returns>
+    public PublishingConnectionProgress JoinPublishingConnections() => bus.PublishingConnections.Join();
+
     /// <summary>The most bytes of messages unsent to one subscriber before it is closed.</summary>
     public long MaxUnsentMessageBytes { get; } = maxUnsentMessageBytes;
 

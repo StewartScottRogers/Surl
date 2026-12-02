@@ -478,6 +478,77 @@ public sealed class Amqp0BrokerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_FirstHeadClockStartedEarlier_ClosesWithNoReplyWhenTheTimeLeftRunsOut()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(12));
+        var connection = new InMemoryConnection([ProtocolHeader, PlainStartOk, DefaultTuneOk], peerHalfClosesWhenExhausted: false);
+        var context = Context(clock, log) with { FirstHeadClockStartTimestamp = start };
+        var serving = new Amqp0Broker(new UnitTestAmqp0AuthenticationPolicy("PLAIN"), NewBus()).ServeAsync(connection, context);
+        byte[] unfinished = Concat(Start("PLAIN AMQPLAIN"), Tune());
+        await WaitUntilAsync(() => connection.WrittenBytes.Length == unfinished.Length && clock.PendingTimerCount == 1);
+
+        clock.Advance(TimeSpan.FromSeconds(18) - TimeSpan.FromTicks(1));
+        var timersOneTickBefore = clock.PendingTimerCount;
+        var endedOneTickBefore = serving.IsCompleted;
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual(1, timersOneTickBefore);
+        Assert.IsFalse(endedOneTickBefore);
+        CollectionAssert.AreEqual(unfinished, connection.WrittenBytes);
+        CollectionAssert.Contains(log.Notes.ToList(), "The connection was not open within the head timeout; closed with no reply.");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_FirstHeadClockAlreadyRunOut_ClosesAtOnceWithNoBytes()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(31));
+        var connection = new InMemoryConnection([ProtocolHeader], peerHalfClosesWhenExhausted: false);
+        var context = Context(clock, log) with { FirstHeadClockStartTimestamp = start };
+
+        await new Amqp0Broker(new UnitTestAmqp0AuthenticationPolicy("PLAIN"), NewBus())
+            .ServeAsync(connection, context)
+            .WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        CollectionAssert.Contains(log.Notes.ToList(), "The connection was not open within the head timeout; closed with no reply.");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_InfiniteHeadTimeoutWithAFirstHeadClockStart_NeverTimesTheOpening()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(31));
+        var connection = new InMemoryConnection([ProtocolHeader], peerHalfClosesWhenExhausted: false);
+        var context = Context(clock, log, cancellation.Token) with
+        {
+            FirstHeadClockStartTimestamp = start,
+            Limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan },
+        };
+        var serving = new Amqp0Broker(new UnitTestAmqp0AuthenticationPolicy("PLAIN"), NewBus()).ServeAsync(connection, context);
+        await WaitUntilAsync(() => connection.WrittenBytes.Length == Start("PLAIN AMQPLAIN").Length);
+
+        var timers = clock.PendingTimerCount;
+        clock.Advance(TimeSpan.FromDays(365));
+        var ended = serving.IsCompleted;
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.AreEqual(0, timers);
+        Assert.IsFalse(ended);
+        CollectionAssert.DoesNotContain(log.Notes.ToList(), "The connection was not open within the head timeout; closed with no reply.");
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ExchangeCancelled_Throws()
     {
         using var cancellation = new CancellationTokenSource();

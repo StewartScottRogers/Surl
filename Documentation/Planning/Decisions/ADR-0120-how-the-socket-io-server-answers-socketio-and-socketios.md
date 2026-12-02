@@ -385,3 +385,16 @@ left open, each judged by EIO "HTTP long-polling" and "Upgrade" at the commit ci
    the client may poll on or probe again; the session ending meanwhile ends the probe with nothing
    written. A WebSocket Ping during the probe is answered at once. Packets queued between `3probe` and
    `5` are not polled (the polls are answered `6`) and go over the WebSocket after the `5`.
+
+## Amendment 3 (2026-12-02, BL-2304)
+
+Decided by Claude under Stewart's delegation.
+
+With `--max-message 0` (no limit) the open packet's `maxPayload` is `2147483647` (`int.MaxValue`),
+not `0`. Every enforcing site in Surl already treats 0 as no limit, but a client reads `maxPayload`
+as a cap: the JavaScript client's `0` is falsy and means none, yet a client that parses it as a
+number (a typed-language Engine.IO client) would batch or refuse everything past 0 bytes. The
+largest 32-bit value fits every integer width a client may parse into, and no real packet reaches
+it, so a test that turns the limit off connects and sees no cap. Omitting the field was rejected:
+EIO "Handshake" lists `maxPayload` among the handshake members and a strict client may require it.
+A non-zero `--max-message` is unchanged: `maxPayload` is that value.

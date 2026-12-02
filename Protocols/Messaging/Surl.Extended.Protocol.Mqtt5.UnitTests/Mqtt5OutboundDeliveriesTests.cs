@@ -36,7 +36,7 @@ public sealed class Mqtt5OutboundDeliveriesTests
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var deliveries = NewDeliveries(receiveMaximum: 1);
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
 
         session.Offer(Message(BusQualityOfService.ExactlyOnce), 2, retain: false, []);
         CollectionAssert.AreEqual(new byte[] { 0x34, 0x06, 0x00, 0x01, 0x74, 0x00, 0x01, 0x00 }, await ReadWrittenAsync());
@@ -53,7 +53,7 @@ public sealed class Mqtt5OutboundDeliveriesTests
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var deliveries = NewDeliveries(receiveMaximum: 2);
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
         session.LastPacketIdentifier = ushort.MaxValue;
 
         session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
@@ -77,7 +77,7 @@ public sealed class Mqtt5OutboundDeliveriesTests
             (9, new(3, Mqtt5PacketType.PublishReceived, Delivery(2))),
         ]);
 
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
 
         CollectionAssert.AreEqual(new byte[] { 0x3A, 0x06, 0x00, 0x01, 0x74, 0x00, 0x03, 0x00 }, await ReadWrittenAsync());
         CollectionAssert.AreEqual(new byte[] { 0x62, 0x02, 0x00, 0x07 }, await ReadWrittenAsync());
@@ -92,7 +92,7 @@ public sealed class Mqtt5OutboundDeliveriesTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var expired = Delivery(1) with { Message = Message(BusQualityOfService.AtLeastOnce) with { ExpiresAt = clock.GetUtcNow() } };
         var deliveries = NewDeliveries(receiveMaximum: 1, inFlight: [(4, new(1, Mqtt5PacketType.PublishAcknowledgement, expired))]);
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
 
         session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
 
@@ -111,7 +111,7 @@ public sealed class Mqtt5OutboundDeliveriesTests
             (2, new(2, Mqtt5PacketType.PublishAcknowledgement, Delivery(1))),
         ]);
         session.LastPacketIdentifier = 2;
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
         await ReadWrittenAsync();
         await ReadWrittenAsync();
 
@@ -132,7 +132,7 @@ public sealed class Mqtt5OutboundDeliveriesTests
         session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
         session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
         // The loop runs up to the second message's wait for the slot the first holds.
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
         await ReadWrittenAsync();
 
         Assert.IsTrue(session.TryTake(await session.PeekAsync(cancellation.Token)));
@@ -149,7 +149,7 @@ public sealed class Mqtt5OutboundDeliveriesTests
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var deliveries = NewDeliveries(receiveMaximum: 1);
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
         session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
         await ReadWrittenAsync();
         session.DropDeliveries();
@@ -175,7 +175,7 @@ public sealed class Mqtt5OutboundDeliveriesTests
         session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
         session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
         // The loop runs up to the second message's wait for the room the first holds.
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
         await ReadWrittenAsync();
 
         session.DropDeliveries();
@@ -200,7 +200,7 @@ public sealed class Mqtt5OutboundDeliveriesTests
             session.Offer(Message(BusQualityOfService.AtLeastOnce) with { Payload = new byte[] { 0x63 } }, 1, retain: false, []);
         };
 
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
 
         CollectionAssert.AreEqual(new byte[] { 0x32, 0x07, 0x00, 0x01, 0x74, 0x00, 0x01, 0x00, 0x63 }, await ReadWrittenAsync());
         Assert.HasCount(1, session.InFlight);
@@ -225,7 +225,7 @@ public sealed class Mqtt5OutboundDeliveriesTests
             session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
         };
 
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
 
         CollectionAssert.AreEqual(new byte[] { 0x3A, 0x06, 0x00, 0x01, 0x74, 0x00, 0x01, 0x00 }, await ReadWrittenAsync());
         CollectionAssert.AreEqual(new byte[] { 0x32, 0x06, 0x00, 0x01, 0x74, 0x00, 0x03, 0x00 }, await ReadWrittenAsync());
@@ -248,12 +248,32 @@ public sealed class Mqtt5OutboundDeliveriesTests
             Assert.IsNotNull(deliveries.Acknowledge(Response(Mqtt5PacketType.PublishReceived, 2)));
         };
 
-        var running = deliveries.RunAsync(cancellation.Token);
+        var running = deliveries.RunAsync(CancellationToken.None, cancellation.Token);
 
         CollectionAssert.AreEqual(new byte[] { 0x3C, 0x06, 0x00, 0x01, 0x74, 0x00, 0x01, 0x00 }, await ReadWrittenAsync());
         CollectionAssert.AreEqual(new byte[] { 0x62, 0x02, 0x00, 0x02 }, await ReadWrittenAsync());
         await cancellation.CancelAsync();
         await running;
+    }
+
+    [TestMethod]
+    public async Task RunAsync_FinishRequestedWhileResending_ResendsTheRestAndTakesNoWaitingMessage()
+    {
+        using var finishing = new CancellationTokenSource();
+        var deliveries = NewDeliveries(receiveMaximum: 10, inFlight:
+        [
+            (1, new(1, Mqtt5PacketType.PublishAcknowledgement, Delivery(1))),
+            (2, new(2, Mqtt5PacketType.PublishAcknowledgement, Delivery(1))),
+        ]);
+        session.Offer(Message(BusQualityOfService.AtLeastOnce), 1, retain: false, []);
+        onWrite = finishing.Cancel;
+
+        await deliveries.RunAsync(finishing.Token, TestContext.CancellationToken);
+
+        CollectionAssert.AreEqual(new byte[] { 0x3A, 0x06, 0x00, 0x01, 0x74, 0x00, 0x01, 0x00 }, await ReadWrittenAsync());
+        CollectionAssert.AreEqual(new byte[] { 0x3A, 0x06, 0x00, 0x01, 0x74, 0x00, 0x02, 0x00 }, await ReadWrittenAsync());
+        Assert.IsFalse(written.Reader.TryRead(out _));
+        Assert.HasCount(2, session.InFlight);
     }
 
     private static BusMessage Message(BusQualityOfService qualityOfService) => new("t", Array.Empty<byte>()) { QualityOfService = qualityOfService };

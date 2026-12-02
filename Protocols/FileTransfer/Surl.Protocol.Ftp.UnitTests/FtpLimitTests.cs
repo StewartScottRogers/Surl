@@ -1,3 +1,4 @@
+using System.Net;
 using Surl.Protocol.Abstractions;
 using static Surl.Protocol.Ftp.FtpTestExchange;
 
@@ -5,7 +6,8 @@ namespace Surl.Protocol.Ftp;
 
 /// <summary>
 /// ADR-0006 section 5's FTP column, as ADR-0052 decision 10 words it: a line past the line
-/// limit, a line past the head timeout, and a connection past a connection limit.
+/// limit, a line past the head timeout, an exchange cancelled for a limit - a TLS handshake
+/// included - and a connection past a connection limit.
 /// </summary>
 [TestClass]
 public sealed class FtpLimitTests
@@ -209,6 +211,61 @@ public sealed class FtpLimitTests
 
         Assert.AreEqual(Greeting, Text(connection.WrittenBytes));
         Assert.IsFalse(connection.Aborted);
+    }
+
+    // ADR-0006, section 5: no reset at a limit. A cancelled handshake leaves nothing to write on.
+    [TestMethod]
+    [DataRow("AUTH TLS")]
+    [DataRow("AUTH SSL")]
+    public async Task ExchangeCancelledForALimitDuringTheAuthHandshake_NotesItAndEndsWithNothingMoreWritten(string command)
+    {
+        var log = new RecordingExchangeLog();
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var control = new UpgradeStallingConnection(Ascii(command + "\r\n"));
+
+        var serving = Server(isTlsUpgradeAvailable: true).ServeAsync(control, Context(new ManualTimeProvider(), limit.Token, log: log));
+        await control.UpgradeStalled.WaitAsync(TestContext.CancellationToken);
+        await limit.CancelAsync();
+        await serving;
+
+        Assert.AreEqual(Greeting + "234 AUTH accepted, start TLS\r\n", Text(control.WrittenBytes));
+        Assert.IsFalse(control.WritesCompleted);
+        Assert.IsFalse(control.Aborted);
+        CollectionAssert.AreEqual(
+            new[] { "The exchange was cancelled for a limit during the TLS handshake after AUTH; the connection was closed." },
+            log.Notes.ToArray());
+    }
+
+    // The control connection is still usable, so it gets the 421; the data connection gets nothing.
+    [TestMethod]
+    [DataRow("RETR a.txt", "150 Opening data connection for a.txt (12 bytes)\r\n", DisplayName = "download")]
+    [DataRow("STOR b.txt", "150 Opening data connection for b.txt\r\n", DisplayName = "upload")]
+    public async Task ExchangeCancelledForALimitDuringADataHandshake_Answers421AndWritesNothingOnTheDataConnection(
+        string command, string openingReply)
+    {
+        var log = new RecordingExchangeLog();
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var dataConnection = new UpgradeStallingConnection([]);
+        var control = new InMemoryConnection(
+            Ascii("PBSZ 0\r\n" + AnonymousLogin + "EPSV\r\n" + command + "\r\n"),
+            initialTlsSession: InMemoryConnection.DefaultUpgradeTlsSession);
+        var dataConnections = new InMemoryDataConnections().ScriptPassiveListener(new IPEndPoint(IPAddress.Loopback, 50100), dataConnection);
+        var context = Context(new ManualTimeProvider(), limit.Token, log: log, dataConnections: dataConnections, scheme: "ftps");
+
+        var serving = Server(contentStore: FtpUploadTests.Store(StandardFileSystem())).ServeAsync(control, context);
+        await dataConnection.UpgradeStalled.WaitAsync(TestContext.CancellationToken);
+        await limit.CancelAsync();
+        await serving;
+
+        Assert.AreEqual(
+            Greeting + "200 PBSZ=0\r\n" + AnonymousLoginReplies + "229 Entering Extended Passive Mode (|||50100|)\r\n" + openingReply + ExchangeCancelledReply,
+            Text(control.WrittenBytes));
+        Assert.IsTrue(control.WritesCompleted);
+        Assert.IsFalse(control.Aborted);
+        Assert.IsEmpty(dataConnection.WrittenBytes);
+        Assert.IsFalse(dataConnection.Aborted);
+        Assert.IsTrue(dataConnection.Disposed);
+        Assert.AreEqual("The exchange was cancelled; answered 421 and closed.", log.Notes[^1]);
     }
 
     [TestMethod]

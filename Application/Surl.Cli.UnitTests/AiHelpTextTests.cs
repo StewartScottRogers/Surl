@@ -916,8 +916,19 @@ public sealed partial class AiHelpTextTests
         var userLdapParagraph = page.Split('\n').Single(line => line.Contains("`--user-ldap <ldap-url>", StringComparison.Ordinal) && line.Contains("LDAP directory", StringComparison.Ordinal));
         StringAssert.Contains(userLdapParagraph, "An OCI or MCP token issued to a directory user is honoured, within the token's own lifetime, for at most one hour after the name's last directory login that server accepted: refreshing an MCP token is not a login, so it never extends the hour, and a refused login neither ends nor renews it.");
         StringAssert.Contains(userLdapParagraph, "Disabling or deleting the user in the directory ends no token already issued.");
-        StringAssert.Contains(userLdapParagraph, "A reset of the sessions ends them all, and so does a restore: on the `--control` endpoint `POST /v1/reset` resets the sessions with every other store, but with `--directory` or `--share` it is refused and ends none.");
+        StringAssert.Contains(userLdapParagraph, "A reset of the sessions ends them all, and so does a restore: on the `--control` endpoint `POST /v1/reset?stores=sessions` ends them, with `--directory` or `--share` too, while a `POST /v1/reset` that names no stores is refused with either and ends none.");
         StringAssert.Contains(userLdapParagraph, "A name the accounts have held, on any scheme, while surl runs is refused such tokens: its token is honoured only while the accounts name it for that server's scheme, so removing the account refuses its tokens even when the directory knows the name too.");
+    }
+
+    [TestMethod]
+    public void Answer_Control_SaysTheStoresQueryKeyItsNamesAndWhatADiskStoreDoes()
+    {
+        var page = AiHelpText.Answer("control").Output;
+
+        StringAssert.Contains(page, "take the query key `stores`: store names separated by commas, each one of `accounts`, `bus`, `content`, `directory`, `exchanges`, `keyspace`, `mail`, `producers`, `proxy_accounts`, `sessions`, `tls_srp_accounts`, `uploads` and `zones`");
+        StringAssert.Contains(page, "Without the key every store is acted on");
+        StringAssert.Contains(page, "A named store that is on disk refuses as the whole-instance operation does, with 409");
+        StringAssert.Contains(page, "Naming one of `mail` and `accounts` but not both keeps the two agreeing");
     }
 
     [TestMethod]
@@ -1240,6 +1251,31 @@ public sealed partial class AiHelpTextTests
 
     private static string[] Lines(HelpAnswer answer) => answer.Output.Split(NewLine)[..^1];
 
+    [TestMethod]
+    public void Answer_Limits_SaysWhatTheHeadTimeoutCovers()
+    {
+        var limits = AiHelpText.Answer("limits").Output;
+
+        StringAssert.Contains(limits, "one clock starts when surl begins to serve it, after any `accept`-stage delay fault");
+        StringAssert.Contains(limits, "covers an implicit-TLS handshake and the first head");
+        StringAssert.Contains(limits, "each later head or command line gets the whole timeout");
+        StringAssert.Contains(limits, "after `STARTTLS`, `STLS`, `AUTH TLS` or `StartTLS`, and on a protected FTP data connection, has a head timeout of its own");
+        StringAssert.Contains(limits, "QUIC (");
+        StringAssert.Contains(limits, "HTTP/2 (");
+        StringAssert.Contains(limits, "DNS over TCP and TLS (");
+        StringAssert.Contains(limits, "SOCKS (");
+        StringAssert.Contains(limits, "DTLS (");
+        StringAssert.Contains(limits, "TELNET (none)");
+    }
+
+    [TestMethod]
+    public void Answer_Imap_SaysOneClockBoundsAWholeCommand()
+    {
+        var imap = AiHelpText.Answer("imap").Output;
+
+        StringAssert.Contains(imap, "one clock bounds the whole command, its literals and the lines after them, but not `APPEND`'s message");
+        StringAssert.Contains(imap, "each `AUTHENTICATE` continuation line have a whole timeout of their own");
+    }
     private static string Text(IEnumerable<string> lines) => string.Concat(lines.Select(line => line + NewLine));
 
     [GeneratedRegex(@"(?<!\\)\|")]

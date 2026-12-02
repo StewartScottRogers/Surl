@@ -26,6 +26,7 @@ internal sealed partial class NatsServerConnection : IDisposable
     private readonly NatsServerOptions options;
     private readonly NatsInfo info;
     private readonly NatsControlLineReader reader;
+    private readonly PublishingConnectionProgress progress;
     private readonly NatsOutbox outbox;
     private readonly ConcurrentDictionary<string, NatsClientSubscription> subscriptions = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource stopReading = new();
@@ -51,7 +52,8 @@ internal sealed partial class NatsServerConnection : IDisposable
         this.bus = bus;
         this.options = options;
         this.info = info;
-        reader = new NatsControlLineReader(connection, context.Limits.MaxLineBytes);
+        progress = bus.PublishingConnections.Join();
+        reader = new NatsControlLineReader(connection, context.Limits.MaxLineBytes, progress);
         outbox = new NatsOutbox(options.PendingBytesLimit);
 
         // ADR-0113 decision 2: the head timeout runs from accept, a natss TLS handshake included.
@@ -93,6 +95,7 @@ internal sealed partial class NatsServerConnection : IDisposable
 
     public void Dispose()
     {
+        progress.Dispose();
         outbox.Dispose();
         headTimeout.Dispose();
         stopReading.Dispose();

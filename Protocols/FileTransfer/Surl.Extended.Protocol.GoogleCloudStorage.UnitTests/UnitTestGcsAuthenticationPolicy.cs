@@ -23,7 +23,7 @@ internal sealed class UnitTestGcsAuthenticationPolicy(bool allowsAnonymous) : IA
 
     public bool AllowsAnonymous { get; } = allowsAnonymous;
 
-    public string AccountName { get; init; } = string.Empty;
+    public string AccountName { get; set; } = string.Empty;
 
     public Dictionary<string, string> SignedAccounts { get; } = new(StringComparer.Ordinal);
 

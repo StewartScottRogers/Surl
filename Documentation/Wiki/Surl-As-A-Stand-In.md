@@ -101,7 +101,9 @@ A seed goes through the path a client would write by, so names, limits and event
 trips a fault rule; one a client would be refused throws `SurlSeedRefusedException`, as does a seed of the
 keyspace, the directory or the zones when no listen URL serves that store (`redis` or `rediss`, `ldap` or
 `ldaps`, `dns`). A snapshot is an in-memory copy that only its own server restores; with `DataDirectory` set,
-reset and snapshot throw `InvalidOperationException` so a fixture never empties a real directory. A key is at
+the stores on disk refuse reset, snapshot and restore with `InvalidOperationException` so a fixture never empties
+a real directory, and a call that names only other stores succeeds ([Choosing the stores](#choosing-the-stores),
+below). A key is at
 most 16 MiB with its value, in database 0 to 15 and living 1 millisecond to 365 days; an LDIF seed and a zone
 are at most 16 MiB each; the directory refuses a `changetype:` record and a value read from a file or URL, and
 the zones refuse a second zone for an apex they hold. `ResetAsync` and `RestoreAsync` cover these three stores
@@ -112,6 +114,56 @@ Recipes: `StandInMailRoundTripRecipeTests.SeedMessage_ThenReadOverPop3_ReturnsTh
 `ResetAsync_AfterSeeding_LeavesTheMailboxEmptyForTheNextTest`; for the directory,
 `StandInLdapDirectoryRecipeTests` (`SeedEntry_ThenSearchOverLdap_PrintsTheSeededDnAndAttribute`,
 `ResetAsync_AfterSeeding_TheSameSearchNoLongerFindsTheEntry`). Unit tests: `SurlServerTests.Lookups`.
+
+### Choosing the stores
+
+With no argument a reset, snapshot or restore acts on every store the instance holds. Each host also takes a
+set of one or more stores, so a test resets the one thing it dirtied (ADR-0195). Only the named stores change.
+
+| Host | How it names stores |
+| --- | --- |
+| `Surl.Api` | `ResetAsync`, `SnapshotAsync` and `RestoreAsync` overloads taking an `IReadOnlyCollection<StoreKind>`; `SurlSnapshot.Stores` lists what a snapshot holds |
+| `surl-mcp` | the optional `stores` array on `reset_server`, `snapshot_server` and `restore_server` |
+| control endpoint | the optional `stores` query key, names separated by commas: `POST /v1/reset?stores=accounts,sessions` (also on `POST /v1/snapshots` and `POST /v1/snapshots/<id>/restore`) |
+
+```csharp
+await server.ResetAsync([StoreKind.Accounts, StoreKind.Sessions]);   // nothing else changes
+var mailOnly = await server.SnapshotAsync([StoreKind.Mail]);
+await server.RestoreAsync(mailOnly, [StoreKind.Mail]);
+```
+
+The names on `surl-mcp` and the control endpoint are `content`, `mail`, `bus`, `accounts`, `keyspace`, `directory`,
+`zones`, `exchanges`, `sessions`, `producers`, `uploads`, `proxy_accounts` and `tls_srp_accounts`. A name given
+twice counts once, and the order named does not matter. An empty set, an unknown name or the key given twice is
+refused (`400 bad_request` on the endpoint). A store the instance does not hold, or on a restore one the snapshot
+does not hold, is refused before anything changes (`409 conflict` on the endpoint, `isError: true` on `surl-mcp`).
+
+**Which stores refuse on disk.** A named store on disk refuses, as a whole-instance call does, and nothing is
+skipped silently:
+
+| Stores | With `--directory` / `DataDirectory` | With a share on disk only |
+| --- | --- | --- |
+| `content`, `uploads` | refuse | refuse |
+| `mail`, `bus`, `exchanges` | refuse | work |
+| `accounts`, `proxy_accounts`, `tls_srp_accounts`, `keyspace`, `directory`, `zones`, `producers`, `sessions` | work | work |
+
+So a server with a data directory can still reset, snapshot and restore everything it holds in memory, by naming
+those stores. A whole-instance call there still changes nothing, because the content store is first and refuses.
+
+**Mail follows the accounts.** When a call resets or restores exactly one of `mail` and `accounts`, the mail
+store's owners are then made to agree with the account book: an account that is gone has no mail view (its mail is
+kept), one that is back reaches its mail again, and an account added while serving keeps an `INBOX`. Naming both
+or neither adds nothing. One limit: an account added while serving that may log in on no mail scheme, removed and
+brought back by an accounts restore alone, keeps an empty mail view until the mail store is reset or restored too.
+
+**Related stores are named together.** No store brings another with it: `content` alone leaves upload sessions
+open, and `bus` alone leaves AMQP 0-9-1 bindings, MQTT 5 sessions and Kafka producer state as they were, so a test
+that wants the group names the group. `sessions` is one store (MQTT 5 sessions, OCI tokens, MCP OAuth state and HTTP
+sessions); naming it revokes every token.
+
+Recipe: `StandInAccountResetRecipeTests.ResetAsyncOfAccountsOnly_AfterAddingAnAccount_RefusesTheAddedAccountAndServesTheConfiguredOne`,
+upstream curl against a `--directory` server. Unit tests: `ComposedStoresChosenStoresTests`,
+`ComposedStoresMailAgreementTests`, `StoreSetToolsTests` and `ControlStoreRequestsTests`.
 
 ### Start-time seeds
 
@@ -225,7 +277,8 @@ bytes); `--control` without a token file is refused, and a request without the t
 `PUT /v1/zones/<apex>` (zone-file body), `POST /v1/accounts`, `PUT` and `DELETE /v1/accounts/<name>`,
 `PUT` and `DELETE /v1/bearer-token`, `POST /v1/proxy-accounts`, `PUT` and `DELETE /v1/proxy-accounts/<name>`,
 `POST /v1/tls-srp-accounts`, `PUT` and `DELETE /v1/tls-srp-accounts/<name>`, `POST /v1/reset`,
-`POST /v1/snapshots` and `POST /v1/snapshots/<id>/restore`. An account `POST` takes JSON
+`POST /v1/snapshots` and `POST /v1/snapshots/<id>/restore`, each taking the optional `stores` query key
+([Choosing the stores](#choosing-the-stores)). An account `POST` takes JSON
 `{"user", "password"}` and an account or bearer-token `PUT` takes `{"password"}`. `/v1/bearer-token`
 addresses the account with the empty user name, whose password is a Bearer token (`"user": ""` on
 `POST /v1/accounts` adds it), not the token that guards the control endpoint. The read-back routes are all `GET`:
@@ -264,7 +317,8 @@ resources. See [`Application/Surl.Mcp/README.md`](../../Application/Surl.Mcp/REA
 `start_server` seeds the Redis keyspace, the LDAP directory and the DNS zones before any listener binds with
 `redis_keys`, `directory_ldif` and `dns_zones`; `set_key`, `add_ldap_entries` and `add_dns_zone` seed them while
 the server runs; and `reset_server` returns to the start-time seeds, dropping the later ones
-([Start-time seeds](#start-time-seeds), above).
+([Start-time seeds](#start-time-seeds), above). `reset_server`, `snapshot_server` and `restore_server` take an
+optional `stores` array to act on only those stores ([Choosing the stores](#choosing-the-stores), above).
 
 ## Recipes
 

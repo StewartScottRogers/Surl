@@ -96,7 +96,9 @@ public sealed class ComposedServing : IAsyncDisposable
 
     /// <summary>
     /// The instance's stores, every one in <see cref="ComposedStores.RegisteredStoreOrder"/>, as a
-    /// test controls them: reset, snapshot and restore, one at a time or all together, and seeding
+    /// test controls them: reset, snapshot and restore, one at a time, a chosen set or all together
+    /// (<c>Surl.Api</c> offers all together and a chosen set; <c>surl-mcp</c> and the control endpoint
+    /// only all together today; ADR-0195, decision 9), and seeding
     /// for those <see cref="ComposedStores"/> has a seed or add method for (ADR-0124, decision 3).
     /// Every change they make is published on <see cref="Events"/>.
     /// </summary>

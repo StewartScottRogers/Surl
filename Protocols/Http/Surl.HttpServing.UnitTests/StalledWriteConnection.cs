@@ -7,9 +7,10 @@ namespace Surl.HttpServing;
 /// A hand-written <see cref="IConnection"/> that reads its request from an
 /// <see cref="InMemoryConnection"/>, completes its first <paramref name="writesThatComplete"/>
 /// writes, and never completes a later write or the completion of its writes: each waits until
-/// its token is cancelled, as to a client that stopped reading.
+/// its token is cancelled, as to a client that stopped reading. With
+/// <paramref name="ignoresCancellation"/>, a stalled call outlasts its token too.
 /// </summary>
-internal sealed class StalledWriteConnection(byte[] request, int writesThatComplete) : IConnection
+internal sealed class StalledWriteConnection(byte[] request, int writesThatComplete, bool ignoresCancellation = false) : IConnection
 {
     private readonly InMemoryConnection inner = new([request]);
     private readonly TaskCompletionSource<CancellationToken> stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -45,6 +46,6 @@ internal sealed class StalledWriteConnection(byte[] request, int writesThatCompl
     private async ValueTask StallAsync(CancellationToken cancellationToken)
     {
         stalled.TrySetResult(cancellationToken);
-        await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        await Task.Delay(Timeout.InfiniteTimeSpan, ignoresCancellation ? CancellationToken.None : cancellationToken);
     }
 }

@@ -16,6 +16,7 @@ internal sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider, I
     private readonly List<ManualTimer> timers = [];
     private DateTimeOffset utcNow = start;
     private int createdTimerCount;
+    private int firedTimerCount;
 
     /// <summary>
     /// How many timers were created and not yet disposed.
@@ -47,6 +48,21 @@ internal sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider, I
         }
     }
 
+    /// <summary>
+    /// How many timers <see cref="Advance"/> has fired: counted before it returns, so a test can
+    /// tell that no timeout has run out without waiting for what the timeout would cancel.
+    /// </summary>
+    public int FiredTimerCount
+    {
+        get
+        {
+            lock (timers)
+            {
+                return firedTimerCount;
+            }
+        }
+    }
+
     public override DateTimeOffset GetUtcNow()
     {
         lock (timers)
@@ -54,6 +70,11 @@ internal sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider, I
             return utcNow;
         }
     }
+
+    /// <summary>One timestamp is one tick, so a timestamp moves with the clock's timers.</summary>
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+    public override long GetTimestamp() => GetUtcNow().UtcTicks;
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
@@ -82,6 +103,8 @@ internal sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider, I
             {
                 timer.DueAt = null;
             }
+
+            firedTimerCount += due.Length;
         }
 
         foreach (var timer in due)

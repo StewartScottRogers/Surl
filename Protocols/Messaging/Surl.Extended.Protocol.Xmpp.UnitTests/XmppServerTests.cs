@@ -203,6 +203,104 @@ public sealed class XmppServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_FirstHeadClockStartedEarlier_FirstHeaderHasOnlyTheTimeLeft()
+    {
+        var clock = new ManualTimeProvider();
+        var connection = new UnitTestXmppClientConnection();
+        connection.Send("<?xml version='1.0'?><stream:str");
+        var serving = ServeAfterTheFirstHeadClockStartedAsync(connection, clock, ExchangeLimits.Default, TimeSpan.FromSeconds(10));
+        await WaitUntilAsync(() => clock.PendingTimerCount == 2 && connection.ReadsWaiting > 1);
+
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromSeconds(10) - TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(2, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        Assert.AreEqual(string.Empty, connection.Written);
+
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual(ResponseHeader("localhost") + ErrorAndClose("connection-timeout"), connection.Written);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_FirstHeadClockAlreadySpent_IsConnectionTimeoutAtOnce()
+    {
+        var connection = new UnitTestXmppClientConnection();
+
+        await ServeAfterTheFirstHeadClockStartedAsync(connection, new ManualTimeProvider(), ExchangeLimits.Default, ExchangeLimits.Default.HeadTimeout * 2)
+            .WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual(ResponseHeader("localhost") + ErrorAndClose("connection-timeout"), connection.Written);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_FirstHeadClockStartedEarlier_LoginDeadlineIsTwiceTheHeadTimeoutFromThatStart()
+    {
+        var clock = new ManualTimeProvider();
+        var connection = new UnitTestXmppClientConnection();
+        connection.Send(Rfc6120ClientHeader.Replace("im.example.com", "localhost", StringComparison.Ordinal));
+        var serving = ServeAfterTheFirstHeadClockStartedAsync(connection, clock, ExchangeLimits.Default, TimeSpan.FromSeconds(10));
+        await WaitUntilAsync(() => connection.Written.EndsWith(PlainFeatures, StringComparison.Ordinal) && connection.ReadsWaiting > 1);
+
+        clock.Advance((ExchangeLimits.Default.HeadTimeout * 2) - TimeSpan.FromSeconds(10) - TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(1, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        Assert.DoesNotContain("policy-violation", connection.Written);
+
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual(ResponseHeader("localhost") + PlainFeatures + ErrorAndClose("policy-violation"), connection.Written);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_FirstHeadClockStartedEarlier_HeaderAfterSuccessHasTheWholeHeadTimeout()
+    {
+        var clock = new ManualTimeProvider();
+        var connection = new UnitTestXmppClientConnection();
+        connection.Send(Rfc6120ClientHeader);
+        connection.Send(XmppLoginScript.Auth("PLAIN", XmppLoginScript.PlainUserPencil));
+        var options = XmppLoginScript.Options(new UnitTestXmppSaslPolicy(["PLAIN"], ["PLAIN"])) with { AllowPlaintextAuthentication = true };
+        var serving = ServeAfterTheFirstHeadClockStartedAsync(
+            connection, clock, ExchangeLimits.Default, TimeSpan.FromSeconds(10), options, "im.example.com");
+        await WaitUntilAsync(() => connection.Written.EndsWith(XmppLoginScript.Success, StringComparison.Ordinal) && connection.ReadsWaiting > 2);
+
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromTicks(1));
+
+        Assert.AreEqual(2, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        StringAssert.EndsWith(connection.Written, XmppLoginScript.Success);
+
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        StringAssert.EndsWith(connection.Written, XmppLoginScript.Success + ErrorAndClose("connection-timeout"));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_InfiniteHeadTimeoutWithAFirstHeadClockStart_NeverTimesOut()
+    {
+        var clock = new ManualTimeProvider();
+        var connection = new UnitTestXmppClientConnection();
+        connection.Send("<?xml version='1.0'?><stream:str");
+        var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        var serving = ServeAfterTheFirstHeadClockStartedAsync(connection, clock, limits, TimeSpan.FromSeconds(10));
+        await WaitUntilAsync(() => connection.ReadsWaiting > 1);
+
+        clock.Advance(TimeSpan.FromDays(365));
+
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+
+        connection.Close();
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual(string.Empty, connection.Written);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_InputEndsBeforeTheHeader_ClosesWithNoBytes()
     {
         var (answers, _) = await ServeAsync("localhost", "<stream:stre");
@@ -354,6 +452,22 @@ public sealed class XmppServerTests
 
             await Task.Delay(5, TestContext.CancellationToken);
         }
+    }
+
+    // Starts the first head clock, lets elapsed pass on it, then serves, as an engine that spent that long first.
+    private Task ServeAfterTheFirstHeadClockStartedAsync(
+        IConnection connection,
+        ManualTimeProvider clock,
+        ExchangeLimits limits,
+        TimeSpan elapsed,
+        XmppServerOptions? options = null,
+        string listenHost = "localhost")
+    {
+        var start = clock.GetTimestamp();
+        clock.Advance(elapsed);
+        var context = Context(listenHost, clock, cancellation: TestContext.CancellationToken) with { Limits = limits, FirstHeadClockStartTimestamp = start };
+
+        return new XmppServer(options ?? new XmppServerOptions { RandomSource = new CountingRandomSource() }).ServeAsync(connection, context);
     }
 
     private static ExchangeContext Context(string listenHost, TimeProvider clock, IExchangeLog? log = null, CancellationToken cancellation = default) => new(

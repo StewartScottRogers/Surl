@@ -31,6 +31,9 @@ internal sealed class ManualTimeProvider : TimeProvider
         }
     }
 
+    /// <summary>One timestamp unit is one tick, so elapsed time is exactly what the clock was moved by.</summary>
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
     public override DateTimeOffset GetUtcNow()
     {
         lock (gate)
@@ -38,6 +41,9 @@ internal sealed class ManualTimeProvider : TimeProvider
             return utcNow;
         }
     }
+
+    /// <summary>The clock's own time in ticks, so timestamps move only with its timers.</summary>
+    public override long GetTimestamp() => GetUtcNow().UtcTicks;
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {

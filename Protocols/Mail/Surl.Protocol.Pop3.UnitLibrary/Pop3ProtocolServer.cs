@@ -28,8 +28,9 @@ namespace Surl.Protocol.Pop3;
 /// <para>
 /// <b>TLS.</b> An <c>STLS</c> that is accepted - before a login, with no argument, on a plaintext
 /// connection the server can upgrade - is answered <c>+OK Begin TLS negotiation</c>, every byte
-/// pipelined after it is thrown away unrun, and the connection is upgraded; the session starts
-/// over in the AUTHORIZATION state. <c>pop3s</c> is implicit TLS that the engine completes before
+/// pipelined after it is thrown away unrun, and the connection is upgraded within the head
+/// timeout (see <b>Limits</b>); the session starts over in the AUTHORIZATION state.
+/// <c>pop3s</c> is implicit TLS that the engine completes before
 /// <see cref="ServeAsync"/>: the server tells the two apart by <see cref="IConnection.TlsSession"/>,
 /// never by the scheme, and <c>Surl.Composition</c> registers <c>pop3s</c> as an
 /// <c>ImplicitTlsSchemeServer</c> over the <c>pop3</c> server (ADR-0056, decision 8).
@@ -60,10 +61,15 @@ namespace Surl.Protocol.Pop3;
 /// </para>
 /// <para>
 /// <b>Limits.</b> A command line longer than <see cref="ExchangeLimits.MaxLineBytes"/> is
-/// answered <c>-ERR Command line too long, closing</c>, one not complete within
-/// <see cref="ExchangeLimits.HeadTimeout"/> <c>-ERR Timeout waiting for a command, closing</c>;
-/// each then closes the connection, the reply written within
-/// <see cref="LimitReplyWriteDeadline"/>. A refused plaintext <c>pop3</c> connection, one past a
+/// answered <c>-ERR Command line too long, closing</c>, one not complete within its head clock
+/// <c>-ERR Timeout waiting for a command, closing</c>; each then closes the connection, the reply
+/// written within <see cref="LimitReplyWriteDeadline"/>. The head clocks (ADR-0006, Amendment 6):
+/// the connection's first command line has the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when <see cref="ServeAsync"/> starts;
+/// every later line has the whole <see cref="ExchangeLimits.HeadTimeout"/> from its first byte.
+/// The handshake after <c>STLS</c> has one whole head timeout from the upgrade call; past it the
+/// exchange log notes it and the session ends with nothing more written and no reset. A refused
+/// plaintext <c>pop3</c> connection, one past a
 /// connection limit, is answered by <see cref="WriteRefusalAsync"/>; a refused <c>pop3s</c>
 /// connection is closed with no reply, before any TLS handshake (ADR-0006, section 5).
 /// </para>
@@ -161,7 +167,7 @@ public sealed class Pop3ProtocolServer : IConnectionProtocolServer, IConnectionR
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(context);
 
-        using var reader = new CrlfLineReader(connection, context.Limits, context.TimeProvider);
+        using var reader = new CrlfLineReader(connection, context.Limits, context.TimeProvider, context.GetFirstHeadTimeLeft());
         await new Pop3Session(connection, context, reader, authenticationPolicy, mailAuthenticationPolicy, mailStore, isTlsUpgradeAvailable, timestampRandom, UpstreamTestCaseReplies).RunAsync();
     }
 

@@ -31,14 +31,14 @@ public sealed partial class SocketIoSessionTests
     }
 
     [TestMethod]
-    public async Task RunAsync_MessageLimitOfZero_IsTheOpenPacketsMaxPayload()
+    public async Task RunAsync_MessageLimitOfZero_AdvertisesTheLargestMaxPayloadNotZero()
     {
         var harness = new SocketIoServerHarness();
         var limits = new ExchangeLimits(TimeSpan.FromSeconds(30), 102400, 8192, maxMessageBytes: 0, 104857600);
 
         var client = await SocketIoClient.ConnectAsync(harness, harness.Context(limits));
 
-        Assert.EndsWith(",\"maxPayload\":0}", client.OpenPacket());
+        Assert.EndsWith(",\"maxPayload\":2147483647}", client.OpenPacket());
         await client.EndAsync();
     }
 

@@ -25,6 +25,7 @@ internal sealed partial class Mqtt5BrokerConnection
     private readonly PublishingConnectionProgress progress;
     private readonly SemaphoreSlim writeGate = new(1, 1);
     private readonly CancellationTokenSource deliveriesCancellation = new();
+    private readonly CancellationTokenSource deliveriesFinishing = new();
     private CancellationToken headToken;
     private Mqtt5Session? session;
     private Mqtt5InboundPublishes? inbound;
@@ -32,6 +33,7 @@ internal sealed partial class Mqtt5BrokerConnection
     private Mqtt5EnhancedAuthentication? reauthentication;
     private Task deliveriesRunning = Task.CompletedTask;
     private ExceptionDispatchInfo? deliveryFailure;
+    private long deliveryWriteCount;
 
     /// <summary>
     /// Prepares to answer <paramref name="connection"/>.
@@ -96,19 +98,26 @@ internal sealed partial class Mqtt5BrokerConnection
         failure?.Throw();
     }
 
-    // The head timeout runs from the first byte until CONNACK, enhanced authentication included
-    // (ADR-0093 decisions 2 and 8).
+    // Everything up to CONNACK - the reads, the login check, enhanced authentication's steps, a
+    // takeover's wait and the writes - shares one deadline: the time the first head clock has
+    // left, taken once, here (ADR-0093 decisions 2 and 8, ADR-0006 Amendment 6). Whatever is
+    // waiting at the deadline is cancelled, and the connection closes with nothing more written.
     private async ValueTask<Mqtt5ConnectedClient?> ConnectAsync()
     {
-        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(context.GetFirstHeadTimeLeft(), context.TimeProvider);
         using var headCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         headToken = headCancellation.Token;
-        if (await ReadBeforeConnackAsync("The first packet") is not { } first)
+        try
         {
+            return await ReadBeforeConnackAsync("The first packet") is { } first
+                ? await AcceptConnectAsync(first)
+                : null;
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested && headTimeout.IsCancellationRequested)
+        {
+            context.Log.Note("No CONNACK was written within the head timeout; closed with no CONNACK.");
             return null;
         }
-
-        return await AcceptConnectAsync(first);
     }
 
     // Runs work and hands back what it threw instead of throwing it, so the caller stops the
@@ -187,6 +196,8 @@ internal sealed partial class Mqtt5BrokerConnection
             return null;
         }
 
+        // A login answered past the deadline, by a check that did not stop for it, takes no session over.
+        headToken.ThrowIfCancellationRequested();
         if (login.ReasonCode != Mqtt5ReasonCode.Success)
         {
             await RefuseConnectAsync(new(login.ReasonCode, login.Statement));
@@ -227,7 +238,8 @@ internal sealed partial class Mqtt5BrokerConnection
         }
 
         var login = new PasswordLogin(context.Scheme, connect.UserName, password, connection.TlsSession, LoginExchange.Of(context));
-        var verdict = await authenticationPolicy.CheckPasswordLoginAsync(login, context.CancellationToken);
+        // The deadline cuts off a failed login's delay too: no CONNACK follows it.
+        var verdict = await authenticationPolicy.CheckPasswordLoginAsync(login, headToken);
         if (verdict is PasswordLoginVerdict.Accepted or PasswordLoginVerdict.RefusedCredentials)
         {
             context.Log.Note(new CheckedLogin(login.Scheme, login.UserName, verdict == PasswordLoginVerdict.Accepted).Note);
@@ -252,17 +264,17 @@ internal sealed partial class Mqtt5BrokerConnection
         }
 
         var authentication = new Mqtt5EnhancedAuthentication(saslAuthenticationPolicy!, method, context, connection.TlsSession);
-        var step = await authentication.StepAsync(AuthenticationDataOf(connect.Properties));
+        var step = await authentication.StepAsync(AuthenticationDataOf(connect.Properties), headToken);
         while (step.Outcome == Mqtt5AuthenticationOutcome.Continue)
         {
-            await WriteAsync(Authentication(Mqtt5ReasonCode.ContinueAuthentication, method, step.Data));
+            await WriteBeforeConnackAsync(Authentication(Mqtt5ReasonCode.ContinueAuthentication, method, step.Data));
             var (continues, data, ended) = await ReadAuthenticationReplyAsync(method);
             if (!continues)
             {
                 return ended;
             }
 
-            step = await authentication.StepAsync(data);
+            step = await authentication.StepAsync(data, headToken);
         }
 
         return step.Outcome == Mqtt5AuthenticationOutcome.Accepted
@@ -330,7 +342,7 @@ internal sealed partial class Mqtt5BrokerConnection
         await SendFarewellAsync(
             new Mqtt5ConnectAcknowledgementPacket(false, fault.ReasonCode, []),
             $"CONNACK 0x{(byte)fault.ReasonCode:X2}",
-            context.CancellationToken);
+            headToken);
     }
 
     private async ValueTask<Mqtt5ConnectedClient?> AcknowledgeConnectAsync(Mqtt5ConnectPacket connect, Mqtt5Login login, Mqtt5ApplicationMessage? will)
@@ -354,7 +366,7 @@ internal sealed partial class Mqtt5BrokerConnection
         state.SettlePendingWill(clientIdentifier, resumed);
         try
         {
-            await WriteAsync(new Mqtt5ConnectAcknowledgementPacket(resumed, Mqtt5ReasonCode.Success, ConnectAcknowledgementProperties(connect, assignedClientIdentifier, login)));
+            await WriteBeforeConnackAsync(new Mqtt5ConnectAcknowledgementPacket(resumed, Mqtt5ReasonCode.Success, ConnectAcknowledgementProperties(connect, assignedClientIdentifier, login)));
         }
         catch
         {
@@ -420,7 +432,7 @@ internal sealed partial class Mqtt5BrokerConnection
     private void StartDeliveries(Mqtt5ConnectedClient client)
     {
         inbound = new Mqtt5InboundPublishes(state.Bus.Names, context.Scheme, session!.AwaitingRelease);
-        deliveries = new Mqtt5OutboundDeliveries(session, client, state.Bus.Names, context, WriteBytesAsync);
+        deliveries = new Mqtt5OutboundDeliveries(session, client, state.Bus.Names, context, WriteDeliveryBytesAsync);
         deliveriesRunning = RunDeliveriesKeepingFailureAsync(deliveries);
     }
 
@@ -430,7 +442,35 @@ internal sealed partial class Mqtt5BrokerConnection
     private async Task RunDeliveriesKeepingFailureAsync(Mqtt5OutboundDeliveries sending)
     {
         using var stoppedOrCancelled = CancellationTokenSource.CreateLinkedTokenSource(deliveriesCancellation.Token, context.CancellationToken);
-        deliveryFailure = await CaptureFailureAsync(() => sending.RunAsync(stoppedOrCancelled.Token));
+        deliveryFailure = await CaptureFailureAsync(() => sending.RunAsync(deliveriesFinishing.Token, stoppedOrCancelled.Token));
+    }
+
+    private async ValueTask WriteDeliveryBytesAsync(byte[] bytes, CancellationToken cancellationToken)
+    {
+        await WriteBytesAsync(bytes, cancellationToken);
+        Interlocked.Increment(ref deliveryWriteCount);
+    }
+
+    // Ends the sending once what is in flight has been written, so no PUBLISH holds a slot the
+    // client was never sent: nothing more is taken from the session, and no write is cut off. The
+    // client's packets are not read meanwhile, so each stretch of the wait has the time a packet
+    // of its would have, and another follows while deliveries are still being written. False when
+    // a stretch passes with none written, or a later CONNECT takes the session over.
+    private async ValueTask<bool> TryFinishDeliveriesAsync(Mqtt5ConnectedClient client)
+    {
+        await deliveriesFinishing.CancelAsync();
+        long writtenBefore;
+        do
+        {
+            writtenBefore = Interlocked.Read(ref deliveryWriteCount);
+            if (await TryWithinKeepAliveAsync(client, async cancellationToken => await deliveriesRunning.WaitAsync(cancellationToken)))
+            {
+                return true;
+            }
+        }
+        while (!client.Registration.IsTakenOver && Interlocked.Read(ref deliveryWriteCount) != writtenBefore);
+
+        return false;
     }
 
     // Ends the sending, so nothing follows the broker's DISCONNECT; what is in flight stays in the session.
@@ -463,25 +503,38 @@ internal sealed partial class Mqtt5BrokerConnection
             _ => Mqtt5ConnectionEnd.ClosedAbnormally,
         };
 
-    // A read ended by a later CONNECT for the identifier ([MQTT-3.1.4-3]), or by the Keep Alive.
     private ValueTask<Mqtt5ConnectionEnd> DisconnectUnreadAsync(Mqtt5ConnectedClient client) =>
+        DisconnectCutOffAsync(client, "No packet arrived within one and a half times the Keep Alive");
+
+    // A wait ended by a later CONNECT for the identifier ([MQTT-3.1.4-3]), or by the Keep Alive.
+    private ValueTask<Mqtt5ConnectionEnd> DisconnectCutOffAsync(Mqtt5ConnectedClient client, string pastKeepAlive) =>
         client.Registration.IsTakenOver
             ? DisconnectAsync(Mqtt5ReasonCode.SessionTakenOver, "A later CONNECT took the session over")
-            : DisconnectAsync(Mqtt5ReasonCode.KeepAliveTimeout, "No packet arrived within one and a half times the Keep Alive");
+            : DisconnectAsync(Mqtt5ReasonCode.KeepAliveTimeout, pastKeepAlive);
 
     // [MQTT-3.1.2-22]: one and a half times the Keep Alive in force, then DISCONNECT 0x8D; a
     // takeover ends the read too.
     private async ValueTask<Mqtt5PacketReadResult?> ReadWithinKeepAliveAsync(Mqtt5ConnectedClient client)
     {
+        Mqtt5PacketReadResult? read = null;
+        await TryWithinKeepAliveAsync(client, async cancellationToken => read = await reader.ReadPacketAsync(cancellationToken));
+        return read;
+    }
+
+    // Runs wait under one and a half times the Keep Alive in force; false when that, or a
+    // takeover, cut it off. The exchange's cancellation is thrown.
+    private async ValueTask<bool> TryWithinKeepAliveAsync(Mqtt5ConnectedClient client, Func<CancellationToken, ValueTask> wait)
+    {
         using var keepAliveTimeout = new CancellationTokenSource(client.KeepAlive * KeepAliveGraceFactor, context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, keepAliveTimeout.Token, client.Registration.TakenOverToken);
         try
         {
-            return await reader.ReadPacketAsync(cancellation.Token);
+            await wait(cancellation.Token);
+            return true;
         }
         catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
         {
-            return null;
+            return false;
         }
     }
 
@@ -564,7 +617,7 @@ internal sealed partial class Mqtt5BrokerConnection
 
         var method = client.AuthenticationMethod!;
         reauthentication ??= new Mqtt5EnhancedAuthentication(saslAuthenticationPolicy!, method, context, connection.TlsSession);
-        var step = await reauthentication.StepAsync(AuthenticationDataOf(authentication.Properties));
+        var step = await reauthentication.StepAsync(AuthenticationDataOf(authentication.Properties), context.CancellationToken);
         if (step.Outcome == Mqtt5AuthenticationOutcome.Continue)
         {
             await WriteAsync(Authentication(Mqtt5ReasonCode.ContinueAuthentication, method, step.Data));
@@ -733,12 +786,16 @@ internal sealed partial class Mqtt5BrokerConnection
         }
     }
 
-    // ADR-0093 decision 9: the retained messages are written in order with the sending loop stopped, then DISCONNECT 0x00
-    // ends the connection normally, so the client's Will is discarded. A connection that ends while
-    // a message waits for room gets no more of them, and ends as it would at any other time.
+    // ADR-0093 decision 9: the retained messages are written in order once the sending loop has finished what it has in
+    // flight, then DISCONNECT 0x00 ends the connection normally, so the client's Will is discarded. A connection that
+    // ends while a message waits for room gets no more of them, and ends as it would at any other time.
     private async ValueTask<Mqtt5ConnectionEnd> DisconnectAfterRetainedAsync(Mqtt5ConnectedClient client, List<Mqtt5Delivery> retained)
     {
-        await StopDeliveriesAsync(CancellationToken.None);
+        if (!await TryFinishDeliveriesAsync(client))
+        {
+            return await DisconnectCutOffAsync(client, "The deliveries in progress were not written within one and a half times the Keep Alive");
+        }
+
         foreach (var delivery in retained)
         {
             var end = await ReadUntilRoomForAsync(client, delivery.QualityOfService);
@@ -871,6 +928,9 @@ internal sealed partial class Mqtt5BrokerConnection
     }
 
     private ValueTask WriteAsync(Mqtt5Packet packet) => WriteBytesAsync(Mqtt5PacketEncoder.Encode(packet), context.CancellationToken);
+
+    // An AUTH challenge and the accepting CONNACK are written within the head clock's deadline.
+    private ValueTask WriteBeforeConnackAsync(Mqtt5Packet packet) => WriteBytesAsync(Mqtt5PacketEncoder.Encode(packet), headToken);
 
     // The reading of packets and the sending of deliveries both write; one write at a time.
     private async ValueTask WriteBytesAsync(byte[] bytes, CancellationToken cancellationToken)

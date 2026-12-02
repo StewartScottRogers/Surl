@@ -140,7 +140,7 @@ public sealed class StompFrameReaderTests
     public async Task ReadFrameAsync_InvalidUtf8_IsMalformedFrame()
     {
         var connection = new InMemoryConnection([(ReadOnlyMemory<byte>)new byte[] { (byte)'S', 0xC3, 0x28, (byte)'\n', (byte)'\n', 0 }]);
-        var reader = new StompFrameReader(connection, 8192, 1048576);
+        var reader = new StompFrameReader(connection, 8192, 1048576, NewProgress());
 
         var violation = await Assert.ThrowsExactlyAsync<StompProtocolViolationException>(
             () => reader.ReadFrameAsync(TestContext.CancellationToken).AsTask());
@@ -270,6 +270,9 @@ public sealed class StompFrameReaderTests
     private static StompFrameReader Reader(StompVersion? version, long maxLineBytes, long maxBodyBytes, params string[] chunks)
     {
         var connection = new InMemoryConnection(chunks.Select(chunk => (ReadOnlyMemory<byte>)Encoding.UTF8.GetBytes(chunk)));
-        return new StompFrameReader(connection, maxLineBytes, maxBodyBytes) { Version = version };
+        return new StompFrameReader(connection, maxLineBytes, maxBodyBytes, NewProgress()) { Version = version };
     }
+
+    private static Surl.MessageBus.PublishingConnectionProgress NewProgress() =>
+        new Surl.MessageBus.MessageBus(TimeProvider.System).PublishingConnections.Join();
 }

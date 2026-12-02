@@ -44,7 +44,7 @@ internal sealed class GcsListObjects(ContentStore store, GcsObjectPropertiesRead
         var objects = new List<(string Name, ObjectProperties Properties)>();
         foreach (var file in page.Contents)
         {
-            if ((file.FolderObject ?? await properties.ReadAsync(file.Mapping, GcsIndexKey.Of(store, bucket, file.Key), cancellationToken)) is { } found)
+            if ((file.FolderObject ?? await properties.ReadAsync(file.Mapping, GcsIndexKey.Of(store, bucket, file.Key, caller), cancellationToken)) is { } found)
             {
                 objects.Add((file.Key, found));
             }

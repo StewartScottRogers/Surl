@@ -10,7 +10,10 @@ namespace Surl.Mcp;
 /// snapshot does not copy, the messages of queues exclusive to a connection (the queues are kept), open uploads, OCI
 /// tokens, MCP OAuth state and MCP HTTP sessions among it (ADR-0167 decision 2). Result <c>{"server_id", "snapshot_id"}</c>; a snapshot ID the host does not keep for that server is an <c>isError</c>
 /// result that names the other running server keeping an ID like it (a snapshot restores only into the server
-/// that took it), or else says it was never taken or was dropped as the oldest; a store that refuses is one too.
+/// that took it), or else says it was never taken or was dropped as the oldest; a store that refuses is one too. The
+/// optional <c>stores</c> (ADR-0195 decisions 2 and 8) restores only the stores named, through
+/// <c>SurlServer.RestoreAsync(snapshot, stores)</c>; one the server or the snapshot does not hold is an <c>isError</c>
+/// result and nothing changes. Without it the stores the snapshot holds are put back.
 /// </summary>
 public static class RestoreServerTool
 {
@@ -27,15 +30,20 @@ public static class RestoreServerTool
         + "open or staged object upload (S3, Azure Storage, Google Cloud Storage, OCI) and Azure Storage's remembered "
         + "committed block lists; every OCI registry token; all MCP server OAuth state (clients, codes and tokens); and "
         + "every MCP HTTP session. A snapshot restores only into the server that took it. Open connections stay open and "
-        + "see the restored contents on their next command.";
+        + "see the restored contents on their next command. Without `stores`, a restore puts back the stores its snapshot "
+        + "holds, which are all of them unless snapshot_server was given `stores`. With `stores`, only the named stores "
+        + "are put back and every other store keeps its contents; mail follows the accounts when exactly one of mail and "
+        + "accounts is named; content and uploads are named separately; a store the server or the snapshot does not hold "
+        + "is refused and nothing changes.";
 
     /// <summary>The tool's input schema.</summary>
-    internal const string InputSchema = """
+    internal const string InputSchema = $$"""
         {
           "type": "object",
           "properties": {
             "server_id": { "type": "string", "description": "The ID start_server returned, e.g. s1" },
-            "snapshot_id": { "type": "string", "description": "The ID snapshot_server returned for this server, e.g. p1" }
+            "snapshot_id": { "type": "string", "description": "The ID snapshot_server returned for this server, e.g. p1" },
+            {{StoreArguments.SchemaProperty}}
           },
           "required": ["server_id", "snapshot_id"],
           "additionalProperties": false
@@ -84,7 +92,9 @@ public static class RestoreServerTool
                 : SnapshotOfAnotherServer(running.ServerId, snapshotId, keeper.ServerId));
         }
 
-        await running.Server.RestoreAsync(snapshot, cancellationToken);
+        await (StoreArguments.Read(arguments) is { } stores
+            ? running.Server.RestoreAsync(snapshot, stores, cancellationToken)
+            : running.Server.RestoreAsync(snapshot, cancellationToken));
         return ToolResults.FromObject(writer =>
         {
             writer.WriteString("server_id", running.ServerId);

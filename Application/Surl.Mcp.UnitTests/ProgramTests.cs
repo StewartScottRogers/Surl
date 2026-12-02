@@ -100,9 +100,9 @@ public sealed class ProgramTests
     [DataRow(SetKeyTool.Name, SetKeyTool.Description, new[] { "server_id", "key", "key_base64", "value", "value_base64", "database", "expire_ms" })]
     [DataRow(AddLdapEntriesTool.Name, AddLdapEntriesTool.Description, new[] { "server_id", "ldif" })]
     [DataRow(AddDnsZoneTool.Name, AddDnsZoneTool.Description, new[] { "server_id", "apex", "zone_text" })]
-    [DataRow(ResetServerTool.Name, ResetServerTool.Description, new[] { "server_id" })]
-    [DataRow(SnapshotServerTool.Name, SnapshotServerTool.Description, new[] { "server_id" })]
-    [DataRow(RestoreServerTool.Name, RestoreServerTool.Description, new[] { "server_id", "snapshot_id" })]
+    [DataRow(ResetServerTool.Name, ResetServerTool.Description, new[] { "server_id", "stores" })]
+    [DataRow(SnapshotServerTool.Name, SnapshotServerTool.Description, new[] { "server_id", "stores" })]
+    [DataRow(RestoreServerTool.Name, RestoreServerTool.Description, new[] { "server_id", "snapshot_id", "stores" })]
     [DataRow(AddFaultTool.Name, AddFaultTool.Description, new[] { "server_id", "fault", "close" })]
     [DataRow(ListFaultsTool.Name, ListFaultsTool.Description, new[] { "server_id" })]
     [DataRow(RemoveFaultTool.Name, RemoveFaultTool.Description, new[] { "server_id", "fault_id" })]
@@ -210,6 +210,27 @@ public sealed class ProgramTests
         var error = response.GetProperty("error");
         Assert.AreEqual(-32602, error.GetProperty("code").GetInt32());
         StringAssert.Contains(error.GetProperty("message").GetString(), "store");
+    }
+
+    [TestMethod]
+    [DataRow("reset_server", """{"server_id":"s1","stores":["no_such_store"]}""")]
+    [DataRow("reset_server", """{"server_id":"s1","stores":[]}""")]
+    [DataRow("snapshot_server", """{"server_id":"s1","stores":["no_such_store"]}""")]
+    [DataRow("snapshot_server", """{"server_id":"s1","stores":[]}""")]
+    [DataRow("restore_server", """{"server_id":"s1","snapshot_id":"p1","stores":["no_such_store"]}""")]
+    [DataRow("restore_server", """{"server_id":"s1","snapshot_id":"p1","stores":[]}""")]
+    public async Task RunAsync_StoreSetToolWithAnUnknownNameOrAnEmptyArray_IsRefusedBySchemaCheck(string toolName, string arguments)
+    {
+        await using var host = new ProgramTestHost(TestContext.CancellationToken);
+        await host.CallAsync(InitializeRequest);
+
+        var response = await host.CallForResponseAsync(
+            """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":""" + $"\"{toolName}\""
+            + ""","arguments":""" + arguments + "}}");
+
+        var error = response.GetProperty("error");
+        Assert.AreEqual(-32602, error.GetProperty("code").GetInt32());
+        StringAssert.Contains(error.GetProperty("message").GetString(), "stores");
     }
 
     [TestMethod]

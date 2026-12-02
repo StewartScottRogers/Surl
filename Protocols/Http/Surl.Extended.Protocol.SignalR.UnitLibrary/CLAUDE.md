@@ -48,12 +48,33 @@ What is here so far (BL-448, BL-449 and BL-772, ADR-0119 decisions 0 to 5 and 7,
   writes by it; past it, it notes that in the exchange log and closes without lingering or aborting.
   The Server-Sent Events transport bounds the hub Close by it (BL-2225); past it, it notes that, and
   `SignalREventStreamAbandonedException` ends the response with no last chunk, which
-  `SignalRProtocolServer` catches so the connection is closed, never aborted. A last chunk written
-  after an end completed in time, with or without a hub Close, is outside the deadline. A farewell over
+  `SignalRProtocolServer` catches so the connection is closed, never aborted. After a limit's end
+  completed in time, with or without a hub Close, the response's last chunk and, when the connection
+  closes, the completion of writes have what is left of the same second (BL-2259): the Streamed body's
+  `EndWriteDueAt` gives `Surl.HttpServing` the session's `LimitEndWriteDueAt`, and past it
+  `Surl.HttpServing` notes `The end of the 200 response was not written by its write deadline` and
+  closes the connection, never aborting it. It bounds that answer alone: a later request on a kept
+  connection has no deadline from it. A farewell over
   either runs on the deadline, not the cancelled exchange's token, and shutdown cuts it short when a
-  limit cancelled the exchange.
-  The Long Polling transport only queues its records and does not read the deadline. Any other end has
-  no deadline.
+  limit cancelled the exchange; a farewell's last chunk rides the cancelled token and is not sent.
+  The Long Polling transport only queues its records, so it bounds them itself (ADR-0119 amendment 3,
+  BL-2281): `TryWriteRecordAsync` refuses a record - broadcast, the session's own or a Ping - that would
+  leave more than 1048576 bytes (`MaxUnsentBytes`) no poll has taken, and every record after it, and the
+  session ends with the protocol-error Close marked `AtLimit()`, queued on top of the bound. A poll takes
+  everything queued, so a client that keeps polling has no limit on its total, and a poll already waiting
+  gets the next record however long (a broadcast past the bound is still refused by the session). The WebSocket and Server-Sent Events transports never refuse: their
+  writes wait for the client, and only broadcasts are counted there. The Long Polling transport also does
+  not read the session's deadline. One poll
+  answer has its own (BL-2258): the one whose records hold the hub Close of a session ended for a limit
+  (`SignalRPollResult.CarriesLimitClose`) sets `HttpAnswer.AsksForWriteDeadline`, so `Surl.HttpServing`
+  gives it one second from the moment its write begins - which may be after the violation - and past it
+  notes `The 200 was not written within its 1-second write deadline` and closes the connection, never
+  aborting it. Every other poll answer has none: waiting records, a hub Close for no limit, the farewell,
+  an empty `200` and a `204`. A Long Polling session is cancelled only at shutdown, which also cancels the
+  waiting poll's request, so its farewell is not sent. A hub Close queued while no poll waits reaches only
+  a poll that found the connection before the session ended and the hub forgot it; a later poll is `404`
+  (ADR-0119 amendment 4, BL-2282: nothing is kept for it, and the farewell is never sent over Long Polling).
+  Any other end has no deadline.
 - The hub's methods: `SignalRHubMethods` (`Echo`, `Broadcast`, `Count` up to 1000 items 100 ms
   apart, `Collect`, `Fail`, and the fixed error texts) answering each call as a `SignalRHubCall`;
   at most 100 streams and uploads in progress a connection. `SignalRUpload` is one `Collect`'s
@@ -67,7 +88,7 @@ What is here so far (BL-448, BL-449 and BL-772, ADR-0119 decisions 0 to 5 and 7,
 Still to come: the command line (BL-450).
 
 **Transports** (BL-757, ADR-0119 decision 2 and amendment 1): `SignalRHubSession` runs the hub over an
-`ISignalRHubTransport` (`ReadAsync` for the client's next payload, `WriteRecordAsync`, `WriteEndAsync`, a `WriteGate`
+`ISignalRHubTransport` (`ReadAsync` for the client's next payload, `TryWriteRecordAsync`, `WriteEndAsync`, a `WriteGate`
 the session holds around writes) and knows nothing of what carries it. `SignalRWebSocketTransport` is the frames, the
 Pong and the WebSocket Close; `SignalRServerSentEventsTransport` writes each record as an event on the open
 `HttpAnswerBody.Streamed` response (`Text` only: a MessagePack handshake is refused); `SignalRLongPollingTransport`

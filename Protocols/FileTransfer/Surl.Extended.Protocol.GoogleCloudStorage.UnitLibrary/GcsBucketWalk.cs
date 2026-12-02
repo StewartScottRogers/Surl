@@ -60,7 +60,7 @@ internal sealed class GcsBucketWalk(ContentStore store, ContentCaller caller, IR
 
     private GcsListedFile? FolderObjectAt(WalkedBucket bucket, string key, ContentPathMapping mapping) =>
         key.StartsWith(bucket.Prefix, StringComparison.Ordinal)
-        && GcsIndexKey.OfFolderObject(store, bucket.Name, key) is { } indexKey
+        && GcsIndexKey.OfFolderObject(store, bucket.Name, key, caller) is { } indexKey
         && folderObjects.TryGetValue(indexKey, out var properties)
             ? new GcsListedFile(key, mapping, properties)
             : null;

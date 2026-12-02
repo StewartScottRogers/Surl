@@ -15,6 +15,8 @@
   accounts, and content comes before the bus; see Amendment 1.
 - **Amended (2026-11-27, BL-1896):** the registration seam decision 3 names (`IControllableStore`) is superseded by
   the one the code has; see Amendment 2, decided by Claude under Stewart's delegation.
+- **Amended (2026-12-02, BL-2261):** a reset frees the Receive Maximum room of the MQTT 5 publishes it drops; see
+  Amendment 3, decided by Claude under Stewart's delegation.
 
 ## Context
 
@@ -133,3 +135,27 @@ composed brokers, or none when there is no such broker. `ControlledBrokerAndSess
 (`SurlServerComposition.Start.cs`) lists them for `ComposedStores`, the MQTT 5 one inside the `StoreKind.Sessions`
 entry that `SameKindStoreRegistrations.Combine` builds. Decision 3's other rules stand: no broker watches the bus's
 events, and each registration's reset or restore publishes its own `StoreChangedEvent`.
+
+## Amendment 3 (2026-12-02, BL-2261): a reset frees the Receive Maximum room of the publishes it drops
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"), in BL-2261. It records what the
+code does since BL-2226; no code changes. It states what decision 2's "MQTT 5 sessions" paragraph leaves open: the
+Receive Maximum of a client that stays connected through a reset.
+
+- **Room is counted from the session's `InFlight`.** A reset drops the connected client's unacknowledged `PUBLISH`es
+  (decision 2), so their room is free at once and the sending loop is woken: the broker may send new QoS 1 and 2
+  messages up to the client's Receive Maximum straight away.
+- **A late acknowledgement frees no more.** The client's `PUBACK` for a dropped `PUBLISH` is ignored, and a late
+  `PUBREC` is answered `PUBREL` `0x92` (packet identifier not found); neither makes further room, because the room
+  was freed by the drop.
+- **A departure from MQTT 5.0, seen from the client's side.** A client that has not yet acknowledged a dropped
+  `PUBLISH` still counts it, so it can be sent more than its Receive Maximum of unacknowledged ones, which sections
+  3.3.4 and 4.9 do not allow. A strict client may answer `DISCONNECT` `0x93` (Receive Maximum exceeded). This is the
+  price of a reset that forgets in-flight state, as decision 2 intends.
+- **Rejected: holding the room until the client acknowledges.** Keeping the dropped publishes' room occupied until
+  their acknowledgement arrives would keep to the Receive Maximum, but a client that never acknowledges a publish the
+  broker has forgotten (it will not be redelivered, and the late `PUBACK` is ignored) would get no further QoS 1 or 2
+  message for the rest of the connection, which a test that resets between tests cannot afford.
+
+The behaviour and its limit are also described in
+`Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitLibrary/CLAUDE.md`.

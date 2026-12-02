@@ -44,6 +44,66 @@ public sealed class Pop3LimitTests
         Assert.AreEqual("A command line was not complete within the head timeout; answered -ERR and closed.", log.Notes.Single());
     }
 
+    // ADR-0006, Amendment 6, decision 3: the first line has what the first head clock has left.
+    [TestMethod]
+    public async Task ServeAsync_FirstLineAfterAnOlderFirstHeadClockStart_TimesOutWhenTheTimeLeftRunsOut()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        var elapsed = TimeSpan.FromSeconds(10);
+        clock.Advance(elapsed);
+        var connection = new InMemoryConnection(Ascii("NOO"), peerHalfClosesWhenExhausted: false);
+
+        var serving = Server(AccountStore(clock)).ServeAsync(connection, Context(clock, TestContext.CancellationToken, log: log, firstHeadClockStartTimestamp: start));
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - elapsed - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.AreEqual(Greeting + "-ERR Timeout waiting for a command, closing\r\n", Utf8(connection.WrittenBytes));
+        Assert.IsTrue(connection.WritesCompleted);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("A command line was not complete within the head timeout; answered -ERR and closed.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_SecondLineAfterAShortenedFirstHeadClock_HasTheWholeHeadTimeout()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var connection = new InMemoryConnection(Ascii("CAPA x\r\nNOO"), peerHalfClosesWhenExhausted: false);
+
+        var serving = Server(AccountStore(clock)).ServeAsync(connection, Context(clock, TestContext.CancellationToken, firstHeadClockStartTimestamp: start));
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.AreEqual("-ERR Invalid arguments\r\n-ERR Timeout waiting for a command, closing\r\n", RepliesAfterGreeting(connection));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_InfiniteHeadTimeoutWithAFirstHeadClockStart_NeverTimesTheFirstLineOut()
+    {
+        var clock = new ManualTimeProvider();
+        var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(10));
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new InMemoryConnection(Ascii("NOO"), peerHalfClosesWhenExhausted: false);
+
+        var serving = Server(AccountStore(clock)).ServeAsync(connection, Context(clock, cancellation.Token, limits, firstHeadClockStartTimestamp: start));
+        clock.Advance(TimeSpan.FromDays(365));
+
+        Assert.IsFalse(serving.IsCompleted);
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.AreEqual(Greeting, Utf8(connection.WrittenBytes));
+    }
+
     [TestMethod]
     public async Task ServeAsync_LimitReplyNotReadWithinTheDeadline_ClosesAndNotesIt()
     {

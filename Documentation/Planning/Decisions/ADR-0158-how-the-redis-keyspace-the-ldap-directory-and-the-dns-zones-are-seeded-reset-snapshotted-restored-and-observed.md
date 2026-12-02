@@ -18,6 +18,8 @@
   by Claude under Stewart's delegation.
 - **Amended (2026-11-27, BL-2028):** the keys decision 4's keyspace reset writes back are bounded; see
   Amendment 4, decided by Claude under Stewart's delegation.
+- **Amended (2026-11-29, BL-2104):** what decision 6 allows on a directory and zones loaded from `--directory` no
+  host reaches yet; see Amendment 6, recorded by Claude under Stewart's delegation.
 - **Acted on by:** BL-1157, BL-1158, BL-1159, BL-1160, BL-1161, BL-1162, BL-1163, BL-1164, BL-1165,
   BL-1166, BL-1167, BL-1168 and BL-1169.
 
@@ -168,7 +170,8 @@ directory, and these two never do: they read `directory.ldif` and the `.zone` fi
 never write them back, a seed is held in memory only, and a reset or a restore replaces memory only. The
 file is untouched. The Redis keyspace is memory only (ADR-0106 decision 3) and is likewise always controllable.
 Consequence: a test that edits `directory.ldif` while the server runs is not seen (it was not before); reset returns to
-the copy read at start, not a reread.
+the copy read at start, not a reread. *For what each host can do today, see
+[Amendment 6](#amendment-6-2026-11-29-bl-2104-what-a-host-can-do-to-a-directory-or-zones-loaded-from---directory).*
 
 ### 7. `out-of-space` at a Redis write
 
@@ -286,6 +289,8 @@ are extended and judged by their specifications.
   name, and an untyped seed trades the compiler for a runtime cast.
 - **Treating a `--directory` copy as a disk store and refusing reset.** Rejected: see decision 6; it would leave a
   test that mounts a directory with no way to reset an LDAP or DNS stand-in, for a danger that cannot happen.
+  *The hosts do not yet reach this reset; see
+  [Amendment 6](#amendment-6-2026-11-29-bl-2104-what-a-host-can-do-to-a-directory-or-zones-loaded-from---directory).*
 - **Re-reading the file on reset.** Rejected: reset would then be as non-deterministic as the disk, and a file an
   outside process changed would reappear.
 - **Seeding every Redis type.** Rejected for now: strings are what a test seeds; the rest are sent as a client
@@ -457,3 +462,44 @@ tool and is answered naming its item.
 
 Rejected: checking nested properties again in the tool so an unknown one is `isError`. The schema check runs first,
 so no client would ever see that answer, and every other unknown argument of every tool is already `-32602`.
+
+## Amendment 6 (2026-11-29, BL-2104): what a host can do to a directory or zones loaded from `--directory`
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"), in BL-2104. It decides nothing new
+and changes no code: it records, beside decision 6, the outcome of
+[ADR-0195](ADR-0195-the-hosts-reset-snapshot-and-restore-a-chosen-set-of-stores.md) (BL-2076).
+
+### As the code is on 2026-11-29
+
+Decision 6 holds of the two stores: in `Surl.Composition`, `ComposedStores.ResetAsync(StoreKind, ...)` and
+`TakeSnapshotAsync(StoreKind, ...)` reset and snapshot `Directory` or `Zones` alone, and `RestoreAsync` puts that
+snapshot back, `--directory` or not. No host calls the two one-store members, and `ComposedStores` is not a supported
+programming interface (ADR-0099 decision 1).
+
+Each host acts on every store the instance holds, the content store first. With `--directory` the content store is on
+disk and refuses, so the operation stops there: **a test cannot reset, snapshot or restore the directory or the zones
+of a server given `--directory` through any host.**
+
+| Host | Reset | Snapshot | Restore |
+| --- | --- | --- | --- |
+| `Surl.Api` (`SurlServer.ResetAsync`, `SnapshotAsync`, `RestoreAsync`) | No: `InvalidOperationException`, message starting `Content: `; nothing changes | No: `InvalidOperationException`; no snapshot is made | No: there is no snapshot of this server to restore |
+| `surl-mcp` (`reset_server`, `snapshot_server`, `restore_server`) | No: `isError: true` naming the content store; nothing changes | No: `isError: true`; no snapshot ID is kept | No: any snapshot ID is `isError: true`, none being kept for this server |
+| Control endpoint (`POST /v1/reset`, `POST /v1/snapshots`, `POST /v1/snapshots/{id}/restore`) | No: `409 conflict`; nothing changes | No: `409 conflict`; no snapshot ID is kept | No: any snapshot ID is `404`, none being kept |
+
+A snapshot from another instance cannot stand in (ADR-0124 decision 3). All three hosts can still seed the directory
+and the zones of such a server (decision 3), but cannot take a seed back; a new server, which reads the files again,
+is the way to the configured state.
+
+### Intended, and not built on 2026-11-29
+
+ADR-0195 decides that each host is to take an optional set of stores. A reset, snapshot or restore naming only
+`directory`, `zones` or both would then work on a server given `--directory` that holds them, and would write no file.
+With no set named, every store is acted on and the content store refuses, as above.
+
+| Task | Is to build |
+| --- | --- |
+| BL-2291 | `ComposedStores`' members that take a set of stores |
+| BL-2292 | `Surl.Api`'s members |
+| BL-2293 | the `surl-mcp` tool arguments |
+| BL-2287 | the control endpoint's `stores` query key |
+| BL-2288, BL-2289, BL-2290 | the `--aihelp` and manual text, a pinned upstream curl proof of an accounts-only reset, and the prose documents |

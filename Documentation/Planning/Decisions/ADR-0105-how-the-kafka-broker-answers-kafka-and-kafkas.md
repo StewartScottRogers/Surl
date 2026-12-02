@@ -369,7 +369,7 @@ codecs. Nothing below is taken from the port's output, and no expected byte come
   broker over the shared bus: Metadata, Produce, Fetch and ListOffsets, auto-created one-partition
   topics, and consumers can be served batches in any of the five codecs.
 - A new library, `Foundation/Surl.Compression.UnitLibrary`, holds hand-built Snappy, LZ4 and zstd
-  codecs and the XXH32 and XXH64 checksums (BL-702 to BL-699); BL-521 depends on them.
+  codecs and the XXH32 and XXH64 checksums (BL-698, BL-699 and BL-702); BL-521 depends on them.
 - `Surl.Authentication` gains SCRAM-SHA-512 (BL-700); every server offering SCRAM through the policy
   can then offer it.
 - Consumer groups, committed offsets, CreateTopics and InitProducerId wait for BL-701.

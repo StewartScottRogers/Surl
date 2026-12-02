@@ -49,7 +49,7 @@ internal sealed class GcsJsonResumableUpload(ContentStore store, GcsObjectProper
         }
 
         var objectTarget = target with { RawBucket = route.RawBucket, RawName = opening!.RawName };
-        var current = await properties.ReadAsync(store.MapBucketRequestPathForCaller(objectTarget.ObjectPath, caller), GcsIndexKey.OfRaw(store, objectTarget.RawBucket, objectTarget.RawName), cancellationToken);
+        var current = await properties.ReadAsync(store.MapBucketRequestPathForCaller(objectTarget.ObjectPath, caller), GcsIndexKey.OfRaw(store, objectTarget.RawBucket, objectTarget.RawName, caller), cancellationToken);
         if (!opening.Conditions.AreMetByWrite(request.Fields, current))
         {
             return reply.JsonError(GcsJsonError.ConditionNotMet);
@@ -87,7 +87,7 @@ internal sealed class GcsJsonResumableUpload(ContentStore store, GcsObjectProper
         var uploadId = GcsQueryParameters.Value(target.Parameters, "upload_id") ?? string.Empty;
 
         return await staging.Uploads.RunAsync(
-            async () => staging.Uploads.FindJson(uploadId, route.RawBucket) is { } upload
+            async () => staging.Uploads.FindJson(uploadId, route.RawBucket, caller.AccountName) is { } upload
                 ? await AppendAsync(reply, request, caller, resources, upload, range!, cancellationToken)
                 : reply.JsonError(GcsJsonError.NotFound),
             cancellationToken);
@@ -99,9 +99,10 @@ internal sealed class GcsJsonResumableUpload(ContentStore store, GcsObjectProper
     /// <param name="reply">The request's answers.</param>
     /// <param name="target">Its target, whose <c>upload_id</c> is read.</param>
     /// <param name="route">Its route, whose bucket the session must belong to.</param>
+    /// <param name="caller">Who cancels; only the account that opened the upload may.</param>
     /// <param name="cancellationToken">Cancels waiting for the uploads.</param>
     /// <returns>The answer.</returns>
-    public async Task<HttpAnswer> CancelAsync(GcsReply reply, GcsRequestTarget target, GcsJsonRoute route, CancellationToken cancellationToken)
+    public async Task<HttpAnswer> CancelAsync(GcsReply reply, GcsRequestTarget target, GcsJsonRoute route, ContentCaller caller, CancellationToken cancellationToken)
     {
         if (!staging.AllowsUploads)
         {
@@ -113,7 +114,7 @@ internal sealed class GcsJsonResumableUpload(ContentStore store, GcsObjectProper
         return await staging.Uploads.RunAsync(
             async () =>
             {
-                if (staging.Uploads.FindJson(uploadId, route.RawBucket) is not { } upload)
+                if (staging.Uploads.FindJson(uploadId, route.RawBucket, caller.AccountName) is not { } upload)
                 {
                     return reply.JsonError(GcsJsonError.NotFound);
                 }
@@ -261,7 +262,7 @@ internal sealed class GcsJsonResumableUpload(ContentStore store, GcsObjectProper
         }
 
         var mapping = store.MapBucketRequestPathForCaller(upload.Target.ObjectPath, caller);
-        var stored = await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, upload.Target.RawBucket, upload.Target.RawName), cancellationToken);
+        var stored = await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, upload.Target.RawBucket, upload.Target.RawName, caller), cancellationToken);
 
         return reply.Json(resources.Object(Uri.UnescapeDataString(upload.Target.RawBucket), Uri.UnescapeDataString(upload.Target.RawName), stored!, digests));
     }

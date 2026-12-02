@@ -8,9 +8,10 @@ namespace Surl.Extended.Protocol.SignalR;
 /// The Server-Sent Events transport: each record the hub sends is one event's <c>data</c> on the open
 /// response, and the client's half arrives by HTTP Post (TransportProtocols.md "Server-Sent Events"; ADR-0119,
 /// decision 2, amendment 1). It carries the Text transfer format only. It applies the end's write deadline
-/// (ADR-0006 section 5 and amendment 3) to the work queued ahead of the end and to the hub Close; the
-/// response's last chunk, which the HTTP writer sends after an end completed in time, with or without a hub
-/// Close, is outside it.
+/// (ADR-0006 section 5 and amendment 3) to the work queued ahead of the end and to the hub Close. The
+/// response's last chunk and the completion of writes, which the HTTP writer sends after an end completed in
+/// time, with or without a hub Close, are not this class's: for a limit's end the answer gives the writer
+/// <see cref="SignalRHubSession.LimitEndWriteDueAt"/>, the same deadline, to end the response by.
 /// </summary>
 /// <param name="posts">The client's posted payloads.</param>
 /// <param name="writer">Writes a piece of the open response.</param>
@@ -60,7 +61,12 @@ internal sealed class SignalRServerSentEventsTransport(SignalRPostedPayloads pos
     public Task<SignalRTransportRead> ReadAsync(CancellationToken token) => posts.ReadAsync(token);
 
     /// <inheritdoc/>
-    public Task WriteRecordAsync(byte[] record, bool isBinary, CancellationToken token) => writer(Event(record), token).AsTask();
+    public async Task<bool> TryWriteRecordAsync(byte[] record, bool isBinary, CancellationToken token)
+    {
+        await writer(Event(record), token);
+
+        return true;
+    }
 
     /// <inheritdoc/>
     public async Task WriteEndAsync(SignalRSessionEnd end, byte[]? hubClose, bool isBinary, CancellationToken endDeadline, CancellationToken token)

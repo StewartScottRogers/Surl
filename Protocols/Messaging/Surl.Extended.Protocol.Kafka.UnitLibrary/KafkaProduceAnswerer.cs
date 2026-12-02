@@ -78,7 +78,10 @@ public sealed class KafkaProduceAnswerer(MessageBus.MessageBus bus, KafkaProduce
             return KafkaAnswer.NoResponse;
         }
 
-        return KafkaAnswer.Respond(Encode(answered, request.Header.ApiVersion));
+        var body = Encode(answered, request.Header.ApiVersion);
+        return answered.Any(topic => topic.Partitions.Any(partition => partition.Error == KafkaErrorCode.MessageTooLarge))
+            ? KafkaAnswer.RespondRefusingALimit(body)
+            : KafkaAnswer.Respond(body);
     }
 
     // The request's own error first, then a chosen-error rule's code, else the append.

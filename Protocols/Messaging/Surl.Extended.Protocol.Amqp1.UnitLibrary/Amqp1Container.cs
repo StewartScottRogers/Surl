@@ -11,9 +11,14 @@ namespace Surl.Extended.Protocol.Amqp1;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The head timeout</b> (ADR-0107 decision 7) runs from accept until the client's <c>open</c> is
-/// read, the headers, a TLS upgrade and SASL included; when it runs out the connection is closed with
-/// no more bytes.
+/// <b>The head timeout</b> (ADR-0107 decision 7; ADR-0006, Amendment 6) is one clock, which has the
+/// time left when <see cref="ServeAsync"/> starts (<see cref="ExchangeContext.GetFirstHeadTimeLeft"/>):
+/// the head timeout less the time since <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>,
+/// or the whole head timeout from then when that is <see langword="null"/>. It covers the protocol
+/// headers, a TLS upgrade a TLS header asks for and SASL, up to the client's <c>open</c>; when it
+/// runs out the connection is closed with no more bytes and a log note. With no time left the
+/// connection closes with no bytes and a log note. An infinite head timeout never fires. Frames after
+/// <c>open</c> have no head timeout.
 /// </para>
 /// <para>
 /// <b><c>--max-time</c> and the connection limits</b> are the engine's. Cancelled for a limit once
@@ -25,7 +30,7 @@ namespace Surl.Extended.Protocol.Amqp1;
 /// </remarks>
 public sealed class Amqp1Container : IConnectionProtocolServer, IExchangeBytesRedactingServer
 {
-    // Timers take at most uint.MaxValue - 1 milliseconds; a longer head timeout is no limit at all.
+    // Timers take at most uint.MaxValue - 1 milliseconds; more head time left than that is no limit at all.
     private static readonly TimeSpan MaxTimerDelay = TimeSpan.FromMilliseconds(uint.MaxValue - 1.0);
 
     private readonly ISaslAuthenticationPolicy policy;
@@ -98,7 +103,7 @@ public sealed class Amqp1Container : IConnectionProtocolServer, IExchangeBytesRe
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(context);
 
-        using var headTimeout = new CancellationTokenSource(TimerDelay(context.Limits.HeadTimeout), context.TimeProvider);
+        using var headTimeout = new CancellationTokenSource(TimerDelay(context.GetFirstHeadTimeLeft()), context.TimeProvider);
         var negotiation = await NegotiateWithinHeadTimeoutAsync(connection, context, headTimeout.Token);
         if (negotiation is { IsReadyForAmqp: true })
         {
@@ -107,7 +112,7 @@ public sealed class Amqp1Container : IConnectionProtocolServer, IExchangeBytesRe
         }
     }
 
-    private static TimeSpan TimerDelay(TimeSpan headTimeout) => headTimeout > MaxTimerDelay ? Timeout.InfiniteTimeSpan : headTimeout;
+    private static TimeSpan TimerDelay(TimeSpan headTimeLeft) => headTimeLeft > MaxTimerDelay ? Timeout.InfiniteTimeSpan : headTimeLeft;
 
     // The negotiation's end; null, with nothing more written, when the head timeout or a limit cut it off.
     private async ValueTask<Amqp1SecurityNegotiationResult?> NegotiateWithinHeadTimeoutAsync(

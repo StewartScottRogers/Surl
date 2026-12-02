@@ -107,18 +107,27 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   `CrlfLineReader.DiscardBuffered`, then `IConnection.UpgradeToTlsAsync`; `BAD STARTTLS not
   available` only when no upgrade is available (neither a certificate nor TLS-SRP), `BAD Already
   using TLS` on a TLS connection.
-- Head clocks (ADR-0006 Amendment 6; BL-2254), all on `ExchangeContext.TimeProvider`: the
-  connection's first line has `ExchangeContext.GetFirstHeadTimeLeft()`, read as `ServeAsync`
-  creates the `CrlfLineReader`; every later line has the whole `--head-timeout` from its first
-  byte; each literal `ImapCommandReader` reads has one of its own (`APPEND`'s message has none;
-  BL-2244 decides whether one clock is to bound a whole command). A line or literal out of time
-  is `* BYE surl Timeout waiting for a command, closing`. The handshake after `STARTTLS` has one
+- Head clocks (ADR-0006 Amendment 6; ADR-0055 Amendment 3), all on
+  `ExchangeContext.TimeProvider`: one clock bounds a whole command - its first line, each
+  literal and the line after it - complete at its last line or at the line announcing
+  `APPEND`'s message. The connection's first command has
+  `ExchangeContext.GetFirstHeadTimeLeft()`, read as `ServeAsync` creates the `CrlfLineReader`;
+  a later one has the whole `--head-timeout` from its first byte. `ImapCommandReader` reads the
+  first line with `ReadLineAsync` and the rest with `ReadCountedRunUnderLineClockAsync` and
+  `ReadLineUnderLineClockAsync`. `APPEND`'s message has no head clock; the line after it and
+  each `AUTHENTICATE` continuation line have a whole `--head-timeout` of their own from their
+  first byte. A command or line out of time is
+  `* BYE surl Timeout waiting for a command, closing`. The handshake after `STARTTLS` has one
   whole head timeout from the `UpgradeToTlsAsync` call; past it a note is logged and the session
   ends with nothing more written and no reset.
 - Limits (decision 12, ADR-0059): an exchange cancelled for its idle timeout or maximum
   duration (`ExchangeContext.IsCancelledForALimit`) is answered `* BYE surl Timeout, closing`
   and closed, within `LimitReplyWriteDeadline` on a deadline linked to `ShutdownToken`, never to
-  the exchange's token; shutdown ends it with no `BYE`.
+  the exchange's token; shutdown ends it with no `BYE`. The exception is a limit during the
+  handshake after `STARTTLS` (BL-2275): a cancelled upgrade leaves a `StreamConnection` that
+  throws `IOException` on every later read, write, half-close or upgrade, so a note is logged and
+  the session ends with nothing more written, no `BYE` and no reset. Shutdown during that handshake throws
+  `OperationCanceledException` with no note.
 
 ## References
 

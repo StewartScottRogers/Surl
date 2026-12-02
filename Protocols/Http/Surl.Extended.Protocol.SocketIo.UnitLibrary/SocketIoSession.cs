@@ -128,7 +128,18 @@ internal sealed class SocketIoSession
     {
         string[] upgrades = transport == SocketIoTransportState.Polling ? ["websocket"] : [];
 
-        return EngineIoOpenPacket.Write(sessionId, upgrades, EngineIoOpenPacket.PingIntervalMilliseconds, EngineIoOpenPacket.PingTimeoutMilliseconds, context.Limits.MaxMessageBytes);
+        return EngineIoOpenPacket.Write(sessionId, upgrades, EngineIoOpenPacket.PingIntervalMilliseconds, EngineIoOpenPacket.PingTimeoutMilliseconds, MaxPayloadAdvertised());
+    }
+
+    /// <summary>
+    /// The <c>maxPayload</c> the open packet tells the client: <c>--max-message</c>, or
+    /// <see cref="int.MaxValue"/> when that is 0, no limit (ADR-0120, amendment 3).
+    /// </summary>
+    private long MaxPayloadAdvertised()
+    {
+        var limit = context.Limits.MaxMessageBytes;
+
+        return limit == 0 ? int.MaxValue : limit;
     }
 
     /// <summary>
@@ -209,11 +220,11 @@ internal sealed class SocketIoSession
     /// awaits, is a protocol error.
     /// </summary>
     /// <returns>The session's end, or <see langword="null"/> while it goes on.</returns>
-    public Task<SocketIoSessionEnd?> AcceptPacketAsync(EngineIoPacket packet, CancellationToken token)
+    public Task<SocketIoSessionEnd?> AcceptPacketAsync(EngineIoPacket packet, CancellationToken token, ExchangeContext? post = null)
     {
         if (pendingBinary is not null)
         {
-            return AcceptAttachmentAsync(pendingBinary, packet, token);
+            return AcceptAttachmentAsync(pendingBinary, packet, token, post);
         }
 
         if (packet.IsBinary)
@@ -232,7 +243,7 @@ internal sealed class SocketIoSession
             case EngineIoPacketType.Noop:
                 return Continues;
             case EngineIoPacketType.Message:
-                return AcceptSocketIoPacketAsync(packet.Data, token);
+                return AcceptSocketIoPacketAsync(packet.Data, token, post);
             default:
                 return Ends(SocketIoSessionEnd.ProtocolErrorClose($"the client sent an Engine.IO {packet.Type}"));
         }
@@ -420,7 +431,7 @@ internal sealed class SocketIoSession
         }
     }
 
-    private Task<SocketIoSessionEnd?> AcceptSocketIoPacketAsync(ReadOnlyMemory<byte> data, CancellationToken token)
+    private Task<SocketIoSessionEnd?> AcceptSocketIoPacketAsync(ReadOnlyMemory<byte> data, CancellationToken token, ExchangeContext? post)
     {
         if (!SocketIoPacketReader.TryReadFromClient(data, out var packet))
         {
@@ -440,10 +451,10 @@ internal sealed class SocketIoSession
             return Continues;
         }
 
-        return AnswerAsync(packet, [], token);
+        return AnswerAsync(packet, [], token, post);
     }
 
-    private Task<SocketIoSessionEnd?> AcceptAttachmentAsync(SocketIoPendingBinaryPacket pending, EngineIoPacket packet, CancellationToken token)
+    private Task<SocketIoSessionEnd?> AcceptAttachmentAsync(SocketIoPendingBinaryPacket pending, EngineIoPacket packet, CancellationToken token, ExchangeContext? post)
     {
         if (!packet.IsBinary)
         {
@@ -462,30 +473,30 @@ internal sealed class SocketIoSession
 
         pendingBinary = null;
 
-        return AnswerAsync(pending.Packet, pending.Attachments, token);
+        return AnswerAsync(pending.Packet, pending.Attachments, token, post);
     }
 
     // A client ACK or BINARY_ACK answers nothing the server asked, so it is dropped (ADR-0120, decision 5).
-    private async Task<SocketIoSessionEnd?> AnswerAsync(SocketIoPacket packet, IReadOnlyList<byte[]> attachments, CancellationToken token)
+    private async Task<SocketIoSessionEnd?> AnswerAsync(SocketIoPacket packet, IReadOnlyList<byte[]> attachments, CancellationToken token, ExchangeContext? post)
     {
         switch (packet.Type)
         {
             case SocketIoPacketType.Connect:
-                await ConnectAsync(packet, token);
+                await ConnectAsync(packet, token, post);
                 break;
             case SocketIoPacketType.Disconnect:
                 Leave(packet.Namespace);
                 break;
             case SocketIoPacketType.Event:
             case SocketIoPacketType.BinaryEvent:
-                await AnswerEventAsync(packet, attachments, token);
+                await AnswerEventAsync(packet, attachments, token, post);
                 break;
         }
 
         return null;
     }
 
-    private async Task ConnectAsync(SocketIoPacket packet, CancellationToken token)
+    private async Task ConnectAsync(SocketIoPacket packet, CancellationToken token, ExchangeContext? post)
     {
         var name = packet.Namespace;
         if (!listener.Namespaces.Serves(name))
@@ -511,7 +522,7 @@ internal sealed class SocketIoSession
         }
 
         account = login.UserName;
-        if (await SocketIoFaults.FindAsync(context, account, name, SocketIoFaults.ConnectCommand, FaultHoldToken(token)) is { } fault)
+        if (await FindFaultAsync(post, name, SocketIoFaults.ConnectCommand, token) is { } fault)
         {
             ApplyConnectFault(name, fault);
 
@@ -532,15 +543,20 @@ internal sealed class SocketIoSession
     private void SendConnectError(string name, string message) =>
         Deliver(Item(TextPacket(SocketIoPacketType.ConnectError, name, "{\"message\":\"" + System.Text.Json.JsonEncodedText.Encode(message) + "\"}"), []));
 
-    // What ends a fault delay's hold: on a WebSocket the read loop's token, which the session's end
-    // cancels, so a held packet never holds back the end's Close; for a polling POST, the cancellation
-    // of the exchange that opened the session.
-    private CancellationToken FaultHoldToken(CancellationToken readToken)
+    // What ends a fault delay's hold (BL-2229): on a WebSocket the read loop's token, which the session's
+    // end cancels, so a held packet never holds back the end's Close. For a polling POST, either the
+    // cancellation of the POST's own exchange or the session's end; and the delay pauses the POST's idle
+    // clock, not the clock of the exchange that opened the session.
+    private async ValueTask<FaultRule?> FindFaultAsync(ExchangeContext? post, string name, string command, CancellationToken readToken)
     {
-        lock (gate)
+        if (post is null)
         {
-            return transport == SocketIoTransportState.WebSocket ? readToken : context.CancellationToken;
+            return await SocketIoFaults.FindAsync(context, account, name, command, readToken);
         }
+
+        using var hold = CancellationTokenSource.CreateLinkedTokenSource(post.CancellationToken, ending.Token);
+
+        return await SocketIoFaults.FindAsync(post, account, name, command, hold.Token);
     }
 
     // BL-1064: a drop ends the session in place of the answer; an error rule's text is the CONNECT_ERROR message.
@@ -571,7 +587,7 @@ internal sealed class SocketIoSession
 
     // Echo, or broadcast to every session on the namespace; an ack id is answered by an ACK
     // carrying the arguments instead of an echo (ADR-0120, decisions 5 and 6).
-    private async Task AnswerEventAsync(SocketIoPacket packet, IReadOnlyList<byte[]> attachments, CancellationToken token)
+    private async Task AnswerEventAsync(SocketIoPacket packet, IReadOnlyList<byte[]> attachments, CancellationToken token, ExchangeContext? post)
     {
         var name = packet.Namespace;
         if (!IsConnectedTo(name))
@@ -579,7 +595,7 @@ internal sealed class SocketIoSession
             return;
         }
 
-        if (await SocketIoFaults.FindAsync(context, account, name, SocketIoEventPayload.Name(packet.Payload), FaultHoldToken(token)) is { } fault)
+        if (await FindFaultAsync(post, name, SocketIoEventPayload.Name(packet.Payload), token) is { } fault)
         {
             ApplyEventFault(packet, fault);
 

@@ -47,6 +47,67 @@ public sealed class SmtpLimitTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_FirstLineNotCompleteWithinTheFirstHeadTimeLeft_Answers421AndCloses()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var start = clock.GetTimestamp();
+        var elapsed = TimeSpan.FromSeconds(10);
+        clock.Advance(elapsed);
+        var connection = new InMemoryConnection(Ascii("NOO"), peerHalfClosesWhenExhausted: false);
+
+        var serving = Server(AnonymousStore(clock)).ServeAsync(connection, Context(clock, TestContext.CancellationToken, log: log, firstHeadClockStartTimestamp: start));
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - elapsed - TimeSpan.FromTicks(1));
+        Assert.AreEqual(1, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.AreEqual(Greeting + "421 4.4.2 surl Timeout waiting for a command, closing\r\n", Utf8(connection.WrittenBytes));
+        Assert.IsTrue(connection.WritesCompleted);
+        Assert.IsFalse(connection.Aborted);
+        Assert.AreEqual("A command line was not complete within the head timeout; answered 421 and closed.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_SecondLineAfterAShortenedFirstHeadClock_HasTheWholeHeadTimeout()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var connection = new InMemoryConnection(Ascii("NOOP\r\nNOO"), peerHalfClosesWhenExhausted: false);
+
+        var serving = Server(AnonymousStore(clock)).ServeAsync(connection, Context(clock, TestContext.CancellationToken, firstHeadClockStartTimestamp: start));
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromTicks(1));
+        Assert.AreEqual(1, clock.PendingTimerCount);
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.AreEqual(Greeting + "250 2.0.0 OK\r\n421 4.4.2 surl Timeout waiting for a command, closing\r\n", Utf8(connection.WrittenBytes));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_InfiniteHeadTimeoutWithAFirstHeadClockStart_NeverTimesTheFirstLineOut()
+    {
+        var clock = new ManualTimeProvider();
+        var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(10));
+        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new InMemoryConnection(Ascii("NOO"), peerHalfClosesWhenExhausted: false);
+
+        var serving = Server(AnonymousStore(clock)).ServeAsync(connection, Context(clock, shutdown.Token, limits, shutdownToken: shutdown.Token, firstHeadClockStartTimestamp: start));
+        clock.Advance(TimeSpan.FromDays(365));
+
+        Assert.IsFalse(serving.IsCompleted);
+        Assert.AreEqual(0, clock.PendingTimerCount);
+        await shutdown.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.AreEqual(Greeting, Utf8(connection.WrittenBytes));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_LimitReplyNotReadWithinTheDeadline_ClosesAndNotesIt()
     {
         var clock = new ManualTimeProvider();

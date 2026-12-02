@@ -22,7 +22,10 @@ namespace Surl.HttpServing;
 /// <para>
 /// A refusal says <c>Connection: close</c>, has one second to be written, and is followed by a
 /// half-close. Any other answer but a takeover that <see cref="HttpAnswer.AsksForWriteDeadline"/>
-/// has the same second, and past it the connection is closed instead of kept. The request body is read only when the handler reads it: after
+/// has the same second, and past it the connection is closed instead of kept. So is the
+/// connection of a streamed answer whose end is not written by its
+/// <see cref="HttpAnswerBody.Streamed.EndWriteDueAt"/> instant, with nothing drained and no
+/// further half-close waited for. The request body is read only when the handler reads it: after
 /// <c>100 Continue</c> when an HTTP/1.1 request expects one (RFC 9110, section 10.1.1), with
 /// <c>Content-Length</c> or chunked framing (RFC 9112, sections 6 and 7), counted against
 /// <see cref="ExchangeLimits.MaxUploadBytes"/>. The connection stays open after an answer when

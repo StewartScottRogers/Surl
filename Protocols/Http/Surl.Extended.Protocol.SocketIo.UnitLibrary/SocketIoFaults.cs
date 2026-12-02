@@ -28,13 +28,16 @@ internal static class SocketIoFaults
     /// <summary>
     /// Finds the fault for one packet.
     /// </summary>
-    /// <param name="context">The exchange: its fault plan, clock, event stream, listen URL and log.</param>
+    /// <param name="context">
+    /// The exchange: its fault plan, clock, idle clock (paused for a delay), event stream, listen URL and
+    /// log. For a polling <c>POST</c>, the <c>POST</c>'s own exchange.
+    /// </param>
     /// <param name="account">The login's user name, or <see langword="null"/>.</param>
     /// <param name="name">The packet's namespace.</param>
     /// <param name="command"><see cref="ConnectCommand"/> or the event's name.</param>
     /// <param name="cancellationToken">
     /// Ends the plan's search and a delay's hold: on a WebSocket the token the session's end cancels,
-    /// for a polling <c>POST</c> the cancellation of the exchange that opened the session.
+    /// for a polling <c>POST</c> the <c>POST</c>'s cancellation or the session's end.
     /// </param>
     /// <returns>The error or drop rule, or <see langword="null"/> to serve the packet as usual - after a delay too.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled during a delay.</exception>

@@ -389,6 +389,57 @@ public sealed class Mqtt5WebSocketServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_LoginCheckStillWaitingAtTheHeadDeadline_ClosesWithNoMqttPacket()
+    {
+        var clock = new ManualTimeProvider();
+        var connection = new Mqtt5TestPipeConnection();
+        var log = new RecordingExchangeLog();
+        var policy = new UnitTestHeldAuthenticationPolicy();
+        var serving = new Mqtt5WebSocketServer(Broker(policy: policy)).ServeAsync(connection, Context(clock, TestContext.CancellationToken, log: log));
+        connection.Send(UpgradeRequest());
+        connection.Send(BinaryFrame(Connect()));
+        await policy.Asked.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        clock.Advance(ExchangeLimits.Default.HeadTimeout);
+        connection.Abort();
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual("No CONNACK was written within the head timeout; closed with no CONNACK.", log.Notes[1]);
+        CollectionAssert.AreEqual(NormalClose, AfterHead(connection.UnreadServerBytes()));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_101WriteStillBlockedAtTheHeadDeadline_ClosesWithoutTheBroker()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new Mqtt5StalledWriteConnection(UpgradeRequest());
+        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, Context(clock, TestContext.CancellationToken, log: log));
+
+        clock.Advance(ExchangeLimits.Default.HeadTimeout - TimeSpan.FromTicks(1));
+        Assert.IsTrue(clock.HasTimerDueIn(TimeSpan.FromTicks(1)));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual("The 101 was not written within the head timeout; closed with no CONNACK.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledWhileThe101IsWritten_IsNotNotedAsAHeadTimeout()
+    {
+        var log = new RecordingExchangeLog();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new Mqtt5StalledWriteConnection(UpgradeRequest());
+        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, Context(new ManualTimeProvider(), idleTimeout.Token, log: log));
+
+        await idleTimeout.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken));
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_InfiniteHeadTimeout_LeavesTheBrokerNoHeadTimeout()
     {
         var limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan };
@@ -396,6 +447,55 @@ public sealed class Mqtt5WebSocketServerTests
         var connection = await ServeAsync(Context(new ManualTimeProvider(), TestContext.CancellationToken, limits), UpgradeRequest(), BinaryFrame(Connect()), BinaryFrame(DisconnectNormally));
 
         CollectionAssert.AreEqual(ConnackSuccessFrame.Concat(NormalClose).ToArray(), AfterHead(connection.WrittenBytes));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_UpgradeAfterAFirstHeadClockStart_LeavesTheBrokerTheHeadTimeoutLessBoth()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(3));
+        var connection = new Mqtt5TestPipeConnection();
+        var log = new RecordingExchangeLog();
+        var limits = ExchangeLimits.Default with { HeadTimeout = TimeSpan.FromSeconds(10) };
+        var context = Context(clock, TestContext.CancellationToken, limits, log) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, context);
+        await WaitForAsync(() => clock.PendingTimerCount == 1);
+        clock.Advance(TimeSpan.FromSeconds(4));
+        connection.Send(UpgradeRequest());
+        await WaitForAsync(() => log.Notes.Count == 1 && clock.PendingTimerCount == 1);
+        clock.Advance(TimeSpan.FromSeconds(3) - TimeSpan.FromTicks(1));
+        Assert.IsTrue(clock.HasTimerDueIn(TimeSpan.FromTicks(1)));
+        clock.Advance(TimeSpan.FromTicks(1));
+        await WaitForAsync(() => log.Notes.Count == 2);
+        connection.Abort();
+        await serving;
+
+        Assert.AreEqual("The first packet was not complete within the head timeout; closed with no reply.", log.Notes[1]);
+        CollectionAssert.AreEqual(NormalClose, AfterHead(connection.UnreadServerBytes()));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoUpgradeWithinTheTimeLeftOfTheFirstHeadClock_ClosesWithNoBytes()
+    {
+        var clock = new ManualTimeProvider();
+        var start = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(3));
+        var connection = new Mqtt5TestPipeConnection();
+        var log = new RecordingExchangeLog();
+        var limits = ExchangeLimits.Default with { HeadTimeout = TimeSpan.FromSeconds(10) };
+        var context = Context(clock, TestContext.CancellationToken, limits, log) with { FirstHeadClockStartTimestamp = start };
+
+        var serving = new Mqtt5WebSocketServer(Broker()).ServeAsync(connection, context);
+        await WaitForAsync(() => clock.PendingTimerCount == 1);
+        clock.Advance(TimeSpan.FromSeconds(7) - TimeSpan.FromTicks(1));
+        Assert.IsTrue(clock.HasTimerDueIn(TimeSpan.FromTicks(1)));
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsEmpty(connection.UnreadServerBytes());
+        Assert.AreEqual("No upgrade request was read: HeadTimedOutBeforeAnyByte; closed with no bytes.", log.Notes.Single());
     }
 
     private async Task WaitForAsync(Func<bool> condition)

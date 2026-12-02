@@ -10,12 +10,24 @@ and for binary logins (amendments 23 and 25):
   CRLF (a bare LF or CR is part of the line), bounded by `ExchangeLimits.MaxLineBytes` with no
   byte read past it, and by a head clock: the first line has `ExchangeLimits.HeadTimeout`, or the
   `firstLineTimeout` a constructor overload takes, counted from the reader's creation; each later
-  line has the whole `ExchangeLimits.HeadTimeout` from its first byte. Outcomes are
+  line has the whole `ExchangeLimits.HeadTimeout` from its first byte; a time above 4294967294 ms
+  (more than a timer can wait) means no timeout (BL-2266). Outcomes are
   `CrlfLineReadOutcome` values, and pipelined bytes stay buffered. `ReadCountedRunAsync` copies an IMAP literal, `ReadDotStuffedBodyAsync`
   reads SMTP `DATA` unstuffed to CRLF `.` CRLF bounded by `ExchangeLimits.MaxUploadBytes`,
   `ReadSaslContinuationAsync` reads and classifies a SASL continuation, and `DiscardBuffered`
   throws away what is buffered before a `STARTTLS` or `STLS` upgrade. Counted runs and bodies
   are not under the head clock.
+
+  Which reads are under which clock (ADR-0055 Amendment 3, BL-2278, BL-2284):
+  - `ReadLineAsync` and `ReadSaslContinuationAsync` (which reads through it) run under the line's
+    own head clock, which each returns the start and time of.
+  - `ReadLineUnderLineClockAsync` and `ReadCountedRunUnderLineClockAsync` run under the clock of
+    the line last returned by `ReadLineAsync`, with none of their own: the time between such reads
+    counts against it, it cuts off a wait for more bytes and never refuses bytes already buffered,
+    and with no line read yet they throw `InvalidOperationException`. A run reports
+    `CountedRunReadOutcome` (`RunRead`, `HeadTimedOut` or `Closed`).
+  - `ReadCountedRunAsync` and `ReadDotStuffedBodyAsync` run under no head clock; the engine's idle
+    timeout and maximum duration cancel them through the caller's token.
 - `DotUnstuffer` - the body reader's state machine (internal).
 - `DotStuffedBodyWriter` - POP3 `RETR` and `TOP`: stuffs after CRLF only, adds a CRLF to a
   non-empty message that lacks one, ends with `.` CRLF; an empty message is `.` CRLF alone.

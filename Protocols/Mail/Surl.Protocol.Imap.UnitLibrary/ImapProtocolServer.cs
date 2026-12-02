@@ -44,22 +44,30 @@ namespace Surl.Protocol.Imap;
 /// <para>
 /// <b>Limits.</b> A command, its lines and literals together, longer than
 /// <see cref="ExchangeLimits.MaxLineBytes"/> is answered <c>BAD Command line too long</c> (or
-/// <c>* BYE</c> when its first line is the one too long, so no tag was read), and a command with a
-/// line or a literal not complete within its head clock <c>* BYE</c>; each then closes the
+/// <c>* BYE</c> when its first line is the one too long, so no tag was read), and a command not
+/// complete within its head clock, or an <c>AUTHENTICATE</c> continuation line or the line after
+/// <c>APPEND</c>'s message not complete within its own, <c>* BYE</c>; each then closes the
 /// connection, the response written within <see cref="LimitReplyWriteDeadline"/>. The head clocks
-/// (ADR-0006, Amendment 6): the connection's first line has the time
+/// (ADR-0006, Amendment 6; ADR-0055, Amendment 3): one clock bounds a whole command, its first
+/// line, its literals and the lines after them, and it is complete at its last line or at the line
+/// announcing <c>APPEND</c>'s message. The connection's first command has the time
 /// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when <see cref="ServeAsync"/> starts;
-/// every later line has the whole <see cref="ExchangeLimits.HeadTimeout"/> from its first byte,
-/// and each literal one of its own. The handshake after <c>STARTTLS</c> has one whole head timeout
-/// from the upgrade call; past it the exchange log notes it and the session ends with nothing more
-/// written and no reset. A literal that would pass
+/// a later one has the whole <see cref="ExchangeLimits.HeadTimeout"/> from its first byte. Each
+/// <c>AUTHENTICATE</c> continuation line and the line after <c>APPEND</c>'s message have a whole
+/// head timeout of their own from their first byte. The handshake after <c>STARTTLS</c> has one
+/// whole head timeout from the upgrade call; past it the exchange log notes it and the session ends
+/// with nothing more written and no reset. A literal that would pass
 /// the bound is answered <c>BAD Literal too long</c> before its continuation, and the session goes
 /// on. <c>APPEND</c>'s message is the exception: it is checked against
 /// <see cref="ExchangeLimits.MaxUploadBytes"/> (<c>NO [TOOBIG]</c> before the continuation), then
 /// streamed into the store under the idle timeout alone. An exchange the engine cancels for a
 /// limit - its idle timeout or maximum duration, as <see cref="ExchangeContext.IsCancelledForALimit"/>
 /// says - is answered <c>* BYE surl Timeout, closing</c> within the same deadline, on that deadline
-/// alone; one cancelled at shutdown ends with no farewell (ADR-0059). A connection past a
+/// alone; one cancelled at shutdown ends with no farewell (ADR-0059). The exception is a limit
+/// that cancels the exchange during the handshake after <c>STARTTLS</c>: a cancelled handshake
+/// leaves a connection that cannot be written on, so the exchange log notes it and the session ends
+/// with nothing more written, no <c>* BYE</c> and no reset; shutdown during the handshake lets the
+/// <see cref="OperationCanceledException"/> out, as the handshake threw it. A connection past a
 /// connection limit is answered <c>* BYE</c> by <see cref="WriteRefusalAsync"/>.
 /// </para>
 /// </remarks>

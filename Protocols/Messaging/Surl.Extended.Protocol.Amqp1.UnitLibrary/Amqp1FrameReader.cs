@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Amqp1;
@@ -16,7 +17,10 @@ namespace Surl.Extended.Protocol.Amqp1;
 /// next one. Not safe for concurrent calls.
 /// </remarks>
 /// <param name="connection">The connection to read from.</param>
-public sealed class Amqp1FrameReader(IConnection connection)
+/// <param name="progress">Where the connection stands with what its client has sent: caught up while a
+/// read has to wait for the client, handling as soon as one returns (ADR-0100 decision 3.11); <see langword="null"/>
+/// before the connection has joined, as while it negotiates security.</param>
+public sealed class Amqp1FrameReader(IConnection connection, PublishingConnectionProgress? progress = null)
 {
     private readonly byte[] header = new byte[Amqp1Frame.HeaderBytes];
 
@@ -91,7 +95,8 @@ public sealed class Amqp1FrameReader(IConnection connection)
         var filled = 0;
         while (filled < buffer.Length)
         {
-            var read = await connection.ReadAsync(buffer[filled..], cancellationToken);
+            var reading = connection.ReadAsync(buffer[filled..], cancellationToken);
+            var read = progress is null ? await reading : await progress.CountAsCaughtUpWhileAsync(reading);
             if (read == 0)
             {
                 break;

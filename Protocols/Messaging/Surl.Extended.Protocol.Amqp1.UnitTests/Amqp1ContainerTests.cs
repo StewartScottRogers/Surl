@@ -29,6 +29,11 @@ public sealed class Amqp1ContainerTests
 
     private const string ContainerId = "surl-00000000000000000000000000000001";
 
+    // The header "AMQP" 2 1 0 0 that asks for TLS (Part 5 section 5.2.1).
+    private const string TlsHeader = "414D515002010000";
+
+    private const string NoOpenWithinHeadTimeoutNote = "No open arrived within the head timeout; closed with no bytes.";
+
     private static readonly TimeSpan HeadTimeout = TimeSpan.FromSeconds(30);
 
     public TestContext TestContext { get; set; } = null!;
@@ -113,6 +118,96 @@ public sealed class Amqp1ContainerTests
         Assert.AreEqual(Negotiated, Convert.ToHexString(connection.WrittenBytes));
         Assert.IsFalse(connection.WritesCompleted);
         CollectionAssert.Contains(log.Notes.ToList(), "No open arrived within the head timeout; closed with no bytes.");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_FirstHeadClockStartedEarlier_ClosesWithNoBytesWhenTheTimeLeftRunsOut()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var elapsed = TimeSpan.FromSeconds(10);
+        var connection = new InMemoryConnection([Bytes(SaslHeader + InitPlainAliceSecret + AmqpHeader)], peerHalfClosesWhenExhausted: false);
+        var context = ContextWithFirstHeadClockStartedAgo(clock, log, elapsed, TestContext.CancellationToken);
+        var serving = Container(new UnitTestAmqp1NodeDirectory()).ServeAsync(connection, context);
+        await WaitUntilAsync(() => connection.WrittenBytes.Length == Negotiated.Length / 2);
+
+        clock.Advance(HeadTimeout - elapsed - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual(Negotiated, Convert.ToHexString(connection.WrittenBytes));
+        Assert.IsFalse(connection.WritesCompleted);
+        CollectionAssert.Contains(log.Notes.ToList(), NoOpenWithinHeadTimeoutNote);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_TlsHandshakeStalledAfterTheTlsHeader_ClosesWhenTheTimeLeftRunsOut()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var elapsed = TimeSpan.FromSeconds(10);
+        var inner = new InMemoryConnection([Bytes(TlsHeader)], peerHalfClosesWhenExhausted: false);
+        var connection = new StallingUpgradeConnection(inner);
+        var container = new Amqp1Container(
+            new UnitTestAmqp1SaslPolicy("PLAIN"),
+            new MessageBus.MessageBus(new ManualTimeProvider()),
+            new Amqp1ContainerOptions { ContainerId = ContainerId },
+            new Amqp1SecurityNegotiationOptions { CanUpgradeToTls = true },
+            new UnitTestAmqp1NodeDirectory().On);
+        var context = ContextWithFirstHeadClockStartedAgo(clock, log, elapsed, TestContext.CancellationToken);
+        var serving = container.ServeAsync(connection, context);
+        await WaitUntilAsync(() => connection.IsUpgradeStalled);
+
+        clock.Advance(HeadTimeout - elapsed - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.AreEqual(TlsHeader, Convert.ToHexString(inner.WrittenBytes));
+        Assert.IsFalse(inner.WritesCompleted);
+        CollectionAssert.Contains(log.Notes.ToList(), NoOpenWithinHeadTimeoutNote);
+    }
+
+    [TestMethod]
+    [DataRow(30)]
+    [DataRow(31)]
+    public async Task ServeAsync_NoFirstHeadTimeLeft_ClosesAtOnceWithNoBytes(int elapsedSeconds)
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection([Bytes(SaslHeader)], peerHalfClosesWhenExhausted: false);
+        var context = ContextWithFirstHeadClockStartedAgo(clock, log, TimeSpan.FromSeconds(elapsedSeconds), TestContext.CancellationToken);
+
+        var serving = Container(new UnitTestAmqp1NodeDirectory()).ServeAsync(connection, context);
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsEmpty(connection.WrittenBytes);
+        Assert.IsFalse(connection.WritesCompleted);
+        CollectionAssert.Contains(log.Notes.ToList(), NoOpenWithinHeadTimeoutNote);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_InfiniteHeadTimeoutWithAClockStart_NeverTimesOut()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection([Bytes(SaslHeader)], peerHalfClosesWhenExhausted: false);
+        var context = ContextWithFirstHeadClockStartedAgo(clock, log, TimeSpan.FromSeconds(10), cancellation.Token) with
+        {
+            Limits = ExchangeLimits.Default with { HeadTimeout = Timeout.InfiniteTimeSpan },
+        };
+        var serving = Container(new UnitTestAmqp1NodeDirectory()).ServeAsync(connection, context);
+        await WaitUntilAsync(() => connection.WrittenBytes.Length == (SaslHeader + MechanismsPlain).Length / 2);
+
+        clock.Advance(TimeSpan.FromDays(365));
+        Assert.IsFalse(serving.IsCompleted);
+        await cancellation.CancelAsync();
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        CollectionAssert.Contains(log.Notes.ToList(), "The exchange was cancelled for a limit before open; closed with no bytes.");
+        CollectionAssert.DoesNotContain(log.Notes.ToList(), NoOpenWithinHeadTimeoutNote);
     }
 
     [TestMethod]
@@ -250,7 +345,7 @@ public sealed class Amqp1ContainerTests
 
     private async Task<List<Amqp1Performative>> ReadFramesAsync(byte[] written)
     {
-        var reader = new Amqp1FrameReader(new InMemoryConnection([written]));
+        var reader = new Amqp1FrameReader(new InMemoryConnection([written]), new MessageBus.MessageBus(new ManualTimeProvider()).PublishingConnections.Join());
         List<Amqp1Performative> frames = [];
         while ((await reader.ReadFrameAsync(uint.MaxValue, TestContext.CancellationToken)).Frame is { } frame)
         {
@@ -272,6 +367,15 @@ public sealed class Amqp1ContainerTests
 
             await Task.Delay(1, TestContext.CancellationToken);
         }
+    }
+
+    // A context whose first head clock started when the clock stood `elapsed` before where it stands now.
+    private static ExchangeContext ContextWithFirstHeadClockStartedAgo(
+        ManualTimeProvider clock, IExchangeLog log, TimeSpan elapsed, CancellationToken cancellation)
+    {
+        var context = Context(clock, log, cancellation) with { FirstHeadClockStartTimestamp = clock.GetTimestamp() };
+        clock.Advance(elapsed);
+        return context;
     }
 
     private static ExchangeContext Context(TimeProvider clock, IExchangeLog log, CancellationToken cancellation) => new(

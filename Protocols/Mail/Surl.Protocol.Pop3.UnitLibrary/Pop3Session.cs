@@ -321,10 +321,8 @@ internal sealed partial class Pop3Session
         return refusal is null ? await UpgradeToTlsAsync() : await ReplyAsync(refusal);
     }
 
-    // +OK, then every byte pipelined after the STLS line thrown away unrun, then the handshake;
-    // the session starts over in AUTHORIZATION with the USER forgotten, and keeps the greeting's
-    // timestamp (RFC 2595 section 4, ADR-0056 decision 8). A failed handshake throws
-    // TlsHandshakeException, which the engine notes.
+    // +OK, then every byte pipelined after the STLS line thrown away unrun, then the handshake
+    // (RFC 2595 section 4, ADR-0056 decision 8).
     private async ValueTask<bool> UpgradeToTlsAsync()
     {
         await WriteLineAsync(Pop3Replies.BeginTls, CancellationToken);
@@ -334,7 +332,28 @@ internal sealed partial class Pop3Session
             context.Log.Note($"Discarded {discarded} bytes sent after STLS");
         }
 
-        await connection.UpgradeToTlsAsync(CancellationToken);
+        return await HandshakeWithinTheHeadTimeoutAsync();
+    }
+
+    // The handshake has one whole head timeout from this call; past it the session ends with
+    // nothing more written and no reset (ADR-0006, Amendment 6, decision 4). After a handshake the
+    // session starts over in AUTHORIZATION with the USER forgotten and the login with no
+    // credentials to be asked about again, and keeps the greeting's timestamp. A failed handshake
+    // throws TlsHandshakeException, which the engine notes.
+    private async ValueTask<bool> HandshakeWithinTheHeadTimeoutAsync()
+    {
+        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken, headTimeout.Token);
+        try
+        {
+            await connection.UpgradeToTlsAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException) when (!CancellationToken.IsCancellationRequested)
+        {
+            context.Log.Note("The TLS handshake after STLS was not complete within the head timeout; the connection was closed.");
+            return false;
+        }
+
         pendingUserName = null;
         anonymousVerdict = null;
         return true;

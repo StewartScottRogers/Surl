@@ -73,11 +73,16 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   connection, `-ERR STLS not available` when no upgrade is available (`isTlsUpgradeAvailable`
   false: neither a certificate nor TLS-SRP). Otherwise: `+OK Begin TLS negotiation`, then
   `CrlfLineReader.DiscardBuffered`, then `IConnection.UpgradeToTlsAsync`, and the session starts
-  over with the `USER` forgotten.
+  over with the `USER` forgotten. The handshake has one whole `--head-timeout` on
+  `ExchangeContext.TimeProvider`, from the upgrade call; past it the exchange log notes it and
+  the session ends with nothing more written and no reset (ADR-0006, Amendment 6, decision 4).
 - Limits (decision 9): `-ERR Command line too long, closing` past `--max-line` and
-  `-ERR Timeout waiting for a command, closing` past `--head-timeout`, each written within
+  `-ERR Timeout waiting for a command, closing` past the line's head clock, each written within
   `LimitReplyWriteDeadline`, then a close; the idle timeout and maximum duration close the
-  connection with no reply.
+  connection with no reply. The head clocks (ADR-0006, Amendment 6): the connection's first line
+  has the time `ExchangeContext.GetFirstHeadTimeLeft` gives when `ServeAsync` starts; every later
+  line, the first after an `STLS` upgrade included, has the whole `--head-timeout` from its first
+  byte.
 
 ## References
 

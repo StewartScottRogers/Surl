@@ -1152,3 +1152,45 @@ queues, so holds both.
 - **Leaving out snapshot queues that do not fit.** A restore would silently not be the snapshot a test
   asked for.
 - **Counting kept queues against a second, separate bound.** It only moves the question to that bound.
+
+## Amendment 15 (BL-2298, 2026-12-02): a subscription queue made again between the bind and the consume
+
+Decided by Claude under Stewart's delegation.
+
+Amendment 13 item 2 has the container declare and bind once more when its bind is refused. The consume that
+follows takes only a queue bound to exactly its filter (decision 3.7), so a queue deleted and made again
+between the bind and the consume, with the same description and no filter yet because another connection
+declared it and has not bound it, was refused `AccessDenied`, and so `amqp:unauthorized-access`. For a
+non-durable shared subscription the refusal then deleted that other connection's just-declared queue.
+
+1. **One more bind and consume.** A consume refused `AccessDenied` is followed by the same step as a
+   refused bind (declare and bind, as Amendment 13 item 2 says) and one more consume. A queue now carrying
+   the subscription's description and no filter is bound and consumed.
+2. **Bounded.** One retry per attach. A second refused consume is the attach's outcome, as before.
+3. **Another filter still refuses.** A queue bound to a filter other than the subscription's refuses the
+   retried bind `AccessDenied`, so the attach is `amqp:unauthorized-access` and the queue is left as
+   Amendment 4 item 5 says (a non-durable one is deleted while no link consumes it).
+
+Alternatives considered: looping until the consume succeeds (unbounded under a peer that keeps remaking the
+queue), and refusing with `amqp:resource-locked` (the queue carries this subscription's own description, so
+nothing else holds it).
+
+## Amendment 16 (BL-2299, 2026-12-02): a subscription bind asks for the description
+
+Decided by Claude under Stewart's delegation.
+
+A queue with no description takes any filter from `BindQueue` (Amendment 13 restricts only a described queue).
+A subscription queue replaced between the container's declare and its bind by a queue with no description was
+therefore bound to the subscription's filter, and the consume then refused it `QueueDescriptionDiffers`
+(`amqp:resource-locked`) while it stayed bound: its owner, judged for no `sub` on that filter, received what
+was published on it.
+
+1. **`BusConnection.BindSubscriptionQueue(queueName, filter, subscriptionDescription)`.** It binds as
+   `BindQueue` does, but answers `QueueDescriptionDiffers` and binds nothing unless the queue carries exactly that
+   description now, judged under the lock the bindings change under, after `UnknownQueue` and `QueueLocked`.
+2. **The container uses it** for both its bind and its one retried bind. A queue with another description or none
+   is `amqp:resource-locked` and stays, unbound.
+3. **A client's `BindQueue` is unchanged.**
+
+Alternative considered: checking the description in the container before calling `BindQueue` (a race: the queue
+can be replaced between the check and the bind).

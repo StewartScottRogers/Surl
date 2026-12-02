@@ -171,6 +171,34 @@ public sealed class HttpProxyExchangeTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ContentLengthBodyWithNoUploadLimit_StreamsTheBodyThroughWhateverItsLength()
+    {
+        var (origins, origin) = OneOrigin(Ok);
+        var limits = ExchangeLimits.Default with { MaxUploadBytes = 0 };
+        var request = "POST http://origin.test/up HTTP/1.1\r\nHost: origin.test\r\nContent-Length: 11\r\n\r\nhello world";
+
+        var written = await ServeAsync(Connection(request), origins, limits: limits);
+
+        Assert.AreEqual("POST /up HTTP/1.1\r\nHost: origin.test\r\nContent-Length: 11\r\nVia: 1.1 surl\r\n\r\nhello world", Latin1(origin.WrittenBytes));
+        Assert.AreEqual(RelayedOk, written);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ChunkedBodyWithNoUploadLimit_SendsItOnWhateverItsLength()
+    {
+        var (origins, origin) = OneOrigin(Ok);
+        var limits = ExchangeLimits.Default with { MaxUploadBytes = 0 };
+        var request = "POST http://origin.test/up HTTP/1.1\r\nHost: origin.test\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n";
+
+        var written = await ServeAsync(Connection(request), origins, limits: limits);
+
+        Assert.AreEqual(
+            "POST /up HTTP/1.1\r\nHost: origin.test\r\nVia: 1.1 surl\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n",
+            Latin1(origin.WrittenBytes));
+        Assert.AreEqual(RelayedOk, written);
+    }
+
+    [TestMethod]
     [DataRow("5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n", 413, "Content Too Large")]
     [DataRow("zz\r\n", 400, "Bad Request")]
     [DataRow("3\r\nhelXX\r\n0\r\n\r\n", 400, "Bad Request")]

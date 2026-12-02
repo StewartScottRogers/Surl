@@ -87,7 +87,9 @@ internal sealed partial class SmtpSession
     /// <summary>
     /// Sends the greeting, then answers every command line until the session ends. An exchange
     /// the engine cancels for a limit - the idle timeout or the maximum exchange duration - is
-    /// answered <c>421</c> and closed; one cancelled at shutdown ends with no farewell.
+    /// answered <c>421</c> and closed; one cancelled at shutdown ends with no farewell. A limit
+    /// during the <c>STARTTLS</c> handshake ends the session with no <c>421</c> and nothing more
+    /// written (<see cref="SmtpProtocolServer"/>, Limits).
     /// </summary>
     /// <returns>A task that completes when the session is over.</returns>
     public async Task RunAsync()
@@ -429,8 +431,7 @@ internal sealed partial class SmtpSession
     }
 
     // 220, then every byte pipelined after the STARTTLS line thrown away unrun, then the
-    // handshake; the session starts over (RFC 3207 section 4.2). A failed handshake throws
-    // TlsHandshakeException, which the engine notes (ADR-0053, decision 5).
+    // handshake (ADR-0053, decision 5).
     private async ValueTask<bool> UpgradeToTlsAsync()
     {
         await WriteLineAsync(SmtpReplies.ReadyToStartTls, CancellationToken);
@@ -440,14 +441,51 @@ internal sealed partial class SmtpSession
             context.Log.Note($"Discarded {discarded} bytes sent after STARTTLS");
         }
 
-        await connection.UpgradeToTlsAsync(CancellationToken);
+        if (!await TryHandshakeWithinTheHeadTimeoutAsync())
+        {
+            return false;
+        }
+
+        StartSessionOver();
+        return true;
+    }
+
+    // The handshake has one whole head timeout from this call. Past it, or once the exchange is
+    // cancelled for a limit, the answer is false and the session ends with nothing more written
+    // and no reset (ADR-0006, Amendment 6, decision 4, and Amendment 8): a cancelled handshake
+    // leaves the connection unusable, so no 421 can follow. Shutdown's cancellation is thrown
+    // on. A failed handshake throws TlsHandshakeException, which the engine notes.
+    private async ValueTask<bool> TryHandshakeWithinTheHeadTimeoutAsync()
+    {
+        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken, headTimeout.Token);
+        try
+        {
+            await connection.UpgradeToTlsAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException) when (context.IsCancelledForALimit)
+        {
+            context.Log.Note("The exchange was cancelled for a limit during the TLS handshake after STARTTLS; the connection was closed.");
+            return false;
+        }
+        catch (OperationCanceledException) when (!CancellationToken.IsCancellationRequested)
+        {
+            context.Log.Note("The TLS handshake after STARTTLS was not complete within the head timeout; the connection was closed.");
+            return false;
+        }
+
+        return true;
+    }
+
+    // No hello, no login, no transaction (RFC 3207 section 4.2).
+    private void StartSessionOver()
+    {
         heloDomain = null;
         isExtendedHello = false;
         mailLoginVerdict = null;
         isLoggedIn = false;
         accountName = null;
         transaction = null;
-        return true;
     }
 
     // AUTH (RFC 4954) only after EHLO, once, outside a transaction (ADR-0053, decisions 1 and 3).

@@ -21,7 +21,7 @@
   checks and refusals), [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) (limits and fixed
   error text) and [ADR-0059](ADR-0059-how-a-protocol-server-tells-a-limit-from-shutdown.md)
   (shutdown grace).
-- **Amends:** [ADR-0059](ADR-0059-how-a-protocol-server-tells-a-limit-from-shutdown.md) decision 4, for this server only (Amendment 2, BL-772: a farewell at shutdown). Amendment 1 (BL-757) adds the Server-Sent Events and Long Polling transports to decision 2.
+- **Amends:** [ADR-0059](ADR-0059-how-a-protocol-server-tells-a-limit-from-shutdown.md) decision 4, for this server only (Amendment 2, BL-772: a farewell at shutdown). Amendment 1 (BL-757) adds the Server-Sent Events and Long Polling transports to decision 2. Amendment 3 (BL-2281) bounds the records a Long Polling connection holds untaken. Amendment 4 (BL-2282) states what a poll gets after the session ended with no poll waiting.
 
 ## Context
 
@@ -334,7 +334,7 @@ No new option is added: ADR-0006's options cover what a test harness tunes.
   that negotiates (versions 0 and 1), upgrades to WebSockets, speaks the JSON hub protocol, echoes,
   broadcasts, streams, collects uploads, fails on request, keeps the connection alive and times out
   silent clients; `signalrs://` is the same inside TLS.
-- BL-448 to BL-450 build it, BL-757 to BL-756 complete it, and the Curl port's client may connect to
+- BL-448 to BL-450 build it, BL-755 to BL-757 complete it, and the Curl port's client may connect to
   it as a live client in `Integration` tests (BL-451, ADR-0083).
 - The requirement matrix [`SignalR.md`](../../Conformance/Extended/SignalR.md) traces each
   server-side requirement to BL-448, BL-449 or a later task; each task replaces its ID with the
@@ -427,3 +427,55 @@ HUB "Upload streaming", "Cancellation" and "Completion and results" and by ADR-0
 Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions").
 
 Decision 5 now names `IsWrite: true`: negotiate, the upgrade and every request are judged as writes, so a server with no account refuses a caller without a login unless `--allow-anonymous` is given. `IsWrite: false` let `HttpAuthenticationSession` proceed anonymously when no account exists (ADR-0032 section 4's HTTP read rule); ADR-0032 Context items 1 and 2 keep anonymous access to HTTP, Gopher and TFTP only. Code: commit 6b1fc29be (BL-1091, 2026-11-12, `SignalRRequestAnswerer.cs`), which did not amend this ADR.
+
+## Amendment 3 - the records a Long Polling connection holds while no poll takes them (BL-2281, 2026-11-29)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions").
+
+Long Polling's writes only queue, so the session saw every record as written and decision 7's cap never
+applied: a client that kept posting and never polled grew the queue without limit.
+
+1. **The Long Polling transport counts the bytes.** It refuses a record that would leave more than
+   1048576 bytes queued and taken by no poll, whoever sends it - the session's own records and Pings as
+   well as broadcasts - and refuses every record after it. A poll takes everything queued, so the count
+   starts again from nothing; a connection whose polls keep up has no limit on its total.
+2. **A waiting poll takes the next record whatever its length**, so a client that is polling still
+   receives one record longer than the bound (a `Collect` result up to `--max-filesize`, say). The same
+   record with no poll waiting is refused. A broadcast longer than the bound is refused either way, by
+   the session's own cap (decision 7), as before.
+3. **The connection ends as a slow consumer**: the protocol-error Close, marked as an end for a limit,
+   queued on top of the bound. The hub forgets the connection, so only a poll that found it before then
+   receives what is queued (with the one-second write deadline of an answer carrying a limit's hub
+   Close); a later request is `404`. The post that brought the refused record is answered as Amendment 1,
+   point 5, says: `200` once processed, `404` if the connection ended first.
+
+Amendment 2, point 2, still holds for the WebSocket and Server-Sent Events transports, whose writes wait
+for the client: the session's own records are always sent there, and only broadcasts are refused.
+
+Why: the transport alone knows what a poll has taken, so the count lives there; ending is what the slow
+consumer already gets, and dropping records silently would leave a test with a hole it cannot see.
+
+## Amendment 4 - what a Long Polling poll gets after its session ended with no poll waiting (BL-2282, 2026-12-02)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), judged by
+TransportProtocols.md "Long Polling", which says nothing of a poll after the connection was forgotten.
+
+1. **The hub forgets a Long Polling connection when its session returns.** A hub Close or other record
+   queued while no poll was waiting is therefore dropped with it, and the next poll is `404`, as for any
+   unknown `id`. This narrows Amendment 1, points 3 and 4: records queue until the next poll, and a poll on
+   an ended connection is `204`, only while the connection is still known - for a poll that was waiting
+   when the session ended (including after a `DELETE`), or one that found the connection before the hub
+   forgot it. The `404` is not kept for a later poll, so nothing is held on a clock and no abandoned
+   connection outlives its session.
+2. **The shutdown farewell is not sent over Long Polling.** Amendment 2, point 1, holds for the WebSocket and
+   Server-Sent Events transports. A Long Polling session runs on the shutdown token alone, so the same
+   cancellation that queues the farewell cancels the waiting poll's request, and no poll is left to take it.
+3. **A test reads why a connection ended** from the exchange log (`SignalR connection ended: <reason>.`) and
+   the event stream, not from the next poll. A limit's hub Close still reaches a poll that was waiting,
+   with the one-second write deadline of BL-2258.
+
+Why: keeping an ended connection for one more poll needs a bound on a clock and a second kind of "known but
+ended" state in the hub, for a client that, in the specification, only learns of the end from a poll it
+already had outstanding. The simplest thing that stays faithful is to state what the server does. Held by
+`AnswerAsync_LongPollingSessionEndedForMaxMessageWithNoPollWaiting_AnswersTheNextPollNotFound` and
+`AnswerAsync_LongPollingShutdownWhileAPollWaits_WritesNoFarewellToIt`.

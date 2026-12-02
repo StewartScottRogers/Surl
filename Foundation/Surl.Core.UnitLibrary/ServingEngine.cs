@@ -14,6 +14,12 @@ namespace Surl.Core;
 /// <see cref="ConnectionLimits"/> and cancels an exchange that idles or lasts too long
 /// (ADR-0006, sections 1 and 5). A connection for a scheme that is TLS from the first byte
 /// reaches its server only after the engine's handshake completed (ADR-0010, section 2).
+/// Every connection exchange's context carries the start of its first head clock,
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, read from the engine's
+/// <see cref="TimeProvider"/> after any <c>Accept</c>-stage delay fault and before that handshake,
+/// so a server that times its first head with <see cref="ExchangeContext.GetFirstHeadTimeLeft"/>
+/// has one clock over the handshake and that head; a datagram exchange carries none
+/// (ADR-0006, Amendment 6, whose decision 5 lists what times its first head otherwise).
 /// </summary>
 /// <remarks>
 /// A listen URL whose scheme belongs to an <see cref="IConnectionProtocolServer"/> gets a
@@ -886,33 +892,43 @@ public sealed partial class ServingEngine
     // Waits out the delay, or until the client half-closes or resets, whichever comes first.
     // Bytes the client sent are read ahead into the connection's bounded buffer and kept for the
     // server's next read. Shutdown cancels the wait with OperationCanceledException as before.
+    // However the hold ends, this returns only once the watch has finished, so no watch call is
+    // still running when the handshake or the server's first read starts. One rule says whether the
+    // client left (ADR-0141, amendment 5): whichever ends first decides. A PeerClosed or PeerReset
+    // the watch reports only after the delay has run out is ignored, and the handshake or the
+    // server's first read meets the close or reset itself.
     private async Task<PeerWatchOutcome> HoldForDelayOrPeerLeavingAsync(
         TimeSpan delay, IConnection? connection, CancellationToken cancellationToken)
     {
         using var holdEnded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var hold = Task.Delay(delay, timeProvider, holdEnded.Token);
         var watch = connection is null ? Task.FromResult(PeerWatchOutcome.NotWatched) : WatchForPeerLeavingAsync(connection, holdEnded.Token);
+        var left = PeerWatchOutcome.NotWatched;
+        var failure = await CaptureFailureAsync(async () => left = await WaitForDelayOrPeerLeavingAsync(hold, watch));
 
-        try
+        holdEnded.Cancel();
+        await watch;
+        failure?.Throw();
+
+        return left;
+    }
+
+    // How the peer left, when its watch said so first; otherwise NotWatched, once the delay has run out.
+    private static async Task<PeerWatchOutcome> WaitForDelayOrPeerLeavingAsync(Task hold, Task<PeerWatchOutcome> watch)
+    {
+        if (await Task.WhenAny(hold, watch) == watch)
         {
-            if (await Task.WhenAny(hold, watch) == watch)
+            var left = await watch;
+
+            if (left is PeerWatchOutcome.PeerClosed or PeerWatchOutcome.PeerReset)
             {
-                var left = await watch;
-
-                if (left is PeerWatchOutcome.PeerClosed or PeerWatchOutcome.PeerReset)
-                {
-                    return left;
-                }
+                return left;
             }
-
-            await hold;
-
-            return PeerWatchOutcome.NotWatched;
         }
-        finally
-        {
-            holdEnded.Cancel();
-        }
+
+        await hold;
+
+        return PeerWatchOutcome.NotWatched;
     }
 
     private static async Task<PeerWatchOutcome> WatchForPeerLeavingAsync(IConnection connection, CancellationToken cancellationToken)
@@ -961,22 +977,26 @@ public sealed partial class ServingEngine
             Close = close,
         });
 
-    // A listen URL that is TLS from the first byte (ListenUrl.IsImplicitTls) gets its handshake here, and the
-    // server sees the connection only once it completed (ADR-0010, section 2).
+    // The connection's first head clock starts here, past any Accept-stage hold, and the context carries
+    // its start so the server can time its first head with what is left (ADR-0006, Amendment 6). A
+    // listen URL that is TLS from the first byte (ListenUrl.IsImplicitTls) then gets its handshake, which
+    // that clock covers, and the server sees the connection only once it completed (ADR-0010, section 2).
     private async Task SecureThenServeAsync(
         IConnection connection, AcceptedConnectionRoute route, ExchangeDeadlines deadlines, ExchangeContext context)
     {
-        if (route.ListenUrl.IsImplicitTls && !await CompleteImplicitHandshakeAsync(connection, context))
+        var timedContext = context with { FirstHeadClockStartTimestamp = timeProvider.GetTimestamp() };
+
+        if (route.ListenUrl.IsImplicitTls && !await CompleteImplicitHandshakeAsync(connection, timedContext))
         {
             return;
         }
 
-        await route.Server.ServeAsync(new IdleClockRestartingConnection(connection, deadlines), context);
+        await route.Server.ServeAsync(new IdleClockRestartingConnection(connection, deadlines), timedContext);
     }
 
-    // Runs the handshake within the head timeout (ADR-0006, section 4) and notes how it went;
-    // true when it completed. Cancellation of the exchange itself escapes, so the exchange's
-    // own cancellation note follows.
+    // Runs the handshake within the head timeout (ADR-0006, section 4), on a clock of its own started
+    // at the same moment as the first head clock, and notes how it went; true when it completed.
+    // Cancellation of the exchange itself escapes, so the exchange's own cancellation note follows.
     private async Task<bool> CompleteImplicitHandshakeAsync(IConnection connection, ExchangeContext context)
     {
         using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, timeProvider);

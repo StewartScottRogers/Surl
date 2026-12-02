@@ -63,8 +63,12 @@ internal sealed class SignalRWebSocketTransport : ISignalRHubTransport
     }
 
     /// <inheritdoc/>
-    public Task WriteRecordAsync(byte[] record, bool isBinary, CancellationToken token) =>
-        connection.WriteAsync(WebSocketFrameEncoder.EncodeFrame(true, Opcode(isBinary), record), token).AsTask();
+    public async Task<bool> TryWriteRecordAsync(byte[] record, bool isBinary, CancellationToken token)
+    {
+        await connection.WriteAsync(WebSocketFrameEncoder.EncodeFrame(true, Opcode(isBinary), record), token);
+
+        return true;
+    }
 
     /// <inheritdoc/>
     public async Task WriteEndAsync(SignalRSessionEnd end, byte[]? hubClose, bool isBinary, CancellationToken endDeadline, CancellationToken token)

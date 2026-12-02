@@ -516,7 +516,7 @@ public sealed class ProtocolIsolationTests
         return matches[0];
     }
 
-    private static bool IsUnderBuildOutput(string root, string path) =>
+    internal static bool IsUnderBuildOutput(string root, string path) =>
         Path.GetRelativePath(root, path)
             .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             .Any(segment => segment is "bin" or "obj" or ".git");
@@ -532,7 +532,7 @@ public sealed class ProtocolIsolationTests
             .Select(include => Path.GetFileNameWithoutExtension(include!.Replace('\\', '/')))
             .ToList();
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
 

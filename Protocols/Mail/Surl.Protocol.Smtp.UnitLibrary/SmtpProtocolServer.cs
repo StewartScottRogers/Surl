@@ -36,7 +36,8 @@ namespace Surl.Protocol.Smtp;
 /// the connection is upgraded, and the session starts over (RFC 3207): no hello, no login, no
 /// transaction. A server that cannot upgrade answers <c>454</c>, and a connection already on
 /// TLS (after <c>STARTTLS</c>, or implicit <c>smtps</c>) <c>503</c>. A failed handshake ends
-/// the exchange with the engine's note. The server tells TLS by
+/// the exchange with the engine's note, and one that outlasts its head timeout (Limits, below)
+/// with the server's. The server tells TLS by
 /// <see cref="IConnection.TlsSession"/>, never by the scheme, so it serves <c>smtps</c> when
 /// registered for it through the engine's implicit TLS.
 /// </para>
@@ -94,14 +95,26 @@ namespace Surl.Protocol.Smtp;
 /// </para>
 /// <para>
 /// <b>Limits.</b> A command line longer than <see cref="ExchangeLimits.MaxLineBytes"/> is
-/// answered <c>500</c>, one not complete within <see cref="ExchangeLimits.HeadTimeout"/>
-/// <c>421</c>, and a body past <c>--max-filesize</c> <c>552</c> with nothing stored; each then
-/// closes the connection, the reply written within <see cref="LimitReplyWriteDeadline"/>. An
+/// answered <c>500</c>, one not complete within its head clock <c>421</c>, and a body past
+/// <c>--max-filesize</c> <c>552</c> with nothing stored; each then closes the connection, the
+/// reply written within <see cref="LimitReplyWriteDeadline"/>. The head clocks (ADR-0006,
+/// Amendment 6): the connection's first line has the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when <see cref="ServeAsync"/>
+/// starts; every later line, an <c>AUTH</c> response included, has the whole
+/// <see cref="ExchangeLimits.HeadTimeout"/> from its first byte; a <c>DATA</c> body is under
+/// none. The handshake after <c>STARTTLS</c> has one whole head timeout from the upgrade call;
+/// past it the exchange log notes it and the session ends with nothing more written and no
+/// reset. An
 /// exchange the engine cancels for a limit - its idle timeout or maximum duration, as
 /// <see cref="ExchangeContext.IsCancelledForALimit"/> says - is answered <c>421 4.4.2 surl
 /// Timeout, closing</c> within the same deadline, on that deadline alone; one cancelled at
-/// shutdown ends with no farewell (ADR-0059). A connection past a connection limit is answered
-/// <c>421</c> by <see cref="WriteRefusalAsync"/>.
+/// shutdown ends with no farewell (ADR-0059). A limit's cancellation during the <c>STARTTLS</c>
+/// handshake is the exception: a cancelled handshake leaves the connection unusable
+/// (<see cref="IConnection.UpgradeToTlsAsync"/>), so the exchange log notes that the limit ended
+/// the handshake, <see cref="ServeAsync"/> returns without throwing, and nothing more is written,
+/// no <c>421</c> and no reset. Shutdown during the handshake throws
+/// <see cref="OperationCanceledException"/> out of <see cref="ServeAsync"/> with no note. A
+/// connection past a connection limit is answered <c>421</c> by <see cref="WriteRefusalAsync"/>.
 /// </para>
 /// </remarks>
 public sealed class SmtpProtocolServer : IConnectionProtocolServer, IConnectionRefusalWriter, IExchangeBytesRedactingServer
@@ -190,7 +203,7 @@ public sealed class SmtpProtocolServer : IConnectionProtocolServer, IConnectionR
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(context);
 
-        using var reader = new CrlfLineReader(connection, context.Limits, context.TimeProvider);
+        using var reader = new CrlfLineReader(connection, context.Limits, context.TimeProvider, context.GetFirstHeadTimeLeft());
         await new SmtpSession(connection, context, reader, authenticationPolicy, mailAuthenticationPolicy, mailStore, isTlsUpgradeAvailable, caseReplies).RunAsync();
     }
 

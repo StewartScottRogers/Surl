@@ -86,6 +86,16 @@ in the exchange log and the whole connection closes, never aborted (ADR-0006 ame
 BL-2206). Every other answer on a stream, other refusals and a fault rule's chosen `413` included,
 has no write deadline.
 
+The first head clock (ADR-0006, amendment 6): `HttpProtocolServer.ServeAsync`'s preface read has
+`ExchangeContext.GetFirstHeadTimeLeft()` - the head timeout less the time since
+`FirstHeadClockStartTimestamp`, or the whole head timeout when that is `null` - and closes with no
+bytes when it runs out. The HTTP/1.x first head after a mismatched preface takes what is then left of
+the same clock (`HttpConnectionReader`; with a `null` start, a whole head timeout of its own). Later
+HTTP/1.x heads have the whole `Limits.HeadTimeout`, and HTTP/2 header blocks their own clock
+(ADR-0081 decision 5). The connection refusal's preface read (the engine's deadline) and HTTP/3
+(ADR-0082 decision 7) do not use it. A test clock used with the start overrides `GetTimestamp` and
+`TimestampFrequency`, as the tests' `ManualTimeProvider` does.
+
 The HTTP/3 connection (RFC 9114; ADR-0082 decisions 7 to 9 and its Amendment 1) - frames, the
 control and QPACK streams, `SETTINGS`, `GOAWAY` and request streams - lives in
 `Surl.Http3.UnitLibrary` (ADR-0086 decision 2, moved by BL-410); its `CLAUDE.md` describes it.
@@ -98,7 +108,9 @@ given a client-certificate trust check (`--cacert`, BL-741, ADR-0082 Amendment 5
 `RequiresClientCertificate`) - and serves the connection with `Surl.Http3`'s `Http3ConnectionServer`, its
 `Http3ServerOptions` naming `server: surl` for the `431` the connection writes itself. Cancelling
 the exchange before the handshake completes stops the flow at once; after it, the HTTP/3 server
-answers it. A flow past `--max-connections` or `--max-connections-per-address` is refused
+answers it. The exchange's `ShutdownToken` is the flow server's closing-end token (ADR-0196, BL-2312):
+on shutdown the flow ends at once after the close, never waiting out QUIC's closing or draining state;
+a limit cancellation still holds it (ADR-0082 Amendment 6). A flow past `--max-connections` or `--max-connections-per-address` is refused
 through its `IDatagramRefusalWriter` with `Surl.Quic`'s `QuicConnectionRefusal`: one Initial holding
 `CONNECTION_CLOSE` `CONNECTION_REFUSED` for a version 1 Initial, no bytes for anything else (BL-740).
 It is an `IGracefulCutDatagramProtocolServer` (BL-1801, ADR-0188 amendment 5): a flow a `close=graceful` drop fault cuts

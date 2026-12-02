@@ -25,8 +25,10 @@ public sealed class SurlServerKeys
     /// Publishes a <see cref="StoreChangedEvent"/> with <see cref="StoreChange.Seeded"/> for
     /// <see cref="StoreKind.Keyspace"/>. A reset drops what is set here, and sets a key
     /// <see cref="SurlServerOptions.RedisKeys"/> gave back to its start-time value; a server with a
-    /// <see cref="SurlServerOptions.DataDirectory"/> or a share on disk refuses the reset
-    /// (<see cref="SurlServer.ResetAsync"/>).
+    /// <see cref="SurlServerOptions.DataDirectory"/> or a share on disk refuses a reset of every store
+    /// (<see cref="SurlServer.ResetAsync(CancellationToken)"/>) and still resets
+    /// <see cref="StoreKind.Keyspace"/> when it is named
+    /// (<see cref="SurlServer.ResetAsync(IReadOnlyCollection{StoreKind}, CancellationToken)"/>).
     /// </summary>
     /// <param name="key">The key, at least one character, written as UTF-8.</param>
     /// <param name="value">The value, written as UTF-8.</param>
@@ -124,8 +126,10 @@ public sealed class SurlServerKeys
     /// consulted. Publishes a <see cref="StoreChangedEvent"/> with <see cref="StoreChange.Seeded"/> for
     /// <see cref="StoreKind.Keyspace"/>. A reset drops what is set here, and sets a key
     /// <see cref="SurlServerOptions.RedisKeys"/> gave back to its start-time value; a server with a
-    /// <see cref="SurlServerOptions.DataDirectory"/> or a share on disk refuses the reset
-    /// (<see cref="SurlServer.ResetAsync"/>).
+    /// <see cref="SurlServerOptions.DataDirectory"/> or a share on disk refuses a reset of every store
+    /// (<see cref="SurlServer.ResetAsync(CancellationToken)"/>) and still resets
+    /// <see cref="StoreKind.Keyspace"/> when it is named
+    /// (<see cref="SurlServer.ResetAsync(IReadOnlyCollection{StoreKind}, CancellationToken)"/>).
     /// </summary>
     /// <param name="key">The key, at least one byte.</param>
     /// <param name="value">The value.</param>

@@ -184,7 +184,7 @@ internal sealed class GcsRequestAnswerer : IHttpRequestHandler, IHttpHeadNotRead
     {
         var mapping = store.MapBucketRequestPathForCaller(target.ObjectPath, caller);
         var found = mapping.IsMapped
-            ? await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, target.RawBucket, target.RawName), cancellationToken)
+            ? await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, target.RawBucket, target.RawName, caller), cancellationToken)
             : null;
         if (found is null)
         {
@@ -217,7 +217,7 @@ internal sealed class GcsRequestAnswerer : IHttpRequestHandler, IHttpHeadNotRead
         }
 
         if (GcsGenerationConditions.AreGiven(request.Fields)
-            && GcsGenerationConditions.Check(request.Fields, await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, target.RawBucket, target.RawName), cancellationToken)) is { } conditionRefusal)
+            && GcsGenerationConditions.Check(request.Fields, await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, target.RawBucket, target.RawName, caller), cancellationToken)) is { } conditionRefusal)
         {
             return reply.Error(conditionRefusal);
         }

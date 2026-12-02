@@ -14,6 +14,8 @@ namespace Surl.Protocol.Http;
 /// </summary>
 internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = null) : Http3TestQuicClient(editClientHello)
 {
+    private CancellationTokenSource? exchangeOrShutdown;
+
     public ManualTimeProvider Time { get; } = new(HttpServerHarness.Now);
 
     public RecordingExchangeLog Log { get; } = new();
@@ -41,6 +43,9 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
 
     /// <summary>Cancels the exchange, as shutdown or <c>--max-time</c> does.</summary>
     public CancellationTokenSource Exchange { get; } = new();
+
+    /// <summary>Cancels the exchange as shutdown does: <see cref="ExchangeContext.ShutdownToken"/> and the exchange's own token both.</summary>
+    public CancellationTokenSource Shutdown { get; } = new();
 
     /// <summary>A handler that answers in place of <see cref="HttpRequestAnswerer"/>, when a test sets one before starting the server.</summary>
     public IHttpRequestHandler? Handler { get; set; }
@@ -79,7 +84,9 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
     /// <summary>Starts the server with <paramref name="limits"/> and a content store holding <c>file.txt</c>.</summary>
     public Task Serve(CancellationToken cancellationToken, ExchangeLimits? limits = null, IContentFileSystem? fileSystem = null, bool allowUploads = false)
     {
-        var context = HttpServerHarness.Context(Log, Time, Exchange.Token, limits);
+        var cancelled = CancellationTokenSource.CreateLinkedTokenSource(Exchange.Token, Shutdown.Token);
+        exchangeOrShutdown = cancelled;
+        var context = HttpServerHarness.Context(Log, Time, cancelled.Token, limits) with { ShutdownToken = Shutdown.Token };
         if (Faults is { } faults)
         {
             context = context with { Faults = faults };
@@ -122,6 +129,8 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
     {
         if (disposing)
         {
+            exchangeOrShutdown?.Dispose();
+            Shutdown.Dispose();
             Exchange.Dispose();
         }
 

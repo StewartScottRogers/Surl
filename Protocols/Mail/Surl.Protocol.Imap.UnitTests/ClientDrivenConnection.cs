@@ -13,6 +13,7 @@ internal sealed class ClientDrivenConnection : IConnection
 {
     private readonly InMemoryConnection inner = new([]);
     private readonly Channel<byte[]> fromClient = Channel.CreateUnbounded<byte[]>();
+    private readonly Channel<CancellationToken> waitingReads = Channel.CreateUnbounded<CancellationToken>();
 
     public byte[] WrittenBytes => inner.WrittenBytes;
 
@@ -28,9 +29,22 @@ internal sealed class ClientDrivenConnection : IConnection
     /// </summary>
     public void Send(string text) => Assert.IsTrue(fromClient.Writer.TryWrite(Encoding.ASCII.GetBytes(text)));
 
+    /// <summary>
+    /// Waits until the server has asked for bytes none were sent for, which says it has done all
+    /// it can with those sent so far, and returns that read's cancellation: it is cancelled as
+    /// soon as a clock the read is under runs out.
+    /// </summary>
+    public ValueTask<CancellationToken> WaitForWaitingReadAsync(CancellationToken cancellationToken) =>
+        waitingReads.Reader.ReadAsync(cancellationToken);
+
     public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
-        var bytes = await fromClient.Reader.ReadAsync(cancellationToken);
+        if (!fromClient.Reader.TryRead(out var bytes))
+        {
+            Assert.IsTrue(waitingReads.Writer.TryWrite(cancellationToken));
+            bytes = await fromClient.Reader.ReadAsync(cancellationToken);
+        }
+
         bytes.CopyTo(buffer);
         return bytes.Length;
     }

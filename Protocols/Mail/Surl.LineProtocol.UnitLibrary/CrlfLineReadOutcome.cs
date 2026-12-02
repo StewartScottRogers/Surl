@@ -24,7 +24,9 @@ public enum CrlfLineReadOutcome
     /// <summary>
     /// The line's time ran out before it was complete: the head timeout
     /// (<see cref="Surl.Protocol.Abstractions.ExchangeLimits.HeadTimeout"/>) or, for a first line,
-    /// the time the <see cref="CrlfLineReader"/> was created with.
+    /// the time the <see cref="CrlfLineReader"/> was created with. A
+    /// <see cref="CrlfLineReader.ReadLineUnderLineClockAsync"/> line has no time of its own: the
+    /// clock of the line before it ran out.
     /// </summary>
     HeadTimedOut,
 }

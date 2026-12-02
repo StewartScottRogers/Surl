@@ -367,10 +367,54 @@ await server.RestoreAsync(clean);           // back to the snapshot
 await server.ResetAsync();                  // or back to how the server started
 ```
 
-`ResetAsync`, `SnapshotAsync` and `RestoreAsync` take every store the server holds, in this order: files,
+Name stores to leave the rest alone (ADR-0195). Each store is a `StoreKind` (`using Surl.Protocol.Abstractions;`):
+
+```csharp
+await server.ResetAsync([StoreKind.Mail]);                  // the files, messages and the rest keep their seeds
+var books = await server.SnapshotAsync([StoreKind.Accounts, StoreKind.Sessions]);
+await server.RestoreAsync(books);                           // every store in books.Stores
+await server.RestoreAsync(clean, [StoreKind.Content]);      // the files alone, out of the whole snapshot
+```
+
+| `StoreKind` | Store | Held | Named, with `DataDirectory` | Named, with a share on disk only |
+| --- | --- | --- | --- | --- |
+| `Content` | files | always | refused | refused |
+| `Mail` | mail | always | refused | resets |
+| `Bus` | messages | always | refused | resets |
+| `Accounts` | accounts | always | resets | resets |
+| `ProxyAccounts` | proxy accounts | when composed | resets | resets |
+| `TlsSrpAccounts` | TLS-SRP accounts | when composed | resets | resets |
+| `Keyspace` | Redis keyspace | when a `redis` or `rediss` URL serves it | resets | resets |
+| `Directory` | LDAP directory | when an `ldap` or `ldaps` URL serves it | resets | resets |
+| `Exchanges` | AMQP 0-9-1 exchanges | when composed | refused | resets |
+| `Producers` | Kafka producer state and consumer groups | when composed | resets | resets |
+| `Sessions` | MQTT 5 sessions, OCI tokens, MCP OAuth state and HTTP sessions | when composed | resets | resets |
+| `Zones` | DNS zones | when a `dns` URL serves them | resets | resets |
+| `Uploads` | open or staged object uploads | when composed | refused | refused |
+
+A store marked "resets" can also be snapshotted and restored. A store marked "refused" can be neither reset nor
+snapshotted, so no snapshot holds it. "When composed" means the server has the thing: proxy accounts, TLS-SRP, or
+the extended server that keeps the state.
+
+- A set changes the stores it names and no other. They are taken in the order below, whatever order they are
+  named in, and a name given twice counts once. No store follows another: reset `Content` and `Uploads` together,
+  and `Bus`, `Exchanges`, `Sessions` and `Producers` together, when one leaves the others stale.
+- One exception: resetting or restoring exactly one of `Mail` and `Accounts` then makes the mail store agree with
+  the accounts. An account that is gone has no mailboxes to read (its mail is kept), one that is back reaches its
+  mail again, and a mailbox that has to be made publishes `Created`.
+- An empty set is an `ArgumentException`. A store the server does not hold is an `InvalidOperationException`,
+  `Keyspace: This instance does not hold this store.`, and a restore of a store the snapshot does not hold is one,
+  `Mail: The snapshot does not hold this store.`; neither changes anything. A refused store on disk throws naming
+  itself: a reset stops there, the named stores before it already reset, a snapshot takes nothing, and a restore
+  naming it changes nothing, since no snapshot holds it.
+- `SurlSnapshot.Stores` lists what a snapshot holds, in the order taken.
+
+Without a set, `ResetAsync`, `SnapshotAsync` and `RestoreAsync` take every store the server holds (`RestoreAsync`:
+every store the snapshot holds), in this order: files,
 mail, messages and accounts, then, each only when composed or served, proxy accounts, TLS-SRP accounts, the
 Redis keyspace, the LDAP directory, AMQP 0-9-1 exchanges, Kafka producers, sessions, DNS zones and uploads
-(`StoreKind` names each; ADR-0158, ADR-0159, ADR-0167, ADR-0170).
+(`StoreKind` names each; ADR-0158, ADR-0159, ADR-0167, ADR-0170). With a set, each row below happens only when
+its store is named (Kafka consumer groups are `Producers`; MQTT 5, OCI tokens and MCP are `Sessions`).
 
 | State | `ResetAsync` leaves | A snapshot copies | `RestoreAsync` leaves |
 | --- | --- | --- | --- |
@@ -394,9 +438,10 @@ so an IMAP client resynchronises; open connections stay open and see the new con
 next command. Each seed publishes `StoreChanged` events the queries above find, and each store publishes one
 on reset and on restore, except `StoreKind.Uploads` and `StoreKind.Sessions`, under which each server
 publishes its own: uploads named `s3`, `azure`, `gcs` and `oci`; sessions with an empty name (MQTT 5),
-`oci` and `mcp`. With `DataDirectory` the files, mail and messages are on disk, and reset and snapshot throw
-`InvalidOperationException` at the files, the first store, so a fixture never empties a real directory; a
-share on disk makes them throw there too. Seeding files, mail and messages on disk still works.
+`oci` and `mcp`. With `DataDirectory` the files, mail and messages are on disk, and a reset or snapshot without a
+set throws `InvalidOperationException` at the files, the first store, so a fixture never empties a real directory;
+a share on disk makes them throw there too. Name the stores held in memory to control them there (the table
+above). Seeding files, mail and messages on disk still works.
 
 **A snapshot holds secrets.** Each account and proxy account is held with the SHA-256 of its
 password and, when it is named, the credentials derived from the password, some of which are the
@@ -445,7 +490,8 @@ var greeting = await server.Keys.GetAsync("greeting"); // greeting.Text is "hell
   apex or zone text is an `ArgumentException` from `StartAsync`.
 - The command line and the control endpoint have no start-time seeds. `surl --directory` (`DataDirectory`)
   loads the directory from `.surl/ldap/directory.ldif` and the zones from `.surl/dns/*.zone`; such a server
-  refuses `ResetAsync` ([above](#seed-reset-snapshot)).
+  refuses `ResetAsync` without a set, and resets the keyspace, the directory and the zones when they are named
+  ([above](#seed-reset-snapshot)).
 
 ## Read back what a client left
 

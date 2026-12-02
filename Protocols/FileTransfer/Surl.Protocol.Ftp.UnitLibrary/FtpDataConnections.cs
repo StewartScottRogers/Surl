@@ -17,8 +17,8 @@ namespace Surl.Protocol.Ftp;
 /// spends it: each data connection carries one transfer. An active target must have the control
 /// connection's peer address, compared after IPv4-mapping, and a port of 1024 or above (RFC 2577,
 /// section 3). After <c>EPSV ALL</c> only <c>EPSV</c> is answered (RFC 2428, section 4). The
-/// passive accept and the active connect each wait at most the exchange's head timeout. It is not
-/// safe for concurrent calls.
+/// passive accept, the active connect and the data connection's TLS handshake each wait at most
+/// one head timeout of the exchange's. It is not safe for concurrent calls.
 /// </remarks>
 internal sealed class FtpDataConnections : IAsyncDisposable
 {
@@ -65,13 +65,20 @@ internal sealed class FtpDataConnections : IAsyncDisposable
     /// <summary>
     /// Runs the server side of a TLS handshake on <paramref name="dataConnection"/> when
     /// <see cref="IsProtected"/>; a fresh handshake, never tied to the control connection's
-    /// session (ADR-0052, decision 5).
+    /// session (ADR-0052, decision 5). The handshake has one whole
+    /// <see cref="ExchangeLimits.HeadTimeout"/> of its own, from this call (ADR-0006, Amendment
+    /// 6, decision 4).
     /// </summary>
     /// <param name="dataConnection">The data connection just opened.</param>
     /// <returns>
     /// <see langword="true"/> when the connection is ready for the transfer; <see langword="false"/>
-    /// when the handshake failed, and the connection has been reset.
+    /// when the handshake failed, and the connection has been reset, or was not complete within the
+    /// head timeout: that connection is not reset, and the caller closes it by disposing it.
     /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// The exchange was cancelled during the handshake: nothing is reset, and the caller closes the
+    /// connection by disposing it.
+    /// </exception>
     public async ValueTask<bool> ProtectAsync(IConnection dataConnection)
     {
         if (!IsProtected)
@@ -81,8 +88,13 @@ internal sealed class FtpDataConnections : IAsyncDisposable
 
         try
         {
-            await dataConnection.UpgradeToTlsAsync(context.CancellationToken);
-            return true;
+            if (await FtpProtocolServer.TryUpgradeToTlsWithinHeadTimeoutAsync(dataConnection, context))
+            {
+                return true;
+            }
+
+            context.Log.Note("The TLS handshake on the data connection was not complete within the head timeout; closed it and answered 425.");
+            return false;
         }
         catch (Exception exception) when (exception is TlsHandshakeException or IOException)
         {

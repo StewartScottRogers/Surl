@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text;
+using Surl.Hpack;
+using Surl.Http2;
 using Surl.HttpServing;
 using Surl.Protocol.Abstractions;
 using Surl.Quic;
@@ -137,8 +139,7 @@ public sealed class DnsQueryDelayDropFaultsTests
     {
         var events = new RecordingSurlEventPublisher();
         var context = Context(new ScriptedFaultPlan(DropRule()), events, new ManualTimeProvider(), TestContext.CancellationToken);
-        var parameter = Convert.ToBase64String(Query("web.example.test", TypeA)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        var head = $"GET {DnsOverHttpsHandler.Path}?dns={parameter} HTTP/1.1\r\nHost: dns.example\r\nConnection: close\r\n\r\n";
+        var head = $"GET {HttpsTarget("web.example.test")} HTTP/1.1\r\nHost: dns.example\r\nConnection: close\r\n\r\n";
         var connection = new InMemoryConnection([(ReadOnlyMemory<byte>)Encoding.ASCII.GetBytes(head)]);
 
         await new Http1ConnectionServer(new DnsOverHttpsHandler(DnsTestZones.LoadExample(), context), context).ServeAsync(connection);
@@ -147,6 +148,36 @@ public sealed class DnsQueryDelayDropFaultsTests
         Assert.IsEmpty(connection.WrittenBytes);
         Assert.AreEqual(FaultKind.Drop, events.Events.OfType<FaultAppliedEvent>().Single().Kind);
     }
+
+    [TestMethod]
+    public async Task ServeStreamAsync_HttpsQueryUnderADropRule_ResetsOnlyThatStreamWithInternalErrorAndAnswersTheNext()
+    {
+        const uint internalError = 0x2;
+        var events = new RecordingSurlEventPublisher();
+        var context = Context(new ScriptedFaultPlan(DropRule()), events, new ManualTimeProvider(), TestContext.CancellationToken);
+        var client = new DnsHttp2TestFrames();
+        var connection = new InMemoryConnection([(byte[])
+        [
+            .. DnsHttp2TestFrames.Start,
+            .. client.Request(1, "GET", HttpsTarget("web.example.test"), endStream: true),
+            .. client.Request(3, "GET", HttpsTarget("sip.example.test"), endStream: true),
+        ]]);
+
+        await new Http2ConnectionServer(new DnsOverHttpsHandler(DnsTestZones.LoadExample(), context), context, connection).ServeAsync();
+
+        var dropped = DnsHttp2TestFrames.Response(connection.WrittenBytes, 1);
+        Assert.IsEmpty(dropped.Fields);
+        Assert.IsEmpty(dropped.Body);
+        Assert.AreEqual(internalError, dropped.ResetCode);
+        var answered = DnsHttp2TestFrames.Response(connection.WrittenBytes, 3);
+        Assert.AreEqual(new HpackHeaderField(":status", "200"), answered.Fields[0]);
+        Assert.AreEqual(IPAddress.Parse("192.0.2.60"), ((DnsAddressData)ReadWhole(answered.Body).Answers.Single().Data).Address);
+        Assert.IsNull(answered.ResetCode);
+        Assert.AreEqual(new FaultAppliedEvent("x1", FaultKind.Drop, FaultStage.Command, 1, "web.example.test"), events.Events.Single());
+    }
+
+    private static string HttpsTarget(string name) =>
+        $"{DnsOverHttpsHandler.Path}?dns={Convert.ToBase64String(Query(name, TypeA)).TrimEnd('=').Replace('+', '-').Replace('/', '_')}";
 
     private async Task UntilAsync(Func<bool> condition)
     {

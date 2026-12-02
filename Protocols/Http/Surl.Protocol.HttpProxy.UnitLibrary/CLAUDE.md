@@ -38,6 +38,15 @@ the proxy's own answer with the rule's status. A chosen `407`, whatever its reas
 HTTP/2 too, NTLM and Negotiate sent whole with no stream reset; a session offering none leaves it without
 the field and the exchange log notes it. No other chosen status, `401` included, gains a challenge.
 
+**First head clock** (ADR-0006, Amendment 6; BL-2247, BL-2249): the first HTTP/1.x request head
+(`HttpConnectionReader.ReadNextRequestHeadAsync` with `isFirstHead`) and, on an `h2` connection, the
+HTTP/2 preface (`ReadPrefaceWithinHeadTimeoutAsync`) have `ExchangeContext.GetFirstHeadTimeLeft()`:
+the head timeout less the time since `FirstHeadClockStartTimestamp`, the whole head timeout when that
+is `null`, the preface's through `TimerDelay` (past about 49.7 days is no limit). A later head has the
+whole `Limits.HeadTimeout`, each HTTP/2 header block has its own clock (ADR-0081 decision 5), and
+connecting to an origin and reading its response head keep `Limits.HeadTimeout`. The tests'
+`ManualTimeProvider` moves `GetTimestamp` with its timers.
+
 **Limit answers' write deadline** (ADR-0006 section 5 and amendment 3; BL-2192):
 `LimitAnswerWriteDeadline` gives a `408`, `413`, `431` or `504` the proxy answers at a limit, and the
 completion of writes when the answer closes the connection, one second on the context's

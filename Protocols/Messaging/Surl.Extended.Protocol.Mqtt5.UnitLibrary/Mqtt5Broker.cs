@@ -10,9 +10,21 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Before CONNACK</b> (ADR-0093 decisions 1 and 6). The first packet must be <c>CONNECT</c>; any
-/// other, bytes that are not a readable fixed header, a protocol name that is not MQTT, and a first
-/// packet not complete within <see cref="ExchangeLimits.HeadTimeout"/> close the connection with no
+/// <b>Before CONNACK</b> (ADR-0093 decisions 1, 6 and 8). Everything up to <c>CONNACK</c> shares one
+/// deadline on the first head clock (ADR-0006, Amendment 6): the time
+/// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when the broker starts to serve, which
+/// is <see cref="ExchangeLimits.HeadTimeout"/> less what has elapsed since
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, or all of it when the context
+/// carries no start. The deadline covers the read of the <c>CONNECT</c> and of enhanced
+/// authentication's <c>AUTH</c>s, the login check with a failed login's delay, each authentication
+/// step, the wait for a connection it takes over, and the writes of each <c>AUTH</c> challenge and
+/// of the <c>CONNACK</c>, accepting or refusing. Whatever is still waiting at the deadline is
+/// cancelled, which is noted, and the connection closes with no <c>CONNACK</c> and without an
+/// abort; a session already opened for a <c>CONNACK</c> cut off is closed, the client identifier
+/// unregistered and its Will not published. A login answered after the deadline takes no session
+/// over. The first packet
+/// must be <c>CONNECT</c>; any other, bytes that are not a readable fixed header, a protocol name
+/// that is not MQTT, and a first packet not complete by the deadline close the connection with no
 /// bytes. A <c>CONNECT</c> that is refused is answered <c>CONNACK</c> with Session Present 0 and its
 /// reason code, then closed: <c>0x84</c> for <c>MQTT</c> or <c>MQIsdp</c> at a level other than 5,
 /// <c>0x81</c> for a malformed one, <c>0x82</c> for a property twice or a value MQTT 5.0 forbids,
@@ -89,7 +101,8 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// <c>DISCONNECT</c> the broker sends has one second, on the context's <see cref="TimeProvider"/>,
 /// from the decision to send it, the stopping of the deliveries and the wait for a write in
 /// progress included. Past it the packet is given up on, which is noted, and the exchange ends
-/// without an abort; the Will is settled as it would have been.
+/// without an abort; the Will is settled as it would have been. A refusing <c>CONNACK</c> has the
+/// second or what the head clock's deadline leaves, whichever is less.
 /// </para>
 /// <para>
 /// <b>PUBLISH</b> (ADR-0093 decision 4, amended by ADR-0100 decision 3.9). Each is judged by

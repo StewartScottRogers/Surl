@@ -93,9 +93,10 @@ public sealed partial class ContentStore
 
     internal const string ServiceStateFolderName = ".surl";
 
-    private const string HiddenShareNamesFolderName = "hidden-share-names";
+    internal const string HiddenShareNamesFolderName = "hidden-share-names";
 
     private readonly ContentContainer rootContainer;
+    private readonly HiddenShareNamesFolderWatch hiddenFolderWatch;
 
     // Where the names of shares lead for the callers who may not read them (ADR-0194).
     private readonly ContentContainer hiddenShareNames;
@@ -103,6 +104,7 @@ public sealed partial class ContentStore
     private readonly ContentStoreEventsAndFaults eventsAndFaults;
 
     private readonly Dictionary<string, (ContentShare Share, ContentContainer Container)> sharesByName = new(StringComparer.Ordinal);
+    private readonly HashSet<string> shareNamesIgnoringCase = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly Dictionary<string, ContentBucket> bucketsByName = new(StringComparer.Ordinal);
 
@@ -167,6 +169,7 @@ public sealed partial class ContentStore
             isReadOnly: false,
             publishedPrefix: string.Empty,
             renameBoundary: rootContainer);
+        hiddenFolderWatch = new HiddenShareNamesFolderWatch(fileSystem, servedRoot, hiddenShareNames.Root);
         foreach (ContentShare share in shares)
         {
             ArgumentNullException.ThrowIfNull(share, nameof(shares));
@@ -174,6 +177,8 @@ public sealed partial class ContentStore
             {
                 throw new ArgumentException($"Two shares are named {share.Name}.", nameof(shares));
             }
+
+            shareNamesIgnoringCase.Add(share.Name);
         }
 
         foreach (ContentBucket bucket in buckets)
@@ -322,6 +327,41 @@ public sealed partial class ContentStore
         return Map(requestPath, ContentCaller.AnonymousOn(scheme), readsBucketNames: true);
     }
 
+    /// <summary>
+    /// The key the <see cref="ObjectMetadataIndex"/> of the served root keeps the object at
+    /// <paramref name="path"/> under, as <paramref name="caller"/> reaches it.
+    /// </summary>
+    /// <remarks>
+    /// A path whose first segment names no share is its own key. To a caller who may not read the
+    /// share it names, the object lies under <c>.surl/hidden-share-names</c>, and so does its key:
+    /// <c>.surl/hidden-share-names/</c> and the path, which is neither the key of the root's entry
+    /// of that name nor one of the share's files, which have none (ADR-0194, Amendment 1).
+    /// </remarks>
+    /// <param name="path">The object's path as a request names it, decoded, with no leading
+    /// <c>/</c> and a bucket name already replaced by its content path.</param>
+    /// <param name="caller">Who asks, and on which scheme.</param>
+    /// <returns>The key; <see langword="null"/> for a path in a share the caller may read, which
+    /// lies outside the served root the index keys, for a path
+    /// <see cref="ObjectMetadataIndex.IsValidKey"/> refuses, and for one too long to keep under
+    /// the hidden share names.</returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public string? ObjectMetadataKeyFor(string path, ContentCaller caller)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(caller);
+        if (!ObjectMetadataIndex.IsValidKey(path))
+        {
+            return null;
+        }
+
+        if (!sharesByName.TryGetValue(path.Split('/')[0], out var named))
+        {
+            return path;
+        }
+
+        return AccessOf(named.Share, caller) is null ? ObjectMetadataIndex.HiddenShareNameKeyOf(path) : null;
+    }
+
     private ContentPathMapping Map(string requestPath, ContentCaller caller, bool readsBucketNames)
     {
         ArgumentNullException.ThrowIfNull(requestPath);
@@ -337,9 +377,22 @@ public sealed partial class ContentStore
         }
 
         bool namesADirectory = requestPath.EndsWith('/');
-        if (segments.Length == 0 || !sharesByName.TryGetValue(segments[0], out var named))
+        if (segments.Length == 0)
         {
             return MapInside(rootContainer, segments, namesADirectory, caller, deniesWrites: false);
+        }
+
+        if (!sharesByName.TryGetValue(segments[0], out var named))
+        {
+            // BL-2220, ADR-0197: a name that differs from a share's only in case is no more there than
+            // any other name, on every disk, so a case-insensitive one never reads the root entry the
+            // share shadows.
+            return MapInside(
+                shareNamesIgnoringCase.Contains(segments[0]) ? hiddenShareNames : rootContainer,
+                segments,
+                namesADirectory,
+                caller,
+                deniesWrites: false);
         }
 
         ContentShareAccess? access = AccessOf(named.Share, caller);
@@ -772,7 +825,9 @@ public sealed partial class ContentStore
             return ContentChangeResult.Absent;
         }
 
+        DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
         FileSystemOf(mapping).DeleteFile(location);
+        hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Deleted, PublishedNameOf(mapping, location), null, exchangeId: mapping.Caller!.ExchangeId);
         return ContentChangeResult.Done;
     }
@@ -900,7 +955,9 @@ public sealed partial class ContentStore
             return ContentChangeResult.NoSuchDirectory;
         }
 
+        DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
         fileSystem.CreateDirectory(location);
+        hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Created, PublishedNameOf(mapping, location), null, exchangeId: mapping.Caller!.ExchangeId);
         return ContentChangeResult.Done;
     }
@@ -938,7 +995,9 @@ public sealed partial class ContentStore
             return ContentChangeResult.NotEmpty;
         }
 
+        DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
         fileSystem.RemoveEmptyDirectory(location);
+        hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Deleted, PublishedNameOf(mapping, location), null, exchangeId: mapping.Caller!.ExchangeId);
         return ContentChangeResult.Done;
     }
@@ -965,7 +1024,9 @@ public sealed partial class ContentStore
             return refusal;
         }
 
+        DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(destination, to);
         MoveEntry(FileSystemOf(source), sourceKind, from, to, replacingAFile);
+        hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Renamed, PublishedNameOf(destination, to), null, PublishedNameOf(source, from), source.Caller!.ExchangeId);
         return ContentChangeResult.Done;
     }
@@ -1046,6 +1107,15 @@ public sealed partial class ContentStore
         }
     }
 
+    private bool IsDirectEntryOfHiddenShareNames(ContentPathMapping mapping, string location) =>
+        mapping.Container == hiddenShareNames
+        && IsSamePath(ParentDirectoryOf(location), hiddenShareNames.ResolvedRoot);
+
+    // The folder's last write time before a change at one of its names, else null: only such a
+    // change moves it, and the root takes the same time after (ADR-0194 Amendment 2).
+    private DateTimeOffset? HiddenFolderTimeBeforeAChangeAt(ContentPathMapping mapping, string location) =>
+        IsDirectEntryOfHiddenShareNames(mapping, location) ? hiddenFolderWatch.ReadFolderTime() : null;
+
     private static IContentFileSystem FileSystemOf(ContentPathMapping mapping) => mapping.Container!.FileSystem;
 
     private static bool IsDirectlyInsideADirectory(IContentFileSystem fileSystem, string location) =>
@@ -1070,11 +1140,14 @@ public sealed partial class ContentStore
             return ContentUploadResult.TooLarge;
         }
 
+        DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
         long? writtenLength = await WriteThroughTemporaryFileAsync(FileSystemOf(mapping), location, source, appending, cancellationToken);
         if (writtenLength is null)
         {
             return ContentUploadResult.TooLarge;
         }
+
+        hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
 
         eventsAndFaults.PublishChange(StoreChange.Written, name, writtenLength, exchangeId: mapping.Caller!.ExchangeId);
         return ContentUploadResult.Written;
@@ -1155,7 +1228,8 @@ public sealed partial class ContentStore
             }
 
             var target = new ContentUploadTarget(location, PublishedNameOf(mapping, location), mapping.Caller!);
-            return new ContentUploadSession(fileSystem, temporaryLocation, target, temporaryFile, ExposureOptions.MaxUploadBytes, eventsAndFaults);
+            HiddenShareNamesFolderWatch? watch = IsDirectEntryOfHiddenShareNames(mapping, location) ? hiddenFolderWatch : null;
+            return new ContentUploadSession(fileSystem, temporaryLocation, target, temporaryFile, ExposureOptions.MaxUploadBytes, eventsAndFaults, watch);
         }
         catch (Exception)
         {

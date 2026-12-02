@@ -178,6 +178,25 @@ public sealed partial class GcsJsonResumableUploadTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ASessionOpenedByAnotherAccount_Is404ForAChunkAndACancelAndFinishesForItsOwner()
+    {
+        var harness = HarnessWithHello();
+        harness.Policy.AccountName = "alice";
+        var uploadId = IdOf(await OpenAsync(harness, "uploadType=resumable&name=b.txt"));
+        harness.Policy.AccountName = "bob";
+
+        var chunk = await ChunkAsync(harness, uploadId, "hello world");
+        var cancel = await CancelAsync(harness, uploadId);
+        harness.Policy.AccountName = "alice";
+        var own = await ChunkAsync(harness, uploadId, "hello world");
+
+        Assert.AreEqual(NotFound, chunk);
+        Assert.AreEqual(NotFound, cancel);
+        StringAssert.StartsWith(own, "HTTP/1.1 200 OK\r\n");
+        Assert.AreEqual("hello world", harness.ReadFile("photos/b.txt"));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ASessionOfAnotherBucketOrNone_Is404()
     {
         var harness = HarnessWithHello();

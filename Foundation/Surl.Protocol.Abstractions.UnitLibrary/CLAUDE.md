@@ -34,9 +34,13 @@ What it holds:
   timeout is). On a new connection that one clock is to cover an implicit-TLS handshake and the
   first head (except as the amendment's decision 5 lists); an in-protocol TLS upgrade is to have a
   head timeout of its own (except one already inside a head clock, decision 4), and later heads keep
-  the whole `ExchangeLimits.HeadTimeout`. The engine does not set the start yet, and not every server
-  times its first head with the method yet (`Surl.HttpMessage`'s `HttpConnectionReader.ReadNextRequestHeadAsync`
-  does). A test clock used with the start overrides `GetTimestamp` and `TimestampFrequency` so
+  the whole `ExchangeLimits.HeadTimeout`. `Surl.Core`'s `ServingEngine` sets the start on every
+  connection exchange and on no datagram exchange (BL-2246). These servers time their first head
+  with the method: the HTTP/1.x servers (`Surl.HttpMessage`'s `HttpConnectionReader.ReadNextRequestHeadAsync`),
+  the HTTP server and proxy's HTTP/2 preface, gRPC, FTP, SMTP, IMAP, POP3 (`CrlfLineReader`), Gopher,
+  LDAP, MQTT, SMB, Redis, AMQP 0-9-1, AMQP 1.0, Kafka, MQTT 5, STOMP, XMPP and `Surl.Composition`'s DNS
+  connection router; a server not named times its first head as the amendment's decision 5 says or
+  does not call it. A test clock used with the start overrides `GetTimestamp` and `TimestampFrequency` so
   they move with its timers (`ManuallyAdvancedTimestampTimeProvider` in the tests has no timers and
   throws on creating one).
 - How a server tells a limit's cancellation from shutdown (ADR-0059):

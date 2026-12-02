@@ -27,10 +27,11 @@ one that does not is `BLOB_UNKNOWN` or `MANIFEST_UNKNOWN` and noted. With an `Ob
 (length and last write time): a passed check is recorded with `RecordVerifiedDigestAsync` against the
 status read before hashing, and `IsDigestVerifiedAsync` answers later reads, so a blob pulled twice is
 read whole once to hash and once per serve (BL-865, ADR-0115 decision 2.1). A file changed through the
-store gets a new stamp and is checked again. A repository whose first segment names a share (in the
-share, outside the root the index keys, or, for a caller who may not read it, under
-`.surl/hidden-share-names`, not at the key's path; ADR-0194) and a server built without an index check
-on every read. Manifests are read up to 4 MiB and `index.json` up to 16 MiB; an `index.json` that does
+store gets a new stamp and is checked again. A repository whose first segment names a share the
+caller may read (its files are in the share, outside the root the index keys) and a server built
+without an index check on every read; under the name of a share the caller may not read, the files
+are under `.surl/hidden-share-names`, keyed there by `ObjectMetadataKeyFor` and cached as under a
+missing name (ADR-0194, ADR-0115 Amendment 4). Manifests are read up to 4 MiB and `index.json` up to 16 MiB; an `index.json` that does
 not parse is read as empty and noted.
 
 Every other request: a path no endpoint matches `404 UNSUPPORTED`; an endpoint's path with another

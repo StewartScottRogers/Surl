@@ -14,6 +14,7 @@
   certificate over QUIC, replacing Amendment 4 item 1.
 - **Amended by:** Amendment 6 below (2026-11-11, BL-867): the QUIC flow loop holds a closed connection
   through its closing and draining states; the application is told at the close; server stop ends at once.
+- **Amended by:** [ADR-0196](ADR-0196-a-quic-closing-period-never-holds-a-stop-past-the-shutdown-grace.md) (2026-12-02, BL-2209): Amendment 6 decision 3 holds only once `ShutdownToken` is cancelled, after the shutdown grace; today the closing period can hold a stop past it, until BL-2311 to BL-2314 are built
 - **Amended by:** Amendment 7 below (2026-11-13, BL-1100): on macOS the conformance test accepts exit
   7 or 55 from `--http3-only` with HTTP/3 off; Linux still requires 7 and Windows 56.
 - **Amended by:** [ADR-0086](ADR-0086-how-the-extended-servers-share-http-2-http-3-and-quic.md)

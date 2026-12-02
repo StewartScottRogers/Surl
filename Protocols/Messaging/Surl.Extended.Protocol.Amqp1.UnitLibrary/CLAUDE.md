@@ -284,10 +284,21 @@ Durable and shared topic subscriptions (BL-960; ADR-0146 decision 3):
   A subscription already there under the name is judged on its own filter too
   (`Amqp1SubscriptionQueue.FromDescription`), so an account without that right gets
   `amqp:unauthorized-access` whether it asks the same filter, another one or no source, and the queue,
-  its binding and its messages stay. The consume is `BusConnection.ConsumeSubscriptionQueue`, which
-  takes only the queue carrying this description and bound to exactly this filter; one another client
-  bound further is `amqp:unauthorized-access`. The bus takes no direct send to a described queue, so no
-  other protocol's `$queue` send reaches a subscription.
+  its binding and its messages stay. A queue carrying a description takes one filter and no unbind,
+  and its first only from a connection that declared it naming that description (ADR-0146 Amendment 13),
+  so no client can bind a subscription's queue further. A bind the bus refuses `AccessDenied`, as when
+  the queue was deleted and made again between the container's declare and its bind, is followed by one
+  more declare and one more bind (`BindQueueDeclaringOnceMoreIfRefused`; BL-2165): a queue then
+  carrying this subscription's description is bound and consumed, one carrying another refuses the
+  attach with `amqp:resource-locked` and stays, and a second refused bind is
+  `amqp:unauthorized-access`. A consume refused `AccessDenied` because the queue was made again since the
+  bind, with no filter, is followed by that same bind step and one more consume, no further
+  (ADR-0146 Amendment 15; BL-2298); a queue bound to another filter still refuses
+  `amqp:unauthorized-access`. The container binds with `BusConnection.BindSubscriptionQueue`, which refuses a queue
+  carrying no description or another (`amqp:resource-locked`, the queue stays unbound; ADR-0146 Amendment 16; BL-2299).
+  The consume is `BusConnection.ConsumeSubscriptionQueue`, which takes
+  only the queue carrying this description and bound to exactly this filter. The bus takes no direct
+  send to a described queue, so no other protocol's `$queue` send reaches a subscription.
 - Another link or connection holding the queue is `amqp:resource-locked` (a shared one is held only by a
   different description), another description replaces it, the same resumes it. A queue to be replaced
   that gains a consumer between the inspect and the delete is kept, and the attach is
@@ -345,11 +356,15 @@ Durable and shared topic subscriptions (BL-960; ADR-0146 decision 3):
   Amendments 8 and 9).
 
 `Amqp1Container` is the one `IConnectionProtocolServer`: it runs `Amqp1SecurityNegotiation`, then
-`Amqp1ContainerConnection` for the account SASL logged in. The head timeout runs from accept until the
-client's `open` is read (headers and SASL included) and closes with no bytes. An exchange cancelled for
-a limit (`--max-time`, idle) after `open` writes `close` with `amqp:resource-limit-exceeded` on that
-one-second write deadline; before `open` it writes nothing. Only shutdown lets the
-cancellation escape. The command line and composition are BL-514.
+`Amqp1ContainerConnection` for the account SASL logged in. The head timeout is one clock, which has the
+time `ExchangeContext.GetFirstHeadTimeLeft()` gives when `ServeAsync` starts: the head timeout less the
+time since `ExchangeContext.FirstHeadClockStartTimestamp`, or the whole head timeout from then when that
+is null. It covers the protocol headers, a TLS upgrade a TLS header asks for and SASL, up to the
+client's `open`. When it runs out the connection closes with no more bytes and a log note (with no time
+left, no bytes at all). An infinite head timeout never fires, and frames after `open` have no head
+timeout. An exchange cancelled for a limit (`--max-time`, idle) after `open` writes `close` with
+`amqp:resource-limit-exceeded` on that one-second write deadline; before `open` it writes nothing. Only
+shutdown lets the cancellation escape. The command line and composition are BL-514.
 
 This library references `Surl.Protocol.Abstractions.UnitLibrary`, and may also reference the
 horizontal libraries ADR-0107 decision 0 names (`Surl.MessageBus`) - never another protocol

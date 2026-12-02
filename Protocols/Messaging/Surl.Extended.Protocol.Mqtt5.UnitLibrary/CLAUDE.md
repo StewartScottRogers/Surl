@@ -34,10 +34,21 @@ Filter syntax), are the broker's to judge.
 The broker so far answers CONNECT and what follows it (BL-496, ADR-0093 decisions 1, 2, 6 and 8):
 
 - `Mqtt5Broker` is the `IConnectionProtocolServer` (`mqtt5`, `mqtt5s`); its doc comment lists every
-  answer. `Mqtt5BrokerConnection` answers one connection: the first packet under the head timeout,
+  answer. `Mqtt5BrokerConnection` answers one connection: the first packet under the head clock,
   `Mqtt5ConnectJudge` for property values and Authentication Data without a method, the login through
   `IAuthenticationPolicy`, CONNACK with `Mqtt5ConnectAcknowledgementProperties`, then PINGREQ,
   DISCONNECT and the Keep Alive (1.5 times the one in force, then DISCONNECT `0x8D`).
+- The head clock (ADR-0006 Amendment 6, ADR-0093 decision 8 as amended by BL-2273):
+  `context.GetFirstHeadTimeLeft()`, asked once as the broker starts to serve, is the one deadline
+  for everything before CONNACK: the reads (the first packet and each AUTH), the login check with a
+  failed login's delay, each SASL step, a takeover's wait, and the writes of each AUTH challenge and
+  of the CONNACK, refusing ones included (the earlier of this deadline and the one-second write
+  deadline). Give anything new before CONNACK the `headToken`; `ConnectAsync` notes the head timeout
+  and closes with no CONNACK, and a login answered past the deadline registers no client. Nothing
+  after CONNACK is timed by it; re-authentication runs on the exchange's token. A test clock used
+  with the start timestamp overrides `GetTimestamp` and `TimestampFrequency` (`ManualTimeProvider`
+  does), and a test that stalls one connection's CONNACK while advancing a shared clock gives that
+  connection an infinite head timeout.
 - `Mqtt5BrokerState` is shared by every connection of the brokers built over it (`Surl.Composition` builds one broker
   for `mqtt5` and `mqtt5s` and one for `mqtt5+ws` over one state, BL-1911): connected client identifiers,
   assigned `surl-<32 hex>` identifiers, Wills waiting out their delay on the context's
@@ -121,7 +132,7 @@ Sessions, DISCONNECT and AUTH (BL-499, ADR-0093 decisions 2, 3 and 6):
   it every method is `0x8C`). Absent Authentication Data is an empty client-first, which SCRAM
   refuses. SCRAM's server-final, which the policy issues as a second challenge, is answered with
   the empty response and carried in the CONNACK or AUTH `0x00`, as Kafka's `KafkaSaslLogin` does.
-  The whole exchange runs within the head timeout. Re-authentication (AUTH `0x19`) must
+  Each read, step and write of the CONNECT's exchange is cut off by the head clock's deadline. Re-authentication (AUTH `0x19`) must
   authenticate the CONNECT's account, or it is DISCONNECT `0x87`.
 
 `mqtt5+ws` (BL-500, ADR-0093 decision 7, MQTT 5.0 chapter 6):
@@ -131,8 +142,10 @@ Sessions, DISCONNECT and AUTH (BL-499, ADR-0093 decisions 2, 3 and 6):
   one without exactly one `Host` `400`, one `WebSocketUpgradeChecks` refuses as it says, a path
   other than `/mqtt` (query ignored) `404`, and one not offering subprotocol `mqtt` `400`, each
   with `Connection: close` and a lingering close; otherwise `101` with
-  `Sec-WebSocket-Protocol: mqtt`. The broker then gets what the upgrade left of the head
-  timeout, so accept to CONNACK is one head timeout.
+  `Sec-WebSocket-Protocol: mqtt`. It starts the first head clock itself when the context carries
+  no `FirstHeadClockStartTimestamp` and hands the broker that context with `Limits` unchanged, so
+  the upgrade, the write of the `101` and the broker's deadline before CONNACK share one head clock.
+  A `101` still unwritten at the deadline closes the connection without reaching the broker.
 - `Mqtt5WebSocketConnection` is the `IConnection` the broker serves: binary and continuation
   payloads read as one byte stream (packets span frames, frames hold several packets), each
   write one unmasked binary frame. Text closes `1003`; unmasked, `RSV`, misplaced continuation
@@ -141,9 +154,9 @@ Sessions, DISCONNECT and AUTH (BL-499, ADR-0093 decisions 2, 3 and 6):
   published. Ping is answered pong. Once a close is sent the broker's writes are dropped; when
   the broker is done, close `1000` follows unless a close was sent.
 
-One-shot read (BL-976, ADR-0093 decision 9): `Mqtt5Broker`'s `disconnectsAfterRetained` (`--mqtt5-disconnect-after-retained`, off by default) makes a SUBSCRIBE end with SUBACK, the retained messages, DISCONNECT `0x00` and a close, the Will discarded. Such a SUBSCRIBE is answered only once every earlier connection to the bus has handled what its client has sent (BL-2117, ADR-0100 decision 3.11): each connection joins the bus's `PublishingConnections`, `Mqtt5PacketReader` and a delay fault count it as caught up while they wait, and the wait is at most 2 seconds, past which it is noted and answered. While the retained QoS 1 and 2 messages outnumber the client's Receive Maximum, `ReadUntilRoomForAsync` reads the client's packets under the Keep Alive until there is room (BL-2167): any but a `SUBSCRIBE`, which is noted and not answered, is answered as usual, and a connection that ends meanwhile gets no more messages and settles its Will as at any other time. `DISCONNECT` `0x00` follows the last message written, without waiting for its acknowledgement; a message that is then dropped waits for room first, like one that is sent.
+One-shot read (BL-976, ADR-0093 decision 9): `Mqtt5Broker`'s `disconnectsAfterRetained` (`--mqtt5-disconnect-after-retained`, off by default) makes a SUBSCRIBE end with SUBACK, the retained messages, DISCONNECT `0x00` and a close, the Will discarded. Such a SUBSCRIBE is answered only once every earlier connection to the bus has handled what its client has sent (BL-2117, ADR-0100 decision 3.11): each connection joins the bus's `PublishingConnections`, `Mqtt5PacketReader` and a delay fault count it as caught up while they wait, and the wait is at most 2 seconds, past which it is noted and answered. Before the first retained message, `TryFinishDeliveriesAsync` ends the sending loop without cutting off a write (BL-2175): `Mqtt5OutboundDeliveries.RunAsync`'s finish token stops it taking waiting messages, while every resend and the write of a message already taken complete, so no slot is held by a `PUBLISH` the client never got. The client's packets are not read during that wait, so it is bounded as a packet read is, and starts again while deliveries are still being written: one and a half times the Keep Alive with none written is `DISCONNECT` `0x8D` (a takeover is `0x8E`), and a stopping server or a limit cancels it as at any other time. Only `StopDeliveriesAsync`, for a connection that is ending, cuts a write off. While the retained QoS 1 and 2 messages outnumber the client's Receive Maximum, `ReadUntilRoomForAsync` reads the client's packets under the Keep Alive until there is room (BL-2167): any but a `SUBSCRIBE`, which is noted and not answered, is answered as usual, and a connection that ends meanwhile gets no more messages and settles its Will as at any other time. `DISCONNECT` `0x00` follows the last message written, without waiting for its acknowledgement; a message that is then dropped waits for room first, like one that is sent.
 
-Write deadline (BL-2142, ADR-0006 section 5): every refusing `CONNACK` and every broker `DISCONNECT` (`0x00` and `0x8B` included) goes through `SendFarewellAsync` in `Mqtt5BrokerConnection.Farewell.cs`, which gives it one second on `context.TimeProvider` to stop the deliveries, take the write gate and write; past it the packet is noted as given up on, a delivery still writing is not waited for again, and the exchange ends without an abort, the Will settled as before. Send a new connection-ending packet through it, never through `WriteAsync`. `Mqtt5WebSocketServer` gives the close that follows its own one second. A connection past a connection limit is closed with no bytes.
+Write deadline (BL-2142, ADR-0006 section 5): every refusing `CONNACK` and every broker `DISCONNECT` (`0x00` and `0x8B` included) goes through `SendFarewellAsync` in `Mqtt5BrokerConnection.Farewell.cs`, which gives it one second on `context.TimeProvider` to stop the deliveries, take the write gate and write; past it the packet is noted as given up on, a delivery still writing is not waited for again, and the exchange ends without an abort, the Will settled as before. A refusing `CONNACK` is cut off at the head clock's deadline too when that comes first, and is then noted as the head timeout. Send a new connection-ending packet through it, never through `WriteAsync`. `Mqtt5WebSocketServer` gives the close that follows its own one second. A connection past a connection limit is closed with no bytes.
 
 Cancelled exchanges (BL-2168, ADR-0093 decision 8): `DISCONNECT` `0x8B` is for a stopping server only. An exchange cancelled for `--idle-timeout` or `--max-time` (`ExchangeContext.IsCancelledForALimit`) writes nothing, `mqtt5+ws` sends no close frame either, and a delivery still writing gets the same one second to stop before it is no longer waited for. The sending of deliveries is linked to the exchange's token, so nothing is sent after it fires. A test of a stopping server must set `ShutdownToken`.
 

@@ -62,7 +62,7 @@ internal sealed class AzurePathList(ContentStore store, AzureBlobPropertiesReade
         after ??= BeginFromKey(target, folderPath, namePrefix, caller);
         var found = new AzureFilesystemWalk(store, caller).Paths(folderPath, namePrefix, isRecursive, after, cancellationToken).Take(maxResults + 1).ToList();
 
-        return await PageAsync(reply, Uri.UnescapeDataString(target.RawContainer), found, maxResults, cancellationToken);
+        return await PageAsync(reply, Uri.UnescapeDataString(target.RawContainer), found, maxResults, caller, cancellationToken);
     }
 
     // The request path of the folder listed - the filesystem, or its directory parameter's folder -
@@ -96,10 +96,10 @@ internal sealed class AzurePathList(ContentStore store, AzureBlobPropertiesReade
     }
 
     // The first maxResults paths found, and the continuation when more were found.
-    private async Task<HttpAnswer> PageAsync(AzureReply reply, string filesystem, List<AzureListedPath> found, int maxResults, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> PageAsync(AzureReply reply, string filesystem, List<AzureListedPath> found, int maxResults, ContentCaller caller, CancellationToken cancellationToken)
     {
         var page = found.Take(maxResults).ToList();
-        var body = await RenderAsync(filesystem, page, cancellationToken);
+        var body = await RenderAsync(filesystem, page, caller, cancellationToken);
         List<KeyValuePair<string, string>> fields = [new("Content-Type", "application/json;charset=utf-8"), new("Content-Length", body.Length.ToString(CultureInfo.InvariantCulture))];
         if (found.Count > maxResults)
         {
@@ -173,7 +173,7 @@ internal sealed class AzurePathList(ContentStore store, AzureBlobPropertiesReade
     }
 
     // {"paths":[…]}: each entry in decision 5.4's order. A file gone between the walk and the read is left out.
-    private async Task<byte[]> RenderAsync(string filesystem, List<AzureListedPath> page, CancellationToken cancellationToken)
+    private async Task<byte[]> RenderAsync(string filesystem, List<AzureListedPath> page, ContentCaller caller, CancellationToken cancellationToken)
     {
         using var buffer = new MemoryStream();
         using (var json = new Utf8JsonWriter(buffer, WriterOptions))
@@ -186,7 +186,7 @@ internal sealed class AzurePathList(ContentStore store, AzureBlobPropertiesReade
                 {
                     WriteEntry(json, path.Name, isDirectory: true, 0, path.LastModifiedUtc, AzurePathCreate.DirectoryETag(path.LastModifiedUtc));
                 }
-                else if (await properties.ReadAsync(path.Mapping, AzureIndexKey.Of(store, filesystem, path.Name), cancellationToken) is { } file)
+                else if (await properties.ReadAsync(path.Mapping, AzureIndexKey.Of(store, filesystem, path.Name, caller), cancellationToken) is { } file)
                 {
                     WriteEntry(json, path.Name, isDirectory: false, file.Length, file.LastWriteTimeUtc, file.ETag);
                 }

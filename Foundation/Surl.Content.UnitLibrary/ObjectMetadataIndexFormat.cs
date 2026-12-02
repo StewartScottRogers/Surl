@@ -11,7 +11,9 @@ namespace Surl.Content;
 /// <remarks>
 /// <see cref="Header"/>; the entry count (4 bytes, unsigned); that many entries in strictly
 /// ascending ordinal order of key. An entry is its key (a string: the path relative to the served
-/// root, segments joined by <c>/</c>, or a folder object's: the folder's path and a final <c>/</c>),
+/// root, segments joined by <c>/</c>, under <c>.surl/hidden-share-names/</c> for what is stored
+/// under a hidden share's name (ADR-0194, Amendment 1), or a folder object's: the folder's key and
+/// a final <c>/</c>),
 /// the stamped file length (0 for a folder object) (8 bytes, signed, not negative),
 /// the stamped last write time in UTC ticks (8 bytes, signed, a valid <see cref="DateTime"/>),
 /// the generation (8 bytes, signed), the metageneration (8 bytes, signed, at least 1; version 3 on), the ETag (a string, not empty), <c>Content-Type</c>,
@@ -110,7 +112,7 @@ internal static class ObjectMetadataIndexFormat
         for (var remaining = count; remaining > 0; remaining--)
         {
             var key = reader.ReadString();
-            Require((ObjectMetadataIndex.IsValidKey(key) || ObjectMetadataIndex.IsValidFolderObjectKey(key)) && IsAfter(key, previousKey));
+            Require((ObjectMetadataIndex.IsStorableKey(key) || ObjectMetadataIndex.IsStorableFolderObjectKey(key)) && IsAfter(key, previousKey));
             entries.Add(key, DecodeEntry(reader, version, maxMetadataBytes));
             previousKey = key;
         }

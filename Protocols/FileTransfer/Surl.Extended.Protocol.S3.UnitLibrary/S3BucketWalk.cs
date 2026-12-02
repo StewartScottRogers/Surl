@@ -60,7 +60,7 @@ internal sealed class S3BucketWalk(ContentStore store, ContentCaller caller, IRe
 
     private S3ListedFile? FolderObjectAt(WalkedBucket bucket, string key, ContentPathMapping mapping) =>
         key.StartsWith(bucket.Prefix, StringComparison.Ordinal)
-        && S3IndexKey.OfFolderObject(store, bucket.Name, key) is { } indexKey
+        && S3IndexKey.OfFolderObject(store, bucket.Name, key, caller) is { } indexKey
         && folderObjects.TryGetValue(indexKey, out var properties)
             ? new S3ListedFile(key, mapping, properties)
             : null;

@@ -99,6 +99,47 @@ public sealed class OciRepositoryCreationTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ServeAsync_BlobReplacedKeepingLengthAndLastWriteTimeUnderAHiddenSharesName_IsAnsweredAsUnderAMissingName(bool hiddenByScheme)
+    {
+        const string SameLength = "HELLO WORLD";
+        var underMissingName = WithHiddenShare(hiddenByScheme);
+        var underShareName = WithHiddenShare(hiddenByScheme);
+        var digest = H.Sha256Of(Blob);
+        var hex = digest["sha256:".Length..];
+        await underMissingName.SendWithBodyAsync("POST", $"/v2/nothing/app/blobs/uploads/?digest={digest}", Blob);
+        await underShareName.SendWithBodyAsync("POST", $"/v2/private/app/blobs/uploads/?digest={digest}", Blob);
+        await underMissingName.SendAsync("GET", $"/v2/nothing/app/blobs/{digest}");
+        await underShareName.SendAsync("GET", $"/v2/private/app/blobs/{digest}");
+
+        underMissingName.WriteFile($"nothing/app/blobs/sha256/{hex}", SameLength);
+        underShareName.WriteFile($".surl/hidden-share-names/private/app/blobs/sha256/{hex}", SameLength);
+        var missing = await underMissingName.SendAsync("GET", $"/v2/nothing/app/blobs/{digest}");
+        var hidden = await underShareName.SendAsync("GET", $"/v2/private/app/blobs/{digest}");
+
+        Assert.AreEqual(missing.Replace("nothing", "private", StringComparison.Ordinal), hidden);
+        Assert.AreEqual(
+            underMissingName.ReadsOf($"nothing/app/blobs/sha256/{hex}"),
+            underShareName.ReadsOf($".surl/hidden-share-names/private/app/blobs/sha256/{hex}"));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ServeAsync_CheckCachedUnderAHiddenSharesName_NeverVouchesForTheSharesFileOrTheShadowedRootEntry(bool hiddenByScheme)
+    {
+        var harness = WithHiddenShare(hiddenByScheme);
+        var digest = H.Sha256Of(Blob);
+        var hex = digest["sha256:".Length..];
+        await harness.SendWithBodyAsync("POST", $"/v2/private/app/blobs/uploads/?digest={digest}", Blob);
+        await harness.SendAsync("GET", $"/v2/private/app/blobs/{digest}");
+
+        Assert.IsTrue(await harness.MetadataIndex!.IsDigestVerifiedAsync($".surl/hidden-share-names/private/app/blobs/sha256/{hex}", digest, CancellationToken.None));
+        Assert.IsFalse(await harness.MetadataIndex.IsDigestVerifiedAsync($"private/app/blobs/sha256/{hex}", digest, CancellationToken.None));
+    }
+
+    [TestMethod]
     [DataRow("team")]
     [DataRow("team/app")]
     public async Task OpenOrCreateAsync_PushToAWritableShareWhoseDirectoryIsMissing_Returns404AndCreatesNothing(string name)

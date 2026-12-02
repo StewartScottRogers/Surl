@@ -966,6 +966,96 @@ public sealed class ObjectMetadataIndexTests
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => fixture.Index.RecordVerifiedDigestAsync("x", "sha256:aa", null!, CancellationToken.None));
     }
 
+    [TestMethod]
+    public async Task StoreAsyncAndReadAsync_AKeyUnderTheHiddenShareNames_KeepsItsOwnMetadataPublishedUnderThePath()
+    {
+        var fixture = new Fixture(persists: false);
+        await fixture.UploadAsync("team/x.txt", "root"u8.ToArray());
+        await fixture.WriteFileAsync(Path.Join(Root, ".surl", "hidden-share-names", "team", "x.txt"), "hello"u8.ToArray());
+        var events = new RecordingSurlEventPublisher();
+        var index = new ObjectMetadataIndex(fixture.FileSystem, Root, persists: false, events: events);
+
+        await index.StoreAsync("team/x.txt", new ObjectMetadata { CacheControl = "root" }, CancellationToken.None);
+        await index.StoreAsync(".surl/hidden-share-names/team/x.txt", new ObjectMetadata { CacheControl = "outsider" }, CancellationToken.None);
+        var hidden = await index.ReadAsync(".surl/hidden-share-names/team/x.txt", CancellationToken.None);
+        var root = await index.ReadAsync("team/x.txt", CancellationToken.None);
+
+        Assert.AreEqual("outsider", hidden.Properties!.CacheControl);
+        Assert.AreEqual(HelloETag, hidden.Properties.ETag);
+        Assert.AreEqual("text/plain", hidden.Properties.ContentType);
+        Assert.AreEqual("root", root.Properties!.CacheControl);
+        var published = new StoreChangedEvent(StoreKind.Content, StoreChange.MetadataStored, "/team/x.txt", null, null);
+        CollectionAssert.AreEqual(new SurlEvent[] { published, published }, events.Events.ToArray());
+    }
+
+    [TestMethod]
+    public async Task LoadAsync_AnIndexHoldingKeysUnderTheHiddenShareNames_ReadsThemBack()
+    {
+        var fixture = new Fixture(persists: true);
+        var folder = Path.Join(Root, ".surl", "hidden-share-names", "team", "folder");
+        await fixture.WriteFileAsync(Path.Join(folder, "x.txt"), "hello"u8.ToArray());
+        await fixture.Index.StoreAsync(".surl/hidden-share-names/team/folder/x.txt", new ObjectMetadata { CacheControl = "no-cache" }, CancellationToken.None);
+        await fixture.Index.StoreFolderObjectAsync(".surl/hidden-share-names/team/folder/", new ObjectMetadata(), CancellationToken.None);
+
+        var reloaded = await fixture.ReloadAsync();
+
+        var read = await reloaded.ReadAsync(".surl/hidden-share-names/team/folder/x.txt", CancellationToken.None);
+        Assert.AreEqual("no-cache", read.Properties!.CacheControl);
+        Assert.IsTrue((await reloaded.ReadFolderObjectsAsync(CancellationToken.None)).ContainsKey(".surl/hidden-share-names/team/folder/"));
+    }
+
+    [TestMethod]
+    public async Task ForgetFolderObjectAsync_AKeyUnderTheHiddenShareNames_PublishesItsDeletionUnderThePath()
+    {
+        var fixture = new Fixture(persists: false);
+        fixture.FileSystem.CreateDirectory(Path.Join(Root, ".surl", "hidden-share-names", "team"));
+        var events = new RecordingSurlEventPublisher();
+        var index = new ObjectMetadataIndex(fixture.FileSystem, Root, persists: false, events: events);
+        await index.StoreFolderObjectAsync(".surl/hidden-share-names/team/", new ObjectMetadata(), CancellationToken.None);
+
+        await index.ForgetFolderObjectAsync(".surl/hidden-share-names/team/", CancellationToken.None);
+
+        var deleted = new StoreChangedEvent(StoreKind.Content, StoreChange.Deleted, "/team/", null, null);
+        Assert.AreEqual(deleted, events.Events[^1]);
+        Assert.AreEqual(0, index.Count);
+    }
+
+    [TestMethod]
+    public async Task RecordVerifiedDigestAsync_AKeyUnderTheHiddenShareNames_IsRecorded()
+    {
+        var fixture = new Fixture(persists: false);
+        var path = Path.Join(Root, ".surl", "hidden-share-names", "team", "blob");
+        await fixture.WriteFileAsync(path, "hello"u8.ToArray());
+        var status = new ContentFileStatus(5, fixture.FileSystem.GetLastWriteTimeUtc(path));
+
+        var recorded = await fixture.Index.RecordVerifiedDigestAsync(".surl/hidden-share-names/team/blob", "sha256:aa", status, CancellationToken.None);
+
+        Assert.IsTrue(recorded);
+        Assert.IsTrue(await fixture.Index.IsDigestVerifiedAsync(".surl/hidden-share-names/team/blob", "sha256:aa", CancellationToken.None));
+    }
+
+    [TestMethod]
+    [DataRow(".surl/hidden-share-names")]
+    [DataRow(".surl/hidden-share-names/")]
+    [DataRow(".surl/hidden-share-names/.surl/x")]
+    [DataRow(".surl/hidden-share-names/team/../x")]
+    [DataRow(".SURL/hidden-share-names/team")]
+    public async Task StoreAsyncAndReadAsync_AnotherKeyUnderTheServiceStateFolder_Throw(string key)
+    {
+        var index = new Fixture(persists: false).Index;
+
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => index.StoreAsync(key, new ObjectMetadata(), CancellationToken.None));
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => index.ReadAsync(key, CancellationToken.None));
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => index.StoreFolderObjectAsync(key + "/", new ObjectMetadata(), CancellationToken.None));
+    }
+
+    [TestMethod]
+    public void IsValidKeyAndIsValidFolderObjectKey_AKeyUnderTheHiddenShareNames_AreFalse()
+    {
+        Assert.IsFalse(ObjectMetadataIndex.IsValidKey(".surl/hidden-share-names/team/x"));
+        Assert.IsFalse(ObjectMetadataIndex.IsValidFolderObjectKey(".surl/hidden-share-names/team/"));
+    }
+
     private static async Task AssertMalformedAsync(byte[] indexBytes)
     {
         var fixture = new Fixture(persists: true, maxEntries: 2, maxMetadataBytes: 4);

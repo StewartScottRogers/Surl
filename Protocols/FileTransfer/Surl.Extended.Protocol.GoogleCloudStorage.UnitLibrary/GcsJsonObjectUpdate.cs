@@ -12,8 +12,8 @@ namespace Surl.Extended.Protocol.GoogleCloudStorage;
 /// </summary>
 /// <remarks>
 /// The object has been found and its conditions met by the caller. A body is JSON of at most
-/// <see cref="MaxBodyBytes"/>, else <c>400 invalid</c>. A file the index does not key - one in a share - has no entry to keep
-/// the metadata in, so it is <c>403 forbidden</c>.
+/// <see cref="MaxBodyBytes"/>, else <c>400 invalid</c>. A file the index does not key (<see cref="GcsIndexKey"/>), such as one
+/// in a share the caller reads, has no entry to keep the metadata in, so it is <c>403 forbidden</c>.
 /// </remarks>
 /// <param name="store">The content store, whose shares and buckets key the index.</param>
 /// <param name="index">The object metadata index of the store's served root.</param>
@@ -31,15 +31,16 @@ internal sealed class GcsJsonObjectUpdate(ContentStore store, ObjectMetadataInde
     /// <param name="reply">The request's answers.</param>
     /// <param name="request">The request, whose body is read.</param>
     /// <param name="route">Its route, naming the bucket and object.</param>
+    /// <param name="caller">Who changes the metadata, on <c>gs</c>.</param>
     /// <param name="mapping">Where the object's file is.</param>
     /// <param name="found">The object as it is now.</param>
     /// <param name="isPatch"><see langword="true"/> for a patch, <see langword="false"/> for an update.</param>
     /// <param name="resources">Writes the answer.</param>
     /// <param name="cancellationToken">Cancels reading the body and writing the index.</param>
     /// <returns>The answer.</returns>
-    public async Task<HttpAnswer> AnswerAsync(GcsReply reply, HttpRequest request, GcsJsonRoute route, ContentPathMapping mapping, ObjectProperties found, bool isPatch, GcsJsonResources resources, CancellationToken cancellationToken)
+    public async Task<HttpAnswer> AnswerAsync(GcsReply reply, HttpRequest request, GcsJsonRoute route, ContentCaller caller, ContentPathMapping mapping, ObjectProperties found, bool isPatch, GcsJsonResources resources, CancellationToken cancellationToken)
     {
-        if (GcsIndexKey.OfRaw(store, route.RawBucket, route.RawName) is not { } indexKey)
+        if (GcsIndexKey.OfRaw(store, route.RawBucket, route.RawName, caller) is not { } indexKey)
         {
             return reply.JsonError(GcsJsonError.Forbidden);
         }

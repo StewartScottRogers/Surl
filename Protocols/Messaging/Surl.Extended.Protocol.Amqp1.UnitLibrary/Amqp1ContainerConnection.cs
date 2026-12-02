@@ -40,6 +40,7 @@ public sealed partial class Amqp1ContainerConnection
     private readonly Amqp1ContainerOptions options;
     private readonly MessageBus.MessageBus bus;
     private readonly BusConnection busConnection;
+    private readonly PublishingConnectionProgress progress;
     private readonly IAmqp1NodeDirectory nodes;
     private readonly string? accountName;
     private readonly Amqp1FrameReader reader;
@@ -62,6 +63,9 @@ public sealed partial class Amqp1ContainerConnection
     private uint clientMaxFrameSize;
     private CancellationToken openDeadline;
     private bool closed;
+
+    // A test host's chance to act between the container's bind of a subscription queue and its consume.
+    private readonly Action? afterSubscriptionQueueBound;
 
     /// <summary>Prepares to serve one connection whose next bytes are AMQP frames.</summary>
     /// <param name="connection">The connection, past its <c>AMQP 0 1 0 0</c> header.</param>
@@ -89,7 +93,8 @@ public sealed partial class Amqp1ContainerConnection
         Amqp1ContainerOptions options,
         MessageBus.MessageBus bus,
         string? accountName,
-        Func<BusConnection, IAmqp1NodeDirectory>? nodesFor)
+        Func<BusConnection, IAmqp1NodeDirectory>? nodesFor,
+        Action? afterSubscriptionQueueBound = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(context);
@@ -106,9 +111,11 @@ public sealed partial class Amqp1ContainerConnection
         this.options = options;
         this.bus = bus;
         this.accountName = accountName;
+        this.afterSubscriptionQueueBound = afterSubscriptionQueueBound;
         busConnection = bus.Connect(accountName);
         nodes = nodesFor is null ? new Amqp1BusNodeDirectory(bus, busConnection, context.Identifiers) : nodesFor(busConnection);
-        reader = new Amqp1FrameReader(connection);
+        progress = bus.PublishingConnections.Join();
+        reader = new Amqp1FrameReader(connection, progress);
         offeredMaxFrameSize = Amqp1FrameLimits.OfferedMaxFrameSize(context.Limits.MaxMessageBytes);
     }
 
@@ -126,7 +133,15 @@ public sealed partial class Amqp1ContainerConnection
     public Task ServeAsync() => ServeAsync(CancellationToken.None);
 
     /// <summary>Serves the connection, ending it with no bytes when <paramref name="headDeadline"/> fires before the client's <c>open</c> is read.</summary>
-    /// <param name="headDeadline">Cancelled when the head timeout runs out (ADR-0107 decision 7).</param>
+    /// <param name="headDeadline">
+    /// Cancelled when the head timeout runs out (ADR-0107 decision 7; ADR-0006, Amendment 6): the one
+    /// clock <see cref="Amqp1Container.ServeAsync"/> starts with the time left then - the head timeout
+    /// less the time since <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, or the whole
+    /// head timeout from then when that is <see langword="null"/>. It covers the protocol headers, a
+    /// TLS upgrade a TLS header asks for and SASL, up to the client's <c>open</c>; with no time left
+    /// it is already cancelled, and the connection closes with no bytes and a log note. An infinite
+    /// head timeout never fires. Frames after <c>open</c> have no head timeout.
+    /// </param>
     /// <returns>A task that completes when the connection is over.</returns>
     internal async Task ServeAsync(CancellationToken headDeadline)
     {
@@ -147,6 +162,7 @@ public sealed partial class Amqp1ContainerConnection
         }
 
         busConnection.Dispose();
+        progress.Dispose();
         (UnlessCancelledForALimit(failure) ?? UnlessCancelledForALimit(pumpFailure))?.Throw();
     }
 

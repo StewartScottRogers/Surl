@@ -180,7 +180,7 @@ fails. The skips are unchanged.
 The run before, of BL-879's changes on top of commit `53a7920c`, was the first with the `imap`,
 `pop3` and `smtp` server halves composed (plaintext, on `127.0.0.1` and `[::1]`). The mail family -
 every case naming `imap`, `pop3` or `smtp`, 216 at the tag - ran 160: 146 pass, 14 fail (BL-879's
-Notes group them; BL-899 to BL-897 and the exclusions file take them), and 56 skip. `imaps`,
+Notes group them; BL-896 to BL-899 and the exclusions file take them), and 56 skip. `imaps`,
 `pop3s` and `smtps` (one case each) still skip `server-half-not-composed`. Every other family is as
 BL-397 left it.
 

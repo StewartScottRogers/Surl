@@ -190,6 +190,143 @@ public sealed partial class Amqp1ContainerConnectionTests
     }
 
     [TestMethod]
+    [DataRow(true, false, DisplayName = "durable")]
+    [DataRow(true, true, DisplayName = "durable shared")]
+    [DataRow(false, true, DisplayName = "non-durable shared")]
+    public async Task ServeAsync_SubscriptionQueueMadeAgainWithItsDescriptionBetweenTheDeclareAndTheBind_IsDeclaredOnceMoreAndConsumed(bool durable, bool shared)
+    {
+        var (queueName, flags, attach) = SubscriptionOf(durable, shared);
+        var (bus, declares) = BusReplacingTheQueueAfterItsFirstDeclare(queueName, flags, description => description);
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            Open(),
+            Begin(),
+            BusFrame(attach),
+            BusFrame(SenderAttach(1, "/topic/news")),
+            Publication(1, 0, "after the redeclare"),
+            BusFrame(Credit(0, deliveryCount: 0, credit: 10)));
+
+        // The container's declare and the host's: the redeclare makes no queue.
+        Assert.AreEqual(2, declares());
+        Assert.IsEmpty(written.Select(frame => frame.Performative).OfType<Amqp1Detach>());
+        CollectionAssert.AreEqual(new[] { "after the redeclare" }, Bodies(written));
+    }
+
+    [TestMethod]
+    [DataRow(true, false, DisplayName = "durable")]
+    [DataRow(true, true, DisplayName = "durable shared")]
+    [DataRow(false, true, DisplayName = "non-durable shared")]
+    public async Task ServeAsync_SubscriptionQueueMadeAgainWithItsDescriptionBetweenTheBindAndTheConsume_IsBoundAndConsumedOnceMore(bool durable, bool shared)
+    {
+        var (queueName, flags, attach) = SubscriptionOf(durable, shared);
+        var bus = Bus();
+
+        var (written, _) = await ServeActingAfterTheBindAsync(
+            bus,
+            host =>
+            {
+                var description = host.InspectQueue(queueName).SubscriptionDescription;
+                host.DeleteQueue(queueName);
+                host.DeclareQueue(queueName, flags, description);
+            },
+            Open(),
+            Begin(),
+            BusFrame(attach),
+            BusFrame(SenderAttach(1, "/topic/news")),
+            Publication(1, 0, "after the second bind"),
+            BusFrame(Credit(0, deliveryCount: 0, credit: 10)));
+
+        Assert.IsEmpty(written.Select(frame => frame.Performative).OfType<Amqp1Detach>());
+        CollectionAssert.AreEqual(new[] { "after the second bind" }, Bodies(written));
+    }
+
+    [TestMethod]
+    [DataRow(true, false, DisplayName = "durable")]
+    [DataRow(false, true, DisplayName = "non-durable shared")]
+    public async Task ServeAsync_SubscriptionQueueMadeAgainBoundToAnotherFilterBetweenTheBindAndTheConsume_IsRefusedUnauthorizedAccess(bool durable, bool shared)
+    {
+        var (queueName, flags, attach) = SubscriptionOf(durable, shared);
+
+        var (written, _) = await ServeActingAfterTheBindAsync(
+            Bus(),
+            host =>
+            {
+                var description = host.InspectQueue(queueName).SubscriptionDescription;
+                host.DeleteQueue(queueName);
+                host.DeclareQueue(queueName, flags, description);
+                host.BindQueue(queueName, "weather");
+            },
+            Open(),
+            Begin(),
+            BusFrame(attach));
+
+        Assert.AreEqual(Amqp1ErrorCondition.UnauthorizedAccess, written.Select(frame => frame.Performative).OfType<Amqp1Detach>().Single().Error!.Condition);
+    }
+
+    // Serves the frames on the bus; the host acts once, as the container has bound a subscription queue
+    // and is about to consume it.
+    private async Task<(List<(Amqp1Performative? Performative, byte[] Payload)> Written, RecordingExchangeLog Log)> ServeActingAfterTheBindAsync(
+        MessageBus.MessageBus bus, Action<BusConnection> act, params byte[][] frames)
+    {
+        var host = bus.Connect("alice");
+        var acted = false;
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection(frames.Select(frame => (ReadOnlyMemory<byte>)frame));
+
+        await new Amqp1ContainerConnection(
+            connection,
+            Context(log, TestContext.CancellationToken),
+            Options(),
+            bus,
+            "alice",
+            nodesFor: null,
+            afterSubscriptionQueueBound: () =>
+            {
+                if (!acted)
+                {
+                    acted = true;
+                    act(host);
+                }
+            }).ServeAsync();
+
+        return (await ReadWrittenWithPayloadsAsync(connection.WrittenBytes), log);
+    }
+
+    [TestMethod]
+    [DataRow(true, false, DisplayName = "durable")]
+    [DataRow(true, true, DisplayName = "durable shared")]
+    [DataRow(false, true, DisplayName = "non-durable shared")]
+    public async Task ServeAsync_SubscriptionQueueReplacedWithAnotherDescriptionBetweenTheDeclareAndTheBind_IsRefusedResourceLockedAndStays(bool durable, bool shared)
+    {
+        var (queueName, flags, attach) = SubscriptionOf(durable, shared);
+        var (bus, declares) = BusReplacingTheQueueAfterItsFirstDeclare(queueName, flags, _ => "another description");
+
+        var (written, _) = await ServeOnBusAsync(bus, Open(), Begin(), BusFrame(attach));
+
+        AssertRefusedSubscriptionInUse(written);
+        Assert.AreEqual(2, declares());
+        Assert.AreEqual(
+            new BusQueueInspectResult(MessageBusOutcome.Succeeded, 0, 0, "another description"),
+            bus.Connect("alice").InspectQueue(queueName));
+    }
+
+    [TestMethod]
+    [DataRow(true, false, DisplayName = "durable")]
+    [DataRow(true, true, DisplayName = "durable shared")]
+    [DataRow(false, true, DisplayName = "non-durable shared")]
+    public async Task ServeAsync_SubscriptionQueueReplacedWithAQueueWithNoDescriptionBetweenTheDeclareAndTheBind_IsRefusedResourceLockedStaysAndTakesNoPublish(bool durable, bool shared)
+    {
+        var (queueName, flags, attach) = SubscriptionOf(durable, shared);
+        var (bus, _) = BusReplacingTheQueueAfterItsFirstDeclare(queueName, flags, _ => null);
+
+        var (written, _) = await ServeOnBusAsync(bus, Open(), Begin(), BusFrame(attach));
+        bus.Publish(new BusMessage("news", "after the refusal"u8.ToArray()));
+
+        AssertRefusedSubscriptionInUse(written);
+        Assert.AreEqual(new BusQueueInspectResult(MessageBusOutcome.Succeeded, 0, 0, null), bus.Connect("alice").InspectQueue(queueName));
+    }
+    [TestMethod]
     [DataRow("/topic/news", true, DisplayName = "another selector")]
     [DataRow("/topic/weather", false, DisplayName = "another address")]
     public async Task ServeAsync_AttachWithOtherFiltersWhileALinkConsumesTheNonDurableSharedSubscription_IsRefusedResourceLocked(string address, bool filtered)
@@ -285,6 +422,27 @@ public sealed partial class Amqp1ContainerConnectionTests
 
     private static (MessageBus.MessageBus Bus, Func<int> Declares) BusActingOnEachDeclareOfTheNonDurableSharedQueue(Action<BusConnection, int> act) =>
         BusActingOnEachDeclare(NonDurableSharedQueue, act);
+
+    // The queue, flags and attach of one kind of subscription to /topic/news.
+    private static (string QueueName, BusQueueFlags Flags, Amqp1Attach Attach) SubscriptionOf(bool durable, bool shared) => durable
+        ? (shared ? SharedDurableQueue : DurableQueue,
+            new BusQueueFlags(Durable: true),
+            DurableAttach(0, "/topic/news", "never", "durable", null, shared ? ["shared"] : []))
+        : (NonDurableSharedQueue, new BusQueueFlags(AutoDelete: true), SharedAttach(0, "group|1"));
+
+    // A bus whose test host deletes the queue as it is first made and declares another under the name,
+    // described as asked: between the container's declare and its bind.
+    private static (MessageBus.MessageBus Bus, Func<int> Declares) BusReplacingTheQueueAfterItsFirstDeclare(
+        string queueName, BusQueueFlags flags, Func<string?, string?> replacementDescriptionOf) =>
+        BusActingOnEachDeclare(queueName, (host, declare) =>
+        {
+            if (declare == 1)
+            {
+                var description = host.InspectQueue(queueName).SubscriptionDescription;
+                host.DeleteQueue(queueName);
+                host.DeclareQueue(queueName, flags, replacementDescriptionOf(description));
+            }
+        });
 
     // A bus whose test host acts, on the declaring thread, each time the queue is made: between the
     // container's declare and its bind. It is told which declare it is, from 1.

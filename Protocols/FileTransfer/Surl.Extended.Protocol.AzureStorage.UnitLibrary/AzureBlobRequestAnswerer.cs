@@ -164,7 +164,7 @@ internal sealed class AzureBlobRequestAnswerer : IHttpRequestHandler, IHttpHeadN
     {
         var mapping = store.MapBucketRequestPathForCaller(target.Path, caller);
         var found = mapping.IsMapped
-            ? await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob), cancellationToken)
+            ? await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller), cancellationToken)
             : null;
 
         return found is null
@@ -178,7 +178,7 @@ internal sealed class AzureBlobRequestAnswerer : IHttpRequestHandler, IHttpHeadN
     private async Task<HttpAnswer> DeleteBlobAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentCaller caller, CancellationToken cancellationToken)
     {
         var mapping = store.MapBucketRequestPathForCaller(target.Path, caller);
-        if (mapping.IsMapped && await DeleteConditionRefusalAsync(request, target, mapping, cancellationToken) is { } conditionRefusal)
+        if (mapping.IsMapped && await DeleteConditionRefusalAsync(request, target, mapping, caller, cancellationToken) is { } conditionRefusal)
         {
             return reply.Error(AzureRefusal.Of(conditionRefusal));
         }
@@ -194,8 +194,8 @@ internal sealed class AzureBlobRequestAnswerer : IHttpRequestHandler, IHttpHeadN
     }
 
     // The conditional fields, checked against the blob there; no blob is left to Delete Blob's 404.
-    private async Task<AzureError?> DeleteConditionRefusalAsync(HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, CancellationToken cancellationToken) =>
-        await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob), cancellationToken) is { } existing
+    private async Task<AzureError?> DeleteConditionRefusalAsync(HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, ContentCaller caller, CancellationToken cancellationToken) =>
+        await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller), cancellationToken) is { } existing
             ? AzureConditions.WriteRefusal(request.Fields, existing)
             : null;
 

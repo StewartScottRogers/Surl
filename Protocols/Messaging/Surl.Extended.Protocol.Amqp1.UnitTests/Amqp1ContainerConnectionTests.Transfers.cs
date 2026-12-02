@@ -276,7 +276,7 @@ public sealed partial class Amqp1ContainerConnectionTests
 
     private async Task<List<(Amqp1Performative? Performative, byte[] Payload)>> ReadWrittenWithPayloadsAsync(byte[] written)
     {
-        var reader = new Amqp1FrameReader(new InMemoryConnection([written]));
+        var reader = new Amqp1FrameReader(new InMemoryConnection([written]), new MessageBus.MessageBus(new ManualTimeProvider()).PublishingConnections.Join());
         List<(Amqp1Performative?, byte[])> frames = [];
         while ((await reader.ReadFrameAsync(uint.MaxValue, TestContext.CancellationToken)).Frame is { } frame)
         {

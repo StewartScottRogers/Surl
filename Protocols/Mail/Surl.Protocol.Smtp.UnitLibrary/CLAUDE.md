@@ -73,13 +73,23 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   `IConnection.UpgradeToTlsAsync`, and the session starts over; `454` only when no upgrade is
   available (`isTlsUpgradeAvailable` false: no certificate and no TLS-SRP), `503` on a TLS
   connection.
-- Limits (decision 7, ADR-0059): `500` past `--max-line`, `421` past `--head-timeout`, and
+- Head clocks (ADR-0006 Amendment 6; BL-2253), all on `ExchangeContext.TimeProvider`: the
+  connection's first line has `ExchangeContext.GetFirstHeadTimeLeft()`, read as `ServeAsync`
+  creates the `CrlfLineReader`; every later line, an `AUTH` response included, has the whole
+  `--head-timeout` from its first byte; a `DATA` body is under none. The handshake after
+  `STARTTLS` has one whole head timeout from the `UpgradeToTlsAsync` call; past it a note is
+  logged and the session ends with nothing more written and no reset.
+- Limits (decision 7, ADR-0059): `500` past `--max-line`, `421` for a line past its head clock, and
   `552 5.3.4` for a `DATA` body that, with its trace fields, passes `--max-filesize`, each then
   closing, written within `LimitReplyWriteDeadline`. A `MAIL` `SIZE=` over `--max-filesize` is
   also answered `552 5.3.4` (`SmtpMailParameters.FindRefusal`, through `AnswerMailAsync`), but
   that one opens no transaction and the session stays open. An
   exchange cancelled for a limit (`ExchangeContext.IsCancelledForALimit`) is answered
-  `421 4.4.2 surl Timeout, closing`, and shutdown ends it with no farewell.
+  `421 4.4.2 surl Timeout, closing`, and shutdown ends it with no farewell. A limit during the
+  `STARTTLS` handshake is the exception, because a cancelled handshake leaves the connection
+  unusable: a note is logged, `ServeAsync` returns without throwing, and nothing more is
+  written, no `421` and no reset. Shutdown during the handshake throws
+  `OperationCanceledException` with no note.
 - Command-stage faults (ADR-0124 decision 4, BL-796, BL-901; `SmtpSession.Faults.cs`): every recognized
   command asks `ExchangeContext.Faults` at `FaultStage.Command` with its verb, the account an
   `AUTH` logged in (null otherwise, and again after `STARTTLS`), the listen URL as

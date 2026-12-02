@@ -339,17 +339,13 @@ internal sealed class OciRepository
         return true;
     }
 
-    // The metadata index key of the blob file of digest - its path relative to the served root -
-    // or null when there is no index, or the repository's first segment names a share: its files
-    // are then in the share, outside the root the index keys, or, for a caller who may not read
-    // the share, under .surl/hidden-share-names, not at the key's path (ADR-0194).
-    private string? IndexKeyOf(OciDigest digest)
-    {
-        var key = digest.BlobPathIn(Name)[1..];
-        var firstSegment = key[..key.IndexOf('/')];
-
-        return metadataIndex is null || store.Shares.Any(share => share.Name == firstSegment) ? null : key;
-    }
+    // The metadata index key of the blob file of digest, as the store says (ADR-0194 Amendment 1):
+    // its path relative to the served root, or under .surl/hidden-share-names for a caller who may
+    // not read the share the first segment names, so that name is checked as often as a missing
+    // one. Null when there is no index, or the share is one the caller reads: its files are then
+    // outside the root the index keys.
+    private string? IndexKeyOf(OciDigest digest) =>
+        metadataIndex is null ? null : store.ObjectMetadataKeyFor(digest.BlobPathIn(Name)[1..], caller);
 
     private async Task<bool> HashMatchesAsync(ContentPathMapping mapping, long length, OciDigest digest, CancellationToken cancellationToken)
     {

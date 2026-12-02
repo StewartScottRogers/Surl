@@ -39,8 +39,8 @@ namespace Surl.Http2;
 /// with <c>FLOW_CONTROL_ERROR</c>; a stream's window is replenished as its handler reads the
 /// body. <c>DATA</c> after the client ended its half is reset <c>STREAM_CLOSED</c>, and
 /// <c>DATA</c> on a stream that is closed is ignored. A handler that returns leaving the client's
-/// half open - a refusal, or a body left unread - is followed by <c>RST_STREAM</c> <c>NO_ERROR</c>.
-/// A <c>PING</c> is answered here; no handler sees it.
+/// half open - a refusal, or a body left unread - is followed by <c>RST_STREAM</c> <c>NO_ERROR</c>,
+/// unless the exchange was cancelled by then. A <c>PING</c> is answered here; no handler sees it.
 /// </para>
 /// <para>
 /// When the client closes, the open streams finish what their windows let them send. When the
@@ -102,6 +102,7 @@ public sealed class Http2ConnectionServer
     private int lastStreamId;
     private bool hasReadClientSettings;
     private bool isAbandoned;
+    private bool isEndedByServer;
 
     /// <summary>
     /// Creates a server for one connection whose client preface has been read.
@@ -535,6 +536,7 @@ public sealed class Http2ConnectionServer
             (code, reason) => ResetStreamAsync(streamId, code, reason),
             () => ResetUnendedRequestAsync(opened),
             AbandonAsync,
+            () => isEndedByServer,
             streamWrites.Token,
             context.CancellationToken,
             context.TimeProvider);
@@ -546,7 +548,14 @@ public sealed class Http2ConnectionServer
         try
         {
             await handler.ServeStreamAsync(requestStream, stream.Token);
-            await ResetUnendedRequestAsync(stream);
+
+            // A cancelled exchange gets no such reset: only a farewell comes before the GOAWAY.
+            // The exchange's token is asked, because a handler the cancellation woke may be done
+            // before the cancellation has reached the streams' writes.
+            if (!context.CancellationToken.IsCancellationRequested)
+            {
+                await ResetUnendedRequestAsync(stream);
+            }
         }
         catch (OperationCanceledException) when (stream.Token.IsCancellationRequested)
         {
@@ -582,6 +591,7 @@ public sealed class Http2ConnectionServer
     private Task AbandonAsync()
     {
         isAbandoned = true;
+        isEndedByServer = true;
 
         return connectionEnd.CancelAsync();
     }
@@ -670,6 +680,7 @@ public sealed class Http2ConnectionServer
     private async Task EndAsync(Http2ConnectionError? error)
     {
         windows.StopUpdates();
+        isEndedByServer |= error is not null;
         foreach (var stream in streams.Values)
         {
             if (error is null)

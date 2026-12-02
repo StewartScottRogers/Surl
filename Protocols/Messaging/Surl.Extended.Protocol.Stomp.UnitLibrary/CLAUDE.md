@@ -15,8 +15,11 @@ Frame codec and connection negotiation (BL-531, ADR-0118 decisions 0 to 3, 6 and
 
 - `StompServer` is the `IConnectionProtocolServer` for `stomp` and its refusal writer (ERROR
   `Too many connections`); its remarks list every answer.
-- `StompServerConnection` answers one connection: CONNECT or STOMP within the head timeout
-  (closed with no bytes without one), the version, `heart-beat` and login checked in that order,
+- `StompServerConnection` answers one connection: CONNECT or STOMP within the time
+  `ExchangeContext.GetFirstHeadTimeLeft()` gives when the read starts (ADR-0006 amendment 6; BL-2237:
+  the whole head timeout, less the time since `FirstHeadClockStartTimestamp` when that is set; an
+  infinite head timeout never ends the wait; a connection with no complete CONNECT in that time is
+  closed with no bytes; later frames have no head timeout), the version, `heart-beat` and login checked in that order,
   CONNECTED (`version`, `heart-beat` but in 1.0, a 32-hex-digit `session` drawn from `ExchangeContext.Identifiers`, so a seeded instance repeats it, `server:surl`),
   then frames until DISCONNECT (RECEIPT first when it carries `receipt`), the client's close, a
   silent heart-beating client, a slow consumer or an ERROR. Every ERROR is written escaped by
@@ -35,7 +38,11 @@ Frame codec and connection negotiation (BL-531, ADR-0118 decisions 0 to 3, 6 and
   smaller of `--max-message` (0 is off) and the bus's `MaxMessageBytes`, judged from
   `content-length` before the body is read, or as it is read without one, its ERROR carrying
   `receipt-id` when the frame carried `receipt` (BL-2169), so the bus never finds a SEND too
-  large. A line, or a body with its NUL, never passes `Array.MaxLength` bytes. A part frame at
+  large. The `Malformed frame` ERROR for a bad `content-length`, or for no NUL after a
+  `content-length` body, carries `receipt-id` the same way (BL-2174), and so do `Header line too long`,
+  `Too many headers` and `Malformed frame` (no colon, undefined escape, invalid UTF-8) for a header line
+  after a `receipt` header (BL-2301); a `receipt` after the breaching line is never read, and a breach in the
+  command line names none. A line, or a body with its NUL, never passes `Array.MaxLength` bytes. A part frame at
   end of stream is dropped.
 - `StompFrameWriter` writes frames with LF line ends and a NUL, escaping by a version or not at all.
 - `StompHeaderEscaping` is "Value Encoding" by version; `StompVersionNegotiation` chooses the

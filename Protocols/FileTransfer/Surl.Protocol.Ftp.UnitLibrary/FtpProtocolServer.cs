@@ -81,7 +81,8 @@ namespace Surl.Protocol.Ftp;
 /// <c>out-of-space</c> fault rule, has its data connection closed, never reset, and is then
 /// answered <c>552</c> (ADR-0052, Amendment 1); one refused before a data connection was open
 /// opens it first, and is answered <c>425</c> instead when it cannot be opened or its TLS
-/// handshake fails. The <c>552</c> is written within <see cref="LimitReplyWriteDeadline"/>,
+/// handshake fails or is not complete within the head timeout. The <c>552</c> is written within
+/// <see cref="LimitReplyWriteDeadline"/>,
 /// started when its write starts and linked to <see cref="ExchangeContext.ShutdownToken"/>, as
 /// the <c>500</c> and the two <c>421</c> replies to a late line and a cancelled exchange are;
 /// unlike them it leaves writes open, and once written the control connection stays open for the
@@ -93,12 +94,26 @@ namespace Surl.Protocol.Ftp;
 /// ending included, is answered <c>500 Command line too long</c> and the connection is closed
 /// without reading the rest. A command line not complete within
 /// <see cref="ExchangeLimits.HeadTimeout"/> is answered <c>421 Timeout waiting for a
-/// command</c> and the connection is closed; the first line's clock starts when the connection
-/// is served, and every later line's at its first byte. When the engine cancels the exchange -
+/// command</c> and the connection is closed. The first line's clock starts when the connection
+/// is served and has only the time <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> then
+/// gives: the head timeout less what has passed since
+/// <see cref="ExchangeContext.FirstHeadClockStartTimestamp"/>, an <c>ftps://</c> handshake
+/// included, or all of it when that is not set (ADR-0006, Amendment 6). Every later line has a
+/// whole head timeout from its first byte. Each TLS handshake the server asks for - after
+/// <c>AUTH TLS</c> or <c>AUTH SSL</c>, and on a protected data connection - has one whole head
+/// timeout of its own, from the call that starts it. Past it, the one after <c>AUTH</c> ends the
+/// exchange with nothing written after <c>234</c> and no reset, and a data connection's closes
+/// that connection without a reset and answers <c>425</c>, the control connection staying open.
+/// When the engine cancels the exchange -
 /// its idle timeout or maximum duration, as <see cref="ExchangeContext.IsCancelledForALimit"/>
 /// says - the server stops, closes any data connection and answers <c>421 Timeout, closing</c>;
-/// when the engine cancels it at shutdown, the server stops with no farewell and the
-/// cancellation propagates (ADR-0059). Each of those three replies is written within
+/// during a data connection's handshake that <c>421</c> goes on the control connection and
+/// nothing is written on the data connection. During the handshake after <c>AUTH</c> there is no
+/// <c>421</c>: a cancelled upgrade leaves a connection that cannot be written on, so the server
+/// notes it and ends the exchange with nothing written after <c>234</c> and no reset (ADR-0006,
+/// Amendment 8). When the engine cancels the exchange at shutdown, the server stops with no
+/// farewell and the cancellation propagates (ADR-0059). The <c>500</c> and the two <c>421</c>
+/// replies to a late line and a cancelled exchange are each written within
 /// <see cref="LimitReplyWriteDeadline"/>, on that deadline linked to
 /// <see cref="ExchangeContext.ShutdownToken"/>, then writes are completed; shutdown cuts one off. A connection past a
 /// connection limit is answered <c>421 Too many connections</c> by
@@ -177,9 +192,10 @@ public sealed class FtpProtocolServer : IConnectionProtocolServer, IConnectionRe
 
     /// <summary>
     /// Sends the greeting, then answers every command line on <paramref name="connection"/>
-    /// until the client quits or closes it, a line is too long or late, a <c>552</c> is not
-    /// written within its deadline, a <c>drop</c> fault rule aborts it, or the exchange is
-    /// cancelled.
+    /// until the client quits or closes it, a line is too long or late, the handshake after
+    /// <c>AUTH</c> is not complete within the head timeout or is cancelled for a limit, a
+    /// <c>552</c> is not written within its deadline, a <c>drop</c> fault rule aborts it, or the
+    /// exchange is cancelled.
     /// </summary>
     /// <param name="connection">The accepted control connection.</param>
     /// <param name="context">What the server is told about this exchange.</param>
@@ -190,7 +206,7 @@ public sealed class FtpProtocolServer : IConnectionProtocolServer, IConnectionRe
         ArgumentNullException.ThrowIfNull(context);
 
         using var reader = new FtpLineReader(connection, context.Limits.MaxLineBytes, context.Limits.HeadTimeout, context.TimeProvider);
-        reader.StartHeadTimeout();
+        reader.StartHeadTimeout(context.GetFirstHeadTimeLeft());
 
         await connection.WriteAsync(GreetingBytes(), context.CancellationToken);
 
@@ -307,6 +323,35 @@ public sealed class FtpProtocolServer : IConnectionProtocolServer, IConnectionRe
         catch (OperationCanceledException) when (!context.ShutdownToken.IsCancellationRequested)
         {
             context.Log.Note("The reply was not written within the one-second write deadline; the connection was closed.");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Upgrades <paramref name="connection"/> to TLS, giving the handshake one whole
+    /// <see cref="ExchangeLimits.HeadTimeout"/> of its own, from this call (ADR-0006, Amendment
+    /// 6, decision 4). It writes nothing, notes nothing and never aborts the connection.
+    /// </summary>
+    /// <param name="connection">The control connection after <c>234</c>, or a protected data connection.</param>
+    /// <param name="context">The exchange: its head timeout, clock and cancellation token.</param>
+    /// <returns>
+    /// <see langword="true"/> when the handshake completed; <see langword="false"/> when it was
+    /// not complete within the head timeout.
+    /// </returns>
+    /// <exception cref="OperationCanceledException">The exchange was cancelled.</exception>
+    /// <exception cref="TlsHandshakeException">The handshake failed.</exception>
+    /// <exception cref="IOException">The connection was aborted, reset or failed.</exception>
+    internal static async Task<bool> TryUpgradeToTlsWithinHeadTimeoutAsync(IConnection connection, ExchangeContext context)
+    {
+        using var headTimeout = new CancellationTokenSource(context.Limits.HeadTimeout, context.TimeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
+        try
+        {
+            await connection.UpgradeToTlsAsync(cancellation.Token);
+            return true;
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+        {
             return false;
         }
     }

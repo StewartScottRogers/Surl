@@ -51,22 +51,23 @@ public sealed class QuicDatagramFlowServer
     /// </summary>
     /// <param name="flow">The client's datagrams, starting with its first Initial.</param>
     /// <param name="cancellationToken">Stops serving at once, in the closing or draining state too; the application's token is cancelled with it.</param>
+    /// <param name="closingEndToken">Once cancelled, ends a flow whose connection has closed (closing or draining state) at once; does nothing to a connection still open, which is closed first as ever (ADR-0196).</param>
     /// <returns>A task that completes when the connection has ended and the application has returned; an exception the application threw is thrown from it.</returns>
-    public Task ServeAsync(IDatagramFlow flow, CancellationToken cancellationToken)
+    public Task ServeAsync(IDatagramFlow flow, CancellationToken cancellationToken, CancellationToken closingEndToken = default)
     {
         ArgumentNullException.ThrowIfNull(flow);
-        return ServeFlowAsync(flow, cancellationToken);
+        return ServeFlowAsync(flow, cancellationToken, closingEndToken);
     }
 
     /// <summary>Runs the loop, then always ends the application's side and waits for it, and only then throws what the loop threw.</summary>
-    private async Task ServeFlowAsync(IDatagramFlow flow, CancellationToken cancellationToken)
+    private async Task ServeFlowAsync(IDatagramFlow flow, CancellationToken cancellationToken, CancellationToken closingEndToken)
     {
         var connection = new QuicServerConnection(options, timeProvider, random);
         // Not linked to cancellationToken: Ended is cancelled only once the application's side has
         // ended, so a call the application makes on seeing it is always refused.
         var ending = new CancellationTokenSource();
         var loop = new QuicDatagramFlowLoop(
-            new QuicApplicationConnection(connection, flow, ending), flow, applicationProtocol, timeProvider);
+            new QuicApplicationConnection(connection, flow, ending), flow, applicationProtocol, timeProvider, closingEndToken);
         ExceptionDispatchInfo? loopFailure = null;
         try
         {

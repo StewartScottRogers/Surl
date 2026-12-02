@@ -51,7 +51,8 @@ internal static class SmtpTestExchange
         CancellationToken cancellationToken,
         ExchangeLimits? limits = null,
         IExchangeLog? log = null,
-        CancellationToken shutdownToken = default) => new(
+        CancellationToken shutdownToken = default,
+        long? firstHeadClockStartTimestamp = null) => new(
             1,
             new ListenUrl("smtp", "127.0.0.1", 18025).WithBoundPort(18025),
             new IPEndPoint(IPAddress.Loopback, 18025),
@@ -62,6 +63,7 @@ internal static class SmtpTestExchange
         {
             Limits = limits ?? ExchangeLimits.Default,
             ShutdownToken = shutdownToken,
+            FirstHeadClockStartTimestamp = firstHeadClockStartTimestamp,
         };
 
     /// <summary>

@@ -44,10 +44,13 @@ internal sealed class Http2TestStream
             },
             () => Task.CompletedTask,
             () => Task.CompletedTask,
+            () => IsConnectionEndedByServer,
             cancellationToken,
             cancellationToken,
             timeProvider ?? TimeProvider.System);
     }
+
+    public bool IsConnectionEndedByServer { get; set; }
 
     public InMemoryConnection Connection { get; }
 

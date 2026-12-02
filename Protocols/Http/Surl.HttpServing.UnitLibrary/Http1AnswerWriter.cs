@@ -21,6 +21,9 @@ internal sealed class Http1AnswerWriter
     /// </summary>
     public static readonly TimeSpan WriteDeadline = TimeSpan.FromSeconds(1);
 
+    // The longest delay a CancellationTokenSource's timer takes, about 49.7 days.
+    private static readonly TimeSpan LongestTimerDelay = TimeSpan.FromMilliseconds(uint.MaxValue - 1.0);
+
     private readonly IConnection connection;
     private readonly HttpUnreadRequestDrainer unreadRequestDrainer;
     private readonly ExchangeContext context;
@@ -43,8 +46,9 @@ internal sealed class Http1AnswerWriter
     /// open when the answer is no refusal, left no request body unread, and the request's
     /// version and <c>Connection</c> field keep it open (RFC 9112, section 9.3). An answer that
     /// <see cref="HttpAnswer.AsksForWriteDeadline"/> and is not written within
-    /// <see cref="WriteDeadline"/> does not keep it open: the server gives up on it and leaves
-    /// the close to the engine's dispose, never an abort.
+    /// <see cref="WriteDeadline"/>, or a streamed one whose end is not written by its
+    /// <see cref="HttpAnswerBody.Streamed.EndWriteDueAt"/> instant, does not keep it open: the
+    /// server gives up on it and leaves the close to the engine's dispose, never an abort.
     /// </summary>
     /// <param name="answer">The answer.</param>
     /// <param name="head">The head of the request answered.</param>
@@ -83,9 +87,9 @@ internal sealed class Http1AnswerWriter
             .AddField("Transfer-Encoding", isChunked ? "chunked" : null)
             .AddField("Connection", HttpConnectionPersistence.ConnectionFieldValue(keepsConnectionOpen, head.Version));
         Func<CancellationToken, Task<bool>> sendAsync =
-            cancellationToken => TrySendAsync(responseHead, answer.Body, isChunked, keepsConnectionOpen, cancellationToken);
+            cancellationToken => TrySendAsync(answer, responseHead, isChunked, keepsConnectionOpen, cancellationToken);
         var isSent = answer.AsksForWriteDeadline
-            ? await TrySendWithinDeadlineAsync(answer, sendAsync)
+            ? await TrySendWithinWriteDeadlineAsync(answer, sendAsync)
             : await sendAsync(context.CancellationToken);
 
         if (isSent && !keepsConnectionOpen)
@@ -96,25 +100,63 @@ internal sealed class Http1AnswerWriter
         return isSent && keepsConnectionOpen;
     }
 
-    // The head, the body and, when the connection closes, the half-close. False when the body could not
-    // be sent whole, and the connection was aborted.
-    private async Task<bool> TrySendAsync(HttpResponseHead responseHead, HttpAnswerBody body, bool isChunked, bool keepsConnectionOpen, CancellationToken cancellationToken)
+    // The head, the body and the response's end. False when the body could not be sent whole, and the
+    // connection was aborted, or when the end was not written by the instant a streamed body named.
+    private async Task<bool> TrySendAsync(HttpAnswer answer, HttpResponseHead responseHead, bool isChunked, bool keepsConnectionOpen, CancellationToken cancellationToken)
     {
         await connection.WriteAsync(responseHead.ToBytes(), cancellationToken);
 
-        if (!await WriteBodyAsync(body, isChunked, cancellationToken))
+        if (!await WriteBodyAsync(answer.Body, isChunked, cancellationToken))
         {
             connection.Abort();
 
             return false;
         }
 
+        if ((answer.Body as HttpAnswerBody.Streamed)?.EndWriteDueAt() is { } dueAt)
+        {
+            return await TryEndResponseByAsync(answer, dueAt, isChunked, keepsConnectionOpen, cancellationToken);
+        }
+
+        await EndResponseAsync(isChunked, keepsConnectionOpen, cancellationToken);
+
+        return true;
+    }
+
+    // What follows the body: a chunked one's last chunk - size 0, then the CRLF that ends the empty trailer
+    // section (RFC 9112 section 7.1) - and, when the connection closes, the half-close.
+    private async Task EndResponseAsync(bool isChunked, bool keepsConnectionOpen, CancellationToken cancellationToken)
+    {
+        if (isChunked)
+        {
+            await connection.WriteAsync(LastChunk, cancellationToken);
+        }
+
         if (!keepsConnectionOpen)
         {
             await connection.CompleteWritesAsync(cancellationToken);
         }
+    }
 
-        return true;
+    // The end, given up at dueAt: nothing is written once it is reached, and the wait is cut off as well as
+    // the write, which may not heed its token.
+    private Task<bool> TryEndResponseByAsync(HttpAnswer answer, DateTimeOffset dueAt, bool isChunked, bool keepsConnectionOpen, CancellationToken cancellationToken)
+    {
+        // A reached instant leaves no time; one further off than a timer can wait is waited for that long.
+        var ticksLeft = (dueAt - context.TimeProvider.GetUtcNow()).Ticks;
+        var timeLeft = TimeSpan.FromTicks(Math.Clamp(ticksLeft, 0, LongestTimerDelay.Ticks));
+
+        return TrySendWithinAsync(
+            timeLeft,
+            $"The end of the {answer.Status.Code} response was not written by its write deadline; the connection is closed without waiting for it.",
+            async endToken =>
+            {
+                endToken.ThrowIfCancellationRequested();
+                await EndResponseAsync(isChunked, keepsConnectionOpen, endToken).WaitAsync(endToken);
+
+                return true;
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -129,7 +171,7 @@ internal sealed class Http1AnswerWriter
     /// <returns><see langword="false"/>: the connection never stays open after a refusal.</returns>
     public async Task<bool> WriteRefusalAsync(HttpAnswer answer)
     {
-        if (await TrySendWithinDeadlineAsync(answer, cancellationToken => SendRefusalAsync(answer, cancellationToken)))
+        if (await TrySendWithinWriteDeadlineAsync(answer, cancellationToken => SendRefusalAsync(answer, cancellationToken)))
         {
             await DrainBeforeCloseAsync(answer);
         }
@@ -167,18 +209,27 @@ internal sealed class Http1AnswerWriter
         return true;
     }
 
-    // What sendAsync answers, given a token the write deadline cancels; false, and noted, past the deadline.
-    private async Task<bool> TrySendWithinDeadlineAsync(HttpAnswer answer, Func<CancellationToken, Task<bool>> sendAsync)
+    // What sendAsync answers within WriteDeadline of now; false, and noted, past it.
+    private Task<bool> TrySendWithinWriteDeadlineAsync(HttpAnswer answer, Func<CancellationToken, Task<bool>> sendAsync) =>
+        TrySendWithinAsync(
+            WriteDeadline,
+            $"The {answer.Status.Code} was not written within its {WriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.",
+            sendAsync,
+            context.CancellationToken);
+
+    // What sendAsync answers, given a token cancelled once timeLeft has passed on the exchange's clock, or with
+    // cancellationToken; false, and missedNote logged, when the time passed first.
+    private async Task<bool> TrySendWithinAsync(TimeSpan timeLeft, string missedNote, Func<CancellationToken, Task<bool>> sendAsync, CancellationToken cancellationToken)
     {
-        using var deadline = new CancellationTokenSource(WriteDeadline, context.TimeProvider);
-        using var deadlineOrExchange = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, deadline.Token);
+        using var deadline = new CancellationTokenSource(timeLeft, context.TimeProvider);
+        using var deadlineOrCancelled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         try
         {
-            return await sendAsync(deadlineOrExchange.Token);
+            return await sendAsync(deadlineOrCancelled.Token);
         }
-        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !context.CancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
-            context.Log.Note($"The {answer.Status.Code} was not written within its {WriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.");
+            context.Log.Note(missedNote);
 
             return false;
         }
@@ -211,24 +262,14 @@ internal sealed class Http1AnswerWriter
 
         if (body is HttpAnswerBody.Streamed streamed)
         {
-            await StreamAsync(streamed, isChunked, cancellationToken);
+            await streamed.WriteAsync(isChunked ? WriteChunkAsync : connection.WriteAsync, cancellationToken);
         }
 
         return true;
     }
 
-    // RFC 9112 section 7.1: each piece is one chunk - its size in hexadecimal, CRLF, the bytes, CRLF - and the
-    // last chunk, size 0, then the CRLF that ends the empty trailer section. An empty piece is skipped, because
-    // a chunk of size 0 would end the body.
-    private async Task StreamAsync(HttpAnswerBody.Streamed streamed, bool isChunked, CancellationToken cancellationToken)
-    {
-        await streamed.WriteAsync(isChunked ? WriteChunkAsync : connection.WriteAsync, cancellationToken);
-        if (isChunked)
-        {
-            await connection.WriteAsync(LastChunk, cancellationToken);
-        }
-    }
-
+    // RFC 9112 section 7.1: each piece is one chunk - its size in hexadecimal, CRLF, the bytes, CRLF. An empty
+    // piece is skipped, because a chunk of size 0 would end the body.
     private async ValueTask WriteChunkAsync(ReadOnlyMemory<byte> piece, CancellationToken cancellationToken)
     {
         if (piece.IsEmpty)

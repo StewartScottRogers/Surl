@@ -99,12 +99,9 @@ public sealed partial class Amqp1ContainerConnection
             ? SubscriptionInUse()
             : SubscriptionQueueRefusal(outcome);
 
-    // ADR-0146 Amendment 3: with no-local the queue takes no topic publish of any AMQP 1.0 connection
-    // whose open carried this connection's container-id, attached or not.
     private MessageBusOutcome DeclareBindAndConsume(Amqp1Link link, Amqp1SubscriptionQueue planned)
     {
-        var excludedPublisherName = link.Filters.NoLocal ? busConnection.PublisherName : null;
-        var declared = busConnection.DeclareQueue(planned.QueueName, planned.QueueFlags, planned.Description, excludedPublisherName).Outcome;
+        var declared = DeclareSubscriptionQueue(link, planned);
         if (declared != MessageBusOutcome.Succeeded)
         {
             return declared;
@@ -122,18 +119,62 @@ public sealed partial class Amqp1ContainerConnection
         return outcome;
     }
 
+    // ADR-0146 Amendment 3: with no-local the queue takes no topic publish of any AMQP 1.0 connection
+    // whose open carried this connection's container-id, attached or not.
+    private MessageBusOutcome DeclareSubscriptionQueue(Amqp1Link link, Amqp1SubscriptionQueue planned)
+    {
+        var excludedPublisherName = link.Filters.NoLocal ? busConnection.PublisherName : null;
+        return busConnection.DeclareQueue(planned.QueueName, planned.QueueFlags, planned.Description, excludedPublisherName).Outcome;
+    }
+
+    // ADR-0146 Amendment 13: a described queue takes its first filter only from a connection that
+    // declared it naming its description, so one made again since the declare refuses the bind.
+    // Declaring once more either makes this connection such a declarer or answers what now holds
+    // the name.
+    private MessageBusOutcome BindQueueDeclaringOnceMoreIfRefused(Amqp1Link link, Amqp1SubscriptionQueue planned)
+    {
+        var bound = busConnection.BindSubscriptionQueue(planned.QueueName, planned.TopicFilter, planned.Description);
+        if (bound != MessageBusOutcome.AccessDenied)
+        {
+            return bound;
+        }
+
+        var declared = DeclareSubscriptionQueue(link, planned);
+        return declared == MessageBusOutcome.Succeeded ? busConnection.BindSubscriptionQueue(planned.QueueName, planned.TopicFilter, planned.Description) : declared;
+    }
+
     private MessageBusOutcome BindAndConsume(Amqp1Link link, Amqp1SubscriptionQueue planned)
     {
-        var bound = busConnection.BindQueue(planned.QueueName, planned.TopicFilter);
+        var bound = BindQueueDeclaringOnceMoreIfRefused(link, planned);
         if (bound != MessageBusOutcome.Succeeded)
         {
             return bound;
         }
 
-        var consumed = busConnection.ConsumeSubscriptionQueue(
-            planned.QueueName, planned.Description, planned.TopicFilter, _ => WakePump(), MaxWaitingDeliveries, exclusive: !planned.IsShared);
+        var consumed = ConsumeBoundQueue(planned);
+
+        // ADR-0146 Amendment 15: the consume takes only a queue bound to exactly its filter, so one made
+        // again since the bind, with no filter, is refused; bind and consume it once more, no further.
+        if (consumed.Outcome == MessageBusOutcome.AccessDenied)
+        {
+            bound = BindQueueDeclaringOnceMoreIfRefused(link, planned);
+            if (bound != MessageBusOutcome.Succeeded)
+            {
+                return bound;
+            }
+
+            consumed = ConsumeBoundQueue(planned);
+        }
+
         link.Consumer = consumed.Consumer;
         return consumed.Outcome;
+    }
+
+    private BusConsumeResult ConsumeBoundQueue(Amqp1SubscriptionQueue planned)
+    {
+        afterSubscriptionQueueBound?.Invoke();
+        return busConnection.ConsumeSubscriptionQueue(
+            planned.QueueName, planned.Description, planned.TopicFilter, _ => WakePump(), MaxWaitingDeliveries, exclusive: !planned.IsShared);
     }
 
     // ADR-0146 decision 3.3: a queue another link holds is locked; one with another description is a
