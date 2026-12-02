@@ -39,3 +39,4 @@ server joins. Too large for one run if all five need work: split by server.
 ## Log
 
 - 2026-11-28: Created.
+- 2026-12-02: Backlog -> Doing.
