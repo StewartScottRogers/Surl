@@ -31,3 +31,4 @@ ADR-0071 decision 4 says client frames "are read between surl's frames and answe
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
