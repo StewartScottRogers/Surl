@@ -63,6 +63,9 @@ public sealed partial class Amqp1ContainerConnection
     private CancellationToken openDeadline;
     private bool closed;
 
+    // A test host's chance to act between the container's bind of a subscription queue and its consume.
+    private readonly Action? afterSubscriptionQueueBound;
+
     /// <summary>Prepares to serve one connection whose next bytes are AMQP frames.</summary>
     /// <param name="connection">The connection, past its <c>AMQP 0 1 0 0</c> header.</param>
     /// <param name="context">The exchange: its log, clock, limits and cancellation.</param>
@@ -89,7 +92,8 @@ public sealed partial class Amqp1ContainerConnection
         Amqp1ContainerOptions options,
         MessageBus.MessageBus bus,
         string? accountName,
-        Func<BusConnection, IAmqp1NodeDirectory>? nodesFor)
+        Func<BusConnection, IAmqp1NodeDirectory>? nodesFor,
+        Action? afterSubscriptionQueueBound = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(context);
@@ -106,6 +110,7 @@ public sealed partial class Amqp1ContainerConnection
         this.options = options;
         this.bus = bus;
         this.accountName = accountName;
+        this.afterSubscriptionQueueBound = afterSubscriptionQueueBound;
         busConnection = bus.Connect(accountName);
         nodes = nodesFor is null ? new Amqp1BusNodeDirectory(bus, busConnection, context.Identifiers) : nodesFor(busConnection);
         reader = new Amqp1FrameReader(connection);

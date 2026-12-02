@@ -291,6 +291,9 @@ Durable and shared topic subscriptions (BL-960; ADR-0146 decision 3):
   more declare and one more bind (`BindQueueDeclaringOnceMoreIfRefused`; BL-2165): a queue then
   carrying this subscription's description is bound and consumed, one carrying another refuses the
   attach with `amqp:resource-locked` and stays, and a second refused bind is
+  `amqp:unauthorized-access`. A consume refused `AccessDenied` because the queue was made again since the
+  bind, with no filter, is followed by that same bind step and one more consume, no further
+  (ADR-0146 Amendment 15; BL-2298); a queue bound to another filter still refuses
   `amqp:unauthorized-access`. The consume is `BusConnection.ConsumeSubscriptionQueue`, which takes
   only the queue carrying this description and bound to exactly this filter. The bus takes no direct
   send to a described queue, so no other protocol's `$queue` send reaches a subscription.

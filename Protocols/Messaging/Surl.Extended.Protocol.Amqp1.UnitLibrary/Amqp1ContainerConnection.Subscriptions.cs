@@ -151,10 +151,30 @@ public sealed partial class Amqp1ContainerConnection
             return bound;
         }
 
-        var consumed = busConnection.ConsumeSubscriptionQueue(
-            planned.QueueName, planned.Description, planned.TopicFilter, _ => WakePump(), MaxWaitingDeliveries, exclusive: !planned.IsShared);
+        var consumed = ConsumeBoundQueue(planned);
+
+        // ADR-0146 Amendment 15: the consume takes only a queue bound to exactly its filter, so one made
+        // again since the bind, with no filter, is refused; bind and consume it once more, no further.
+        if (consumed.Outcome == MessageBusOutcome.AccessDenied)
+        {
+            bound = BindQueueDeclaringOnceMoreIfRefused(link, planned);
+            if (bound != MessageBusOutcome.Succeeded)
+            {
+                return bound;
+            }
+
+            consumed = ConsumeBoundQueue(planned);
+        }
+
         link.Consumer = consumed.Consumer;
         return consumed.Outcome;
+    }
+
+    private BusConsumeResult ConsumeBoundQueue(Amqp1SubscriptionQueue planned)
+    {
+        afterSubscriptionQueueBound?.Invoke();
+        return busConnection.ConsumeSubscriptionQueue(
+            planned.QueueName, planned.Description, planned.TopicFilter, _ => WakePump(), MaxWaitingDeliveries, exclusive: !planned.IsShared);
     }
 
     // ADR-0146 decision 3.3: a queue another link holds is locked; one with another description is a

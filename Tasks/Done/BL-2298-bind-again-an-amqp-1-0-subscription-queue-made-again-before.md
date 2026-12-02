@@ -8,7 +8,7 @@ depends-on: [BL-2165]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests, Documentation/Planning/Decisions/ADR-0146-how-the-amqp-1-0-container-serves-transactions-durable-subscriptions-and-source-filters.md]
 requirement: none
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2298 — Bind again an AMQP 1.0 subscription queue made again before its consume
 
@@ -34,14 +34,17 @@ description between the container's bind and its consume is bound and consumed, 
 
 ## Acceptance criteria
 
-- [ ] `Surl.Extended.Protocol.Amqp1.UnitTests`: a durable and a non-durable shared subscription queue made again with its own description and no filter between the bind and the consume is consumed, and its attach takes the next publish.
-- [ ] A queue left bound to a filter other than the subscription's is still refused `amqp:unauthorized-access`.
-- [ ] ADR-0146 and the Amqp1 library `CLAUDE.md` state the rule.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests are green, and `Surl.Extended.Protocol.Amqp1.UnitLibrary` keeps 100% line and branch coverage.
+- [x] `Surl.Extended.Protocol.Amqp1.UnitTests`: a durable and a non-durable shared subscription queue made again with its own description and no filter between the bind and the consume is consumed, and its attach takes the next publish.
+- [x] A queue left bound to a filter other than the subscription's is still refused `amqp:unauthorized-access`.
+- [x] ADR-0146 and the Amqp1 library `CLAUDE.md` state the rule.
+- [x] `dotnet build -warnaserror` is clean, the fast tests are green, and `Surl.Extended.Protocol.Amqp1.UnitLibrary` keeps 100% line and branch coverage.
 
 ## Notes
+
+- Rule: ADR-0146 Amendment 15 (Amendment 14 was taken). One retry of bind-declaring-once-more and consume after an AccessDenied consume. No filter-changing race hook existed on the bus, so the internal container constructor gained an optional `afterSubscriptionQueueBound` action the tests use to act between bind and consume.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. A subscription queue made again between the bind and the consume is bound and consumed once more; another filter still refuses
