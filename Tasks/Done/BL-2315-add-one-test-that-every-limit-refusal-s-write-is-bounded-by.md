@@ -8,7 +8,7 @@ depends-on: []
 touches: [Surl.Composition.UnitTests, Documentation/Product/Requirements.md]
 requirement: NFR-017
 created: 2026-12-02
-completed:
+completed: 2026-12-02
 ---
 # BL-2315 — Add one test that every limit refusal's write is bounded by one second on every server
 
@@ -34,3 +34,4 @@ Filed by BL-2189. NFR-017 has per-server tests only (named in its row); no check
 
 - 2026-12-02: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Spanning coverage test added; NFR-017 enforced by it
