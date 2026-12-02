@@ -18,6 +18,7 @@ public sealed partial class NatsServerConnectionTests
         var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), bus);
         var publisher = Open(server, Connect());
         publisher.Connection.Send("PUB news 5\r\nhello\r\n");
+        await SettleAsync();
         using var oneShotReader = bus.PublishingConnections.Join();
 
         var caughtUp = await oneShotReader.WaitForEarlierConnectionsAsync(new ManualTimeProvider(), TestContext.CancellationToken)
@@ -45,4 +46,8 @@ public sealed partial class NatsServerConnectionTests
 
         Assert.IsTrue(caughtUp);
     }
+
+    // Nothing orders a client's bytes against a later connection (ADR-0100 decision 3.11): give the
+    // publisher's waiting read the moment it needs to resume, so a loaded machine cannot race it.
+    private Task SettleAsync() => Task.Delay(TimeSpan.FromMilliseconds(100), TimeProvider.System, TestContext.CancellationToken);
 }

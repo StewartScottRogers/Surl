@@ -39,6 +39,7 @@ internal sealed partial class StompServerConnection
     private string? account;
     private BusConnection? busConnection;
     private bool dropped;
+    private readonly PublishingConnectionProgress progress;
 
     public StompServerConnection(
         IConnection connection, ExchangeContext context, IAuthenticationPolicy policy, Surl.MessageBus.MessageBus bus, StompServerOptions options)
@@ -48,7 +49,8 @@ internal sealed partial class StompServerConnection
         this.policy = policy;
         this.bus = bus;
         this.options = options;
-        reader = new StompFrameReader(connection, context.Limits.MaxLineBytes, MaxBodyBytes(context.Limits, bus)) { Clock = context.TimeProvider };
+        progress = bus.PublishingConnections.Join();
+        reader = new StompFrameReader(connection, context.Limits.MaxLineBytes, MaxBodyBytes(context.Limits, bus), progress) { Clock = context.TimeProvider };
         outbox = new StompOutbox(options.PendingBytesLimit);
     }
 
@@ -80,6 +82,7 @@ internal sealed partial class StompServerConnection
         }
         finally
         {
+            progress.Dispose();
             outbox.Dispose();
             stopReading.Dispose();
             stopBeating.Dispose();

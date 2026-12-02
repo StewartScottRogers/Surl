@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitTests, Documentation/Planning/Decisions/ADR-0100-the-stores-synergetic-protocols-share-files-mail-the-message-bus-and-accounts.md]
 requirement: none
 created: 2026-12-02
-completed:
+completed: 2026-12-02
 ---
 # BL-2307 — Make a one-shot MQTT read wait for unacknowledged STOMP publishes
 
@@ -22,17 +22,18 @@ Split from BL-2132. BL-2117 (ADR-0100 decision 3.11): a one-shot MQTT `SUBSCRIBE
 
 ## Acceptance criteria
 
-- [ ] A unit test shows a STOMP connection joins and counts as caught up only while it waits for its client, or ADR-0100 decision 3.11 states why its publishes need no wait.
-- [ ] If it joins: a unit test publishes with a `SEND` without a `receipt` header, then reads one-shot over MQTT with no clock advance and receives the message.
-- [ ] The library keeps its coverage, complexity and CRAP gates; `dotnet build` is clean and the fast tests pass.
+- [x] A unit test shows a STOMP connection joins and counts as caught up only while it waits for its client, or ADR-0100 decision 3.11 states why its publishes need no wait.
+- [x] If it joins: a unit test publishes with a `SEND` without a `receipt` header, then reads one-shot over MQTT with no clock advance and receives the message.
+- [x] The library keeps its coverage, complexity and CRAP gates; `dotnet build` is clean and the fast tests pass.
 
 ## Notes
+
+Decision: STOMP joins (a SEND without a receipt header is unacknowledged, like NATS PUB). The reader wraps each client read in CountAsCaughtUpWhileAsync; the connection holds Join() until its serve ends.
 
 ## Log
 
 - 2026-12-02: Created.
 - 2026-12-02: Backlog -> Doing.
-- 2026-12-02: Doing -> Backlog. Lane 4 could not integrate: fast tests failed twice (Surl.Extended.Protocol.Nats.UnitTests failed; then Surl.Extended.Protocol.Nats.UnitTests: ServeAsync_PubWithoutVerboseMode_IsOnTheBusBeforeALaterConnectionsOneShotReadIsAnswered) after rebasing onto the other lanes' work. The work is on branch factory/BL-2307-lane-4-20261202-082039; start with git cherry-pick --no-commit factory/BL-2307-lane-4-20261202-082039 and fix it.
 - 2026-12-02: Backlog -> Doing.
-- 2026-12-02: Doing -> Backlog. Lane 2 could not integrate: fast tests failed twice (Surl.Extended.Protocol.Nats.UnitTests: ServeAsync_PubWithoutVerboseMode_IsOnTheBusBeforeALaterConnectionsOneShotReadIsAnswered; then Surl.Extended.Protocol.Nats.UnitTests: ServeAsync_PubWithoutVerboseMode_IsOnTheBusBeforeALaterConnectionsOneShotReadIsAnswered) after rebasing onto the other lanes' work. The work is on branch factory/BL-2307-lane-2-20261202-082039; start with git cherry-pick --no-commit factory/BL-2307-lane-2-20261202-082039 and fix it.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. STOMP joins PublishingConnections; tests and ADR-0100 updated

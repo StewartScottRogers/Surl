@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Stomp;
@@ -30,7 +31,9 @@ namespace Surl.Extended.Protocol.Stomp;
 /// <param name="connection">The connection read from.</param>
 /// <param name="maxLineBytes">The longest command or header line, its EOL included (<c>--max-line</c>); 0 for no limit.</param>
 /// <param name="maxBodyBytes">The largest body; 0 allows only an empty one.</param>
-internal sealed class StompFrameReader(IConnection connection, long maxLineBytes, long maxBodyBytes)
+/// <param name="progress">Where the connection stands with what its client has sent: caught up while a
+/// read has to wait for the client, handling as soon as one returns (ADR-0100 decision 3.11).</param>
+internal sealed class StompFrameReader(IConnection connection, long maxLineBytes, long maxBodyBytes, PublishingConnectionProgress progress)
 {
     /// <summary>The most headers one frame may carry, repeats included (ADR-0118 decision 8).</summary>
     public const int MaxHeaders = 128;
@@ -300,7 +303,7 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
             Array.Resize(ref buffer, (int)Math.Min(buffer.Length * 2L, Array.MaxLength));
         }
 
-        var read = await connection.ReadAsync(buffer.AsMemory(end), cancellationToken);
+        var read = await progress.CountAsCaughtUpWhileAsync(connection.ReadAsync(buffer.AsMemory(end), cancellationToken));
         end += read;
         MarkReceived();
         return read > 0;
