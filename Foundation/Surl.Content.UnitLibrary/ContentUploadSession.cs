@@ -34,12 +34,14 @@ public sealed class ContentUploadSession : IAsyncDisposable
     private readonly string temporaryLocation;
     private readonly ContentUploadTarget target;
     private readonly ContentStoreEventsAndFaults eventsAndFaults;
+    private readonly HiddenShareNamesFolderWatch? hiddenFolderWatch;
     private readonly long maxUploadBytes;
     private readonly Stream temporaryFile;
     private SessionState state = SessionState.Open;
 
-    internal ContentUploadSession(IContentFileSystem fileSystem, string temporaryLocation, ContentUploadTarget target, Stream temporaryFile, long maxUploadBytes, ContentStoreEventsAndFaults eventsAndFaults)
+    internal ContentUploadSession(IContentFileSystem fileSystem, string temporaryLocation, ContentUploadTarget target, Stream temporaryFile, long maxUploadBytes, ContentStoreEventsAndFaults eventsAndFaults, HiddenShareNamesFolderWatch? hiddenFolderWatch = null)
     {
+        this.hiddenFolderWatch = hiddenFolderWatch;
         this.fileSystem = fileSystem;
         this.temporaryLocation = temporaryLocation;
         this.target = target;
@@ -212,7 +214,9 @@ public sealed class ContentUploadSession : IAsyncDisposable
                 return refusal;
             }
 
+            DateTimeOffset? folderTime = hiddenFolderWatch?.ReadFolderTime();
             fileSystem.MoveFileReplacing(temporaryLocation, target.Location);
+            hiddenFolderWatch?.TouchRootIfChangedFrom(folderTime);
         }
         catch (Exception)
         {

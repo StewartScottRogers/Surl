@@ -102,3 +102,25 @@ were therefore dropped, which told the name apart from a root name.
   this amendment refuses to load such an index (`not an object metadata index`).
 - These entries count towards `MaxEntries` like any other.
 - No byte sent to upstream curl changes: upstream curl has no `s3` (ADR-0083).
+
+## Amendment 2 — A change at a hidden name moves the root's last write time as a missing name does (2026-12-02, BL-2224)
+
+Decided by Claude under Stewart's delegation.
+
+**Rule.** On a file system that stamps a directory when an entry directly in it is made, removed or renamed, a
+change at a hidden share's name (write, append, session commit, folder create or remove, delete, rename) happens in
+`.surl/hidden-share-names`, so only that folder would move, and a caller who stats `/` before and after (SFTP `stat`,
+FTP `MLST`) could tell it from a missing name, which moves the root. The store therefore reads the folder's last
+write time before such a change and, when the change moved it, gives the served root the folder's new time. A file
+system that never stamps a directory itself (the in-memory one) shows no movement, so the root stays as it is, as it
+does for a missing name. A time that cannot be read or set is left as it is, never thrown.
+
+**Alternatives considered.**
+
+- **Always set the root's time after a hidden-name change.** On the in-memory file system that moves the root for a
+  hidden name only, which is the tell the rule removes.
+- **Set the root's time to the clock's now.** It would need a second source of time beside the file system's own and
+  could differ from what the file system stamps a missing name with.
+
+**Consequences.** `HiddenShareNamesFolderWatch` does the reading and setting; `Surl.Content.UnitTests` proves it
+over a file system that stamps directories. No byte sent to upstream curl changes.

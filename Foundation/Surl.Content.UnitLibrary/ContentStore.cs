@@ -96,6 +96,7 @@ public sealed partial class ContentStore
     internal const string HiddenShareNamesFolderName = "hidden-share-names";
 
     private readonly ContentContainer rootContainer;
+    private readonly HiddenShareNamesFolderWatch hiddenFolderWatch;
 
     // Where the names of shares lead for the callers who may not read them (ADR-0194).
     private readonly ContentContainer hiddenShareNames;
@@ -168,6 +169,7 @@ public sealed partial class ContentStore
             isReadOnly: false,
             publishedPrefix: string.Empty,
             renameBoundary: rootContainer);
+        hiddenFolderWatch = new HiddenShareNamesFolderWatch(fileSystem, servedRoot, hiddenShareNames.Root);
         foreach (ContentShare share in shares)
         {
             ArgumentNullException.ThrowIfNull(share, nameof(shares));
@@ -823,7 +825,9 @@ public sealed partial class ContentStore
             return ContentChangeResult.Absent;
         }
 
+        DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
         FileSystemOf(mapping).DeleteFile(location);
+        hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Deleted, PublishedNameOf(mapping, location), null, exchangeId: mapping.Caller!.ExchangeId);
         return ContentChangeResult.Done;
     }
@@ -951,7 +955,9 @@ public sealed partial class ContentStore
             return ContentChangeResult.NoSuchDirectory;
         }
 
+        DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
         fileSystem.CreateDirectory(location);
+        hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Created, PublishedNameOf(mapping, location), null, exchangeId: mapping.Caller!.ExchangeId);
         return ContentChangeResult.Done;
     }
@@ -989,7 +995,9 @@ public sealed partial class ContentStore
             return ContentChangeResult.NotEmpty;
         }
 
+        DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
         fileSystem.RemoveEmptyDirectory(location);
+        hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Deleted, PublishedNameOf(mapping, location), null, exchangeId: mapping.Caller!.ExchangeId);
         return ContentChangeResult.Done;
     }
@@ -1016,7 +1024,9 @@ public sealed partial class ContentStore
             return refusal;
         }
 
+        DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(destination, to);
         MoveEntry(FileSystemOf(source), sourceKind, from, to, replacingAFile);
+        hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Renamed, PublishedNameOf(destination, to), null, PublishedNameOf(source, from), source.Caller!.ExchangeId);
         return ContentChangeResult.Done;
     }
@@ -1097,6 +1107,15 @@ public sealed partial class ContentStore
         }
     }
 
+    private bool IsDirectEntryOfHiddenShareNames(ContentPathMapping mapping, string location) =>
+        mapping.Container == hiddenShareNames
+        && IsSamePath(ParentDirectoryOf(location), hiddenShareNames.ResolvedRoot);
+
+    // The folder's last write time before a change at one of its names, else null: only such a
+    // change moves it, and the root takes the same time after (ADR-0194 Amendment 2).
+    private DateTimeOffset? HiddenFolderTimeBeforeAChangeAt(ContentPathMapping mapping, string location) =>
+        IsDirectEntryOfHiddenShareNames(mapping, location) ? hiddenFolderWatch.ReadFolderTime() : null;
+
     private static IContentFileSystem FileSystemOf(ContentPathMapping mapping) => mapping.Container!.FileSystem;
 
     private static bool IsDirectlyInsideADirectory(IContentFileSystem fileSystem, string location) =>
@@ -1121,11 +1140,14 @@ public sealed partial class ContentStore
             return ContentUploadResult.TooLarge;
         }
 
+        DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
         long? writtenLength = await WriteThroughTemporaryFileAsync(FileSystemOf(mapping), location, source, appending, cancellationToken);
         if (writtenLength is null)
         {
             return ContentUploadResult.TooLarge;
         }
+
+        hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
 
         eventsAndFaults.PublishChange(StoreChange.Written, name, writtenLength, exchangeId: mapping.Caller!.ExchangeId);
         return ContentUploadResult.Written;
@@ -1206,7 +1228,8 @@ public sealed partial class ContentStore
             }
 
             var target = new ContentUploadTarget(location, PublishedNameOf(mapping, location), mapping.Caller!);
-            return new ContentUploadSession(fileSystem, temporaryLocation, target, temporaryFile, ExposureOptions.MaxUploadBytes, eventsAndFaults);
+            HiddenShareNamesFolderWatch? watch = IsDirectEntryOfHiddenShareNames(mapping, location) ? hiddenFolderWatch : null;
+            return new ContentUploadSession(fileSystem, temporaryLocation, target, temporaryFile, ExposureOptions.MaxUploadBytes, eventsAndFaults, watch);
         }
         catch (Exception)
         {
