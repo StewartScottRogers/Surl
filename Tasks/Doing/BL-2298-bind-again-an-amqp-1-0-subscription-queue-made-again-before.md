@@ -44,3 +44,4 @@ description between the container's bind and its consume is bound and consumed, 
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
