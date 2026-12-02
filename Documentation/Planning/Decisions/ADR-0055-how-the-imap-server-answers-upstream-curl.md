@@ -14,7 +14,7 @@
 - **Amended by:** [Amendment 1](#amendment-1--special-use-rfc-6154-yes-explicit-off-until-a-start-asks-2026-11-20)
   and [Amendment 2](#amendment-2--special-use-is-fixed-at-start-2026-11-27) of this record (`SPECIAL-USE`), and
   [Amendment 3](#amendment-3--one-head-clock-bounds-a-whole-command-2026-11-29) (decisions 9, 12 and 18: which head
-  clock bounds each part of a command; not built at the time of the amendment).
+  clock bounds each part of a command; built in BL-2279).
 
 ## Context
 
@@ -820,22 +820,22 @@ leaves a client no way to make its Sent folder again without resetting or restar
 
 ## Amendment 3 — One head clock bounds a whole command (2026-11-29)
 
-**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"), in BL-2244. **Not built at the time
-of this amendment.** It settles a difference between decisions 9 and 12 and the code, and gives
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"), in BL-2244. **Built in BL-2279**
+(2026-11-29). It settles a difference between decisions 9 and 12 and the code, and gives
 [ADR-0006 Amendment 6](ADR-0006-hardening-for-internet-facing-use.md#amendment-6-bl-2158-2026-11-28-one-head-clock-covers-an-implicit-tls-handshake-and-the-first-head)
-decision 1 its IMAP answer: what a complete first head is. What it says of the code comes from reading it on
-2026-11-29; nothing was run, and nothing new of upstream curl's was measured. No response text changes.
+decision 1 its IMAP answer: what a complete first head is. What it says of the code as it then was comes from
+reading it on 2026-11-29; nothing was run, and nothing new of upstream curl's was measured. No response text changes.
 
-### What the code does at the time of this amendment
+### What the code did at the time of this amendment
 
-`ImapCommandReader` and `CrlfLineReader` time the connection's first line with
+`ImapCommandReader` and `CrlfLineReader` timed the connection's first line with
 `ExchangeContext.GetFirstHeadTimeLeft()`, every later line with a whole head timeout from its first byte, and each
 literal with a whole head timeout of its own. Between a literal's last byte and the next line's first byte no head
-clock runs. So one command with literals may take many head timeouts: within `--max-line`'s 8192 bytes a peer can
+clock ran. So one command with literals could take many head timeouts: within `--max-line`'s 8192 bytes a peer could
 send more than a thousand empty literals, each starting new clocks, and hold one command open until the idle timeout
-or `--max-time` ends the exchange.
+or `--max-time` ended the exchange.
 
-### Decision: decisions 9 and 12 stand, and the code is to change
+### Decision: decisions 9 and 12 stand, and the code changes
 
 A **command** is its first line and, for each literal it announces other than `APPEND`'s message, that literal and
 the line after it. It is complete when its last line, or the line announcing `APPEND`'s message, has arrived. One head
@@ -857,7 +857,7 @@ clock bounds it:
 - The clock cuts off a wait for the command's bytes; it does not refuse bytes the server already holds.
 - A command out of time is decision 12's `* BYE surl Timeout waiting for a command, closing`, then close.
 - `--head-timeout 0` means no head clock anywhere above.
-- `Surl.LineProtocol`'s `CrlfLineReader` (ADR-0050 decision 8) is to gain reads of a counted run and a further line
+- `Surl.LineProtocol`'s `CrlfLineReader` (ADR-0050 decision 8) gains reads of a counted run and a further line
   under the clock of the line before them, the expiry an outcome. SMTP's and POP3's timing does not change.
 
 **What a test sees (stand-in).** With `--head-timeout` T, a command whose last byte has not arrived at S + T, on the
@@ -889,6 +889,6 @@ against a peer that splits one command into many parts. One clock gives one stat
 
 | Task | Where | What it builds |
 | --- | --- | --- |
-| BL-2278 | `Surl.LineProtocol` | `CrlfLineReader` reads a counted run and further lines under the clock of the line before them |
+| BL-2284 (split from BL-2278) | `Surl.LineProtocol` | `CrlfLineReader` reads a counted run and further lines under the clock of the line before them |
 | BL-2279 | `Surl.Protocol.Imap` | The table above |
 | BL-2242 | `Surl.Cli` | `--aihelp` and the manual say what the head timeout covers, after BL-2279 |

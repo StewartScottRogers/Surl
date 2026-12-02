@@ -56,7 +56,7 @@ internal sealed partial class ImapSession
         this.caseReplies = caseReplies;
         this.connection = connection;
         this.context = context;
-        commandReader = new ImapCommandReader(lineReader, connection, context.Limits, context.TimeProvider);
+        commandReader = new ImapCommandReader(lineReader, connection, context.Limits);
         this.authenticationPolicy = authenticationPolicy;
         this.mailAuthenticationPolicy = mailAuthenticationPolicy;
         this.mailStore = mailStore;

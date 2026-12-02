@@ -9,38 +9,36 @@ namespace Surl.Protocol.Imap;
 /// decision 9).
 /// </summary>
 /// <remarks>
+/// <para>
 /// The whole command, every line with its CRLF and every literal, is bounded by
 /// <see cref="ExchangeLimits.MaxLineBytes"/> (0 means no limit): a literal that would pass it is
-/// refused before its continuation is sent. Each line is under the line reader's head clock (the
-/// connection's first line has the time that reader was created with, every later one the whole
-/// <see cref="ExchangeLimits.HeadTimeout"/>), and each literal under a head timeout of its own.
+/// refused before its continuation is sent.
+/// </para>
+/// <para>
+/// One head clock bounds the whole command (ADR-0055, Amendment 3): the line reader's clock for
+/// the command's first line, which every literal and every line after one is read under. For the
+/// connection's first command it is the time the line reader was created with; for a later one,
+/// the whole <see cref="ExchangeLimits.HeadTimeout"/> from the command's first byte.
+/// <c>APPEND</c>'s message is under no head clock, and the line after it has a whole head timeout
+/// of its own from its first byte.
+/// </para>
 /// </remarks>
-internal sealed class ImapCommandReader
+internal sealed class ImapCommandReader(CrlfLineReader lineReader, IConnection connection, ExchangeLimits limits)
 {
-    private readonly CrlfLineReader lineReader;
-    private readonly IConnection connection;
-    private readonly ExchangeLimits limits;
-    private readonly TimeProvider timeProvider;
-
-    public ImapCommandReader(CrlfLineReader lineReader, IConnection connection, ExchangeLimits limits, TimeProvider timeProvider)
-    {
-        this.lineReader = lineReader;
-        this.connection = connection;
-        this.limits = limits;
-        this.timeProvider = timeProvider;
-    }
-
     /// <summary>
-    /// Reads the next command.
+    /// Reads the next command, under one head clock.
     /// </summary>
     /// <param name="cancellationToken">The exchange's cancellation.</param>
     /// <returns>The command, or the named reason there is none.</returns>
     public async ValueTask<ImapCommandReadResult> ReadCommandAsync(CancellationToken cancellationToken)
     {
         var command = new PendingCommand(this);
+
+        // The first line starts the command's head clock; the literals and the later lines are
+        // read under it.
+        var read = await lineReader.ReadLineAsync(cancellationToken);
         while (true)
         {
-            var read = await lineReader.ReadLineAsync(cancellationToken);
             if ((command.AddLine(read) ?? command.AppendMessage()) is { } ended)
             {
                 return ended;
@@ -51,6 +49,8 @@ internal sealed class ImapCommandReader
             {
                 return failed;
             }
+
+            read = await lineReader.ReadLineUnderLineClockAsync(cancellationToken);
         }
     }
 
@@ -161,18 +161,12 @@ internal sealed class ImapCommandReader
 
     private async ValueTask<(ImapCommandReadOutcome Outcome, byte[] Literal)> ReadLiteralBytesAsync(long length, CancellationToken cancellationToken)
     {
-        using var headTimeout = new CancellationTokenSource(limits.HeadTimeout, timeProvider);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, headTimeout.Token);
         using var literal = new MemoryStream();
-        try
+        return await lineReader.ReadCountedRunUnderLineClockAsync(length, literal, cancellationToken) switch
         {
-            return await lineReader.ReadCountedRunAsync(length, literal, cancellation.Token)
-                ? (ImapCommandReadOutcome.CommandRead, literal.ToArray())
-                : (ImapCommandReadOutcome.Closed, []);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            return (ImapCommandReadOutcome.HeadTimedOut, []);
-        }
+            CountedRunReadOutcome.RunRead => (ImapCommandReadOutcome.CommandRead, literal.ToArray()),
+            CountedRunReadOutcome.HeadTimedOut => (ImapCommandReadOutcome.HeadTimedOut, []),
+            _ => (ImapCommandReadOutcome.Closed, []),
+        };
     }
 }

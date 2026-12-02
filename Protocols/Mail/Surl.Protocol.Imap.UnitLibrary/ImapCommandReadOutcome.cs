@@ -15,7 +15,8 @@ internal enum ImapCommandReadOutcome
     /// <summary>A line, or the command as a whole, is past <c>--max-line</c>.</summary>
     LineTooLong,
 
-    /// <summary>The head timeout ran out before a line or a literal was complete.</summary>
+    /// <summary>The head clock ran out before the command, or the line after <c>APPEND</c>'s
+    /// message, was complete.</summary>
     HeadTimedOut,
 
     /// <summary>A synchronizing literal would take the command past <c>--max-line</c>; the
