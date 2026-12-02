@@ -42,3 +42,4 @@ no subscription description adds no topic binding to that queue.
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
