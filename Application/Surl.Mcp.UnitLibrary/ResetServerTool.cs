@@ -7,7 +7,8 @@ namespace Surl.Mcp;
 /// start, <c>start_server</c>'s seeds included (ADR-0158 decision 4), through <c>Surl.Api</c>'s
 /// <c>SurlServer.ResetAsync</c>, which also discards open uploads and ends OCI tokens, MCP OAuth state and MCP HTTP
 /// sessions (ADR-0167 decision 2). Result <c>{"server_id"}</c>; a store that refuses, such as one on disk, is an
-/// <c>isError</c> result naming it.
+/// <c>isError</c> result naming it. The optional <c>stores</c> (ADR-0195 decisions 2 and 8) resets only the stores named,
+/// through <c>SurlServer.ResetAsync(stores)</c>; one the server does not hold is an <c>isError</c> result and nothing changes.
 /// </summary>
 public static class ResetServerTool
 {
@@ -23,14 +24,17 @@ public static class ResetServerTool
         + "or staged object upload (S3, Azure Storage, Google Cloud Storage, OCI) and Azure Storage's remembered "
         + "committed block lists, and ends every OCI registry token, all MCP server OAuth state (clients, codes and "
         + "tokens) and every MCP HTTP session. Open connections stay open and see the new contents on their next "
-        + "command. A store on disk refuses.";
+        + "command. A store on disk refuses. With `stores`, only the named stores are reset and every other store keeps "
+        + "its contents; mail follows the accounts when exactly one of mail and accounts is named; content and uploads "
+        + "are named separately; a store the server does not hold is refused and nothing changes.";
 
     /// <summary>The tool's input schema.</summary>
-    internal const string InputSchema = """
+    internal const string InputSchema = $$"""
         {
           "type": "object",
           "properties": {
-            "server_id": { "type": "string", "description": "The ID start_server returned, e.g. s1" }
+            "server_id": { "type": "string", "description": "The ID start_server returned, e.g. s1" },
+            {{StoreArguments.SchemaProperty}}
           },
           "required": ["server_id"],
           "additionalProperties": false
@@ -43,9 +47,11 @@ public static class ResetServerTool
     /// <exception cref="ArgumentNullException"><paramref name="servers"/> is <see langword="null"/>.</exception>
     public static McpTool Create(RunningSurlServers servers) =>
         RunningServerTool.Create(servers, Name, "Reset a Surl server", Description, InputSchema,
-            async (running, _, cancellationToken) =>
+            async (running, arguments, cancellationToken) =>
             {
-                await running.Server.ResetAsync(cancellationToken);
+                await (StoreArguments.Read(arguments) is { } stores
+                    ? running.Server.ResetAsync(stores, cancellationToken)
+                    : running.Server.ResetAsync(cancellationToken));
                 return ToolResults.FromObject(writer => writer.WriteString("server_id", running.ServerId));
             });
 }

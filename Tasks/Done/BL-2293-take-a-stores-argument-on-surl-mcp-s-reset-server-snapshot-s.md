@@ -8,7 +8,7 @@ depends-on: [BL-2292]
 touches: [Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests]
 requirement: FR-061
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2293 — Take a stores argument on surl-mcp's reset_server, snapshot_server and restore_server
 
@@ -35,16 +35,19 @@ Stand-in: the agent host's control of one store at a time; events and faults are
 
 ## Acceptance criteria
 
-- [ ] The three tools' input schemas hold `stores` as described and their results are unchanged.
-- [ ] Tests in `Surl.Mcp.UnitTests` reset, snapshot and restore a named store and show another store keeps its contents.
-- [ ] Tests show an unheld store and a store not in the snapshot answered `isError` with ADR-0195's text, and an unknown name or empty array refused by the schema.
-- [ ] A test on a server started with a data directory resets `accounts` through `reset_server`.
-- [ ] The three descriptions state the set behaviour above and are pinned or asserted by tests.
-- [ ] `dotnet build` is clean and the fast tests pass with the library at 100% line and branch coverage.
+- [x] The three tools' input schemas hold `stores` as described and their results are unchanged.
+- [x] Tests in `Surl.Mcp.UnitTests` reset, snapshot and restore a named store and show another store keeps its contents.
+- [x] Tests show an unheld store and a store not in the snapshot answered `isError` with ADR-0195's text, and an unknown name or empty array refused by the schema.
+- [x] A test on a server started with a data directory resets `accounts` through `reset_server`.
+- [x] The three descriptions state the set behaviour above and are pinned or asserted by tests.
+- [x] `dotnet build` is clean and the fast tests pass with the library at 100% line and branch coverage.
 
 ## Notes
+
+- Added internal StoreArguments (shared schema text and reader); the three tools call the BL-2292 overloads when stores is present. Tests in StoreSetToolsTests and ProgramTests; the data-directory test is Integration (uses disk). Project CLAUDE.md updated. No new decision needed beyond ADR-0195.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. reset_server, snapshot_server and restore_server take an optional stores set
