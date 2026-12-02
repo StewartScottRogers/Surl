@@ -39,3 +39,4 @@ a client that never does with no further QoS 1 or 2 message. The behaviour and i
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
