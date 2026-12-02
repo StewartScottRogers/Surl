@@ -112,7 +112,7 @@ public sealed class WebTransportProtocolServer : IGracefulCutDatagramProtocolSer
                 stopBeforeServing.Cancel();
             }
         });
-        await new QuicDatagramFlowServer(options, application, context.TimeProvider, random).ServeAsync(flow, stopBeforeServing.Token);
+        await new QuicDatagramFlowServer(options, application, context.TimeProvider, random).ServeAsync(flow, stopBeforeServing.Token, context.ShutdownToken);
     }
 
     /// <summary>

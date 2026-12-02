@@ -22,11 +22,13 @@ ADR-0196 (BL-2209) decides it; read it first. Needs BL-2311's token. WebTranspor
 
 ## Acceptance criteria
 
-- [ ] A test with a client connected and the shutdown token cancelled shows the exchange ending without the clock passing the closing state.
-- [ ] A limit cancellation (not shutdown) still holds the closing state as ADR-0082 Amendment 6 says.
-- [ ] Coverage, complexity and CRAP gates held.
+- [x] A test with a client connected and the shutdown token cancelled shows the exchange ending without the clock passing the closing state.
+- [x] A limit cancellation (not shutdown) still holds the closing state as ADR-0082 Amendment 6 says.
+- [x] Coverage, complexity and CRAP gates held.
 
 ## Notes
+
+One-line change: the server passes `context.ShutdownToken` as `QuicDatagramFlowServer`'s closing-end token (ADR-0196 decision 4). Two tests added in WebTransportProtocolServerTests (shutdown ends with a frozen clock; a limit cancellation still holds the state). ADR-0196 pointer in ADR-0006 Amendment 4 is left to the last of BL-2312/2313/2314.
 
 ## Log
 

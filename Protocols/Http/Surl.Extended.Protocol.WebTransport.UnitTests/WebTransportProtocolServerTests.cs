@@ -144,6 +144,44 @@ public sealed class WebTransportProtocolServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ShutdownWhileServing_EndsOnceTheCloseIsSentWithoutTheClockPassingTheClosingState()
+    {
+        using var client = new Http3TestQuicClient();
+        using var exchange = new CancellationTokenSource();
+        using var shutdown = new CancellationTokenSource();
+        var time = new ManualTimeProvider(Now);
+        var serving = StartServing(client, NewContext(time, exchange.Token) with { ShutdownToken = shutdown.Token }, TimeSpan.Zero);
+        await client.OpenAsync(Token, UnitTestWebTransport.WebTransportSettings);
+        await UnitTestWebTransport.OpenSessionAsync(client, Token);
+
+        await shutdown.CancelAsync();
+        await exchange.CancelAsync();
+        await UnitTestWebTransport.AdvanceUntilAsync(client, time, () => client.CloseCode is not null, Token);
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        Assert.AreEqual(0x100UL, client.CloseCode);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_LimitCancellationWhileServing_HoldsTheClosingStateUntilTheClockPassesIt()
+    {
+        using var client = new Http3TestQuicClient();
+        using var exchange = new CancellationTokenSource();
+        var time = new ManualTimeProvider(Now);
+        var serving = StartServing(client, NewContext(time, exchange.Token), TimeSpan.Zero);
+        await client.OpenAsync(Token, UnitTestWebTransport.WebTransportSettings);
+        await UnitTestWebTransport.OpenSessionAsync(client, Token);
+
+        await exchange.CancelAsync();
+        await UnitTestWebTransport.AdvanceUntilAsync(client, time, () => client.CloseCode is not null, Token);
+        await Task.Delay(200, Token);
+
+        Assert.IsFalse(serving.IsCompleted);
+        time.Advance(TimeSpan.FromMinutes(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), Token);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_FlowCutByAGracefulDropFault_ClosesTheConnectionWithNoErrorInPlaceOfTheEcho()
     {
         using var client = new Http3TestQuicClient();
