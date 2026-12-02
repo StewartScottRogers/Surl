@@ -34,3 +34,4 @@ name answers and record it in an ADR. Found while working BL-2137; read from the
 ## Log
 
 - 2026-11-28: Created.
+- 2026-12-02: Backlog -> Doing.
