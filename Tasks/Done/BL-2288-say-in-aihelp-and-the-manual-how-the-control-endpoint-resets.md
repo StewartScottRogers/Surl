@@ -8,7 +8,7 @@ depends-on: [BL-2287]
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests]
 requirement: FR-061
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2288 — Say in --aihelp and the manual how the control endpoint resets chosen stores
 
@@ -30,14 +30,17 @@ Stand-in: help text only; no store, event or fault changes.
 
 ## Acceptance criteria
 
-- [ ] The `control` `--aihelp` topic states the `stores` query key, its names, that absent means every store, that a store on disk refuses, and that naming one of `mail` and `accounts` keeps the two agreeing.
-- [ ] The `--user-ldap` text in `--aihelp` and the manual says `POST /v1/reset?stores=sessions` ends the tokens, with `--directory` or `--share` too.
-- [ ] Tests in `Surl.Cli.UnitTests` that pin these texts are updated and pass, the `AiHelpTextTests` completeness tests among them.
-- [ ] `dotnet build` is clean and the fast tests pass.
+- [x] The `control` `--aihelp` topic states the `stores` query key, its names, that absent means every store, that a store on disk refuses, and that naming one of `mail` and `accounts` keeps the two agreeing.
+- [x] The `--user-ldap` text in `--aihelp` and the manual says `POST /v1/reset?stores=sessions` ends the tokens, with `--directory` or `--share` too.
+- [x] Tests in `Surl.Cli.UnitTests` that pin these texts are updated and pass, the `AiHelpTextTests` completeness tests among them.
+- [x] `dotnet build` is clean and the fast tests pass.
 
 ## Notes
+
+- No new ADR: help text only, within ADR-0195. A `--aihelp control` paragraph and a manual sentence name the `stores` key, its 13 names, absent = all, 409 for a store on disk, and the mail/accounts agreement. Verified: build clean, Cli tests 2065 passed.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Control endpoint stores key described in --aihelp and the manual; build clean, fast tests green

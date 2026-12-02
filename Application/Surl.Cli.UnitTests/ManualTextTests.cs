@@ -274,8 +274,9 @@ public sealed class ManualTextTests
             "    a refused login neither ends nor renews it. Disabling or deleting the user",
             "    in the directory ends no token already issued. A reset of the sessions",
             "    ends them all, and so does a restore: on the --control endpoint",
-            "    POST /v1/reset resets the sessions with every other store, but with",
-            "    --directory or --share it is refused and ends none. A name the accounts",
+            "    POST /v1/reset?stores=sessions ends them, with --directory or --share",
+            "    too, while a POST /v1/reset that names no stores is refused with either",
+            "    and ends none. A name the accounts",
             "    have held, on any scheme, while surl runs is refused such tokens: its",
             "    token is honoured only while the accounts name it for that server's",
             "    scheme, so removing the account refuses its tokens even when the directory",
@@ -650,7 +651,11 @@ public sealed class ManualTextTests
             "    token file without --control are refused, exit 2. Otherwise surl reads the",
             "    token file at start, serves the endpoint and writes \"Control endpoint",
             "    listening on <url>\" after the Listening on lines. The routes are in",
-            "    ADR-0124 and ADR-0136:",
+            "    ADR-0124 and ADR-0136. POST /v1/reset, POST /v1/snapshots and POST",
+            "    /v1/snapshots/<id>/restore take the query key stores, store names",
+            "    separated by commas; without it every store is acted on, and a named",
+            "    store on disk refuses. Naming one of mail and accounts keeps the two",
+            "    agreeing:",
             "",
             "        surl --aihelp control",
             "",
@@ -941,7 +946,7 @@ public sealed class ManualTextTests
 
         StringAssert.Contains(words, "An OCI or MCP token issued to a directory user is honoured, within the token's own lifetime, for at most one hour after the name's last directory login that server accepted: refreshing an MCP token is not a login, so it never extends the hour, and a refused login neither ends nor renews it.");
         StringAssert.Contains(words, "Disabling or deleting the user in the directory ends no token already issued.");
-        StringAssert.Contains(words, "A reset of the sessions ends them all, and so does a restore: on the --control endpoint POST /v1/reset resets the sessions with every other store, but with --directory or --share it is refused and ends none.");
+        StringAssert.Contains(words, "A reset of the sessions ends them all, and so does a restore: on the --control endpoint POST /v1/reset?stores=sessions ends them, with --directory or --share too, while a POST /v1/reset that names no stores is refused with either and ends none.");
         StringAssert.Contains(words, "A name the accounts have held, on any scheme, while surl runs is refused such tokens: its token is honoured only while the accounts name it for that server's scheme, so removing the account refuses its tokens even when the directory knows the name too.");
     }
 
