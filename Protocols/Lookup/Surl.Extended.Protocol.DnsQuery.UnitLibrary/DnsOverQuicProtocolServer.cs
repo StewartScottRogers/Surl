@@ -91,7 +91,7 @@ public sealed class DnsOverQuicProtocolServer : IGracefulCutDatagramProtocolServ
                 stopBeforeServing.Cancel();
             }
         });
-        await new QuicDatagramFlowServer(Options(context), started, context.TimeProvider, random).ServeAsync(flow, stopBeforeServing.Token);
+        await new QuicDatagramFlowServer(Options(context), started, context.TimeProvider, random).ServeAsync(flow, stopBeforeServing.Token, context.ShutdownToken);
     }
 
     /// <summary>

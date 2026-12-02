@@ -155,6 +155,46 @@ public sealed class DnsOverQuicProtocolServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ShutdownTokenCancelledWithTheExchange_EndsOnAClockThatDoesNotMove()
+    {
+        using var client = new DnsOverQuicTestClient();
+        using var exchange = new CancellationTokenSource();
+        using var shutdown = new CancellationTokenSource();
+        var serving = Server(client).ServeAsync(client.Flow, ShutdownContext(new ManualTimeProvider(), exchange.Token, shutdown.Token));
+        client.Watch(serving);
+        await client.CompleteHandshakeAsync(Token);
+        client.SendQuery(0, Query("web.example.test", TypeA, id: 0));
+        await client.UntilAsync(() => client.HasEnded(0), Token);
+
+        await shutdown.CancelAsync();
+        await exchange.CancelAsync();
+        await client.FinishAsync(Token);
+
+        Assert.AreEqual((ulong)DnsOverQuicErrorCode.NoError, client.CloseCode);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledForALimit_HoldsTheClosingStateUntilShutdown()
+    {
+        using var client = new DnsOverQuicTestClient();
+        using var exchange = new CancellationTokenSource();
+        using var shutdown = new CancellationTokenSource();
+        var serving = Server(client).ServeAsync(client.Flow, ShutdownContext(new ManualTimeProvider(), exchange.Token, shutdown.Token));
+        client.Watch(serving);
+        await client.CompleteHandshakeAsync(Token);
+        client.SendQuery(0, Query("web.example.test", TypeA, id: 0));
+        await client.UntilAsync(() => client.HasEnded(0), Token);
+
+        await exchange.CancelAsync();
+        await client.UntilAsync(() => client.CloseCode is not null, Token);
+        var completedInTheClosingState = serving.IsCompleted;
+        await shutdown.CancelAsync();
+        await client.FinishAsync(Token);
+
+        Assert.IsFalse(completedInTheClosingState);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ExchangeCancelledBeforeTheHandshakeCompletes_StopsAtOnce()
     {
         using var client = new DnsOverQuicTestClient();
@@ -203,4 +243,11 @@ public sealed class DnsOverQuicProtocolServerTests
 
     private static ExchangeContext Context(CancellationToken cancellationToken = default) =>
         DnsOverQuicConnectionServerTests.Context(new RecordingExchangeLog(), cancellationToken);
+
+    private static ExchangeContext ShutdownContext(TimeProvider timeProvider, CancellationToken cancellationToken, CancellationToken shutdownToken) =>
+        DnsOverQuicConnectionServerTests.Context(new RecordingExchangeLog(), cancellationToken) with
+        {
+            TimeProvider = timeProvider,
+            ShutdownToken = shutdownToken,
+        };
 }

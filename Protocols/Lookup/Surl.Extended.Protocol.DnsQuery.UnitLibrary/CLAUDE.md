@@ -104,7 +104,7 @@ DNS over QUIC (BL-484, ADR-0092 decision 5; RFC 9250):
   connection on `Surl.Quic`'s `QuicDatagramFlowServer`: ALPN `doq` only,
   `initial_max_streams_bidi` 100, `initial_max_streams_uni` 0, no `max_datagram_frame_size`, the
   idle timeout it is given, and the head timeout as the handshake timeout. Cancelled before the
-  handshake completes, the flow stops at once; after, `DnsOverQuicConnectionServer` answers it.
+  handshake completes, the flow stops at once; after, `DnsOverQuicConnectionServer` answers it. The exchange's `ShutdownToken` is the flow server's closing-end token (BL-2314, ADR-0196): shutdown never waits out a QUIC closing or draining state, while a limit cancellation still holds it.
 - `DnsOverQuicConnectionServer` (`IQuicApplicationProtocol`) serves each client bidirectional
   stream on a task of its own: the two-byte length and the query, answered with
   `DnsQueryAnswerer.AnswerOverStream` (each response length-prefixed, FIN after the last) without
