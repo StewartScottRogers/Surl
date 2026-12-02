@@ -40,3 +40,4 @@ Noticed while working BL-2160 on 2026-11-28, which corrected the same fault in t
 ## Log
 
 - 2026-11-28: Created.
+- 2026-12-02: Backlog -> Doing.
