@@ -82,7 +82,12 @@ were therefore dropped, which told the name apart from a root name.
 2. `ObjectMetadataIndex` takes, stores and loads such keys. `IsValidKey` and `IsValidFolderObjectKey` still refuse
    them: they judge a path a client named, so no request that names `.surl` can reach one.
 3. A change to one is published under the path, `/<share>/...` (decision 4 above).
-4. S3 and Azure Storage use this now (BL-2219, BL-2223); Cloud Storage is to follow (BL-2222).
+4. S3, Azure Storage and Cloud Storage use this (BL-2219, BL-2223, BL-2222). Cloud Storage's `GcsIndexKey` asks
+   `ContentStore.ObjectMetadataKeyFor` for every operation, so under a hidden share's name a denied caller's object
+   keeps its metadata, takes a JSON patch or update and records a folder object, keyed under
+   `.surl/hidden-share-names/` as under a root name, apart from the share's files and the root entry the share
+   shadows. A file in a share the caller may read still has no key. Cloud Storage percent-decodes a `--bucket`
+   content path before keying it (BL-2295), as S3 does (decision 5).
 5. S3 percent-decodes a `--bucket` content path before asking for a key. The path is held encoded, so a bucket
    under a folder such as `my photos` was keyed as `my%20photos`, a file that is not there: `NoSuchKey`.
 
