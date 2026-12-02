@@ -31,3 +31,4 @@ ADR-0196 (BL-2209) decides it; read it first. Needs BL-2311's token. DnsOverQuic
 ## Log
 
 - 2026-12-02: Created.
+- 2026-12-02: Backlog -> Doing.
