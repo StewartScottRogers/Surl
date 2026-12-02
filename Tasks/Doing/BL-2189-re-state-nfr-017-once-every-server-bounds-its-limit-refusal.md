@@ -46,3 +46,4 @@ Filed while working BL-2143 (2026-11-28), after a read-only audit found servers 
 - 2026-11-28: Depends on BL-2218 in place of BL-2194, which was split into BL-2217 and BL-2218.
 - 2026-11-28: BL-2225 added to depends-on (filed while working BL-2217).
 - 2026-11-29: Added BL-2206, and BL-2262 and BL-2263 (filed while working BL-2206), to depends-on.
+- 2026-12-02: Backlog -> Doing.
