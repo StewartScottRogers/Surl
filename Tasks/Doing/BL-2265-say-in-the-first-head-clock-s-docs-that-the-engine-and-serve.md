@@ -31,3 +31,4 @@ ADR-0006 Amendment 6 (`Documentation/Planning/Decisions/ADR-0006-hardening-for-i
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
