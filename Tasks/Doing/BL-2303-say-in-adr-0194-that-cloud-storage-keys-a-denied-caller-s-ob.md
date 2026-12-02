@@ -29,3 +29,4 @@ BL-2222 changed GcsIndexKey to ask ContentStore.ObjectMetadataKeyFor; ADR-0194 A
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
