@@ -47,3 +47,4 @@ Stand-in: the agent host's control of one store at a time; events and faults are
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
