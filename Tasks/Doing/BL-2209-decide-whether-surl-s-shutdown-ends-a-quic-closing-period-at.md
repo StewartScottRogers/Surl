@@ -33,3 +33,4 @@ Found by reading while working BL-2188 (2026-11-28); nothing was run. ADR-0082 a
 
 - 2026-11-28: Created.
 - 2026-11-28: Filed while working BL-2188.
+- 2026-12-02: Backlog -> Doing.
