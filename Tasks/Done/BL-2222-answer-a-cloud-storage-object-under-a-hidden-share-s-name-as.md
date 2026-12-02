@@ -8,7 +8,7 @@ depends-on: [BL-2219]
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests]
 requirement: none
 created: 2026-11-28
-completed:
+completed: 2026-12-02
 ---
 # BL-2222 — Answer a Cloud Storage object under a hidden share's name as one under a root name
 
@@ -26,12 +26,15 @@ the source, not run.
 
 ## Acceptance criteria
 
-- [ ] A `Surl.Extended.Protocol.GoogleCloudStorage.UnitTests` test shows a denied caller's metadata update under a hidden share's name gets the status one under a root name gets.
-- [ ] A test shows the metadata of the share's own object at the same key is unchanged by it.
+- [x] A `Surl.Extended.Protocol.GoogleCloudStorage.UnitTests` test shows a denied caller's metadata update under a hidden share's name gets the status one under a root name gets.
+- [x] A test shows the metadata of the share's own object at the same key is unchanged by it.
 
 ## Notes
+
+Used ContentStore.ObjectMetadataKeyFor (BL-2219) via GcsIndexKey; ADR-0194 amendment 1 text is BL-2301.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-29: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Cloud Storage keys a denied caller's object under a hidden share's name as under a root name (GcsIndexKey via ContentStore.ObjectMetadataKeyFor)

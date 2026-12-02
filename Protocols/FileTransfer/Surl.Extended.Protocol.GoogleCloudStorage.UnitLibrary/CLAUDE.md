@@ -26,9 +26,14 @@ BL-1041), `x-goog-stored-content-*`, `x-goog-storage-class: STANDARD`
   the metadata and the upload time as the generation in `ObjectMetadataIndex` (full: `403 InsufficientQuota`).
   A zero-byte PUT of a name ending in `/` creates the folder and records it as a folder object
   (`ObjectMetadataIndex.StoreFolderObjectAsync`, generation the upload time; index full `403 InsufficientQuota`;
-  a folder in a share is not recorded). List Objects then lists `x/` (size 0, the empty-body ETag) just before the
-  names inside it (BL-775); every other folder - made by another protocol, empty, or in a share - is not listed.
-  The JSON `objects.list` lists no folder object.
+  a folder in a share the caller reads is not recorded). List Objects then lists `x/` (size 0, the empty-body ETag)
+  just before the names inside it (BL-775); every other folder - made by another protocol, empty, or in a share the
+  caller reads - is not listed. The JSON `objects.list` lists no folder object.
+- Index keys (`GcsIndexKey`, `ContentStore.ObjectMetadataKeyFor`; BL-2222, ADR-0194 amendment 1): every operation
+  asks for the caller's key. Under the name of a share the caller may not read, an object keeps its metadata, takes
+  a JSON patch or update and records a folder object as under a root name, apart from the share's files and the root
+  entry the share shadows. A file in a share the caller reads has no key. A `--bucket` content path is
+  percent-decoded before it is keyed (BL-2295).
 - DELETE Object: `204`; missing `404 NoSuchKey`; uploads off or share access refusing `403 AccessDenied`.
 - List Objects (`GcsListObjects`, `GcsListRequest`, `GcsListPage`, `GcsBucketWalk`): version 1 (`marker`,
   `NextMarker`) and version 2 (`list-type=2`, `continuation-token`, `start-after`, `fetch-owner`), `prefix`,
@@ -106,7 +111,7 @@ BL-1041), `x-goog-stored-content-*`, `x-goog-storage-class: STANDARD`
   `PATCH` (merge; a `null` removes a member or a `metadata` key) and `PUT` (replace) of `.../o/<object>`: the object found and
   its conditions met as for a delete, a JSON body of at most 1 MiB (`400 invalid`), writable metadata of at most 8 KiB, the
   index entry rewritten with the metageneration plus one and the ETag, generation and bytes left alone; a file in a share
-  has no index entry, so it is `403 forbidden`. A malformed `multipart/related` body (no boundary, a third part, a close
+  the caller reads has no index entry, so it is `403 forbidden`. A malformed `multipart/related` body (no boundary, a third part, a close
   after one part, no close, bytes before the first delimiter, part fields past 8 KiB) is `400 badRequest`; metadata past
   1 MiB `400 invalid`.
 

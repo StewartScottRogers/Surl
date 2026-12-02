@@ -54,7 +54,7 @@ internal sealed class GcsJsonObjectAssembly(ContentStore store, GcsObjectPropert
 
         await using (session)
         {
-            return await CopyAndCommitAsync(destination, sources, mapping!, session, now, cancellationToken);
+            return await CopyAndCommitAsync(destination, sources, caller, mapping!, session, now, cancellationToken);
         }
     }
 
@@ -78,7 +78,7 @@ internal sealed class GcsJsonObjectAssembly(ContentStore store, GcsObjectPropert
             return (GcsJsonError.Invalid, null);
         }
 
-        var current = await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, destination.RawBucket, destination.RawName), cancellationToken);
+        var current = await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, destination.RawBucket, destination.RawName, caller), cancellationToken);
         if (!destination.Conditions.AreMetByWrite(fields, current))
         {
             return (GcsJsonError.ConditionNotMet, null);
@@ -90,7 +90,7 @@ internal sealed class GcsJsonObjectAssembly(ContentStore store, GcsObjectPropert
     }
 
     // Each source's bytes through the hashes into the session (the total was checked against --max-filesize before any byte moved); committed, then kept in the index and read back.
-    private async Task<(GcsJsonError? Refusal, ObjectProperties? Stored, GcsObjectDigests? Digests)> CopyAndCommitAsync(Destination destination, IReadOnlyList<SourceObject> sources, ContentPathMapping mapping, ContentUploadSession session, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<(GcsJsonError? Refusal, ObjectProperties? Stored, GcsObjectDigests? Digests)> CopyAndCommitAsync(Destination destination, IReadOnlyList<SourceObject> sources, ContentCaller caller, ContentPathMapping mapping, ContentUploadSession session, DateTimeOffset now, CancellationToken cancellationToken)
     {
         using var hashes = new GcsObjectHashes();
         await using var sink = new GcsHashingStream(hashes, session);
@@ -105,13 +105,13 @@ internal sealed class GcsJsonObjectAssembly(ContentStore store, GcsObjectPropert
             return (GcsJsonError.Forbidden, null, null);
         }
 
-        var (refusal, _) = await putObject.StoreMetadataAsync(destination.RawBucket, destination.RawName, mapping, destination.Metadata, digests.ETag, digests.Crc32cValue, now, cancellationToken);
+        var (refusal, _) = await putObject.StoreMetadataAsync(destination.RawBucket, destination.RawName, caller, mapping, destination.Metadata, digests.ETag, digests.Crc32cValue, now, cancellationToken);
         if (refusal is not null)
         {
             return (refusal == GcsError.MetadataTooLarge ? GcsJsonError.Invalid : GcsJsonError.QuotaExceeded, null, null);
         }
 
-        var stored = await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, destination.RawBucket, destination.RawName), cancellationToken);
+        var stored = await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, destination.RawBucket, destination.RawName, caller), cancellationToken);
 
         return (null, stored, digests);
     }

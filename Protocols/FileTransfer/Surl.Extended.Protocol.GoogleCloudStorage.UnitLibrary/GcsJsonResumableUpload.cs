@@ -49,7 +49,7 @@ internal sealed class GcsJsonResumableUpload(ContentStore store, GcsObjectProper
         }
 
         var objectTarget = target with { RawBucket = route.RawBucket, RawName = opening!.RawName };
-        var current = await properties.ReadAsync(store.MapBucketRequestPathForCaller(objectTarget.ObjectPath, caller), GcsIndexKey.OfRaw(store, objectTarget.RawBucket, objectTarget.RawName), cancellationToken);
+        var current = await properties.ReadAsync(store.MapBucketRequestPathForCaller(objectTarget.ObjectPath, caller), GcsIndexKey.OfRaw(store, objectTarget.RawBucket, objectTarget.RawName, caller), cancellationToken);
         if (!opening.Conditions.AreMetByWrite(request.Fields, current))
         {
             return reply.JsonError(GcsJsonError.ConditionNotMet);
@@ -261,7 +261,7 @@ internal sealed class GcsJsonResumableUpload(ContentStore store, GcsObjectProper
         }
 
         var mapping = store.MapBucketRequestPathForCaller(upload.Target.ObjectPath, caller);
-        var stored = await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, upload.Target.RawBucket, upload.Target.RawName), cancellationToken);
+        var stored = await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, upload.Target.RawBucket, upload.Target.RawName, caller), cancellationToken);
 
         return reply.Json(resources.Object(Uri.UnescapeDataString(upload.Target.RawBucket), Uri.UnescapeDataString(upload.Target.RawName), stored!, digests));
     }

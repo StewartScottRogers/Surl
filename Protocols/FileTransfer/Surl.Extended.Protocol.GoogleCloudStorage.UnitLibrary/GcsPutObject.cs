@@ -67,14 +67,14 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
             return reply.Error(GcsError.InvalidObjectName);
         }
 
-        if (await GenerationRefusalAsync(request, target, mapping, cancellationToken) is { } generationRefusal)
+        if (await GenerationRefusalAsync(request, target, caller, mapping, cancellationToken) is { } generationRefusal)
         {
             return reply.Error(generationRefusal);
         }
 
         return CreateFolders(target, caller) is { } folderRefusal
             ? reply.Error(folderRefusal)
-            : await StoreAsync(reply, request, target, mapping, new GcsUploadChecks(sent!, bodyCheck), cancellationToken);
+            : await StoreAsync(reply, request, target, caller, mapping, new GcsUploadChecks(sent!, bodyCheck), cancellationToken);
     }
 
     /// <summary>
@@ -145,14 +145,14 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
         store.ExposureOptions.MaxUploadBytes > 0 && length > store.ExposureOptions.MaxUploadBytes;
 
     // x-goog-if-generation-match and x-goog-if-metageneration-match against the object there now.
-    private async Task<GcsError?> GenerationRefusalAsync(HttpRequest request, GcsRequestTarget target, ContentPathMapping mapping, CancellationToken cancellationToken)
+    private async Task<GcsError?> GenerationRefusalAsync(HttpRequest request, GcsRequestTarget target, ContentCaller caller, ContentPathMapping mapping, CancellationToken cancellationToken)
     {
         if (!GcsGenerationConditions.AreGiven(request.Fields))
         {
             return null;
         }
 
-        var current = await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, target.RawBucket, target.RawName), cancellationToken);
+        var current = await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, target.RawBucket, target.RawName, caller), cancellationToken);
 
         return GcsGenerationConditions.Check(request.Fields, current);
     }
@@ -196,11 +196,11 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
         _ => store.CreateDirectory(folder) == ContentChangeResult.Done ? null : GcsError.AccessDenied,
     };
 
-    private async Task<HttpAnswer> StoreAsync(GcsReply reply, HttpRequest request, GcsRequestTarget target, ContentPathMapping mapping, GcsUploadChecks checks, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> StoreAsync(GcsReply reply, HttpRequest request, GcsRequestTarget target, ContentCaller caller, ContentPathMapping mapping, GcsUploadChecks checks, CancellationToken cancellationToken)
     {
         if (target.RawName.EndsWith('/'))
         {
-            return await StoreFolderAsync(reply, request, target, checks.BodyCheck, cancellationToken);
+            return await StoreFolderAsync(reply, request, target, caller, checks.BodyCheck, cancellationToken);
         }
 
         var opening = await store.OpenUploadAsync(mapping, new ContentUploadOpening(StartsFromExistingBytes: false, CreatesMissingFile: true, RefusesExistingFile: false), cancellationToken);
@@ -211,13 +211,13 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
 
         await using (session)
         {
-            return await WriteAsync(reply, request, target, mapping, session, checks, cancellationToken);
+            return await WriteAsync(reply, request, target, caller, mapping, session, checks, cancellationToken);
         }
     }
 
     // A zero-byte PUT of a name ending in / creates the folder, once a signature binding the
     // empty body is finished; a body is 400 InvalidObjectName.
-    private async Task<HttpAnswer> StoreFolderAsync(GcsReply reply, HttpRequest request, GcsRequestTarget target, IHttpRequestBodyCheck? bodyCheck, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> StoreFolderAsync(GcsReply reply, HttpRequest request, GcsRequestTarget target, ContentCaller caller, IHttpRequestBodyCheck? bodyCheck, CancellationToken cancellationToken)
     {
         if (request.Body.IsAnnounced)
         {
@@ -234,8 +234,9 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
         var generation = GcsGeneration.Of(reply.Now);
 
         // The folder, already created, is recorded as an object so List Objects lists it as x/
-        // (ADR-0110, decision 6). A folder in a share has no index key, so it stands as a folder only.
-        if (GcsIndexKey.OfFolderObject(store, Uri.UnescapeDataString(target.RawBucket), Uri.UnescapeDataString(target.RawName)) is not { } indexKey)
+        // (ADR-0110, decision 6). A folder in a share the caller may read has no index key, so it
+        // stands as a folder only.
+        if (GcsIndexKey.OfFolderObject(store, Uri.UnescapeDataString(target.RawBucket), Uri.UnescapeDataString(target.RawName), caller) is not { } indexKey)
         {
             return Stored(reply, digests, generation);
         }
@@ -252,7 +253,7 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
     // The body goes into the upload session, which is committed only once the body is the one
     // signed and then matches every digest sent; refused, the session is disposed uncommitted and
     // the old object stands.
-    private async Task<HttpAnswer> WriteAsync(GcsReply reply, HttpRequest request, GcsRequestTarget target, ContentPathMapping mapping, ContentUploadSession session, GcsUploadChecks checks, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> WriteAsync(GcsReply reply, HttpRequest request, GcsRequestTarget target, ContentCaller caller, ContentPathMapping mapping, ContentUploadSession session, GcsUploadChecks checks, CancellationToken cancellationToken)
     {
         using var hashes = new GcsObjectHashes();
         using var bodySha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -279,7 +280,7 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
             return reply.Error(GcsError.AccessDenied);
         }
 
-        var (refusal, generation) = await StoreMetadataAsync(request.Fields, target, mapping, digests.ETag, digests.Crc32cValue, reply.Now, cancellationToken);
+        var (refusal, generation) = await StoreMetadataAsync(request.Fields, target, caller, mapping, digests.ETag, digests.Crc32cValue, reply.Now, cancellationToken);
 
         return refusal is null ? Stored(reply, digests, generation) : reply.Error(refusal);
     }
@@ -290,14 +291,15 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
     /// </summary>
     /// <param name="fields">The fields the metadata is taken from.</param>
     /// <param name="target">The object's bucket and name.</param>
+    /// <param name="caller">Who wrote it, on <c>gs</c>.</param>
     /// <param name="mapping">Where the object's file is.</param>
     /// <param name="eTag">The ETag the object is kept with.</param>
     /// <param name="crc32c">The object's CRC-32C, kept with the ETag.</param>
     /// <param name="now">The upload time, which becomes the generation.</param>
     /// <param name="cancellationToken">Cancels writing the index.</param>
     /// <returns>The refusal, or <see langword="null"/> and the object's generation.</returns>
-    internal Task<(GcsError? Refusal, long Generation)> StoreMetadataAsync(IReadOnlyList<KeyValuePair<string, string>> fields, GcsRequestTarget target, ContentPathMapping mapping, string eTag, uint crc32c, DateTimeOffset now, CancellationToken cancellationToken) =>
-        StoreMetadataAsync(target.RawBucket, target.RawName, mapping, MetadataOf(fields), eTag, crc32c, now, cancellationToken);
+    internal Task<(GcsError? Refusal, long Generation)> StoreMetadataAsync(IReadOnlyList<KeyValuePair<string, string>> fields, GcsRequestTarget target, ContentCaller caller, ContentPathMapping mapping, string eTag, uint crc32c, DateTimeOffset now, CancellationToken cancellationToken) =>
+        StoreMetadataAsync(target.RawBucket, target.RawName, caller, mapping, MetadataOf(fields), eTag, crc32c, now, cancellationToken);
 
     /// <summary>
     /// Keeps a written object's metadata, as built, in the index, for a file the index keys; refused there,
@@ -305,6 +307,7 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
     /// </summary>
     /// <param name="rawBucket">The bucket as sent.</param>
     /// <param name="rawName">The object's name as sent.</param>
+    /// <param name="caller">Who wrote it, on <c>gs</c>.</param>
     /// <param name="mapping">Where the object's file is.</param>
     /// <param name="metadata">The metadata; its ETag and generation are set here.</param>
     /// <param name="eTag">The ETag the object is kept with.</param>
@@ -312,9 +315,9 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
     /// <param name="now">The upload time, which becomes the generation.</param>
     /// <param name="cancellationToken">Cancels writing the index.</param>
     /// <returns>The refusal, or <see langword="null"/> and the object's generation.</returns>
-    internal async Task<(GcsError? Refusal, long Generation)> StoreMetadataAsync(string rawBucket, string rawName, ContentPathMapping mapping, ObjectMetadata metadata, string eTag, uint crc32c, DateTimeOffset now, CancellationToken cancellationToken)
+    internal async Task<(GcsError? Refusal, long Generation)> StoreMetadataAsync(string rawBucket, string rawName, ContentCaller caller, ContentPathMapping mapping, ObjectMetadata metadata, string eTag, uint crc32c, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (GcsIndexKey.OfRaw(store, rawBucket, rawName) is not { } indexKey)
+        if (GcsIndexKey.OfRaw(store, rawBucket, rawName, caller) is not { } indexKey)
         {
             return (null, GcsGeneration.Of(store.GetFileStatus(mapping)!.LastModifiedUtc));
         }

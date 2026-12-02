@@ -166,7 +166,7 @@ internal sealed class GcsJsonRequestAnswerer(ContentStore store, GcsObjectProper
         var objects = new List<(string Name, ObjectProperties Properties, GcsObjectDigests Digests)>();
         foreach (var file in page.Contents)
         {
-            if (await properties.ReadAsync(file.Mapping, GcsIndexKey.Of(store, bucket, file.Key), cancellationToken) is { } found)
+            if (await properties.ReadAsync(file.Mapping, GcsIndexKey.Of(store, bucket, file.Key, caller), cancellationToken) is { } found)
             {
                 objects.Add((file.Key, found, await properties.DigestsAsync(file.Mapping, found, cancellationToken)));
             }
@@ -224,7 +224,7 @@ internal sealed class GcsJsonRequestAnswerer(ContentStore store, GcsObjectProper
     {
         var (refusal, mapping, found) = await FindForWriteAsync(reply, request, target, route, caller, cancellationToken);
 
-        return refusal ?? await update.AnswerAsync(reply, request, route, mapping!, found!, route.Operation == GcsJsonOperation.PatchObject, resources, cancellationToken);
+        return refusal ?? await update.AnswerAsync(reply, request, route, caller, mapping!, found!, route.Operation == GcsJsonOperation.PatchObject, resources, cancellationToken);
     }
 
     // What a write to an existing object needs: --allow-uploads, a query that is no media read, the object itself, and its conditions met.
@@ -256,7 +256,7 @@ internal sealed class GcsJsonRequestAnswerer(ContentStore store, GcsObjectProper
     {
         var mapping = store.MapBucketRequestPathForCaller($"/{route.RawBucket}/{route.RawName}", caller);
         var found = mapping.IsMapped
-            ? await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, route.RawBucket, route.RawName), cancellationToken)
+            ? await properties.ReadAsync(mapping, GcsIndexKey.OfRaw(store, route.RawBucket, route.RawName, caller), cancellationToken)
             : null;
 
         return (mapping, found is not null && (query.Generation is null || query.Generation == found.Generation) ? found : null);
