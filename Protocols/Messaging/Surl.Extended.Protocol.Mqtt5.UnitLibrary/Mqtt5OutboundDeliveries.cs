@@ -47,21 +47,26 @@ internal sealed class Mqtt5OutboundDeliveries
 
     /// <summary>
     /// Resends what the session has in flight, then sends its waiting messages, in order, until
-    /// <paramref name="cancellationToken"/> is cancelled.
+    /// <paramref name="finishToken"/> or <paramref name="cancellationToken"/> is cancelled.
+    /// <paramref name="finishToken"/> only stops it taking waiting messages: every resend, and the
+    /// write of a message already taken, is still completed, so nothing is left in flight unsent.
+    /// <paramref name="cancellationToken"/> cuts off whatever it is doing.
     /// </summary>
-    /// <param name="cancellationToken">Ends the sending.</param>
-    /// <returns>A task that completes when the sending has been cancelled.</returns>
-    public async Task RunAsync(CancellationToken cancellationToken)
+    /// <param name="finishToken">Ends the sending once what is in flight has been written.</param>
+    /// <param name="cancellationToken">Ends the sending at once, a write included.</param>
+    /// <returns>A task that completes when the sending has ended.</returns>
+    public async Task RunAsync(CancellationToken finishToken, CancellationToken cancellationToken)
     {
+        using var takingNoMore = CancellationTokenSource.CreateLinkedTokenSource(finishToken, cancellationToken);
         try
         {
             await ResendInFlightAsync(cancellationToken);
             while (true)
             {
-                await SendNextWaitingAsync(cancellationToken);
+                await SendNextWaitingAsync(takingNoMore.Token, cancellationToken);
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (takingNoMore.IsCancellationRequested)
         {
         }
     }
@@ -148,7 +153,7 @@ internal sealed class Mqtt5OutboundDeliveries
 
     /// <summary>
     /// Sends one delivery now: waits for room in flight when its QoS is above 0, then writes it. Only the one-shot
-    /// read calls it, after the sending loop has stopped and once <see cref="HasRoomFor"/> says yes.
+    /// read calls it, after the sending loop has ended and once <see cref="HasRoomFor"/> says yes.
     /// </summary>
     /// <param name="delivery">The delivery.</param>
     /// <param name="cancellationToken">Ends the wait and the write.</param>
@@ -166,10 +171,10 @@ internal sealed class Mqtt5OutboundDeliveries
     // The message stays in the session while it waits for room, so a connection that ends
     // meanwhile leaves it for the next one, still ahead of those that arrived after it. It leaves
     // the session and goes in flight in one step; one the session dropped before that is not sent.
-    private async ValueTask SendNextWaitingAsync(CancellationToken cancellationToken)
+    private async ValueTask SendNextWaitingAsync(CancellationToken takingNoMoreToken, CancellationToken cancellationToken)
     {
-        var delivery = await session.PeekAsync(cancellationToken);
-        await WaitForRoomAsync(delivery.QualityOfService, cancellationToken);
+        var delivery = await session.PeekAsync(takingNoMoreToken);
+        await WaitForRoomAsync(delivery.QualityOfService, takingNoMoreToken);
         var now = context.TimeProvider.GetUtcNow();
         if (TopicNameToSend(delivery, now) is not { } topicName)
         {

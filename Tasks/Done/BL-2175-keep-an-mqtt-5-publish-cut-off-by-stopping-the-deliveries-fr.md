@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests]
 requirement: none
 created: 2026-11-28
-completed:
+completed: 2026-12-02
 ---
 # BL-2175 — Keep an MQTT 5 PUBLISH cut off by stopping the deliveries from holding its slot unsent
 
@@ -28,17 +28,20 @@ Alive, `DISCONNECT` `0x8D`, and the Will is published.
 
 ## Acceptance criteria
 
-- [ ] A test in which a live QoS 1 delivery is being written when the one-shot `SUBSCRIBE` stops the loop
+- [x] A test in which a live QoS 1 delivery is being written when the one-shot `SUBSCRIBE` stops the loop
       shows the client receiving it whole, then, after its `PUBACK`s, every retained message and
       `DISCONNECT` `0x00`.
-- [ ] A test shows the same for a resumed session whose resend is still writing when the loop is stopped.
-- [ ] A stopping server's `DISCONNECT` `0x8B` still ends within its one-second write deadline.
-- [ ] `dotnet build Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests -warnaserror` is clean and
+- [x] A test shows the same for a resumed session whose resend is still writing when the loop is stopped.
+- [x] A stopping server's `DISCONNECT` `0x8B` still ends within its one-second write deadline.
+- [x] `dotnet build Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests -warnaserror` is clean and
       the fast tests pass.
 
 ## Notes
+
+Decision: `RunAsync` takes a finish token (stops taking waiting messages, completes resends and the write in hand) and a cancel token. The one-shot read waits for that under the Keep Alive, restarting while writes progress; 0x8D/0x8E otherwise. Only `StopDeliveriesAsync` cuts a write off, so the 0x8B write deadline is unchanged.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-29: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Deliveries finish in-flight writes before the one-shot read; tests green
