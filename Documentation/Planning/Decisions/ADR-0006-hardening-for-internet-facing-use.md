@@ -17,6 +17,7 @@
 - **Amended by:** [Amendment 6](#amendment-6-bl-2158-2026-11-28-one-head-clock-covers-an-implicit-tls-handshake-and-the-first-head) of this record (sections 1 and 4: one head clock covers an implicit-TLS handshake and the first head, and starts after an `accept`-stage delay; an in-protocol TLS upgrade has a head timeout of its own; which transports and protocols time the first head otherwise; not built at the time of the amendment)
 - **Amended by:** [Amendment 7](#amendment-7-bl-2206-2026-11-29-section-5s-write-deadline-on-an-http2-stream) of this record (section 5 on an HTTP/2 stream: a limit's refusal has the one second, and past it the whole connection closes with nothing more written; a refusal that is no limit's has no deadline on a stream)
 - **Amended by:** [Amendment 8](#amendment-8-bl-2274-2026-11-29-a-limit-during-an-in-protocol-tls-upgrade-writes-nothing) of this record (section 5: the idle timeout or maximum duration during an in-protocol TLS upgrade writes no limit reply and resets nothing; built for SMTP)
+- **Amended by:** [Amendment 9](#amendment-9-bl-2145-2026-12-02-which-version-numbers-a-peer-may-be-sent) of this record (section 3: surl's, .NET's and the operating system's version are never sent; a constant naming the protocol or product semantics followed may be, as NATS, Redis and Azure Storage do; MCP `serverInfo.version` is the one exception)
 
 ## Context
 
@@ -698,3 +699,48 @@ in-protocol upgrades were not examined for this amendment.
   would also hide a write that failed for another reason.
 - **Leave the limit unarmed during the handshake.** The head timeout bounds the handshake, but may be turned off or
   be longer than the maximum exchange duration, which must still hold.
+
+## Amendment 9 (BL-2145, 2026-12-02): which version numbers a peer may be sent
+
+**Decided by Claude under Stewart's delegation** (root `CLAUDE.md`, "Decisions"). No upstream curl behaviour was
+measured for it: the question is what surl sends, not what curl does. `Protocols/` and `Foundation/` were searched
+for every version a peer is sent; decision 2's table is what that found.
+
+Section 3's "no version number in a banner" has one purpose: a peer learns nothing it could use to pick an exploit
+for surl, .NET or the host. It was written before the extended servers, whose protocols make a client read a version
+field before it connects. Read to the letter it forbids those fields, and a stand-in that omits them fails the client
+library in the test it stands in for.
+
+### Decision
+
+1. **Never sent, as section 3 says:** surl's own version, .NET's version, the operating system's version, and any
+   other number that changes with a surl build. Banners stay `surl` (`Server: surl`, `SSH-2.0-surl`, the FTP `220`).
+2. **A peer may be sent a version that names the protocol or product semantics surl follows, when it is a constant
+   in the source that no build changes.** It tells a peer which dialect to speak, not what runs the server:
+
+   | Server | What is sent | Constant |
+   | --- | --- | --- |
+   | NATS | `INFO` `version` | `NatsInfo.ServedVersion`, `2.10.0` (ADR-0113) |
+   | Redis | `HELLO` `version` | `RedisConnectionCommands.ReportedVersion`, `7.4.0` (ADR-0106 decision 0) |
+   | Azure Storage | `x-ms-version` | the service API version, `2025-01-05` (ADR-0083) |
+   | Kafka, STOMP, SignalR, MCP `protocolVersion`, SSH, TLS, HTTP | the protocol version negotiated or answered | fixed by each protocol's specification |
+
+3. **The MCP `serverInfo.version` is the one exception to decision 1, and it is surl's informational version**
+   (ADR-0111; ADR-0103 for `surl-mcp`; `McpServerIdentity`). The MCP specification makes `Implementation.version`
+   a required field, and an agent's client records it to tell one build from another. Only the `mcp`, `mcps` and
+   `mcp-stdio` servers and `surl-mcp` send it; the first three are extended servers, off with `SURL_EXTENSIONS=0`,
+   and the last speaks on standard input and output, not to a network peer.
+4. **A new server that sends a version adds a row to decision 2's table in the same change.** Only MCP may send a
+   number that changes with a build.
+
+### Rejected
+
+- **Send a fixed `serverInfo.version` from the MCP servers too.** It would keep decision 1 without an exception, but
+  an agent debugging a test could no longer tell which surl answered, which is the field's one use, and the exposure
+  is limited to servers an operator turns on. If the stricter rule is wanted, the change is one constant in
+  `McpServerIdentity`; nothing else here depends on the exception.
+- **Strip `version` from the NATS `INFO` and Redis `HELLO`.** NATS client libraries read it to choose features and
+  Redis clients read it from `HELLO`; omitting it fails or degrades the test using surl as a stand-in. A constant that
+  is not surl's reveals nothing about surl.
+- **Keep the sentence as written and treat the fields as breaches to fix.** Every server above would lose a field its
+  protocol requires, to defend against nothing the constants disclose.
