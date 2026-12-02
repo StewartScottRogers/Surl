@@ -22,11 +22,13 @@ Filed by BL-2315: its spanning test lists this server as a known gap (NFR-017). 
 
 ## Acceptance criteria
 
-- [ ] A test in `Surl.Extended.Protocol.S3.UnitTests` fails when the refusal write at any limit takes more than one second on the fake clock.
+- [x] A test in `Surl.Extended.Protocol.S3.UnitTests` fails when the refusal write at any limit takes more than one second on the fake clock.
 
-- [ ] The server moves from the gap list to the coverage table in `LimitRefusalWriteDeadlineCoverageTests`.
+- [x] The server moves from the gap list to the coverage table in `LimitRefusalWriteDeadlineCoverageTests`.
 
 ## Notes
+
+No production change: the S3 server answers every limit refusal through the shared HTTP/1 refusal writer, which already bounds the write by one second (`EntityTooLarge` and `RequestHeaderSectionTooLarge` are refusals). `S3LimitRefusalDeadlineTests` stalls the client for a PutObject and an UploadPart announced past `--max-filesize` and for a head past `--max-request-head`. The chunked PutObject is not a limit refusal here (no stalled write), so it is not tested. The connection-limit refusal is bounded by the serving engine (`ServingEngineTests`).
 
 ## Log
 

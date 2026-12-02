@@ -35,6 +35,7 @@ public sealed class LimitRefusalWriteDeadlineCoverageTests
         (["amqp", "amqps"], ["Amqp0BrokerConnectionTests"]),
         (["amqp1", "amqp1s"], ["Amqp1ContainerConnectionTests"]),
         (["az", "abfs", "abfss"], ["AzureTooLargeWriteDeadlineTests"]),
+        (["s3"], ["ServingEngineTests", "S3LimitRefusalDeadlineTests"]),
         (["dns"], ["DnsOverHttpsHandlerTests"]),
         (["gs"], ["GcsReplyTests"]),
         (["grpc", "grpcs"], ["GrpcLimitRefusalDeadlineTests"]),
@@ -62,7 +63,6 @@ public sealed class LimitRefusalWriteDeadlineCoverageTests
     /// <summary>Servers with no check yet, each with the task that adds it. Remove a row when its task is done.</summary>
     private static readonly (string[] Schemes, string Task)[] KnownGaps =
     [
-        (["s3"], "BL-2317"),
         (["mcp", "mcps"], "BL-2318"),
     ];
 
