@@ -32,3 +32,4 @@ Found while working BL-2262 (2026-11-29), by reading the code; nothing was run. 
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
