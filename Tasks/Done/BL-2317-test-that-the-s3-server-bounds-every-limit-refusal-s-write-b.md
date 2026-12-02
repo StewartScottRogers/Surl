@@ -8,7 +8,7 @@ depends-on: []
 touches: [Surl.Extended.Protocol.S3.UnitTests, Surl.Composition.UnitTests]
 requirement: NFR-017
 created: 2026-12-02
-completed:
+completed: 2026-12-02
 ---
 # BL-2317 — Test that the S3 server bounds every limit refusal's write by one second
 
@@ -34,3 +34,4 @@ No production change: the S3 server answers every limit refusal through the shar
 
 - 2026-12-02: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. S3 limit-refusal writes tested and in the coverage table
