@@ -38,3 +38,4 @@ Stand-in: documents only; changes no store, event, seed, reset or fault.
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
