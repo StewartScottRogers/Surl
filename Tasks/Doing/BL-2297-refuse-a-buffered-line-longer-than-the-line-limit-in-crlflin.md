@@ -33,3 +33,4 @@ Stand-in: a test that sets a small `--max-line` gets the same refusal however th
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
