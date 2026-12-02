@@ -255,8 +255,8 @@ No option is added.
 
 ### 9. The build
 
-Each task is one library, `Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary` and its
-`.UnitTests`, and each keeps that project's quality gates:
+Each task but two changes only the GoogleCloudStorage library, `Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary`, and its
+`.UnitTests`; BL-1044 changed `Surl.Cli` and the matrix, and BL-1045 also changed `Surl.Content`. Each keeps its projects' quality gates:
 
 | Task | Builds |
 | --- | --- |

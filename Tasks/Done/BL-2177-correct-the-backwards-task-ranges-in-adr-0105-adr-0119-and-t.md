@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0105-how-the-kafka-broker-answers-kafka-and-kafkas.md, Documentation/Planning/Decisions/ADR-0119-how-the-signalr-server-answers-signalr-and-signalrs.md, Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md, Documentation/Planning/Decisions/ADR-0148-how-the-google-cloud-storage-server-answers-the-json-api.md]
 requirement: none
 created: 2026-11-28
-completed:
+completed: 2026-12-02
 ---
 # BL-2177 — Correct the backwards task ranges in ADR-0105, ADR-0119 and the upstream pass-rate document
 
@@ -31,13 +31,16 @@ Noticed while working BL-2160 on 2026-11-28, which corrected the same fault in t
 
 ## Acceptance criteria
 
-- [ ] No `BL-<a> to BL-<b>` in ADR-0105, ADR-0119 or the pass-rate document has `b` lower than `a`.
-- [ ] Each corrected reference names only tasks that exist on the board and that did the work the sentence describes.
-- [ ] ADR-0148 decision 9 names the tasks that changed a project other than the GoogleCloudStorage library.
+- [x] No `BL-<a> to BL-<b>` in ADR-0105, ADR-0119 or the pass-rate document has `b` lower than `a`.
+- [x] Each corrected reference names only tasks that exist on the board and that did the work the sentence describes.
+- [x] ADR-0148 decision 9 names the tasks that changed a project other than the GoogleCloudStorage library.
 
 ## Notes
+
+- ADR-0105: BL-698, BL-699 and BL-702 (zstd decode, zstd encode, Snappy and LZ4). ADR-0119: BL-755 to BL-757. Pass-rate: BL-896 to BL-899 (the four mail fixes). ADR-0148 decision 9 names BL-1044 and BL-1045.
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Backwards task ranges in ADR-0105, ADR-0119 and the pass-rate document corrected; ADR-0148 decision 9 names BL-1044 and BL-1045

@@ -334,7 +334,7 @@ No new option is added: ADR-0006's options cover what a test harness tunes.
   that negotiates (versions 0 and 1), upgrades to WebSockets, speaks the JSON hub protocol, echoes,
   broadcasts, streams, collects uploads, fails on request, keeps the connection alive and times out
   silent clients; `signalrs://` is the same inside TLS.
-- BL-448 to BL-450 build it, BL-757 to BL-756 complete it, and the Curl port's client may connect to
+- BL-448 to BL-450 build it, BL-755 to BL-757 complete it, and the Curl port's client may connect to
   it as a live client in `Integration` tests (BL-451, ADR-0083).
 - The requirement matrix [`SignalR.md`](../../Conformance/Extended/SignalR.md) traces each
   server-side requirement to BL-448, BL-449 or a later task; each task replaces its ID with the
