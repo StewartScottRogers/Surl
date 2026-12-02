@@ -294,7 +294,9 @@ Durable and shared topic subscriptions (BL-960; ADR-0146 decision 3):
   `amqp:unauthorized-access`. A consume refused `AccessDenied` because the queue was made again since the
   bind, with no filter, is followed by that same bind step and one more consume, no further
   (ADR-0146 Amendment 15; BL-2298); a queue bound to another filter still refuses
-  `amqp:unauthorized-access`. The consume is `BusConnection.ConsumeSubscriptionQueue`, which takes
+  `amqp:unauthorized-access`. The container binds with `BusConnection.BindSubscriptionQueue`, which refuses a queue
+  carrying no description or another (`amqp:resource-locked`, the queue stays unbound; ADR-0146 Amendment 16; BL-2299).
+  The consume is `BusConnection.ConsumeSubscriptionQueue`, which takes
   only the queue carrying this description and bound to exactly this filter. The bus takes no direct
   send to a described queue, so no other protocol's `$queue` send reaches a subscription.
 - Another link or connection holding the queue is `amqp:resource-locked` (a shared one is held only by a

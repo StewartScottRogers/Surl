@@ -224,6 +224,25 @@ public sealed class BusConnection : IDisposable
     }
 
     /// <summary>
+    /// Binds a queue as <see cref="BindQueue(string, string)"/> does, but only while the queue carries
+    /// exactly this subscription description, judged under the lock the bindings change under
+    /// (ADR-0146, Amendment 16): a queue with no description, or another, is not bound.
+    /// </summary>
+    /// <param name="queueName">The queue's name.</param>
+    /// <param name="filter">A canonical topic filter (<see cref="CanonicalTopicName.IsValidFilter"/>).</param>
+    /// <param name="subscriptionDescription">The description the queue must carry now.</param>
+    /// <returns><see cref="MessageBusOutcome.QueueDescriptionDiffers"/> when the queue carries another
+    /// description or none; otherwise as <see cref="BindQueue(string, string)"/>.</returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="ObjectDisposedException">The connection has been disposed.</exception>
+    public MessageBusOutcome BindSubscriptionQueue(string queueName, string filter, string subscriptionDescription)
+    {
+        ArgumentNullException.ThrowIfNull(queueName);
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(subscriptionDescription);
+        return bus.RunAs(Exchange, () => bus.BindQueue(this, queueName, filter, bind: true, subscriptionDescription));
+    }
+    /// <summary>
     /// Removes a queue's binding to a filter; a filter it is not bound to is no error. No filter is
     /// removed from a queue carrying a subscription description, whoever asks (ADR-0146, Amendment 13).
     /// </summary>

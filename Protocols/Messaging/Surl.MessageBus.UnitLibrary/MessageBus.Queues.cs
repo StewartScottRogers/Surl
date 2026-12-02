@@ -145,7 +145,9 @@ public sealed partial class MessageBus
         }
     }
 
-    internal MessageBusOutcome BindQueue(BusConnection connection, string queueName, string filter, bool bind)
+    // requiredDescription, when not null, is the subscription description the queue must carry now, judged
+    // under the lock the binding changes under (ADR-0146, Amendment 16).
+    internal MessageBusOutcome BindQueue(BusConnection connection, string queueName, string filter, bool bind, string? requiredDescription = null)
     {
         if (!CanonicalTopicName.IsValidFilter(filter))
         {
@@ -163,6 +165,11 @@ public sealed partial class MessageBus
             if (queue is null)
             {
                 return outcome;
+            }
+
+            if (requiredDescription is not null && !string.Equals(queue.SubscriptionDescription, requiredDescription, StringComparison.Ordinal))
+            {
+                return MessageBusOutcome.QueueDescriptionDiffers;
             }
 
             if (!(bind ? queue.TakesBinding(connection, filter) : queue.TakesUnbinding))

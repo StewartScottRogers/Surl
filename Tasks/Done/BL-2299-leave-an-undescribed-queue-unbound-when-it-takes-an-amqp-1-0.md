@@ -8,7 +8,7 @@ depends-on: [BL-2165]
 touches: [Protocols/Messaging/Surl.MessageBus.UnitLibrary, Protocols/Messaging/Surl.MessageBus.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests, Documentation/Planning/Decisions/ADR-0146-how-the-amqp-1-0-container-serves-transactions-durable-subscriptions-and-source-filters.md]
 requirement: none
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2299 — Leave an undescribed queue unbound when it takes an AMQP 1.0 subscription queue's name
 
@@ -31,15 +31,18 @@ no subscription description adds no topic binding to that queue.
 
 ## Acceptance criteria
 
-- [ ] `Surl.Extended.Protocol.Amqp1.UnitTests`: a subscription queue replaced between the declare and the bind by a queue with no description is refused `amqp:resource-locked`, stays, and takes no later publish on the subscription's topic.
-- [ ] `Surl.MessageBus.UnitTests` covers the bus operation that refuses the bind, if one is added.
-- [ ] A client's `BindQueue` on a queue with no description behaves as before (existing bus tests unchanged and green).
-- [ ] ADR-0146 and the two libraries' `CLAUDE.md` state the rule.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests are green, and both libraries keep 100% line and branch coverage.
+- [x] `Surl.Extended.Protocol.Amqp1.UnitTests`: a subscription queue replaced between the declare and the bind by a queue with no description is refused `amqp:resource-locked`, stays, and takes no later publish on the subscription's topic.
+- [x] `Surl.MessageBus.UnitTests` covers the bus operation that refuses the bind, if one is added.
+- [x] A client's `BindQueue` on a queue with no description behaves as before (existing bus tests unchanged and green).
+- [x] ADR-0146 and the two libraries' `CLAUDE.md` state the rule.
+- [x] `dotnet build -warnaserror` is clean, the fast tests are green, and both libraries keep 100% line and branch coverage.
 
 ## Notes
+
+- Added `BusConnection.BindSubscriptionQueue` (description judged under the binding lock); the container uses it for both binds. ADR-0146 Amendment 16.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Subscription bind asks for the description; ADR-0146 Amendment 16

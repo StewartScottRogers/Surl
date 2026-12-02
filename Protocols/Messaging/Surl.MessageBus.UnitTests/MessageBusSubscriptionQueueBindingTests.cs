@@ -247,6 +247,41 @@ public sealed class MessageBusSubscriptionQueueBindingTests
         Assert.AreEqual(1, QueuedBy(declarer, "news"));
     }
 
+    [TestMethod]
+    [DataRow(null, DisplayName = "no description")]
+    [DataRow("another", DisplayName = "another description")]
+    public void BindSubscriptionQueue_AQueueWithoutThisDescription_IsRefusedAndStaysUnbound(string? carried)
+    {
+        using var declarer = bus.Connect();
+        declarer.DeclareQueue(Queue, subscriptionDescription: carried);
+
+        var bound = declarer.BindSubscriptionQueue(Queue, Filter, Description);
+
+        Assert.AreEqual(MessageBusOutcome.QueueDescriptionDiffers, bound);
+        Assert.AreEqual(0, QueuedBy(declarer, "sport/chess"));
+    }
+
+    [TestMethod]
+    public void BindSubscriptionQueue_AQueueWithThisDescription_IsBound()
+    {
+        using var declarer = bus.Connect();
+        declarer.DeclareQueue(Queue, subscriptionDescription: Description);
+
+        var bound = declarer.BindSubscriptionQueue(Queue, Filter, Description);
+
+        Assert.AreEqual(MessageBusOutcome.Succeeded, bound);
+        Assert.AreEqual(1, QueuedBy(declarer, "sport/chess"));
+    }
+
+    [TestMethod]
+    public void BindSubscriptionQueue_ANullArgument_Throws()
+    {
+        using var declarer = bus.Connect();
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => declarer.BindSubscriptionQueue(null!, Filter, Description));
+        Assert.ThrowsExactly<ArgumentNullException>(() => declarer.BindSubscriptionQueue(Queue, null!, Description));
+        Assert.ThrowsExactly<ArgumentNullException>(() => declarer.BindSubscriptionQueue(Queue, Filter, null!));
+    }
     private static void DeclareAndBind(BusConnection connection)
     {
         Assert.AreEqual(MessageBusOutcome.Succeeded, connection.DeclareQueue(Queue, subscriptionDescription: Description).Outcome);

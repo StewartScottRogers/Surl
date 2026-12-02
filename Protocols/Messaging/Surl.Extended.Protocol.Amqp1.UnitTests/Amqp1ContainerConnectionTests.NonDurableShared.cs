@@ -312,6 +312,21 @@ public sealed partial class Amqp1ContainerConnectionTests
     }
 
     [TestMethod]
+    [DataRow(true, false, DisplayName = "durable")]
+    [DataRow(true, true, DisplayName = "durable shared")]
+    [DataRow(false, true, DisplayName = "non-durable shared")]
+    public async Task ServeAsync_SubscriptionQueueReplacedWithAQueueWithNoDescriptionBetweenTheDeclareAndTheBind_IsRefusedResourceLockedStaysAndTakesNoPublish(bool durable, bool shared)
+    {
+        var (queueName, flags, attach) = SubscriptionOf(durable, shared);
+        var (bus, _) = BusReplacingTheQueueAfterItsFirstDeclare(queueName, flags, _ => null);
+
+        var (written, _) = await ServeOnBusAsync(bus, Open(), Begin(), BusFrame(attach));
+        bus.Publish(new BusMessage("news", "after the refusal"u8.ToArray()));
+
+        AssertRefusedSubscriptionInUse(written);
+        Assert.AreEqual(new BusQueueInspectResult(MessageBusOutcome.Succeeded, 0, 0, null), bus.Connect("alice").InspectQueue(queueName));
+    }
+    [TestMethod]
     [DataRow("/topic/news", true, DisplayName = "another selector")]
     [DataRow("/topic/weather", false, DisplayName = "another address")]
     public async Task ServeAsync_AttachWithOtherFiltersWhileALinkConsumesTheNonDurableSharedSubscription_IsRefusedResourceLocked(string address, bool filtered)

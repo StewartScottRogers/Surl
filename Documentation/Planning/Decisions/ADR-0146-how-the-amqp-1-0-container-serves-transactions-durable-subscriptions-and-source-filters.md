@@ -1174,3 +1174,23 @@ non-durable shared subscription the refusal then deleted that other connection's
 Alternatives considered: looping until the consume succeeds (unbounded under a peer that keeps remaking the
 queue), and refusing with `amqp:resource-locked` (the queue carries this subscription's own description, so
 nothing else holds it).
+
+## Amendment 16 (BL-2299, 2026-12-02): a subscription bind asks for the description
+
+Decided by Claude under Stewart's delegation.
+
+A queue with no description takes any filter from `BindQueue` (Amendment 13 restricts only a described queue).
+A subscription queue replaced between the container's declare and its bind by a queue with no description was
+therefore bound to the subscription's filter, and the consume then refused it `QueueDescriptionDiffers`
+(`amqp:resource-locked`) while it stayed bound: its owner, judged for no `sub` on that filter, received what
+was published on it.
+
+1. **`BusConnection.BindSubscriptionQueue(queueName, filter, subscriptionDescription)`.** It binds as
+   `BindQueue` does, but answers `QueueDescriptionDiffers` and binds nothing unless the queue carries exactly that
+   description now, judged under the lock the bindings change under, after `UnknownQueue` and `QueueLocked`.
+2. **The container uses it** for both its bind and its one retried bind. A queue with another description or none
+   is `amqp:resource-locked` and stays, unbound.
+3. **A client's `BindQueue` is unchanged.**
+
+Alternative considered: checking the description in the container before calling `BindQueue` (a race: the queue
+can be replaced between the check and the bind).

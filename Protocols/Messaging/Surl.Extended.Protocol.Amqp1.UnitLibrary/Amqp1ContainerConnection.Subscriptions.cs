@@ -133,14 +133,14 @@ public sealed partial class Amqp1ContainerConnection
     // the name.
     private MessageBusOutcome BindQueueDeclaringOnceMoreIfRefused(Amqp1Link link, Amqp1SubscriptionQueue planned)
     {
-        var bound = busConnection.BindQueue(planned.QueueName, planned.TopicFilter);
+        var bound = busConnection.BindSubscriptionQueue(planned.QueueName, planned.TopicFilter, planned.Description);
         if (bound != MessageBusOutcome.AccessDenied)
         {
             return bound;
         }
 
         var declared = DeclareSubscriptionQueue(link, planned);
-        return declared == MessageBusOutcome.Succeeded ? busConnection.BindQueue(planned.QueueName, planned.TopicFilter) : declared;
+        return declared == MessageBusOutcome.Succeeded ? busConnection.BindSubscriptionQueue(planned.QueueName, planned.TopicFilter, planned.Description) : declared;
     }
 
     private MessageBusOutcome BindAndConsume(Amqp1Link link, Amqp1SubscriptionQueue planned)
