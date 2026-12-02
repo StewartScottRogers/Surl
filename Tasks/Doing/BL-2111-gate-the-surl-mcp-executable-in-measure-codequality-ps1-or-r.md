@@ -33,3 +33,4 @@ Stand-in: nothing to add; the gate changes no behaviour of a running server.
 ## Log
 
 - 2026-11-28: Created.
+- 2026-12-02: Backlog -> Doing.
