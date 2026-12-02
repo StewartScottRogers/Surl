@@ -39,3 +39,4 @@ Start in `Application/Surl.Cli.UnitLibrary`: `AiHelpProse.cs` line 206 (the limi
 
 - 2026-11-29: Created.
 - 2026-11-29: BL-2244 added BL-2279 to depends-on (ADR-0055 Amendment 3).
+- 2026-12-02: Backlog -> Doing.
