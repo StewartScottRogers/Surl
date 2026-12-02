@@ -32,3 +32,4 @@ Noticed while working BL-2174. `StompFrameReader.ReadHeadersAsync` throws `Heade
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
