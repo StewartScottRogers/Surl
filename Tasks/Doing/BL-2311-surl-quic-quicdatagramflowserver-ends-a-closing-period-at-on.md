@@ -31,3 +31,4 @@ ADR-0196 (BL-2209) decides it; read it first. Today only the first token ends th
 ## Log
 
 - 2026-12-02: Created.
+- 2026-12-02: Backlog -> Doing.
