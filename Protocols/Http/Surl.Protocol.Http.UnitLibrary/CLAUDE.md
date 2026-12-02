@@ -108,7 +108,9 @@ given a client-certificate trust check (`--cacert`, BL-741, ADR-0082 Amendment 5
 `RequiresClientCertificate`) - and serves the connection with `Surl.Http3`'s `Http3ConnectionServer`, its
 `Http3ServerOptions` naming `server: surl` for the `431` the connection writes itself. Cancelling
 the exchange before the handshake completes stops the flow at once; after it, the HTTP/3 server
-answers it. A flow past `--max-connections` or `--max-connections-per-address` is refused
+answers it. The exchange's `ShutdownToken` is the flow server's closing-end token (ADR-0196, BL-2312):
+on shutdown the flow ends at once after the close, never waiting out QUIC's closing or draining state;
+a limit cancellation still holds it (ADR-0082 Amendment 6). A flow past `--max-connections` or `--max-connections-per-address` is refused
 through its `IDatagramRefusalWriter` with `Surl.Quic`'s `QuicConnectionRefusal`: one Initial holding
 `CONNECTION_CLOSE` `CONNECTION_REFUSED` for a version 1 Initial, no bytes for anything else (BL-740).
 It is an `IGracefulCutDatagramProtocolServer` (BL-1801, ADR-0188 amendment 5): a flow a `close=graceful` drop fault cuts

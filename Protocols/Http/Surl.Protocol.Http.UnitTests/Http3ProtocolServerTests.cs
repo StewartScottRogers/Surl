@@ -302,6 +302,37 @@ public sealed class Http3ProtocolServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ShutdownWithAClientConnected_EndsWithoutTheClockPassingTheClosingState()
+    {
+        using var client = new Http3TestClient { ProtocolServerPolicy = new AnonymousAuthenticationPolicy() };
+        await client.StartAsync(Token);
+        client.Send(0, client.Request("GET", "/file.txt"), fin: true);
+        await client.UntilAsync(() => client.HasEnded(0), Token);
+
+        await client.Shutdown.CancelAsync();
+        await client.UntilAsync(() => client.Serving!.IsCompleted, Token);
+        await client.Serving!;
+
+        Assert.AreEqual(0x100UL, client.CloseCode);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_LimitCancellationNotShutdown_HoldsTheClosingStateUntilTheClockPassesIt()
+    {
+        using var client = new Http3TestClient { ProtocolServerPolicy = new AnonymousAuthenticationPolicy() };
+        await client.StartAsync(Token);
+        client.Send(0, client.Request("GET", "/file.txt"), fin: true);
+        await client.UntilAsync(() => client.HasEnded(0), Token);
+
+        await client.Exchange.CancelAsync();
+        await client.UntilAsync(() => client.HasClosed(), Token);
+
+        Assert.IsFalse(client.Serving!.IsCompleted);
+        await client.FinishAsync(Token);
+        Assert.AreEqual(0x100UL, client.CloseCode);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_Request_IsJudgedAsOnAnEncryptedConnectionWithTheTls13SessionQuicAgreed()
     {
         var policy = new UnitTestAuthenticationPolicy(_ => new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Proceed, [], null));
