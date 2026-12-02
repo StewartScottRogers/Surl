@@ -39,3 +39,4 @@ sends the negotiate first, so its exchanges do not change.
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
