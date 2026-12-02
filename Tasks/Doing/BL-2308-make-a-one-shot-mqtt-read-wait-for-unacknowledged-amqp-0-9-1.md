@@ -31,3 +31,4 @@ Split from BL-2132. BL-2117 (ADR-0100 decision 3.11): a one-shot MQTT `SUBSCRIBE
 ## Log
 
 - 2026-12-02: Created.
+- 2026-12-02: Backlog -> Doing.
