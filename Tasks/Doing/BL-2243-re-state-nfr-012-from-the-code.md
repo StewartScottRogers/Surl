@@ -42,3 +42,4 @@ Read the code, not only the tasks. Check these, seen on 2026-11-29 outside the a
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
 - 2026-12-02: Doing -> Backlog. Lane 1 could not integrate: fast tests failed twice (Surl.Extended.Protocol.Nats.UnitTests failed; then Surl.Extended.Protocol.Nats.UnitTests: ServeAsync_PubWithoutVerboseMode_IsOnTheBusBeforeALaterConnectionsOneShotReadIsAnswered) after rebasing onto the other lanes' work. The work is on branch factory/BL-2243-lane-1-20261202-082039; start with git cherry-pick --no-commit factory/BL-2243-lane-1-20261202-082039 and fix it.
+- 2026-12-02: Backlog -> Doing.
