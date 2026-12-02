@@ -38,6 +38,7 @@ public sealed class LimitRefusalWriteDeadlineCoverageTests
         (["dns"], ["DnsOverHttpsHandlerTests"]),
         (["gs"], ["GcsReplyTests"]),
         (["grpc", "grpcs"], ["GrpcLimitRefusalDeadlineTests"]),
+        (["kafka", "kafkas"], ["KafkaLimitRefusalDeadlineTests"]),
         (["mqtt5", "mqtt5s"], ["Mqtt5BrokerTests"]),
         (["mqtt5+ws"], ["Mqtt5WebSocketServerTests"]),
         (["nats", "natss"], ["NatsServerConnectionTests"]),
@@ -61,7 +62,6 @@ public sealed class LimitRefusalWriteDeadlineCoverageTests
     /// <summary>Servers with no check yet, each with the task that adds it. Remove a row when its task is done.</summary>
     private static readonly (string[] Schemes, string Task)[] KnownGaps =
     [
-        (["kafka", "kafkas"], "BL-2316"),
         (["s3"], "BL-2317"),
         (["mcp", "mcps"], "BL-2318"),
     ];

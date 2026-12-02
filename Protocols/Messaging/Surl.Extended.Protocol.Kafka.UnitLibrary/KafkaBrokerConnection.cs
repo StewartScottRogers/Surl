@@ -17,6 +17,9 @@ internal sealed class KafkaBrokerConnection(
     IAuthenticationPolicy authenticationPolicy,
     FrozenDictionary<KafkaApiKey, IKafkaApiAnswerer> answerers)
 {
+    /// <summary>How long a refusal for a passed limit has to be written (ADR-0006, section 5).</summary>
+    internal static readonly TimeSpan LimitRefusalWriteDeadline = TimeSpan.FromSeconds(1);
+
     private readonly KafkaRequestFrameReader reader = new(connection, context.Limits.MaxMessageBytes);
     private readonly KafkaConnectionState state = new(connection.TlsSession);
     private bool isAnonymousAllowed;
@@ -53,7 +56,13 @@ internal sealed class KafkaBrokerConnection(
     {
         if (reply.Frame is { } bytes)
         {
-            await connection.WriteAsync(bytes, context.CancellationToken);
+            var isWritten = reply.IsLimitRefusal
+                ? await WriteLimitRefusalAsync(bytes)
+                : await WriteUnboundedAsync(bytes);
+            if (!isWritten)
+            {
+                return false;
+            }
         }
 
         if (reply.CloseNote is not { } note)
@@ -64,6 +73,31 @@ internal sealed class KafkaBrokerConnection(
         var how = reply.Frame is null ? "closed with no reply" : "closed after the reply";
         context.Log.Note($"{note}; {how}.");
         return false;
+    }
+
+    private async ValueTask<bool> WriteUnboundedAsync(byte[] bytes)
+    {
+        await connection.WriteAsync(bytes, context.CancellationToken);
+        return true;
+    }
+
+    // A refusal for a passed limit has one second on the exchange's clock to be written; a peer that does not
+    // read it in time is closed without it, never aborted (ADR-0006, section 5). The deadline is linked to
+    // shutdown, never to the exchange's token, so a refusal written as the exchange is cancelled still gets its time.
+    private async ValueTask<bool> WriteLimitRefusalAsync(byte[] bytes)
+    {
+        using var deadline = new CancellationTokenSource(LimitRefusalWriteDeadline, context.TimeProvider);
+        using var deadlineOrShutdown = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, context.ShutdownToken);
+        try
+        {
+            await connection.WriteAsync(bytes, deadlineOrShutdown.Token);
+            return true;
+        }
+        catch (OperationCanceledException) when (!context.ShutdownToken.IsCancellationRequested)
+        {
+            context.Log.Note("A limit refusal was not written within the one-second write deadline; closed.");
+            return false;
+        }
     }
 
     // One first head clock covers the first request and, when a login is required, the login
@@ -188,10 +222,11 @@ internal sealed class KafkaBrokerConnection(
     private static Reply Closed(string note) => new(null, note);
 
     // What goes on the wire, if anything, and why the connection closes after it, if it does.
-    private readonly record struct Reply(byte[]? Frame, string? CloseNote)
+    private readonly record struct Reply(byte[]? Frame, string? CloseNote, bool IsLimitRefusal = false)
     {
         public static Reply Of(KafkaAnswer answer, int correlationId, short responseHeaderVersion) => new(
             answer.ResponseBody is { } body ? KafkaResponseFrame.Encode(correlationId, responseHeaderVersion, body.Span) : null,
-            answer.CloseNote);
+            answer.CloseNote,
+            answer.IsLimitRefusal);
     }
 }
