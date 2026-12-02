@@ -8,7 +8,7 @@ depends-on: [BL-2191, BL-2192, BL-2215, BL-2216, BL-2218, BL-2212, BL-2213, BL-2
 touches: [Documentation/Product/Requirements.md]
 requirement: NFR-017
 created: 2026-11-28
-completed:
+completed: 2026-12-02
 ---
 # BL-2189 — Re-state NFR-017 once every server bounds its limit refusal writes
 
@@ -22,12 +22,12 @@ Filed while working BL-2143 (2026-11-28), after a read-only audit found servers 
 
 ## Acceptance criteria
 
-- [ ] NFR-017's target agrees with ADR-0006 section 5 and its amendments, any added by BL-2187 or BL-2188 included.
-- [ ] NFR-017's status claims only checks that exist and names the test classes per server; every named class exists.
-- [ ] The status is `Enforced by` an existing gate, or `Draft` with what it waits on in brackets.
-- [ ] The row says whether a check spanning every server exists.
-- [ ] The implementation tasks BL-2187 and BL-2188 filed are Done, or the status names them as what it waits on.
-- [ ] The file's `Last updated` date is that of the change.
+- [x] NFR-017's target agrees with ADR-0006 section 5 and its amendments, any added by BL-2187 or BL-2188 included.
+- [x] NFR-017's status claims only checks that exist and names the test classes per server; every named class exists.
+- [x] The status is `Enforced by` an existing gate, or `Draft` with what it waits on in brackets.
+- [x] The row says whether a check spanning every server exists.
+- [x] The implementation tasks BL-2187 and BL-2188 filed are Done, or the status names them as what it waits on.
+- [x] The file's `Last updated` date is that of the change.
 
 ## Notes
 
@@ -51,3 +51,4 @@ Filed while working BL-2143 (2026-11-28), after a read-only audit found servers 
 - 2026-12-02: Backlog -> Doing.
 - 2026-12-02: Doing -> Backlog. Lane 2 could not integrate: fast tests failed twice (Surl.Extended.Protocol.Nats.UnitTests: ServeAsync_PubWithoutVerboseMode_IsOnTheBusBeforeALaterConnectionsOneShotReadIsAnswered; then Surl.Extended.Protocol.Nats.UnitTests: ServeAsync_PubWithoutVerboseMode_IsOnTheBusBeforeALaterConnectionsOneShotReadIsAnswered) after rebasing onto the other lanes' work. The work is on branch factory/BL-2189-lane-2-20261202-082039; start with git cherry-pick --no-commit factory/BL-2189-lane-2-20261202-082039 and fix it.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. NFR-017 re-stated: per-server test classes named (all exist), no spanning check yet, waits on BL-2315
