@@ -31,3 +31,4 @@ Found by BL-2157's audit (2026-12-02). `SocketIoSession.OpenPacket` passes `cont
 ## Log
 
 - 2026-12-02: Created.
+- 2026-12-02: Backlog -> Doing.
