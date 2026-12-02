@@ -21,7 +21,8 @@ namespace Surl.LineProtocol;
 /// to follow ADR-0006 Amendment 6 passes <see cref="ExchangeContext.GetFirstHeadTimeLeft"/>,
 /// read as it creates the reader. Every later line gets the whole head timeout from its first
 /// byte: when a read returns it or, for a byte already buffered, when the line is asked for. The
-/// clock stops when the line is complete.
+/// clock stops when the line is complete. A time above 4294967294 milliseconds (about 49.7 days),
+/// more than a timer can wait, means no timeout.
 /// </para>
 /// <para>
 /// A server whose command goes on past a line reads the rest of it under that line's clock
@@ -43,6 +44,8 @@ namespace Surl.LineProtocol;
 public sealed class CrlfLineReader : IDisposable
 {
     private const int InitialBufferBytes = 1024;
+
+    private static readonly TimeSpan MaxTimerDelay = TimeSpan.FromMilliseconds(uint.MaxValue - 1.0);
 
     private readonly IConnection connection;
     private readonly long maxLineBytes;
@@ -66,7 +69,7 @@ public sealed class CrlfLineReader : IDisposable
     /// the whole head timeout.
     /// </summary>
     /// <param name="connection">The connection to read from.</param>
-    /// <param name="limits">The exchange's limits: the line limit, the head timeout and the upload limit; a size of 0 means no limit.</param>
+    /// <param name="limits">The exchange's limits: the line limit, the head timeout (above 4294967294 milliseconds it means no timeout) and the upload limit; a size of 0 means no limit.</param>
     /// <param name="timeProvider">The clock the head timeout runs on.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public CrlfLineReader(IConnection connection, ExchangeLimits limits, TimeProvider timeProvider)
@@ -84,13 +87,13 @@ public sealed class CrlfLineReader : IDisposable
     /// <param name="firstLineTimeout">
     /// How long, from now, the first line has to arrive; it may be shorter or longer than the head
     /// timeout. <see cref="TimeSpan.Zero"/> means the first line times out at once, and
-    /// <see cref="Timeout.InfiniteTimeSpan"/> that it never does.
+    /// <see cref="Timeout.InfiniteTimeSpan"/> that it never does; a time above 4294967294
+    /// milliseconds, more than a timer can wait, also means no timeout.
     /// </param>
     /// <exception cref="ArgumentNullException">A reference argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// <paramref name="firstLineTimeout"/> is negative and not
-    /// <see cref="Timeout.InfiniteTimeSpan"/>, or longer than a
-    /// <see cref="CancellationTokenSource"/> can wait.
+    /// <see cref="Timeout.InfiniteTimeSpan"/>.
     /// </exception>
     public CrlfLineReader(IConnection connection, ExchangeLimits limits, TimeProvider timeProvider, TimeSpan firstLineTimeout)
     {
@@ -108,9 +111,9 @@ public sealed class CrlfLineReader : IDisposable
         this.connection = connection;
         maxLineBytes = limits.MaxLineBytes;
         maxUploadBytes = limits.MaxUploadBytes;
-        headTimeout = limits.HeadTimeout;
+        headTimeout = TimerDelay(limits.HeadTimeout);
         this.timeProvider = timeProvider;
-        currentLineTimeout = firstLineTimeout;
+        currentLineTimeout = TimerDelay(firstLineTimeout);
         StartHeadTimeout();
     }
 
@@ -492,6 +495,10 @@ public sealed class CrlfLineReader : IDisposable
 
         return new CancellationTokenSource(timeLeft > TimeSpan.Zero ? timeLeft : TimeSpan.Zero, timeProvider);
     }
+
+    // A time a timer cannot wait is no timeout at all.
+    private static TimeSpan TimerDelay(TimeSpan time) =>
+        time > MaxTimerDelay ? Timeout.InfiniteTimeSpan : time;
 
     private static TimeSpan HeadTimeoutOf(ExchangeLimits limits)
     {

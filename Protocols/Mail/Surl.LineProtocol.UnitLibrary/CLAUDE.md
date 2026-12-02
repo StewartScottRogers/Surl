@@ -10,7 +10,8 @@ and for binary logins (amendments 23 and 25):
   CRLF (a bare LF or CR is part of the line), bounded by `ExchangeLimits.MaxLineBytes` with no
   byte read past it, and by a head clock: the first line has `ExchangeLimits.HeadTimeout`, or the
   `firstLineTimeout` a constructor overload takes, counted from the reader's creation; each later
-  line has the whole `ExchangeLimits.HeadTimeout` from its first byte. Outcomes are
+  line has the whole `ExchangeLimits.HeadTimeout` from its first byte; a time above 4294967294 ms
+  (more than a timer can wait) means no timeout (BL-2266). Outcomes are
   `CrlfLineReadOutcome` values, and pipelined bytes stay buffered. `ReadCountedRunAsync` copies an IMAP literal, `ReadDotStuffedBodyAsync`
   reads SMTP `DATA` unstuffed to CRLF `.` CRLF bounded by `ExchangeLimits.MaxUploadBytes`,
   `ReadSaslContinuationAsync` reads and classifies a SASL continuation, and `DiscardBuffered`

@@ -8,7 +8,7 @@ depends-on: [BL-2252]
 touches: [Protocols/Mail/Surl.LineProtocol.UnitLibrary, Protocols/Mail/Surl.LineProtocol.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2266 — Treat a line timeout too long for a timer as no timeout in CrlfLineReader
 
@@ -46,25 +46,28 @@ timeout, instead of throwing `ArgumentOutOfRangeException`.
 
 ## Acceptance criteria
 
-- [ ] Tests in `Surl.LineProtocol.UnitTests` show that through the three-argument
+- [x] Tests in `Surl.LineProtocol.UnitTests` show that through the three-argument
       constructor, with a head timeout above 4294967294 ms, neither construction nor reading
       a first and a later line throws, and the injected `TimeProvider` creates no timer.
-- [ ] Tests show the same through the four-argument constructor, for a `firstLineTimeout`
+- [x] Tests show the same through the four-argument constructor, for a `firstLineTimeout`
       above 4294967294 ms and for a later line under a head timeout above it.
-- [ ] A test shows that a time of exactly 4294967294 ms still creates a timer.
-- [ ] The XML docs of `CrlfLineReader` (class remarks, both constructors, and the
+- [x] A test shows that a time of exactly 4294967294 ms still creates a timer.
+- [x] The XML docs of `CrlfLineReader` (class remarks, both constructors, and the
       `<exception>` text for `firstLineTimeout`) and the `CrlfLineReader` entry in
       `Protocols/Mail/Surl.LineProtocol.UnitLibrary/CLAUDE.md` say that a time above
       4294967294 ms means no timeout.
-- [ ] `dotnet build -warnaserror` is clean and
+- [x] `dotnet build -warnaserror` is clean and
       `dotnet test --filter "TestCategory!=Integration"` passes; no new test needs
       `TestCategory=Integration`.
-- [ ] `Measure-CodeQuality.ps1` shows 100% line and branch coverage for
+- [x] `Measure-CodeQuality.ps1` shows 100% line and branch coverage for
       `Surl.LineProtocol.UnitLibrary`.
 
 ## Notes
+
+- Rule: `TimerDelay` in CrlfLineReader maps a head timeout or firstLineTimeout above 4294967294 ms to infinite at construction, so every clock (including lastLineClock for the under-line-clock reads) sees infinite. Mirrors HttpConnectionReader.TimerDelay.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. CrlfLineReader treats a line timeout above 4294967294 ms as no timeout
