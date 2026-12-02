@@ -194,7 +194,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   mail-eligible or configured, else `RetireOwner` when the book does not hold it or it was mail-eligible before;
   its failure names the `Mail` store. With both, or neither, nothing extra happens. `AddAccount` and
   `RemoveAccount` go through the same class, under the one lock the agreement holds, so neither is seen half done. The control endpoint calls the set members when its `stores` query key is given (`ComposedControlTarget`, BL-2287) and the whole-instance ones otherwise; `Surl.Api` calls the whole-instance members and the set
-  ones (BL-2292); `surl-mcp`, through `Surl.Api`, and the control endpoint call only the whole-instance ones, and
+  ones (BL-2292); `surl-mcp`, through `Surl.Api`, calls only the whole-instance ones, and
   ADR-0195 decision 9 plans their set of stores. Tests: `ComposedStoresChosenStoresTests`,
   `ComposedStoresMailAgreementTests`.
 - The Redis keyspace (ADR-0158, BL-1161): `ComposedProtocolServices.RedisKeyspace` is the instance's one keyspace (built on first use over its `TimeProvider` and `Events`), which the `redis`/`rediss` `RedisServer` is built over; when that server is composed and a `redis` or `rediss` listen URL is served (never with `SURL_EXTENSIONS=0`; ADR-0158 Amendment 1, BL-1410) `RedisKeyspaceStoreRegistration` joins `StoreKind.Keyspace` to the order after the accounts and before the directory, and `ComposedStores.SeedKeyAsync` seeds a string key. A reset drops it unless it was seeded through the overload with `keepOnReset: true` (BL-2030), and then writes it back, its expiry measured again from the reset. Tests: `RedisKeyspaceStoreTests`.
