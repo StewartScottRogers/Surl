@@ -33,3 +33,4 @@ Found while working BL-2120 (2026-11-28). ADR-0006 section 3 says a server never
 ## Log
 
 - 2026-11-28: Created.
+- 2026-12-02: Backlog -> Doing.
