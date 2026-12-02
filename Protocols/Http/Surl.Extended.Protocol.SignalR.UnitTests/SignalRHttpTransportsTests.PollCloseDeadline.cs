@@ -90,6 +90,24 @@ public sealed partial class SignalRHttpTransportsTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_LongPollingSessionEndedForMaxMessageWithNoPollWaiting_AnswersTheNextPollNotFound()
+    {
+        var harness = SmallMessageHarness();
+        var id = Negotiate(harness);
+        var target = "/chat?id=" + id;
+        await harness.SendAsync("GET", target, SignalRServerHarness.BearerField);
+        await harness.SendRawAsync(Post(id, SignalRHubClient.HandshakeRequest));
+        await harness.SendAsync("GET", target, SignalRServerHarness.BearerField);
+
+        await PostRecordPastMaxMessageAsync(harness, id);
+        await WaitForCountAsync(harness, 0);
+        var poll = await harness.SendAsync("GET", target, SignalRServerHarness.BearerField);
+
+        Assert.StartsWith("HTTP/1.1 404 Not Found\r\n", poll);
+        Assert.DoesNotContain(ProtocolErrorCloseRecord, poll);
+    }
+
+    [TestMethod]
     [DataRow("records", false, DisplayName = "records and no end")]
     [DataRow("limit", true, DisplayName = "a limit's hub Close")]
     [DataRow("error", false, DisplayName = "a hub Close for no limit")]
