@@ -149,5 +149,5 @@ public sealed class Amqp0FrameReaderTests
             async () => await Reader([]).ReadFrameAsync(Amqp0Frame.OverheadBytes - 1, TestContext.CancellationToken));
     }
 
-    private static Amqp0FrameReader Reader(ReadOnlyMemory<byte>[] chunks) => new(new InMemoryConnection(chunks));
+    private static Amqp0FrameReader Reader(ReadOnlyMemory<byte>[] chunks) => new(new InMemoryConnection(chunks), new Surl.MessageBus.MessageBus(new ManualTimeProvider()).PublishingConnections.Join());
 }
