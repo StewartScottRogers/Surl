@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions]
 requirement: none
 created: 2026-11-28
-completed:
+completed: 2026-12-02
 ---
 # BL-2209 — Decide whether surl's shutdown ends a QUIC closing period at once
 
@@ -22,15 +22,18 @@ Found by reading while working BL-2188 (2026-11-28); nothing was run. ADR-0082 a
 
 ## Acceptance criteria
 
-- [ ] A decision record, marked "Decided by Claude under Stewart's delegation", states the longest a QUIC closing period may hold a stop, for HTTP/3, WebTransport and DNS over QUIC.
-- [ ] It says from the code whether stopping the listeners ends such a flow, naming the types that show it.
-- [ ] The decisions index is current.
-- [ ] If code must change, the implementation tasks are filed, one library each, and their IDs are in this task's Log; otherwise the Log says no code changes.
+- [x] A decision record, marked "Decided by Claude under Stewart's delegation", states the longest a QUIC closing period may hold a stop, for HTTP/3, WebTransport and DNS over QUIC.
+- [x] It says from the code whether stopping the listeners ends such a flow, naming the types that show it.
+- [x] The decisions index is current.
+- [x] If code must change, the implementation tasks are filed, one library each, and their IDs are in this task's Log; otherwise the Log says no code changes.
 
 ## Notes
+
+Decision (ADR-0196): a closing period holds a stop for none. Stopping listeners does not end the flow; the three servers cancel the flow loop only before serving. Code changes needed: BL-2311 (Surl.Quic), BL-2312 (HTTP/3), BL-2313 (WebTransport), BL-2314 (DNS over QUIC).
 
 ## Log
 
 - 2026-11-28: Created.
 - 2026-11-28: Filed while working BL-2188.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. ADR-0196 decided; work filed as BL-2311 to BL-2314
