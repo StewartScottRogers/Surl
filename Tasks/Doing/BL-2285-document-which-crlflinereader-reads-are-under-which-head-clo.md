@@ -38,3 +38,4 @@ If a patch no longer applies because a file moved on, write the same statements 
 
 - 2026-11-29: Created.
 - 2026-11-29: Split from BL-2278 (timed out at the run's time limit); takes its stash's documentation.
+- 2026-12-02: Backlog -> Doing.
