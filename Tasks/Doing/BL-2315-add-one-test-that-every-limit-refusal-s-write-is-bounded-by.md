@@ -30,3 +30,4 @@ Filed by BL-2189. NFR-017 has per-server tests only (named in its row); no check
 ## Log
 
 - 2026-12-02: Created.
+- 2026-12-02: Backlog -> Doing.
