@@ -39,7 +39,10 @@ Frame codec and connection negotiation (BL-531, ADR-0118 decisions 0 to 3, 6 and
   `content-length` before the body is read, or as it is read without one, its ERROR carrying
   `receipt-id` when the frame carried `receipt` (BL-2169), so the bus never finds a SEND too
   large. The `Malformed frame` ERROR for a bad `content-length`, or for no NUL after a
-  `content-length` body, carries `receipt-id` the same way (BL-2174). A line, or a body with its NUL, never passes `Array.MaxLength` bytes. A part frame at
+  `content-length` body, carries `receipt-id` the same way (BL-2174), and so do `Header line too long`,
+  `Too many headers` and `Malformed frame` (no colon, undefined escape, invalid UTF-8) for a header line
+  after a `receipt` header (BL-2301); a `receipt` after the breaching line is never read, and a breach in the
+  command line names none. A line, or a body with its NUL, never passes `Array.MaxLength` bytes. A part frame at
   end of stream is dropped.
 - `StompFrameWriter` writes frames with LF line ends and a NUL, escaping by a version or not at all.
 - `StompHeaderEscaping` is "Value Encoding" by version; `StompVersionNegotiation` chooses the

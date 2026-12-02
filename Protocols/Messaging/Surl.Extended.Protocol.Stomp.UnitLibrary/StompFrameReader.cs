@@ -20,7 +20,10 @@ namespace Surl.Extended.Protocol.Stomp;
 /// or no NUL after the body. A body over the limit is refused from <c>content-length</c> before it
 /// is read, or as it is read without one. The ERROR for a body over the limit, a bad
 /// <c>content-length</c> or no NUL after a <c>content-length</c> body names the frame's
-/// <c>receipt</c> as <c>receipt-id</c>; a breach found in a line names none. A line, or a body with
+/// <c>receipt</c> as <c>receipt-id</c>, and so does a breach found in a header line when a <c>receipt</c>
+/// header was read before that line (<c>Header line too long</c>, <c>Too many headers</c>, and
+/// <c>Malformed frame</c>); a <c>receipt</c> after it is never read, and a breach in the command
+/// line names none. A line, or a body with
 /// its NUL, is held in one byte array, so neither passes what an array holds, whatever the limits
 /// allow.
 /// </remarks>
@@ -107,14 +110,22 @@ internal sealed class StompFrameReader(IConnection connection, long maxLineBytes
         var escaping = command is "CONNECT" or "STOMP" ? null : Version;
         var headers = new List<KeyValuePair<string, string>>();
         var count = 0;
-        while (await ReadLineAsync(cancellationToken) is { } line)
+        try
         {
-            if (line.Length == 0)
+            while (await ReadLineAsync(cancellationToken) is { } line)
             {
-                return headers;
-            }
+                if (line.Length == 0)
+                {
+                    return headers;
+                }
 
-            AddHeader(headers, ++count, line, escaping);
+                AddHeader(headers, ++count, line, escaping);
+            }
+        }
+        catch (StompProtocolViolationException breach) when (Value(headers, "receipt") is { } receipt)
+        {
+            // A receipt read before the breaching line is named; one after it is never read.
+            throw breach.WithReceipt(receipt);
         }
 
         return null;

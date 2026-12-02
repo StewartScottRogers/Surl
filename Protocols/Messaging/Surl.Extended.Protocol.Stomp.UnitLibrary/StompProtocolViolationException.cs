@@ -17,6 +17,10 @@ internal sealed class StompProtocolViolationException(StompFrame error, string r
     {
     }
 
+    /// <summary>The same violation, its ERROR naming <paramref name="receipt"/> as <c>receipt-id</c>.</summary>
+    /// <param name="receipt">The <c>receipt</c> of the frame at fault.</param>
+    public StompProtocolViolationException WithReceipt(string receipt) => new(Error.Header("message")!, Message, receipt);
+
     /// <summary>The ERROR frame to write.</summary>
     public StompFrame Error { get; } = error;
 }

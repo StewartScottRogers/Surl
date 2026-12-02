@@ -304,6 +304,46 @@ public sealed partial class StompServerConnectionTests
     }
 
     [TestMethod]
+    [DataRow("bad header\n", "Malformed frame")]
+    [DataRow("bad:esc\\x\n", "Malformed frame")]
+    public async Task ServeAsync_AHeaderLineBreachAfterAReceipt_IsAnsweredWithItsReceiptId(string breach, string message)
+    {
+        var (answers, _) = await ServeAsync(
+            new UnitTestStompAuthenticationPolicy(), AliceConnect + "SEND\ndestination:/topic/a\nreceipt:r1\n" + breach + "\n\0");
+
+        Assert.AreEqual(Connected12 + "ERROR\nmessage:" + message + "\nreceipt-id:r1\n\n\0", answers);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_InvalidUtf8InAHeaderLineAfterAReceipt_IsMalformedFrameWithItsReceiptId()
+    {
+        byte[] client = [.. Encoding.UTF8.GetBytes(AliceConnect + "SEND\nreceipt:r1\nbad:"), 0xC3, 0x28, (byte)'\n', (byte)'\n', 0];
+        var connection = new InMemoryConnection([(ReadOnlyMemory<byte>)client], new IPEndPoint(IPAddress.Loopback, 61613));
+
+        await new StompServer(new UnitTestStompAuthenticationPolicy(), NewBus()).ServeAsync(connection, Context(new ManualTimeProvider(), cancellation: TestContext.CancellationToken));
+
+        Assert.AreEqual(Connected12 + "ERROR\nmessage:Malformed frame\nreceipt-id:r1\n\n\0", Masked(connection));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_TooManyHeadersAfterAReceipt_IsTooManyHeadersWithItsReceiptId()
+    {
+        var headers = string.Concat(Enumerable.Range(0, StompFrameReader.MaxHeaders).Select(index => $"h{index}:v\n"));
+        var (answers, _) = await ServeAsync(new UnitTestStompAuthenticationPolicy(), AliceConnect + "SEND\nreceipt:r1\n" + headers + "\n\0");
+
+        Assert.AreEqual(Connected12 + "ERROR\nmessage:Too many headers\nreceipt-id:r1\n\n\0", answers);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_HeaderLineTooLongAfterAReceipt_IsHeaderLineTooLongWithItsReceiptId()
+    {
+        var (answers, _) = await ServeAsync(
+            new UnitTestStompAuthenticationPolicy(), AliceConnect + "SEND\nreceipt:r1\nhost:" + new string('h', 9000) + "\n\n\0");
+
+        Assert.AreEqual(Connected12 + "ERROR\nmessage:Header line too long\nreceipt-id:r1\n\n\0", answers);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_HeaderLineOverTheLineLimit_IsHeaderLineTooLongAndClosed()
     {
         var (answers, _) = await ServeAsync(new UnitTestStompAuthenticationPolicy(), "CONNECT\nhost:" + new string('h', 9000) + "\n\n\0");
