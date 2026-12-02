@@ -67,9 +67,18 @@ runs:
         path: ${{ steps.pin.outputs.directory }}
         key: upstream-curl-${{ inputs.platform }}-${{ steps.pin.outputs.sha256 }}
 
+    # A cache hit does not prove the pinned file is in place (BL-2319: win-arm64 restored an
+    # entry without it), so the download steps go by the file, not by cache-hit.
+    - name: Check the restored upstream curl build
+      id: restored
+      shell: pwsh
+      run: |
+        $present = Test-Path -LiteralPath '${{ steps.pin.outputs.path }}' -PathType Leaf
+        "present=$($present.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
     - name: Download the upstream curl build
       shell: bash
-      if: steps.cache.outputs.cache-hit != 'true' && runner.os != 'Windows'
+      if: steps.restored.outputs.present != 'true' && runner.os != 'Windows'
       run: |
         work="$(mktemp -d)"
         curl -fsSL --retry 3 -o "$work/${{ inputs.asset }}" \
@@ -81,7 +90,7 @@ runs:
     # The Windows asset holds curl.exe; the runner's own tar (bsdtar) reads .tar.xz (BL-361).
     - name: Download the upstream curl build (Windows)
       shell: pwsh
-      if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
+      if: steps.restored.outputs.present != 'true' && runner.os == 'Windows'
       run: |
         $work = Join-Path $env:RUNNER_TEMP 'upstream-curl-download'
         New-Item -ItemType Directory -Force -Path $work | Out-Null
