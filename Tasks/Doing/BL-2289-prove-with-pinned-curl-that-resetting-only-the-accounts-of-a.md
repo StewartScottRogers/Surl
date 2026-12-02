@@ -40,3 +40,4 @@ Stand-in: proves that a fixture over a mounted directory can forget the accounts
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
