@@ -48,3 +48,4 @@ Filed while working BL-2143 (2026-11-28), after a read-only audit found servers 
 - 2026-11-29: Added BL-2206, and BL-2262 and BL-2263 (filed while working BL-2206), to depends-on.
 - 2026-12-02: Backlog -> Doing.
 - 2026-12-02: Doing -> Backlog. Lane 1 could not integrate: fast tests failed twice (Surl.Extended.Protocol.Nats.UnitTests: ServeAsync_PubWithoutVerboseMode_IsOnTheBusBeforeALaterConnectionsOneShotReadIsAnswered; then Surl.Extended.Protocol.Nats.UnitTests failed) after rebasing onto the other lanes' work. The work is on branch factory/BL-2189-lane-1-20261202-082039; start with git cherry-pick --no-commit factory/BL-2189-lane-1-20261202-082039 and fix it.
+- 2026-12-02: Backlog -> Doing.
