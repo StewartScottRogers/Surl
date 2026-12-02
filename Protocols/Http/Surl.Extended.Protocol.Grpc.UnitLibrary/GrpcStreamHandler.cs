@@ -125,7 +125,9 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || stream.HasRequestBodyEndedEarly)
         {
-            context.Log.Note($"gRPC call {stream.Head.Target} CANCELLED by the client.");
+            context.Log.Note(stream.IsConnectionEndedByServer
+                ? $"gRPC call {stream.Head.Target} CANCELLED by the server ending the connection."
+                : $"gRPC call {stream.Head.Target} CANCELLED by the client.");
             return;
         }
 

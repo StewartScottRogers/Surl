@@ -81,6 +81,24 @@ public sealed class GrpcLimitRefusalDeadlineTests
         Assert.IsFalse(log.Notes.Any(note => note.Contains("of gRPC call", StringComparison.Ordinal)));
     }
 
+    [TestMethod]
+    public async Task ServeStreamAsync_SecondCallOpenWhenTheConnectionIsAbandonedForALimitRefusal_LogsItCancelledByTheServer()
+    {
+        var client = new GrpcHttp2TestFrames();
+        var connection = new StalledWriteConnection(
+            [.. Start, .. client.Call(1, CollectPath, endStream: false), .. client.Call(3, EchoPath, endStream: false), .. Data(3, Message(Hi), endStream: true)],
+            OpeningWrites + 1,
+            peerHalfClosesWhenExhausted: false);
+        var serving = Serve(connection, Context(), Context() with { Limits = ExchangeLimits.Default with { MaxMessageBytes = 3 } });
+        await connection.Stalled.WaitAsync(TestContext.CancellationToken);
+
+        clock.Advance(Http2ConnectionServer.FarewellWriteDeadline);
+        await serving.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+
+        Assert.Contains($"gRPC call {CollectPath} CANCELLED by the server ending the connection.", log.Notes);
+        Assert.IsFalse(log.Notes.Any(note => note.Contains("by the client", StringComparison.Ordinal)));
+    }
+
     // The client stays connected and reads nothing after the server's opening writes and the
     // connection's WINDOW_UPDATE for its DATA, so the refusal's own write is the first to stall.
     private async Task AssertTheRefusalIsGivenUpOnAfterOneSecondAsync(ExchangeLimits limits, string path, byte[] messages, string statusMessage)

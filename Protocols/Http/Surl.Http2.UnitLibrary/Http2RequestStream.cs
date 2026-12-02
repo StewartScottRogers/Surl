@@ -23,6 +23,7 @@ public sealed class Http2RequestStream
     private readonly Func<Http2ErrorCode, string, Task> resetAsync;
     private readonly Func<Task> resetUnendedRequestAsync;
     private readonly Func<Task> abandonConnectionAsync;
+    private readonly Func<bool> isConnectionEndedByServer;
     private readonly CancellationToken writeToken;
     private readonly CancellationToken exchangeToken;
     private readonly TimeProvider timeProvider;
@@ -37,6 +38,7 @@ public sealed class Http2RequestStream
     /// <param name="resetAsync">Resets the stream through the connection, with a reason for its log.</param>
     /// <param name="resetUnendedRequestAsync">Sends <c>RST_STREAM</c> <c>NO_ERROR</c> when the client's half is still open and none was sent for that.</param>
     /// <param name="abandonConnectionAsync">Ends the connection with nothing more written, once a limit's refusal is given up on.</param>
+    /// <param name="isConnectionEndedByServer">Whether the server itself ended the connection: a connection error answered with <c>GOAWAY</c>, or a limit's refusal given up on.</param>
     /// <param name="writeToken">Cuts every write off: the connection's end, or it giving up on a limit's close.</param>
     /// <param name="exchangeToken">The exchange's cancellation, which <see cref="IsExchangeCancelled"/> reports.</param>
     /// <param name="timeProvider">The exchange's clock, which times a farewell's and a limit refusal's write deadline.</param>
@@ -48,6 +50,7 @@ public sealed class Http2RequestStream
         Func<Http2ErrorCode, string, Task> resetAsync,
         Func<Task> resetUnendedRequestAsync,
         Func<Task> abandonConnectionAsync,
+        Func<bool> isConnectionEndedByServer,
         CancellationToken writeToken,
         CancellationToken exchangeToken,
         TimeProvider timeProvider)
@@ -59,6 +62,7 @@ public sealed class Http2RequestStream
         this.resetAsync = resetAsync;
         this.resetUnendedRequestAsync = resetUnendedRequestAsync;
         this.abandonConnectionAsync = abandonConnectionAsync;
+        this.isConnectionEndedByServer = isConnectionEndedByServer;
         this.writeToken = writeToken;
         this.exchangeToken = exchangeToken;
         this.timeProvider = timeProvider;
@@ -198,6 +202,12 @@ public sealed class Http2RequestStream
     /// or <see cref="WriteFarewellResetAsync"/>, before the connection's farewell <c>GOAWAY</c>.
     /// </summary>
     public bool IsExchangeCancelled => exchangeToken.IsCancellationRequested;
+
+    /// <summary>
+    /// Whether the server itself ended the connection - a connection error answered with <c>GOAWAY</c>,
+    /// or a limit's refusal given up on - so a cancelled stream was not cancelled by the client.
+    /// </summary>
+    public bool IsConnectionEndedByServer => isConnectionEndedByServer();
 
     /// <summary>
     /// Ends the stream after the exchange was cancelled with a header block whose <c>HEADERS</c>

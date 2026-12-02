@@ -102,6 +102,7 @@ public sealed class Http2ConnectionServer
     private int lastStreamId;
     private bool hasReadClientSettings;
     private bool isAbandoned;
+    private bool isEndedByServer;
 
     /// <summary>
     /// Creates a server for one connection whose client preface has been read.
@@ -535,6 +536,7 @@ public sealed class Http2ConnectionServer
             (code, reason) => ResetStreamAsync(streamId, code, reason),
             () => ResetUnendedRequestAsync(opened),
             AbandonAsync,
+            () => isEndedByServer,
             streamWrites.Token,
             context.CancellationToken,
             context.TimeProvider);
@@ -589,6 +591,7 @@ public sealed class Http2ConnectionServer
     private Task AbandonAsync()
     {
         isAbandoned = true;
+        isEndedByServer = true;
 
         return connectionEnd.CancelAsync();
     }
@@ -677,6 +680,7 @@ public sealed class Http2ConnectionServer
     private async Task EndAsync(Http2ConnectionError? error)
     {
         windows.StopUpdates();
+        isEndedByServer |= error is not null;
         foreach (var stream in streams.Values)
         {
             if (error is null)

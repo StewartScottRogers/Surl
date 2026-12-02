@@ -590,6 +590,21 @@ public sealed class GrpcStreamHandlerTests
         Assert.Contains("gRPC call /surl.test.Echo/Chat CANCELLED by the client.", log.Notes);
     }
 
+    [TestMethod]
+    public async Task ServeStreamAsync_ServerEndsTheConnectionWithGoAwayForAConnectionError_LogsTheOpenCallCancelledByTheServer()
+    {
+        var client = new GrpcHttp2TestFrames();
+        var log = new RecordingExchangeLog();
+
+        await CallAsync(
+            Handler(log: log),
+            client.Call(1, CollectPath, endStream: false),
+            Data(5, Message(Hi), endStream: false));
+
+        Assert.Contains("gRPC call /surl.test.Echo/Collect CANCELLED by the server ending the connection.", log.Notes);
+        Assert.IsFalse(log.Notes.Any(note => note.Contains("by the client", StringComparison.Ordinal)));
+    }
+
     // ADR-0116 decision 4: a call still open at shutdown ends UNAVAILABLE "server shutting down",
     // then the connection's GOAWAY NO_ERROR (PROTOCOL-HTTP2 "Connection Management").
     [TestMethod]
