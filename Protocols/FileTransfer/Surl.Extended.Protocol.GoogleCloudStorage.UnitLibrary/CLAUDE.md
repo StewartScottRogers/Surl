@@ -120,7 +120,7 @@ BL-1041), `x-goog-stored-content-*`, `x-goog-storage-class: STANDARD`
   and `X-Upload-Content-Length` read; conditions, name and metadata judged at the opening), `PUT` of the session URI (a chunk by
   `Content-Range`, read by `GcsContentRange`: `308` with `Range` until the total is in, then `200` and the `storage#object`; `bytes */<total>`
   with no body is a status check) and `DELETE` (`499`). The staged bytes, the 1000-open and 24-hour bounds are the XML API's
-  (`GcsUploadStaging`, `GcsStagedUploads`); a session is `GcsUploadKind.JsonResumable`, found by ID and bucket
+  (`GcsUploadStaging`, `GcsStagedUploads`); a session is `GcsUploadKind.JsonResumable`, found by ID, bucket and opening account (BL-2302; another account's ID is `404 notFound`)
   (`GcsStagedUploads.FindJson`), so an XML ID on a JSON URL, or the reverse, is `404 notFound`. `GcsStagedUpload.Metadata` holds the
   opening's `ObjectMetadata`, which `GcsUploadStaging.CommitAsync` stores in place of the XML opening's fields.
 

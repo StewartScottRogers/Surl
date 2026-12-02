@@ -98,9 +98,10 @@ internal sealed class GcsStagedUploads(TimeProvider timeProvider)
     /// </summary>
     /// <param name="uploadId">The upload ID the request sent.</param>
     /// <param name="rawBucket">The bucket as sent.</param>
+    /// <param name="accountName">The account asking; only the one that opened the upload finds it.</param>
     /// <returns>The upload, or <see langword="null"/>.</returns>
-    public GcsStagedUpload? FindJson(string uploadId, string rawBucket) =>
-        open.GetValueOrDefault(uploadId) is { Kind: GcsUploadKind.JsonResumable } upload && upload.Target.RawBucket == rawBucket ? upload : null;
+    public GcsStagedUpload? FindJson(string uploadId, string rawBucket, string? accountName) =>
+        open.GetValueOrDefault(uploadId) is { Kind: GcsUploadKind.JsonResumable } upload && upload.Target.RawBucket == rawBucket && upload.AccountName == accountName ? upload : null;
 
     /// <summary>
     /// Holds <paramref name="upload"/> open; the caller checked <see cref="HasRoom"/>.

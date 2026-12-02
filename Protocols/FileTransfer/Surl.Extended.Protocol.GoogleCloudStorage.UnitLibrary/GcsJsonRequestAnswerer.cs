@@ -132,7 +132,7 @@ internal sealed class GcsJsonRequestAnswerer(ContentStore store, GcsObjectProper
     private Task<HttpAnswer> AnswerUploadAsync(GcsReply reply, HttpRequest request, GcsRequestTarget target, GcsJsonRoute route, ContentCaller caller, GcsJsonResources resources, CancellationToken cancellationToken) => route.Operation switch
     {
         GcsJsonOperation.ResumeUpload => resumable.ResumeAsync(reply, request, target, route, caller, resources, cancellationToken),
-        GcsJsonOperation.CancelUpload => resumable.CancelAsync(reply, target, route, cancellationToken),
+        GcsJsonOperation.CancelUpload => resumable.CancelAsync(reply, target, route, caller, cancellationToken),
         _ => InsertAsync(reply, request, target, route, caller, resources, cancellationToken),
     };
 

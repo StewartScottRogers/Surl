@@ -15,7 +15,8 @@ namespace Surl.Extended.Protocol.GoogleCloudStorage;
 /// <param name="metadataFields">The opening request's fields, kept for the object's metadata.</param>
 /// <param name="session">The session the bytes are staged in.</param>
 /// <param name="lastTouched">When the upload was opened.</param>
-internal sealed class GcsStagedUpload(string uploadId, GcsUploadKind kind, GcsRequestTarget target, IReadOnlyList<KeyValuePair<string, string>> metadataFields, ContentUploadSession session, DateTimeOffset lastTouched) : IAsyncDisposable
+/// <param name="accountName">The account that opened the upload, or <see langword="null"/> for none.</param>
+internal sealed class GcsStagedUpload(string uploadId, GcsUploadKind kind, GcsRequestTarget target, IReadOnlyList<KeyValuePair<string, string>> metadataFields, ContentUploadSession session, DateTimeOffset lastTouched, string? accountName = null) : IAsyncDisposable
 {
     private readonly SortedDictionary<int, GcsUploadedPart> parts = [];
 
@@ -43,6 +44,11 @@ internal sealed class GcsStagedUpload(string uploadId, GcsUploadKind kind, GcsRe
     /// The bucket and object the upload was opened for.
     /// </summary>
     public GcsRequestTarget Target => target;
+
+    /// <summary>
+    /// The account that opened the upload, or <see langword="null"/> for none.
+    /// </summary>
+    public string? AccountName => accountName;
 
     /// <summary>
     /// The metadata a JSON API upload was opened with, or <see langword="null"/> for an XML API upload, whose metadata is
