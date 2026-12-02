@@ -31,3 +31,4 @@ Filed by BL-2315: its spanning test lists this server as a known gap (NFR-017). 
 ## Log
 
 - 2026-12-02: Created.
+- 2026-12-02: Backlog -> Doing.
