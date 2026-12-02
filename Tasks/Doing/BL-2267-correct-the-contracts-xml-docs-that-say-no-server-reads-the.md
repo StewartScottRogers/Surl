@@ -33,3 +33,4 @@ Stand-in: documentation only; no new store, event or fault.
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
