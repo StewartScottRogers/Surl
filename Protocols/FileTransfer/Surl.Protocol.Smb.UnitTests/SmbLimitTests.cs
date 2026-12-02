@@ -72,6 +72,49 @@ public sealed class SmbLimitTests
     }
 
     [TestMethod]
+    public async Task SessionSetupFirstThenNoNegotiate_IsAnsweredAndClosesAtTheHeadTimeout()
+    {
+        var clock = new ManualTimeProvider();
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection([Hex(SessionSetupHex)], peerHalfClosesWhenExhausted: false);
+
+        var serving = Server().ServeAsync(connection, Context(clock, TestContext.CancellationToken, log: log));
+        clock.Advance(HeadTimeout - TimeSpan.FromTicks(1));
+        Assert.IsFalse(serving.IsCompleted);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await serving;
+
+        Assert.AreEqual(ErrorHex(SmbCommand.SessionSetupAndX, SmbStatus.ServerError, 0, 0), Convert.ToHexString(connection.WrittenBytes));
+        CollectionAssert.AreEqual(new[] { "SMB connection closed: head timeout" }, log.Notes.ToArray());
+    }
+
+    [TestMethod]
+    public async Task NegotiateAfterAnotherFrame_StopsTheHeadClock()
+    {
+        var clock = new ManualTimeProvider();
+        using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var log = new RecordingExchangeLog();
+        var connection = new InMemoryConnection([Hex(SessionSetupHex), Hex(NegotiateHex)], peerHalfClosesWhenExhausted: false);
+
+        var serving = Server().ServeAsync(connection, Context(clock, idleTimeout.Token, log: log));
+        clock.Advance(HeadTimeout * 4);
+        Assert.IsFalse(serving.IsCompleted);
+
+        await idleTimeout.CancelAsync();
+        await serving;
+
+        CollectionAssert.AreEqual(new[] { "SMB connection closed: idle timeout or maximum duration" }, log.Notes.ToArray());
+    }
+
+    [TestMethod]
+    public async Task MessageShorterThanAnSmbHeader_ClosesTheConnectionWithoutStoppingTheClock()
+    {
+        var written = await ServeAsync(TestContext.CancellationToken, ["0000000A" + new string('0', 20)]);
+
+        Assert.AreEqual(string.Empty, written);
+    }
+
+    [TestMethod]
     public async Task NegotiateIncompleteWhenTheFirstHeadClockRunsOut_ClosesAsAHeadTimeout()
     {
         var clock = new ManualTimeProvider();

@@ -32,8 +32,8 @@ internal sealed class SmbExchange
 
     /// <summary>
     /// Answers every SMB message until the client closes the connection, the session closes it,
-    /// the first head clock runs out before a frame other than a keep-alive is read
-    /// (<see cref="ExchangeContext.GetFirstHeadTimeLeft"/>), or the engine cancels the exchange.
+    /// the first head clock runs out before a negotiate is read
+    /// (<see cref="ExchangeContext.GetFirstHeadTimeLeft"/>; other frames are answered and do not stop it), or the engine cancels the exchange.
     /// </summary>
     /// <returns>A task that completes when the exchange is over.</returns>
     /// <exception cref="OperationCanceledException">The engine cancelled the exchange at shutdown.</exception>
@@ -49,39 +49,41 @@ internal sealed class SmbExchange
         }
     }
 
+    // The negotiate is the connection's first head (ADR-0006's first packet), so reads have what is
+    // left of the first head clock (Amendment 6) until a negotiate is read; frames before it are
+    // still answered. Later messages have no head timeout. Ends when the head timeout passes.
     private async Task AnswerEveryFrameAsync()
-    {
-        var frame = await ReadFirstMessageAsync();
-        while (frame is not null && await AnswerFrameAsync(frame))
-        {
-            frame = await reader.ReadFrameAsync(context.CancellationToken);
-        }
-    }
-
-    // The first frame that is not a keep-alive, normally the negotiate, is the connection's first
-    // head (ADR-0006's first packet), so it has what is left of the first head clock (Amendment 6).
-    // Later messages have no head timeout. Null when the head timeout passed.
-    private async Task<SmbFrameReadResult?> ReadFirstMessageAsync()
     {
         using var headTimeout = new CancellationTokenSource(context.GetFirstHeadTimeLeft(), context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
         try
         {
-            SmbFrameReadResult frame;
-            do
+            var frame = await reader.ReadFrameAsync(cancellation.Token);
+            while (true)
             {
+                if (IsNegotiate(frame))
+                {
+                    headTimeout.CancelAfter(Timeout.InfiniteTimeSpan);
+                }
+
+                if (!await AnswerFrameAsync(frame))
+                {
+                    return;
+                }
+
                 frame = await reader.ReadFrameAsync(cancellation.Token);
             }
-            while (frame.Outcome == SmbFrameReadOutcome.KeepAlive);
-
-            return frame;
         }
         catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
         {
             context.Log.Note("SMB connection closed: head timeout");
-            return null;
         }
     }
+
+    private static bool IsNegotiate(SmbFrameReadResult frame) =>
+        frame.Outcome == SmbFrameReadOutcome.MessageRead
+        && frame.Message.Length >= SmbHeader.Length
+        && frame.Message[4] == SmbCommand.Negotiate;
 
     // Whether the connection stays open for the next frame.
     private async Task<bool> AnswerFrameAsync(SmbFrameReadResult frame) => frame.Outcome switch

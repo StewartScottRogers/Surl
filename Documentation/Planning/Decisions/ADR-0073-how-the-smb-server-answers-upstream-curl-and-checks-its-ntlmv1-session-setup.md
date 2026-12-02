@@ -610,3 +610,16 @@ needs a reason and no task was filed. The OS string curl sends in the session se
 (`x86_64-w64-mingw32` on Windows) was not recorded in the `.trx` files or in surl's notes for
 this run, so what each platform sent is not known; the passes show only that surl's answer did
 not depend on it.
+
+## Amendment: The head clock stops at the negotiate
+
+Decided by Claude under Stewart's delegation, 2026-12-02, in BL-2271 (NFR-012). Decision 7 gives
+`--head-timeout` to the negotiate request, but the server stopped the clock at the first frame
+that was not a keep-alive, so a connection that sent a session setup, a tree connect or an
+oversize message first, and nothing after, was bounded only by the idle timeout and the maximum
+duration. The clock now runs until a negotiate (command `0x72`) is read: frames before it are
+answered as before (`ERRSRV/ERRerror`, `ERRSRV/ERRbaduid`) and do not stop it, and past the head
+clock the connection is closed, noted `SMB connection closed: head timeout`. Upstream curl always
+sends the negotiate first, so its exchanges do not change. Pinned by
+`SmbLimitTests.SessionSetupFirstThenNoNegotiate_IsAnsweredAndClosesAtTheHeadTimeout` and
+`SmbLimitTests.NegotiateAfterAnotherFrame_StopsTheHeadClock`.
