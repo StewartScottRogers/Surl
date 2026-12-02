@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitTests]
 requirement: NFR-017
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2229 — End a Socket.IO polling POST's fault hold on the session's end and pause the POST's idle clock
 
@@ -30,15 +30,18 @@ reset or publish.
 
 ## Acceptance criteria
 
-- [ ] A test shows that the session's end ends a fault delay holding a polled event or CONNECT, and what the held `POST` is answered with; it replaces `Post_UnderADelayRuleWhenTheSessionEnds_IsStillHeldForTheWholeDelay`.
-- [ ] A test shows that the `POST` exchange's idle clock is paused for the hold and restarted after it.
-- [ ] A test shows that cancelling the `POST`'s exchange ends its hold.
-- [ ] The `Faults` paragraph of the library's `CLAUDE.md` states the polling behaviour.
-- [ ] `dotnet build Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
+- [x] A test shows that the session's end ends a fault delay holding a polled event or CONNECT, and what the held `POST` is answered with; it replaces `Post_UnderADelayRuleWhenTheSessionEnds_IsStillHeldForTheWholeDelay`.
+- [x] A test shows that the `POST` exchange's idle clock is paused for the hold and restarted after it.
+- [x] A test shows that cancelling the `POST`'s exchange ends its hold.
+- [x] The `Faults` paragraph of the library's `CLAUDE.md` states the polling behaviour.
+- [x] `dotnet build Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
 
 ## Notes
+
+Decided by Claude under Stewart's delegation: a POST whose hold the session's end cuts short discards the held packet and is answered `ok` (200 text/html), as the packet was received and a WebSocket discards it unanswered too; the session's end reaches the client on its next GET (close packet). The POST's `ExchangeContext` travels with its packets through `AcceptPacketAsync`'s optional `post` parameter, so the hold uses the POST's idle clock and a token linked to the POST's cancellation and the session's ending. No ADR amendment: ADR-0124 decision 4 already says idle timeouts do not run during a delay.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. A Socket.IO polling POST's fault hold ends on the session's end or the POST's cancellation and pauses the POST's own idle clock

@@ -77,8 +77,11 @@ Faults (BL-1064, ADR-0124 decisions 4 and 9): `SocketIoFaults` asks `ExchangeCon
 CONNECT after its login is accepted (`command` `connect`) and each event of a connected namespace (`command` the
 event name), with `path` the namespace and `account` the login's user name. A delay holds the packet. On a
 WebSocket the session's end ends the hold, so it never holds back the end's Close, and the held packet is
-discarded unanswered (a held `broadcast` reaches no one); a polling `POST`'s hold is not ended by the session's
-end, only by the cancellation of the exchange that opened the session. A drop ends
+discarded unanswered (a held `broadcast` reaches no one). A polling `POST` carries its own `ExchangeContext` to
+the session with its packets (BL-2229): its hold ends when the session ends or the `POST`'s own exchange is
+cancelled, and pauses the `POST`'s idle clock (not the opener's) and restarts it after. A `POST` whose hold the
+session's end cut short discards the packet and is answered `ok`, as the packet was received; a cancelled
+`POST` exchange ends as any cancelled exchange does. A drop ends
 the session silently; an `error` rule with a reply answers a CONNECT with a CONNECT_ERROR whose `message` is the
 text, and an event that carried an ack id with an ACK holding `[{"error":"text"}]` (an event with no ack id is
 swallowed, as nothing can carry the error back). Each publishes a `FaultAppliedEvent`; any other rule is noted and

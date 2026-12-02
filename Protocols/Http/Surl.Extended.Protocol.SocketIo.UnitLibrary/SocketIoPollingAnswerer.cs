@@ -114,7 +114,7 @@ internal sealed class SocketIoPollingAnswerer(SocketIoListener listener, Exchang
 
             foreach (var packet in packets!)
             {
-                if (await session.AcceptPacketAsync(packet, cancellationToken) is { } end)
+                if (await session.AcceptPacketAsync(packet, cancellationToken, context) is { } end)
                 {
                     session.Decide(end);
 
@@ -122,6 +122,12 @@ internal sealed class SocketIoPollingAnswerer(SocketIoListener listener, Exchang
                 }
             }
 
+            return answers.WithBody(request, HttpStatus.Ok, PostContentType, PostAnswer);
+        }
+        catch (OperationCanceledException) when (session.EndingToken.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            // The session ended while a fault delay held a packet: it is discarded unanswered, as on a
+            // WebSocket, and the POST that carried it is answered ok (BL-2229).
             return answers.WithBody(request, HttpStatus.Ok, PostContentType, PostAnswer);
         }
         finally
