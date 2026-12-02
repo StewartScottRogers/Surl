@@ -31,7 +31,7 @@ long-polling and the WebSocket:
   `GET` or `POST`, which closes the session), answering `text/html` `ok`. A polling session lives on
   no connection: its heartbeat, connect timeout or shutdown ends it.
 - `SocketIoSession` is one Engine.IO session whatever carries it (`SocketIoTransportState`): the open
-  packet (`maxPayload` `--max-message`), Engine.IO packets in (Socket.IO packets and the attachments
+  packet (`maxPayload` `--max-message`, `2147483647` when that is 0; ADR-0120 amendment 3), Engine.IO packets in (Socket.IO packets and the attachments
   a `SocketIoPendingBinaryPacket` collects), the clock (ping every 25 s, end without a pong within
   20 s, end with no namespace for `--head-timeout`), CONNECT judged through the policy from
   `SocketIoConnectCredentials`, echo, `broadcast` and ACK (`SocketIoEventPayload` reads the name and

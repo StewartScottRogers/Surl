@@ -128,7 +128,18 @@ internal sealed class SocketIoSession
     {
         string[] upgrades = transport == SocketIoTransportState.Polling ? ["websocket"] : [];
 
-        return EngineIoOpenPacket.Write(sessionId, upgrades, EngineIoOpenPacket.PingIntervalMilliseconds, EngineIoOpenPacket.PingTimeoutMilliseconds, context.Limits.MaxMessageBytes);
+        return EngineIoOpenPacket.Write(sessionId, upgrades, EngineIoOpenPacket.PingIntervalMilliseconds, EngineIoOpenPacket.PingTimeoutMilliseconds, MaxPayloadAdvertised());
+    }
+
+    /// <summary>
+    /// The <c>maxPayload</c> the open packet tells the client: <c>--max-message</c>, or
+    /// <see cref="int.MaxValue"/> when that is 0, no limit (ADR-0120, amendment 3).
+    /// </summary>
+    private long MaxPayloadAdvertised()
+    {
+        var limit = context.Limits.MaxMessageBytes;
+
+        return limit == 0 ? int.MaxValue : limit;
     }
 
     /// <summary>
