@@ -103,6 +103,7 @@ public sealed partial class ContentStore
     private readonly ContentStoreEventsAndFaults eventsAndFaults;
 
     private readonly Dictionary<string, (ContentShare Share, ContentContainer Container)> sharesByName = new(StringComparer.Ordinal);
+    private readonly HashSet<string> shareNamesIgnoringCase = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly Dictionary<string, ContentBucket> bucketsByName = new(StringComparer.Ordinal);
 
@@ -174,6 +175,8 @@ public sealed partial class ContentStore
             {
                 throw new ArgumentException($"Two shares are named {share.Name}.", nameof(shares));
             }
+
+            shareNamesIgnoringCase.Add(share.Name);
         }
 
         foreach (ContentBucket bucket in buckets)
@@ -372,9 +375,22 @@ public sealed partial class ContentStore
         }
 
         bool namesADirectory = requestPath.EndsWith('/');
-        if (segments.Length == 0 || !sharesByName.TryGetValue(segments[0], out var named))
+        if (segments.Length == 0)
         {
             return MapInside(rootContainer, segments, namesADirectory, caller, deniesWrites: false);
+        }
+
+        if (!sharesByName.TryGetValue(segments[0], out var named))
+        {
+            // BL-2220, ADR-0197: a name that differs from a share's only in case is no more there than
+            // any other name, on every disk, so a case-insensitive one never reads the root entry the
+            // share shadows.
+            return MapInside(
+                shareNamesIgnoringCase.Contains(segments[0]) ? hiddenShareNames : rootContainer,
+                segments,
+                namesADirectory,
+                caller,
+                deniesWrites: false);
         }
 
         ContentShareAccess? access = AccessOf(named.Share, caller);
