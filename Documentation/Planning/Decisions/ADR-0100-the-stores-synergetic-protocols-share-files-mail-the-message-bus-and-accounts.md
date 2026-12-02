@@ -722,8 +722,8 @@ client had sent and the server had received is on the bus first.
 - **What it does not promise.** Nothing orders two TCP connections on the wire: bytes the operating
   system holds for a connection whose waiting read has not yet resumed are not seen as unhandled. That
   window is a task continuation's dispatch, far shorter than the new connection's two round trips.
-  Publishers over other protocols do not join, except NATS (BL-2306), STOMP (BL-2307), AMQP 0-9-1 (BL-2308) and AMQP 1.0 (BL-2309): their connections join and count as
-  caught up while they wait for their client, because a `PUB` without `verbose` mode, a `SEND` without a `receipt` header, a `basic.publish` without publisher confirms and a pre-settled AMQP 1.0 `transfer` are not acknowledged.
+  Publishers over other protocols do not join, except NATS (BL-2306), STOMP (BL-2307), AMQP 0-9-1 (BL-2308), AMQP 1.0 (BL-2309) and Redis (BL-2310): their connections join and count as
+  caught up while they wait for their client, because a `PUB` without `verbose` mode, a `SEND` without a `receipt` header, a `basic.publish` without publisher confirms and a pre-settled AMQP 1.0 `transfer` are not acknowledged, and a Redis `PUBLISH`'s integer reply need not be waited for by a pipelining client.
   The others acknowledge a publish and need no wait.
 
 Rejected: a delay before every one-shot answer (nondeterministic, and slows every fetch); answering

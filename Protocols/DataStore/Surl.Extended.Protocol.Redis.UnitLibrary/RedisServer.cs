@@ -148,7 +148,15 @@ public sealed class RedisServer : IConnectionProtocolServer, IConnectionRefusalW
         ArgumentNullException.ThrowIfNull(context);
 
         var clientId = Interlocked.Increment(ref lastClientId);
-        return new RedisServerConnection(connection, context, authenticationPolicy, clientId, keyspace, pubSub).ServeAsync();
+        return ServeConnectionAsync(new RedisServerConnection(connection, context, authenticationPolicy, clientId, keyspace, pubSub));
+    }
+
+    private static async Task ServeConnectionAsync(RedisServerConnection served)
+    {
+        using (served)
+        {
+            await served.ServeAsync();
+        }
     }
 
     /// <summary>

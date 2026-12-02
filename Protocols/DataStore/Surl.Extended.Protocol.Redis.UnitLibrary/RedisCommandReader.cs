@@ -1,4 +1,5 @@
 using System.Globalization;
+using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Redis;
@@ -48,6 +49,7 @@ public sealed class RedisCommandReader
     private const int InitialBufferSize = 16384;
 
     private readonly IConnection connection;
+    private readonly PublishingConnectionProgress? progress;
     private readonly long maxBulkBytes;
     private readonly long maxLineBytes;
     private readonly long maxCommandBytes;
@@ -65,11 +67,18 @@ public sealed class RedisCommandReader
     /// 0 in either means no limit of that kind, though a bulk string and a line must each fit in one
     /// array.
     /// </param>
-    public RedisCommandReader(IConnection connection, ExchangeLimits limits)
+    /// <param name="progress">
+    /// Where the connection stands with what its client has sent, when it publishes on the message bus:
+    /// caught up while a read waits for the client, handling as soon as one returns (ADR-0100 decision 3.11),
+    /// so a <c>PUBLISH</c> whose reply the client does not wait for is on the bus before a later one-shot MQTT read
+    /// is answered. <see langword="null"/> for a reader that is not on a bus.
+    /// </param>
+    public RedisCommandReader(IConnection connection, ExchangeLimits limits, PublishingConnectionProgress? progress = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(limits);
         this.connection = connection;
+        this.progress = progress;
         var maxUploadBytes = UnboundedWhenZero(limits.MaxUploadBytes);
         maxBulkBytes = Math.Min(maxUploadBytes, Array.MaxLength - 2);
         maxLineBytes = Math.Min(UnboundedWhenZero(limits.MaxLineBytes), Array.MaxLength);
@@ -262,7 +271,8 @@ public sealed class RedisCommandReader
         while (end - start < count)
         {
             MakeRoom(count);
-            var read = await connection.ReadAsync(buffer.AsMemory(end), cancellationToken);
+            var reading = connection.ReadAsync(buffer.AsMemory(end), cancellationToken);
+            var read = progress is null ? await reading : await progress.CountAsCaughtUpWhileAsync(reading);
 
             if (read == 0)
             {

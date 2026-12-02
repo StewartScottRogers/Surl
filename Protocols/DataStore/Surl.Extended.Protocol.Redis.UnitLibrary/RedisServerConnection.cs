@@ -1,3 +1,4 @@
+using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Redis;
@@ -8,23 +9,50 @@ namespace Surl.Extended.Protocol.Redis;
 /// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when <see cref="ServeAsync"/> starts;
 /// each later one has the whole <see cref="ExchangeLimits.HeadTimeout"/> from its first byte.
 /// </summary>
-/// <param name="connection">The accepted connection.</param>
-/// <param name="context">The exchange's context: its limits, log, clock and cancellation token.</param>
-/// <param name="authenticationPolicy">Judges logins, and is asked once whether an anonymous caller is let in.</param>
-/// <param name="clientId">The connection's client id.</param>
-/// <param name="keyspace">The server's 16 databases, shared by every connection.</param>
-/// <param name="pubSub">The server's channels and patterns, shared by every connection.</param>
-internal sealed class RedisServerConnection(
-    IConnection connection,
-    ExchangeContext context,
-    IAuthenticationPolicy authenticationPolicy,
-    long clientId,
-    RedisKeyspace keyspace,
-    RedisPubSub pubSub)
+internal sealed class RedisServerConnection : IDisposable
 {
-    private readonly RedisCommandReader reader = new(connection, context.Limits);
-    private readonly RedisLogins logins = new(authenticationPolicy, context, connection.TlsSession);
-    private readonly RedisReplyWriter writer = new(connection, pubSub.MaxUnsentMessageBytes, context.CancellationToken);
+    private readonly IConnection connection;
+    private readonly ExchangeContext context;
+    private readonly IAuthenticationPolicy authenticationPolicy;
+    private readonly RedisKeyspace keyspace;
+    private readonly RedisPubSub pubSub;
+    private readonly long clientId;
+
+    // Joined for the connection's life: caught up while it waits for its client (ADR-0100 decision 3.11).
+    private readonly PublishingConnectionProgress progress;
+    private readonly RedisCommandReader reader;
+    private readonly RedisLogins logins;
+    private readonly RedisReplyWriter writer;
+
+    /// <summary>Joins the bus's publishing connections for the connection.</summary>
+    /// <param name="connection">The accepted connection.</param>
+    /// <param name="context">The exchange's context: its limits, log, clock and cancellation token.</param>
+    /// <param name="authenticationPolicy">Judges logins, and is asked once whether an anonymous caller is let in.</param>
+    /// <param name="clientId">The connection's client id.</param>
+    /// <param name="keyspace">The server's 16 databases, shared by every connection.</param>
+    /// <param name="pubSub">The server's channels and patterns, shared by every connection.</param>
+    public RedisServerConnection(
+        IConnection connection,
+        ExchangeContext context,
+        IAuthenticationPolicy authenticationPolicy,
+        long clientId,
+        RedisKeyspace keyspace,
+        RedisPubSub pubSub)
+    {
+        this.connection = connection;
+        this.context = context;
+        this.authenticationPolicy = authenticationPolicy;
+        this.clientId = clientId;
+        this.keyspace = keyspace;
+        this.pubSub = pubSub;
+        progress = pubSub.JoinPublishingConnections();
+        reader = new RedisCommandReader(connection, context.Limits, progress);
+        logins = new RedisLogins(authenticationPolicy, context, connection.TlsSession);
+        writer = new RedisReplyWriter(connection, pubSub.MaxUnsentMessageBytes, context.CancellationToken);
+    }
+
+    /// <summary>Leaves the bus's publishing connections.</summary>
+    public void Dispose() => progress.Dispose();
 
     /// <summary>Answers the connection until it ends, then leaves every channel and pattern it subscribed to.</summary>
     /// <returns>A task that completes when the exchange is over.</returns>
