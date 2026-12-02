@@ -141,7 +141,7 @@ internal sealed class AzureDataLakeRequestAnswerer : IHttpRequestHandler, IHttpH
         }
 
         var found = mapping.IsMapped
-            ? await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob), cancellationToken)
+            ? await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller), cancellationToken)
             : null;
 
         return found is null

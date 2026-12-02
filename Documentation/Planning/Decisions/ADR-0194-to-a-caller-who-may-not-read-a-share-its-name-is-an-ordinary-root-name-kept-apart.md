@@ -56,9 +56,9 @@ root name like any other that holds nothing of the share's or of the root's.**
 - A test watching the event stream sees a change named `/<share>` for an outsider's write; the test's own view
   (`MapRequestPathForTheTest`) of that name is the share.
 - Still told apart, outside this decision's store rules:
-  - The Cloud Storage and Azure Storage servers key no metadata for a first segment that names a share, whoever
+  - The Cloud Storage server keys no metadata for a first segment that names a share, whoever
     asks, so an object a denied caller stores under it keeps no user metadata and records no folder object, and a
-    Cloud Storage metadata update of it is `403` (BL-2222 Cloud Storage, BL-2223 Azure Storage). S3 keys it as
+    Cloud Storage metadata update of it is `403` (BL-2222). S3 and Azure Storage key it as
     Amendment 1 says.
   - On a case-insensitive disk a differently cased name reaches the root, not this folder (BL-2220).
   - On disk a write under the name does not change the served root directory's last write time, as one at a
@@ -85,7 +85,7 @@ were therefore dropped, which told the name apart from a root name.
 2. `ObjectMetadataIndex` takes, stores and loads such keys. `IsValidKey` and `IsValidFolderObjectKey` still refuse
    them: they judge a path a client named, so no request that names `.surl` can reach one.
 3. A change to one is published under the path, `/<share>/...` (decision 4 above).
-4. S3 uses this now; Cloud Storage and Azure Storage are to follow (BL-2222, BL-2223).
+4. S3 and Azure Storage use this now (BL-2219, BL-2223); Cloud Storage is to follow (BL-2222).
 5. S3 percent-decodes a `--bucket` content path before asking for a key. The path is held encoded, so a bucket
    under a folder such as `my photos` was keyed as `my%20photos`, a file that is not there: `NoSuchKey`.
 

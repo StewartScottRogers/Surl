@@ -108,7 +108,7 @@ internal sealed class AzurePutBlockList(ContentStore store, AzurePutBlob putBlob
     // Each entry found in its list, then the blob written from them.
     private async Task<HttpAnswer> CommitAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, ContentCaller caller, List<AzureBlockListEntry> entries, CancellationToken cancellationToken)
     {
-        if (await putBlob.ConditionRefusalAsync(request, target, mapping, cancellationToken) is { } conditionRefusal)
+        if (await putBlob.ConditionRefusalAsync(request, target, mapping, caller, cancellationToken) is { } conditionRefusal)
         {
             return reply.Error(AzureRefusal.Of(conditionRefusal));
         }
@@ -131,7 +131,7 @@ internal sealed class AzurePutBlockList(ContentStore store, AzurePutBlob putBlob
         await using (session)
         {
             var written = await WriteBlobAsync(session, sources, blocks?.Session, mapping, file, cancellationToken);
-            return await StoreAsync(reply, request, target, mapping, key, blocks, session, written, cancellationToken);
+            return await StoreAsync(reply, request, target, mapping, key, blocks, session, written, caller, cancellationToken);
         }
     }
 
@@ -215,12 +215,12 @@ internal sealed class AzurePutBlockList(ContentStore store, AzurePutBlob putBlob
     }
 
     // The blob committed, its metadata kept, its block list remembered and the staged blocks dropped.
-    private async Task<HttpAnswer> StoreAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, string key, AzureStagedBlocks? blocks, ContentUploadSession session, WrittenBlob written, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> StoreAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, string key, AzureStagedBlocks? blocks, ContentUploadSession session, WrittenBlob written, ContentCaller caller, CancellationToken cancellationToken)
     {
         var refusal = written.IsTooLarge
             ? AzureError.RequestBodyTooLarge
             : AzurePutBlob.CommitRefusal(await session.CommitAsync(cancellationToken));
-        refusal ??= await putBlob.StoreMetadataAsync(request.Fields, target, mapping, written.Digest, cancellationToken);
+        refusal ??= await putBlob.StoreMetadataAsync(request.Fields, target, mapping, written.Digest, caller, cancellationToken);
         if (refusal is not null)
         {
             return reply.Error(AzureRefusal.Of(refusal));

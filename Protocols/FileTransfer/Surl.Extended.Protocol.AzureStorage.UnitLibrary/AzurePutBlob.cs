@@ -66,20 +66,20 @@ internal sealed class AzurePutBlob(ContentStore store, ObjectMetadataIndex index
             return reply.Error(AzureRefusal.Of(AzureError.InvalidResourceName));
         }
 
-        if (await ConditionRefusalAsync(request, target, mapping, cancellationToken) is { } conditionRefusal)
+        if (await ConditionRefusalAsync(request, target, mapping, caller, cancellationToken) is { } conditionRefusal)
         {
             return reply.Error(AzureRefusal.Of(conditionRefusal));
         }
 
         return CreateFolders(target, caller) is { } folderRefusal
             ? reply.Error(AzureRefusal.Of(folderRefusal))
-            : await StoreAsync(reply, request, target, mapping, cancellationToken);
+            : await StoreAsync(reply, request, target, mapping, caller, cancellationToken);
     }
 
     // The conditional fields, checked against the blob at the name (ADR-0109, decision 1).
-    internal async Task<AzureError?> ConditionRefusalAsync(HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, CancellationToken cancellationToken)
+    internal async Task<AzureError?> ConditionRefusalAsync(HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, ContentCaller caller, CancellationToken cancellationToken)
     {
-        var existing = await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob), cancellationToken);
+        var existing = await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller), cancellationToken);
 
         return AzureConditions.WriteRefusal(request.Fields, existing);
     }
@@ -181,7 +181,7 @@ internal sealed class AzurePutBlob(ContentStore store, ObjectMetadataIndex index
         _ => store.CreateDirectory(folder) == ContentChangeResult.Done ? null : AzureError.AuthorizationPermissionMismatch,
     };
 
-    private async Task<HttpAnswer> StoreAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> StoreAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, ContentCaller caller, CancellationToken cancellationToken)
     {
         if (target.RawBlob.EndsWith('/'))
         {
@@ -198,11 +198,11 @@ internal sealed class AzurePutBlob(ContentStore store, ObjectMetadataIndex index
 
         await using (session)
         {
-            return await WriteAsync(reply, request, target, mapping, session, cancellationToken);
+            return await WriteAsync(reply, request, target, mapping, session, caller, cancellationToken);
         }
     }
 
-    private async Task<HttpAnswer> WriteAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, ContentUploadSession session, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> WriteAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, ContentUploadSession session, ContentCaller caller, CancellationToken cancellationToken)
     {
         using var md5 = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
         var sink = new AzureUploadStream(session, md5);
@@ -225,7 +225,7 @@ internal sealed class AzurePutBlob(ContentStore store, ObjectMetadataIndex index
 
         var lastModified = store.GetFileStatus(mapping)!.LastModifiedUtc;
 
-        return await StoreMetadataAsync(request.Fields, target, mapping, digest, cancellationToken) is { } metadataRefusal
+        return await StoreMetadataAsync(request.Fields, target, mapping, digest, caller, cancellationToken) is { } metadataRefusal
             ? reply.Error(AzureRefusal.Of(metadataRefusal))
             : Stored(reply, digest, lastModified);
     }
@@ -237,12 +237,13 @@ internal sealed class AzurePutBlob(ContentStore store, ObjectMetadataIndex index
     /// <param name="fields">The request's fields.</param>
     /// <param name="target">The blob's container and name.</param>
     /// <param name="mapping">Where the blob was written.</param>
+    /// <param name="caller">Who wrote it.</param>
     /// <param name="digest">The blob's MD5, its ETag.</param>
     /// <param name="cancellationToken">Cancels rewriting the index.</param>
     /// <returns><see langword="null"/> when the blob stands, else the error.</returns>
-    internal async Task<AzureError?> StoreMetadataAsync(IReadOnlyList<KeyValuePair<string, string>> fields, AzureBlobTarget target, ContentPathMapping mapping, byte[] digest, CancellationToken cancellationToken)
+    internal async Task<AzureError?> StoreMetadataAsync(IReadOnlyList<KeyValuePair<string, string>> fields, AzureBlobTarget target, ContentPathMapping mapping, byte[] digest, ContentCaller caller, CancellationToken cancellationToken)
     {
-        if (AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob) is not { } indexKey)
+        if (AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller) is not { } indexKey)
         {
             return null;
         }

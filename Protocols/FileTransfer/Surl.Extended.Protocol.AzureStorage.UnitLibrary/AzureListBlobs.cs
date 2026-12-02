@@ -62,7 +62,7 @@ internal sealed class AzureListBlobs(ContentStore store, AzureBlobPropertiesRead
         xml.Append("<Blobs>");
         foreach (var entry in page.Entries)
         {
-            await AppendEntryAsync(xml, container, entry, listRequest.IncludesMetadata, cancellationToken);
+            await AppendEntryAsync(xml, container, entry, listRequest.IncludesMetadata, caller, cancellationToken);
         }
 
         xml.Append("</Blobs>");
@@ -121,7 +121,7 @@ internal sealed class AzureListBlobs(ContentStore store, AzureBlobPropertiesRead
     // A blob prefix is its Name; a blob is its Name and Properties, and Metadata when asked. A file
     // gone between the walk and the read is left out; a blob with only staged blocks has no
     // committed properties and no metadata.
-    private async Task AppendEntryAsync(StringBuilder xml, string container, AzureListPageEntry entry, bool includesMetadata, CancellationToken cancellationToken)
+    private async Task AppendEntryAsync(StringBuilder xml, string container, AzureListPageEntry entry, bool includesMetadata, ContentCaller caller, CancellationToken cancellationToken)
     {
         if (entry.Blob is not { } blob)
         {
@@ -137,7 +137,7 @@ internal sealed class AzureListBlobs(ContentStore store, AzureBlobPropertiesRead
             return;
         }
 
-        if (await properties.ReadAsync(mapping, AzureIndexKey.Of(store, container, blob.Name), cancellationToken) is { } found)
+        if (await properties.ReadAsync(mapping, AzureIndexKey.Of(store, container, blob.Name, caller), cancellationToken) is { } found)
         {
             AppendBlob(xml, blob.Name, includesMetadata ? found.UserMetadata : null, properties => AppendProperties(properties, found));
         }

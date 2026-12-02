@@ -60,7 +60,7 @@ internal sealed class AzurePathCreate(ContentStore store, ObjectMetadataIndex in
             return reply.Error(AzureRefusal.InvalidHeaderValue(AzurePropertiesField.Name, sentProperties));
         }
 
-        if (await ConditionRefusalAsync(request, target, mapping, cancellationToken) is { } conditionRefusal)
+        if (await ConditionRefusalAsync(request, target, mapping, caller, cancellationToken) is { } conditionRefusal)
         {
             return reply.Error(AzureRefusal.Of(conditionRefusal));
         }
@@ -75,7 +75,7 @@ internal sealed class AzurePathCreate(ContentStore store, ObjectMetadataIndex in
 
         return isDirectory
             ? Created(reply, DirectoryETag(store.GetEntryStatus(mapping)!.LastModifiedUtc), store.GetEntryStatus(mapping)!.LastModifiedUtc)
-            : await CreateFileAsync(reply, request, target, mapping, userMetadata, cancellationToken);
+            : await CreateFileAsync(reply, request, target, mapping, userMetadata, caller, cancellationToken);
     }
 
     /// <summary>
@@ -88,26 +88,27 @@ internal sealed class AzurePathCreate(ContentStore store, ObjectMetadataIndex in
     /// <param name="request">The request, whose fields hold the conditions.</param>
     /// <param name="target">The request's filesystem and path.</param>
     /// <param name="mapping">The path's mapped location.</param>
+    /// <param name="caller">Who asks, on <c>abfs</c> or <c>abfss</c>.</param>
     /// <param name="cancellationToken">Cancels hashing the file.</param>
     /// <returns><see langword="null"/> when the write goes ahead, else its error.</returns>
-    public static async Task<AzureError?> ConditionRefusalAsync(ContentStore store, AzureBlobPropertiesReader properties, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, CancellationToken cancellationToken)
+    public static async Task<AzureError?> ConditionRefusalAsync(ContentStore store, AzureBlobPropertiesReader properties, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, ContentCaller caller, CancellationToken cancellationToken)
     {
         (string ETag, DateTimeOffset LastModifiedUtc)? existing = store.GetEntryStatus(mapping) switch
         {
             null => null,
             { Kind: ContentEntryKind.Directory } directory => (DirectoryETag(directory.LastModifiedUtc), directory.LastModifiedUtc),
-            _ => await FileEntityAsync(store, properties, target, mapping, cancellationToken),
+            _ => await FileEntityAsync(store, properties, target, mapping, caller, cancellationToken),
         };
 
         return AzureConditions.EntryWriteRefusal(request.Fields, existing, AzureError.PathAlreadyExists);
     }
 
-    private Task<AzureError?> ConditionRefusalAsync(HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, CancellationToken cancellationToken) =>
-        ConditionRefusalAsync(store, properties, request, target, mapping, cancellationToken);
+    private Task<AzureError?> ConditionRefusalAsync(HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, ContentCaller caller, CancellationToken cancellationToken) =>
+        ConditionRefusalAsync(store, properties, request, target, mapping, caller, cancellationToken);
 
     // A file's ETag and last write time; none when it went between the status and the read.
-    private static async Task<(string ETag, DateTimeOffset LastModifiedUtc)?> FileEntityAsync(ContentStore store, AzureBlobPropertiesReader properties, AzureBlobTarget target, ContentPathMapping mapping, CancellationToken cancellationToken) =>
-        await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob), cancellationToken) is { } file
+    private static async Task<(string ETag, DateTimeOffset LastModifiedUtc)?> FileEntityAsync(ContentStore store, AzureBlobPropertiesReader properties, AzureBlobTarget target, ContentPathMapping mapping, ContentCaller caller, CancellationToken cancellationToken) =>
+        await properties.ReadAsync(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller), cancellationToken) is { } file
             ? (file.ETag, file.LastWriteTimeUtc)
             : null;
 
@@ -144,7 +145,7 @@ internal sealed class AzurePathCreate(ContentStore store, ObjectMetadataIndex in
 
     // The file, created or emptied as an upload of no bytes, then its header fields in the index.
     // A directory at the name is a conflict; any other refusal is the caller's permission.
-    private async Task<HttpAnswer> CreateFileAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, Dictionary<string, string> userMetadata, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> CreateFileAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, Dictionary<string, string> userMetadata, ContentCaller caller, CancellationToken cancellationToken)
     {
         if (await store.WriteUploadAsync(mapping, Stream.Null, cancellationToken) != ContentUploadResult.Written)
         {
@@ -153,7 +154,7 @@ internal sealed class AzurePathCreate(ContentStore store, ObjectMetadataIndex in
 
         await staging.DiscardInTurnAsync(AzurePathUpdate.KeyOf(target), cancellationToken);
         var lastModified = store.GetFileStatus(mapping)!.LastModifiedUtc;
-        if (AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob) is not { } indexKey)
+        if (AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller) is not { } indexKey)
         {
             return Created(reply, EmptyFileETag, lastModified);
         }

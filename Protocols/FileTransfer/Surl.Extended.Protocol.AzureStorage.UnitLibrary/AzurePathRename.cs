@@ -73,7 +73,7 @@ internal sealed class AzurePathRename(ContentStore store, ObjectMetadataIndex in
             return reply.Error(AzureRefusal.Of(refusal));
         }
 
-        var sourceIndexKey = AzureIndexKey.OfRaw(store, source.RawContainer, source.RawBlob);
+        var sourceIndexKey = AzureIndexKey.OfRaw(store, source.RawContainer, source.RawBlob, caller);
         var kept = await properties.ReadAsync(sourceMapping, sourceIndexKey, cancellationToken);
         var moved = IsExclusive(request.Fields) ? store.RenameEntryWithoutReplacing(sourceMapping, destination) : store.RenameEntry(sourceMapping, destination);
         if (MoveRefusal(moved) is { } moveRefusal)
@@ -86,7 +86,7 @@ internal sealed class AzurePathRename(ContentStore store, ObjectMetadataIndex in
 
         return kept is null
             ? Created(reply, store.GetEntryStatus(destination)!.LastModifiedUtc, eTag: null)
-            : await FileCreatedAsync(reply, target, destination, kept, cancellationToken);
+            : await FileCreatedAsync(reply, target, destination, kept, caller, cancellationToken);
     }
 
     // The source must hold something and a directory may not move inside itself; the destination
@@ -120,9 +120,9 @@ internal sealed class AzurePathRename(ContentStore store, ObjectMetadataIndex in
         AzureRequestFields.Value(fields, "If-None-Match") == "*";
 
     // The renamed file's header fields and properties, stored again under its new name.
-    private async Task<HttpAnswer> FileCreatedAsync(AzureReply reply, AzureBlobTarget target, ContentPathMapping destination, ObjectProperties kept, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> FileCreatedAsync(AzureReply reply, AzureBlobTarget target, ContentPathMapping destination, ObjectProperties kept, ContentCaller caller, CancellationToken cancellationToken)
     {
-        if (AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob) is { } indexKey)
+        if (AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller) is { } indexKey)
         {
             var stored = await index.StoreAsync(
                 indexKey,

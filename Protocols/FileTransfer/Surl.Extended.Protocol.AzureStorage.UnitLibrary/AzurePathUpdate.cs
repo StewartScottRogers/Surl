@@ -61,7 +61,7 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
             return reply.Error(AzureRefusal.Of(pathRefusal));
         }
 
-        if (await AzurePathCreate.ConditionRefusalAsync(store, properties, request, target, mapping, cancellationToken) is { } conditionRefusal)
+        if (await AzurePathCreate.ConditionRefusalAsync(store, properties, request, target, mapping, caller, cancellationToken) is { } conditionRefusal)
         {
             return reply.Error(AzureRefusal.Of(conditionRefusal));
         }
@@ -70,8 +70,8 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
         try
         {
             return isAppend
-                ? await AppendAsync(reply, request, target, mapping, position, cancellationToken)
-                : await FlushAsync(reply, target, mapping, position, cancellationToken);
+                ? await AppendAsync(reply, request, target, mapping, position, caller, cancellationToken)
+                : await FlushAsync(reply, target, mapping, position, caller, cancellationToken);
         }
         finally
         {
@@ -148,7 +148,7 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
     }
 
     // Stages the body at position, beginning the file's staging when it has none.
-    private async Task<HttpAnswer> AppendAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, long position, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> AppendAsync(AzureReply reply, HttpRequest request, AzureBlobTarget target, ContentPathMapping mapping, long position, ContentCaller caller, CancellationToken cancellationToken)
     {
         var key = KeyOf(target);
         var staged = staging.Find<AzureStagedPath>(key) ?? await BeginStagingAsync(key, mapping, cancellationToken);
@@ -169,7 +169,7 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
         }
 
         return IsFlushRequested(target)
-            ? await FlushAsync(reply, target, mapping, position + bytesWritten, cancellationToken)
+            ? await FlushAsync(reply, target, mapping, position + bytesWritten, caller, cancellationToken)
             : reply.Answer(AzureBlobRequestAnswerer.Accepted, NoBody, HttpAnswerBody.None);
     }
 
@@ -216,7 +216,7 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
     }
 
     // Commits the staged bytes up to position, keeping the file's stored header fields.
-    private async Task<HttpAnswer> FlushAsync(AzureReply reply, AzureBlobTarget target, ContentPathMapping mapping, long position, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> FlushAsync(AzureReply reply, AzureBlobTarget target, ContentPathMapping mapping, long position, ContentCaller caller, CancellationToken cancellationToken)
     {
         var key = KeyOf(target);
         var staged = staging.Find<AzureStagedPath>(key);
@@ -225,7 +225,7 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
             return reply.Error(AzureRefusal.Of(AzureError.InvalidFlushPosition));
         }
 
-        var indexKey = AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob);
+        var indexKey = AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller);
         var before = await properties.ReadAsync(mapping, indexKey, cancellationToken);
         if (staged is not null && await CommitAsync(key, staged, mapping, position, IsRetainRequested(target), cancellationToken) is { } commitRefusal)
         {

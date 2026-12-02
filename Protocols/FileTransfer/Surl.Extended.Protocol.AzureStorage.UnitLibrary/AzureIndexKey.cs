@@ -17,8 +17,9 @@ internal static class AzureIndexKey
     /// <param name="rawContainer">The container as sent.</param>
     /// <param name="rawBlob">The blob name as sent.</param>
     /// <returns>The index key, or <see langword="null"/> as <see cref="Of"/> gives it.</returns>
-    public static string? OfRaw(ContentStore store, string rawContainer, string rawBlob) =>
-        Of(store, Uri.UnescapeDataString(rawContainer), Uri.UnescapeDataString(rawBlob));
+    /// <param name="caller">Who asks, on <c>az</c>, <c>abfs</c> or <c>abfss</c>.</param>
+    public static string? OfRaw(ContentStore store, string rawContainer, string rawBlob, ContentCaller caller) =>
+        Of(store, Uri.UnescapeDataString(rawContainer), Uri.UnescapeDataString(rawBlob), caller);
 
     /// <summary>
     /// The index key of the blob at <paramref name="container"/> and <paramref name="blobName"/>.
@@ -26,17 +27,18 @@ internal static class AzureIndexKey
     /// <param name="store">The content store, whose shares and bucket names are read.</param>
     /// <param name="container">The container, decoded.</param>
     /// <param name="blobName">The blob name, decoded.</param>
-    /// <returns>The index key, or <see langword="null"/> for a file in a share, which lies outside
-    /// the served root the index keys, or a name the index cannot hold.</returns>
-    public static string? Of(ContentStore store, string container, string blobName)
+    /// <param name="caller">Who asks, on <c>az</c>, <c>abfs</c> or <c>abfss</c>.</param>
+    /// <returns>The index key, or <see langword="null"/> for a file in a share the caller may read,
+    /// which lies outside the served root the index keys, or a name the index cannot hold. Under
+    /// the name of a share the caller may not read it is the key
+    /// <see cref="ContentStore.ObjectMetadataKeyFor"/> gives (ADR-0194, Amendment 1).</returns>
+    public static string? Of(ContentStore store, string container, string blobName, ContentCaller caller)
     {
         var folder = store.Buckets.FirstOrDefault(named => named.Name == container) is { } mapped
             ? DecodedFolder(mapped)
             : container;
-        var indexKey = $"{folder}/{blobName}";
-        var firstSegment = indexKey[..indexKey.IndexOf('/')];
 
-        return store.Shares.Any(share => share.Name == firstSegment) || !ObjectMetadataIndex.IsValidKey(indexKey) ? null : indexKey;
+        return store.ObjectMetadataKeyFor($"{folder}/{blobName}", caller);
     }
 
     // A content path is percent-encoded, as a request path is; the files it names, and so their
