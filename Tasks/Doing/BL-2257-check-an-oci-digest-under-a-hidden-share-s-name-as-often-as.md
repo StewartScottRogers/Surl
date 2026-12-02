@@ -36,3 +36,4 @@ shadowed root entry. Found planning BL-2221; read from the source, not run.
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
