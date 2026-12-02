@@ -33,3 +33,4 @@ Found while working BL-2146 (2026-11-29). `PackageDependencyTests` in `Foundatio
 
 - 2026-11-29: Created.
 - 2026-11-29: Renumbered from BL-2294 to BL-2300; an archived task holds BL-2294.
+- 2026-12-02: Backlog -> Doing.
