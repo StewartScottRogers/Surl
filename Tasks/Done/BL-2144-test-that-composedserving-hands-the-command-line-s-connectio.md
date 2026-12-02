@@ -8,7 +8,7 @@ depends-on: [BL-2148]
 touches: [Application/Surl.Composition.UnitTests, Documentation/Product/Requirements.md]
 requirement: NFR-008
 created: 2026-11-28
-completed:
+completed: 2026-12-02
 ---
 # BL-2144 — Test that ComposedServing hands the command line's connection limits to one serving engine
 
@@ -22,11 +22,11 @@ Found while working BL-2120 (2026-11-28). `Application/Surl.Composition.UnitLibr
 
 ## Acceptance criteria
 
-- [ ] A test in `Application/Surl.Composition.UnitTests` starts two listen URLs with `--max-connections 1`, holds a connection on one and shows a connection on the other is refused.
-- [ ] A test does the same with `--max-connections-per-address 1` for two connections from one remote address.
-- [ ] A test shows a silent connection ended after a short `--idle-timeout`, and another shows one ended after a short `--max-time` with `--idle-timeout 0`.
-- [ ] NFR-008 to NFR-011's statuses say `Enforced by` the `ci.yml` fast-test job and name the existing test classes, the new one included, with the file's `Last updated` date that of the change.
-- [ ] `dotnet build Application/Surl.Composition.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
+- [x] A test in `Application/Surl.Composition.UnitTests` starts two listen URLs with `--max-connections 1`, holds a connection on one and shows a connection on the other is refused.
+- [x] A test does the same with `--max-connections-per-address 1` for two connections from one remote address.
+- [x] A test shows a silent connection ended after a short `--idle-timeout`, and another shows one ended after a short `--max-time` with `--idle-timeout 0`.
+- [x] NFR-008 to NFR-011's statuses say `Enforced by` the `ci.yml` fast-test job and name the existing test classes, the new one included, with the file's `Last updated` date that of the change.
+- [x] `dotnet build Application/Surl.Composition.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Found while working BL-2120 (2026-11-28). `Application/Surl.Composition.UnitLibr
 
 - 2026-11-28: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Four fast tests prove ComposedServing shares one engine's limits; NFR-008 to NFR-011 now Enforced by.
