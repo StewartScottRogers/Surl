@@ -40,3 +40,4 @@ Read the code, not only the tasks. Check these, seen on 2026-11-29 outside the a
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
