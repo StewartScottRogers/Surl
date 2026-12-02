@@ -353,14 +353,17 @@ public sealed class CrlfLineReader : IDisposable
         return found < 0 ? 0 : from + found + 2;
     }
 
-    // The buffered line, or LineTooLong once the line limit is buffered without a CRLF; null when
-    // more bytes are needed.
+    // The buffered line, or LineTooLong for a buffered line past the limit or once the limit is
+    // buffered without a CRLF; null when more bytes are needed.
     private CrlfLineReadResult? TakeBufferedLine()
     {
         var lineLength = FindLineLength();
         if (lineLength > 0)
         {
-            return CrlfLineReadResult.Read(TakeLine(lineLength));
+            // A counted run or a body read can buffer a whole line past the limit.
+            return maxLineBytes > 0 && lineLength > maxLineBytes
+                ? CrlfLineReadResult.NoLine(CrlfLineReadOutcome.LineTooLong)
+                : CrlfLineReadResult.Read(TakeLine(lineLength));
         }
 
         return maxLineBytes > 0 && BufferedCount >= maxLineBytes

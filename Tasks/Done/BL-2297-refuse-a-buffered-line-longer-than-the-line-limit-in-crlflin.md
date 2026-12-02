@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Mail/Surl.LineProtocol.UnitLibrary, Protocols/Mail/Surl.LineProtocol.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2297 — Refuse a buffered line longer than the line limit in CrlfLineReader
 
@@ -24,13 +24,16 @@ Stand-in: a test that sets a small `--max-line` gets the same refusal however th
 
 ## Acceptance criteria
 
-- [ ] Tests show a line one byte past `MaxLineBytes`, received in the same read as the counted run or the dot-stuffed body before it, answered `LineTooLong` by `ReadLineAsync` and by `ReadLineUnderLineClockAsync`; a line exactly at the limit is still read.
-- [ ] A limit of 0 still reads a line of any length.
-- [ ] `dotnet build` is clean, `dotnet test --filter "TestCategory!=Integration"` is green with no new test needing `TestCategory=Integration`, and `Measure-CodeQuality.ps1 -Library Surl.LineProtocol.UnitLibrary` shows 100% line and branch coverage and no method past complexity 10.
+- [x] Tests show a line one byte past `MaxLineBytes`, received in the same read as the counted run or the dot-stuffed body before it, answered `LineTooLong` by `ReadLineAsync` and by `ReadLineUnderLineClockAsync`; a line exactly at the limit is still read.
+- [x] A limit of 0 still reads a line of any length.
+- [x] `dotnet build` is clean, `dotnet test --filter "TestCategory!=Integration"` is green with no new test needing `TestCategory=Integration`, and `Measure-CodeQuality.ps1 -Library Surl.LineProtocol.UnitLibrary` shows 100% line and branch coverage and no method past complexity 10.
 
 ## Notes
+
+Fixed in `TakeBufferedLine`: a buffered line whose length with CRLF exceeds a non-zero `MaxLineBytes` is `LineTooLong`; tests added in `CrlfLineReaderTests`.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Buffered lines past the limit are refused

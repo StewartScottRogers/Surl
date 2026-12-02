@@ -92,6 +92,63 @@ public sealed class CrlfLineReaderTests
         Assert.AreEqual("G", await RemainingTextAsync(connection, TestContext.CancellationToken));
     }
 
+
+    [TestMethod]
+    [DataRow("NOOPQR", true, DisplayName = "A line exactly at the limit is read")]
+    [DataRow("NOOPQRS", false, DisplayName = "A line one byte past the limit is too long")]
+    public async Task ReadLineAsync_LineBufferedBehindACountedRun_IsHeldToTheLimit(string next, bool isRead)
+    {
+        var limits = ExchangeLimits.Default with { MaxLineBytes = 8 };
+        using var reader = Reader(Connection("A1 {3}\r\nabc" + next + "\r\nX"), limits);
+        await reader.ReadLineAsync(TestContext.CancellationToken);
+        await reader.ReadCountedRunAsync(3, new MemoryStream(), TestContext.CancellationToken);
+
+        var result = await reader.ReadLineAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(isRead ? CrlfLineReadOutcome.LineRead : CrlfLineReadOutcome.LineTooLong, result.Outcome);
+    }
+
+    [TestMethod]
+    [DataRow("NOOPQR", true)]
+    [DataRow("NOOPQRS", false)]
+    public async Task ReadLineUnderLineClockAsync_LineBufferedBehindACountedRun_IsHeldToTheLimit(string next, bool isRead)
+    {
+        var limits = ExchangeLimits.Default with { MaxLineBytes = 8 };
+        using var reader = Reader(Connection("A1 {3}\r\nabc" + next + "\r\nX"), limits);
+        await reader.ReadLineAsync(TestContext.CancellationToken);
+        await reader.ReadCountedRunUnderLineClockAsync(3, new MemoryStream(), TestContext.CancellationToken);
+
+        var result = await reader.ReadLineUnderLineClockAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(isRead ? CrlfLineReadOutcome.LineRead : CrlfLineReadOutcome.LineTooLong, result.Outcome);
+    }
+
+    [TestMethod]
+    [DataRow("NOOPQR", true)]
+    [DataRow("NOOPQRS", false)]
+    public async Task ReadLineAsync_LineBufferedBehindADotStuffedBody_IsHeldToTheLimit(string next, bool isRead)
+    {
+        var limits = ExchangeLimits.Default with { MaxLineBytes = 8 };
+        using var reader = Reader(Connection("DATA\r\nx\r\n.\r\n" + next + "\r\nX"), limits);
+        await reader.ReadLineAsync(TestContext.CancellationToken);
+        await reader.ReadDotStuffedBodyAsync(new MemoryStream(), TestContext.CancellationToken);
+
+        var result = await reader.ReadLineAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(isRead ? CrlfLineReadOutcome.LineRead : CrlfLineReadOutcome.LineTooLong, result.Outcome);
+    }
+
+    [TestMethod]
+    public async Task ReadLineAsync_LimitOfZero_ReadsALongLineBufferedBehindACountedRun()
+    {
+        var limits = ExchangeLimits.Default with { MaxLineBytes = 0 };
+        var longLine = new string('x', 500);
+        using var reader = Reader(Connection("A1 {3}\r\nabc" + longLine + "\r\n"), limits);
+        await reader.ReadLineAsync(TestContext.CancellationToken);
+        await reader.ReadCountedRunAsync(3, new MemoryStream(), TestContext.CancellationToken);
+
+        Assert.AreEqual(longLine, await ReadTextAsync(reader));
+    }
     [TestMethod]
     public async Task ReadLineAsync_LimitOfZero_ReadsALineLongerThanTheBuffer()
     {
