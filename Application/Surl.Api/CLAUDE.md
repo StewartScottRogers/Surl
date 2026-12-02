@@ -70,9 +70,10 @@ measures it by name.
   thin wrappers over `ComposedServing.Stores` (`ComposedStores`); each store result that is not a
   success becomes a `SurlSeedRefusedException` (`Store`, `Refusal` = the store's enum member name).
   `ResetAsync`, `SnapshotAsync` (a `SurlSnapshot` wrapping `ComposedSnapshot` and its owning
-  server) and `RestoreAsync` (another server's snapshot is an `ArgumentException`) go straight to
-  `ComposedStores`, whose `ComposedStoreException` is the `InvalidOperationException` a refused
-  reset or snapshot throws. `Files.DeleteAsync` (BL-954) is `ComposedStores.DeleteFileAsync` over `ContentStore.DeleteFileForTheTest`: no fault plan, publishes `Deleted`; no file there is `Absent`. Tests bring clients in
+  server, listing its `Stores`) and `RestoreAsync` (another server's snapshot is an `ArgumentException`), each
+  with and without a set of `StoreKind`s (ADR-0195, decision 8, BL-2292; `SurlServerTests.ChosenStores.cs`), go
+  straight to the `ComposedStores` member of the same arguments, whose `ComposedStoreException` is the
+  `InvalidOperationException` a refused reset, snapshot or restore throws. `Files.DeleteAsync` (BL-954) is `ComposedStores.DeleteFileAsync` over `ContentStore.DeleteFileForTheTest`: no fault plan, publishes `Deleted`; no file there is `Absent`. Tests bring clients in
   on one listener of several with `FakeListenerFactory.Accept(scheme, connection)`.
 - Start-time seeds (BL-2031, ADR-0158 decisions 3, 4 and 9): `SurlServerOptions.RedisKeys` (`SurlRedisKey`s),
   `DirectoryLdif` and `DnsZones` (`SurlDnsZone`s) add no word. `SurlServerArguments.ThrowIfMisused` refuses a null

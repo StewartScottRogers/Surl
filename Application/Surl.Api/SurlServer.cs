@@ -194,10 +194,17 @@ public sealed class SurlServer : IAsyncDisposable
     /// <summary>The server's Redis keyspace, to seed string keys (ADR-0158, decision 9).</summary>
     public SurlServerKeys Keys { get; }
 
-    /// <summary>The server's LDAP directory, to seed entries (ADR-0158, decision 9).</summary>
+    /// <summary>
+    /// The server's LDAP directory, to seed entries (ADR-0158, decision 9). Naming
+    /// <see cref="StoreKind.Directory"/> resets, snapshots or restores it alone, with a data directory too
+    /// (ADR-0195).
+    /// </summary>
     public SurlServerDirectory Directory { get; }
 
-    /// <summary>The server's DNS zones, to seed zones (ADR-0158, decision 9).</summary>
+    /// <summary>
+    /// The server's DNS zones, to seed zones (ADR-0158, decision 9). Naming <see cref="StoreKind.Zones"/> resets,
+    /// snapshots or restores them alone, with a data directory too (ADR-0195).
+    /// </summary>
     public SurlServerZones Zones { get; }
 
     /// <summary>The server's accounts, to add and remove them while it serves (ADR-0124, decision 3).</summary>
@@ -215,8 +222,10 @@ public sealed class SurlServer : IAsyncDisposable
     /// holds it, the proxy accounts, the TLS-SRP accounts, the Redis keyspace, the LDAP directory, the AMQP 0-9-1
     /// exchanges, the Kafka producers, the sessions, the DNS zones and the uploads. The server holds the Redis
     /// keyspace, the LDAP directory and the DNS zones only when a listen URL serves them (ADR-0158, Amendment 1).
-    /// A server with a data directory (<see cref="SurlServerOptions.DataDirectory"/>) or a share on disk refuses the
-    /// reset and resets nothing.
+    /// A server with a data directory (<see cref="SurlServerOptions.DataDirectory"/>) or a share on disk refuses this
+    /// reset of every store and resets nothing;
+    /// <see cref="ResetAsync(IReadOnlyCollection{StoreKind}, CancellationToken)"/> there resets the named stores it
+    /// holds in memory.
     /// <para>
     /// After a reset the content store holds the files <see cref="SurlServerOptions.Files"/> gave and no others; the
     /// configured mailboxes hold no messages (each with a new <c>UIDVALIDITY</c>); the configured topics and queues
@@ -253,8 +262,35 @@ public sealed class SurlServer : IAsyncDisposable
         composedServing.Stores.ResetAsync(cancellationToken);
 
     /// <summary>
-    /// Takes an in-memory copy of the stores <see cref="ResetAsync"/> lists, those this server holds, in that order,
-    /// that <see cref="RestoreAsync"/> gives back to this server (ADR-0124, decision 3): files, mail with its UIDs and
+    /// Returns the named stores to their state at start, as <see cref="ResetAsync(CancellationToken)"/> does for each,
+    /// and changes no other (ADR-0195, decisions 2 to 5). They are taken one at a time in the order that overload
+    /// lists, whatever order they are named in, a name given twice counting once. No store follows another:
+    /// <see cref="StoreKind.Content"/> alone leaves open uploads, and <see cref="StoreKind.Bus"/> alone leaves
+    /// exchanges, sessions and Kafka producer state. The one exception: a reset of exactly one of
+    /// <see cref="StoreKind.Mail"/> and <see cref="StoreKind.Accounts"/> then makes the mail store's owners agree with
+    /// the accounts, publishing <see cref="StoreChange.Created"/> for a mailbox that has to be made.
+    /// <para>
+    /// With a data directory (<see cref="SurlServerOptions.DataDirectory"/>) the content store, the mail store, the
+    /// message bus, the AMQP 0-9-1 exchanges and the uploads are refused; with a share on disk and no data directory,
+    /// the content store and the uploads are. Every other store is in memory and resets.
+    /// </para>
+    /// </summary>
+    /// <param name="stores">The stores, at least one, each held by the server.</param>
+    /// <param name="cancellationToken">Cancels a wait for the content store or for an object server's uploads.</param>
+    /// <returns>A task that completes once every named store is reset.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="stores"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="stores"/> is empty.</exception>
+    /// <exception cref="InvalidOperationException">The server does not hold a named store
+    /// (<c>Keyspace: This instance does not hold this store.</c>), and nothing is changed; or a store refused, such as
+    /// one on disk, the message starting with its name, and the named stores before it are reset; or the mail owners
+    /// could not be made to agree, the message starting <c>Mail: </c>, and the store just reset stays so.</exception>
+    public Task ResetAsync(IReadOnlyCollection<StoreKind> stores, CancellationToken cancellationToken = default) =>
+        composedServing.Stores.ResetAsync(stores, cancellationToken);
+
+    /// <summary>
+    /// Takes an in-memory copy of the stores <see cref="ResetAsync(CancellationToken)"/> lists, those this server
+    /// holds, in that order, that <see cref="RestoreAsync(SurlSnapshot, CancellationToken)"/> gives back to this server
+    /// (ADR-0124, decision 3): files, mail with its UIDs and
     /// flags, the message bus's retained messages, topic logs, queues and committed offsets (no queue exclusive to a
     /// connection), accounts, proxy accounts, TLS-SRP accounts, Redis keys, LDAP entries, AMQP 0-9-1 exchanges and
     /// bindings, Kafka producer state, the MQTT 5 brokers' sessions kept with no connection (without queued
@@ -273,39 +309,94 @@ public sealed class SurlServer : IAsyncDisposable
         new(this, await composedServing.Stores.TakeSnapshotAsync(cancellationToken));
 
     /// <summary>
-    /// Puts back what <paramref name="snapshot"/> copied, and only that, replacing each store's contents in the order
-    /// <see cref="ResetAsync"/> takes them; every mailbox gets a new <c>UIDVALIDITY</c>.
+    /// Takes an in-memory copy of the named stores alone, copying from each what
+    /// <see cref="SnapshotAsync(CancellationToken)"/> copies, in the order
+    /// <see cref="ResetAsync(CancellationToken)"/> lists, whatever order they are named in, a name given twice
+    /// counting once (ADR-0195, decisions 2, 3 and 7). Changes nothing and publishes nothing. A store on disk is
+    /// refused as for <see cref="ResetAsync(IReadOnlyCollection{StoreKind}, CancellationToken)"/>.
+    /// </summary>
+    /// <param name="stores">The stores, at least one, each held by the server.</param>
+    /// <param name="cancellationToken">Cancels the wait for the content store.</param>
+    /// <returns>The snapshot, whose <see cref="SurlSnapshot.Stores"/> are those named.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="stores"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="stores"/> is empty.</exception>
+    /// <exception cref="InvalidOperationException">The server does not hold a named store; or a store refused, such
+    /// as one on disk, the message starting with its name; or the named stores together hold more than
+    /// 256 MiB.</exception>
+    public async Task<SurlSnapshot> SnapshotAsync(
+        IReadOnlyCollection<StoreKind> stores, CancellationToken cancellationToken = default) =>
+        new(this, await composedServing.Stores.TakeSnapshotAsync(stores, cancellationToken));
+
+    /// <summary>
+    /// Puts back what <paramref name="snapshot"/> copied, and only that, replacing the contents of each store in
+    /// <see cref="SurlSnapshot.Stores"/> in that order; every mailbox restored gets a new <c>UIDVALIDITY</c>. A
+    /// snapshot holding exactly one of <see cref="StoreKind.Mail"/> and <see cref="StoreKind.Accounts"/> is followed by
+    /// making the mail store's owners agree with the accounts (ADR-0195, decision 4). The points below apply to the
+    /// stores the snapshot holds.
     /// <para>
-    /// What <see cref="SnapshotAsync"/> did not copy is not brought back, and what there is of it when the restore
-    /// runs goes, even if it began before the snapshot was taken: every open or staged object upload (S3, Azure
-    /// Storage, Google Cloud Storage, OCI) is discarded, with the Azure Storage server's remembered committed block
-    /// lists; every OCI registry token is revoked; every MCP server OAuth client, code and token is deleted and every
-    /// MCP HTTP session ended; every Kafka consumer group is dropped; the MQTT 5 brokers' pending Wills, queued
-    /// deliveries and unacknowledged publishes are discarded; and the messages of queues exclusive to a connection are
-    /// dropped, while the queues themselves are kept.
+    /// What <see cref="SnapshotAsync(CancellationToken)"/> did not copy is not brought back, and what there is of it
+    /// when the restore runs goes, even if it began before the snapshot was taken: every open or staged object upload
+    /// (S3, Azure Storage, Google Cloud Storage, OCI) is discarded, with the Azure Storage server's remembered
+    /// committed block lists; every OCI registry token is revoked; every MCP server OAuth client, code and token is
+    /// deleted and every MCP HTTP session ended; every Kafka consumer group is dropped; the MQTT 5 brokers' pending
+    /// Wills, queued deliveries and unacknowledged publishes are discarded; and the messages of queues exclusive to a
+    /// connection are dropped, while the queues themselves are kept.
     /// </para>
     /// <para>
     /// Each store publishes one <see cref="StoreChangedEvent"/> with <see cref="StoreChange.Restored"/>, except
     /// <see cref="StoreKind.Uploads"/> and <see cref="StoreKind.Sessions"/>, under which each server publishes its
-    /// own, named as for <see cref="ResetAsync"/>.
+    /// own, named as for <see cref="ResetAsync(CancellationToken)"/>.
     /// </para>
     /// </summary>
     /// <param name="snapshot">A snapshot this server took.</param>
     /// <param name="cancellationToken">Cancels a wait for the content store or for an object server's uploads.</param>
-    /// <returns>A task that completes once every store is restored.</returns>
+    /// <returns>A task that completes once every store the snapshot holds is restored.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="snapshot"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="snapshot"/> was taken by another server.</exception>
     /// <exception cref="InvalidOperationException">A store refused; the message names it, and the stores before it are
-    /// restored.</exception>
+    /// restored; or, for a snapshot holding exactly one of <see cref="StoreKind.Mail"/> and
+    /// <see cref="StoreKind.Accounts"/>, the mail owners could not be made to agree, the message starting
+    /// <c>Mail: </c>, and the store just restored stays so.</exception>
     public Task RestoreAsync(SurlSnapshot snapshot, CancellationToken cancellationToken = default)
+    {
+        ThrowIfNotTakenByThisServer(snapshot);
+        return composedServing.Stores.RestoreAsync(snapshot.ComposedSnapshot, cancellationToken);
+    }
+
+    /// <summary>
+    /// Restores the named stores alone from <paramref name="snapshot"/>, a whole one or one of a set, as
+    /// <see cref="RestoreAsync(SurlSnapshot, CancellationToken)"/> does for each, and changes no other (ADR-0195,
+    /// decisions 2 to 5). They are taken in the order <see cref="SurlSnapshot.Stores"/> lists, whatever order they are
+    /// named in, a name given twice counting once. A restore of exactly one of <see cref="StoreKind.Mail"/> and
+    /// <see cref="StoreKind.Accounts"/> then makes the mail store's owners agree with the accounts. A store on disk is
+    /// never in a snapshot, since no snapshot of it can be taken.
+    /// </summary>
+    /// <param name="snapshot">A snapshot this server took.</param>
+    /// <param name="stores">The stores, at least one, each held by the server and by the snapshot.</param>
+    /// <param name="cancellationToken">Cancels a wait for the content store or for an object server's uploads.</param>
+    /// <returns>A task that completes once every named store is restored.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="snapshot"/> or <paramref name="stores"/> is
+    /// null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="stores"/> is empty, or <paramref name="snapshot"/> was
+    /// taken by another server.</exception>
+    /// <exception cref="InvalidOperationException">The server does not hold a named store, or the snapshot does not
+    /// (<c>Mail: The snapshot does not hold this store.</c>), and nothing is changed; or a store refused, the message
+    /// starting with its name, and the named stores before it are restored; or the mail owners could not be made to
+    /// agree, the message starting <c>Mail: </c>, and the store just restored stays so.</exception>
+    public Task RestoreAsync(
+        SurlSnapshot snapshot, IReadOnlyCollection<StoreKind> stores, CancellationToken cancellationToken = default)
+    {
+        ThrowIfNotTakenByThisServer(snapshot);
+        return composedServing.Stores.RestoreAsync(snapshot.ComposedSnapshot, stores, cancellationToken);
+    }
+
+    private void ThrowIfNotTakenByThisServer(SurlSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         if (!ReferenceEquals(snapshot.Owner, this))
         {
             throw new ArgumentException("The snapshot was taken by another server; restore it into the server that took it.", nameof(snapshot));
         }
-
-        return composedServing.Stores.RestoreAsync(snapshot.Stores, cancellationToken);
     }
 
     /// <summary>

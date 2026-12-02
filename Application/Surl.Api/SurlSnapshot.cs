@@ -1,18 +1,25 @@
 using Surl.Composition;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Api;
 
 /// <summary>
-/// An opaque, in-memory snapshot of every store a <see cref="SurlServer"/> holds, each named by a
-/// <see cref="Surl.Protocol.Abstractions.StoreKind"/>, taken by <see cref="SurlServer.SnapshotAsync"/> and given back
-/// by <see cref="SurlServer.RestoreAsync"/> on the same server only (ADR-0124, decision 3). Which stores a server
-/// holds depends on how it was started.
+/// An opaque, in-memory snapshot of stores a <see cref="SurlServer"/> holds, each named by a
+/// <see cref="StoreKind"/> and listed in <see cref="Stores"/>: every store the server holds when taken by
+/// <see cref="SurlServer.SnapshotAsync(CancellationToken)"/>, or the named ones alone when taken by
+/// <see cref="SurlServer.SnapshotAsync(IReadOnlyCollection{StoreKind}, CancellationToken)"/> (ADR-0195). It is given
+/// back, whole by <see cref="SurlServer.RestoreAsync(SurlSnapshot, CancellationToken)"/> or some of its stores by
+/// <see cref="SurlServer.RestoreAsync(SurlSnapshot, IReadOnlyCollection{StoreKind}, CancellationToken)"/>, on the same
+/// server only (ADR-0124, decision 3). Which stores a server holds depends on how it was started.
 /// <para>
 /// A restore puts back only what the snapshot copied. No open or staged object upload (S3, Azure Storage, Google
-/// Cloud Storage, OCI), OCI registry token, or MCP server OAuth state or HTTP session is copied: a restore discards,
-/// revokes or ends each one there is when it runs, even one that began before the snapshot was taken, and discards the
-/// Azure Storage server's remembered committed block lists too. A restore also drops every Kafka consumer group, and
-/// discards the MQTT 5 brokers' pending Wills, queued deliveries and unacknowledged publishes.
+/// Cloud Storage, OCI), OCI registry token, or MCP server OAuth state or HTTP session is copied: a restore of
+/// <see cref="StoreKind.Uploads"/> discards each upload there is when it runs, even one that began before the snapshot
+/// was taken, with the Azure Storage server's remembered committed block lists, and a restore of
+/// <see cref="StoreKind.Sessions"/> likewise revokes each token and ends the MCP state, and discards the MQTT 5
+/// brokers' pending Wills, queued deliveries and unacknowledged publishes. A restore of
+/// <see cref="StoreKind.Producers"/> drops every Kafka consumer group. A restore that leaves one of these stores out
+/// leaves its state as it was.
 /// </para>
 /// <para>
 /// Accounts, proxy accounts and TLS-SRP accounts are copied, though they add nothing to <see cref="ByteCount"/>. A
@@ -25,16 +32,22 @@ namespace Surl.Api;
 /// </summary>
 public sealed class SurlSnapshot
 {
-    internal SurlSnapshot(SurlServer owner, ComposedSnapshot stores)
+    internal SurlSnapshot(SurlServer owner, ComposedSnapshot composedSnapshot)
     {
         Owner = owner;
-        Stores = stores;
+        ComposedSnapshot = composedSnapshot;
     }
 
+    /// <summary>
+    /// The stores the snapshot holds, in the order they were taken, that of
+    /// <see cref="SurlServer.ResetAsync(CancellationToken)"/>.
+    /// </summary>
+    public IReadOnlyList<StoreKind> Stores => ComposedSnapshot.Stores;
+
     /// <summary>How many bytes of stored contents the snapshot holds.</summary>
-    public long ByteCount => Stores.ByteCount;
+    public long ByteCount => ComposedSnapshot.ByteCount;
 
     internal SurlServer Owner { get; }
 
-    internal ComposedSnapshot Stores { get; }
+    internal ComposedSnapshot ComposedSnapshot { get; }
 }

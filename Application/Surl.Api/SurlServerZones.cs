@@ -22,9 +22,10 @@ public sealed class SurlServerZones
     /// <summary>
     /// Adds one zone read from zone-file text; the fault plan is not consulted. A zone whose apex is already held
     /// is refused. A reset drops a zone added here and keeps those <see cref="SurlServerOptions.DnsZones"/> gave; a
-    /// server with a <see cref="SurlServerOptions.DataDirectory"/> or a share on disk refuses the reset
-    /// (<see cref="SurlServer.ResetAsync"/>). Publishes a <see cref="StoreChangedEvent"/> with
-    /// <see cref="StoreChange.Seeded"/> for <see cref="StoreKind.Zones"/>.
+    /// server with a <see cref="SurlServerOptions.DataDirectory"/> or a share on disk refuses a reset of every store
+    /// (<see cref="SurlServer.ResetAsync(CancellationToken)"/>) and still resets <see cref="StoreKind.Zones"/> when it
+    /// is named (<see cref="SurlServer.ResetAsync(IReadOnlyCollection{StoreKind}, CancellationToken)"/>). Publishes a
+    /// <see cref="StoreChangedEvent"/> with <see cref="StoreChange.Seeded"/> for <see cref="StoreKind.Zones"/>.
     /// </summary>
     /// <param name="apex">The zone's apex, a domain name with or without its final dot.</param>
     /// <param name="zoneFileText">The zone file's text, at most 16 MiB.</param>

@@ -79,9 +79,11 @@ public sealed class SurlServerAccounts
     /// <c>http</c> included. The removal stays allowed; <see cref="HasAccounts"/> turns <see langword="false"/> and a
     /// line <c>surl: warning: no local account left; the server still asks for a login wherever it did</c> goes to
     /// <see cref="SurlServerOptions.Log"/> (shown at every log level that shows warnings, which is all of them), with
-    /// and without <c>--user-ldap</c>. <see cref="Add"/> lets that account in. <see cref="SurlServer.ResetAsync"/>
-    /// returns each scheme to what the configured accounts give, so a scheme that had no account at start serves
-    /// anonymous reads again; <see cref="SurlServer.RestoreAsync"/> returns what held when the snapshot was taken.
+    /// and without <c>--user-ldap</c>. <see cref="Add"/> lets that account in.
+    /// <see cref="SurlServer.ResetAsync(CancellationToken)"/> returns each scheme to what the configured accounts
+    /// give, so a scheme that had no account at start serves anonymous reads again;
+    /// <see cref="SurlServer.RestoreAsync(SurlSnapshot, CancellationToken)"/> returns what held when the snapshot was
+    /// taken.
     /// With <c>--user-ldap</c> the directory is an account source beside the accounts (ADR-0149 amendment, BL-1668):
     /// on the schemes it serves, a password login naming a user no account holds, the removed one included, is
     /// checked against it.

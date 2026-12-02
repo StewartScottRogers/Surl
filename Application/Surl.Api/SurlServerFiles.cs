@@ -51,7 +51,7 @@ public sealed class SurlServerFiles
     /// <remarks>
     /// Only the file goes. The folders on its path stay, empty or not, as a client's delete leaves them (ADR-0161
     /// decision 1), although <c>PutAsync</c> makes any folder that is missing; so deleting a folder's only file leaves
-    /// the empty folder in a listing. <see cref="SurlServer.ResetAsync"/> (or restoring a snapshot) returns the
+    /// the empty folder in a listing. <see cref="SurlServer.ResetAsync(CancellationToken)"/> (or restoring a snapshot) returns the
     /// content store to its configured state.
     /// </remarks>
     /// <param name="path">The file's request path, such as <c>/reports/a.txt</c>.</param>

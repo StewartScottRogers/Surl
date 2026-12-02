@@ -15,8 +15,9 @@ namespace Surl.Composition;
 /// each further store the instance holds. Seed through the path a protocol writes by;
 /// reset, snapshot and restore one store, a chosen set of stores or all of them together.
 /// <c>Surl.Api</c>, <c>Surl.Mcp</c> and the loopback control endpoint all drive this surface, so they
-/// behave alike; each of the three resets, snapshots and restores every store together, and none yet
-/// offers one store or a chosen set (ADR-0195, decision 9).
+/// behave alike; each of the three resets, snapshots and restores every store together.
+/// <c>Surl.Api</c> also takes a chosen set; <c>Surl.Mcp</c> and the control endpoint do not yet
+/// (ADR-0195, decision 9).
 /// </summary>
 /// <remarks>
 /// <para>
