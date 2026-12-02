@@ -29,3 +29,4 @@ Found during BL-2222: GcsUploadStaging and GcsJsonResumableUpload take the calle
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
