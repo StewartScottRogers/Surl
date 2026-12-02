@@ -1240,6 +1240,31 @@ public sealed partial class AiHelpTextTests
 
     private static string[] Lines(HelpAnswer answer) => answer.Output.Split(NewLine)[..^1];
 
+    [TestMethod]
+    public void Answer_Limits_SaysWhatTheHeadTimeoutCovers()
+    {
+        var limits = AiHelpText.Answer("limits").Output;
+
+        StringAssert.Contains(limits, "one clock starts when surl begins to serve it, after any `accept`-stage delay fault");
+        StringAssert.Contains(limits, "covers an implicit-TLS handshake and the first head");
+        StringAssert.Contains(limits, "each later head or command line gets the whole timeout");
+        StringAssert.Contains(limits, "after `STARTTLS`, `STLS`, `AUTH TLS` or `StartTLS`, and on a protected FTP data connection, has a head timeout of its own");
+        StringAssert.Contains(limits, "QUIC (");
+        StringAssert.Contains(limits, "HTTP/2 (");
+        StringAssert.Contains(limits, "DNS over TCP and TLS (");
+        StringAssert.Contains(limits, "SOCKS (");
+        StringAssert.Contains(limits, "DTLS (");
+        StringAssert.Contains(limits, "TELNET (none)");
+    }
+
+    [TestMethod]
+    public void Answer_Imap_SaysOneClockBoundsAWholeCommand()
+    {
+        var imap = AiHelpText.Answer("imap").Output;
+
+        StringAssert.Contains(imap, "one clock bounds the whole command, its literals and the lines after them, but not `APPEND`'s message");
+        StringAssert.Contains(imap, "each `AUTHENTICATE` continuation line have a whole timeout of their own");
+    }
     private static string Text(IEnumerable<string> lines) => string.Concat(lines.Select(line => line + NewLine));
 
     [GeneratedRegex(@"(?<!\\)\|")]

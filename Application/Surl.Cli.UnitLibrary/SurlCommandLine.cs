@@ -134,7 +134,9 @@ public sealed record SurlCommandLine
 
     /// <summary>
     /// The per-exchange limits (ADR-0007 section 3): <c>--head-timeout</c> sets
-    /// <see cref="ExchangeLimits.HeadTimeout"/>, <c>--max-request-head</c>
+    /// <see cref="ExchangeLimits.HeadTimeout"/> (a connection's first head is timed by one clock that starts when
+    /// surl begins to serve it and covers an implicit-TLS handshake; each later head gets the whole timeout;
+    /// ADR-0006 Amendment 6), <c>--max-request-head</c>
     /// <see cref="ExchangeLimits.MaxRequestHeadBytes"/>, <c>--max-line</c>
     /// <see cref="ExchangeLimits.MaxLineBytes"/>, <c>--max-message</c>
     /// <see cref="ExchangeLimits.MaxMessageBytes"/> and <c>--max-filesize</c>

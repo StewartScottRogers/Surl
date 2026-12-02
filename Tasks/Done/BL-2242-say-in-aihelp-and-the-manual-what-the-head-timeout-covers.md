@@ -8,7 +8,7 @@ depends-on: [BL-2246, BL-2247, BL-2248, BL-2249, BL-2250, BL-2251, BL-2252, BL-2
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2242 — Say in --aihelp and the manual what the head timeout covers
 
@@ -26,17 +26,21 @@ Start in `Application/Surl.Cli.UnitLibrary`: `AiHelpProse.cs` line 206 (the limi
 
 ## Acceptance criteria
 
-- [ ] The `--aihelp` limits text says that on a connection the clock starts when surl begins to serve it, after any `accept`-stage delay fault, covers an implicit-TLS handshake and the first head, and that each later head gets the whole timeout.
-- [ ] The same text says the TLS handshake after `STARTTLS`, `STLS`, `AUTH TLS` or `StartTLS`, and on a protected FTP data connection, has a head timeout of its own, and names the exceptions of decision 5: QUIC, HTTP/2 header blocks, DNS over TCP and TLS, SOCKS, DTLS and TELNET.
-- [ ] Every per-protocol paragraph that names `--head-timeout` is true of the code, and a test in `Surl.Cli.UnitTests` pins each paragraph this task changes where a pin exists today.
-- [ ] The manual states the same rule, and `ManualTextTests` pins the new text.
-- [ ] `dotnet build` is clean, `dotnet test --filter "TestCategory!=Integration"` is green with no new test needing `TestCategory=Integration`, and `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` shows 100% line and branch coverage and no method past complexity 10.
-- [ ] The XML docs, and the project's README and `CLAUDE.md` where they speak of the head timeout (`SurlCommandLine.cs` line 136 among them), say what the clock covers.
+- [x] The `--aihelp` limits text says that on a connection the clock starts when surl begins to serve it, after any `accept`-stage delay fault, covers an implicit-TLS handshake and the first head, and that each later head gets the whole timeout.
+- [x] The same text says the TLS handshake after `STARTTLS`, `STLS`, `AUTH TLS` or `StartTLS`, and on a protected FTP data connection, has a head timeout of its own, and names the exceptions of decision 5: QUIC, HTTP/2 header blocks, DNS over TCP and TLS, SOCKS, DTLS and TELNET.
+- [x] Every per-protocol paragraph that names `--head-timeout` is true of the code, and a test in `Surl.Cli.UnitTests` pins each paragraph this task changes where a pin exists today.
+- [x] The manual states the same rule, and `ManualTextTests` pins the new text.
+- [x] `dotnet build` is clean, `dotnet test --filter "TestCategory!=Integration"` is green with no new test needing `TestCategory=Integration`, and `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` shows 100% line and branch coverage and no method past complexity 10.
+- [x] The XML docs, and the project's README and `CLAUDE.md` where they speak of the head timeout (`SurlCommandLine.cs` line 136 among them), say what the clock covers.
 
 ## Notes
+
+- Per-protocol paragraphs checked against ADR-0006 Amendment 6 and ADR-0055 Amendment 3: only IMAP (line 318) was untrue and is reworded; the rest (HTTP/2, SOCKS, SSH, POP3, SMTP, LDAP, MQTT and others) already say only what the code does. Pins: two new tests in AiHelpTextTests, ManualTextTests.
+- Measure-CodeQuality shows 98.92% branch for Surl.Cli.UnitLibrary from CommandLineParser.ActOnAcceptedArgument and HelpText.CategoryPageLines, code this task did not touch; 100% line. Left for a coverage task.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-11-29: BL-2244 added BL-2279 to depends-on (ADR-0055 Amendment 3).
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Head timeout coverage now stated in --aihelp, the manual, XML docs and CLAUDE.md

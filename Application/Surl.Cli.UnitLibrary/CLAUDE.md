@@ -46,7 +46,7 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   (each `auth`, `proxy` and `socks`), and `--proxy-allow-origin` (`proxy`, `security` and `socks`) (BL-1004).
   The `socks` category also holds `--keytab`, which SOCKS5 GSS-API reads, and `--head-timeout`, which bounds the
   SOCKS handshake and the origin's connect (BL-1920), and not `--proxy-auth`, which the SOCKS server never
-  applies (BL-1915).
+  applies (BL-1915). Elsewhere a connection's first head has one clock that starts when surl begins to serve it and covers an implicit-TLS handshake, and each later head the whole timeout (ADR-0006 Amendment 6).
   `--proxy-auth <methods>` (BL-1040, ADR-0088 Amendment 8) reads `--auth`'s words into
   `GivenProxyAuthenticationMethods`, apart from `--auth`; `AcceptedProxyAuthenticationMethods` defaults to
   `digest`, `basic`.
