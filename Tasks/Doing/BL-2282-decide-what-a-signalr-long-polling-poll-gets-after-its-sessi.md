@@ -32,3 +32,4 @@ Found while working BL-2258 (2026-11-29), by reading the code. `SignalRRequestAn
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
