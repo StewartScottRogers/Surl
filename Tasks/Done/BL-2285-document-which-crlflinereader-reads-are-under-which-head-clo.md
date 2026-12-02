@@ -8,7 +8,7 @@ depends-on: [BL-2284]
 touches: [Protocols/Mail/Surl.LineProtocol.UnitLibrary, Documentation/Planning/Decisions]
 requirement: NFR-012
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2285 — Document which CrlfLineReader reads are under which head clock
 
@@ -30,12 +30,15 @@ If a patch no longer applies because a file moved on, write the same statements 
 
 ## Acceptance criteria
 
-- [ ] The XML docs and the project's `CLAUDE.md` say which reads are under which clock, and ADR-0050's header says decision 8's reader gained this for ADR-0055 Amendment 3.
+- [x] The XML docs and the project's `CLAUDE.md` say which reads are under which clock, and ADR-0050's header says decision 8's reader gained this for ADR-0055 Amendment 3.
 
 ## Notes
+
+XML docs on CrlfLineReader checked against the code as BL-2284 landed: already accurate, unchanged. The stash is unreadable from a lane, so CLAUDE.md list, ADR-0050 header and README cell were written by hand from the code.
 
 ## Log
 
 - 2026-11-29: Created.
 - 2026-11-29: Split from BL-2278 (timed out at the run's time limit); takes its stash's documentation.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. CrlfLineReader read-to-clock mapping documented in CLAUDE.md, ADR-0050 header and decisions README
