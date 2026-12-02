@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions]
 requirement: none
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2261 — Record in ADR-0159 that a control reset frees the MQTT 5 Receive Maximum room of the publishes it drops
 
@@ -29,10 +29,10 @@ a client that never does with no further QoS 1 or 2 message. The behaviour and i
 
 ## Acceptance criteria
 
-- [ ] ADR-0159 has an amendment marked "Decided by Claude under Stewart's delegation" stating that a reset
+- [x] ADR-0159 has an amendment marked "Decided by Claude under Stewart's delegation" stating that a reset
       frees the room of the publishes it drops, that a late `PUBACK` frees no more, the departure from
       MQTT 5.0 from the client's side and the rejected alternative.
-- [ ] The ADR's header and its row in `Documentation/Planning/Decisions/README.md` name the amendment.
+- [x] The ADR's header and its row in `Documentation/Planning/Decisions/README.md` name the amendment.
 
 ## Notes
 
@@ -40,3 +40,4 @@ a client that never does with no further QoS 1 or 2 message. The behaviour and i
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. ADR-0159 Amendment 3 and README row written
