@@ -564,8 +564,13 @@ registers these tools:
 | Change the stores | `seed_mail`, `put_file`, `delete_file`, `publish_message`, `set_key`, `add_ldap_entries`, `add_dns_zone` |
 | Read the stores back | `list_mailboxes`, `list_messages`, `read_message`, `read_file`, `list_files`, `browse_queue`, `read_retained_message`, `read_log`, `read_key`, `list_keys`, `read_directory`, `read_zone` |
 | Manage accounts | `add_account`, `remove_account`, `set_account_password`, `add_proxy_account`, `remove_proxy_account`, `set_proxy_account_password`, `add_tls_srp_account`, `remove_tls_srp_account`, `set_tls_srp_account_password` |
-| Reset, snapshot and restore | `reset_server`, `snapshot_server`, `restore_server` |
+| Reset, snapshot and restore (all stores, or the set named in `stores`) | `reset_server`, `snapshot_server`, `restore_server` |
 | Inject faults | `add_fault`, `list_faults`, `remove_fault` |
+
+A reset, snapshot or restore acts on every store unless a set is named: `stores` on these tools, an
+`IReadOnlyCollection<StoreKind>` on `Surl.Api` and the `stores` query key on the control endpoint. With a data
+directory the stores in memory can still be reset by naming them. See
+[Choosing the stores](Documentation/Wiki/Surl-As-A-Stand-In.md#choosing-the-stores).
 
 The `surl://aihelp` resources carry the pages of `surl --aihelp`, so the agent learns the
 options from the same text. Listen URLs must be loopback unless the host was started with
