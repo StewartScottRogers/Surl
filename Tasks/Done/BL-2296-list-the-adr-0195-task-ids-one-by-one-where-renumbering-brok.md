@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0124-surl-is-a-stand-in-for-tests.md, Documentation/Planning/Decisions/ADR-0167-what-a-reset-snapshot-and-restore-do-with-in-progress-object-uploads-and-the-oci-and-mcp-servers-tokens.md, Documentation/Planning/Decisions/ADR-0195-the-hosts-reset-snapshot-and-restore-a-chosen-set-of-stores.md, Documentation/Planning/Decisions/README.md, Tasks/Backlog/BL-2290-document-choosing-stores-for-reset-snapshot-and-restore.md]
 requirement: FR-061
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2296 — List the ADR-0195 task IDs one by one where renumbering broke the ID ranges
 
@@ -27,9 +27,9 @@ ADR-0195 decision 9 before rewriting it. BL-2076's task file, in `Done`, is left
 
 ## Acceptance criteria
 
-- [ ] A search of `Documentation/` and `Tasks/Backlog/` for `BL-2291 to` and `BL-2292 to` finds nothing outside this task's own file.
-- [ ] Each rewritten sentence lists its task IDs one by one, matching ADR-0195 decision 9.
-- [ ] The diff changes no other wording.
+- [x] A search of `Documentation/` and `Tasks/Backlog/` for `BL-2291 to` and `BL-2292 to` finds nothing outside this task's own file.
+- [x] Each rewritten sentence lists its task IDs one by one, matching ADR-0195 decision 9.
+- [x] The diff changes no other wording.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Stand-in: documents only; changes no store, event, seed, reset or fault.
 
 - 2026-11-29: Created.
 - 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. Listed the ADR-0195 task IDs one by one in ADR-0124, ADR-0167, ADR-0195, the decisions README and BL-2290; ADR-0167 and ADR-0195 Consequences name BL-2292, BL-2293 and BL-2287 (the three host surfaces).

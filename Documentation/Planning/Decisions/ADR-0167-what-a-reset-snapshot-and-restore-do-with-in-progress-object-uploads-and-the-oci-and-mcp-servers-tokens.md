@@ -21,7 +21,7 @@
   ends a directory user's tokens is listed in Amendment 4, decided by Claude under Stewart's delegation.
 - **Amended by:** [ADR-0195](ADR-0195-the-hosts-reset-snapshot-and-restore-a-chosen-set-of-stores.md) (2026-11-29,
   BL-2076): the question Amendment 4, point 4 left open. The hosts are to take a set of stores, the sessions among
-  them, with a content store on disk too. Until BL-2292 to BL-2287 build it, Amendment 4 describes the code.
+  them, with a content store on disk too. Until BL-2292, BL-2293 and BL-2287 build it, Amendment 4 describes the code.
 
 ## Context
 

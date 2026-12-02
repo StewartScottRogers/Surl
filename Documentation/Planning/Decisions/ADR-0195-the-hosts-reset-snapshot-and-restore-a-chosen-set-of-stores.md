@@ -13,7 +13,7 @@
 - **Amends:** ADR-0124 decisions 3, 7 and 8 (the three hosts' reset, snapshot and restore take an optional set of
   stores), ADR-0167 Amendment 4 (points 1, 3 and 4: once built, a host can reset the sessions store alone) and
   ADR-0185 (an operation on one of the mail store and the accounts needs `ComposedStores` to join them, decision 4).
-- **Acted on by:** BL-2291 to BL-2290 (decision 9). None is built on 2026-11-29.
+- **Acted on by:** BL-2291, BL-2292, BL-2293, BL-2287, BL-2288, BL-2289 and BL-2290 (decision 9). None is built on 2026-11-29.
 
 ## Context
 
@@ -217,6 +217,6 @@ and it happens only when the reset is asked for.
 ## Consequences
 
 - A test controls one store, or a few, on all three hosts, with disk too for what is held in memory.
-- ADR-0167 Amendment 4's statement that no public surface resets the sessions store alone stays true until BL-2292
-  to BL-2287 land.
+- ADR-0167 Amendment 4's statement that no public surface resets the sessions store alone stays true until BL-2292,
+  BL-2293 and BL-2287 land.
 - The reset, snapshot and restore requests only grow; every existing call behaves as before.
