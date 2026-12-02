@@ -35,3 +35,4 @@ Stand-in: a test that sets a short maximum duration sees the exchange end cleanl
 ## Log
 
 - 2026-11-29: Created.
+- 2026-12-02: Backlog -> Doing.
