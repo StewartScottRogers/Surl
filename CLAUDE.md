@@ -100,7 +100,7 @@ decision recorded in an ADR, and downloading one needs Stewart's approval.
 Always build and run the fast tests before declaring a task finished.
 
 ## Quality gates
-Every `*.UnitLibrary` (and `Surl.Console` and `Surl.Api`) is held to 100% line coverage,
+Every `*.UnitLibrary` (and `Surl.Console`, `Surl.Api` and `Surl.Mcp`) is held to 100% line coverage,
 100% branch coverage, cyclomatic complexity of at most 10 per method, and a CRAP score of
 at most 30. All four are measured with tooling the solution already has - the coverage
 collector the MSTest meta-package brings, and the SDK's own `CA1502` analyzer - so no

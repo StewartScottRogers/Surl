@@ -51,7 +51,7 @@
 
 .PARAMETER Library
     Assembly names to report on, wildcards allowed. Defaults to every production
-    assembly - anything named *.UnitLibrary, plus Surl.Console and Surl.Api. Surl.Console's
+    assembly - anything named *.UnitLibrary, plus Surl.Console, Surl.Api and Surl.Mcp (assembly surl-mcp, reported as Surl.Mcp). Surl.Console's
     assembly is named surl, and is reported and matched here as Surl.Console.
 
 .PARAMETER SkipTestRun
@@ -184,7 +184,7 @@ if (-not ($SkipTestRun -and (Test-Path $probeLog))) {
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj|data)[\\/]' } |
             Where-Object {
                 $name = $_.BaseName
-                ($name -like '*.UnitLibrary' -or $name -in 'Surl.Console', 'Surl.Api') -and
+                ($name -like '*.UnitLibrary' -or $name -in 'Surl.Console', 'Surl.Api', 'Surl.Mcp') -and
                 @($Library | Where-Object { $name -like $_ }).Count -gt 0
             } |
             Sort-Object FullName)
@@ -256,7 +256,7 @@ function Test-IsProductionAssembly {
     param([string] $Name)
 
     if ($Name -like '*.UnitTests') { return $false }
-    return ($Name -like '*.UnitLibrary') -or ($Name -in 'Surl.Console', 'Surl.Api')
+    return ($Name -like '*.UnitLibrary') -or ($Name -in 'Surl.Console', 'Surl.Api', 'Surl.Mcp')
 }
 
 # Surl.Console.csproj sets <AssemblyName>surl</AssemblyName>, which makes its
@@ -266,6 +266,7 @@ function Get-ReportedAssemblyName {
     param([string] $PackageName)
 
     if ($PackageName -ceq 'surl') { return 'Surl.Console' }
+    if ($PackageName -ceq 'surl-mcp') { return 'Surl.Mcp' }
     return $PackageName
 }
 
