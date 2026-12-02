@@ -479,6 +479,90 @@ public sealed class ControlStoreRequestsTests
     }
 
     [TestMethod]
+    [DataRow("/v1/reset?stores=accounts,sessions", "Reset [Accounts Sessions]")]
+    [DataRow("/v1/reset?stores=mail%2Cbus", "Reset [Mail Bus]")]
+    [DataRow("/v1/reset?stores=proxy_accounts,tls_srp_accounts", "Reset [ProxyAccounts TlsSrpAccounts]")]
+    [DataRow("/v1/reset?stores=bus,mail,bus", "Reset [Bus Mail]")]
+    [DataRow("/v1/reset", "Reset")]
+    public async Task ResetAsync_StoresQueryKeyOrNone_PassesTheNamedSetOrNull(string requestTarget, string call)
+    {
+        var target = new FakeControlTarget();
+
+        var response = await Serve(target, Request("POST", requestTarget));
+
+        Assert.AreEqual("HTTP/1.1 204 No Content", StatusLine(response));
+        CollectionAssert.AreEqual(new[] { call }, target.Calls);
+    }
+
+    [TestMethod]
+    [DataRow("/v1/snapshots?stores=content,uploads", "Snapshot [Content Uploads]")]
+    [DataRow("/v1/snapshots", "Snapshot")]
+    public async Task SnapshotAsync_StoresQueryKeyOrNone_PassesTheNamedSetOrNull(string requestTarget, string call)
+    {
+        var target = new FakeControlTarget();
+
+        var response = await Serve(target, Request("POST", requestTarget));
+
+        Assert.AreEqual("{\"snapshot_id\":\"p1\"}", Body(response));
+        CollectionAssert.AreEqual(new[] { call }, target.Calls);
+    }
+
+    [TestMethod]
+    [DataRow("/v1/snapshots/p1/restore?stores=keyspace,directory,zones", "Restore 1 [Keyspace Directory Zones]")]
+    [DataRow("/v1/snapshots/p1/restore", "Restore 1")]
+    public async Task RestoreAsync_StoresQueryKeyOrNone_PassesTheNamedSetOrNull(string requestTarget, string call)
+    {
+        var target = new FakeControlTarget();
+        var endpoint = Endpoint(target);
+        await ServeAsync(endpoint, Request("POST", "/v1/snapshots"), new ManualTimeProvider(), TestContext.CancellationToken);
+
+        var response = await ServeAsync(endpoint, Request("POST", requestTarget), new ManualTimeProvider(), TestContext.CancellationToken);
+
+        Assert.AreEqual("HTTP/1.1 204 No Content", StatusLine(response));
+        Assert.AreEqual(call, target.Calls[^1]);
+    }
+
+    [TestMethod]
+    [DataRow("/v1/reset")]
+    [DataRow("/v1/snapshots")]
+    [DataRow("/v1/snapshots/p1/restore")]
+    [DataRow("/v1/snapshots/p9/restore")]
+    public async Task StoreSelection_EmptyOrUnknownName_Is400WithNothingDone(string path)
+    {
+        var target = new FakeControlTarget();
+        var endpoint = Endpoint(target);
+        await ServeAsync(endpoint, Request("POST", "/v1/snapshots"), new ManualTimeProvider(), TestContext.CancellationToken);
+        string[] queries = ["stores=", "stores", "stores=mail,,bus", "stores=mail,", "stores=nope", "stores=mail,nope", "stores=Mail", "stores=mail,+bus"];
+
+        foreach (var query in queries)
+        {
+            var response = await ServeAsync(endpoint, Request("POST", $"{path}?{query}"), new ManualTimeProvider(), TestContext.CancellationToken);
+
+            Assert.AreEqual("HTTP/1.1 400 Bad Request", StatusLine(response), query);
+            Assert.AreEqual(
+                "{\"error\":\"bad_request\",\"message\":\"query key stores must name one or more of accounts, bus, content, directory, exchanges, keyspace, mail, producers, proxy_accounts, sessions, tls_srp_accounts, uploads, zones, separated by commas\"}",
+                Body(response),
+                query);
+        }
+
+        CollectionAssert.AreEqual(new[] { "Snapshot" }, target.Calls);
+    }
+
+    [TestMethod]
+    [DataRow("/v1/reset")]
+    [DataRow("/v1/snapshots")]
+    [DataRow("/v1/snapshots/p1/restore")]
+    public async Task StoreSelection_KeyGivenTwice_Is400WithNothingDone(string path)
+    {
+        var target = new FakeControlTarget();
+
+        var response = await Serve(target, Request("POST", $"{path}?stores=mail&stores=bus"));
+
+        Assert.AreEqual("{\"error\":\"bad_request\",\"message\":\"query key stores is given more than once\"}", Body(response));
+        Assert.IsEmpty(target.Calls);
+    }
+
+    [TestMethod]
     public async Task SeedKeyAsync_KeyAndValue_SeedsTheDecodedKeyInTheDatabaseWithNoExpiry()
     {
         var target = new FakeControlTarget();

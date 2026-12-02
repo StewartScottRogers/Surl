@@ -290,22 +290,29 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
     }
 
     /// <inheritdoc/>
-    public Task ResetAsync(CancellationToken cancellationToken) =>
+    public Task ResetAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) =>
         RefusingAStoreConflict(async () =>
         {
-            await stores.ResetAsync(cancellationToken);
+            await (selectedStores is null
+                ? stores.ResetAsync(cancellationToken)
+                : stores.ResetAsync(selectedStores, cancellationToken));
             return true;
         });
 
     /// <inheritdoc/>
-    public async Task<IControlSnapshot> SnapshotAsync(CancellationToken cancellationToken) =>
-        await RefusingAStoreConflict(() => stores.TakeSnapshotAsync(cancellationToken));
+    public async Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) =>
+        await RefusingAStoreConflict(() => selectedStores is null
+            ? stores.TakeSnapshotAsync(cancellationToken)
+            : stores.TakeSnapshotAsync(selectedStores, cancellationToken));
 
     /// <inheritdoc/>
-    public Task RestoreAsync(IControlSnapshot snapshot, CancellationToken cancellationToken) =>
+    public Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) =>
         RefusingAStoreConflict(async () =>
         {
-            await stores.RestoreAsync((ComposedSnapshot)snapshot, cancellationToken);
+            var taken = (ComposedSnapshot)snapshot;
+            await (selectedStores is null
+                ? stores.RestoreAsync(taken, cancellationToken)
+                : stores.RestoreAsync(taken, selectedStores, cancellationToken));
             return true;
         });
 
@@ -446,7 +453,8 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
         }
     }
 
-    // A store on disk asked to reset, snapshot or restore, or a snapshot past its bound, is 409 (ADR-0124 decision 7).
+    // A store on disk asked to reset, snapshot or restore, a snapshot past its bound, or a named store that the
+    // instance or the snapshot does not hold, is 409 (ADR-0124 decision 7, ADR-0195 decision 8).
     private static async Task<T> RefusingAStoreConflict<T>(Func<Task<T>> control)
     {
         try

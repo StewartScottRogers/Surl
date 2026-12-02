@@ -8,8 +8,8 @@ namespace Surl.Control;
 /// written in .NET read a running instance's events and exchanges, change its fault plan, seed its stores and delete
 /// files, read its stores back (mail, files and folders, queues and topics, Redis keys, the LDAP directory and DNS
 /// zones; ADR-0164), add and remove its accounts, proxy accounts and TLS-SRP accounts and change their passwords,
-/// the Bearer-token account included (ADR-0132, ADR-0170), and reset, snapshot and restore its stores, through an
-/// <see cref="IControlTarget"/>.
+/// the Bearer-token account included (ADR-0132, ADR-0170), and reset, snapshot and restore its stores, all of them
+/// or those the <c>stores</c> query key names (ADR-0195), through an <see cref="IControlTarget"/>.
 /// </summary>
 /// <remarks>
 /// One endpoint serves one instance. <see cref="FeedEventsAsync"/> keeps its event log filled from the target and
@@ -134,9 +134,9 @@ public sealed class ControlEndpoint
             new("POST", ["tls-srp-accounts"], [], storeRequests.AddTlsSrpAccountAsync),
             new("PUT", ["tls-srp-accounts", "{}"], [], storeRequests.SetTlsSrpAccountPasswordAsync),
             new("DELETE", ["tls-srp-accounts", "{}"], [], storeRequests.RemoveTlsSrpAccountAsync),
-            new("POST", ["reset"], [], storeRequests.ResetAsync),
-            new("POST", ["snapshots"], [], storeRequests.SnapshotAsync),
-            new("POST", ["snapshots", "{}", "restore"], [], storeRequests.RestoreAsync),
+            new("POST", ["reset"], ControlStoreRequests.StoreSelectionQueryKeys, storeRequests.ResetAsync),
+            new("POST", ["snapshots"], ControlStoreRequests.StoreSelectionQueryKeys, storeRequests.SnapshotAsync),
+            new("POST", ["snapshots", "{}", "restore"], ControlStoreRequests.StoreSelectionQueryKeys, storeRequests.RestoreAsync),
         ];
     }
 }

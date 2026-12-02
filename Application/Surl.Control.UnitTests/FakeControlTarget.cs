@@ -179,28 +179,32 @@ internal sealed class FakeControlTarget : IControlTarget
         return Task.FromResult(Found);
     }
 
-    public Task ResetAsync(CancellationToken cancellationToken)
+    public Task ResetAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken)
     {
-        Record("Reset");
+        Record($"Reset{Named(selectedStores)}");
 
         return Task.CompletedTask;
     }
 
-    public Task<IControlSnapshot> SnapshotAsync(CancellationToken cancellationToken)
+    public Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken)
     {
-        Record("Snapshot");
+        Record($"Snapshot{Named(selectedStores)}");
         IControlSnapshot snapshot = new FakeSnapshot(++snapshotCount);
         Snapshots.Add(snapshot);
 
         return Task.FromResult(snapshot);
     }
 
-    public Task RestoreAsync(IControlSnapshot snapshot, CancellationToken cancellationToken)
+    public Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken)
     {
-        Record($"Restore {((FakeSnapshot)snapshot).Number}");
+        Record($"Restore {((FakeSnapshot)snapshot).Number}{Named(selectedStores)}");
 
         return Task.CompletedTask;
     }
+
+    // Nothing for null, so a call without a selection reads as the bare member name.
+    private static string Named(IReadOnlyCollection<StoreKind>? selectedStores) =>
+        selectedStores is null ? string.Empty : $" [{string.Join(' ', selectedStores)}]";
 
     /// <summary>What <see cref="ListMailboxesAsync"/> answers.</summary>
     public List<ControlMailbox> Mailboxes { get; } = [];

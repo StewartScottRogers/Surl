@@ -48,11 +48,11 @@ internal sealed class TargetWrittenBeforeDeliveredToControlTarget(FakeControlTar
 
     public Task<bool> RemoveTlsSrpAccountAsync(string user, CancellationToken cancellationToken) => inner.RemoveTlsSrpAccountAsync(user, cancellationToken);
 
-    public Task ResetAsync(CancellationToken cancellationToken) => inner.ResetAsync(cancellationToken);
+    public Task ResetAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) => inner.ResetAsync(selectedStores, cancellationToken);
 
-    public Task<IControlSnapshot> SnapshotAsync(CancellationToken cancellationToken) => inner.SnapshotAsync(cancellationToken);
+    public Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) => inner.SnapshotAsync(selectedStores, cancellationToken);
 
-    public Task RestoreAsync(IControlSnapshot snapshot, CancellationToken cancellationToken) => inner.RestoreAsync(snapshot, cancellationToken);
+    public Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) => inner.RestoreAsync(snapshot, selectedStores, cancellationToken);
 
     public Task<IReadOnlyList<ControlMailbox>> ListMailboxesAsync(string owner, CancellationToken cancellationToken) => inner.ListMailboxesAsync(owner, cancellationToken);
 

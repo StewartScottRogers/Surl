@@ -193,7 +193,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   empty one and the shared folders' owner's) calls `MailboxStore.AddOwner` when the book holds it and it is
   mail-eligible or configured, else `RetireOwner` when the book does not hold it or it was mail-eligible before;
   its failure names the `Mail` store. With both, or neither, nothing extra happens. `AddAccount` and
-  `RemoveAccount` go through the same class, under the one lock the agreement holds, so neither is seen half done. `Surl.Api` calls the whole-instance members and the set
+  `RemoveAccount` go through the same class, under the one lock the agreement holds, so neither is seen half done. The control endpoint calls the set members when its `stores` query key is given (`ComposedControlTarget`, BL-2287) and the whole-instance ones otherwise; `Surl.Api` calls the whole-instance members and the set
   ones (BL-2292); `surl-mcp`, through `Surl.Api`, and the control endpoint call only the whole-instance ones, and
   ADR-0195 decision 9 plans their set of stores. Tests: `ComposedStoresChosenStoresTests`,
   `ComposedStoresMailAgreementTests`.
@@ -205,7 +205,8 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   full plan `Conflict`); `ListFaults` writes each rule back in that grammar through `FaultItemText`. Seeding mail
   refuses an invalid address `BadRequest`, no such account or a recipient outside the mail domains `NotFound`, a
   failed delivery `Conflict`; a file path a request may not name is `BadRequest`; a bus refusal maps by
-  `RefusalKindOf`; a store on disk refused reset, snapshot or restore is `Conflict`. `ReadEventsAsync` reads its own
+  `RefusalKindOf`; a store on disk refused reset, snapshot or restore is `Conflict`, as is a named store the
+  instance or the snapshot does not hold (BL-2287). `ReadEventsAsync` reads its own
   subscription, bytes included, and ends without throwing when cancelled. A removal that leaves no account writes
   `surl: warning: no local account left; the server still asks for a login wherever it did` to the log, with or
   without `--user-ldap`; one that leaves an account writes nothing. `ComposedStores.HasAccounts` `false` means no

@@ -336,10 +336,10 @@ public sealed class ComposedControlTargetTests
         var target = TargetOf(serving);
         await target.WriteFileAsync("/kept.txt", "kept"u8.ToArray(), TestContext.CancellationToken);
 
-        var snapshot = await target.SnapshotAsync(TestContext.CancellationToken);
-        await target.ResetAsync(TestContext.CancellationToken);
+        var snapshot = await target.SnapshotAsync(null, TestContext.CancellationToken);
+        await target.ResetAsync(null, TestContext.CancellationToken);
         var kindAfterReset = FileKind(serving, "/kept.txt");
-        await target.RestoreAsync(snapshot, TestContext.CancellationToken);
+        await target.RestoreAsync(snapshot, null, TestContext.CancellationToken);
 
         Assert.AreEqual(ContentEntryKind.None, kindAfterReset);
         Assert.AreEqual(ContentEntryKind.File, FileKind(serving, "/kept.txt"));
@@ -351,11 +351,89 @@ public sealed class ComposedControlTargetTests
         await using var serving = await ComposeAsync("--directory", "served");
         var target = TargetOf(serving);
 
-        var reset = await Assert.ThrowsExactlyAsync<ControlRefusalException>(() => target.ResetAsync(TestContext.CancellationToken));
-        var snapshot = await Assert.ThrowsExactlyAsync<ControlRefusalException>(() => target.SnapshotAsync(TestContext.CancellationToken));
+        var reset = await Assert.ThrowsExactlyAsync<ControlRefusalException>(() => target.ResetAsync(null, TestContext.CancellationToken));
+        var snapshot = await Assert.ThrowsExactlyAsync<ControlRefusalException>(() => target.SnapshotAsync(null, TestContext.CancellationToken));
 
         Assert.AreEqual(ControlRefusalKind.Conflict, reset.Kind);
         Assert.AreEqual(ControlRefusalKind.Conflict, snapshot.Kind);
+    }
+
+    [TestMethod]
+    public async Task ResetSnapshotAndRestore_NamedStores_ChangeOnlyThose()
+    {
+        await using var serving = await ComposeAsync("-u", "alice:secret");
+        var target = TargetOf(serving);
+        await target.WriteFileAsync("/kept.txt", "kept"u8.ToArray(), TestContext.CancellationToken);
+        await target.AddAccountAsync("bob", "builder", TestContext.CancellationToken);
+
+        var snapshot = await target.SnapshotAsync([StoreKind.Content, StoreKind.Accounts], TestContext.CancellationToken);
+        await target.ResetAsync([StoreKind.Accounts], TestContext.CancellationToken);
+        var usersAfterReset = serving.Stores.Accounts.UserNames.ToArray();
+        await target.ResetAsync([StoreKind.Content], TestContext.CancellationToken);
+        await target.RestoreAsync(snapshot, [StoreKind.Accounts], TestContext.CancellationToken);
+
+        CollectionAssert.AreEqual(new[] { "alice" }, usersAfterReset);
+        CollectionAssert.AreEqual(new[] { "alice", "bob" }, serving.Stores.Accounts.UserNames.ToArray());
+        Assert.AreEqual(ContentEntryKind.None, FileKind(serving, "/kept.txt"));
+    }
+
+    [TestMethod]
+    public async Task ResetAsync_AccountsOnADataDirectory_ReturnsTheAccountsToThoseAtStart()
+    {
+        var disk = new InMemoryContentFileSystem(TimeProvider.System);
+        disk.CreateDirectory(Path.GetFullPath("served"));
+        var start = await SurlServerComposition.ComposeAsync(
+            StartTestSeams.Parse("--directory", "served", "-u", "alice:secret", "http://127.0.0.1:0/"),
+            new StartTestSeams().Seams with { DataDirectoryFileSystem = disk },
+            TestContext.CancellationToken);
+        await using var serving = start.Serving ?? throw new AssertFailedException(string.Join(" ", start.Failure!.Lines));
+        var target = TargetOf(serving);
+        await target.AddAccountAsync("bob", "builder", TestContext.CancellationToken);
+
+        await target.ResetAsync([StoreKind.Accounts], TestContext.CancellationToken);
+
+        CollectionAssert.AreEqual(new[] { "alice" }, serving.Stores.Accounts.UserNames.ToArray());
+    }
+
+    [TestMethod]
+    public async Task ResetSnapshotAndRestore_AStoreNotHeld_AreConflictsAndChangeNothing()
+    {
+        await using var serving = await ComposeAsync("-u", "alice:secret");
+        var target = TargetOf(serving);
+        var snapshot = await target.SnapshotAsync(null, TestContext.CancellationToken);
+        await target.AddAccountAsync("bob", "builder", TestContext.CancellationToken);
+        StoreKind[] named = [StoreKind.Accounts, StoreKind.Keyspace];
+
+        var refusals = new[]
+        {
+            await Assert.ThrowsExactlyAsync<ControlRefusalException>(() => target.ResetAsync(named, TestContext.CancellationToken)),
+            await Assert.ThrowsExactlyAsync<ControlRefusalException>(() => target.SnapshotAsync(named, TestContext.CancellationToken)),
+            await Assert.ThrowsExactlyAsync<ControlRefusalException>(() => target.RestoreAsync(snapshot, named, TestContext.CancellationToken)),
+        };
+
+        foreach (var refusal in refusals)
+        {
+            Assert.AreEqual(ControlRefusalKind.Conflict, refusal.Kind);
+            Assert.AreEqual("Keyspace: This instance does not hold this store.", refusal.Message);
+        }
+
+        CollectionAssert.AreEqual(new[] { "alice", "bob" }, serving.Stores.Accounts.UserNames.ToArray());
+    }
+
+    [TestMethod]
+    public async Task RestoreAsync_AStoreNotInTheSnapshot_IsAConflictAndChangesNothing()
+    {
+        await using var serving = await ComposeAsync("-u", "alice:secret");
+        var target = TargetOf(serving);
+        var snapshot = await target.SnapshotAsync([StoreKind.Content], TestContext.CancellationToken);
+        await target.AddAccountAsync("bob", "builder", TestContext.CancellationToken);
+
+        var refusal = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
+            () => target.RestoreAsync(snapshot, [StoreKind.Content, StoreKind.Accounts], TestContext.CancellationToken));
+
+        Assert.AreEqual(ControlRefusalKind.Conflict, refusal.Kind);
+        Assert.AreEqual("Accounts: The snapshot does not hold this store.", refusal.Message);
+        CollectionAssert.AreEqual(new[] { "alice", "bob" }, serving.Stores.Accounts.UserNames.ToArray());
     }
 
     [TestMethod]
