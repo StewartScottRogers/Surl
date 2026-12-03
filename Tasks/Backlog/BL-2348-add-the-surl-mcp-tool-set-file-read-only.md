@@ -1,5 +1,5 @@
 ---
-id: BL-2346
+id: BL-2348
 title: Add the surl-mcp tool set_file_read_only
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-03
 completed:
 ---
-# BL-2346 — Add the surl-mcp tool set_file_read_only
+# BL-2348 — Add the surl-mcp tool set_file_read_only
 
 ## Goal
 
