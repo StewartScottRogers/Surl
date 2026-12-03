@@ -55,3 +55,4 @@ file and letting a test mark one (BL-2322).
 
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: also refuse DeleteFile and RenameEntry onto a read-only file, and map UnauthorizedAccessException from staging as well as from the rename (decision 2).
+- 2026-12-03: Backlog -> Doing.
