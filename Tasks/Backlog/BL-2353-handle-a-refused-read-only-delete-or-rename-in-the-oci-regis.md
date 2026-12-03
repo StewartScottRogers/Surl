@@ -1,5 +1,5 @@
 ---
-id: BL-2349
+id: BL-2353
 title: Handle a refused read-only delete or rename in the OCI registry and Azure Data Lake servers
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-03
 completed:
 ---
-# BL-2349 — Handle a refused read-only delete or rename in the OCI registry and Azure Data Lake servers
+# BL-2353 — Handle a refused read-only delete or rename in the OCI registry and Azure Data Lake servers
 
 ## Goal
 

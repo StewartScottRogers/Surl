@@ -1,5 +1,5 @@
 ---
-id: BL-2350
+id: BL-2354
 title: Let a case-only rename of a read-only file through on a case-insensitive file system
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-03
 completed:
 ---
-# BL-2350 — Let a case-only rename of a read-only file through on a case-insensitive file system
+# BL-2354 — Let a case-only rename of a read-only file through on a case-insensitive file system
 
 ## Goal
 

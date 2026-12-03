@@ -68,7 +68,7 @@ Delivered 2026-12-03 (dark factory lane 1):
 - A seed over a read-only file now answers `NotPermitted`; BL-2322 makes a seed clear the mark.
 - `HiddenShareNamesFolderWatch.TouchRootIfChangedFrom` was at 80% branch on the untouched HEAD
   (measured); its condition is rewritten with patterns, and the library is back at 100/100.
-- Follow-ups from review: BL-2349 (OCI and Azure Data Lake callers), BL-2350 (case-only rename).
+- Follow-ups from review: BL-2353 (OCI and Azure Data Lake callers), BL-2354 (case-only rename).
 - The Linux and macOS mode test was not run: this lane is Windows, and `ci.yml` filters out
   `Integration` tests other than the upstream cases.
 
