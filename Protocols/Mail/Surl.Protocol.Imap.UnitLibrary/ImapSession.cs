@@ -430,18 +430,27 @@ internal sealed partial class ImapSession
             return await ReplyAsync($"{tag} {(request is null ? ImapResponses.InvalidArguments : ImapResponses.InvalidSequenceNumber)}");
         }
 
-        return await ReplyAsync($"{tag} {await FetchEachAsync(messages, request!.Items, isUid)}");
+        var (last, completion) = await FetchEachAsync(messages, request!.Items, isUid);
+        return await ReplyAfterDataAsync(last, completion);
     }
 
-    // Writes each message's FETCH response and saves the \Seen flags set; returns the tagged
-    // completion, NO once a message cannot be read.
-    private async ValueTask<string> FetchEachAsync(IReadOnlyList<(int Number, uint Uid)> messages, IReadOnlyList<ImapFetchItem> items, bool isUid)
+    // Writes each message's FETCH response but the last and saves the \Seen flags set; returns
+    // the last response, still to be written, and the tagged completion, NO once a message cannot
+    // be read.
+    private async ValueTask<(byte[] Last, string Completion)> FetchEachAsync(IReadOnlyList<(int Number, uint Uid)> messages, IReadOnlyList<ImapFetchItem> items, bool isUid)
     {
         var summaries = ReadSummaries();
         var seenCount = 0;
         var completion = ImapResponses.Completed("FETCH");
+        byte[] unwritten = [];
         foreach (var (number, uid) in messages)
         {
+            if (unwritten.Length > 0)
+            {
+                await connection.WriteAsync(unwritten, CancellationToken);
+                unwritten = [];
+            }
+
             if (TryFetch(number, uid, summaries, items) is not { } fetched)
             {
                 completion = ImapResponses.ReadFailed;
@@ -449,11 +458,11 @@ internal sealed partial class ImapSession
             }
 
             seenCount += fetched.IsSeenSet ? 1 : 0;
-            await connection.WriteAsync(ImapFetchResponse.Write(fetched, items, isUid), CancellationToken);
+            unwritten = ImapFetchResponse.Write(fetched, items, isUid);
         }
 
         await SaveMailStoreIfChangedAsync(seenCount);
-        return completion;
+        return (unwritten, completion);
     }
 
     // The selected mailbox's messages as they are now; none when another session deleted it.
@@ -595,6 +604,15 @@ internal sealed partial class ImapSession
     private async ValueTask<bool> ReplyAsync(string line)
     {
         await WriteLineAsync(line, CancellationToken);
+        return true;
+    }
+
+    // Untagged data and the tagged completion in one write: upstream curl ends a custom request
+    // once it has a literal's bytes, and a tagged line still on the way then makes it close
+    // without LOGOUT. The tag was read as an atom, so the line is printable ASCII.
+    private async ValueTask<bool> ReplyAfterDataAsync(ReadOnlyMemory<byte> data, string completion)
+    {
+        await connection.WriteAsync((byte[])[.. data.Span, .. Encoding.ASCII.GetBytes($"{tag} {completion}\r\n")], CancellationToken);
         return true;
     }
 

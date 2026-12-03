@@ -186,6 +186,25 @@ public sealed class ImapUpstreamTestCaseServerTests
         StringAssert.Contains(written, "* FETCH FETCH (1 BODY[] {2}\r\nhi)\r\nb OK UID FETCH completed\r\n");
     }
 
+    // Cases 841, 1847 and 3206: curl ends a custom request once it has the literal's bytes, and a
+    // tagged line still on the way then makes it close without LOGOUT (BL-2337).
+    [TestMethod]
+    [DataRow("b FETCH 123 BODY[1]\r\n", "b OK FETCH completed\r\n", DisplayName = "FETCH")]
+    [DataRow("b UID FETCH 1 BODY[]\r\n", "b OK UID FETCH completed\r\n", DisplayName = "UID FETCH")]
+    [DataRow("b EXAMINE INBOX\r\n", "b OK [READ-ONLY] EXAMINE completed\r\n", DisplayName = "EXAMINE")]
+    [DataRow("b SEARCH ALL\r\n", "b OK SEARCH completed\r\n", DisplayName = "SEARCH")]
+    public async Task ServeAsync_CaseDataHoldingALiteral_IsWrittenWithItsTaggedCompletionInOneWrite(string command, string completion)
+    {
+        var server = new ImapUpstreamTestCaseServer(Replies([], ("data", "* 1 X {2}\r\nhi\r\n")), new AnonymousAuthenticationPolicy());
+        var writtenWithTheLiteral = string.Empty;
+        ActAfterWriteConnection connection = null!;
+        connection = new ActAfterWriteConnection(Bytes("a SELECT INBOX\r\n", command), "{", () => writtenWithTheLiteral = Text(connection.WrittenBytes));
+
+        await server.ServeAsync(connection, Context(new ManualTimeProvider(), TestContext.CancellationToken));
+
+        Assert.EndsWith(completion, writtenWithTheLiteral);
+    }
+
     [TestMethod]
     [DataRow("a FETCH\r\n", DisplayName = "No arguments")]
     [DataRow("a FETCH 1\r\n", DisplayName = "No item")]

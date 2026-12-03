@@ -149,6 +149,26 @@ public sealed class ImapFetchTests
         Assert.AreEqual(MailFlags.Seen, Flags(store, 1));
     }
 
+    // curl -X 'FETCH n BODY[...]' ends the request once it has the literal's bytes, and a tagged
+    // line still on the way then makes it close without LOGOUT (BL-2337).
+    [TestMethod]
+    [DataRow("c FETCH 1 BODY[TEXT]\r\n", DisplayName = "One message, \\Seen saved before the answer ends")]
+    [DataRow("c FETCH 1:2 BODY.PEEK[TEXT]\r\n", DisplayName = "The last of two messages")]
+    public async Task ServeAsync_Fetch_WritesTheLastMessageWithItsTaggedCompletionInOneWrite(string command)
+    {
+        var clock = new ManualTimeProvider();
+        var store = AnonymousStore(clock);
+        Deliver(store, string.Empty, 2);
+        var lastMessage = command.Contains("1:2", StringComparison.Ordinal) ? "* 2 FETCH" : "* 1 FETCH";
+        var writtenWithTheLastMessage = string.Empty;
+        ActAfterWriteConnection connection = null!;
+        connection = new ActAfterWriteConnection(Bytes(Login, Select, command), lastMessage, () => writtenWithTheLastMessage = Utf8(connection.WrittenBytes));
+
+        await Server(store).ServeAsync(connection, Context(clock, TestContext.CancellationToken));
+
+        Assert.EndsWith("c OK FETCH completed\r\n", writtenWithTheLastMessage);
+    }
+
     [TestMethod]
     [DataRow("c FETCH 1 RFC822\r\n", "* 1 FETCH (FLAGS (\\Seen) RFC822 {21}\r\nSubject: 1\r\n\r\nhello\r\n)\r\n", MailFlags.Seen)]
     [DataRow("c FETCH 1 RFC822.TEXT\r\n", "* 1 FETCH (FLAGS (\\Seen) RFC822.TEXT {7}\r\nhello\r\n)\r\n", MailFlags.Seen)]

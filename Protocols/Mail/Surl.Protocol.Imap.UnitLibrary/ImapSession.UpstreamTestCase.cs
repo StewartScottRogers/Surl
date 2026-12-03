@@ -136,8 +136,7 @@ internal sealed partial class ImapSession
         }
 
         var name = rest.Split(' ')[0].Trim('"');
-        await connection.WriteAsync(replies.FindData(name), CancellationToken);
-        return await ReplyAsync($"{tag} {completion}");
+        return await ReplyAfterDataAsync(replies.FindData(name), completion);
     }
 
     private async ValueTask<bool> AnswerWithSelectedMailboxDataAsync(ImapArguments arguments, MailUpstreamTestCaseReplies replies, string completion)
@@ -147,8 +146,7 @@ internal sealed partial class ImapSession
             return await RespondAsync(InvalidArguments);
         }
 
-        await connection.WriteAsync(replies.FindData(caseSelectedMailbox), CancellationToken);
-        return await ReplyAsync($"{tag} {completion}");
+        return await ReplyAfterDataAsync(replies.FindData(caseSelectedMailbox), completion);
     }
 
     private async ValueTask<bool> AnswerUpstreamTestCaseUidAsync(ImapArguments arguments, MailUpstreamTestCaseReplies replies)
@@ -180,8 +178,7 @@ internal sealed partial class ImapSession
         var message = replies.FindData(caseSelectedMailbox);
         var head = Encoding.Latin1.GetBytes($"* {words[0]} FETCH ({words[1]} {LiteralMarker(message.Length)}\r\n");
         var tail = Encoding.Latin1.GetBytes(replies.PostFetch + ")\r\n");
-        await connection.WriteAsync((byte[])[.. head, .. message, .. tail], CancellationToken);
-        return await ReplyAsync($"{tag} {ImapResponses.Completed(isUid ? "UID FETCH" : "FETCH")}");
+        return await ReplyAfterDataAsync((byte[])[.. head, .. message, .. tail], ImapResponses.Completed(isUid ? "UID FETCH" : "FETCH"));
     }
 
     // The rest of the command line after one space, as sent; null when there is none.
