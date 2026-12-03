@@ -11,7 +11,8 @@
   servers not yet built" FTP row are applied as written.
 - **Amended by:** [Amendment 1](#amendment-1-bl-2187-2026-11-28-an-upload-past-a-limit-closes-its-data-connection-gracefully)
   of this record (BL-2187: an upload answered `552` closes its data connection gracefully, never with a reset, and
-  the `552` has ADR-0006 section 5's one-second write deadline).
+  the `552` has ADR-0006 section 5's one-second write deadline), and Amendment 2 below (BL-2320: a
+  read-only file lists as `-r--r--r--`, and uploading to or deleting it is `550 Not permitted`; [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md)).
 
 ## Context
 
@@ -669,3 +670,21 @@ not aborted.
   it, and gives one protocol a second constant; ADR-0021 decision 2 leaves an option to a measured need.
 - **Writing `552` before closing the data connection.** It changes decision 8's order, and no measurement shows
   curl reading the reply while it is still sending.
+
+## Amendment 2 (BL-2320, 2026-12-03): a read-only file
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-03, in
+BL-2320. [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md)
+says what makes a file read-only and how the content store refuses to change one. It is decided,
+not yet built, when this amendment is written: BL-2328 and BL-2331 build the FTP part.
+
+- **Decision 7, `LIST`.** The store now has one permission, read-only. A read-only file's line
+  starts `-r--r--r--` in place of `-rw-r--r--`, whether it is listed in its directory or named
+  alone; the rest of the line is unchanged, and a directory stays `drwxr-xr-x`. Upstream test case
+  613's datacheck expects `-r-???????` for the file its precheck makes read-only. `NLST`,
+  `MLSD` and `MLST` are unchanged: surl writes no `perm` fact.
+- **Decision 8.** `STOR` and `APPE`, a `REST` before either included, to a read-only file are
+  answered `550 Not permitted` before `150`, with no data connection used (curl exits 25). A
+  file marked after `150` is answered `550 Not permitted` when the upload ends (curl exits 18).
+  `DELE` of a read-only file is `550 Not permitted`; `RNTO` onto one is `550 Not
+  permitted`; renaming one is allowed. `SITE` is still refused, so no peer clears the mark.

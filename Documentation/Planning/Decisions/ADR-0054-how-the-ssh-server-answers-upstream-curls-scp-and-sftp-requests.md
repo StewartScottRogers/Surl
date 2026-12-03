@@ -12,7 +12,8 @@
   logins, channel limits) are applied as written. `Surl.Content` gains four members, listed in
   decision 14; no contract in `Surl.Protocol.Abstractions` changes.
 - **Amended by:** Amendment 1 below, which records what BL-172 measured when it proved decision
-  16 (a record, not a new decision).
+  16 (a record, not a new decision); Amendment 2 below (BL-2320: read-only files;
+  [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md)).
 
 ## Context
 
@@ -660,3 +661,27 @@ algorithms and the Linux and macOS builds' `KEXINIT` lists.
    (2) Failure establishing ssh session: -8, Unable to exchange encryption keys` after surl has
    noted the agreed algorithms, so any Windows run of these tests can fail once. It is not hidden by a retry;
    BL-251 is its fix in `Surl.Protocol.Ssh`.
+
+## Amendment 2 (BL-2320, 2026-12-03): a read-only file
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-03, in
+BL-2320. [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md)
+says what makes a file read-only and how the content store refuses to change one. It is decided,
+not yet built, when this amendment is written: BL-2323, BL-2324 and BL-2332 build the SSH part.
+
+- **Decision 7, attributes and the long name.** The store now has one permission, read-only. A
+  read-only file's `permissions` are `0100444` (`0x8124`) in place of `0100644`, in every
+  `ATTRS` and `NAME` that describes it (`STAT`, `LSTAT`, `FSTAT` of a read handle,
+  `READDIR`), and its `longname` starts `-r--r--r--`. No write bit is set. Directories are
+  unchanged. Upstream test case 613's datacheck expects `-r-???????` for the file its precheck
+  makes read-only.
+- **Decision 9.** `OPEN` with `WRITE` of a read-only file is `PERMISSION_DENIED`
+  `Permission denied` with no handle (curl exits 9); with `CREAT` and `EXCL` it stays
+  `FAILURE` `File already exists`. A file marked after `OPEN` fails its `CLOSE` with
+  `FAILURE` `Write failed`, which curl only logs.
+- **Decision 10.** `REMOVE` of a read-only file is `PERMISSION_DENIED`; `SETSTAT` or
+  `FSETSTAT` with `SIZE` is `PERMISSION_DENIED` with nothing applied; `ACMODTIME` alone and
+  `RENAME` of the file are allowed; `PERMISSIONS` stays `OP_UNSUPPORTED`.
+- **SCP.** An upload to a read-only file has its `C` line answered
+  `\x01scp: <path>: Permission denied` (curl exits 25). A file marked later is refused at the
+  commit with `\x01scp: <path>: write error`. A download's `C0644` line is unchanged.
