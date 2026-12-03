@@ -83,7 +83,7 @@ it failed within 3, 14 and 18 rounds.
 **Full runs after the fix.** `RunAsync_EveryCaseWithAComposedServerHalf_WritesOneResultLinePerCase`
 passed in 6 of 7 runs. The first run had one failing case of 1185 whose number was not captured, so
 it is not known whether it was an IMAP one; a later run failed the Curl-port-beside test on SSH
-case 1459. Both are filed as BL-2346.
+case 1459. Both are filed as BL-2351.
 
 **Gates.** `dotnet build -warnaserror` 0 warnings; `dotnet format --verify-no-changes` clean; fast
 tests 31,919 passed; IMAP and mail `Integration` tests 274 passed;
