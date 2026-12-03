@@ -1,5 +1,5 @@
 ---
-id: BL-2356
+id: BL-2358
 title: Refuse an OCI manifest delete by digest when its blob file is read-only
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-03
 completed:
 ---
-# BL-2356 — Refuse an OCI manifest delete by digest when its blob file is read-only
+# BL-2358 — Refuse an OCI manifest delete by digest when its blob file is read-only
 
 ## Goal
 

@@ -43,7 +43,7 @@ file system whose `IsReadOnlyFile` answers true.
 - Tests report a file read-only through test file systems (`UnitTestReadOnlyContentFileSystem`,
   `UnitTestCountingContentFileSystem.ReadOnlyFiles`).
 - Measured: both libraries 100% line and branch, 0 failing members; solution builds with `-warnaserror`.
-- Filed BL-2356 (manifest delete by digest ignores a refused file delete).
+- Filed BL-2358 (manifest delete by digest ignores a refused file delete).
 
 ## Log
 
