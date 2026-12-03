@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [Surl.Networking.UnitTests]
+touches: [Surl.Networking.UnitTests, Protocols/Http/Surl.Http3.UnitTests, Protocols/Http/Surl.Http3.UnitLibrary]
 requirement: none
 created: 2026-12-03
 completed:
@@ -34,8 +34,12 @@ Up to seven agents were building and testing on the machine at the time, so the 
 ## Notes
 
 Not reproduced (2026-12-03). Ran: Surl.Networking.UnitTests fast (584 passed, 2 skipped) 40 times in a row with 24 CPU-burning jobs on a 32-thread machine (37+ completed at the time of writing, 0 failures), and one whole-solution `dotnet test Surl.slnx --filter TestCategory!=Integration` beside it (40 test projects, 0 failures). Free RAM stayed above 77 GB. Timing-suspect tests read but unchanged: UnixSocketConnectionListenerTests.DisposeAsync_WhileAnAcceptIsWaiting (200 ms delay), StreamConnectionTests / StreamConnectionPeekTests (50 ms delay before a not-yet-completed assertion; safe under load). The failing test's name is still unknown.
+
+Named failure (2026-12-03): CI run 47207808993 (https://github.com/StewartScottRogers/Surl/actions/runs/47207808993), "Build and test (windows-latest)", failed one fast test while Linux and macOS passed: `Surl.Http3.Http3ConnectionServerTests.ServeAsync_HandlerThrowingAfterTheClientStoppedItsAnswer_StopsTheRequestWithNoErrorOnly` [30 s], `TaskCanceledException` from `Http3TestQuicClient.UntilAsync` (Http3TestQuicClient.cs:137), called at Http3ConnectionServerTests.cs:398. The test came with BL-2355 (commit 040d0b642). Start there; `touches` widened to the Http3 test project.
 ## Log
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
 - 2026-12-03: Doing -> Blocked. not reproduced; needs the failing test's name from the next whole-solution failure
+- 2026-12-03: Blocked -> Backlog. CI run 47207808993 named the failing test (Http3 handler-throwing test, Windows)
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)

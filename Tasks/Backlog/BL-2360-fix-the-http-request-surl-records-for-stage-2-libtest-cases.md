@@ -47,3 +47,4 @@ Cause (one, shared by every listed case): runtests puts the case's number in the
 - 2026-12-03: Doing -> Blocked. Blocked on a Linux CI run of the fix (commit 750001f0c, on factory/phase-1).
 - 2026-12-03: Run 47207393538 was cancelled (dispatched before the push settled); waiting for run:refused: (ci.yml) on 5c3f71c53.
 - 2026-12-03: Waiting for run:47207808993 (ci), dispatched under BL-2359 on factory/phase-1 with this fix (750001f0c) and BL-2359's (f873764bd).
+- 2026-12-03: Blocked -> Backlog. CI run 47207808993 completed; Linux upstream-test-case job succeeded, verdicts ready to read
