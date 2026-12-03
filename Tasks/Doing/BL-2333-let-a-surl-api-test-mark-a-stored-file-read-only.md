@@ -35,10 +35,10 @@ for marking a file (assert it if anything); a reset clears or keeps the flag as 
 
 ## Acceptance criteria
 
-- [ ] `SurlServerFiles` has the ADR's method (name, parameters, return and exceptions as the ADR says) documented with XML comments; a missing path and a folder are refused as the ADR says, each shown by a `Surl.Api.UnitTests` test.
-- [ ] A `Surl.Api.UnitTests` test starts an in-memory server with `http` and `--allow-uploads` on port 0, marks a seeded file read-only, sees `PUT` answered 403 over HTTP/1.1, reads the old bytes back with `GET` and with `ReadAsync`, then marks it writable and sees `PUT` answered 204.
-- [ ] If the ADR gives `ListAsync` entries a read-only flag, a test asserts it.
-- [ ] `dotnet build Application/Surl.Api -warnaserror` is clean; `Surl.Api` keeps 100% line and branch coverage, complexity at most 10, CRAP at most 30; the public API baseline or docs file the project keeps (if any) lists the new member.
+- [x] `SurlServerFiles` has the ADR's method (name, parameters, return and exceptions as the ADR says) documented with XML comments; a missing path and a folder are refused as the ADR says, each shown by a `Surl.Api.UnitTests` test.
+- [x] A `Surl.Api.UnitTests` test starts an in-memory server with `http` and `--allow-uploads` on port 0, marks a seeded file read-only, sees `PUT` answered 403 over HTTP/1.1, reads the old bytes back with `GET` and with `ReadAsync`, then marks it writable and sees `PUT` answered 204.
+- [x] If the ADR gives `ListAsync` entries a read-only flag, a test asserts it.
+- [x] `dotnet build Application/Surl.Api -warnaserror` is clean; `Surl.Api` keeps 100% line and branch coverage, complexity at most 10, CRAP at most 30; the public API baseline or docs file the project keeps (if any) lists the new member.
 
 ## Notes
 
