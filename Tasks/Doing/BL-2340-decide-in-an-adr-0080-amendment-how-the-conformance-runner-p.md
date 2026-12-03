@@ -51,3 +51,4 @@ everything else with a skip reason). Decision 4's `<strippart>` interpreter is t
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
