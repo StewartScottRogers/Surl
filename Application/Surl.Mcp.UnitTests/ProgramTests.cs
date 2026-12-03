@@ -63,7 +63,7 @@ public sealed class ProgramTests
             new[]
             {
                 StartServerTool.Name, ListServersTool.Name, StopServerTool.Name, GetExchangesTool.Name, GetEventsTool.Name, WaitForEventTool.Name,
-                SeedMailTool.Name, PutFileTool.Name, DeleteFileTool.Name,
+                SeedMailTool.Name, PutFileTool.Name, DeleteFileTool.Name, SetFileReadOnlyTool.Name,
                 ListMailboxesTool.Name, ListMessagesTool.Name, ReadMessageTool.Name, ReadFileTool.Name, ListFilesTool.Name, BrowseQueueTool.Name, ReadRetainedMessageTool.Name, ReadLogTool.Name, ReadKeyTool.Name, ListKeysTool.Name, ReadDirectoryTool.Name, ReadZoneTool.Name,
                 PublishMessageTool.Name, AddAccountTool.Name, SetKeyTool.Name, AddLdapEntriesTool.Name, AddDnsZoneTool.Name, RemoveAccountTool.Name, AddProxyAccountTool.Name, RemoveProxyAccountTool.Name, AddTlsSrpAccountTool.Name, RemoveTlsSrpAccountTool.Name, SetAccountPasswordTool.Name, SetProxyAccountPasswordTool.Name, SetTlsSrpAccountPasswordTool.Name, ResetServerTool.Name,
                 SnapshotServerTool.Name, RestoreServerTool.Name, AddFaultTool.Name, ListFaultsTool.Name, RemoveFaultTool.Name,
@@ -75,6 +75,7 @@ public sealed class ProgramTests
     [DataRow(SeedMailTool.Name, SeedMailTool.Description, new[] { "server_id", "to", "message", "message_base64" })]
     [DataRow(PutFileTool.Name, PutFileTool.Description, new[] { "server_id", "path", "text", "base64" })]
     [DataRow(DeleteFileTool.Name, DeleteFileTool.Description, new[] { "server_id", "path" })]
+    [DataRow(SetFileReadOnlyTool.Name, SetFileReadOnlyTool.Description, new[] { "server_id", "path", "read_only" })]
     [DataRow(ListMailboxesTool.Name, ListMailboxesTool.Description, new[] { "server_id", "owner" })]
     [DataRow(ListMessagesTool.Name, ListMessagesTool.Description, new[] { "server_id", "owner", "mailbox", "after_uid", "limit" })]
     [DataRow(ReadMessageTool.Name, ReadMessageTool.Description, new[] { "server_id", "owner", "mailbox", "uid" })]

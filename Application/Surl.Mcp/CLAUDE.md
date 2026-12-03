@@ -22,7 +22,7 @@ standard output, and they serve no session.
   path and the process's current directory - `PathConfinement` takes a relative path from the current directory,
   so the root must be it. It then registers each tool with one explicit `McpServerRegistry.AddTool` line, in this
   order, which is the order `tools/list` gives them: `start_server`, `list_servers`, `stop_server`,
-  `get_exchanges`, `get_events`, `wait_for_event`, `seed_mail`, `put_file`, `delete_file`, `list_mailboxes`,
+  `get_exchanges`, `get_events`, `wait_for_event`, `seed_mail`, `put_file`, `delete_file`, `set_file_read_only`, `list_mailboxes`,
   `list_messages`, `read_message`, `read_file`, `list_files`, `browse_queue`, `read_retained_message`,
   `read_log`, `read_key`, `list_keys`, `read_directory`, `read_zone`, `publish_message`, `add_account`,
   `set_key`, `add_ldap_entries`, `add_dns_zone`, `remove_account`, `add_proxy_account`, `remove_proxy_account`,
@@ -36,6 +36,7 @@ standard output, and they serve no session.
   | `get_events`, `wait_for_event`, `seed_mail`, `put_file`, `publish_message`, `add_account`, `reset_server`, `snapshot_server`, `restore_server`, `add_fault`, `list_faults`, `remove_fault` | ADR-0124 decision 8 |
   | `set_key`, `add_ldap_entries`, `add_dns_zone` | ADR-0158 decision 9 |
   | `delete_file`, `remove_account` | ADR-0161 decision 1 |
+  | `set_file_read_only` | ADR-0198 decision 6 |
   | `list_mailboxes`, `list_messages`, `read_message`, `read_file`, `list_files`, `browse_queue`, `read_retained_message`, `read_log` | ADR-0164 decision 6 |
   | `read_key`, `list_keys`, `read_directory`, `read_zone` | ADR-0164 decision 9 |
   | `add_proxy_account`, `remove_proxy_account`, `add_tls_srp_account`, `remove_tls_srp_account` | ADR-0170 decision 4 |

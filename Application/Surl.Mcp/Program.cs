@@ -27,7 +27,7 @@ internal static class Program
         + "To watch what clients do, get_exchanges shows what each client sent and what the server sent back, and "
         + "get_events and wait_for_event show and wait for each server's events (exchanges, logins, store changes, "
         + "faults). Seed a server's stores with seed_mail, put_file, publish_message, set_key, add_ldap_entries and "
-        + "add_dns_zone, and delete a file with delete_file. Read back what the stores hold, what a client left there "
+        + "add_dns_zone, and delete a file with delete_file or mark it read-only with set_file_read_only. Read back what the stores hold, what a client left there "
         + "included, with list_mailboxes, list_messages, read_message, read_file, list_files, browse_queue, "
         + "read_retained_message, read_log, read_key, list_keys, read_directory and read_zone. Manage who may log in "
         + "with add_account, remove_account and set_account_password; for proxy accounts add_proxy_account, "
@@ -157,6 +157,7 @@ internal static class Program
         registry.AddTool(SeedMailTool.Create(servers));
         registry.AddTool(PutFileTool.Create(servers));
         registry.AddTool(DeleteFileTool.Create(servers));
+        registry.AddTool(SetFileReadOnlyTool.Create(servers));
         registry.AddTool(ListMailboxesTool.Create(servers));
         registry.AddTool(ListMessagesTool.Create(servers));
         registry.AddTool(ReadMessageTool.Create(servers));

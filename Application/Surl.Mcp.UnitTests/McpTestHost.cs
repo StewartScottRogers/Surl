@@ -41,6 +41,7 @@ internal sealed class McpTestHost : IAsyncDisposable
         SeedMail = SeedMailTool.Create(Servers);
         PutFile = PutFileTool.Create(Servers);
         DeleteFile = DeleteFileTool.Create(Servers);
+        SetFileReadOnly = SetFileReadOnlyTool.Create(Servers);
         ListMailboxes = ListMailboxesTool.Create(Servers);
         ListMessages = ListMessagesTool.Create(Servers);
         ReadMessage = ReadMessageTool.Create(Servers);
@@ -87,6 +88,8 @@ internal sealed class McpTestHost : IAsyncDisposable
     public McpTool StopServer { get; }
 
     public McpTool DeleteFile { get; }
+
+    public McpTool SetFileReadOnly { get; }
 
     public McpTool ListMailboxes { get; }
 

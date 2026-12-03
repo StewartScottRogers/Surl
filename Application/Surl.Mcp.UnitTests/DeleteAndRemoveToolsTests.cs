@@ -51,6 +51,48 @@ public sealed class DeleteAndRemoveToolsTests
     }
 
     [TestMethod]
+    public async Task SetFileReadOnly_MarksAndUnmarksAStoredFile_AndAnswersPathAndMark()
+    {
+        await using var host = await StartHostAsync("http://127.0.0.1:0");
+        await CallAsync(host.PutFile, """{"server_id": "s1", "path": "/a.txt", "text": "seeded"}""");
+        var files = host.Servers.Find("s1")!.Server.Files;
+
+        var marked = await CallAsync(host.SetFileReadOnly, """{"server_id": "s1", "path": "/a.txt", "read_only": true}""");
+        var listedMarked = await files.ListAsync("/", null, 100, TestContext.CancellationToken);
+        var unmarked = await CallAsync(host.SetFileReadOnly, """{"server_id": "s1", "path": "/a.txt", "read_only": false}""");
+        var listedUnmarked = await files.ListAsync("/", null, 100, TestContext.CancellationToken);
+
+        StoreToolsTests.AssertResult(marked, """{"path":"/a.txt","read_only":true}""");
+        StoreToolsTests.AssertResult(unmarked, """{"path":"/a.txt","read_only":false}""");
+        Assert.IsTrue(listedMarked.Entries.Single().IsReadOnly);
+        Assert.IsFalse(listedUnmarked.Entries.Single().IsReadOnly);
+    }
+
+    [TestMethod]
+    public async Task SetFileReadOnly_NothingAtThePath_IsAnErrorNamingThePath()
+    {
+        await using var host = await StartHostAsync("http://127.0.0.1:0");
+
+        var result = await CallAsync(host.SetFileReadOnly, """{"server_id": "s1", "path": "/none.txt", "read_only": true}""");
+
+        StoreToolsTests.AssertFailure(result, "no file at /none.txt");
+    }
+
+    [TestMethod]
+    [DataRow("reports/b.txt", "path reports/b.txt must start with /")]
+    [DataRow("/../x.txt", "path /../x.txt may not hold a . or .. segment")]
+    [DataRow("/a//b.txt", "path /a//b.txt is not one a request may name")]
+    public async Task SetFileReadOnly_AtAPathNoRequestMayName_IsAnErrorNamingThePathAndTheReason(string path, string expected)
+    {
+        await using var host = await StartHostAsync("http://127.0.0.1:0");
+
+        var result = await CallAsync(host.SetFileReadOnly, $$"""{"server_id": "s1", "path": "{{path}}", "read_only": true}""");
+
+        Assert.IsTrue(result.IsError);
+        Assert.AreEqual(expected, Assert.ContainsSingle(result.TextContent));
+    }
+
+    [TestMethod]
     public async Task RemoveAccount_AfterAddAccount_MakesALoginFailAndNeverEchoesThePassword()
     {
         await using var host = await StartHostAsync("pop3://127.0.0.1:0", "--user", "alice:secret", "--allow-plaintext-auth");
