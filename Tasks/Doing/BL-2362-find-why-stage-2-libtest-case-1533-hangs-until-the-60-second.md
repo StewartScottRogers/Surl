@@ -32,3 +32,4 @@ The libtest prints the 401 and `HTTP error before end of send, stop sending` twi
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
