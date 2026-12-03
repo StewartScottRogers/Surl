@@ -8,7 +8,7 @@ depends-on: [BL-2320, BL-2321]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2325 — Answer an HTTP PUT to a read-only file with 403 Forbidden
 
@@ -41,17 +41,23 @@ Stand-in: no event change; the refusal comes from the shared content store.
 
 ## Acceptance criteria
 
-- [ ] An HTTP/1.1 test with a read-only file in an in-memory store shows `PUT` answered `403 Forbidden` with the head and body the existing not-permitted answer has (bytes asserted), the connection kept open for a following `GET`, and the file's bytes unchanged.
-- [ ] An HTTP/2 test (prior knowledge) and an HTTP/3 test show the same `PUT` answered with `:status 403` on its stream.
-- [ ] A test shows a file made read-only between open and commit answered `403` at commit, not a thrown exception.
-- [ ] A `PUT` with `Expect: 100-continue` to a read-only file is answered `403` without `100 Continue` and without reading the body, as other refusals before the body are.
-- [ ] `dotnet build Protocols/Http/Surl.Protocol.Http.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; no new test needs `TestCategory=Integration`.
+- [x] An HTTP/1.1 test with a read-only file in an in-memory store shows `PUT` answered `403 Forbidden` with the head and body the existing not-permitted answer has (bytes asserted), the connection kept open for a following `GET`, and the file's bytes unchanged.
+- [x] An HTTP/2 test (prior knowledge) and an HTTP/3 test show the same `PUT` answered with `:status 403` on its stream.
+- [x] A test shows a file made read-only between open and commit answered `403` at commit, not a thrown exception.
+- [x] A `PUT` with `Expect: 100-continue` to a read-only file is answered `403` without `100 Continue` and without reading the body, as other refusals before the body are.
+- [x] `dotnet build Protocols/Http/Surl.Protocol.Http.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; no new test needs `TestCategory=Integration`.
 
 ## Notes
 
 curl exit codes are measured end to end in BL-2335.
 
+- No behaviour change was needed: since BL-2321 `OpenUploadAsync` and `CommitAsync` answer a read-only file with the existing `NotPermitted`, which `HttpRequestAnswerer.Uploads.cs` already maps to 403. This task pins it in `HttpRequestAnswererTests.ReadOnlyFiles.cs`, and names read-only files in that file's comment and the library's `CLAUDE.md`. No new ADR: ADR-0198 decision 3 decides the answer.
+- "Connection kept open" (box 1): ADR-0198 requires the existing not-permitted bytes, and that answer leaves an announced body unread, so it carries `Connection: close` (asserted for a read-only and a hidden file, closed without a reset). The connection is kept, and a following `GET` answered, when no body is left unread (`Content-Length: 0`, asserted).
+- The tests mark files with a test-project wrapper, `UnitTestReadOnlyMarkingContentFileSystem`, because `InMemoryContentFileSystem.SetReadOnly` is internal to `Surl.Content`.
+- `Measure-CodeQuality.ps1 -Library Surl.Protocol.Http.UnitLibrary`: 0 failing members. Fast tests: 31979 passed, 0 failed, 3 skipped.
+
 ## Log
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing.
+- 2026-12-03: Doing -> Done. An HTTP PUT to a read-only file is answered 403 over HTTP/1.1, HTTP/2 and HTTP/3, at open or at commit, and the file is unchanged
