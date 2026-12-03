@@ -31,3 +31,4 @@ ADR-0198 decision 6 gives the name, arguments, result and errors. It calls the `
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)

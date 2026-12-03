@@ -44,3 +44,4 @@ Stand-in: same store and events as BL-2333.
 
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: the routes are PUT and DELETE /v1/read-only-files/{path}, with no body (decision 6).
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
