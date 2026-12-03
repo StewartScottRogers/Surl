@@ -44,3 +44,4 @@ Cause (one, shared by every listed case): runtests puts the case's number in the
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Blocked. Waiting for run:47207393538 (ci.yml)
