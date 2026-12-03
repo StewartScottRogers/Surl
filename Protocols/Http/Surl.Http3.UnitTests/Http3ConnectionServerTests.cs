@@ -375,15 +375,17 @@ public sealed class Http3ConnectionServerTests
     {
         using var client = new Http3TestQuicClient();
         var log = new RecordingExchangeLog();
+        var answerWasStopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var handler = new UnitTestRequestStreamHandler(async (stream, token) =>
         {
+            // One write, then nothing until the server has answered the client's STOP_SENDING: a handler
+            // that writes in a loop fills the congestion window with tiny packets under load, so the
+            // server's RESET_STREAM can never go out and the test never sees it.
+            await stream.WriteDataAsync(new byte[1], endStream: false, token);
+            await answerWasStopped.Task.WaitAsync(token);
             try
             {
-                while (true)
-                {
-                    await stream.WriteDataAsync(new byte[1], endStream: false, token);
-                    await Task.Yield();
-                }
+                await stream.WriteDataAsync(new byte[1], endStream: false, token);
             }
             catch (InvalidOperationException)
             {
@@ -395,6 +397,8 @@ public sealed class Http3ConnectionServerTests
         client.Send(0, client.Request("PUT", "/", ("content-length", "100")));
         await client.UntilAsync(() => client.StreamSent(0).Data.Length > 0, Token);
         client.Flow.DeliverFromClient(client.Quic.SealOneRtt(new QuicStopSendingFrame(0, 0x10c)));
+        await client.UntilAsync(() => client.ResetCode(0) is not null, Token);
+        answerWasStopped.SetResult();
         await client.UntilAsync(() => client.StopSendingCode(0) is not null, Token);
 
         Assert.AreEqual(H3NoError, client.StopSendingCode(0));
