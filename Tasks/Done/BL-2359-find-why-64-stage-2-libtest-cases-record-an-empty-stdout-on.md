@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2359 — Find why 64 stage 2 libtest cases record an empty stdout on Linux CI
 
@@ -44,3 +44,4 @@ Cause: for a `<tool>` case `UpstreamTestCaseCommandLine` passes no `--output`, s
 - 2026-12-03: Doing -> Blocked. Waiting for run:47207808993 (ci)
 - 2026-12-03: Blocked -> Backlog. CI run 47207808993 completed; Linux upstream-test-case job succeeded, verdicts ready to read
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. Cause found and fixed (ChecksReplyDataAgainstStandardOutput); CI run 47207808993: all 64 cases pass on linux-x64, passing list and pass rate updated
