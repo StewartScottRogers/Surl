@@ -703,6 +703,14 @@ public sealed partial class ContentStore
     /// Either way a file the upload would replace is kept, byte for byte, until the upload is
     /// written.
     /// </para>
+    /// <para>
+    /// A read-only file (<see cref="IsReadOnlyFile(ContentPathMapping)"/>) is
+    /// <see cref="ContentUploadResult.NotPermitted"/> before a temporary file is created, a byte
+    /// read or the fault plan asked; one made read-only while the bytes arrived is too, the
+    /// temporary file deleted. So is an <see cref="UnauthorizedAccessException"/> the file system
+    /// throws while the temporary file is created, given the target's bytes or renamed over the
+    /// target; one <paramref name="source"/> throws goes on (ADR-0198 decision 2).
+    /// </para>
     /// </remarks>
     /// <param name="mapping">A mapping this content store returned with
     /// <see cref="ContentPathMapping.IsMapped"/> set.</param>
@@ -759,8 +767,13 @@ public sealed partial class ContentStore
     /// <see cref="ContentUploadOpeningResult.NotPermitted"/> when it is hidden, under
     /// <c>/.surl</c>, or asked for with a trailing <c>/</c>;
     /// <see cref="ContentUploadOpeningResult.Exists"/> for a file when the opening refuses one;
+    /// <see cref="ContentUploadOpeningResult.NotPermitted"/> for a read-only file
+    /// (<see cref="IsReadOnlyFile(ContentPathMapping)"/>);
     /// <see cref="ContentUploadOpeningResult.Absent"/> for nothing when the opening does not
     /// create a missing file; otherwise <see cref="ContentUploadOpeningResult.Opened"/>.
+    /// <see cref="ContentUploadOpeningResult.NotPermitted"/> also answers an
+    /// <see cref="UnauthorizedAccessException"/> the file system throws while the temporary file
+    /// is created or given the target's bytes (ADR-0198 decision 2).
     /// </para>
     /// <para>
     /// An opened upload lives in a temporary dot-file beside the target, holding a copy of the
@@ -794,7 +807,8 @@ public sealed partial class ContentStore
         }
 
         bool copiesTheTarget = opening.StartsFromExistingBytes && kind == ContentEntryKind.File;
-        return new ContentUploadOpeningOutcome(result, await StartUploadSessionAsync(mapping, location, copiesTheTarget, cancellationToken));
+        ContentUploadSession? session = await StartUploadSessionAsync(mapping, location, copiesTheTarget, cancellationToken);
+        return new ContentUploadOpeningOutcome(session is null ? ContentUploadOpeningResult.NotPermitted : result, session);
     }
 
     /// <summary>
@@ -805,7 +819,8 @@ public sealed partial class ContentStore
     /// <see cref="ContentExposureOptions.AllowUploads"/> is off; otherwise
     /// <see cref="ContentChangeResult.Absent"/> for a location that is hidden, holds a directory
     /// or nothing, or is asked for with a trailing <c>/</c>. A symbolic link that is followed is
-    /// resolved, so its final target is deleted.
+    /// resolved, so its final target is deleted. A read-only file is kept, and
+    /// <see cref="ContentChangeResult.NotPermitted"/> (ADR-0198 decision 2).
     /// </remarks>
     /// <param name="mapping">A mapping this content store returned with
     /// <see cref="ContentPathMapping.IsMapped"/> set.</param>
@@ -823,6 +838,11 @@ public sealed partial class ContentStore
         if (CurrentEntryKind(mapping, location) != ContentEntryKind.File)
         {
             return ContentChangeResult.Absent;
+        }
+
+        if (FileSystemOf(mapping).IsReadOnlyFile(location))
+        {
+            return ContentChangeResult.NotPermitted;
         }
 
         DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
@@ -848,6 +868,9 @@ public sealed partial class ContentStore
     /// <see cref="ContentChangeResult.NoSuchDirectory"/> when the destination is not directly
     /// inside an existing directory; and <see cref="ContentChangeResult.Exists"/> when a
     /// directory is at the destination, or a file is and the source is a directory.
+    /// A read-only file at the destination is not replaced:
+    /// <see cref="ContentChangeResult.NotPermitted"/>. A read-only source is renamed, and stays
+    /// read-only (ADR-0198 decision 2).
     /// </para>
     /// <para>
     /// A file is renamed through <see cref="IContentFileSystem.MoveFileReplacing(string, string)"/>
@@ -1064,8 +1087,12 @@ public sealed partial class ContentStore
         }
 
         bool isInTheWay = IsInTheWayOfARename(fileSystem.GetEntryKind(to), sourceKind == ContentEntryKind.File && replacingAFile);
-        return isInTheWay ? ContentChangeResult.Exists : ContentChangeResult.Done;
+        return isInTheWay ? ContentChangeResult.Exists : ReplacedFileRefusal(fileSystem, to);
     }
+
+    // Reached with nothing, or a file about to be replaced, at the destination.
+    private static ContentChangeResult ReplacedFileRefusal(IContentFileSystem fileSystem, string to) =>
+        fileSystem.IsReadOnlyFile(to) ? ContentChangeResult.NotPermitted : ContentChangeResult.Done;
 
     private static bool IsInTheWayOfARename(ContentEntryKind destinationKind, bool replacingAFile) =>
         destinationKind == ContentEntryKind.Directory
@@ -1141,39 +1168,16 @@ public sealed partial class ContentStore
         }
 
         DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
-        long? writtenLength = await WriteThroughTemporaryFileAsync(FileSystemOf(mapping), location, source, appending, cancellationToken);
-        if (writtenLength is null)
+        (ContentUploadResult result, long writtenLength) = await WriteThroughTemporaryFileAsync(FileSystemOf(mapping), location, source, appending, cancellationToken);
+        if (result != ContentUploadResult.Written)
         {
-            return ContentUploadResult.TooLarge;
+            return result;
         }
 
         hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
 
         eventsAndFaults.PublishChange(StoreChange.Written, name, writtenLength, exchangeId: mapping.Caller!.ExchangeId);
         return ContentUploadResult.Written;
-    }
-
-    // The written file's length, or null when the upload was too large.
-    private async Task<long?> WriteThroughTemporaryFileAsync(IContentFileSystem fileSystem, string location, Stream source, bool appending, CancellationToken cancellationToken)
-    {
-        string temporaryLocation = TemporaryUploadLocationBeside(location);
-        try
-        {
-            long? writtenLength = await WriteWithinUploadLimitAsync(fileSystem, temporaryLocation, location, appending, source, cancellationToken);
-            if (writtenLength is null)
-            {
-                fileSystem.DeleteFile(temporaryLocation);
-                return null;
-            }
-
-            fileSystem.MoveFileReplacing(temporaryLocation, location);
-            return writtenLength;
-        }
-        catch (Exception)
-        {
-            fileSystem.DeleteFile(temporaryLocation);
-            throw;
-        }
     }
 
     // The name a change is published under: the request path that reaches the location, '/'
@@ -1207,45 +1211,35 @@ public sealed partial class ContentStore
 
         return mapping.NamesADirectory
             ? ContentUploadOpeningResult.NotPermitted
-            : UploadOpeningResultFor(kind == ContentEntryKind.File, opening);
+            : WritableUploadOpeningResult(FileSystemOf(mapping), location, UploadOpeningResultFor(kind == ContentEntryKind.File, opening));
     }
+
+    // An opening that would otherwise be opened is refused for a read-only file; one that
+    // refuses any existing file has already answered Exists.
+    private static ContentUploadOpeningResult WritableUploadOpeningResult(IContentFileSystem fileSystem, string location, ContentUploadOpeningResult result) =>
+        result == ContentUploadOpeningResult.Opened && fileSystem.IsReadOnlyFile(location)
+            ? ContentUploadOpeningResult.NotPermitted
+            : result;
 
     private static ContentUploadOpeningResult UploadOpeningResultFor(bool fileIsThere, ContentUploadOpening opening) =>
         fileIsThere
             ? (opening.RefusesExistingFile ? ContentUploadOpeningResult.Exists : ContentUploadOpeningResult.Opened)
             : (opening.CreatesMissingFile ? ContentUploadOpeningResult.Opened : ContentUploadOpeningResult.Absent);
 
-    private async Task<ContentUploadSession> StartUploadSessionAsync(ContentPathMapping mapping, string location, bool copiesTheTarget, CancellationToken cancellationToken)
+    // Null when the file system refused to stage the upload.
+    private async Task<ContentUploadSession?> StartUploadSessionAsync(ContentPathMapping mapping, string location, bool copiesTheTarget, CancellationToken cancellationToken)
     {
         IContentFileSystem fileSystem = FileSystemOf(mapping);
         string temporaryLocation = TemporaryUploadLocationBeside(location);
-        Stream temporaryFile = fileSystem.OpenFileForAsyncReadWrite(temporaryLocation);
-        try
+        StagedUpload? staged = await StageUploadAsync(fileSystem, temporaryLocation, fileSystem.OpenFileForAsyncReadWrite, copiesTheTarget ? location : null, cancellationToken);
+        if (staged is null)
         {
-            if (copiesTheTarget)
-            {
-                await CopyExistingFileAsync(fileSystem, location, temporaryFile, cancellationToken);
-            }
-
-            var target = new ContentUploadTarget(location, PublishedNameOf(mapping, location), mapping.Caller!);
-            HiddenShareNamesFolderWatch? watch = IsDirectEntryOfHiddenShareNames(mapping, location) ? hiddenFolderWatch : null;
-            return new ContentUploadSession(fileSystem, temporaryLocation, target, temporaryFile, ExposureOptions.MaxUploadBytes, eventsAndFaults, watch);
+            return null;
         }
-        catch (Exception)
-        {
-            temporaryFile.Dispose();
-            fileSystem.DeleteFile(temporaryLocation);
-            throw;
-        }
-    }
 
-    private async Task<long?> WriteWithinUploadLimitAsync(IContentFileSystem fileSystem, string temporaryLocation, string location, bool appending, Stream source, CancellationToken cancellationToken)
-    {
-        await using Stream destination = fileSystem.CreateFileForAsyncWrite(temporaryLocation);
-        long existingLength = appending && fileSystem.GetEntryKind(location) == ContentEntryKind.File
-            ? await CopyExistingFileAsync(fileSystem, location, destination, cancellationToken)
-            : 0;
-        return await CopyWithinUploadLimitAsync(source, destination, existingLength, cancellationToken);
+        var target = new ContentUploadTarget(location, PublishedNameOf(mapping, location), mapping.Caller!);
+        HiddenShareNamesFolderWatch? watch = IsDirectEntryOfHiddenShareNames(mapping, location) ? hiddenFolderWatch : null;
+        return new ContentUploadSession(fileSystem, temporaryLocation, target, staged.Value.TemporaryFile, ExposureOptions.MaxUploadBytes, eventsAndFaults, watch);
     }
 
     private static async Task<long> CopyExistingFileAsync(IContentFileSystem fileSystem, string location, Stream destination, CancellationToken cancellationToken)
@@ -1265,7 +1259,8 @@ public sealed partial class ContentStore
         && !mapping.IsAnsweredAsAbsent
         && !mapping.NamesADirectory
         && FileSystemOf(mapping).GetEntryKind(location) != ContentEntryKind.Directory
-        && FileSystemOf(mapping).GetEntryKind(ParentDirectoryOf(location)) == ContentEntryKind.Directory;
+        && FileSystemOf(mapping).GetEntryKind(ParentDirectoryOf(location)) == ContentEntryKind.Directory
+        && !FileSystemOf(mapping).IsReadOnlyFile(location);
 
     // The span overload of GetDirectoryName keeps the path spelled as the seam spelled it; the
     // string overload rewrites every separator on Windows, and the seam compares ordinally.

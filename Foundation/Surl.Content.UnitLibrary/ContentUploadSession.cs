@@ -181,15 +181,17 @@ public sealed class ContentUploadSession : IAsyncDisposable
     /// </summary>
     /// <remarks>
     /// When a directory has appeared at the target, or its directory has gone, since the upload
-    /// was opened, the temporary file is deleted and the target left as it is. A rename that
-    /// throws deletes the temporary file too before the exception goes on.
+    /// was opened, or the target has been made read-only, or the file system refuses the rename
+    /// with <see cref="UnauthorizedAccessException"/> (ADR-0198 decision 2), the temporary file is
+    /// deleted and the target left as it is. A rename that throws anything else deletes the
+    /// temporary file too before the exception goes on.
     /// </remarks>
     /// <param name="cancellationToken">Checked before the temporary file is closed.</param>
     /// <returns><see cref="ContentUploadResult.Written"/>;
     /// <see cref="ContentUploadResult.TooLarge"/> when the session ended as too large, or an
     /// out-of-space fault rule matches the target (the temporary file is deleted);
     /// <see cref="ContentUploadResult.NotPermitted"/> when the target can no longer take a
-    /// file. A commit that writes publishes the target's <see cref="StoreChange.Written"/>
+    /// file or is read-only. A commit that writes publishes the target's <see cref="StoreChange.Written"/>
     /// change.</returns>
     /// <exception cref="InvalidOperationException">The upload was committed or its session ended
     /// by an exception.</exception>
@@ -207,16 +209,17 @@ public sealed class ContentUploadSession : IAsyncDisposable
         try
         {
             await temporaryFile.DisposeAsync();
-            ContentUploadResult refusal = await CommitRefusalAsync(cancellationToken);
-            if (refusal != ContentUploadResult.Written)
+            ContentUploadResult result = await CommitRefusalAsync(cancellationToken);
+            if (result == ContentUploadResult.Written)
             {
-                fileSystem.DeleteFile(temporaryLocation);
-                return refusal;
+                result = RenameOverTarget();
             }
 
-            DateTimeOffset? folderTime = hiddenFolderWatch?.ReadFolderTime();
-            fileSystem.MoveFileReplacing(temporaryLocation, target.Location);
-            hiddenFolderWatch?.TouchRootIfChangedFrom(folderTime);
+            if (result != ContentUploadResult.Written)
+            {
+                fileSystem.DeleteFile(temporaryLocation);
+                return result;
+            }
         }
         catch (Exception)
         {
@@ -232,7 +235,7 @@ public sealed class ContentUploadSession : IAsyncDisposable
     // does, TooLarge (ADR-0129).
     private async Task<ContentUploadResult> CommitRefusalAsync(CancellationToken cancellationToken)
     {
-        if (!CanTargetTakeAFile())
+        if (!CanTargetTakeAFile() || fileSystem.IsReadOnlyFile(target.Location))
         {
             return ContentUploadResult.NotPermitted;
         }
@@ -240,6 +243,18 @@ public sealed class ContentUploadSession : IAsyncDisposable
         return await eventsAndFaults.RunsOutOfSpaceAsync(target.PublishedName, target.Caller, cancellationToken)
             ? ContentUploadResult.TooLarge
             : ContentUploadResult.Written;
+    }
+
+    private ContentUploadResult RenameOverTarget()
+    {
+        DateTimeOffset? folderTime = hiddenFolderWatch?.ReadFolderTime();
+        ContentUploadResult result = ContentStore.RenameOverWritableTarget(fileSystem, temporaryLocation, target.Location);
+        if (result == ContentUploadResult.Written)
+        {
+            hiddenFolderWatch?.TouchRootIfChangedFrom(folderTime);
+        }
+
+        return result;
     }
 
     /// <summary>

@@ -2,13 +2,19 @@ namespace Surl.Content;
 
 /// <summary>
 /// An <see cref="IContentFileSystem"/> that passes every call to another one, and throws the
-/// exception a test asks for when a file is opened for reading, created or deleted.
+/// exception a test asks for when a file is opened for reading, created, renamed or deleted.
 /// </summary>
 internal sealed class UnitTestFaultInjectingContentFileSystem(IContentFileSystem inner) : IContentFileSystem
 {
     public Exception? OpenForReadFailure { get; set; }
 
     public bool FailCreateForWrite { get; set; }
+
+    public Exception? CreateFailure { get; set; }
+
+    public Exception? MoveFailure { get; set; }
+
+    public Exception? CloseOfCreatedFileFailure { get; set; }
 
     public bool FailDelete { get; set; }
 
@@ -32,10 +38,24 @@ internal sealed class UnitTestFaultInjectingContentFileSystem(IContentFileSystem
     public Stream CreateFileForAsyncWrite(string path)
     {
         CreatedFiles.Add(path);
-        return FailCreateForWrite ? throw new IOException("The write failed.") : inner.CreateFileForAsyncWrite(path);
+        if (CreateFailure is not null)
+        {
+            throw CreateFailure;
+        }
+
+        if (FailCreateForWrite)
+        {
+            throw new IOException("The write failed.");
+        }
+
+        Stream created = inner.CreateFileForAsyncWrite(path);
+        return CloseOfCreatedFileFailure is null ? created : new UnitTestFailingOnCloseStream(created, CloseOfCreatedFileFailure);
     }
 
-    public Stream OpenFileForAsyncReadWrite(string path) => inner.OpenFileForAsyncReadWrite(path);
+    public bool IsReadOnlyFile(string path) => inner.IsReadOnlyFile(path);
+
+    public Stream OpenFileForAsyncReadWrite(string path) =>
+        CreateFailure is null ? inner.OpenFileForAsyncReadWrite(path) : throw CreateFailure;
 
     public void DeleteFile(string path)
     {
@@ -48,7 +68,15 @@ internal sealed class UnitTestFaultInjectingContentFileSystem(IContentFileSystem
         inner.DeleteFile(path);
     }
 
-    public void MoveFileReplacing(string source, string destination) => inner.MoveFileReplacing(source, destination);
+    public void MoveFileReplacing(string source, string destination)
+    {
+        if (MoveFailure is not null)
+        {
+            throw MoveFailure;
+        }
+
+        inner.MoveFileReplacing(source, destination);
+    }
 
     public void MoveFileWithoutReplacing(string source, string destination) => inner.MoveFileWithoutReplacing(source, destination);
 

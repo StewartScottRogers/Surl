@@ -42,7 +42,7 @@ public sealed partial class ContentStore
     /// <c>readonly</c> share and a share whatever its schemes, and never asks the fault plan, so an
     /// out-of-space rule cannot trip it. Every other rule of an upload holds: a path under
     /// <c>/.surl</c> or hidden by the exposure options, a trailing <c>/</c>, a directory at the
-    /// path or a file where a folder above it must be is
+    /// path, a read-only file there, or a file where a folder above it must be is
     /// <see cref="ContentUploadResult.NotPermitted"/>, and more than
     /// <see cref="ContentExposureOptions.MaxUploadBytes"/> is
     /// <see cref="ContentUploadResult.TooLarge"/>. Seeding a store on disk is ordinary writing and
@@ -77,10 +77,10 @@ public sealed partial class ContentStore
             return ContentUploadResult.NotPermitted;
         }
 
-        long? writtenLength = await WriteThroughTemporaryFileAsync(fileSystem, location, contents, appending: false, cancellationToken);
-        if (writtenLength is null)
+        (ContentUploadResult result, long writtenLength) = await WriteThroughTemporaryFileAsync(fileSystem, location, contents, appending: false, cancellationToken);
+        if (result != ContentUploadResult.Written)
         {
-            return ContentUploadResult.TooLarge;
+            return result;
         }
 
         eventsAndFaults.PublishChange(StoreChange.Seeded, PublishedNameOf(mapping, location), writtenLength);

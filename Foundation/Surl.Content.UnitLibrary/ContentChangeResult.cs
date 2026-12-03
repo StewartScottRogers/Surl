@@ -47,8 +47,8 @@ public enum ContentChangeResult
     /// <summary>
     /// The change is not permitted: uploads are off, the new name is hidden by the exposure
     /// options or lies under <c>/.surl</c>, the served root itself would be removed, renamed or
-    /// replaced, a directory would be renamed into itself, or a file renamed to a path that ends
-    /// in <c>/</c>.
+    /// replaced, a directory would be renamed into itself, a file renamed to a path that ends
+    /// in <c>/</c>, or a read-only file would be deleted or replaced by a rename.
     /// </summary>
     NotPermitted = 5,
 }

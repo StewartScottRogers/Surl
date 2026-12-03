@@ -185,11 +185,9 @@ public sealed partial class SftpSessionTests
     }
 
     [TestMethod]
-    [DataRow(typeof(IOException), DisplayName = "a disk fault")]
-    [DataRow(typeof(UnauthorizedAccessException), DisplayName = "access refused")]
-    public async Task Upload_TheStoreFailsToOpen_IsWriteFailedWithTheMessageInTheNoteOnly(Type failureType)
+    public async Task Upload_TheStoreFailsToOpen_IsWriteFailedWithTheMessageInTheNoteOnly()
     {
-        var failure = (Exception)Activator.CreateInstance(failureType, @"disk C:\secret failed")!;
+        var failure = new IOException(@"disk C:\secret failed");
         var store = new ContentStore(InMemoryContentFileSystem.RootPath, new UnitTestWriteFailingContentFileSystem(StandardFiles(), failure), UploadsOn);
 
         var run = await RunAsync(store, Open(1, "/new.txt", CurlUpload), Request(9, 2, Text("/a.txt"), UInt32(1), UInt64(3)));
@@ -197,6 +195,18 @@ public sealed partial class SftpSessionTests
         CollectionAssert.AreEqual(Status(1, 4, "Write failed"), run.Replies[0]);
         CollectionAssert.AreEqual(Status(2, 4, "Write failed"), run.Replies[1]);
         CollectionAssert.Contains(run.Notes, @"SFTP OPEN /new.txt WRITE|CREAT|TRUNC -> FAILURE: disk C:\secret failed");
+    }
+
+    [TestMethod]
+    public async Task Upload_TheFileSystemRefusesAccessAtTheOpen_IsPermissionDenied()
+    {
+        var store = new ContentStore(InMemoryContentFileSystem.RootPath, new UnitTestWriteFailingContentFileSystem(StandardFiles(), new UnauthorizedAccessException(@"disk C:\secret denied")), UploadsOn);
+
+        var run = await RunAsync(store, Open(1, "/new.txt", CurlUpload), Request(9, 2, Text("/a.txt"), UInt32(1), UInt64(3)));
+
+        CollectionAssert.AreEqual(Status(1, 3, "Permission denied"), run.Replies[0]);
+        CollectionAssert.AreEqual(Status(2, 3, "Permission denied"), run.Replies[1]);
+        CollectionAssert.Contains(run.Notes, "SFTP OPEN /new.txt WRITE|CREAT|TRUNC -> PERMISSION_DENIED: not permitted there");
     }
 
     [TestMethod]

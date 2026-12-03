@@ -322,11 +322,9 @@ public sealed class ScpUploadHandlerTests
     }
 
     [TestMethod]
-    [DataRow("IOException")]
-    [DataRow("UnauthorizedAccessException")]
-    public async Task Upload_StoreFailsToWrite_IsWriteErrorWithTheMessageInTheNoteOnly(string kind)
+    public async Task Upload_StoreFailsToWrite_IsWriteErrorWithTheMessageInTheNoteOnly()
     {
-        Exception failure = kind == "IOException" ? new IOException(@"disk C:\secret full") : new UnauthorizedAccessException(@"C:\secret denied");
+        var failure = new IOException(@"disk C:\secret full");
         var fileSystem = new UnitTestWriteFailingContentFileSystem(new InMemoryContentFileSystem(clock), failure);
         var store = new ContentStore(InMemoryContentFileSystem.RootPath, fileSystem, Uploads);
 
@@ -336,6 +334,19 @@ public sealed class ScpUploadHandlerTests
         Assert.AreEqual("\0\u0001scp: /new.txt: write error\n", run.Text);
         Assert.DoesNotContain("secret", run.Text);
         CollectionAssert.AreEqual(new[] { $"SCP upload /new.txt refused: /new.txt: write error: {failure.Message}" }, run.Notes);
+    }
+
+    [TestMethod]
+    public async Task Upload_FileSystemRefusesAccess_IsPermissionDenied()
+    {
+        var fileSystem = new UnitTestWriteFailingContentFileSystem(new InMemoryContentFileSystem(clock), new UnauthorizedAccessException(@"C:\secret denied"));
+        var store = new ContentStore(InMemoryContentFileSystem.RootPath, fileSystem, Uploads);
+
+        var run = await RunAsync(store, Sink("/new.txt"), Ascii("C0644 5 new.txt\n"), Ascii("hello"));
+
+        Assert.AreEqual(1u, run.Exit);
+        Assert.AreEqual("\0\u0001scp: /new.txt: Permission denied\n", run.Text);
+        CollectionAssert.AreEqual(new[] { "SCP upload /new.txt refused: /new.txt: Permission denied" }, run.Notes);
     }
 
     [TestMethod]
