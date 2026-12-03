@@ -8,7 +8,7 @@ depends-on: [BL-2353]
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.OciRegistry.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.OciRegistry.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2358 — Refuse an OCI manifest delete by digest when its blob file is read-only
 
@@ -35,3 +35,4 @@ kept (it is then answered as a blob) while the client is told the delete was acc
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. A manifest delete by digest over a read-only file answers 403 DENIED and restores index.json
