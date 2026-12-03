@@ -38,3 +38,4 @@ The server half is not shown to be at fault. With `auth_required` it leaves the 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
 - 2026-12-03: Doing -> Blocked. needs a CI run on factory/phase-1 to confirm
+- 2026-12-03: Waiting for run:47219453113 (ci), dispatched on factory/phase-1 at ef451595a.
