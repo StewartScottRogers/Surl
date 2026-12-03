@@ -33,6 +33,7 @@ Up to seven agents were building and testing on the machine at the time, so the 
 
 ## Notes
 
+Not reproduced (2026-12-03). Ran: Surl.Networking.UnitTests fast (584 passed, 2 skipped) 40 times in a row with 24 CPU-burning jobs on a 32-thread machine (37+ completed at the time of writing, 0 failures), and one whole-solution `dotnet test Surl.slnx --filter TestCategory!=Integration` beside it (40 test projects, 0 failures). Free RAM stayed above 77 GB. Timing-suspect tests read but unchanged: UnixSocketConnectionListenerTests.DisposeAsync_WhileAnAcceptIsWaiting (200 ms delay), StreamConnectionTests / StreamConnectionPeekTests (50 ms delay before a not-yet-completed assertion; safe under load). The failing test's name is still unknown.
 ## Log
 
 - 2026-12-03: Created.
