@@ -32,6 +32,8 @@ Every one reports `fail data: line 1 differs: expected "<first stdout line>", go
 
 ## Notes
 
+Cause: for a `<tool>` case `UpstreamTestCaseCommandLine` passes no `--output`, so `curl<N>.out` was never written; the verify checker compared `<reply><data>` with that missing file (empty), hence 'got no line' while the exchange succeeded. Stage 1 cases pass because they carry no `<data>`. A libtest's body goes to its stdout. Fix: `ChecksReplyDataAgainstStandardOutput` (3 fast tests); the run reads the client's stdout when the file is absent and the case names a tool. Evidence: CI run 47197043457 case 500 trace (200 reply and -foo- body received, result 0). Confirmation run: 47205801838 (ci.yml, factory/phase-1), Linux only.
+
 ## Log
 
 - 2026-12-03: Created.
