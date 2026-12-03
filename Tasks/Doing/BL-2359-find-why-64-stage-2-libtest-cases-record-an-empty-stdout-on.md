@@ -39,3 +39,5 @@ Cause: for a `<tool>` case `UpstreamTestCaseCommandLine` passes no `--output`, s
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
 - 2026-12-03: Doing -> Blocked. Waiting for run:47205801838 (ci.yml)
+- 2026-12-03: Blocked -> Backlog. CI run 47205801838 completed; verdicts ready to read
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session); run 47205801838's ubuntu upstream-test-case job succeeded
