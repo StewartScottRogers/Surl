@@ -8,7 +8,7 @@ depends-on: [BL-2321]
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.OciRegistry.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.OciRegistry.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2353 — Handle a refused read-only delete or rename in the OCI registry and Azure Data Lake servers
 
@@ -49,3 +49,4 @@ file system whose `IsReadOnlyFile` answers true.
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing.
+- 2026-12-03: Doing -> Done. OCI and Azure handle a refused read-only delete or rename
