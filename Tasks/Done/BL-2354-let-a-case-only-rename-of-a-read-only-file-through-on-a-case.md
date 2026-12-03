@@ -8,7 +8,7 @@ depends-on: [BL-2321]
 touches: [Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2354 — Let a case-only rename of a read-only file through on a case-insensitive file system
 
@@ -35,3 +35,4 @@ destination and answers `NotPermitted`. Confirm with a test first
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. A case-only rename of a read-only file now answers Done on a case-insensitive disk
