@@ -48,3 +48,4 @@ The exit code end to end is measured in BL-2335.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: FTP DELE of a read-only file also answers "550 Not permitted" (decision 3).

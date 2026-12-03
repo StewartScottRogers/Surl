@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2320 — Decide how a file the content store cannot write is found and answered by each protocol
 
@@ -64,12 +64,12 @@ handles a refused upload. Today nothing in `ContentStore.Control.cs` (`SeedFileA
 
 ## Acceptance criteria
 
-- [ ] A new ADR in `Documentation/Planning/Decisions/` (next free number, listed in its `README.md`) decides what "read-only" means for `DiskContentFileSystem` (Windows `FileAttributes.ReadOnly`; on Linux and macOS no owner-write bit in `File.GetUnixFileMode`) and for `InMemoryContentFileSystem` (a per-file flag), the name and default of the `IContentFileSystem` member that reports it, and that a share-wide or account-wide refusal stays what it is today.
-- [ ] It decides that `OpenUploadAsync`, `WriteUploadAsync` and `AppendUploadAsync` refuse a read-only target before a temporary file is created or a byte is read, which result member they return (reuse `NotPermitted` or add one, with the reason), what a commit or rename that throws `UnauthorizedAccessException` returns, and which public `ContentStore` member lets FTP and TFTP ask before they answer `150` or `OACK`.
-- [ ] It has one row per protocol (SFTP, SCP, HTTP/1.1, HTTP/2, HTTP/3, FTP, TFTP, SMB) giving the exact reply to an upload to a read-only file and the curl 8.21.0 exit code, using the table above as evidence; for FTP it chooses between `550` (Surl's existing "not permitted") and `553` and says why (both give exit 25 for `STOR` in curl 8.21.0 `lib/ftp.c`; check it).
-- [ ] It decides how an HTTP/2 stream and an HTTP/3 request stream end when the answerer throws (today: never answered, curl hangs), e.g. `RST_STREAM INTERNAL_ERROR` / `H3_INTERNAL_ERROR` (0x0102), with RFC 9113 section 5.4.2 and RFC 9114 section 8.1 cited, and the curl exit code expected.
-- [ ] It amends ADR-0052 and ADR-0054 with a dated `## Amendment` each: a read-only file lists with mode `-r--r--r--` in FTP `LIST` and SFTP `longname` (and, for SFTP, the `ATTRS` permissions the ADR picks), since upstream case 613's datacheck expects `-r-???????`.
-- [ ] It decides how a test makes a stored file read-only: a `ContentStore` control member, the `Surl.Api` method on `SurlServerFiles`, and the control-endpoint and `Surl.Mcp` surface (or that those two follow later), with names, so BL-2322 and its followers can implement them as written.
+- [x] A new ADR in `Documentation/Planning/Decisions/` (next free number, listed in its `README.md`) decides what "read-only" means for `DiskContentFileSystem` (Windows `FileAttributes.ReadOnly`; on Linux and macOS no owner-write bit in `File.GetUnixFileMode`) and for `InMemoryContentFileSystem` (a per-file flag), the name and default of the `IContentFileSystem` member that reports it, and that a share-wide or account-wide refusal stays what it is today.
+- [x] It decides that `OpenUploadAsync`, `WriteUploadAsync` and `AppendUploadAsync` refuse a read-only target before a temporary file is created or a byte is read, which result member they return (reuse `NotPermitted` or add one, with the reason), what a commit or rename that throws `UnauthorizedAccessException` returns, and which public `ContentStore` member lets FTP and TFTP ask before they answer `150` or `OACK`.
+- [x] It has one row per protocol (SFTP, SCP, HTTP/1.1, HTTP/2, HTTP/3, FTP, TFTP, SMB) giving the exact reply to an upload to a read-only file and the curl 8.21.0 exit code, using the table above as evidence; for FTP it chooses between `550` (Surl's existing "not permitted") and `553` and says why (both give exit 25 for `STOR` in curl 8.21.0 `lib/ftp.c`; check it).
+- [x] It decides how an HTTP/2 stream and an HTTP/3 request stream end when the answerer throws (today: never answered, curl hangs), e.g. `RST_STREAM INTERNAL_ERROR` / `H3_INTERNAL_ERROR` (0x0102), with RFC 9113 section 5.4.2 and RFC 9114 section 8.1 cited, and the curl exit code expected.
+- [x] It amends ADR-0052 and ADR-0054 with a dated `## Amendment` each: a read-only file lists with mode `-r--r--r--` in FTP `LIST` and SFTP `longname` (and, for SFTP, the `ATTRS` permissions the ADR picks), since upstream case 613's datacheck expects `-r-???????`.
+- [x] It decides how a test makes a stored file read-only: a `ContentStore` control member, the `Surl.Api` method on `SurlServerFiles`, and the control-endpoint and `Surl.Mcp` surface (or that those two follow later), with names, so BL-2322 and its followers can implement them as written.
 
 ## Notes
 
@@ -78,7 +78,31 @@ test control), SFTP, SCP, HTTP, HTTP/2, HTTP/3, FTP, TFTP, SMB, FTP and SFTP lis
 `Surl.Api` seeding, and the pinned-curl measurement run. If this ADR chooses differently from a
 detail written in one of those tasks, the ADR wins; append a Log line to that task saying so.
 
+Done 2026-12-03: ADR-0198, Amendment 2 on ADR-0052 and on ADR-0054, and the README index rows.
+No code changed.
+
+Where ADR-0198 differs from or adds to the tasks that depend on this one (the ADR wins):
+- BL-2321: the store also refuses `DeleteFile` and `RenameEntry` onto a read-only file, and maps
+  a seam `UnauthorizedAccessException` from staging, not only from the rename, to `NotPermitted`.
+- BL-2322: adds `IContentFileSystem.SetFileReadOnly`; `ContentFileStatus` gains `IsReadOnly` too;
+  new `StoreChange.MadeReadOnly` and `MadeWritable`, so its `touches` also needs
+  `Foundation/Surl.Protocol.Abstractions` (library and tests, whose test pins the last member);
+  seeding over and the test's delete of a read-only file succeed.
+- BL-2326, BL-2327: the note text is fixed by ADR-0198 decision 4 and needs a prefix in
+  `LevelledExchangeLogFactory`, so `touches` also needs `Foundation/Surl.Output` (library and
+  tests); on HTTP/2 an `IOException` also gets the reset.
+- BL-2328: also FTP `DELE` of a read-only file answers `550 Not permitted`.
+- BL-2329: the unexpected-exception packet is `ERROR` 0 `The file could not be written.`, then the
+  exception goes on.
+- BL-2330: curl 8.21.0 `lib/smb.c` gives 9 only for `ERRnoaccess`; other non-zero open statuses
+  give 78. A refusal at `CLOSE` is ignored by curl (exit 0).
+- BL-2331: `LIST` of one named file takes the flag from `ContentFileStatus`.
+- BL-2333: `SurlFolderEntry` and `ComposedFolderEntry` gain `IsReadOnly`.
+- BL-2334: routes are `PUT` and `DELETE /v1/read-only-files/{path}`, no JSON body.
+- Not filed yet: the `surl-mcp` tool `set_file_read_only`; a glossary entry for "read-only file".
+
 ## Log
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing.
+- 2026-12-03: Doing -> Done. ADR-0198 decides how a read-only file is found and what SFTP, SCP, HTTP/1.1-3, FTP, TFTP and SMB answer; build clean, fast tests green

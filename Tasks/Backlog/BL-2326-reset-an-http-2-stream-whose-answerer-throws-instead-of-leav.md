@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2320]
-touches: [Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests]
+touches: [Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests, Foundation/Surl.Output.UnitLibrary, Foundation/Surl.Output.UnitTests]
 requirement: none
 created: 2026-12-03
 completed:
@@ -51,3 +51,4 @@ this path because the read-only case no longer throws, so the code is checked fr
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: the note is "Exchange <id> reset a stream because the protocol server threw <Type>: <Message> (stream <n>)" and LevelledExchangeLogFactory must write that prefix (touches widened to Surl.Output); an IOException also resets the stream and keeps its note (decision 4).

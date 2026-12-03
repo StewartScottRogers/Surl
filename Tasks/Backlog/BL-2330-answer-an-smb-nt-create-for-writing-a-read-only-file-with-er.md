@@ -46,3 +46,4 @@ BL-2335 measures it end to end with the pinned static build.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: curl exits 9 only for ERRnoaccess; any other non-zero open status gives 78. A refusal found at CLOSE leaves curl at exit 0 (decision 3).

@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2320, BL-2321]
-touches: [Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests]
+touches: [Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests]
 requirement: none
 created: 2026-12-03
 completed:
@@ -46,3 +46,4 @@ Followers: BL-2331 (FTP `LIST` mode), BL-2332 (SFTP `longname`), BL-2333 (`Surl.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: add IContentFileSystem.SetFileReadOnly and ContentFileStatus.IsReadOnly; new StoreChange members MadeReadOnly and MadeWritable (touches widened to Surl.Protocol.Abstractions, one of whose tests pins the last enum member); seed and test delete override the mark (decisions 5, 6).

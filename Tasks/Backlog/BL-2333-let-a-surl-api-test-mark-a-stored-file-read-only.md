@@ -48,3 +48,4 @@ the ADR: if it decides one, file it then.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: SurlFolderEntry and ComposedFolderEntry also gain IsReadOnly (decision 6).
