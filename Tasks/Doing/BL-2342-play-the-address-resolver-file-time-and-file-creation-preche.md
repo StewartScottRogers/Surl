@@ -47,3 +47,4 @@ The full runs and passing-list changes are BL-2343's.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
