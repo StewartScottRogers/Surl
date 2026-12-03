@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2356 — Serve scp -r so a recursive SCP upload writes a tree and refuses its read-only files
 
@@ -26,10 +26,10 @@ sink mode first; split source mode off if the task grows. Every refusal keeps th
 
 ## Acceptance criteria
 
-- [ ] An ADR amending ADR-0054 states how surl answers `scp -r -t`: the `D`, `C` and `E` lines, directory creation, and each refusal.
-- [ ] A `ScpUploadHandlerTests` test of a recursive upload shows a read-only file inside the tree answered `\x01scp: <path>: Permission denied\n` while its siblings are written.
-- [ ] A test shows a recursive upload cannot write outside the served root or without `--allow-uploads`.
-- [ ] `dotnet build` is clean; the SSH library keeps 100% line and branch coverage, complexity at most 10, CRAP at most 30.
+- [x] An ADR amending ADR-0054 states how surl answers `scp -r -t`: the `D`, `C` and `E` lines, directory creation, and each refusal.
+- [x] A `ScpUploadHandlerTests` test of a recursive upload shows a read-only file inside the tree answered `\x01scp: <path>: Permission denied\n` while its siblings are written.
+- [x] A test shows a recursive upload cannot write outside the served root or without `--allow-uploads`.
+- [x] `dotnet build` is clean; the SSH library keeps 100% line and branch coverage, complexity at most 10, CRAP at most 30.
 
 ## Notes
 
@@ -37,3 +37,4 @@ sink mode first; split source mode off if the task grows. Every refusal keeps th
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing.
+- 2026-12-03: Doing -> Done. scp -r -t serves a recursive upload; build clean, Ssh library coverage and complexity measured clean
