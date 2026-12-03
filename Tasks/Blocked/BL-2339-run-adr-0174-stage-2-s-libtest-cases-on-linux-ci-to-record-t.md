@@ -47,3 +47,4 @@ upstream-case job or batch stage 2, rather than raising a timeout here.
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Blocked. Waiting for run:47197043457 (CI)
