@@ -364,6 +364,63 @@ public sealed class ScpUploadHandlerTests
         CollectionAssert.AreEqual(new[] { "SCP upload /new.txt refused: /new.txt: write error: the target can no longer take a file" }, run.Notes);
     }
 
+    [TestMethod]
+    public async Task Upload_ReadOnlyFile_IsPermissionDeniedOnTheCLineWithNoFileByteRead()
+    {
+        var (store, fileSystem, _) = StoreWithReadOnlyFile("a.txt");
+        var before = RootNames(fileSystem);
+        var dataRead = false;
+        var channel = new ActingChannel(new SftpTestChannel(Ascii("C0644 5 a.txt\n"), Ascii("hello")), 2, () => dataRead = true);
+
+        var run = await RunAsync(store, Sink("/a.txt"), ExchangeLimits.Default, channel);
+
+        Assert.AreEqual(1u, run.Exit);
+        CollectionAssert.AreEqual(Ascii("\0\u0001scp: /a.txt: Permission denied\n"), channel.Inner.Written.ToArray());
+        Assert.IsFalse(dataRead);
+        Assert.AreEqual("hello world\n", ReadFile(fileSystem, "a.txt"));
+        CollectionAssert.AreEquivalent(before, RootNames(fileSystem));
+        CollectionAssert.AreEqual(new[] { "SCP upload /a.txt refused: /a.txt: Permission denied" }, run.Notes);
+    }
+
+    [TestMethod]
+    public async Task Upload_FileMadeReadOnlyAfterTheCLine_IsWriteErrorAtTheCommitAndKeepsItsBytes()
+    {
+        var (store, fileSystem, marks) = StoreWithReadOnlyFile("a.txt");
+        marks.IsMarked = false;
+        var before = RootNames(fileSystem);
+        var channel = new ActingChannel(new SftpTestChannel(Ascii("C0644 5 a.txt\n"), Ascii("hello")), 2, () => marks.IsMarked = true);
+
+        var run = await RunAsync(store, Sink("/a.txt"), ExchangeLimits.Default, channel);
+
+        Assert.AreEqual(1u, run.Exit);
+        Assert.AreEqual("\0\0\u0001scp: /a.txt: write error\n", run.Text);
+        Assert.AreEqual("hello world\n", ReadFile(fileSystem, "a.txt"));
+        CollectionAssert.AreEquivalent(before, RootNames(fileSystem));
+        CollectionAssert.AreEqual(new[] { "SCP upload /a.txt refused: /a.txt: write error: the target can no longer take a file" }, run.Notes);
+    }
+
+    [TestMethod]
+    public async Task Upload_SeveralFilesIntoADirectoryHoldingAReadOnlyOne_RefusesThatOneAndWritesItsSiblings()
+    {
+        var (store, fileSystem, marks) = StoreWithReadOnlyFile(Path.Join("dir", "ro.txt"));
+        marks.IsMarked = false;
+        await RunAsync(store, Sink("/dir"), Ascii("C0644 4 ro.txt\n"), Ascii("kept"));
+        marks.IsMarked = true;
+
+        // As curl uploads several files: one scp -t command for each.
+        var first = await RunAsync(store, Sink("/dir"), Ascii("C0644 3 one.txt\n"), Ascii("one"));
+        var refused = await RunAsync(store, Sink("/dir"), Ascii("C0644 3 ro.txt\n"), Ascii("new"));
+        var last = await RunAsync(store, Sink("/dir"), Ascii("C0644 3 two.txt\n"), Ascii("two"));
+
+        Assert.AreEqual(0u, first.Exit);
+        Assert.AreEqual(1u, refused.Exit);
+        Assert.AreEqual("\0\u0001scp: /dir/ro.txt: Permission denied\n", refused.Text);
+        Assert.AreEqual(0u, last.Exit);
+        Assert.AreEqual("one", ReadFile(fileSystem, "dir", "one.txt"));
+        Assert.AreEqual("kept", ReadFile(fileSystem, "dir", "ro.txt"));
+        Assert.AreEqual("two", ReadFile(fileSystem, "dir", "two.txt"));
+    }
+
     private static SshScpCommand Sink(string path, bool preservesTimes = false, bool targetIsDirectory = false) =>
         new(false, preservesTimes, targetIsDirectory, path);
 
@@ -384,6 +441,15 @@ public sealed class ScpUploadHandlerTests
         var store = Store(options, clock, fileSystem => captured = fileSystem);
 
         return (store, captured!);
+    }
+
+    // The standard tree with uploads on and the named file, once there, reported read-only.
+    private (ContentStore Store, InMemoryContentFileSystem FileSystem, UnitTestReadOnlyContentFileSystem Marks) StoreWithReadOnlyFile(string name)
+    {
+        var (_, fileSystem) = StoreWithFileSystem(Uploads);
+        var marks = new UnitTestReadOnlyContentFileSystem(fileSystem, name);
+
+        return (new ContentStore(InMemoryContentFileSystem.RootPath, marks, Uploads), fileSystem, marks);
     }
 
     private Task<ScpRun> RunAsync(ContentStore store, SshScpCommand command, params byte[][] inbound) =>

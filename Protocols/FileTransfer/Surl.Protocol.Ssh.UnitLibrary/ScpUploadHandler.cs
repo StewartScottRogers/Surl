@@ -20,11 +20,13 @@ namespace Surl.Protocol.Ssh;
 /// <c>\x01scp: ...</c> line and exit status 1: a malformed line (<c>protocol error: ...</c>),
 /// uploads off (<c>Permission denied</c>), a refused path or a missing directory (<c>No such file
 /// or directory</c>), <c>-d</c> and a path that is not a directory (<c>Not a directory</c>), a
-/// hidden or <c>/.surl</c> target (<c>Permission denied</c>), a directory target (<c>Is a
-/// directory</c>), and a size past <c>--max-filesize</c> (<c>File too large</c>). Otherwise surl
-/// sends <c>\0</c> and streams exactly the size's bytes into a <see cref="ContentUploadSession"/>,
-/// committed once the last arrives: libssh2 sends no <c>\0</c> after the data. A <c>\0</c> or
-/// <c>EOF</c> after it is answered <c>\0</c>, exit status 0.
+/// hidden, <c>/.surl</c> or read-only target (<c>Permission denied</c>, ADR-0198), a directory
+/// target (<c>Is a directory</c>), and a size past <c>--max-filesize</c> (<c>File too large</c>).
+/// Otherwise surl sends <c>\0</c> and streams exactly the size's bytes into a
+/// <see cref="ContentUploadSession"/>, committed once the last arrives: libssh2 sends no
+/// <c>\0</c> after the data. A commit the store refuses, as for a file made read-only while its
+/// data arrived, is <c>write error</c> and leaves the target unchanged. A <c>\0</c> or
+/// <c>EOF</c> after the data is answered <c>\0</c>, exit status 0.
 /// </para>
 /// <para>
 /// Data that ends early is discarded with the temporary file (ADR-0006 section 5), the target

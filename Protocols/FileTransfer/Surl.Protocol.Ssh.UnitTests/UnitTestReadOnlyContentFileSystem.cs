@@ -11,7 +11,10 @@ internal sealed class UnitTestReadOnlyContentFileSystem(InMemoryContentFileSyste
 {
     private readonly string readOnlyPath = Path.Join(InMemoryContentFileSystem.RootPath, readOnlyName);
 
-    public bool IsReadOnlyFile(string path) => string.Equals(path, readOnlyPath, StringComparison.Ordinal);
+    /// <summary>Whether the named file is reported read-only now; a test changes it to move the mark.</summary>
+    public bool IsMarked { get; set; } = true;
+
+    public bool IsReadOnlyFile(string path) => IsMarked && string.Equals(path, readOnlyPath, StringComparison.Ordinal);
 
     public ContentEntryKind GetEntryKind(string path) => inner.GetEntryKind(path);
 
