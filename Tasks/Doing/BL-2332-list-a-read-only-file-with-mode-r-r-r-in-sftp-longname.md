@@ -33,12 +33,14 @@ Stand-in: no store, event or fault change.
 
 ## Acceptance criteria
 
-- [ ] A `SftpSessionTests` test shows `READDIR` of a directory with one read-only and one writable file from an in-memory store returning `longname`s starting with the ADR's mode and `-rw-r--r--`.
-- [ ] Tests show `STAT`, `LSTAT`, `FSTAT` and `READDIR` `ATTRS` permissions for the read-only file carrying the ADR's value (no `0200`, `0020`, `0002` bits).
-- [ ] Directories keep `drwxr-xr-x` and their permissions, asserted by an existing or new test.
-- [ ] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; no new test needs `TestCategory=Integration`.
+- [x] A `SftpSessionTests` test shows `READDIR` of a directory with one read-only and one writable file from an in-memory store returning `longname`s starting with the ADR's mode and `-rw-r--r--`.
+- [x] Tests show `STAT`, `LSTAT`, `FSTAT` and `READDIR` `ATTRS` permissions for the read-only file carrying the ADR's value (no `0200`, `0020`, `0002` bits).
+- [x] Directories keep `drwxr-xr-x` and their permissions, asserted by an existing or new test.
+- [x] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; no new test needs `TestCategory=Integration`.
 
 ## Notes
+
+SftpReply.LongName and WriteAttributes use IsReadOnly: -r--r--r-- and 0100444 (ADR-0054 amendment 2). Tests in SftpSessionTests.
 
 ## Log
 
