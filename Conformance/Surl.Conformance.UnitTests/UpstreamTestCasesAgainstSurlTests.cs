@@ -537,8 +537,31 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             }
         }
 
+        // Plays the case once, and once more with fresh server halves and a fresh folder when the Windows reference
+        // curl hit libssh2's key exchange defect (ADR-0062; BL-2366). Any other outcome is the case's result.
         private async Task<UpstreamTestCaseResult> RunSelectedCaseAsync(
             int number, byte[] source, CaseClient client, CaseTlsSettings tlsSettings, string? httpUnixSocketPath, string? socksUnixSocketPath, CancellationToken cancellationToken)
+        {
+            var attempt = new CaseAttempt();
+            var result = await RunSelectedCaseOnceAsync(number, source, client, tlsSettings, httpUnixSocketPath, socksUnixSocketPath, attempt, cancellationToken);
+            if (!attempt.HitLibssh2KeyExchangeDefect)
+            {
+                return result;
+            }
+
+            testContext.WriteLine($"{client.LogPrefix}test{number}: curl failed with libssh2's \"{Libssh2KeyExchangeDefect.Message}\" (ADR-0062); running the case once more.");
+            DeleteBestEffort(new DirectoryInfo(Path.Combine(work, $"{client.LogPrefix}test{number}")));
+
+            return await RunSelectedCaseOnceAsync(number, source, client, tlsSettings, httpUnixSocketPath, socksUnixSocketPath, new CaseAttempt(), cancellationToken);
+        }
+
+        private sealed class CaseAttempt
+        {
+            public bool HitLibssh2KeyExchangeDefect { get; set; }
+        }
+
+        private async Task<UpstreamTestCaseResult> RunSelectedCaseOnceAsync(
+            int number, byte[] source, CaseClient client, CaseTlsSettings tlsSettings, string? httpUnixSocketPath, string? socksUnixSocketPath, CaseAttempt attempt, CancellationToken cancellationToken)
         {
             // The case's folder stands for runtests' own: curl's working directory, %PWD and
             // HOME, with %LOGDIR the relative "log" inside it, as runtests runs one case at a time.
@@ -622,6 +645,13 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 Failures.Record(number, $"curl stopped after {CaseTimeout.TotalSeconds} s");
                 TimeoutOutput.Record(number, curl.StandardOutput, curl.StandardError, serverHalves.Notes);
                 return UpstreamTestCaseResult.Fail(number, UpstreamTestCaseResult.TimeoutReason);
+            }
+
+            if (Libssh2KeyExchangeDefect.Matches(OperatingSystem.IsWindows(), curl.ExitCode, curl.StandardError))
+            {
+                attempt.HitLibssh2KeyExchangeDefect = true;
+
+                return UpstreamTestCaseResult.Fail(number, "libssh2-key-exchange-defect");
             }
 
             await serverHalves.WaitForExchangesToEndAsync(TimeSpan.FromSeconds(2), cancellationToken);
