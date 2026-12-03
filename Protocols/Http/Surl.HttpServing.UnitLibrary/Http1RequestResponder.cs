@@ -78,7 +78,8 @@ internal sealed class Http1RequestResponder
             return Task.FromResult(false);
         }
 
-        var standardRefusal = StandardRefusal(StatusesForHeadsNotRead.GetValueOrDefault(outcome, HttpStatus.BadRequest));
+        // No head was read, so no method is known and the text is sent.
+        var standardRefusal = StandardRefusal(StatusesForHeadsNotRead.GetValueOrDefault(outcome, HttpStatus.BadRequest), isHead: false);
         var refusal = handler is IHttpHeadNotReadRefuser refuser
             ? refuser.RefuseHeadNotRead(outcome, standardRefusal) with { IsRefusal = true }
             : standardRefusal;
@@ -109,11 +110,11 @@ internal sealed class Http1RequestResponder
     {
         if (!HasHostAsRequired(head))
         {
-            return Refuse(HttpStatus.BadRequest, $"{head.Method} {head.RequestTarget}: a request may carry at most one Host field, and an HTTP/1.1 request needs one");
+            return Refuse(HttpStatus.BadRequest, head, "a request may carry at most one Host field, and an HTTP/1.1 request needs one");
         }
 
         return framing.Kind == HttpRequestBodyFramingKind.InvalidContentLength
-            ? Refuse(HttpStatus.BadRequest, $"{head.Method} {head.RequestTarget}: the Content-Length is not one field of decimal digits")
+            ? Refuse(HttpStatus.BadRequest, head, "the Content-Length is not one field of decimal digits")
             : null;
     }
 
@@ -126,16 +127,17 @@ internal sealed class Http1RequestResponder
     }
 
     // A refusal the handler never sees: Date (IMF-fixdate, RFC 9110 section 5.6.7), Server and
-    // ADR-0186's text body, logged with why (ADR-0006, section 3).
-    private HttpAnswer Refuse(HttpStatus status, string note)
+    // ADR-0186's text body, none for a HEAD, logged with why (ADR-0006, section 3).
+    private HttpAnswer Refuse(HttpStatus status, HttpRequestHead head, string reason)
     {
-        context.Log.Note($"{note}; answered {status.Code} and closed.");
+        context.Log.Note($"{head.Method} {head.RequestTarget}: {reason}; answered {status.Code} and closed.");
 
-        return StandardRefusal(status);
+        return StandardRefusal(status, isHead: head.Method == "HEAD");
     }
 
-    // The refusal's answer, unlogged: Date, Server and ADR-0186's text body (400 and above always).
-    private HttpAnswer StandardRefusal(HttpStatus status)
+    // The refusal's answer, unlogged: Date, Server and the fields of ADR-0186's text (400 and above
+    // always), then the text itself unless the request is known to be a HEAD (decision 3).
+    private HttpAnswer StandardRefusal(HttpStatus status, bool isHead)
     {
         List<KeyValuePair<string, string>> fields =
         [
@@ -144,6 +146,6 @@ internal sealed class Http1RequestResponder
             .. HttpErrorText.FieldsOf(status),
         ];
 
-        return new HttpAnswer(status, fields, HttpErrorText.BodyOf(status, isHead: false), IsRefusal: true, LeavesRequestBodyUnread: false);
+        return new HttpAnswer(status, fields, HttpErrorText.BodyOf(status, isHead), IsRefusal: true, LeavesRequestBodyUnread: false);
     }
 }
