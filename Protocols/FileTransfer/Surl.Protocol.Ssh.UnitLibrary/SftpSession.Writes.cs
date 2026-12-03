@@ -362,6 +362,12 @@ internal sealed partial class SftpSession
             return null;
         }
 
+        // ADR-0198 decision 3: SIZE on a read-only file, one marked since its upload opened included.
+        if (store.IsReadOnlyFile(handle.Mapping))
+        {
+            return ChangeRefusal(request, RenderPath(handle.Path), ContentChangeResult.NotPermitted);
+        }
+
         if (handle.Upload is not { } upload)
         {
             return RefusalForHandle(request, handleBytes);
