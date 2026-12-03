@@ -54,7 +54,7 @@ curl 8.21.0 with ngtcp2/nghttp3 should end such a transfer with an error (expect
 - Tests: 31951 fast passed, 3 skipped; Surl.Http3.UnitLibrary 100% line and branch, worst CRAP 8.
   curl's exit code for the reset is still unmeasured. One first `Measure-CodeQuality.ps1` run failed in
   `dotnet test` (failing test not captured); the full fast run and the later runs were green.
-- Follow-up: BL-2352 (unidirectional session streams).
+- Follow-up: BL-2355 (unidirectional session streams).
 
 ## Log
 

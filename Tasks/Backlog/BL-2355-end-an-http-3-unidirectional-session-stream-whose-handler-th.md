@@ -1,5 +1,5 @@
 ---
-id: BL-2352
+id: BL-2355
 title: End an HTTP/3 unidirectional session stream whose handler throws and note it in the exchange log
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-03
 completed:
 ---
-# BL-2352 — End an HTTP/3 unidirectional session stream whose handler throws and note it in the exchange log
+# BL-2355 — End an HTTP/3 unidirectional session stream whose handler throws and note it in the exchange log
 
 ## Goal
 
