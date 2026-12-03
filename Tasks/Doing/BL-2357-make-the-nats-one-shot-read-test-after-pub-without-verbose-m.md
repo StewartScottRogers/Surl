@@ -22,10 +22,12 @@ The test (`Surl.Extended.Protocol.Nats.UnitTests/NatsServerConnectionTests.Publi
 
 ## Acceptance criteria
 
-- [ ] The Notes state the cause of the intermittent failure, found in the test or the server.
-- [ ] The test no longer depends on thread scheduling, and passes 50 consecutive runs of its project.
+- [x] The Notes state the cause of the intermittent failure, found in the test or the server.
+- [x] The test no longer depends on thread scheduling, and passes 50 consecutive runs of its project.
 
 ## Notes
+
+Cause: the test sent PUB and then slept 100 ms (a real delay) before a second connection joined the bus's publishing connections. Nothing orders a client's bytes against a later connection (ADR-0100 decision 3.11), so under a loaded run the publisher's handling had not begun when the reader joined, and the one-shot read did not wait for it: pure thread-scheduling dependence in the test, the server is right. Fix: the policy double holds the login on a gate and signals when the server asks for it, so the test joins the reader while the publisher is provably mid-handling, asserts the wait is pending, then releases the gate and awaits the real completion. No sleep. Passed 50 consecutive single-test runs and the project's 258 of 258.
 
 ## Log
 

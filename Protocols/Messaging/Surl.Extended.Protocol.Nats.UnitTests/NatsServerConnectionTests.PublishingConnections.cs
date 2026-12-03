@@ -15,14 +15,19 @@ public sealed partial class NatsServerConnectionTests
         var bus = new Surl.MessageBus.MessageBus(
             TimeProvider.System,
             configuration: new MessageBusConfiguration { Topics = [new DeclaredTopic("news", retain: true)] });
-        var server = new NatsServer(new UnitTestNatsAuthenticationPolicy(), bus);
-        var publisher = Open(server, Connect());
-        publisher.Connection.Send("PUB news 5\r\nhello\r\n");
-        await SettleAsync();
-        using var oneShotReader = bus.PublishingConnections.Join();
+        var login = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var policy = new UnitTestNatsAuthenticationPolicy { LoginsHeldUntil = login.Task };
+        var server = new NatsServer(policy, bus);
 
-        var caughtUp = await oneShotReader.WaitForEarlierConnectionsAsync(new ManualTimeProvider(), TestContext.CancellationToken)
-            .AsTask().WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        // One chunk, its login held: the later connection joins while the publisher is still handling it.
+        var publisher = Open(server, Connect() + "PUB news 5\r\nhello\r\n");
+        await policy.LoginAsked.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        using var oneShotReader = bus.PublishingConnections.Join();
+        var waiting = oneShotReader.WaitForEarlierConnectionsAsync(new ManualTimeProvider(), TestContext.CancellationToken).AsTask();
+        Assert.IsFalse(waiting.IsCompleted);
+
+        login.SetResult();
+        var caughtUp = await waiting.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
 
         Assert.IsTrue(caughtUp);
         var read = bus.Connect().Subscribe("news", _ => { }, includeRetained: true);
@@ -46,8 +51,4 @@ public sealed partial class NatsServerConnectionTests
 
         Assert.IsTrue(caughtUp);
     }
-
-    // Nothing orders a client's bytes against a later connection (ADR-0100 decision 3.11): give the
-    // publisher's waiting read the moment it needs to resume, so a loaded machine cannot race it.
-    private Task SettleAsync() => Task.Delay(TimeSpan.FromMilliseconds(100), TimeProvider.System, TestContext.CancellationToken);
 }
