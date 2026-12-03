@@ -8,7 +8,7 @@ depends-on: [BL-2340, BL-2341]
 touches: [Conformance/Surl.Conformance.UnitLibrary, Conformance/Surl.Conformance.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2342 — Play the address, resolver, file-time and file-creation precheck and postcheck one-liners in Surl.Conformance
 
@@ -48,3 +48,4 @@ The full runs and passing-list changes are BL-2343's.
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. Conformance runner now plays the address, resolver, file-time and numbered-file precheck/postcheck one-liners (cases 8, 241, 762, 1082, 1083, 1443, 1444, 1683) in C#
