@@ -1,0 +1,79 @@
+{
+    "schema":  1,
+    "shift":  "20261203-071630",
+    "branch":  "factory/phase-1",
+    "state":  "running",
+    "publishedAt":  "2026-12-03T18:22:06Z",
+    "autoLanes":  {
+                      "lanes":  6,
+                      "target":  6,
+                      "binding":  "capacity",
+                      "reason":  "lanes 5 -\u003e 6 (lane maximum 6)",
+                      "changedAt":  "2026-12-03T16:57:42Z"
+                  },
+    "lanes":  [
+                  {
+                      "lane":  1,
+                      "task":  "BL-2356",
+                      "title":  "Serve scp -r so a recursive SCP upload writes a tree and refuses its read-only files",
+                      "phase":  "run",
+                      "step":  "quality",
+                      "taskStartedAt":  "2026-12-03T18:14:04Z",
+                      "heartbeatAt":  "2026-12-03T18:22:04Z"
+                  },
+                  {
+                      "lane":  2,
+                      "task":  "BL-2322",
+                      "title":  "Report a read-only file in Surl.Content listings and let a test mark one",
+                      "phase":  "run",
+                      "step":  "quality",
+                      "taskStartedAt":  "2026-12-03T17:30:02Z",
+                      "heartbeatAt":  "2026-12-03T18:22:03Z"
+                  },
+                  {
+                      "lane":  3,
+                      "task":  "BL-2338",
+                      "title":  "Admit ADR-0174 stage 2\u0027s http and https libtest cases in Surl.Conformance",
+                      "phase":  "run",
+                      "step":  "build",
+                      "taskStartedAt":  "2026-12-03T17:37:12Z",
+                      "heartbeatAt":  "2026-12-03T18:21:36Z"
+                  },
+                  {
+                      "lane":  4,
+                      "task":  "BL-2357",
+                      "title":  "Make the NATS one-shot read test after PUB without verbose mode pass under a loaded test run",
+                      "phase":  "run",
+                      "step":  "skill task-run BL-2357",
+                      "taskStartedAt":  "2026-12-03T18:19:13Z",
+                      "heartbeatAt":  "2026-12-03T18:21:28Z"
+                  },
+                  {
+                      "lane":  5,
+                      "task":  "BL-2353",
+                      "title":  "Handle a refused read-only delete or rename in the OCI registry and Azure Data Lake servers",
+                      "phase":  "run",
+                      "step":  "build",
+                      "taskStartedAt":  "2026-12-03T17:43:35Z",
+                      "heartbeatAt":  "2026-12-03T18:21:54Z"
+                  },
+                  {
+                      "lane":  6,
+                      "task":  "BL-2355",
+                      "title":  "End an HTTP/3 unidirectional session stream whose handler throws and note it in the exchange log",
+                      "phase":  "run",
+                      "step":  "skill verify",
+                      "taskStartedAt":  "2026-12-03T17:51:32Z",
+                      "heartbeatAt":  "2026-12-03T18:21:48Z"
+                  },
+                  {
+                      "lane":  7,
+                      "task":  null,
+                      "title":  null,
+                      "phase":  "finished",
+                      "step":  "retired",
+                      "taskStartedAt":  null,
+                      "heartbeatAt":  "2026-12-03T15:57:09Z"
+                  }
+              ]
+}
