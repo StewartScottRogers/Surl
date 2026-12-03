@@ -269,10 +269,12 @@ internal sealed class Http3RequestStreamServer(
 
     // Whether the stream is gone already: the connection has ended, or its streams are cut off, as a
     // cancelled exchange cuts them unless a shutdown grace is still serving them (ADR-0198, amendment 2).
-    private bool IsCutOff(CancellationToken cancellationToken) =>
+    internal static bool IsCutOff(QuicApplicationConnection connection, Http3ServerOptions options, ExchangeContext context, CancellationToken cancellationToken) =>
         cancellationToken.IsCancellationRequested
         || connection.Ended.IsCancellationRequested
         || (options.ShutdownGrace is null && context.CancellationToken.IsCancellationRequested);
+
+    private bool IsCutOff(CancellationToken cancellationToken) => IsCutOff(connection, options, context, cancellationToken);
 
     // ADR-0198, decision 4 and amendment 1: the stream of a handler that threw is never left
     // unanswered, and the note says whether H3_INTERNAL_ERROR follows.

@@ -311,3 +311,21 @@ Decided by Claude under Stewart's delegation.
   connection's end, not a handler's throw: nothing is sent and no note is written.
 - After a handler has reset the response alone, or the client has sent `STOP_SENDING`, the answer
   counts as ended: a request still arriving gets `STOP_SENDING` `H3_NO_ERROR`.
+
+## Amendment 3 — a client unidirectional stream whose handler throws, on HTTP/3 (2026-12-03, BL-2355)
+
+Decided by Claude under Stewart's delegation.
+
+A handler of an extended `CONNECT` registration may throw while serving a client unidirectional
+stream that names no open session (`ServeStreamWithoutSessionAsync`).
+
+- The stream is stopped with `STOP_SENDING` `H3_INTERNAL_ERROR` and the connection carries on. The
+  server sends nothing on such a stream, so there is no `RESET_STREAM`.
+- The note is decision 4's `Exchange <id> reset a stream because the protocol server threw
+  <Type>: <Message> (stream <n>)`, so `LevelledExchangeLogFactory` writes it at error level: the
+  `STOP_SENDING` asks the client to reset the stream. A new sentence for the one case was rejected.
+- When nothing is left to stop (the handler stopped the stream, the client's `FIN` was read) or the
+  connection or exchange is over, no code is sent and the note is amendment 1's
+  `sent no INTERNAL_ERROR although` sentence.
+- As in amendment 2, a call the closing connection refuses writes no note, and neither does the
+  cancellation of a cut-off stream.

@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2327]
-touches: [Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests]
+touches: [Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests, Documentation/Planning/Decisions/ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md]
 requirement: none
 created: 2026-12-03
 completed:
@@ -22,11 +22,22 @@ Found in BL-2327, which covers request (bidirectional) streams only (`Http3Reque
 
 ## Acceptance criteria
 
-- [ ] An `Http3ConnectionServerTests` test with a handler that throws `InvalidOperationException` for a unidirectional stream of its registered type shows `STOP_SENDING` 0x0102 on that stream and no `CONNECTION_CLOSE`.
-- [ ] The same test asserts an exchange log note with the exception type, message and stream ID, worded so `LevelledExchangeLogFactory` writes it at error level.
-- [ ] `dotnet build Protocols/Http/Surl.Http3.UnitLibrary -warnaserror` is clean; 100% line and branch coverage; no new test needs `TestCategory=Integration`.
+- [x] An `Http3ConnectionServerTests` test with a handler that throws `InvalidOperationException` for a unidirectional stream of its registered type shows `STOP_SENDING` 0x0102 on that stream and no `CONNECTION_CLOSE`.
+- [x] The same test asserts an exchange log note with the exception type, message and stream ID, worded so `LevelledExchangeLogFactory` writes it at error level.
+- [x] `dotnet build Protocols/Http/Surl.Http3.UnitLibrary -warnaserror` is clean; 100% line and branch coverage; no new test needs `TestCategory=Integration`.
 
 ## Notes
+
+- `Http3ConnectionServer` catches the throw around the hand-over and sends `STOP_SENDING`
+  `H3_INTERNAL_ERROR`; the cut-off rule is shared with `Http3RequestStreamServer.IsCutOff`.
+- Decided under delegation (ADR-0198 amendment 3): the note reuses the "reset a stream because the
+  protocol server threw" sentence, so it is written at error level without changing
+  `Surl.Output`; with nothing left to stop it is the "sent no INTERNAL_ERROR although" sentence.
+- Added the ADR-0198 file to `touches` for that amendment; no task in Doing names it.
+- The tests use client stream 6 with no QPACK streams opened: the server allows three client
+  unidirectional streams.
+- Plan stages were done in the session: the change is one method pair in one library.
+- `Measure-CodeQuality.ps1 -Library Surl.Http3.UnitLibrary`: 0 failing members.
 
 ## Log
 

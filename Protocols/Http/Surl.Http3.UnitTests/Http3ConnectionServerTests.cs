@@ -607,6 +607,162 @@ public sealed class Http3ConnectionServerTests
         }
     }
 
+    // ADR-0198, amendment 3: client unidirectional stream 6, one of the three the server allows, left
+    // free by opening no QPACK streams, of WebTransport's type 0x54 naming session 0, which is not open.
+    private const ulong SessionUnidirectionalStreamId = Http3TestQuicClient.EncoderStreamId;
+
+    [TestMethod]
+    public async Task ServeAsync_UnidirectionalStreamHandlerThrowing_StopsTheStreamInternalErrorAndKeepsTheConnection()
+    {
+        using var client = new Http3TestQuicClient();
+        var handler = new UnitTestThrowingUnidirectionalStreamHandler((_, _) => throw new InvalidOperationException("boom"));
+        var log = await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token, openQpackStreams: false);
+
+        client.Send(SessionUnidirectionalStreamId, Convert.FromHexString("4054" + "00"));
+        await client.UntilAsync(() => client.StopSendingCode(SessionUnidirectionalStreamId) is not null, Token);
+
+        Assert.AreEqual(H3InternalError, client.StopSendingCode(SessionUnidirectionalStreamId));
+        Assert.IsNull(client.CloseCode);
+        CollectionAssert.Contains(log.Notes.ToArray(), "Exchange 1 reset a stream because the protocol server threw InvalidOperationException: boom (stream 6)");
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "the handler stopped it")]
+    [DataRow(true, DisplayName = "the client's FIN was read")]
+    public async Task ServeAsync_UnidirectionalStreamHandlerThrowingWithNothingLeftToStop_SendsNoInternalError(bool clientEnded)
+    {
+        using var client = new Http3TestQuicClient();
+        var handler = new UnitTestThrowingUnidirectionalStreamHandler(async (stream, token) =>
+        {
+            if (clientEnded)
+            {
+                while (await stream.ReadAsync(new byte[8], token) > 0)
+                {
+                }
+            }
+            else
+            {
+                await stream.StopSendingAsync(0x10e, token);
+            }
+
+            throw new OperationCanceledException("boom");
+        });
+        var log = await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token, openQpackStreams: false);
+
+        client.Send(SessionUnidirectionalStreamId, Convert.FromHexString("4054" + "00"), fin: clientEnded);
+        await client.UntilAsync(
+            () => log.Notes.Any(note => note.Contains("protocol server threw", StringComparison.Ordinal))
+                && (clientEnded || client.StopSendingCode(SessionUnidirectionalStreamId) is not null),
+            Token);
+
+        CollectionAssert.Contains(log.Notes.ToArray(), "Exchange 1 sent no INTERNAL_ERROR although the protocol server threw OperationCanceledException: boom (stream 6)");
+        Assert.AreEqual(clientEnded ? null : 0x10eUL, client.StopSendingCode(SessionUnidirectionalStreamId));
+        Assert.IsNull(client.CloseCode);
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "ending in the cancellation")]
+    [DataRow(true, DisplayName = "throwing a fault of its own")]
+    public async Task ServeAsync_UnidirectionalStreamHandlerCutOffByTheExchangesCancellation_SendsNoStopSending(bool throwsAFault)
+    {
+        using var client = new Http3TestQuicClient();
+        using var exchange = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new UnitTestThrowingUnidirectionalStreamHandler(async (_, token) =>
+        {
+            waiting.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (throwsAFault)
+            {
+                throw new InvalidOperationException("boom");
+            }
+
+            token.ThrowIfCancellationRequested();
+        });
+        var log = await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token, openQpackStreams: false, exchangeToken: exchange.Token);
+
+        client.Send(SessionUnidirectionalStreamId, Convert.FromHexString("4054" + "00"));
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        await exchange.CancelAsync();
+        await client.UntilAsync(() => client.CloseCode is not null, Token);
+
+        Assert.IsNull(client.StopSendingCode(SessionUnidirectionalStreamId));
+        Assert.AreEqual(
+            throwsAFault,
+            log.Notes.Contains("Exchange 1 sent no INTERNAL_ERROR although the protocol server threw InvalidOperationException: boom (stream 6)"));
+    }
+
+    // The exchange is cancelled between the note and the STOP_SENDING, which then has nobody to reach.
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledUnderTheStopSending_EndsAsACancellation()
+    {
+        using var client = new Http3TestQuicClient();
+        using var exchange = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var log = new UnitTestCancellingExchangeLog(exchange, "reset a stream because");
+        var time = UnitTestExtendedConnect.NewClock();
+        var context = Context(log, time, ExchangeLimits.Default) with { CancellationToken = exchange.Token };
+        var handler = new UnitTestThrowingUnidirectionalStreamHandler((_, _) => throw new InvalidOperationException("boom"));
+        var requestHandler = new UnitTestRequestStreamHandler((_, _) => Task.CompletedTask);
+        _ = client.Serve(new Http3ConnectionServer(requestHandler, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, context), time, Token);
+        await client.OpenAsync(Token, openQpackStreams: false);
+
+        client.Send(SessionUnidirectionalStreamId, Convert.FromHexString("4054" + "00"));
+        await client.UntilAsync(() => client.CloseCode is not null, Token);
+
+        Assert.AreEqual(H3NoError, client.CloseCode);
+        Assert.IsNull(client.StopSendingCode(SessionUnidirectionalStreamId));
+    }
+
+    // A call the closing connection refuses is the connection's end, not the handler's fault.
+    [TestMethod]
+    public async Task ServeAsync_UnidirectionalStreamHandlerRefusedByTheClosingConnection_IsNotNotedAsAThrow()
+    {
+        using var client = new Http3TestQuicClient();
+        var called = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new UnitTestThrowingUnidirectionalStreamHandler((_, _) =>
+        {
+            called.SetResult();
+            throw new OperationCanceledException(client.ApplicationConnection!.Ended);
+        });
+        var log = await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token, openQpackStreams: false);
+
+        client.Send(SessionUnidirectionalStreamId, Convert.FromHexString("4054" + "00"));
+        await called.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        client.Send(0, UnitTestExtendedConnect.Connect(client, "unserved"));
+        await client.UntilAsync(() => client.HasEnded(0), Token);
+
+        Assert.IsFalse(log.Notes.Any(note => note.Contains("protocol server threw", StringComparison.Ordinal)));
+        Assert.IsNull(client.StopSendingCode(SessionUnidirectionalStreamId));
+        Assert.IsNull(client.CloseCode);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_UnidirectionalStreamNamingNoClientBidirectionalStream_ClosesTheConnectionWithIdError()
+    {
+        using var client = new Http3TestQuicClient();
+        var handler = new UnitTestThrowingUnidirectionalStreamHandler((_, _) => Task.CompletedTask);
+        await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token, openQpackStreams: false);
+
+        client.Send(SessionUnidirectionalStreamId, Convert.FromHexString("4054" + "01"));
+        await client.UntilAsync(() => client.CloseCode is not null, Token);
+
+        Assert.AreEqual(0x108UL, client.CloseCode);
+    }
+
+    /// <summary>Claims unidirectional streams of type 0x54 and runs the test's script for one naming no open session.</summary>
+    private sealed class UnitTestThrowingUnidirectionalStreamHandler(Func<Http3SessionStream, CancellationToken, Task> script) : IHttp3ExtendedConnectHandler
+    {
+        public string Protocol => "webtransport-h3";
+
+        public ulong? BidirectionalStreamSignal => null;
+
+        public ulong? UnidirectionalStreamType => UnitTestExtendedConnectHandler.WebTransportStreamType;
+
+        public Task ServeSessionAsync(Http3ExtendedConnectSession session, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task ServeStreamWithoutSessionAsync(Http3SessionStream stream, CancellationToken cancellationToken) => script(stream, cancellationToken);
+    }
+
     [TestMethod]
     public async Task WriteHeadersAsync_NullFieldLines_Throws()
     {
