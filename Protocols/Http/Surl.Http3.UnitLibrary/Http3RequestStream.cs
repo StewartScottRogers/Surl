@@ -101,6 +101,9 @@ public sealed class Http3RequestStream
     /// <summary>Whether the server has stopped the client's half: a reset, or <c>STOP_SENDING</c>.</summary>
     internal bool HasStoppedRequest { get; private set; }
 
+    /// <summary>Whether the server's half is over: its <c>FIN</c> written, or reset.</summary>
+    internal bool HasEndedAnswer { get; private set; }
+
     /// <summary>
     /// Reads the next piece of the request body: some or all of a <c>DATA</c> frame's content.
     /// </summary>
@@ -131,6 +134,7 @@ public sealed class Http3RequestStream
         var lines = fieldLines.ToArray();
         decryptedBytes.Sent(ExchangeBytesLayer.Decoded, (long)Id, Http3DecodedHeaderText.Bytes(lines));
         await connection.WriteAsync(reader.Stream, Http3FrameWriter.Frame(Http3FrameType.Headers, fieldSections.Encode(lines)), endStream, cancellationToken);
+        HasEndedAnswer |= endStream;
     }
 
     /// <summary>
@@ -152,6 +156,8 @@ public sealed class Http3RequestStream
         {
             await connection.WriteAsync(reader.Stream, ReadOnlyMemory<byte>.Empty, true, cancellationToken);
         }
+
+        HasEndedAnswer |= endStream;
     }
 
     /// <summary>
@@ -174,7 +180,7 @@ public sealed class Http3RequestStream
     public async Task ResetAsync(Http3ErrorCode code, string reason, CancellationToken cancellationToken)
     {
         log.Note($"Stream {Id} was reset with {code}: {reason}.");
-        await connection.ResetAsync(reader.Stream, (ulong)code, cancellationToken);
+        await ResetResponseAsync(code, cancellationToken);
         await StopRequestAsync(code, cancellationToken);
     }
 
@@ -186,8 +192,11 @@ public sealed class Http3RequestStream
     /// <param name="code">The error code.</param>
     /// <param name="cancellationToken">Cuts the write off.</param>
     /// <returns>A task that completes when the frame is queued.</returns>
-    public async Task ResetResponseAsync(Http3ErrorCode code, CancellationToken cancellationToken) =>
+    public async Task ResetResponseAsync(Http3ErrorCode code, CancellationToken cancellationToken)
+    {
         await connection.ResetAsync(reader.Stream, (ulong)code, cancellationToken);
+        HasEndedAnswer = true;
+    }
 
     /// <summary>Asks the client to stop sending on the stream with <c>STOP_SENDING</c> <paramref name="code"/>.</summary>
     /// <param name="code">The error code.</param>

@@ -297,3 +297,17 @@ exchange is over. That throw is still a fault, so on HTTP/2 it writes
 and `LevelledExchangeLogFactory` writes it at the same levels, error level included. Staying silent
 was rejected (a fault nobody can see), and so was the reset sentence (it would be false). An
 `IOException` still writes its own note alone.
+
+## Amendment 2 — what "the exchange cancelled" and "the connection gone" mean on HTTP/3 (2026-12-03, BL-2327)
+
+Decided by Claude under Stewart's delegation.
+
+- With a shutdown grace ([ADR-0117](ADR-0117-how-the-webtransport-server-answers-webtransport.md)
+  decision 6) a cancelled exchange keeps serving its open request streams, so a throw during the
+  grace is reset `H3_INTERNAL_ERROR` like any other: the client would otherwise wait out the grace.
+  Without a grace, nothing is sent once the exchange is cancelled, as on HTTP/2.
+- A call the closing QUIC connection refuses (an `OperationCanceledException` carrying
+  `QuicApplicationConnection.Ended`, which can be thrown before that token is cancelled) is the
+  connection's end, not a handler's throw: nothing is sent and no note is written.
+- After a handler has reset the response alone, or the client has sent `STOP_SENDING`, the answer
+  counts as ended: a request still arriving gets `STOP_SENDING` `H3_NO_ERROR`.
