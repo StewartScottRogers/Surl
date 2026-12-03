@@ -52,3 +52,4 @@ this path because the read-only case no longer throws, so the code is checked fr
 
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: the note is "Exchange <id> reset a stream because the protocol server threw <Type>: <Message> (stream <n>)" and LevelledExchangeLogFactory must write that prefix (touches widened to Surl.Output); an IOException also resets the stream and keeps its note (decision 4).
+- 2026-12-03: Backlog -> Doing.
