@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.HttpServing.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitLibrary, Documentation/Planning/Decisions/README.md, Documentation/Planning/Decisions/ADR-0023-how-the-http-server-answers-a-file-system-failure.md]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2349 — Correct the empty-refusal-body statements outside the HTTP server project
 
@@ -27,14 +27,21 @@ Found while doing BL-2346. ADR-0186 and its Amendment 1 are the facts.
 
 ## Acceptance criteria
 
-- [ ] The two library `CLAUDE.md` files and the `Refuse` comment describe the refusal bodies as the code sends them.
-- [ ] The ADR-0133 row of the decisions `README.md` includes the strong `ETag` form of `If-Range`.
-- [ ] ADR-0023 notes that ADR-0186 supersedes its empty 404 body.
-- [ ] `dotnet build` is clean.
+- [x] The two library `CLAUDE.md` files and the `Refuse` comment describe the refusal bodies as the code sends them.
+- [x] The ADR-0133 row of the decisions `README.md` includes the strong `ETag` form of `If-Range`.
+- [x] ADR-0023 notes that ADR-0186 supersedes its empty 404 body.
+- [x] `dotnet build` is clean.
 
 ## Notes
+
+- Made the text edits in the session rather than through `align-and-document`: five small, known edits.
+- Also corrected the same stale statement in the `IHttpHeadNotReadRefuser` XML remarks and in the ADR-0184 row of the
+  decisions `README.md` (`412` empty). Both are inside `touches`.
+- A refused malformed `HEAD` still sends the text body, against ADR-0186 decision 3; filed as BL-2351.
+- Verify: build 0 warnings, format clean, fast tests 31913 passed, 0 failed, 3 skipped.
 
 ## Log
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing.
+- 2026-12-03: Doing -> Done. Refusal-body statements corrected; BL-2351 filed for the HEAD refusal body.
