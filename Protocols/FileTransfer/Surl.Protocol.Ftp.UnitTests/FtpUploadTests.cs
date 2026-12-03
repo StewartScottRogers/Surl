@@ -395,6 +395,53 @@ public sealed class FtpUploadTests
         Assert.StartsWith(Path.Join(InMemoryContentFileSystem.RootPath, "b.txt") + " could not be written (IOException: The disk is full.)", log.Notes.Single());
     }
 
+    [TestMethod]
+    public Task Stor_ReadOnlyFile_Answers550BeforeAnyDataConnection() =>
+        AssertRefusedAsReadOnlyBeforeAnyDataConnectionAsync("STOR a.txt", string.Empty);
+
+    [TestMethod]
+    public Task Appe_ReadOnlyFile_Answers550BeforeAnyDataConnection() =>
+        AssertRefusedAsReadOnlyBeforeAnyDataConnectionAsync("APPE a.txt", string.Empty);
+
+    [TestMethod]
+    public Task Stor_AfterRestAtAReadOnlyFilesLength_Answers550BeforeAnyDataConnection() =>
+        AssertRefusedAsReadOnlyBeforeAnyDataConnectionAsync("REST 12\r\nSTOR a.txt", "350 Restarting at 12\r\n");
+
+    [TestMethod]
+    public Task Stor_AfterRestShortOfAReadOnlyFilesLength_Answers550NotTheRestartRefusal() =>
+        AssertRefusedAsReadOnlyBeforeAnyDataConnectionAsync("REST 5\r\nSTOR a.txt", "350 Restarting at 5\r\n");
+
+    [TestMethod]
+    [DataRow("STOR a.txt")]
+    [DataRow("APPE a.txt")]
+    public async Task Upload_ToAFileMadeReadOnlyAfterThe150_Answers550ClosesTheDataConnectionAndKeepsTheFile(string command)
+    {
+        var fileSystem = new UnitTestReadOnlyFilesContentFileSystem();
+        var dataConnection = new ActionOnFirstReadConnection(new InMemoryConnection(Ascii(Upload)), () => fileSystem.MarkReadOnly("a.txt"));
+
+        var written = await ServeLoggedInAsync($"EPSV\r\n{command}\r\n", TestContext.CancellationToken, Passive(dataConnection), contentStore: fileSystem.ContentStore());
+
+        Assert.AreEqual(PassiveReply + "150 Opening data connection for a.txt\r\n" + NotPermitted, written);
+        AssertClosedNotReset(dataConnection.Inner);
+        Assert.AreEqual(FileText, ReadFile(fileSystem.Inner, "a.txt"));
+        CollectionAssert.AreEquivalent(StandardRootEntries, RootEntries(fileSystem.Inner));
+    }
+
+    private async Task AssertRefusedAsReadOnlyBeforeAnyDataConnectionAsync(string commands, string repliesBefore)
+    {
+        var fileSystem = new UnitTestReadOnlyFilesContentFileSystem();
+        fileSystem.MarkReadOnly("a.txt");
+        var dataConnection = new InMemoryConnection(Ascii(Upload));
+        var dataConnections = Passive(dataConnection);
+
+        var written = await ServeLoggedInAsync($"EPSV\r\n{commands}\r\n", TestContext.CancellationToken, dataConnections, contentStore: fileSystem.ContentStore());
+
+        Assert.AreEqual(PassiveReply + repliesBefore + NotPermitted, written);
+        Assert.IsEmpty(dataConnections.PassiveListeners.Single().AcceptTimeouts);
+        Assert.AreEqual(FileText, ReadFile(fileSystem.Inner, "a.txt"));
+        CollectionAssert.AreEquivalent(StandardRootEntries, RootEntries(fileSystem.Inner));
+    }
+
     internal static readonly string[] StandardRootEntries = [".hidden", ".secret.txt", ".surl", "a.txt", "dir"];
 
     internal static ContentStore Store(InMemoryContentFileSystem fileSystem, bool allowUploads = true, long maxUploadBytes = ContentExposureOptions.DefaultMaxUploadBytes, IFaultPlan? faults = null) =>

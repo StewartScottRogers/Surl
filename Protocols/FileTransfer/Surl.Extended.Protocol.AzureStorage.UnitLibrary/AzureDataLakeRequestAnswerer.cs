@@ -188,14 +188,19 @@ internal sealed class AzureDataLakeRequestAnswerer : IHttpRequestHandler, IHttpH
     }
 
     // A directory's entries first when recursive, deepest first; then the directory, which is
-    // NotEmpty when anything is left in it.
+    // NotEmpty when anything is left in it. The first entry the store does not permit deleting, such
+    // as a read-only file (ADR-0198 decision 2), ends the delete as NotPermitted.
     private ContentChangeResult DeleteDirectory(ContentPathMapping mapping, string folderPath, bool isRecursive, ContentCaller caller, CancellationToken cancellationToken)
     {
         if (isRecursive)
         {
             foreach (var path in new AzureFilesystemWalk(store, caller).Paths(folderPath, string.Empty, isRecursive: true, after: null, cancellationToken).Reverse())
             {
-                _ = path.IsDirectory ? store.RemoveEmptyDirectory(path.Mapping) : store.DeleteFile(path.Mapping);
+                var deleted = path.IsDirectory ? store.RemoveEmptyDirectory(path.Mapping) : store.DeleteFile(path.Mapping);
+                if (deleted == ContentChangeResult.NotPermitted)
+                {
+                    return deleted;
+                }
             }
         }
 

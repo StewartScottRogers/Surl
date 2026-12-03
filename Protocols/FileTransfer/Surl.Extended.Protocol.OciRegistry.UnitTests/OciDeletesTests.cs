@@ -148,6 +148,22 @@ public sealed class OciDeletesTests
         Assert.AreEqual(H.ExpectedError("403 Forbidden", "DENIED", "requested access to the resource is denied"), response);
     }
     [TestMethod]
+    public async Task DeleteManifestAsync_ByDigestOverAReadOnlyManifestFile_Returns403DeniedAndKeepsIndexAndFile()
+    {
+        var harness = RepositoryWithLatest();
+        var indexBefore = harness.ReadFile("app/index.json");
+        var fileName = H.Sha256Of(Manifest)["sha256:".Length..];
+        var file = Path.Join(Content.InMemoryContentFileSystem.RootPath, "app", "blobs", "sha256", fileName);
+        harness.CountingFileSystem.ReadOnlyFiles.Add(harness.FileSystem.ResolveFinalPath(file));
+
+        var response = await harness.SendAsync("DELETE", $"/v2/app/manifests/{H.Sha256Of(Manifest)}");
+
+        Assert.AreEqual(H.ExpectedError("403 Forbidden", "DENIED", "requested access to the resource is denied"), response);
+        CollectionAssert.AreEqual(indexBefore, harness.ReadFile("app/index.json"));
+        Assert.IsNotNull(harness.ReadFile($"app/blobs/sha256/{fileName}"));
+    }
+
+    [TestMethod]
     public async Task DeleteManifestAsync_ByTag_KeepsTheExtraFieldsOfTheDescriptorLeftUntagged()
     {
         var harness = RepositoryWithLatest();

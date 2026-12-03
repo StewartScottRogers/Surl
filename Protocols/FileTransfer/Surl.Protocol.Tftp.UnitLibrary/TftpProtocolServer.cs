@@ -36,7 +36,8 @@ namespace Surl.Protocol.Tftp;
 /// (<c>--allow-uploads</c>, ADR-0006 section 2), when the content store refuses the name, or
 /// when the store does not permit an upload there (a hidden name, a directory, or no
 /// directory to hold it, or a share TFTP's anonymous caller may only read or not reach at
-/// all, ADR-0102 decisions 2.2 and 2.3); upstream curl exits 69. A <c>tsize</c> option past
+/// all, ADR-0102 decisions 2.2 and 2.3); upstream curl exits 69. A file the store holds
+/// read-only is refused the same way, before any OACK or ACK 0 (ADR-0198). A <c>tsize</c> option past
 /// the exchange's
 /// <see cref="ExchangeLimits.MaxUploadBytes"/> is answered with ERROR 3,
 /// <c>Disk full or allocation exceeded</c>, before any DATA; upstream curl exits 70.
@@ -47,7 +48,11 @@ namespace Surl.Protocol.Tftp;
 /// fails to write (an <see cref="IOException"/>, such as a full disk), is answered with
 /// ERROR 3 in place of the ACK, and the store deletes the partial file. The <c>tsize</c>
 /// check comes before the store's own "not permitted" check, so a WRQ to a location the
-/// store would not permit with a <c>tsize</c> past the limit gets ERROR 3.
+/// store would not permit (a read-only file excepted) with a <c>tsize</c> past the limit gets
+/// ERROR 3. A refusal the store finds only later, such as a file made read-only during the
+/// transfer, is answered with ERROR 2 in place of the ACK, and the file is unchanged. Any other
+/// exception from the store, a cancellation excepted, sends ERROR 0,
+/// <c>The file could not be written.</c>, and then goes on to the caller (ADR-0198 decision 3).
 /// </para>
 /// <para>
 /// A packet is sent again when the client's answer does not arrive within the
@@ -92,6 +97,9 @@ public sealed class TftpProtocolServer : IDatagramProtocolServer, IDatagramRefus
 
     /// <summary>The message of ERROR 3.</summary>
     internal const string DiskFullMessage = "Disk full or allocation exceeded";
+
+    /// <summary>The message of the ERROR 0 that ends a write the content store threw on.</summary>
+    internal const string NotWrittenMessage = "The file could not be written.";
 
     private readonly ContentStore contentStore;
 
@@ -234,5 +242,6 @@ public sealed class TftpProtocolServer : IDatagramProtocolServer, IDatagramRefus
     private string? WhyTheWriteIsRefused(ContentPathMapping mapping) =>
         !contentStore.ExposureOptions.AllowUploads ? "refused, because uploads are off"
         : !mapping.IsMapped ? $"refused by the content store ({mapping.Refusal})"
+        : contentStore.IsReadOnlyFile(mapping) ? $"refused, because {mapping.Location} is read-only"
         : null;
 }

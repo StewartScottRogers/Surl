@@ -300,8 +300,50 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
         }
 
         var sessionId = await reader.ReadIntegerAsync(cancellationToken);
-        await extendedConnect.HandOverAsync(claimant, new Http3SessionStream(connection, reader, sessionId), cancellationToken);
+        await HandOverUnidirectionalStreamAsync(connection, claimant, new Http3SessionStream(connection, reader, sessionId), cancellationToken);
     }
+
+    // A connection error closes the connection; anything else a handler throws ends its stream alone.
+    private async Task HandOverUnidirectionalStreamAsync(QuicApplicationConnection connection, IHttp3ExtendedConnectHandler claimant, Http3SessionStream stream, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await extendedConnect.HandOverAsync(claimant, stream, cancellationToken);
+        }
+        catch (OperationCanceledException refused) when (refused.CancellationToken == connection.Ended)
+        {
+            // A call the closing connection refused: the stream went with it.
+        }
+        catch (Exception thrown) when (thrown is not Http3ConnectionException && !(thrown is OperationCanceledException && IsCutOff(connection, cancellationToken)))
+        {
+            await EndFailedUnidirectionalStreamAsync(connection, stream, thrown, cancellationToken);
+        }
+    }
+
+    // ADR-0198, amendment 3: the client alone sends on the stream, so STOP_SENDING is all that can
+    // end it, and the note says whether H3_INTERNAL_ERROR follows.
+    private async Task EndFailedUnidirectionalStreamAsync(QuicApplicationConnection connection, Http3SessionStream stream, Exception thrown, CancellationToken cancellationToken)
+    {
+        var stops = !IsCutOff(connection, cancellationToken) && !stream.HasStoppedRequest && !stream.Stream.IsReadComplete;
+        var did = stops ? "reset a stream because" : "sent no INTERNAL_ERROR although";
+        context.Log.Note($"Exchange {context.ExchangeId} {did} the protocol server threw {thrown.GetType().Name}: {thrown.Message} (stream {stream.Id})");
+        if (!stops)
+        {
+            return;
+        }
+
+        try
+        {
+            await stream.StopSendingAsync((ulong)Http3ErrorCode.InternalError, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            // The connection closed or the streams were cut off under the STOP_SENDING: nobody is left to tell.
+        }
+    }
+
+    private bool IsCutOff(QuicApplicationConnection connection, CancellationToken cancellationToken) =>
+        Http3RequestStreamServer.IsCutOff(connection, options, context, cancellationToken);
 
     private Task NoteEndedBeforeType(Http3StreamReader reader)
     {

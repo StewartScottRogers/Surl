@@ -7,7 +7,8 @@ and the listener status line. It references `Surl.Protocol.Abstractions.UnitLibr
   `Trace` (`--trace`, `--trace-ascii`), in that order.
 - `LevelledExchangeLogFactory` is the `IExchangeLogFactory` for every level but `Trace`:
   `SilentExchangeLog` at `None`, `NoteFilteringExchangeLog` at `Error` (only the notes of a
-  protocol server that threw) and `Info` (the engine's `opened`, `cancelled` and
+  protocol server that threw, whether the throw ended the exchange or one stream of it,
+  ADR-0198) and `Info` (the engine's `opened`, `cancelled` and
   `TLS handshake failed` notes too), and `VerboseExchangeLog` at `Verbose`, whose
   `#<id> <marker> <text>` lines are ADR-0007 section 8's. `NoteOutsideExchange` writes
   `#- * <text>` from `Info` up (ADR-0028).

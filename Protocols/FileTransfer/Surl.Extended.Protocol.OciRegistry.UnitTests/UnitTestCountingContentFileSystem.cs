@@ -16,6 +16,13 @@ internal sealed class UnitTestCountingContentFileSystem(IContentFileSystem inner
     /// </summary>
     public int ReadsOf(string path) => reads.GetValueOrDefault(path);
 
+    /// <summary>
+    /// The files reported read-only, by location.
+    /// </summary>
+    public HashSet<string> ReadOnlyFiles { get; } = new(StringComparer.Ordinal);
+
+    public bool IsReadOnlyFile(string path) => ReadOnlyFiles.Contains(path) || inner.IsReadOnlyFile(path);
+
     public ContentEntryKind GetEntryKind(string path) => inner.GetEntryKind(path);
 
     public string ResolveFinalPath(string path) => inner.ResolveFinalPath(path);

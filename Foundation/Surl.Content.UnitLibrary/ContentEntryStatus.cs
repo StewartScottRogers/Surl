@@ -9,4 +9,11 @@ namespace Surl.Content;
 /// <param name="Length">A file's length in bytes; <see langword="null"/> for a
 /// directory.</param>
 /// <param name="LastModifiedUtc">When the entry was last written, in UTC.</param>
-public sealed record ContentEntryStatus(ContentEntryKind Kind, long? Length, DateTimeOffset LastModifiedUtc);
+public sealed record ContentEntryStatus(ContentEntryKind Kind, long? Length, DateTimeOffset LastModifiedUtc)
+{
+    /// <summary>
+    /// Whether the entry is a read-only file (ADR-0198 decision 5); <see langword="false"/> for a
+    /// writable file and for every directory.
+    /// </summary>
+    public bool IsReadOnly { get; init; }
+}

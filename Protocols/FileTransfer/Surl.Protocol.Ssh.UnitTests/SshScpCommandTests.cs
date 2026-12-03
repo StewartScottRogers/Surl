@@ -27,6 +27,17 @@ public sealed class SshScpCommandTests
     }
 
     [TestMethod]
+    [DataRow("scp -r -t /x")]
+    [DataRow("scp -rt /x")]
+    public void Parse_RWithT_IsARecursiveSink(string command)
+    {
+        var parsed = SshScpCommand.Parse(Encoding.UTF8.GetBytes(command), 8192, out var refusal);
+
+        Assert.AreEqual(new SshScpCommand(false, false, false, "/x", IsRecursive: true), parsed);
+        Assert.AreEqual(string.Empty, refusal);
+    }
+
+    [TestMethod]
     [DataRow("", "not an scp command")]
     [DataRow("ls -l", "not an scp command")]
     [DataRow("scp /x", "not an scp command")]

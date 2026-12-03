@@ -53,12 +53,14 @@ allows uploads (`--allow-uploads`), and `403 DENIED` where the share forbids the
   caller may read (`201`), or opens a session (`202`). A digest the bytes do not hash to is
   `400 DIGEST_INVALID`; past `--max-filesize` `413 SIZE_INVALID`. Sessions (at most 1000, else
   `429`) expire after an idle hour on the `TimeProvider`: `404 BLOB_UPLOAD_UNKNOWN`. Bytes stage in
-  a hidden content store upload file in `blobs/`, then are renamed to `blobs/<algorithm>/<hex>`.
+  a hidden content store upload file in `blobs/`, are committed to `blobs/oci-upload-<id>`, then are
+  renamed to `blobs/<algorithm>/<hex>`; a refused rename, as over a read-only blob file, deletes the
+  `oci-upload-<id>` file and is `403 DENIED`.
 - Manifest pushes (`PUT .../manifests/<tag or digest>`): OCI or Docker schema 2 media types, the
   body checked, stored byte for byte and listed in `index.json` (tagged or untagged); missing
   blobs or manifests `400 MANIFEST_BLOB_UNKNOWN` once per digest; past 4 MiB `413 MANIFEST_INVALID`;
   a `subject` answered with `OCI-Subject`; 10000 descriptors `403 DENIED`, `repository is full`.
-- Deletes: a manifest by digest (file and descriptors), a tag (its descriptor only), a blob
+- Deletes: a manifest by digest (file and descriptors; a read-only file is `403 DENIED` and `index.json` is restored), a tag (its descriptor only), a blob
   (`202`).
 - The first upload session or manifest push creates the repository (`oci-layout`, `blobs`);
   a file in the way, a name inside another repository's `blobs`, or a non-empty non-repository

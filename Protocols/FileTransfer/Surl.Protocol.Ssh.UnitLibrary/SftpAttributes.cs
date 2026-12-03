@@ -27,8 +27,17 @@ internal sealed record SftpAttributes(uint Flags, ulong? Size, uint? Permissions
     public const uint ExtendedFlag = 0x80000000;
 
     /// <summary>
-    /// Whether the attributes ask for something the store cannot keep: owners, permissions or an
-    /// extended pair (decision 10: <c>OP_UNSUPPORTED</c> <c>Permissions and owners are not kept</c>).
+    /// Whether the attributes ask for something the store cannot keep: owners or an extended pair
+    /// (decision 10: <c>OP_UNSUPPORTED</c> <c>Permissions and owners are not kept</c>). Permissions
+    /// are kept only as the read-only mark (<see cref="MakesReadOnly"/>; BL-2363, upstream case 614).
     /// </summary>
-    public bool AsksForWhatIsNotKept => (Flags & (OwnersFlag | PermissionsFlag | ExtendedFlag)) != 0;
+    public bool AsksForWhatIsNotKept => (Flags & (OwnersFlag | ExtendedFlag)) != 0;
+
+    /// <summary>Whether nothing but permissions is asked for.</summary>
+    public bool AsksForPermissionsOnly => Flags == PermissionsFlag;
+
+    /// <summary>Whether the permissions sent leave the owner without write access (a <c>chmod 444</c>).</summary>
+    public bool MakesReadOnly => Permissions is { } mode && (mode & OwnerWriteBit) == 0;
+
+    private const uint OwnerWriteBit = 0x80;
 }

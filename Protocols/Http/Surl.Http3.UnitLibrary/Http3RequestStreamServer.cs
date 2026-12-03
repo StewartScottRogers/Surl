@@ -27,6 +27,18 @@ namespace Surl.Http3;
 /// <see cref="Http3ConnectionException"/> for the connection to close with.
 /// </para>
 /// <para>
+/// A handler that throws ends its own stream only (ADR-0198, decision 4): an answer not ended is
+/// reset <c>H3_INTERNAL_ERROR</c>, with <c>STOP_SENDING</c> the same while the request is still
+/// arriving; after an ended one a request still arriving only gets <c>STOP_SENDING</c>
+/// <c>H3_NO_ERROR</c>; and nothing is sent once the connection has ended or the streams are cut off.
+/// The exchange log gets
+/// <c>Exchange &lt;id&gt; reset a stream because the protocol server threw &lt;Type&gt;: &lt;Message&gt; (stream &lt;n&gt;)</c>,
+/// or, when no <c>H3_INTERNAL_ERROR</c> follows,
+/// <c>Exchange &lt;id&gt; sent no INTERNAL_ERROR although the protocol server threw ...</c>.
+/// A connection error, the cancellation of a cut-off stream, a stream the client reset and a write
+/// the client stopped with <c>STOP_SENDING</c> are not such a throw.
+/// </para>
+/// <para>
 /// With extended <c>CONNECT</c> handlers registered (ADR-0086 decision 3), a request carrying
 /// <c>:protocol</c> goes to the handler for that protocol as an
 /// <see cref="Http3ExtendedConnectSession"/>, or, when none is registered for it, is answered
@@ -55,7 +67,18 @@ internal sealed class Http3RequestStreamServer(
 {
     private readonly Http3FrameLimit frameLimit = new(context.Limits.MaxMessageBytes);
 
+    private Http3RequestStream? requestStream;
+    private Http3SessionStream? claimedStream;
+
     private QuicStream Stream => reader.Stream;
+
+    // The answer is over once the handler ended or reset it, or the client's STOP_SENDING did.
+    private bool HasEndedAnswer =>
+        requestStream?.HasEndedAnswer == true || claimedStream?.HasEndedAnswer == true || Stream.StopSendingErrorCode is not null;
+
+    private bool IsRequestStillArriving => requestStream is { } request
+        ? request.IsRequestBodyStillArriving && !request.HasStoppedRequest
+        : !Stream.IsReadComplete && claimedStream?.HasStoppedRequest != true;
 
     /// <summary>Serves the stream until it is answered, refused or abandoned.</summary>
     /// <param name="cancellationToken">Cancelled when the connection ends, fails or shuts down.</param>
@@ -74,6 +97,14 @@ internal sealed class Http3RequestStreamServer(
         catch (InvalidOperationException stopped) when (Stream.StopSendingErrorCode is not null)
         {
             context.Log.Note($"The client stopped stream {Stream.Id} with STOP_SENDING 0x{Stream.StopSendingErrorCode:x} before its answer was sent: {stopped.Message}");
+        }
+        catch (OperationCanceledException refused) when (refused.CancellationToken == connection.Ended)
+        {
+            // A call the closing connection refused, perhaps before Ended is cancelled: the stream went with it.
+        }
+        catch (Exception thrown) when (IsStreamFault(thrown, cancellationToken))
+        {
+            await EndFailedStreamAsync(thrown, cancellationToken);
         }
         finally
         {
@@ -175,7 +206,8 @@ internal sealed class Http3RequestStreamServer(
         }
 
         var sessionId = await reader.ReadIntegerAsync(readToken);
-        await extendedConnect.HandOverAsync(claimant, new Http3SessionStream(connection, reader, sessionId), cancellationToken);
+        claimedStream = new Http3SessionStream(connection, reader, sessionId);
+        await extendedConnect.HandOverAsync(claimant, claimedStream, cancellationToken);
     }
 
     private async Task<byte[]?> AnswerHeadersTooLongAsync(Http3FrameHeader header, CancellationToken cancellationToken)
@@ -198,6 +230,7 @@ internal sealed class Http3RequestStreamServer(
         // An extended CONNECT's stream stays open for capsules, which never wait on a HasMoreAsync.
         var isAnnounced = head.Protocol is not null || head.ContentLength > 0 || head.ExpectsContinue || (head.ContentLength is null && await reader.HasMoreAsync(cancellationToken));
         var stream = new Http3RequestStream(connection, reader, fieldSections, frameLimit, extendedConnect, head, isAnnounced, context.Log, context.DecryptedBytes);
+        requestStream = stream;
         await (head.Protocol is { } protocol ? ServeExtendedConnectAsync(stream, protocol, cancellationToken) : ServeOrdinaryRequestAsync(stream, cancellationToken));
         if (stream.IsRequestBodyStillArriving && !stream.HasStoppedRequest)
         {
@@ -228,6 +261,58 @@ internal sealed class Http3RequestStreamServer(
     private QpackFieldLine[] FixedAnswer(string status) => options.ServerFieldValue is { } server
         ? [new(":status", status), new("server", server), new("content-length", "0")]
         : [new(":status", status), new("content-length", "0")];
+
+    // A connection error closes the connection, and a cancellation of cut-off streams is their end;
+    // anything else thrown is a fault of this stream alone.
+    private bool IsStreamFault(Exception thrown, CancellationToken cancellationToken) =>
+        thrown is not Http3ConnectionException && !(thrown is OperationCanceledException && IsCutOff(cancellationToken));
+
+    // Whether the stream is gone already: the connection has ended, or its streams are cut off, as a
+    // cancelled exchange cuts them unless a shutdown grace is still serving them (ADR-0198, amendment 2).
+    internal static bool IsCutOff(QuicApplicationConnection connection, Http3ServerOptions options, ExchangeContext context, CancellationToken cancellationToken) =>
+        cancellationToken.IsCancellationRequested
+        || connection.Ended.IsCancellationRequested
+        || (options.ShutdownGrace is null && context.CancellationToken.IsCancellationRequested);
+
+    private bool IsCutOff(CancellationToken cancellationToken) => IsCutOff(connection, options, context, cancellationToken);
+
+    // ADR-0198, decision 4 and amendment 1: the stream of a handler that threw is never left
+    // unanswered, and the note says whether H3_INTERNAL_ERROR follows.
+    private async Task EndFailedStreamAsync(Exception thrown, CancellationToken cancellationToken)
+    {
+        var isCutOff = IsCutOff(cancellationToken);
+        var resets = !isCutOff && !HasEndedAnswer;
+        var did = resets ? "reset a stream because" : "sent no INTERNAL_ERROR although";
+        context.Log.Note($"Exchange {context.ExchangeId} {did} the protocol server threw {thrown.GetType().Name}: {thrown.Message} (stream {Stream.Id})");
+        if (isCutOff)
+        {
+            return;
+        }
+
+        try
+        {
+            await (resets ? ResetFailedAnswerAsync(cancellationToken) : StopArrivingRequestAsync(Http3ErrorCode.NoError, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            // The connection closed or the streams were cut off under the reset: nobody is left to tell.
+        }
+    }
+
+    // RFC 9114 sections 8 and 8.1: RESET_STREAM, and STOP_SENDING while the request still arrives.
+    private async Task ResetFailedAnswerAsync(CancellationToken cancellationToken)
+    {
+        await connection.ResetAsync(Stream, (ulong)Http3ErrorCode.InternalError, cancellationToken);
+        await StopArrivingRequestAsync(Http3ErrorCode.InternalError, cancellationToken);
+    }
+
+    private async Task StopArrivingRequestAsync(Http3ErrorCode code, CancellationToken cancellationToken)
+    {
+        if (IsRequestStillArriving)
+        {
+            await connection.StopSendingAsync(Stream, (ulong)code, cancellationToken);
+        }
+    }
 
     // A stream error (RFC 9114 section 8): the answer side is reset and the client asked to stop.
     private async Task AbortAsync(Http3ErrorCode code, string reason, CancellationToken cancellationToken)

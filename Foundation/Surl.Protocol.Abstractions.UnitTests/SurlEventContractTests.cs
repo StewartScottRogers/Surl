@@ -158,9 +158,11 @@ public sealed class SurlEventContractTests
     }
 
     [TestMethod]
-    public void StoreChange_Unbound_IsTheLastMember()
+    public void StoreChange_MadeReadOnlyAndMadeWritable_AreTheLastMembers()
     {
-        Assert.AreEqual(StoreChange.Unbound, Enum.GetValues<StoreChange>()[^1]);
+        CollectionAssert.AreEqual(
+            new[] { StoreChange.Unbound, StoreChange.MadeReadOnly, StoreChange.MadeWritable },
+            Enum.GetValues<StoreChange>()[^3..]);
     }
 
     private static IEnumerable<Type> EventRecordTypes() =>

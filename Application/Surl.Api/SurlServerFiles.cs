@@ -71,6 +71,34 @@ public sealed class SurlServerFiles
     }
 
     /// <summary>
+    /// Marks the file at <paramref name="path"/> read-only, or writable again (ADR-0198, decision 6), so a test can
+    /// prove its client handles a refused upload: every protocol then refuses a write to it, while reads go on. The
+    /// test's own change: it needs neither <c>--allow-uploads</c> nor write access to a share, and the fault plan is
+    /// not consulted. Publishes a <see cref="StoreChangedEvent"/> with <see cref="StoreChange.MadeReadOnly"/> or
+    /// <see cref="StoreChange.MadeWritable"/> each call, even when the file already was as asked.
+    /// </summary>
+    /// <remarks>
+    /// A snapshot carries the mark and a restore puts it back; a reset returns each file to the mark it had in the
+    /// configured state. <see cref="SurlFolderEntry.IsReadOnly"/> shows it in a listing.
+    /// </remarks>
+    /// <param name="path">The file's request path, such as <c>/reports/a.txt</c>.</param>
+    /// <param name="isReadOnly"><see langword="true"/> to mark the file read-only, <see langword="false"/> to make it writable.</param>
+    /// <returns>A task that completes once the file is marked.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="path"/> is one a request may not name, such as a relative path or one with a <c>..</c> segment.</exception>
+    /// <exception cref="SurlSeedRefusedException">No file is there (<c>Absent</c>: nothing, a folder, or a hidden
+    /// path).</exception>
+    public async Task SetReadOnlyAsync(string path, bool isReadOnly)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var result = await stores.SetFileReadOnlyAsync(path, isReadOnly);
+        if (result != ContentChangeResult.Done)
+        {
+            throw new SurlSeedRefusedException(StoreKind.Content, result.ToString(), $"Marking the file {path}");
+        }
+    }
+
+    /// <summary>
     /// Reads the file at <paramref name="path"/>: its exact bytes, size, modification time and content type.
     /// Reads as the server's owner, whatever share access says: a share closed to clients by <c>ShareAccess</c> is read as it is.
     /// Publishes nothing, asks no fault rule, and works on a <c>DataDirectory</c> server (ADR-0164, decisions 1 to 4).
@@ -111,7 +139,7 @@ public sealed class SurlServerFiles
         return SurlReadResults.Completed(() =>
         {
             var page = SurlReadResults.ValueOrThrow(stores.ListFolder(path, afterName, limit, cancellationToken));
-            return new SurlFolderPage([.. page.Entries.Select(entry => new SurlFolderEntry(entry.Name, entry.IsFolder, entry.ByteCount))], page.HasMore);
+            return new SurlFolderPage([.. page.Entries.Select(entry => new SurlFolderEntry(entry.Name, entry.IsFolder, entry.ByteCount) { IsReadOnly = entry.IsReadOnly })], page.HasMore);
         });
     }
 }

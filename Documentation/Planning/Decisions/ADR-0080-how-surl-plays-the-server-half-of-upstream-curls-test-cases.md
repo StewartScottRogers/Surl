@@ -20,6 +20,10 @@
   "not built" are built).
 - **Amended:** 2026-11-27 in BL-1856, decision 2 (the certificate the `https` half serves, and no
   `rtsp` server half).
+- **Amended:** 2026-12-03 in BL-2340, decision 3 (which `<precheck>` and `<postcheck>` lines are
+  played in C#; decided, built by BL-2341 and BL-2342).
+- **Amended:** 2026-12-03 in BL-2341, that amendment's section 6 (the listing pattern gains the `.`
+  `test613.pl` has after its fourth group, which BL-2340 had left out).
 - **Amends:** nothing. [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md) (only pinned
   builds run, never the Curl port), [ADR-0002](ADR-0002-mirror-the-curl-ports-project-map.md)
   decision 3 (`Surl.Conformance` references Abstractions only; protocol servers never reference each
@@ -498,3 +502,225 @@ above say otherwise; no behaviour changes.
    [ADR-0174](ADR-0174-how-upstream-libtest-programs-are-built-pinned-and-run-by-the-conformance-runner.md)
    admits, so each skips `libtest`. A case naming `rtsp` that the selector let through would be
    written `skip server-half-not-composed:rtsp`.
+
+## Amendment (2026-12-03, BL-2340): playing `<precheck>` and `<postcheck>` without Perl
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-03, in
+BL-2340. It amends decision 3's `precheck` and `postcheck` rows. **It decides; nothing in it is
+built when it is written:** the selector still skips every case with a `<precheck>` or a
+`<postcheck>`. BL-2341 builds the structure and forms 7 to 9, BL-2342 forms 1 to 6.
+
+### Read at the tag
+
+Upstream curl's source at tag `curl-8_21_0` (commit
+`68720b4837284335b2d63cb358f8f6ce65f5bc55`), read 2026-12-03; nothing from it was run.
+
+| What | Where |
+| --- | --- |
+| Only the first line of `<precheck>` runs; output on stdout skips the case with its first line, CR and LF removed, as the reason; no output and a non-zero exit skips it as `precheck command error` | [`tests/runner.pm`](https://github.com/curl/curl/blob/curl-8_21_0/tests/runner.pm) 693-729; the skip is counted by `tests/runtests.pl` 2061 and 1214-1230 |
+| The precheck runs before the case's `<file>` files are created | `tests/runner.pm` 1227, then 1248 and 759-798 |
+| The lines of `<verify><postcheck>` are joined and run after curl; a non-zero exit fails the case and nothing else is verified; a `<client><postcheck>` stops runtests | `tests/runner.pm` 1144-1167 and 1268-1278; [`tests/runtests.pl`](https://github.com/curl/curl/blob/curl-8_21_0/tests/runtests.pl) 2092-2101, with `singletest_check` only at 2130 |
+| `%LT` and `%GT` are `<` and `>` | `tests/testutil.pm` 127-128 |
+| `%CLIENTIP` is `127.0.0.1`, `%CLIENT6IP` `[::1]`, `%RESOLVE` the test server program `resolve` | `tests/servers.pm` 131-132 and 3186-3187 |
+| `resolve --ipv6 <host>` opens an `AF_INET6` datagram socket, then calls `getaddrinfo` for `AF_INET6`; when either fails it prints `Resolving IPv6 '<host>' did not work` and exits 1 | [`tests/server/resolve.c`](https://github.com/curl/curl/blob/curl-8_21_0/tests/server/resolve.c) 53-62, 86-110 and 125-128 |
+| `test610.pl` | [`tests/libtest/test610.pl`](https://github.com/curl/curl/blob/curl-8_21_0/tests/libtest/test610.pl) 28-58 |
+| `test613.pl` | [`tests/libtest/test613.pl`](https://github.com/curl/curl/blob/curl-8_21_0/tests/libtest/test613.pl) 36-162 |
+
+### 1. Recognised lines, never run
+
+No Perl, shell or `resolve` program runs. As decision 4 interprets a subset of strip lines,
+`Surl.Conformance` recognises the nine line forms below and performs each as a C# action. The
+actions of `test610.pl` and `test613.pl` are reimplemented as named C# actions.
+
+- **Where recognition happens.** On the case as the selector parses it: preprocessed, so `%LT` and
+  `%GT` already read `<` and `>`, with `%PERL`, `%SRCDIR`, `%RESOLVE`, `%PWD`, `%LOGDIR`,
+  `%TESTNUMBER`, `%HOSTIP`, `%CLIENTIP` and `%CLIENT6IP` not given and so still written. The
+  patterns therefore name the variables, and a captured path or address is substituted with the
+  run's variables (`UpstreamTestCaseVariables.Substitute`) only when the action runs.
+- **A whole part, a whole line.** The part must hold exactly one line, and the whole line (without
+  its newline) must match one pattern. Anything else is unrecognised: a second line, a leading
+  blank, other quoting, another expression.
+- **Where each may stand.** A form is recognised only in the section the table gives:
+  `<client><precheck>` or `<verify><postcheck>`. A `<client><postcheck>` is never recognised.
+- **`PATH`** in the patterns is
+  `(?:%PWD/)?%LOGDIR(?:/(?!\.\.?(?:[/ "]|$))(?:%TESTNUMBER|[A-Za-z0-9._-])+)+`: a path inside the
+  case's log directory, with no `.` or `..` segment. A relative one is resolved against the case's
+  folder, curl's working directory. No action touches anything outside it.
+- Patterns are .NET regular expressions with `RegexOptions.CultureInvariant`, anchored with `^` and
+  `\z`.
+
+| # | Section | Pattern (between `^` and `\z`) | C# meaning | Cases |
+| ---: | --- | --- | --- | --- |
+| 1 | precheck | `%PERL -e 'if\("%HOSTIP" !~ /\\\.0\\\.0\\\.1\$/\) \{print "(?<message>[^"'\\$@]*)"; exit\(1\)\}'` | passes when `%HOSTIP` ends `.0.0.1`; otherwise the output is `message` | 8 |
+| 2 | precheck | `%PERL -e "print '(?<message>[^'"\\$@]*)' if\('%CLIENTIP' ne '(?<address>[0-9.]+)'\);"` | passes when `%CLIENTIP` is `address`; otherwise the output is `message` | 1082 |
+| 3 | precheck | `%RESOLVE --ipv6 ip6-localhost` | the resolve of section 3 | 241 |
+| 4 | precheck | `%PERL -e "if\('%CLIENT6IP' ne '(?<address>\[[0-9a-f:]+\])'\) \{print '(?<message>[^'"\\$@]*)';\} else \{exec '%RESOLVE --ipv6 ip6-localhost'; print 'Cannot run precheck resolve';\}"` | when `%CLIENT6IP` is not `address` the output is `message`; otherwise the resolve of section 3 | 1083 |
+| 5 | postcheck | `%PERL -e 'exit\(\(stat\("(?<path>PATH)"\)\)\[9\] != (?<seconds>-?[0-9]+)\)'` | passes when `path` exists and its last-write time, in whole Unix seconds rounded down (`DateTimeOffset.ToUnixTimeSeconds`), is `seconds`, which may be negative; a missing path fails | 762 (`-922349651`), 1443 (`960898200`), 1444 (`1234567890`) |
+| 6a | precheck | `%PERL -e 'for my \$i \(\(1\.\.100\)\) \{ my \$filename = "(?<prefix>PATH)\.\$i"; open\(FH, ">", \$filename\) or die \$!; print FH "(?<text>[^"'\\$@%]*)" ; close\(FH\) \}'` | writes `prefix.1` to `prefix.100`, each holding exactly the bytes of `text`, no newline | 1683 |
+| 6b | postcheck | `%PERL -e 'for my \$i \(\(1\.\.100\)\) \{ my \$filename = "(?<prefix>PATH)\.\$i"; open\(FH, "<", \$filename\) or die \$!; \(<FH> eq "(?<text>[^"'\\$@%]*)" and <FH> eq ""\) or die "incorrect \$filename" ; close\(FH\) \}'` | passes when each of `prefix.1` to `prefix.100` exists and its whole content is exactly `text` | 1683 |
+| 7 | either | `%PERL %SRCDIR/libtest/SCRIPT(?: (?:(?:mkdir\|rmdir\|rm\|gone) PATH\|move PATH PATH))+` where `SCRIPT` is `test610.pl`, or `test%TESTNUMBER.pl` in case 610 | the actions of section 4, in order | 608, 610, 611, 612, 624, 625, 627, 638, 639 |
+| 8 | precheck | `%PERL %SRCDIR/libtest/SCRIPT prepare (?<directory>PATH)` where `SCRIPT` is `test613.pl`, or `test%TESTNUMBER.pl` in case 613 | `prepare` of section 5 | 613, 614, 615, 1446, 1583 (and 1445) |
+| 9 | postcheck | `%PERL %SRCDIR/libtest/SCRIPT postprocess (?<directory>PATH)(?: (?<file>PATH)(?: (?<seconds>-?[0-9]+))?)?`, `SCRIPT` as in form 8 | `postprocess` of section 6 | 613, 614, 615, 1446 (and 1445) |
+
+Form 6a's and 6b's lines are, as preprocessing leaves case 1683's `%GT`, `%LT` and `%LTFH%GT`:
+
+```
+%PERL -e 'for my $i ((1..100)) { my $filename = "%LOGDIR/exist%TESTNUMBER.$i"; open(FH, ">", $filename) or die $!; print FH "to stay the same" ; close(FH) }'
+%PERL -e 'for my $i ((1..100)) { my $filename = "%LOGDIR/exist%TESTNUMBER.$i"; open(FH, "<", $filename) or die $!; (<FH> eq "to stay the same" and <FH> eq "") or die "incorrect $filename" ; close(FH) }'
+```
+
+### 2. Selection, skipping and failing
+
+- **Selector.** Decision 3's order is unchanged. `precheck` applies when the case has a
+  `<client><precheck>` that is not recognised; `postcheck` when it has a `<verify><postcheck>` that
+  is not recognised, or any `<client><postcheck>`. A case whose checks are all recognised goes on to
+  the later rows. `needs-perl` needs no change: it reads the command and the `<file>` parts only, so
+  it never saw a check's `%PERL`, and a `%PERL` there still skips `needs-perl` first.
+- **Precheck.** The runner performs it after making the case's folder and log directory and
+  **before** it creates the `<file>` files and runs curl, as runtests orders them. The selector
+  stays pure: it runs no action. A precheck with output skips the case
+  `skip precheck:<output>`, the output's first line with CR and LF removed, for example
+  `test241 skip precheck:Resolving IPv6 'ip6-localhost' did not work`. A failed `test610.pl` action
+  prints nothing in Perl, so it is `skip precheck:precheck command error`; a failed `prepare` prints
+  the system's error, so its output is the .NET exception's message. A bare `skip precheck` still
+  means an unrecognised line. `UpstreamTestCaseResult.IsSkippedForAny` already compares the text
+  before the first colon. The pass-rate file's skip table is to count the new reason on its own
+  row, `precheck:<output>`. A listed case that skips `precheck` in either form is a regression:
+  the guard's tolerated reasons do not include it.
+- **Postcheck.** The runner performs it after curl has exited and the server halves' exchanges have
+  ended, with `%LOGDIR/stdout<N>` and `stderr<N>` written, and **before** it reads the `--output`
+  file or the upload and checks the verify section: form 9 rewrites the listing that
+  `<datacheck>` is compared with, and cases 624 and 625 move the upload to the `upload.<N>` that
+  `<upload>` is compared with. A failed postcheck is `fail postcheck`, the failed action in the
+  failures file, and no verify section is checked. A case stopped at its timeout stays
+  `fail timeout` and runs no postcheck.
+- **Seam.** The actions go through an injected file-system seam in `Surl.Conformance.UnitLibrary`
+  and, for the resolve, an injected resolver, so their unit tests use no disk and no DNS. The seam
+  needs: whether a path is a file or a directory or nothing; read and write a file; create one
+  directory; delete an empty directory; delete a file; move a file, replacing; get and set a
+  last-write time; mark a file read-only and make it writable again.
+
+### 3. The resolve
+
+`resolve --ipv6 ip6-localhost` is played with the base class library: it passes when
+`Socket.OSSupportsIPv6` is true (a property read; no socket is made) and
+`Dns.GetHostAddressesAsync("ip6-localhost", AddressFamily.InterNetworkV6, cancellationToken)`
+returns at least one address. A `false`, an empty answer or a `SocketException` gives the output
+`Resolving IPv6 'ip6-localhost' did not work`, and the case skips, as runtests skips it. Cases 241
+and 1083 therefore run only where the system resolves the name. On Stewart's Windows machine a
+lookup of `ip6-localhost` through `System.Net.Dns` failed on 2026-12-03 (`No such host is known`),
+so both are expected to skip there; Linux and macOS are unmeasured.
+
+### 4. The `test610.pl` actions
+
+Each action runs in turn and the first that fails ends the line, as the script's `die` does.
+
+| Action | Does | Fails when |
+| --- | --- | --- |
+| `mkdir p` | creates the one directory `p` | `p` exists, or its parent does not (`Directory.CreateDirectory` alone would accept both) |
+| `rmdir p` | deletes the empty directory `p` | `p` is not a directory, or is not empty |
+| `rm p` | deletes the file `p` | `p` is not a file (`File.Delete` alone would accept a missing one) |
+| `move a b` | moves the file `a` to `b`, replacing a file there | `a` is not a file, or `b` is a directory. Perl's `File::Copy::move` would move into such a directory; no case asks it to |
+| `gone p` | changes nothing | a file or directory `p` exists |
+
+### 5. `test613.pl prepare <directory>`
+
+In this order, failing when `<directory>` exists or its parent does not:
+
+| Entry | Content | Last write (UTC) | Read-only |
+| --- | --- | --- | --- |
+| `<directory>/asubdir/` | empty directory | left as made | no |
+| `<directory>/plainfile.txt` | `Test file to support curl test suite` and a line feed (37 bytes) | 2000-01-01 12:00:00 (`946728000`) | no |
+| `<directory>/emptyfile.txt` | nothing | 2000-01-01 12:00:00 | no |
+| `<directory>/rofile.txt` | `Read-only test file to support curl test suite` and a line feed (47 bytes) | 2000-12-31 12:00:00 (`978264000`) | yes |
+
+`rofile.txt` is written, then dated, then marked:
+
+| Platform | Mark | Undo |
+| --- | --- | --- |
+| Windows | `File.SetAttributes(path, FileAttributes.ReadOnly)` | `File.SetAttributes(path, FileAttributes.Normal)` |
+| Linux and macOS | `File.SetUnixFileMode(path, UserRead \| GroupRead \| OtherRead)` (`0444`) | `File.SetUnixFileMode` with read and write for user, group and others (`0666`) |
+
+The two calls sit behind an `OperatingSystem.IsWindows()` guard, which the platform analyzer
+requires. The script's `0666` and `0777` on the other entries are not applied: they keep the modes
+they are made with, no byte Surl sends for them depends on it, and the rewritten listing masks
+what differs. The Cygwin `chattr` calls have no counterpart.
+
+**What the SFTP listing shows.** Today, on every platform, Surl's `longname` for any file starts
+`-rw-r--r--` and its `ATTRS` permissions are `0100644` (`SftpReply`), so case 613's `-r-???????`
+cannot match. [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md)
+and ADR-0054's Amendment 2 decide `-r--r--r--` and `0100444` for a read-only file, found on Windows
+by the attribute and on Linux and macOS by the missing owner-write bit, which both marks above
+satisfy whatever account runs the suite; BL-2321, BL-2322 and BL-2332 build it.
+
+**Cleanup.** A case may leave `rofile.txt` read-only: case 1583 has no postcheck, and a timed-out
+or failed run may not reach one. So when a case that ran `prepare` ends, however it ends, the
+runner makes that `rofile.txt` writable again if it is still there, after the verify check.
+Without it, Windows refuses the recursive delete of the run's folder and `DeleteBestEffort` leaves
+it behind.
+
+### 6. `test613.pl postprocess <directory> [<file> [<seconds>]]`
+
+1. Make `<directory>/rofile.txt` writable, then delete it, `emptyfile.txt` and `plainfile.txt`, and
+   the directory `asubdir`. A failure of any of these is ignored.
+2. Delete `<directory>`. It fails the postcheck when the directory is missing or still holds
+   anything.
+3. With `<seconds>`: pass when `<file>` exists and its last-write time in whole Unix seconds is
+   `<seconds>`, else fail; the file is not rewritten. Case 1446 gives `978264000`, `rofile.txt`'s
+   time, which `--remote-time` must have set on `%LOGDIR/curl1446.out` after the directory has
+   gone (1445 gives `946728000`).
+4. With `<file>` alone, when it exists and is not empty: rewrite it as the canonical listing below.
+   With neither (case 615), or a missing or empty file, change nothing.
+
+The rewrite reads the file as Latin-1 lines. Each line is matched, without its line feed, against
+`^(.)(..).(..).(..).\s*(\S+)\s+\S+\s+\S+\s+(\S+)\s+(\S+\s+\S+\s+\S+)\s+(.*)$`, with
+`RegexOptions.ECMAScript` so `\s` and `\S` are ASCII as Perl reads these bytes. (Corrected in
+BL-2341, decided by Claude under Stewart's delegation: as first written the pattern lacked the `.`
+before the first `\s*`, so the permissions' tenth character was read as the link count. The script
+at the tag has it.)
+
+| First character | Becomes |
+| --- | --- |
+| `d`, name (group 8) `.` or `..` | dropped |
+| `d` | `d?????????    N U         U               N ???  N NN:NN <name>` |
+| `-` | groups 1 and 2, `???????`, group 5 right-aligned in 5 columns, ` U         U `, group 6 right-aligned in 15 columns, a space, group 7 as written, a space, group 8 |
+| anything else, or no match | kept as it was |
+
+Each rewritten line ends with a line feed. The lines are then sorted, stably and ordinally, by
+what follows their first 57 characters (the name in a canonical line; empty for a shorter line) and
+written back to the file. Two differences from the script, neither reached by a line Surl sends:
+Perl, on a line that does not match, reuses the previous line's captures, and C# keeps the line;
+and Perl's `%5d` and `%15d` convert a non-number, where C# right-aligns the text.
+
+### 7. What stays skipped
+
+38 cases at the tag have a `<precheck>` or a `<postcheck>` (every file in `data/` searched,
+2026-12-03). 23 have only recognised ones: the 22 of forms 1 to 9 (8, 241, 608, 610-615, 624, 625,
+627, 638, 639, 762, 1082, 1083, 1443, 1444, 1446, 1583, 1683) and 1445. The other 15:
+
+| Cases | Line | Reason once forms 1 to 9 are built |
+| --- | --- | --- |
+| 307 | precheck: `test307.pl %CURL`, a script that runs curl | `precheck` |
+| 1085 | precheck: `%RESOLVE --ipv6 ::1`; it names no server, so recognising it would only change the reason | `precheck` |
+| 1291 | precheck: a Perl loop writing a `-K` file, redirected; no server | `precheck` |
+| 2072 | precheck: a Perl test of `$^O`; its server is `file` | `precheck` |
+| 1013, 1014, 1022, 1023 | postcheck: `test1013.pl` or `test1022.pl` against `../curl-config`, a file of upstream's build tree that a run here does not have; no server | `postcheck` |
+| 1026, 1027 | postcheck: a Perl line count over curl's `--manual` or `--help` output; no server | `postcheck` |
+| 518, 537, 678, 1960 | precheck: `%LIBTESTS lib%TESTNUMBER check` | `libtest`, which applies first |
+| 1182 | shell commands and `grep` | `disabled-upstream`, which applies first |
+
+1445's checks are forms 8 and 9, but its only server is `file`, so it moves from `precheck` to
+`no-server-half`. On the current table's counts, `precheck` falls from 19 to 4 and `postcheck`
+from 14 to 6. None of the 22 skips for another of decision 3's reasons under a reference build that
+has `sftp` and `IPv6` as the Windows x64, Linux and macOS pins do: they name only the features
+`cookies` (8), `IPv6` (241, 1083) and `http` (1683), and no `<servercmd>` or strip line.
+
+### Consequences
+
+- Each of the 22 gets a verdict or, for 241 and 1083, a `precheck:` skip where the name does not
+  resolve. A verdict need not be a pass. From the code and ADRs, unmeasured: 613 fails until the
+  read-only listing is built; 615 (curl exit 9 uploading over `rofile.txt`) until BL-2321 and
+  BL-2323 refuse it; and 614 sends `chmod 444`, which Surl answers `OP_UNSUPPORTED` (ADR-0054
+  decision 10), so it is expected to fail while that stands. BL-2343 records the verdicts and
+  files what fails.
+- Only the exact forms above are played. A new tag or a new form is a new amendment.

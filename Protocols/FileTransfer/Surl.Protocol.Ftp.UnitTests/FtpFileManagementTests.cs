@@ -56,6 +56,37 @@ public sealed class FtpFileManagementTests
     }
 
     [TestMethod]
+    [DataRow("DELE a.txt", "550 Not permitted\r\n", DisplayName = "DELE of it")]
+    [DataRow("RNFR dir\r\nRNTO a.txt", "350 Ready for RNTO\r\n553 Cannot rename a directory onto a file\r\n", DisplayName = "A directory renamed onto it")]
+    public async Task Command_OnAReadOnlyFile_IsRefusedAndKeepsTheFile(string commands, string replies)
+    {
+        var fileSystem = new UnitTestReadOnlyFilesContentFileSystem();
+        fileSystem.MarkReadOnly("a.txt");
+
+        var written = await ServeLoggedInAsync(commands + "\r\n", TestContext.CancellationToken, contentStore: fileSystem.ContentStore());
+
+        Assert.AreEqual(replies, written);
+        Assert.AreEqual(ContentEntryKind.File, fileSystem.GetEntryKind(Path.Join(InMemoryContentFileSystem.RootPath, "a.txt")));
+    }
+
+    [TestMethod]
+    public async Task Rnto_AFileOntoAReadOnlyFile_Answers550AndKeepsBoth()
+    {
+        var fileSystem = new UnitTestReadOnlyFilesContentFileSystem();
+        fileSystem.MarkReadOnly("a.txt");
+        using (var file = fileSystem.CreateFileForAsyncWrite(Path.Join(InMemoryContentFileSystem.RootPath, "b.txt")))
+        {
+            file.Write("bee\n"u8);
+        }
+
+        var written = await ServeLoggedInAsync("RNFR b.txt\r\nRNTO a.txt\r\n", TestContext.CancellationToken, contentStore: fileSystem.ContentStore());
+
+        Assert.AreEqual("350 Ready for RNTO\r\n550 Not permitted\r\n", written);
+        Assert.AreEqual(FileText, FtpUploadTests.ReadFile(fileSystem.Inner, "a.txt"));
+        Assert.AreEqual("bee\n", FtpUploadTests.ReadFile(fileSystem.Inner, "b.txt"));
+    }
+
+    [TestMethod]
     public async Task Mkd_CreatesTheDirectory()
     {
         var fileSystem = StandardFileSystem();

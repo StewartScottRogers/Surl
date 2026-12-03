@@ -37,7 +37,9 @@ public interface IHttp3ExtendedConnectHandler
     /// Serves a stream that opened with <see cref="BidirectionalStreamSignal"/> or is of
     /// <see cref="UnidirectionalStreamType"/> but names no session of this handler that is open now:
     /// one whose <c>CONNECT</c> has not arrived yet, has ended, or was never this handler's. The
-    /// handler holds it, resets it or drops it, as its protocol says.
+    /// handler holds it, resets it or drops it, as its protocol says. A throw ends that stream alone
+    /// and is noted in the exchange log; a unidirectional stream with anything left to stop is stopped
+    /// with <c>STOP_SENDING</c> <c>H3_INTERNAL_ERROR</c> (ADR-0198 amendment 3).
     /// </summary>
     /// <param name="stream">The stream, read past its signal or type and its session ID.</param>
     /// <param name="cancellationToken">Cancelled when the connection ends, fails or shuts down.</param>

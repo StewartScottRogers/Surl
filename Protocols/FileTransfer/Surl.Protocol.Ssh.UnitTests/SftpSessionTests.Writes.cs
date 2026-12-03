@@ -185,11 +185,9 @@ public sealed partial class SftpSessionTests
     }
 
     [TestMethod]
-    [DataRow(typeof(IOException), DisplayName = "a disk fault")]
-    [DataRow(typeof(UnauthorizedAccessException), DisplayName = "access refused")]
-    public async Task Upload_TheStoreFailsToOpen_IsWriteFailedWithTheMessageInTheNoteOnly(Type failureType)
+    public async Task Upload_TheStoreFailsToOpen_IsWriteFailedWithTheMessageInTheNoteOnly()
     {
-        var failure = (Exception)Activator.CreateInstance(failureType, @"disk C:\secret failed")!;
+        var failure = new IOException(@"disk C:\secret failed");
         var store = new ContentStore(InMemoryContentFileSystem.RootPath, new UnitTestWriteFailingContentFileSystem(StandardFiles(), failure), UploadsOn);
 
         var run = await RunAsync(store, Open(1, "/new.txt", CurlUpload), Request(9, 2, Text("/a.txt"), UInt32(1), UInt64(3)));
@@ -197,6 +195,18 @@ public sealed partial class SftpSessionTests
         CollectionAssert.AreEqual(Status(1, 4, "Write failed"), run.Replies[0]);
         CollectionAssert.AreEqual(Status(2, 4, "Write failed"), run.Replies[1]);
         CollectionAssert.Contains(run.Notes, @"SFTP OPEN /new.txt WRITE|CREAT|TRUNC -> FAILURE: disk C:\secret failed");
+    }
+
+    [TestMethod]
+    public async Task Upload_TheFileSystemRefusesAccessAtTheOpen_IsPermissionDenied()
+    {
+        var store = new ContentStore(InMemoryContentFileSystem.RootPath, new UnitTestWriteFailingContentFileSystem(StandardFiles(), new UnauthorizedAccessException(@"disk C:\secret denied")), UploadsOn);
+
+        var run = await RunAsync(store, Open(1, "/new.txt", CurlUpload), Request(9, 2, Text("/a.txt"), UInt32(1), UInt64(3)));
+
+        CollectionAssert.AreEqual(Status(1, 3, "Permission denied"), run.Replies[0]);
+        CollectionAssert.AreEqual(Status(2, 3, "Permission denied"), run.Replies[1]);
+        CollectionAssert.Contains(run.Notes, "SFTP OPEN /new.txt WRITE|CREAT|TRUNC -> PERMISSION_DENIED: not permitted there");
     }
 
     [TestMethod]
@@ -439,14 +449,12 @@ public sealed partial class SftpSessionTests
     }
 
     [TestMethod]
-    [DataRow(0x00000004u, DisplayName = "chmod: PERMISSIONS")]
     [DataRow(0x00000002u, DisplayName = "chown and chgrp: UIDGID")]
     [DataRow(0x80000000u, DisplayName = "EXTENDED")]
-    public async Task SetStat_PermissionsOrOwners_IsOperationUnsupportedAndChangesNothing(uint flags)
+    public async Task SetStat_OwnersOrExtended_IsOperationUnsupportedAndChangesNothing(uint flags)
     {
         var attributes = flags switch
         {
-            0x00000004u => Concat(UInt32(flags), UInt32(0x8180)),
             0x00000002u => Concat(UInt32(flags), UInt32(1000), UInt32(1000)),
             _ => Concat(UInt32(flags), UInt32(1), Text("x@example.com"), Text("y")),
         };
@@ -455,6 +463,43 @@ public sealed partial class SftpSessionTests
 
         CollectionAssert.AreEqual(Status(1, 8, "Permissions and owners are not kept"), run.Replies[0]);
         CollectionAssert.AreEqual(Status(3, 8, "Permissions and owners are not kept"), run.Replies[2]);
+    }
+
+    [TestMethod]
+    public async Task SetStat_PermissionsKeepingOwnerWrite_IsSuccessAndChangesNothingEvenWithoutAllowUploads()
+    {
+        var attributes = Concat(UInt32(4), UInt32(0x81A4));
+
+        var run = await RunAsync(WritableStore(new()), Request(9, 1, Text("/a.txt"), attributes), Open(2, "/a.txt"), Request(10, 3, Handle(0), attributes));
+
+        CollectionAssert.AreEqual(Status(1, 0, "Success"), run.Replies[0]);
+        CollectionAssert.AreEqual(Status(3, 0, "Success"), run.Replies[2]);
+        Assert.AreEqual("hello world\n", TextOf("a.txt"));
+        CollectionAssert.Contains(run.Notes, "SFTP SETSTAT /a.txt -> OK");
+    }
+
+    [TestMethod]
+    public async Task SetStat_PermissionsWithoutOwnerWrite_MarksTheFileReadOnlyAndRefusesLaterWrites()
+    {
+        var attributes = Concat(UInt32(4), UInt32(0x8124));
+
+        var run = await RunAsync(WritableStore(), Request(9, 1, Text("/a.txt"), attributes), Request(9, 2, Text("/a.txt"), Sizes(1)), Open(3, "/a.txt"), Request(10, 4, Handle(0), attributes));
+
+        CollectionAssert.AreEqual(Status(1, 0, "Success"), run.Replies[0]);
+        CollectionAssert.AreEqual(Status(2, 3, "Permission denied"), run.Replies[1]);
+        CollectionAssert.AreEqual(Status(4, 0, "Success"), run.Replies[3]);
+        Assert.AreEqual("hello world\n", TextOf("a.txt"));
+    }
+
+    [TestMethod]
+    public async Task SetStat_PermissionsWithoutOwnerWriteWithUploadsOff_IsPermissionDeniedAndMarksNothing()
+    {
+        var attributes = Concat(UInt32(4), UInt32(0x8124));
+
+        var run = await RunAsync(WritableStore(new()), Request(9, 1, Text("/a.txt"), attributes), Open(2, "/a.txt"), Request(10, 3, Handle(0), attributes));
+
+        CollectionAssert.AreEqual(Status(1, 3, "Permission denied"), run.Replies[0]);
+        CollectionAssert.AreEqual(Status(3, 3, "Permission denied"), run.Replies[2]);
     }
 
     [TestMethod]
@@ -634,8 +679,8 @@ public sealed partial class SftpSessionTests
     [TestMethod]
     public async Task QuoteCommands_AsCurlSendsThem_AreAnsweredAsTheAdrDecides()
     {
-        // ADR-0054 decision 11: rename, rm, mkdir, rmdir, mtime and atime succeed; chmod, chown,
-        // ln and statvfs are refused, so curl exits 21 for each.
+        // ADR-0054 decision 11 as BL-2363 amends it: rename, rm, mkdir, rmdir, mtime, atime and
+        // chmod succeed (chmod changes nothing); chown, ln and statvfs are refused, so curl exits 21.
         var run = await RunAsync(
             WritableStore(),
             Request(18, 1, Text("//a.txt"), Text("//c.txt")),
@@ -650,17 +695,118 @@ public sealed partial class SftpSessionTests
             Request(200, 10, Text("statvfs@openssh.com"), Text("/")),
             Request(13, 11, Text("/c.txt")));
 
-        foreach (var id in new uint[] { 1, 2, 3, 5, 6, 11 })
+        foreach (var id in new uint[] { 1, 2, 3, 5, 6, 7, 11 })
         {
             CollectionAssert.AreEqual(Status(id, 0, "Success"), run.Replies[(int)id - 1]);
         }
 
-        CollectionAssert.AreEqual(Status(7, 8, "Permissions and owners are not kept"), run.Replies[6]);
         CollectionAssert.AreEqual(Status(8, 8, "Permissions and owners are not kept"), run.Replies[7]);
         CollectionAssert.AreEqual(Status(9, 8, "Symbolic links cannot be created"), run.Replies[8]);
         CollectionAssert.AreEqual(Status(10, 8, "Extension not supported"), run.Replies[9]);
         CollectionAssert.AreEqual(new[] { ".hidden.txt", ".surl", "dir" }, RootNames());
     }
+
+    [TestMethod]
+    public async Task Open_ReadOnlyFileForWriteCreateTruncate_IsPermissionDeniedWithNoHandle() =>
+        await AssertOpenOfAReadOnlyFileIsRefusedAsync(CurlUpload, "WRITE|CREAT|TRUNC");
+
+    [TestMethod]
+    public async Task Open_ReadOnlyFileForWriteAppend_IsPermissionDeniedWithNoHandle() =>
+        await AssertOpenOfAReadOnlyFileIsRefusedAsync(CurlAppend, "WRITE|APPEND|CREAT");
+
+    [TestMethod]
+    public async Task Open_ReadOnlyFileForWriteWithoutCreate_IsPermissionDeniedWithNoHandle() =>
+        await AssertOpenOfAReadOnlyFileIsRefusedAsync(CurlResume, "WRITE");
+
+    [TestMethod]
+    public async Task Open_ReadOnlyFileForWriting_LeavesItsBytesAndNoTemporaryFile()
+    {
+        await RunAsync(ReadOnlyFileStore(), OpenCarrying(1, "/a.txt", CurlUpload, CurlFileMode), Write(2, 0, 0, "x"), Close(3, 0));
+
+        Assert.AreEqual("hello world\n", TextOf("a.txt"));
+        CollectionAssert.AreEqual(StandardRootNames, RootNames());
+    }
+
+    [TestMethod]
+    public async Task Remove_ReadOnlyFile_IsPermissionDeniedAndKeepsIt()
+    {
+        var run = await RunAsync(ReadOnlyFileStore(), Request(13, 1, Text("/a.txt")));
+
+        CollectionAssert.AreEqual(Status(1, 3, "Permission denied"), run.Replies[0]);
+        Assert.AreEqual("hello world\n", TextOf("a.txt"));
+    }
+
+    [TestMethod]
+    public async Task Rename_OfAReadOnlyFile_IsSuccess()
+    {
+        var run = await RunAsync(ReadOnlyFileStore(), Request(18, 1, Text("/a.txt"), Text("/c.txt")));
+
+        CollectionAssert.AreEqual(Status(1, 0, "Success"), run.Replies[0]);
+        Assert.AreEqual("hello world\n", TextOf("c.txt"));
+    }
+
+    [TestMethod]
+    public async Task Rename_OntoAReadOnlyFile_IsFileAlreadyExistsAndKeepsIt()
+    {
+        var run = await RunAsync(
+            ReadOnlyFileStore(),
+            Open(1, "/new.txt", CurlUpload),
+            Close(2, 0),
+            Request(18, 3, Text("/new.txt"), Text("/a.txt")));
+
+        CollectionAssert.AreEqual(Status(3, 4, "File already exists"), run.Replies[2]);
+        Assert.AreEqual("hello world\n", TextOf("a.txt"));
+    }
+
+    [TestMethod]
+    public async Task SetStat_SizeOnAReadOnlyFile_IsPermissionDeniedAndAppliesNothing()
+    {
+        var run = await RunAsync(ReadOnlyFileStore(), Request(9, 1, Text("/a.txt"), UInt32(9), UInt64(1), UInt32(1000), UInt32(1000)));
+
+        CollectionAssert.AreEqual(Status(1, 3, "Permission denied"), run.Replies[0]);
+        Assert.AreEqual("hello world\n", TextOf("a.txt"));
+        Assert.AreEqual(WrittenAt, files.GetLastWriteTimeUtc(Path.Join(InMemoryContentFileSystem.RootPath, "a.txt")));
+    }
+
+    [TestMethod]
+    public async Task SetStat_ModificationTimeOnAReadOnlyFile_IsApplied()
+    {
+        var run = await RunAsync(ReadOnlyFileStore(), Request(9, 1, Text("/a.txt"), Times(1000)));
+
+        CollectionAssert.AreEqual(Status(1, 0, "Success"), run.Replies[0]);
+        Assert.AreEqual(DateTimeOffset.FromUnixTimeSeconds(1000), files.GetLastWriteTimeUtc(Path.Join(InMemoryContentFileSystem.RootPath, "a.txt")));
+    }
+
+    [TestMethod]
+    public async Task SetStat_PermissionsOnAReadOnlyFile_IsSuccessAndChangesNothing()
+    {
+        var run = await RunAsync(ReadOnlyFileStore(), Request(9, 1, Text("/a.txt"), UInt32(4), UInt32(CurlFileMode)));
+
+        CollectionAssert.AreEqual(Status(1, 0, "Success"), run.Replies[0]);
+    }
+
+    [TestMethod]
+    public async Task HandleSetStat_SizeOnAHandleOfAReadOnlyFile_IsPermissionDeniedAndAppliesNothing()
+    {
+        var run = await RunAsync(ReadOnlyFileStore(), Open(1, "/a.txt"), Request(10, 2, Handle(0), Sizes(1)));
+
+        CollectionAssert.AreEqual(Status(2, 3, "Permission denied"), run.Replies[1]);
+        Assert.AreEqual("hello world\n", TextOf("a.txt"));
+        CollectionAssert.Contains(run.Notes, "SFTP FSETSTAT /a.txt -> PERMISSION_DENIED: not permitted there");
+    }
+
+    private async Task AssertOpenOfAReadOnlyFileIsRefusedAsync(uint flags, string flagNames)
+    {
+        var run = await RunAsync(ReadOnlyFileStore(), OpenCarrying(1, "/a.txt", flags, CurlFileMode), Write(2, 0, 0, "x"));
+
+        CollectionAssert.AreEqual(Status(1, 3, "Permission denied"), run.Replies[0]);
+        CollectionAssert.AreEqual(Status(2, 4, "Invalid handle"), run.Replies[1]);
+        CollectionAssert.Contains(run.Notes, $"SFTP OPEN /a.txt {flagNames} -> PERMISSION_DENIED: not permitted there");
+    }
+
+    // The standard tree with uploads on and /a.txt read-only.
+    private ContentStore ReadOnlyFileStore() =>
+        new(InMemoryContentFileSystem.RootPath, new UnitTestReadOnlyContentFileSystem(StandardFiles(), "a.txt"), UploadsOn);
 
     private ContentStore WritableStore(ContentExposureOptions? options = null, Action<InMemoryContentFileSystem>? addEntries = null) =>
         Store(options ?? UploadsOn, files = new InMemoryContentFileSystem(clock), addEntries);

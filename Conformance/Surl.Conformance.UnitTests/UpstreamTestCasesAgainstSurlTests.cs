@@ -537,18 +537,43 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             }
         }
 
+        // Plays the case once, and once more with fresh server halves and a fresh folder when the Windows reference
+        // curl hit libssh2's key exchange defect (ADR-0062; BL-2366). Any other outcome is the case's result.
         private async Task<UpstreamTestCaseResult> RunSelectedCaseAsync(
             int number, byte[] source, CaseClient client, CaseTlsSettings tlsSettings, string? httpUnixSocketPath, string? socksUnixSocketPath, CancellationToken cancellationToken)
+        {
+            var attempt = new CaseAttempt();
+            var result = await RunSelectedCaseOnceAsync(number, source, client, tlsSettings, httpUnixSocketPath, socksUnixSocketPath, attempt, cancellationToken);
+            if (!attempt.HitLibssh2KeyExchangeDefect)
+            {
+                return result;
+            }
+
+            testContext.WriteLine($"{client.LogPrefix}test{number}: curl failed with libssh2's \"{Libssh2KeyExchangeDefect.Message}\" (ADR-0062); running the case once more.");
+            DeleteBestEffort(new DirectoryInfo(Path.Combine(work, $"{client.LogPrefix}test{number}")));
+
+            return await RunSelectedCaseOnceAsync(number, source, client, tlsSettings, httpUnixSocketPath, socksUnixSocketPath, new CaseAttempt(), cancellationToken);
+        }
+
+        private sealed class CaseAttempt
+        {
+            public bool HitLibssh2KeyExchangeDefect { get; set; }
+        }
+
+        private async Task<UpstreamTestCaseResult> RunSelectedCaseOnceAsync(
+            int number, byte[] source, CaseClient client, CaseTlsSettings tlsSettings, string? httpUnixSocketPath, string? socksUnixSocketPath, CaseAttempt attempt, CancellationToken cancellationToken)
         {
             // The case's folder stands for runtests' own: curl's working directory, %PWD and
             // HOME, with %LOGDIR the relative "log" inside it, as runtests runs one case at a time.
             var caseDirectory = Directory.CreateDirectory(Path.Combine(work, $"{client.LogPrefix}test{number}")).FullName;
             const string logDirectory = "log";
             Directory.CreateDirectory(Path.Combine(caseDirectory, logDirectory));
-            await using var serverHalves = await UpstreamTestCaseServerHalves.StartAsync(tlsSettings.For(UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features))), tlsSettings.MutualTls, httpUnixSocketPath, socksUnixSocketPath, cancellationToken);
+            var selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
+            await using var serverHalves = await UpstreamTestCaseServerHalves.StartAsync(tlsSettings.For(selected), tlsSettings.MutualTls, httpUnixSocketPath, socksUnixSocketPath, cancellationToken);
             await using var tlsSrp = UpstreamTestCaseTlsSrpServerHalf.Start(tlsSrpAccounts, cancellationToken);
 
-            var testCase = UpstreamTestCaseParser.Parse(source, RunEnvironment(number, caseDirectory, logDirectory, serverHalves, tlsSrp, client, httpUnixSocketPath, socksUnixSocketPath, source));
+            var environment = RunEnvironment(number, caseDirectory, logDirectory, serverHalves, tlsSrp, client, httpUnixSocketPath, socksUnixSocketPath, source);
+            var testCase = UpstreamTestCaseParser.Parse(source, environment);
             UpstreamTestCaseCommandLine commandLine;
             HttpUpstreamTestCaseReplies replies;
             FtpUpstreamTestCaseReplies ftpReplies;
@@ -585,6 +610,15 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 return UpstreamTestCaseResult.Fail(number, "command");
             }
 
+            // As runtests: the precheck before the <file> files and curl, the postcheck after curl and before
+            // anything it may rewrite or move is read (ADR-0080, amendment of BL-2340).
+            using var checks = new UpstreamTestCaseChecks(
+                number, selected, new UpstreamTestCaseCheckWorkspace(new FileSystemUpstreamTestCaseCheckFiles(), caseDirectory, environment.Variables, new DnsUpstreamTestCaseHostResolver()));
+            if (checks.RunPrecheck() is { } precheckSkip)
+            {
+                return precheckSkip;
+            }
+
             await WriteFilesAsync(caseDirectory, commandLine, cancellationToken);
             var smbRoot = caseDirectory + "-smb";
             await WriteFileServerFilesAsync(number, testCase, families, Path.Combine(caseDirectory, logDirectory), smbRoot, cancellationToken);
@@ -613,11 +647,26 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 return UpstreamTestCaseResult.Fail(number, UpstreamTestCaseResult.TimeoutReason);
             }
 
+            if (Libssh2KeyExchangeDefect.Matches(OperatingSystem.IsWindows(), curl.ExitCode, curl.StandardError))
+            {
+                attempt.HitLibssh2KeyExchangeDefect = true;
+
+                return UpstreamTestCaseResult.Fail(number, "libssh2-key-exchange-defect");
+            }
+
             await serverHalves.WaitForExchangesToEndAsync(TimeSpan.FromSeconds(2), cancellationToken);
             await File.WriteAllBytesAsync(Path.Combine(caseDirectory, commandLine.StandardOutputFile), curl.StandardOutput, cancellationToken);
             await File.WriteAllTextAsync(Path.Combine(caseDirectory, commandLine.StandardErrorFile), curl.StandardError, cancellationToken);
+            if (checks.RunPostcheck() is { } postcheckFailure)
+            {
+                testContext.WriteLine($"{client.LogPrefix}test{number}: {postcheckFailure}{Environment.NewLine}{serverHalves.Notes}");
+                Failures.Record(number, $"{postcheckFailure}\ncurl exit code: {curl.ExitCode}\ncurl stderr:\n{curl.StandardError}\nserver halves:\n{serverHalves.Notes}");
+                return UpstreamTestCaseResult.Fail(number, UpstreamTestCaseResult.PostcheckReason);
+            }
+
             var outputFile = Path.Combine(caseDirectory, commandLine.OutputFile);
-            var output = File.Exists(outputFile) ? await File.ReadAllBytesAsync(outputFile, cancellationToken) : [];
+            var output = File.Exists(outputFile) ? await File.ReadAllBytesAsync(outputFile, cancellationToken)
+                : UpstreamTestCaseCommandLine.ChecksReplyDataAgainstStandardOutput(testCase) ? curl.StandardOutput : [];
             var received = arrivalLog.Bytes;
             // runtests compares <upload> with %LOGDIR/upload.<N>; the FTP, TFTP and mail server
             // halves keep their uploads in memory, and an SCP or SFTP upload lands in that very file.

@@ -34,6 +34,28 @@ internal sealed class UnitTestInMemoryContentFileSystem : IContentFileSystem
     /// </summary>
     public bool FailWrites { get; init; }
 
+    /// <summary>When set, creating a file for writing throws it.</summary>
+    public Exception? CreateFailure { get; init; }
+
+    /// <summary>When set, every write to a file created for writing throws it.</summary>
+    public Exception? WriteFailure { get; init; }
+
+    /// <summary>
+    /// When set, the file at this path turns read-only as soon as a file is created for
+    /// writing, as one marked while an upload is under way does.
+    /// </summary>
+    public string? PathMadeReadOnlyByAnUpload { get; init; }
+
+    private readonly HashSet<string> readOnlyFiles = new(StringComparer.Ordinal);
+
+    public UnitTestInMemoryContentFileSystem MakeReadOnly(string path)
+    {
+        readOnlyFiles.Add(path);
+        return this;
+    }
+
+    public bool IsReadOnlyFile(string path) => readOnlyFiles.Contains(path);
+
     public UnitTestInMemoryContentFileSystem AddDirectory(string path)
     {
         entries[path] = ContentEntryKind.Directory;
@@ -57,7 +79,18 @@ internal sealed class UnitTestInMemoryContentFileSystem : IContentFileSystem
     /// </summary>
     public Stream CreateFileForAsyncWrite(string path)
     {
-        var contents = FailWrites ? new FailingWriteStream() : new MemoryStream();
+        if (CreateFailure is not null)
+        {
+            throw CreateFailure;
+        }
+
+        if (PathMadeReadOnlyByAnUpload is not null)
+        {
+            MakeReadOnly(PathMadeReadOnlyByAnUpload);
+        }
+
+        var failure = FailWrites ? new IOException("There is not enough space on the disk.") : WriteFailure;
+        var contents = failure is null ? new MemoryStream() : new FailingWriteStream(failure);
         entries[path] = ContentEntryKind.File;
         writtenFiles[path] = contents;
         return contents;
@@ -96,9 +129,9 @@ internal sealed class UnitTestInMemoryContentFileSystem : IContentFileSystem
             .ToList();
     }
 
-    private sealed class FailingWriteStream : MemoryStream
+    private sealed class FailingWriteStream(Exception failure) : MemoryStream
     {
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
-            throw new IOException("There is not enough space on the disk.");
+            throw failure;
     }
 }

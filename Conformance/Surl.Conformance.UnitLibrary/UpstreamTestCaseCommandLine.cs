@@ -69,10 +69,24 @@ public sealed record UpstreamTestCaseCommandLine(
             BuildArguments(number, testCase, logDirectory, outputFile).Select(passCaseBytes).ToList(),
             ReadStandardInput(testCase),
             ReadFiles(testCase),
-            ReadEnvironment(testCase).ToDictionary(setting => setting.Key, setting => passCaseBytes(setting.Value), StringComparer.Ordinal),
+            ReadEnvironment(number, testCase).ToDictionary(setting => setting.Key, setting => passCaseBytes(setting.Value), StringComparer.Ordinal),
             outputFile,
             $"{logDirectory}/stdout{number}",
             $"{logDirectory}/stderr{number}");
+    }
+
+    /// <summary>
+    /// Says whether the reply's <c>&lt;data&gt;</c> is checked against the program's standard output rather than
+    /// the <c>--output</c> file: a <c>&lt;tool&gt;</c> program is run without curl's options, so no output file is
+    /// ever written and a libtest's received body goes to its standard output (BL-2359).
+    /// </summary>
+    /// <param name="testCase">The parsed case.</param>
+    /// <returns><see langword="true"/> when the case names a tool.</returns>
+    public static bool ChecksReplyDataAgainstStandardOutput(UpstreamTestCase testCase)
+    {
+        ArgumentNullException.ThrowIfNull(testCase);
+
+        return testCase.FindPart("client", "tool") is not null;
     }
 
     private static string DecodeCaseBytesAsUtf8(string latin1Text)
@@ -148,9 +162,16 @@ public sealed record UpstreamTestCaseCommandLine(
             ? new UpstreamTestCaseClientFile(sameName[0].Attributes["name"], sameName.SelectMany(part => part.ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule.CutThenForceCrlf)).ToArray())
             : throw new FormatException($"<{sameName[0].Name}> has no name attribute.");
 
-    private static Dictionary<string, string> ReadEnvironment(UpstreamTestCase testCase)
+    private static Dictionary<string, string> ReadEnvironment(int number, UpstreamTestCase testCase)
     {
         var environment = new Dictionary<string, string>(StringComparer.Ordinal);
+        // runtests puts the case's number in CURL_TESTNUM; a libtest reads it as its test number, and a program
+        // that several cases share (lib544 for 545, lib1571 for 1574) picks its request by it (BL-2360).
+        if (testCase.FindPart("client", "tool") is not null)
+        {
+            environment["CURL_TESTNUM"] = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         // getpart reads every <setenv> part, so test 433 gets COLUMNS from its second one beside the first.
         var lines = (testCase.FindSection("client")?.Parts ?? []).Where(part => part.Name == "setenv").SelectMany(part => part.Lines);
 

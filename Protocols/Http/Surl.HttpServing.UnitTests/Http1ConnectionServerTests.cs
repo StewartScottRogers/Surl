@@ -114,6 +114,22 @@ public sealed class Http1ConnectionServerTests
     }
 
     [TestMethod]
+    [DataRow("HEAD", "Host: a.test\r\nHost: b.test\r\n", "", DisplayName = "HEAD with two Host fields")]
+    [DataRow("HEAD", "Host: a.test\r\nContent-Length: x\r\n", "", DisplayName = "HEAD with an invalid Content-Length")]
+    [DataRow("GET", "Host: a.test\r\nHost: b.test\r\n", "400 Bad Request\n", DisplayName = "GET with two Host fields")]
+    [DataRow("GET", "Host: a.test\r\nContent-Length: x\r\n", "400 Bad Request\n", DisplayName = "GET with an invalid Content-Length")]
+    public async Task ServeAsync_MalformedHead_IsRefused400WithABodyUnlessTheMethodIsHead(string method, string fields, string body)
+    {
+        var (connection, handler) = await ServeAsync($"{method} /a HTTP/1.1\r\n{fields}\r\n");
+
+        Assert.AreEqual(
+            $"HTTP/1.1 400 Bad Request\r\nDate: {NowHttpDate}\r\nServer: surl\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: 16\r\nConnection: close\r\n\r\n{body}",
+            Latin1(connection.WrittenBytes));
+        Assert.IsEmpty(handler.Requests);
+        Assert.IsTrue(connection.WritesCompleted, "The refusal closes the connection.");
+    }
+
+    [TestMethod]
     public async Task ServeAsync_HeadPastMaxRequestHead_IsRefused431WhenTheHandlerWordsNoRefusal()
     {
         var log = new RecordingExchangeLog();

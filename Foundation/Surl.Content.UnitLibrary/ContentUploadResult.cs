@@ -12,8 +12,9 @@ public enum ContentUploadResult
     Written = 0,
 
     /// <summary>
-    /// Nothing was written: uploads are off, or the location is hidden, a directory, or not
-    /// inside an existing directory. Each protocol answers it with its own "not permitted"
+    /// Nothing was written: uploads are off, the location is hidden, a directory, a read-only
+    /// file, or not inside an existing directory, or the file system refused access while the
+    /// upload was staged or renamed over its target. Each protocol answers it with its own "not permitted"
     /// (HTTP 405 with <c>Allow</c>, FTP 550, TFTP error 2).
     /// </summary>
     NotPermitted = 1,

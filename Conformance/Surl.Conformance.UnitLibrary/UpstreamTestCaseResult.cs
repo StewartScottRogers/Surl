@@ -19,6 +19,12 @@ public sealed record UpstreamTestCaseResult(int Number, UpstreamTestCaseOutcome 
     public const string TimeoutReason = "timeout";
 
     /// <summary>
+    /// The reason a case fails when its recognised <c>&lt;postcheck&gt;</c> fails; its verify
+    /// section is then not checked.
+    /// </summary>
+    public const string PostcheckReason = "postcheck";
+
+    /// <summary>
     /// The result of a case that passed.
     /// </summary>
     /// <param name="number">The case's number.</param>

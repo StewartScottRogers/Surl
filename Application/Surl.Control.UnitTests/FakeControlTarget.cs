@@ -87,6 +87,13 @@ internal sealed class FakeControlTarget : IControlTarget
         return Task.FromResult(Found);
     }
 
+    public Task<bool> SetFileReadOnlyAsync(string path, bool isReadOnly, CancellationToken cancellationToken)
+    {
+        Record($"SetFileReadOnly {path} {isReadOnly}");
+
+        return Task.FromResult(Found);
+    }
+
     public Task PublishMessageAsync(ControlMessage message, CancellationToken cancellationToken)
     {
         Record($"PublishMessage {message.Topic ?? "-"} {message.Queue ?? "-"} {Encoding.UTF8.GetString(message.Payload.Span)} {message.Retain}");

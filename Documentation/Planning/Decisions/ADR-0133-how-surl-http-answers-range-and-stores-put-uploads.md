@@ -50,7 +50,8 @@ under `--allow-uploads` with a login with `201` and the stored file
    3. **A range naming no byte** - its first at or past the end, a zero suffix, or any range of an
       empty file - is answered `416 Range Not Satisfiable` with `Date`, `Server`,
       `Content-Range: bytes */<length>` and `Content-Length: 0`. It is not a refusal: the connection
-      is kept as a `404` keeps it.
+      is kept as a `404` keeps it. (The empty body is superseded by ADR-0186; see the amendment
+      for it below.)
    4. **Ignored, so the whole file is served `200`:** another unit, a syntax RFC 9110 does not give (a
       sign, a non-digit, a last before the first) and a `Range` sent more than once. RFC 9110
       section 14.2 lets a server ignore a `Range`, and curl takes the `200` and exits 0. Several
@@ -58,6 +59,7 @@ under `--allow-uploads` with a login with `201` and the stored file
    5. **`If-Range`**: the range is served only when the field, trimmed, is the `Last-Modified` the
       answer carries, character for character; otherwise the whole file is served `200`. The server
       sends no `ETag`, so an entity-tag `If-Range` never matches (RFC 9110 section 13.1.5).
+      (Amended by ADR-0184 decision 6; see the amendment for it below.)
    6. `Accept-Ranges` is not sent: it is optional (RFC 9110 section 14.3), curl does not need it, and
       adding it would change every `200` already pinned.
 2. **PUT** (`HttpRequestAnswerer.Uploads.cs`, `HttpUploadStream`), served only under
@@ -138,6 +140,36 @@ RFC 2046 section 5.1.
 
 ## Amendment (BL-1447, ADR-0184)
 
-The sentence "the server sends no `ETag`, so an entity-tag `If-Range` never matches" no longer holds once BL-1449
-lands: [ADR-0184](ADR-0184-the-http-server-answers-conditional-requests-and-sends-a-length-and-mtime-etag.md)
-decision 6 makes the server send a strong `ETag` and honour an `If-Range` equal to it.
+The sentence "the server sends no `ETag`, so an entity-tag `If-Range` never matches" no longer holds:
+[ADR-0184](ADR-0184-the-http-server-answers-conditional-requests-and-sends-a-length-and-mtime-etag.md)
+decision 6, built by BL-1449, makes the server send a strong `ETag` and serve the range for an `If-Range`
+equal to it, as well as for one equal to the `Last-Modified`.
+
+## Amendment (BL-2346, ADR-0186)
+
+[ADR-0186](ADR-0186-the-http-servers-own-4xx-and-5xx-refusals-carry-a-short-fixed-text-body.md), built by
+BL-1467, supersedes the empty body of decision 1.3: the `416` carries `Content-Type: text/plain;
+charset=utf-8`, `Content-Length: 26` and the body `416 Range Not Satisfiable` and a line feed, after
+`Content-Range`. The other 4xx answers this ADR names (`403`, `405`, `409`, `413`) carry their status's
+text the same way. The `416` row of the measurement table above records the empty answer fed to curl on
+2026-11-05; `Fixtures/range-unsatisfiable-416` has since been re-recorded with the text.
+
+## Amendment 2 — an `If-Range` sent twice (BL-2350)
+
+Decided by Claude under Stewart's delegation (2026-12-03). It adds to decision 1.5.
+
+Until now a doubled `If-Range` was read as absent, so the range was served even when neither value
+matched. Measured with `Record-CurlExchange.ps1` against pinned upstream curl 8.21.0 (fixture
+`Fixtures/range-if-range-twice-200`): `-r 0-9 -H 'If-Range: "first"' -H 'If-Range: "second"'` sends
+both fields as given, and, fed a `200` with the whole 17-byte file, writes the 17 bytes and exits 0.
+
+**Decision:** a `GET` with a `Range` and more than one `If-Range` field is answered `200` with the
+whole file, whatever the values, including when one or both match.
+
+**Why:** `If-Range` holds one validator, not a list (RFC 9110 section 13.1.5), so two fields give the
+server no condition it can say is true. The whole file is always a correct answer to a `GET`; a range
+of a file that may not be the one the client holds part of can corrupt the client's copy.
+
+**Rejected:** reading a doubled field as absent (the range is served unconditionally); judging the
+first or last value (picks one of two contradictory conditions); refusing the request `400` (RFC 9110
+does not ask for it, and curl would get no file).

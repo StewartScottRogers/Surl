@@ -21,7 +21,13 @@ Public, what a server uses:
   request stream's `HEADERS` within the head timeout, answers a field section past
   `--max-message` `:status 431` itself, resets a malformed request `H3_MESSAGE_ERROR`, and calls
   the handler once per well-formed request on a task of its own. A handler that returns with the
-  request body still arriving is followed by `STOP_SENDING` `H3_NO_ERROR`. On cancellation it
+  request body still arriving is followed by `STOP_SENDING` `H3_NO_ERROR`. A handler that throws
+  ends its own stream only: an answer not ended is reset `H3_INTERNAL_ERROR` (with `STOP_SENDING`
+  while the request is still arriving), and the exchange log names the exception (ADR-0198
+  decision 4 and amendment 1; BL-2327). So does a handler that throws while serving a client
+  unidirectional stream naming no open session: the stream is stopped with `STOP_SENDING`
+  `H3_INTERNAL_ERROR`, if anything is left to stop, and the log names the exception (ADR-0198
+  amendment 3; BL-2355). On cancellation it
   cuts the streams off, sends `GOAWAY` and closes `H3_NO_ERROR`; with `ShutdownGrace` set it
   drains instead (BL-894, ADR-0117 decision 6): every extended CONNECT session is marked
   shutting down and its `AddShutdownWrite` writes are awaited for at most the grace (one that

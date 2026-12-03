@@ -43,6 +43,34 @@ public interface IContentFileSystem
     DateTimeOffset GetLastWriteTimeUtc(string path);
 
     /// <summary>
+    /// Whether the file at <paramref name="path"/> is read-only (ADR-0198 decision 1): the content
+    /// store lets no peer replace, append to, resize or delete it.
+    /// </summary>
+    /// <remarks>
+    /// A seam that marks no file need not implement it: the default answers
+    /// <see langword="false"/>.
+    /// </remarks>
+    /// <param name="path">The full path to look at.</param>
+    /// <returns><see langword="true"/> for a read-only file; <see langword="false"/> for a
+    /// writable file, a directory or nothing.</returns>
+    bool IsReadOnlyFile(string path) => false;
+
+    /// <summary>
+    /// Marks the file at <paramref name="path"/> read-only, or writable again (ADR-0198
+    /// decision 1).
+    /// </summary>
+    /// <remarks>
+    /// A seam that marks no file need not implement it: the default throws
+    /// <see cref="NotSupportedException"/>.
+    /// </remarks>
+    /// <param name="path">The full path of an existing file.</param>
+    /// <param name="isReadOnly"><see langword="true"/> to mark it read-only,
+    /// <see langword="false"/> to make it writable.</param>
+    /// <exception cref="NotSupportedException">The seam marks no file.</exception>
+    void SetFileReadOnly(string path, bool isReadOnly) =>
+        throw new NotSupportedException("This content file system marks no file read-only.");
+
+    /// <summary>
     /// Opens the file at <paramref name="path"/> for asynchronous, read-only access.
     /// </summary>
     /// <param name="path">The full path of an existing file.</param>

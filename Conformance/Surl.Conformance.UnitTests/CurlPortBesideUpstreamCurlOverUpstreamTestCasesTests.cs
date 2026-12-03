@@ -78,7 +78,11 @@ public sealed class CurlPortBesideUpstreamCurlOverUpstreamTestCasesTests
             await WriteMeasurementAsync(run, port, comparison, work.FullName);
 
             Assert.HasCount(paths.Count, allRows);
-            Assert.IsTrue(comparison.Passes, comparison.DescribeFailures());
+
+            // The verdict names only that upstream curl failed; the reason says what differed, so a failure
+            // that does not repeat (BL-2351) can be diagnosed from one run.
+            var upstreamFailureReasons = run.Failures.Format([.. rows.Select(row => row.Upstream).Where(result => result.Outcome == UpstreamTestCaseOutcome.Fail)]);
+            Assert.IsTrue(comparison.Passes, comparison.DescribeFailures() + Environment.NewLine + upstreamFailureReasons);
         }
         finally
         {

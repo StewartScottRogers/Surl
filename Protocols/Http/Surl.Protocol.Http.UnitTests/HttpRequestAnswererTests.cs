@@ -78,7 +78,7 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
-    public async Task AnswerAsync_ChallengedRequest_IsAnEmpty401WithEachChallengeAfterContentLength()
+    public async Task AnswerAsync_ChallengedRequest_IsA401WithTheErrorTextAndEachChallengeAfterContentLength()
     {
         var policy = new UnitTestAuthenticationPolicy(_ => new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Challenge, [BasicChallenge, "Bearer"], null));
 
@@ -94,7 +94,7 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
-    public async Task AnswerAsync_PathWhereNothingExists_IsAnEmpty404()
+    public async Task AnswerAsync_PathWhereNothingExists_IsA404WithTheErrorText()
     {
         var log = new RecordingExchangeLog();
 

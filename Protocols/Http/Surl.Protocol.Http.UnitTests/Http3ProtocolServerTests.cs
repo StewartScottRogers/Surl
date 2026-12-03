@@ -310,6 +310,11 @@ public sealed class Http3ProtocolServerTests
         await client.UntilAsync(() => client.HasEnded(0), Token);
 
         await client.Shutdown.CancelAsync();
+
+        // The server may finish between the client taking what it sent and a check of Serving, so
+        // the close is waited for by itself. The clock is never moved, so the run ends only if
+        // shutdown ends the closing state.
+        await client.UntilAsync(() => client.HasClosed(), Token);
         await client.UntilAsync(() => client.Serving!.IsCompleted, Token);
         await client.Serving!;
 

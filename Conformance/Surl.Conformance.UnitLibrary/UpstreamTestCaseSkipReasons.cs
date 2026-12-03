@@ -24,11 +24,24 @@ public static class UpstreamTestCaseSkipReasons
     /// <summary>The case's command or a file names Perl, a <c>.pl</c> script or a file outside the imported data.</summary>
     public const string NeedsPerl = "needs-perl";
 
-    /// <summary>The case has a <c>&lt;precheck&gt;</c>.</summary>
+    /// <summary>The case has a <c>&lt;precheck&gt;</c> <see cref="UpstreamTestCaseCheckLines"/> does not recognise.</summary>
     public const string Precheck = "precheck";
 
-    /// <summary>The case has a <c>&lt;postcheck&gt;</c>.</summary>
+    /// <summary>
+    /// The case has a <c>&lt;verify&gt;&lt;postcheck&gt;</c> <see cref="UpstreamTestCaseCheckLines"/>
+    /// does not recognise, or a <c>&lt;client&gt;&lt;postcheck&gt;</c>.
+    /// </summary>
     public const string Postcheck = "postcheck";
+
+    /// <summary>A recognised precheck, performed when the case ran, wrote output or failed.</summary>
+    /// <param name="output">What it wrote.</param>
+    /// <returns><c>precheck:</c> and the output's first line.</returns>
+    public static string PrecheckSaid(string output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+
+        return "precheck:" + output.Split('\n')[0].TrimEnd('\r');
+    }
 
     /// <summary>The case names no server, or only <c>file</c> or <c>none</c>.</summary>
     public const string NoServerHalf = "no-server-half";

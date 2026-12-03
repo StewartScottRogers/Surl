@@ -4,4 +4,8 @@ namespace Surl.Composition;
 /// <param name="Name">The child's name, without its path.</param>
 /// <param name="IsFolder">Whether the child is a folder; otherwise it is a file.</param>
 /// <param name="ByteCount">A file's size in bytes; <see langword="null"/> for a folder.</param>
-public sealed record ComposedFolderEntry(string Name, bool IsFolder, long? ByteCount);
+public sealed record ComposedFolderEntry(string Name, bool IsFolder, long? ByteCount)
+{
+    /// <summary>Whether the child is a file marked read-only; always <see langword="false"/> for a folder.</summary>
+    public bool IsReadOnly { get; init; }
+}

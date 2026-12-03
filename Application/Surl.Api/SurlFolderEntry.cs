@@ -4,4 +4,8 @@ namespace Surl.Api;
 /// <param name="Name">The child's name.</param>
 /// <param name="IsFolder">Whether it is a folder; otherwise a file.</param>
 /// <param name="ByteCount">A file's size; <see langword="null"/> for a folder.</param>
-public sealed record SurlFolderEntry(string Name, bool IsFolder, long? ByteCount);
+public sealed record SurlFolderEntry(string Name, bool IsFolder, long? ByteCount)
+{
+    /// <summary>Whether the child is a file marked read-only (ADR-0198, decision 6); always <see langword="false"/> for a folder.</summary>
+    public bool IsReadOnly { get; init; }
+}

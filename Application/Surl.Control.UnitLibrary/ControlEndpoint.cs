@@ -107,6 +107,8 @@ public sealed class ControlEndpoint
             new("POST", ["mail"], ["to"], storeRequests.SeedMailAsync),
             new("PUT", ["files", "{*}"], [], storeRequests.WriteFileAsync),
             new("DELETE", ["files", "{*}"], [], storeRequests.DeleteFileAsync),
+            new("PUT", ["read-only-files", "{*}"], [], storeRequests.MarkFileReadOnlyAsync),
+            new("DELETE", ["read-only-files", "{*}"], [], storeRequests.MarkFileWritableAsync),
             new("GET", ["files", "{*}"], ControlReadRequests.FileKeys, readRequests.ReadFileOrListFolderAsync),
             new("GET", ["mail", "{}"], [], readRequests.ListMailboxesAsync),
             new("GET", ["mail", "{}", "{}"], ControlReadRequests.MessageListKeys, readRequests.ListMessagesAsync),

@@ -3,6 +3,7 @@
 - **Status:** Accepted; supersedes the "A path the content store refuses, where nothing exists, or a directory" row and the "A file that shrinks while it is sent" bullet of [ADR-0008](ADR-0008-how-the-http-server-answers-get-head-and-refusals.md), by widening both
 - **Date:** 2026-09-29
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-09-29
+- **Amended by:** [ADR-0186](ADR-0186-the-http-servers-own-4xx-and-5xx-refusals-carry-a-short-fixed-text-body.md), which supersedes the empty `404` body below: the `404` now carries the text `404 Not Found` and a line feed (none for `HEAD`).
 
 ## Context
 

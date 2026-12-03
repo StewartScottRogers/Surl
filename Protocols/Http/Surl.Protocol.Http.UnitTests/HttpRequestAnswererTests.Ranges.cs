@@ -7,9 +7,10 @@ namespace Surl.Protocol.Http;
 
 /// <summary>
 /// A <c>GET</c>'s <c>Range</c> is answered <c>206</c> with the bytes it selects, or <c>416</c> when
-/// it names none, several ranges as <c>multipart/byteranges</c>; an <c>If-Range</c> that is not the file's
-/// <c>Last-Modified</c> gets the whole file with <c>200</c> (ADR-0133, decision 1), as the bytes
-/// recorded from pinned upstream curl 8.21.0 show (<c>Fixtures/range-*</c>).
+/// it names none, several ranges as <c>multipart/byteranges</c>; an <c>If-Range</c> that is neither the file's
+/// <c>Last-Modified</c> nor its strong <c>ETag</c> gets the whole file with <c>200</c> (ADR-0133,
+/// decision 1; ADR-0184, decision 6). The recorded requests and responses are pinned upstream curl
+/// 8.21.0's (<c>Fixtures/range-*</c>).
 /// </summary>
 public sealed partial class HttpRequestAnswererTests
 {
@@ -20,6 +21,7 @@ public sealed partial class HttpRequestAnswererTests
     [DataRow("range-multiple-206")]
     [DataRow("range-overlapping-206")]
     [DataRow("range-if-range-206")]
+    [DataRow("range-if-range-twice-200")]
     public async Task ServeAsync_RecordedRangeRequest_SendsTheRecordedResponseAndKeepsTheConnection(string caseName)
     {
         var (connection, _) = await ServeAsync(RecordedFixture.Whole(RecordedFixture.ReadRequestBytes(caseName)), TestContext.CancellationToken);
@@ -55,7 +57,7 @@ public sealed partial class HttpRequestAnswererTests
     [TestMethod]
     [DataRow("HEAD", "bytes=0-9", null, DisplayName = "HEAD has no range")]
     [DataRow("GET", "bytes=0-9", "Mon, 31 Aug 2026 08:30:00 GMT", DisplayName = "An older If-Range date")]
-    [DataRow("GET", "bytes=0-9", "\"an-etag\"", DisplayName = "An entity-tag If-Range")]
+    [DataRow("GET", "bytes=0-9", "\"an-etag\"", DisplayName = "A non-matching entity-tag If-Range")]
     [DataRow("GET", "items=0-9", null, DisplayName = "Another unit")]
     public async Task AnswerAsync_RangeTheServerIgnores_IsA200WithTheWholeFile(string method, string range, string? ifRange)
     {
@@ -73,6 +75,21 @@ public sealed partial class HttpRequestAnswererTests
         var answer = await Answerer().AnswerAsync(RangeRequest("GET", ("Range", "bytes=0-1"), ("range", "bytes=2-3")), TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatus.Ok, answer.Status);
+    }
+
+    [TestMethod]
+    [DataRow("\"first\"", "\"second\"", DisplayName = "Neither matches")]
+    [DataRow("Tue, 01 Sep 2026 08:30:00 GMT", "\"second\"", DisplayName = "One matches")]
+    [DataRow("Tue, 01 Sep 2026 08:30:00 GMT", "Tue, 01 Sep 2026 08:30:00 GMT", DisplayName = "Both match")]
+    public async Task AnswerAsync_GetWithARangeAndIfRangeSentTwice_IsA200WithTheWholeFile(string first, string second)
+    {
+        var answer = await Answerer().AnswerAsync(RangeRequest("GET", ("Range", "bytes=0-9"), ("If-Range", first), ("if-range", second)), TestContext.CancellationToken);
+
+        Assert.AreEqual(HttpStatus.Ok, answer.Status);
+        CollectionAssert.AreEqual(FileFields(), answer.Fields.ToArray());
+        var file = (HttpAnswerBody.ContentFile)answer.Body;
+        Assert.AreEqual(0, file.Range.FirstByte);
+        Assert.AreEqual(17, file.Range.ByteCount);
     }
 
     [TestMethod]

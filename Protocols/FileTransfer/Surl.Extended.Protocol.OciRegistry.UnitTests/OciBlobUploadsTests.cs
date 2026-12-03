@@ -408,6 +408,23 @@ public sealed class OciBlobUploadsTests
     }
 
     [TestMethod]
+    public async Task OpenAsync_SinglePostOntoAReadOnlyBlob_Returns403DeniedAndLeavesNoStagingFile()
+    {
+        var harness = H.AllowingUploads();
+        harness.CreateRepository("app");
+        harness.WriteBlob("app", Blob);
+        var algorithmFolder = Path.Join(Content.InMemoryContentFileSystem.RootPath, "app", "blobs", "sha256");
+        harness.CountingFileSystem.ReadOnlyFiles.Add(harness.FileSystem.ResolveFinalPath(Path.Join(algorithmFolder, BlobDigest["sha256:".Length..])));
+
+        var response = await harness.SendWithBodyAsync("POST", $"/v2/app/blobs/uploads/?digest={BlobDigest}", Blob);
+
+        Assert.AreEqual(H.ExpectedError("403 Forbidden", "DENIED", "requested access to the resource is denied"), response);
+        CollectionAssert.AreEqual(
+            new[] { "sha256" },
+            harness.FileSystem.EnumerateDirectoryEntryNames(Path.Join(Content.InMemoryContentFileSystem.RootPath, "app", "blobs")).ToArray());
+    }
+
+    [TestMethod]
     public async Task OpenAsync_PastTheOpenSessionBound_Returns429TooManyRequests()
     {
         var harness = H.AllowingUploads();

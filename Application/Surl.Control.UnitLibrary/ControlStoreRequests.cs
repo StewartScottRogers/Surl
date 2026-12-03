@@ -103,6 +103,21 @@ internal sealed class ControlStoreRequests(IControlTarget target, ControlSnapsho
             ? answers.NoContent(request.Http)
             : throw NotFound($"no file at {FilePath(request)}");
 
+    /// <summary><c>PUT /v1/read-only-files/{path}</c>: marks the file read-only (ADR-0198 decision 6).</summary>
+    /// <param name="request">The request.</param>
+    /// <returns><c>204</c>, or <c>404</c> when no file is there.</returns>
+    public Task<HttpAnswer> MarkFileReadOnlyAsync(ControlRequest request) => SetFileReadOnlyAsync(request, true);
+
+    /// <summary><c>DELETE /v1/read-only-files/{path}</c>: makes the file writable again (ADR-0198 decision 6).</summary>
+    /// <param name="request">The request.</param>
+    /// <returns><c>204</c>, or <c>404</c> when no file is there.</returns>
+    public Task<HttpAnswer> MarkFileWritableAsync(ControlRequest request) => SetFileReadOnlyAsync(request, false);
+
+    private async Task<HttpAnswer> SetFileReadOnlyAsync(ControlRequest request, bool isReadOnly) =>
+        await target.SetFileReadOnlyAsync(FilePath(request), isReadOnly, request.CancellationToken)
+            ? answers.NoContent(request.Http)
+            : throw NotFound($"no file at {FilePath(request)}");
+
     /// <summary><c>POST /v1/messages</c>: publishes or enqueues the JSON body's message as a seed.</summary>
     /// <param name="request">The request.</param>
     /// <returns><c>204</c>.</returns>

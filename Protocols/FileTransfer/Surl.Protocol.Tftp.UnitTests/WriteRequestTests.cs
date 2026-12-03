@@ -1,3 +1,4 @@
+using System.Text;
 using Surl.Protocol.Abstractions;
 using static Surl.Protocol.Tftp.UploadExchange;
 
@@ -7,6 +8,8 @@ namespace Surl.Protocol.Tftp;
 public sealed class WriteRequestTests
 {
     private static readonly byte[] FullBlock = new byte[512];
+    private static readonly byte[] OldContents = "old\n"u8.ToArray();
+    private static readonly byte[] NotWritten = [0, 5, 0, 0, .. "The file could not be written."u8, 0];
 
     [TestMethod]
     public async Task Wrq_WithUploadsOff_AnswersError2AndCreatesNoFile()
@@ -191,6 +194,73 @@ public sealed class WriteRequestTests
         Assert.IsNull(fileSystem.ReadFile(UploadPath));
         Assert.AreEqual($"Write of \"up.txt\" (octet): writing {UploadPath} failed in block 1; the partial file was deleted and the transfer ended with ERROR 3.", log.Notes[^1]);
     }
+
+    [TestMethod]
+    [DataRow(new string[0])]
+    [DataRow(new[] { "tsize", "6", "blksize", "1024" })]
+    public async Task Wrq_ReadOnlyFile_AnswersOneError2AndNoOackOrAck(string[] options)
+    {
+        var fileSystem = FileSystemWithOldFile().MakeReadOnly(UploadPath);
+
+        var (flow, log) = await ServeAsync(Store(fileSystem), WriteRequest("up.txt", options), []);
+
+        byte[] expected = [0, 5, 0, 2, .. Encoding.ASCII.GetBytes(TftpProtocolServer.AccessViolationMessage), 0];
+        CollectionAssert.AreEqual(expected, flow.Sent.Single().Bytes);
+        Assert.AreEqual(ScriptedDatagramFlow.TransferPort, flow.Sent[0].FromPort);
+        CollectionAssert.AreEqual(OldContents, fileSystem.ReadFile(UploadPath));
+        Assert.AreEqual($"Write of \"up.txt\" (octet): refused, because {UploadPath} is read-only; answered with ERROR 2.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task Wrq_FileMadeReadOnlyDuringTheTransfer_AnswersError2AfterTheLastDataAndLeavesTheFile()
+    {
+        var fileSystem = new UnitTestInMemoryContentFileSystem { PathMadeReadOnlyByAnUpload = UploadPath }
+            .AddDirectory(Root)
+            .AddFile(UploadPath, OldContents, DateTimeOffset.UnixEpoch);
+
+        var (flow, _) = await ServeAsync(
+            Store(fileSystem),
+            WriteRequest("up.txt"),
+            [ScriptedDatagramFlow.Datagram(Data(1, FullBlock)), ScriptedDatagramFlow.Datagram(Data(2, "end"u8.ToArray()))]);
+
+        AssertSent([Ack(0), Ack(1), AccessViolation], flow);
+        Assert.AreEqual(0, flow.RemainingSteps);
+        CollectionAssert.AreEqual(OldContents, fileSystem.ReadFile(UploadPath));
+    }
+
+    [TestMethod]
+    public async Task Wrq_StoreThrowsUnexpectedlyDuringTheTransfer_SendsError0AndRethrows()
+    {
+        var failure = new InvalidOperationException("broken store");
+        var fileSystem = new UnitTestInMemoryContentFileSystem { WriteFailure = failure }.AddDirectory(Root);
+
+        await AssertEndsWithError0AndRethrowsAsync(fileSystem, failure, [Ack(0), NotWritten]);
+    }
+
+    [TestMethod]
+    public async Task Wrq_StoreThrowsUnexpectedlyBeforeTheFirstReply_SendsOnlyError0AndRethrows()
+    {
+        var failure = new InvalidOperationException("broken store");
+        var fileSystem = new UnitTestInMemoryContentFileSystem { CreateFailure = failure }.AddDirectory(Root);
+
+        await AssertEndsWithError0AndRethrowsAsync(fileSystem, failure, [NotWritten]);
+    }
+
+    private static async Task AssertEndsWithError0AndRethrowsAsync(UnitTestInMemoryContentFileSystem fileSystem, Exception failure, byte[][] expected)
+    {
+        var clock = new ManualTimeProvider();
+        var flow = new ScriptedDatagramFlow(WriteRequest("up.txt"), clock, [ScriptedDatagramFlow.Datagram(Data(1, "hi"u8.ToArray()))]);
+        var context = Context(new RecordingExchangeLog(), clock);
+
+        var thrown = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => new TftpProtocolServer(Store(fileSystem)).ServeAsync(flow, context));
+
+        Assert.AreSame(failure, thrown);
+        AssertSent(expected, flow);
+        Assert.IsNull(fileSystem.ReadFile(UploadPath));
+    }
+
+    private static UnitTestInMemoryContentFileSystem FileSystemWithOldFile() =>
+        FileSystem().AddFile(UploadPath, OldContents, DateTimeOffset.UnixEpoch);
 
     [TestMethod]
     public async Task Wrq_ExchangeCancelled_ThrowsAndLeavesNoFile()

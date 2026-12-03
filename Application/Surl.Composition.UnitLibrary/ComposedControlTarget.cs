@@ -119,6 +119,10 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
         RefusingABadPath(path, async () => await stores.DeleteFileAsync(path) == ContentChangeResult.Done);
 
     /// <inheritdoc/>
+    public Task<bool> SetFileReadOnlyAsync(string path, bool isReadOnly, CancellationToken cancellationToken) =>
+        RefusingABadPath(path, async () => await stores.SetFileReadOnlyAsync(path, isReadOnly) == ContentChangeResult.Done);
+
+    /// <inheritdoc/>
     public async Task PublishMessageAsync(ControlMessage message, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);

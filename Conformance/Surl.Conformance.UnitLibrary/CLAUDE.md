@@ -218,6 +218,20 @@ Selection is built (BL-389):
 - `UpstreamTestCaseCorpusTests` writes the count per skip reason for each reference pin to the
   test log.
 
+`<precheck>` and `<postcheck>` are partly played (BL-2341; ADR-0080, amendment of BL-2340). No Perl
+runs:
+
+- `UpstreamTestCaseCheckLines` recognises a one-line part of forms 7 to 9, the `test610.pl` and
+  `test613.pl` lines, as `UpstreamTestCaseCheckAction`s. Forms 1 to 6 are not built (BL-2342). The
+  selector skips `precheck` or `postcheck` only for a part it does not recognise, and for any
+  `<client><postcheck>`.
+- `UpstreamTestCaseChecks` performs one case's checks through `IUpstreamTestCaseCheckFiles`
+  (`FileSystemUpstreamTestCaseCheckFiles` on disk) in an `UpstreamTestCaseCheckWorkspace`:
+  `RunPrecheck` before the `<file>` files and curl (a failure skips `precheck:<output>`),
+  `RunPostcheck` after curl and before the `--output` file and the upload are read (a failure is
+  `fail postcheck`), and `Dispose` makes the read-only file `prepare` made writable again.
+  `UpstreamTestCaseSftpListing` is `postprocess`'s rewrite of the saved listing.
+
 Verify checking is built (BL-390):
 
 - `UpstreamTestCaseVerifyChecker(files, features).Check(case, run)` checks a case's `<verify>`
@@ -278,8 +292,9 @@ Running the http and https cases is built (BL-392):
   - where the platform's supplementary Debug build is present (pinned for `linux-x64` only), the
     cases in `UpstreamTestCaseDebugBuildCases.Numbers` (358, 359, 2400, 2401, 2406, 2501) run
     with it, selected under its features (ADR-0173); without it they skip `debug-build`;
-  - there too, the libtest cases in `UpstreamTestCaseLibtests.AdmittedNumbers` (2402, 2404,
-    2407, 2502) are selected under the Debug build's features, and
+  - there too, the libtest cases in `UpstreamTestCaseLibtests.AdmittedNumbers` (ADR-0174
+    decision 5's stage 1, 2402, 2404, 2407 and 2502, and stage 2, the 231 cases whose servers
+    are only `http` and `https`) are selected under the Debug build's features, and
     `UpstreamLibtestTestCaseClient` runs each one's program from the pinned `libtests` binary as
     `libtests <program> <arguments>` (ADR-0174). With the Debug build but no `libtests` file
     they skip `libtest-not-built:<program>`; without the Debug build, `libtest`. Every other

@@ -575,7 +575,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     }
 
     private static ContentDirectoryEntry FileEntry(IReadOnlyList<string> path, ContentFileStatus status) =>
-        new(path[^1], ContentEntryKind.File, status.Length, status.LastModifiedUtc);
+        new(path[^1], ContentEntryKind.File, status.Length, status.LastModifiedUtc) { IsReadOnly = status.IsReadOnly };
 
     // curl closing the data connection before the bytes - a listing, or an upstream test case's
     // file - are all sent surfaces as a failed write, answered 426 with the data connection
@@ -752,7 +752,13 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             return NotPermitted;
         }
 
-        return IsDirectory(FtpPath.Parent(resolved.Path)) ? FindRestartOrDataConnectionRefusal(argument, offset) : NoSuchParentDirectory;
+        if (!IsDirectory(FtpPath.Parent(resolved.Path)))
+        {
+            return NoSuchParentDirectory;
+        }
+
+        // ADR-0198 decision 3: a read-only file is refused before the 150.
+        return contentStore.IsReadOnlyFile(resolved.Mapping) ? NotPermitted : FindRestartOrDataConnectionRefusal(argument, offset);
     }
 
     private string? FindRestartOrDataConnectionRefusal(byte[] argument, long offset)
@@ -881,10 +887,22 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
         };
     }
 
-    private string AnswerDelete(byte[] argument) =>
-        ResolveMapped(argument) is { } target && contentStore.DeleteFile(target.Mapping) == ContentChangeResult.Done
-            ? "250 File deleted"
-            : NoSuchFile;
+    // A delete refused because the file is read-only is not permitted; every other refusal is
+    // answered as a missing file (ADR-0198 decision 3).
+    private string AnswerDelete(byte[] argument)
+    {
+        if (ResolveMapped(argument) is not { } target)
+        {
+            return NoSuchFile;
+        }
+
+        if (contentStore.DeleteFile(target.Mapping) == ContentChangeResult.Done)
+        {
+            return "250 File deleted";
+        }
+
+        return contentStore.IsReadOnlyFile(target.Mapping) ? NotPermitted : NoSuchFile;
+    }
 
     private string AnswerRenameFrom(byte[] argument)
     {

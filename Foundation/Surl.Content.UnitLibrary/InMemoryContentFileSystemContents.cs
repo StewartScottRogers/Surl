@@ -16,5 +16,6 @@ internal sealed record InMemoryContentFileSystemContents(IReadOnlyList<InMemoryC
     /// <param name="Kind">A directory or a file.</param>
     /// <param name="Contents">A file's bytes; empty for a directory. Shared, never changed.</param>
     /// <param name="LastWriteTimeUtc">Its last write time.</param>
-    internal sealed record Entry(string Path, ContentEntryKind Kind, byte[] Contents, DateTimeOffset LastWriteTimeUtc);
+    /// <param name="IsReadOnly">Whether the file is marked read-only; false for a directory.</param>
+    internal sealed record Entry(string Path, ContentEntryKind Kind, byte[] Contents, DateTimeOffset LastWriteTimeUtc, bool IsReadOnly);
 }

@@ -17,7 +17,8 @@ public enum ContentUploadOpeningResult
 
     /// <summary>
     /// Uploads are off, or the location is hidden by the exposure options, lies under
-    /// <c>/.surl</c>, or was asked for with a trailing <c>/</c>.
+    /// <c>/.surl</c>, was asked for with a trailing <c>/</c> or holds a read-only file, or the
+    /// file system refused access while the temporary file was staged.
     /// </summary>
     NotPermitted = 1,
 

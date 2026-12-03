@@ -17,33 +17,37 @@ namespace Surl.Protocol.Http;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every response names the server <c>Server: surl</c>, with no version, and every error
-/// response has an empty body and the reason phrase from the server's own status table, so
-/// no path, exception text or host detail reaches a client (ADR-0006, section 3).
+/// Every response names the server <c>Server: surl</c>, with no version. A 4xx or 5xx the server
+/// originates over HTTP/1.x, or its request answerer decides on any version, has ADR-0186's text
+/// body (<see cref="HttpErrorText"/>): the status code, the reason phrase and a line feed, none
+/// after a <c>HEAD</c>'s head; a fault rule's chosen error may name its own reason phrase and
+/// <c>body=</c> text. The text repeats nothing of the request, so no path, exception text or host
+/// detail reaches a client (ADR-0006, section 3). The HTTP/2 connection refusal below has no body.
 /// </para>
 /// <para>
-/// A file is answered <c>200 OK</c> with <c>Date</c>, <c>Server</c>, <c>Last-Modified</c>,
+/// A file is answered <c>200 OK</c> with <c>Date</c>, <c>Server</c>, <c>ETag</c>, <c>Last-Modified</c>,
 /// <c>Content-Type</c> (the media type <see cref="ContentMediaTypes.Of"/> names from the
 /// file's extension, else <c>application/octet-stream</c>, ADR-0142) and <c>Content-Length</c>, then the file's bytes for
 /// <c>GET</c> and none for <c>HEAD</c>. The status line always names HTTP/1.1.
 /// </para>
 /// <para>
-/// <c>404 Not Found</c>, with an empty body, answers a path the content store refuses
+/// <c>404 Not Found</c> answers a path the content store refuses
 /// (such as <c>/%2e%2e/x</c>), a path where nothing exists, and a directory (listing is a
 /// later task, and a refused listing is answered as absent, ADR-0006 section 2). A 404
 /// leaves the connection as the request's version and <c>Connection</c> field decide.
 /// </para>
 /// <para>
-/// A method RFC 9110 defines that the content store refuses (<c>POST</c>, <c>PUT</c>,
+/// A method RFC 9110 defines that is not served (<c>POST</c>, <c>PUT</c>,
 /// <c>DELETE</c>, <c>CONNECT</c>, <c>OPTIONS</c>, <c>TRACE</c>, and <c>PATCH</c> from
-/// RFC 5789) is answered <c>405 Method Not Allowed</c> with <c>Allow: GET, HEAD</c>; any
+/// RFC 5789) is answered <c>405 Method Not Allowed</c> with <c>Allow: GET, HEAD</c> - under
+/// <c>--allow-uploads</c> a <c>PUT</c> is served (ADR-0133) and <c>Allow</c> names it too; any
 /// other method <c>501 Not Implemented</c>. A malformed head, and an HTTP/1.1 request
 /// without exactly one <c>Host</c> field, is answered <c>400 Bad Request</c>; a head past
 /// <see cref="ExchangeLimits.MaxRequestHeadBytes"/> <c>431 Request Header Fields Too
 /// Large</c>, without reading more of it; a major version other than 1 <c>505 HTTP Version
-/// Not Supported</c>. Each of these refusals says <c>Connection: close</c>, has an empty
-/// body, gets one second to be written, and is followed by a half-close; a refusal that
-/// misses the second is given up and the connection closed without it, never reset.
+/// Not Supported</c>. Each of these refusals says <c>Connection: close</c>, carries the
+/// text body above, gets one second to be written, and is followed by a half-close; a refusal
+/// that misses the second is given up and the connection closed without it, never reset.
 /// </para>
 /// <para>
 /// The head timeout (<see cref="ExchangeLimits.HeadTimeout"/>, on the exchange's
@@ -142,9 +146,10 @@ namespace Surl.Protocol.Http;
 /// <c>Content-Type</c>, <c>Content-Length</c> and <c>Connection: close</c>, and the <c>503 Service Unavailable</c> text body of ADR-0186, then half-closes it; it carries no
 /// <c>Date</c>, which RFC 9110 section 6.6.1 leaves optional for a 5xx. It first reads the
 /// client's first bytes within the engine's refusal deadline: a client that opens with the HTTP/2
-/// preface gets the same <c>503</c> as HTTP/2 on its first stream - an empty <c>SETTINGS</c>,
-/// <c>HEADERS</c> <c>:status 503</c> with <c>END_STREAM</c>, and <c>GOAWAY</c> naming that stream,
-/// <c>NO_ERROR</c> (ADR-0081, decision 5) - and one that sends nothing, or no <c>HEADERS</c>
+/// preface gets a <c>503</c> as HTTP/2 on its first stream, with no text body (ADR-0186,
+/// Amendment 1) - an empty <c>SETTINGS</c>, <c>HEADERS</c> <c>:status 503</c>,
+/// <c>server: surl</c> and <c>content-length: 0</c> with <c>END_STREAM</c>, and <c>GOAWAY</c> naming
+/// that stream, <c>NO_ERROR</c> (ADR-0081, decision 5) - and one that sends nothing, or no <c>HEADERS</c>
 /// after the preface, before the deadline gets no bytes.
 /// </para>
 /// </remarks>
@@ -162,8 +167,8 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         .. HttpErrorText.BytesOf(HttpStatus.ServiceUnavailable),
     ];
 
-    // The same 503 as one HTTP/2 header block (ADR-0081, decision 5): the fields above but
-    // Connection, which HTTP/2 forbids (RFC 9113 section 8.2.2).
+    // The 503 as one HTTP/2 header block (ADR-0081, decision 5): server, and content-length 0,
+    // because the HTTP/2 form of this refusal has no text body (ADR-0186, Amendment 1).
     private static readonly HpackHeaderField[] Http2ServiceUnavailableFields =
     [
         new(":status", "503"),

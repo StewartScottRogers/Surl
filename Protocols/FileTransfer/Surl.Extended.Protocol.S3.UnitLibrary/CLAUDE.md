@@ -187,7 +187,8 @@ exchange log and the request is served as without it. A refused login asks no fa
 A head past `--max-request-head` is refused `400 RequestHeaderSectionTooLarge` with the `Error`
 body (empty `Resource`), then closed (ADR-0108, decision 7; BL-720): `S3RequestAnswerer` is also
 `Surl.HttpServing`'s `IHttpHeadNotReadRefuser`. Every other head that could not be read keeps
-`Surl.HttpServing`'s standard refusal (`505`, `408`, `400`, each with an empty body).
+`Surl.HttpServing`'s standard refusal (`505`, `408`, `400`, each with ADR-0186's text body,
+`HttpErrorText`, not an S3 `Error` document).
 
 This library references `Surl.Protocol.Abstractions`, `Surl.Content` and `Surl.HttpServing`
 (and through it `Surl.HttpMessage`), nothing else (`ProtocolIsolationTests`). It never

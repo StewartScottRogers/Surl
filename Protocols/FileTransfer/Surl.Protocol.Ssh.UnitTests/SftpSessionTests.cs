@@ -129,6 +129,49 @@ public sealed partial class SftpSessionTests
         CollectionAssert.Contains(run.Notes, @"SFTP REALPATH /\xFF -> NO_SUCH_FILE: answered as absent");
     }
 
+    private const uint ReadOnlyFile = 0x8124;
+
+    private static ContentStore StoreWithReadOnlyFile(ContentExposureOptions options, TimeProvider clock) =>
+        Store(options, clock, fileSystem => fileSystem.SetFileReadOnly(Path.Join(InMemoryContentFileSystem.RootPath, "a.txt"), true));
+
+    [TestMethod]
+    public async Task ReadDir_ReadOnlyAndWritableFiles_ShowTheirOwnModesAndPermissions()
+    {
+        var store = Store(ListingOn, clock, fileSystem =>
+        {
+            WriteFile(fileSystem, "ro", "mix", "r.txt");
+            WriteFile(fileSystem, "rw", "mix", "w.txt");
+            fileSystem.SetFileReadOnly(Path.Join(InMemoryContentFileSystem.RootPath, "mix", "r.txt"), true);
+            fileSystem.SetLastWriteTimeUtc(Path.Join(InMemoryContentFileSystem.RootPath, "mix", "r.txt"), WrittenAt);
+            fileSystem.SetLastWriteTimeUtc(Path.Join(InMemoryContentFileSystem.RootPath, "mix", "w.txt"), WrittenAt);
+        });
+
+        var run = await RunAsync(store, Request(11, 1, Text("/mix")), Request(12, 2, Handle(0)));
+
+        CollectionAssert.AreEqual(
+            Framed(
+                104,
+                UInt32(2),
+                UInt32(2),
+                Text("r.txt"),
+                Text("-r--r--r-- 1 surl surl" + "            2" + " Sep 27 12:34 r.txt"),
+                Attributes(2, ReadOnlyFile, WrittenAt),
+                Text("w.txt"),
+                Text("-rw-r--r-- 1 surl surl" + "            2" + " Sep 27 12:34 w.txt"),
+                Attributes(2, RegularFile, WrittenAt)),
+            run.Replies[1]);
+    }
+
+    [TestMethod]
+    public async Task StatLstatFstat_ReadOnlyFile_CarryPermissions0100444()
+    {
+        var run = await RunAsync(StoreWithReadOnlyFile(new(), clock), Request(17, 1, Text("/a.txt")), Request(7, 2, Text("/a.txt")), Open(3, "/a.txt"), Request(8, 4, Handle(0)));
+
+        CollectionAssert.AreEqual(AttributesReply(1, 12, ReadOnlyFile, WrittenAt), run.Replies[0]);
+        CollectionAssert.AreEqual(AttributesReply(2, 12, ReadOnlyFile, WrittenAt), run.Replies[1]);
+        CollectionAssert.AreEqual(AttributesReply(4, 12, ReadOnlyFile, WrittenAt), run.Replies[3]);
+    }
+
     [TestMethod]
     public async Task Stat_File_IsItsAttributesAsTheAdrWorksThem()
     {

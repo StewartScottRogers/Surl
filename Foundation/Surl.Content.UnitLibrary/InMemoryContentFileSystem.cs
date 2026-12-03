@@ -125,6 +125,32 @@ public sealed class InMemoryContentFileSystem : IContentFileSystem
 
     /// <inheritdoc/>
     /// <remarks>
+    /// Every new file is writable. This file system only records the mark, which travels with a
+    /// file through a rename and a directory rename; the content store enforces it (ADR-0198
+    /// decision 1).
+    /// </remarks>
+    public bool IsReadOnlyFile(string path)
+    {
+        string key = Normalise(path);
+        lock (gate)
+        {
+            return entries.TryGetValue(key, out StoredEntry? entry) && entry.IsReadOnly;
+        }
+    }
+
+    /// <inheritdoc/>
+    /// <exception cref="FileNotFoundException">No file is at <paramref name="path"/>.</exception>
+    public void SetFileReadOnly(string path, bool isReadOnly)
+    {
+        string key = Normalise(path);
+        lock (gate)
+        {
+            RequireFile(key).IsReadOnly = isReadOnly;
+        }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
     /// The stream reads the bytes the file held when it was opened, so a later write, replace
     /// or delete never changes what it reads.
     /// </remarks>
@@ -388,7 +414,7 @@ public sealed class InMemoryContentFileSystem : IContentFileSystem
             return new InMemoryContentFileSystemContents(
                 [.. entries
                     .Where(pair => pair.Value.OpenWriterCount == 0)
-                    .Select(pair => new InMemoryContentFileSystemContents.Entry(pair.Key, pair.Value.Kind, pair.Value.Contents, pair.Value.LastWriteTimeUtc))]);
+                    .Select(pair => new InMemoryContentFileSystemContents.Entry(pair.Key, pair.Value.Kind, pair.Value.Contents, pair.Value.LastWriteTimeUtc, pair.Value.IsReadOnly))]);
         }
     }
 
@@ -416,6 +442,7 @@ public sealed class InMemoryContentFileSystem : IContentFileSystem
                     ? StoredEntry.NewFile(saved.LastWriteTimeUtc)
                     : StoredEntry.NewDirectory(saved.LastWriteTimeUtc);
                 entry.Contents = saved.Contents;
+                entry.IsReadOnly = saved.IsReadOnly;
                 entry.ChargedBytes = saved.Contents.Length;
                 totalBytes += saved.Contents.Length;
                 entries.Add(saved.Path, entry);
@@ -515,6 +542,9 @@ public sealed class InMemoryContentFileSystem : IContentFileSystem
         public long ChargedBytes { get; set; }
 
         public bool IsRemoved { get; set; }
+
+        // Set only on a file.
+        public bool IsReadOnly { get; set; }
 
         // The streams open on this file that have not yet handed their bytes back; a capture
         // leaves the file out while there are any.

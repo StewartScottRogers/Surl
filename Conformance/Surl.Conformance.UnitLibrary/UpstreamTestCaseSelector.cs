@@ -37,8 +37,8 @@ public sealed class UpstreamTestCaseSelector(UpstreamTestCaseSelectionRules rule
             () => When(NeedsAnotherBuild(facts), UpstreamTestCaseSkipReasons.DebugBuild),
             () => When(facts.HasScriptCommand, UpstreamTestCaseSkipReasons.PerlCommand),
             () => When(facts.NamesPerlOrOutsideFile, UpstreamTestCaseSkipReasons.NeedsPerl),
-            () => When(facts.Has("client", "precheck"), UpstreamTestCaseSkipReasons.Precheck),
-            () => When(facts.HasPostcheck, UpstreamTestCaseSkipReasons.Postcheck),
+            () => When(HasUnrecognisedPrecheck(number, testCase), UpstreamTestCaseSkipReasons.Precheck),
+            () => When(HasUnrecognisedPostcheck(number, testCase), UpstreamTestCaseSkipReasons.Postcheck),
             () => When(facts.Servers.Count == 0, UpstreamTestCaseSkipReasons.NoServerHalf),
             () => FindServerNotBuilt(facts),
             () => FindProtocolMissing(facts),
@@ -52,6 +52,16 @@ public sealed class UpstreamTestCaseSelector(UpstreamTestCaseSelectionRules rule
     }
 
     private static string? When(bool applies, string reason) => applies ? reason : null;
+
+    private static bool HasUnrecognisedPrecheck(int number, UpstreamTestCase testCase) =>
+        testCase.FindPart("client", "precheck") is { } part
+        && UpstreamTestCaseCheckLines.RecognisePrecheck(number, part) is null;
+
+    // Runtests stops at a <client><postcheck>, so none is recognised (ADR-0080, amendment of BL-2340).
+    private static bool HasUnrecognisedPostcheck(int number, UpstreamTestCase testCase) =>
+        testCase.FindPart("client", "postcheck") is not null
+        || (testCase.FindPart("verify", "postcheck") is { } part
+            && UpstreamTestCaseCheckLines.RecognisePostcheck(number, part) is null);
 
     // A case with a tool is a libtest case: skipped as libtest unless the runner admits it and the
     // platform has the programs, then skipped as libtest-not-built when they are pinned but absent
@@ -146,10 +156,6 @@ public sealed class UpstreamTestCaseSelector(UpstreamTestCaseSelectionRules rule
             (testCase.FindSection("client")?.Parts ?? [])
                 .Where(part => part.Name == "command" || part.Name.StartsWith("file", StringComparison.Ordinal))
                 .Any(part => PerlOrOutsideFile.IsMatch(string.Concat(part.Lines)));
-
-        public bool HasPostcheck => Has("client", "postcheck") || Has("verify", "postcheck");
-
-        public bool Has(string section, string part) => testCase.FindPart(section, part) is not null;
 
         private static List<string> Words(UpstreamTestCase testCase, string section, string part) =>
             (testCase.FindSection(section)?.Parts ?? [])

@@ -42,11 +42,16 @@ public sealed partial class ContentStore
     /// <c>readonly</c> share and a share whatever its schemes, and never asks the fault plan, so an
     /// out-of-space rule cannot trip it. Every other rule of an upload holds: a path under
     /// <c>/.surl</c> or hidden by the exposure options, a trailing <c>/</c>, a directory at the
-    /// path or a file where a folder above it must be is
+    /// path, or a file where a folder above it must be is
     /// <see cref="ContentUploadResult.NotPermitted"/>, and more than
     /// <see cref="ContentExposureOptions.MaxUploadBytes"/> is
     /// <see cref="ContentUploadResult.TooLarge"/>. Seeding a store on disk is ordinary writing and
     /// is allowed.
+    /// </para>
+    /// <para>
+    /// The test is not held to a read-only mark (ADR-0198 decision 6): a seed over a read-only
+    /// file replaces it with a writable one, clearing the mark just before the rename, so a seed
+    /// that is refused leaves the file as it was.
     /// </para>
     /// <para>
     /// Each folder created publishes a <see cref="StoreChange.Seeded"/> change with no byte count,
@@ -77,10 +82,10 @@ public sealed partial class ContentStore
             return ContentUploadResult.NotPermitted;
         }
 
-        long? writtenLength = await WriteThroughTemporaryFileAsync(fileSystem, location, contents, appending: false, cancellationToken);
-        if (writtenLength is null)
+        (ContentUploadResult result, long writtenLength) = await WriteThroughTemporaryFileAsync(fileSystem, location, contents, appending: false, RenameOverTargetOfTheTest, cancellationToken);
+        if (result != ContentUploadResult.Written)
         {
-            return ContentUploadResult.TooLarge;
+            return result;
         }
 
         eventsAndFaults.PublishChange(StoreChange.Seeded, PublishedNameOf(mapping, location), writtenLength);
@@ -122,8 +127,8 @@ public sealed partial class ContentStore
     /// <summary>
     /// Deletes a file for a test (ADR-0124 decision 7's <c>DELETE /v1/files/{path}</c>): the test's own
     /// delete, not a peer's, so it needs neither <see cref="ContentExposureOptions.AllowUploads"/> nor
-    /// write access to a share, and never asks the fault plan. Publishes one
-    /// <see cref="StoreChange.Deleted"/> change.
+    /// write access to a share, and never asks the fault plan. A read-only file is deleted too, its
+    /// mark cleared first. Publishes one <see cref="StoreChange.Deleted"/> change.
     /// </summary>
     /// <param name="requestPath">The file's path, as a request path.</param>
     /// <returns><see cref="ContentChangeResult.Done"/>; or <see cref="ContentChangeResult.Absent"/>,
@@ -140,8 +145,52 @@ public sealed partial class ContentStore
             return ContentChangeResult.Absent;
         }
 
-        FileSystemOf(mapping).DeleteFile(location);
+        IContentFileSystem fileSystem = FileSystemOf(mapping);
+        if (fileSystem.IsReadOnlyFile(location))
+        {
+            // Windows refuses to delete a file with the read-only attribute.
+            fileSystem.SetFileReadOnly(location, false);
+        }
+
+        fileSystem.DeleteFile(location);
         eventsAndFaults.PublishChange(StoreChange.Deleted, PublishedNameOf(mapping, location), null);
+        return ContentChangeResult.Done;
+    }
+
+    /// <summary>
+    /// Makes a stored file read-only, or writable again, for a test (ADR-0198 decision 6), so it
+    /// can prove its client handles a refused upload. The test's own change: it needs neither
+    /// <see cref="ContentExposureOptions.AllowUploads"/> nor write access to a share, never asks
+    /// the fault plan, and works on a store on disk.
+    /// </summary>
+    /// <remarks>
+    /// Each call that answers <see cref="ContentChangeResult.Done"/>, whether or not the file
+    /// already was as asked, publishes one <see cref="StoreChange.MadeReadOnly"/> or
+    /// <see cref="StoreChange.MadeWritable"/> change with no byte count and no exchange. A snapshot
+    /// carries the mark, a restore puts it back, and a reset returns each file to the mark it had
+    /// in the configured state.
+    /// </remarks>
+    /// <param name="requestPath">The file's path, as a request path.</param>
+    /// <param name="isReadOnly"><see langword="true"/> to mark the file read-only,
+    /// <see langword="false"/> to make it writable.</param>
+    /// <returns><see cref="ContentChangeResult.Done"/>; or <see cref="ContentChangeResult.Absent"/>,
+    /// changing and publishing nothing, when no file is there - nothing, a folder, a path asked for
+    /// with a trailing <c>/</c>, or one under <c>/.surl</c> or hidden by the exposure options.</returns>
+    /// <exception cref="ArgumentException"><paramref name="requestPath"/> is a path a request may not
+    /// name.</exception>
+    /// <exception cref="NotSupportedException">The file system marks no file.</exception>
+    public ContentChangeResult SetFileReadOnlyForTheTest(string requestPath, bool isReadOnly)
+    {
+        ContentPathMapping mapping = MapForTheTest(requestPath);
+        string location = mapping.Location!;
+        if (CurrentEntryKind(mapping, location) != ContentEntryKind.File)
+        {
+            return ContentChangeResult.Absent;
+        }
+
+        FileSystemOf(mapping).SetFileReadOnly(location, isReadOnly);
+        StoreChange change = isReadOnly ? StoreChange.MadeReadOnly : StoreChange.MadeWritable;
+        eventsAndFaults.PublishChange(change, PublishedNameOf(mapping, location), null);
         return ContentChangeResult.Done;
     }
 
@@ -149,6 +198,7 @@ public sealed partial class ContentStore
     /// Returns the store to its configured state (ADR-0124 decision 3): what the in-memory file
     /// systems held when the store was made - the files a host supplied at start - with every
     /// share's folder and every bucket's content path there as a folder, and no object metadata.
+    /// Each file is read-only or writable as it was in that state.
     /// </summary>
     /// <remarks>
     /// Waits for no one: open sessions keep their connections and see the configured state on
@@ -182,8 +232,8 @@ public sealed partial class ContentStore
 
     /// <summary>
     /// Takes an in-memory snapshot of the store's files and folders, its root's and every
-    /// share's, and of <paramref name="metadataIndex"/>'s entries (ADR-0124 decision 3). Changes
-    /// nothing, so publishes nothing. A file still being written is left out.
+    /// share's, each file's read-only mark with it, and of <paramref name="metadataIndex"/>'s
+    /// entries (ADR-0124 decision 3). Changes nothing, so publishes nothing. A file still being written is left out.
     /// </summary>
     /// <param name="metadataIndex">The store's object metadata index, copied too; null when the
     /// store has none.</param>

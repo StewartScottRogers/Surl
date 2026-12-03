@@ -33,7 +33,10 @@ What exists (BL-290, BL-296 to BL-298, ADR-0073 decisions 1 to 8):
   session's `ContentCaller` - the account the login accepted, or an anonymous caller for a login
   `--allow-anonymous` accepted unchecked - on the listen URL's scheme (`smb` or `smbs`), so a
   share the caller may not read is `ERRSRV/ERRinvnetname` as a missing one is, and a write it may
-  not make is `ERRDOS/ERRnoaccess` (BL-660, ADR-0102 decisions 2.2 and 2.3).
+  not make is `ERRDOS/ERRnoaccess` (BL-660, ADR-0102 decisions 2.2 and 2.3). An open for writing a
+  read-only file is `ERRDOS/ERRnoaccess` with no FID, a file made read-only after the open is
+  `ERRnoaccess` at `SMB_COM_CLOSE` with the file unchanged and the connection open, and an open for
+  reading succeeds (BL-2330, ADR-0198 decision 3).
 - `SmbCommandFaults` - the chosen-error fault (ADR-0135): after the session setup each request asks
   `ExchangeContext.Faults` at the `Command` stage, named `TREE_CONNECT`, `CREATE`, `READ`, `WRITE`,
   `CLOSE` or `TREE_DISCONNECT` with the path `/<share>/<name>`, and a matching `error` rule is answered

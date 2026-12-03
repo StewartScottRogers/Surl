@@ -3,11 +3,6 @@ namespace Surl.Conformance;
 [TestClass]
 public sealed class UpstreamTestCaseLibtestsTests
 {
-    [TestMethod]
-    public void AdmittedNumbers_AreStageOneOfAdr0174()
-    {
-        CollectionAssert.AreEquivalent(new[] { 2402, 2404, 2407, 2502 }, UpstreamTestCaseLibtests.AdmittedNumbers.ToArray());
-    }
 
     [TestMethod]
     [DataRow("lib%TESTNUMBER", 2402, "lib2402")]

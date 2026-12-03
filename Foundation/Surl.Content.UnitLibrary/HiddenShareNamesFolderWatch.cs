@@ -39,14 +39,14 @@ internal sealed class HiddenShareNamesFolderWatch(IContentFileSystem fileSystem,
     internal void TouchRootIfChangedFrom(DateTimeOffset? before)
     {
         DateTimeOffset? after = ReadFolderTime();
-        if (before is null || after is null || after == before)
+        if (before is not { } was || after is not { } now || now == was)
         {
             return;
         }
 
         try
         {
-            fileSystem.SetLastWriteTimeUtc(servedRoot, after.Value);
+            fileSystem.SetLastWriteTimeUtc(servedRoot, now);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
         {

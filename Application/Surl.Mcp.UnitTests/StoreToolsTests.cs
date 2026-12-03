@@ -375,6 +375,7 @@ public sealed class StoreToolsTests
     [DataRow(SeedMailTool.Name, """{"server_id": "s9", "to": "a@x", "message": "x"}""")]
     [DataRow(PutFileTool.Name, """{"server_id": "s9", "path": "/a", "text": "x"}""")]
     [DataRow(DeleteFileTool.Name, """{"server_id": "s9", "path": "/a"}""")]
+    [DataRow(SetFileReadOnlyTool.Name, """{"server_id": "s9", "path": "/a", "read_only": true}""")]
     [DataRow(RemoveAccountTool.Name, """{"server_id": "s9", "user": "a"}""")]
     [DataRow(AddProxyAccountTool.Name, """{"server_id": "s9", "user": "a", "password": "b"}""")]
     [DataRow(RemoveProxyAccountTool.Name, """{"server_id": "s9", "user": "a"}""")]
@@ -399,7 +400,7 @@ public sealed class StoreToolsTests
         await using var host = await StartMailHostAsync();
         McpTool[] tools =
         [
-            host.SeedMail, host.PutFile, host.DeleteFile, host.RemoveAccount, host.AddProxyAccount, host.RemoveProxyAccount, host.AddTlsSrpAccount, host.RemoveTlsSrpAccount, host.SetAccountPassword, host.SetProxyAccountPassword, host.SetTlsSrpAccountPassword, host.PublishMessage, host.AddAccount, host.SetKey, host.AddLdapEntries, host.AddDnsZone, host.ResetServer, host.SnapshotServer,
+            host.SeedMail, host.PutFile, host.DeleteFile, host.SetFileReadOnly, host.RemoveAccount, host.AddProxyAccount, host.RemoveProxyAccount, host.AddTlsSrpAccount, host.RemoveTlsSrpAccount, host.SetAccountPassword, host.SetProxyAccountPassword, host.SetTlsSrpAccountPassword, host.PublishMessage, host.AddAccount, host.SetKey, host.AddLdapEntries, host.AddDnsZone, host.ResetServer, host.SnapshotServer,
             host.RestoreServer, host.AddFault, host.ListFaults, host.RemoveFault,
         ];
 
@@ -413,7 +414,7 @@ public sealed class StoreToolsTests
     {
         Func<RunningSurlServers, McpTool>[] creates =
         [
-            SeedMailTool.Create, PutFileTool.Create, DeleteFileTool.Create, RemoveAccountTool.Create, AddProxyAccountTool.Create, RemoveProxyAccountTool.Create, AddTlsSrpAccountTool.Create, RemoveTlsSrpAccountTool.Create, SetAccountPasswordTool.Create, SetProxyAccountPasswordTool.Create, SetTlsSrpAccountPasswordTool.Create, PublishMessageTool.Create, AddAccountTool.Create, SetKeyTool.Create, AddLdapEntriesTool.Create, AddDnsZoneTool.Create, ResetServerTool.Create,
+            SeedMailTool.Create, PutFileTool.Create, DeleteFileTool.Create, SetFileReadOnlyTool.Create, RemoveAccountTool.Create, AddProxyAccountTool.Create, RemoveProxyAccountTool.Create, AddTlsSrpAccountTool.Create, RemoveTlsSrpAccountTool.Create, SetAccountPasswordTool.Create, SetProxyAccountPasswordTool.Create, SetTlsSrpAccountPasswordTool.Create, PublishMessageTool.Create, AddAccountTool.Create, SetKeyTool.Create, AddLdapEntriesTool.Create, AddDnsZoneTool.Create, ResetServerTool.Create,
             SnapshotServerTool.Create, RestoreServerTool.Create, AddFaultTool.Create, ListFaultsTool.Create, RemoveFaultTool.Create,
         ];
 
