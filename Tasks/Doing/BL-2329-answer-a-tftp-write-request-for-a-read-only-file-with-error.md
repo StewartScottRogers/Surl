@@ -48,3 +48,4 @@ curl 8.21.0 `lib/tftp.c` maps `TFTP_ERR_PERM` (2) to `CURLE_TFTP_PERM` (69); BL-
 
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: an unexpected exception from the store sends ERROR 0 "The file could not be written." and then rethrows (decision 3).
+- 2026-12-03: Backlog -> Doing.
