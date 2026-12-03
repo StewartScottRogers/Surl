@@ -26,6 +26,24 @@ public sealed class UpstreamTestCaseCommandLineTests
     }
 
     [TestMethod]
+    public void ChecksReplyDataAgainstStandardOutput_NullCase_Throws()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => UpstreamTestCaseCommandLine.ChecksReplyDataAgainstStandardOutput(null!));
+    }
+
+    [TestMethod]
+    public void ChecksReplyDataAgainstStandardOutput_ToolCase_IsTrue()
+    {
+        Assert.IsTrue(UpstreamTestCaseCommandLine.ChecksReplyDataAgainstStandardOutput(Case("<tool>\nlib5\n</tool>\n" + Command("u"))));
+    }
+
+    [TestMethod]
+    public void ChecksReplyDataAgainstStandardOutput_CurlCase_IsFalse()
+    {
+        Assert.IsFalse(UpstreamTestCaseCommandLine.ChecksReplyDataAgainstStandardOutput(Case(Command("u"))));
+    }
+
+    [TestMethod]
     public void Build_ToolCaseWithoutACommand_PassesADash()
     {
         var commandLine = Build("<tool>\nlib5\n</tool>\n");

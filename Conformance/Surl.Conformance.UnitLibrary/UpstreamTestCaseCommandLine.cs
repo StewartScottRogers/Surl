@@ -75,6 +75,20 @@ public sealed record UpstreamTestCaseCommandLine(
             $"{logDirectory}/stderr{number}");
     }
 
+    /// <summary>
+    /// Says whether the reply's <c>&lt;data&gt;</c> is checked against the program's standard output rather than
+    /// the <c>--output</c> file: a <c>&lt;tool&gt;</c> program is run without curl's options, so no output file is
+    /// ever written and a libtest's received body goes to its standard output (BL-2359).
+    /// </summary>
+    /// <param name="testCase">The parsed case.</param>
+    /// <returns><see langword="true"/> when the case names a tool.</returns>
+    public static bool ChecksReplyDataAgainstStandardOutput(UpstreamTestCase testCase)
+    {
+        ArgumentNullException.ThrowIfNull(testCase);
+
+        return testCase.FindPart("client", "tool") is not null;
+    }
+
     private static string DecodeCaseBytesAsUtf8(string latin1Text)
     {
         try

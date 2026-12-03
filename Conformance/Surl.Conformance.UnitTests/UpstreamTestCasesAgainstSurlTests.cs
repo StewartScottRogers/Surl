@@ -635,7 +635,8 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             }
 
             var outputFile = Path.Combine(caseDirectory, commandLine.OutputFile);
-            var output = File.Exists(outputFile) ? await File.ReadAllBytesAsync(outputFile, cancellationToken) : [];
+            var output = File.Exists(outputFile) ? await File.ReadAllBytesAsync(outputFile, cancellationToken)
+                : UpstreamTestCaseCommandLine.ChecksReplyDataAgainstStandardOutput(testCase) ? curl.StandardOutput : [];
             var received = arrivalLog.Bytes;
             // runtests compares <upload> with %LOGDIR/upload.<N>; the FTP, TFTP and mail server
             // halves keep their uploads in memory, and an SCP or SFTP upload lands in that very file.
