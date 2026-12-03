@@ -35,7 +35,13 @@ handshake before `ServeAsync`, so `FtpProtocolServer` claims `ftps` itself.
   listings (`LIST`, `NLST`, `MLSD` over a data connection and `MLST`, only with
   `--list-directories`, in the forms `FtpListingFormat` writes, decision 7); uploads and file
   management (`STOR`, `APPE`, `MKD`/`XMKD`, `RMD`/`XRMD`, `DELE`, `RNFR`/`RNTO`, only with
-  `--allow-uploads`, `550 Not permitted` otherwise; `SITE` always `504`, decision 8); and TLS
+  `--allow-uploads`, `550 Not permitted` otherwise; `SITE` always `504`, decision 8). `STOR` and
+  `APPE`, a `REST` before either included, to a file the content store holds read-only are
+  `550 Not permitted` before `150`, with no data connection used; one marked after `150` is
+  `550 Not permitted` in place of `226`, the data connection closed, not reset; and `DELE` of a
+  read-only file is `550 Not permitted`
+  ([ADR-0198](../../../Documentation/Planning/Decisions/ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md)
+  decision 3). And TLS
   (`AUTH TLS`/`AUTH SSL` only when the server is constructed with `isTlsUpgradeAvailable`,
   `PBSZ`, `PROT C`/`P`, `CCC` always `534`, decision 5).
 - Share access (ADR-0102 decisions 2.2 and 2.3, BL-658): `FtpCommandResponder` maps every path
