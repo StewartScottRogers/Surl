@@ -8,6 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitLibrary, Conformance/Surl.Conformance.UnitTests]
 requirement: none
 created: 2026-12-03
+completed: 2026-12-03
 ---
 # BL-2338 — Admit ADR-0174 stage 2's http and https libtest cases in Surl.Conformance
 
@@ -65,3 +66,4 @@ Done 2026-12-03 (lane 3):
 - 2026-12-03: Backlog -> Doing.
 - 2026-12-03: Doing -> Done. The runner admits ADR-0174 stages 1 and 2 (235 libtest cases), pinned to the imported data by a fast test; BL-2339's Linux run gives the verdicts.
 - 2026-12-03: Done -> Doing (parked by hand for a machine reboot; work complete, integration pending: rebase, full build and tests, then move to Done).
+- 2026-12-03: Doing -> Done. Runner admits ADR-0174 stages 1 and 2 libtest cases; integrated after reboot
