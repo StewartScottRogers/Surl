@@ -49,3 +49,4 @@ in curl 8.21.0 `lib/vssh/libssh2.c` `sftp_libssh2_error_to_CURLE`; BL-2335 measu
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
