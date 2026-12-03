@@ -8,7 +8,7 @@ depends-on: [BL-2320, BL-2322, BL-2325]
 touches: [Application/Surl.Api, Application/Surl.Api.UnitTests, Application/Surl.Composition.UnitLibrary]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2333 — Let a Surl.Api test mark a stored file read-only
 
@@ -50,3 +50,4 @@ the ADR: if it decides one, file it then.
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: SurlFolderEntry and ComposedFolderEntry also gain IsReadOnly (decision 6).
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. Files.SetReadOnlyAsync marks a stored file read-only/writable; SurlFolderEntry.IsReadOnly; proved over HTTP PUT 403/204
