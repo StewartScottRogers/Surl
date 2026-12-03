@@ -160,7 +160,9 @@ unless `swsclose` is in the part or the commands; a missing part closes it with 
 `swsclose`, `writedelay:` (a pause on the exchange's `TimeProvider` between the reply's lines)
 and `Testnum`; any other command throws `NotSupportedException`, as the selector skips such a
 case first. `ReceivedBytesRecordingConnection` records every byte read, in arrival order, as
-`HttpUpstreamTestCaseReplies.ReceivedBytes` for the case's `<protocol>`.
+`HttpUpstreamTestCaseReplies.ReceivedBytes` for the case's `<protocol>`, and each read as a line
+of `ReceivedSegmentLog` (connection number, read number, size, escaped bytes) that a timed-out
+case's timeout output carries (BL-2367).
 
 Referencing another protocol server is a
 build break, and `Surl.Protocol.Abstractions.UnitTests` fails if one appears.
