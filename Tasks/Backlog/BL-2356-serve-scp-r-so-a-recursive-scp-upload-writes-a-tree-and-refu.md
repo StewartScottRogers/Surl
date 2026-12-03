@@ -1,5 +1,5 @@
 ---
-id: BL-2355
+id: BL-2356
 title: Serve scp -r so a recursive SCP upload writes a tree and refuses its read-only files
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-03
 completed:
 ---
-# BL-2355 — Serve scp -r so a recursive SCP upload writes a tree and refuses its read-only files
+# BL-2356 — Serve scp -r so a recursive SCP upload writes a tree and refuses its read-only files
 
 ## Goal
 

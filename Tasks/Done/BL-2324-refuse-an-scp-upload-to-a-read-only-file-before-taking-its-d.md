@@ -36,7 +36,7 @@ Stand-in: no store or event change; the refusal comes from the shared content st
 
 - [x] A `ScpUploadHandlerTests` test with a read-only file in an in-memory store shows the reply to the `C` line is `\x01` followed by `scp: <path>: Permission denied\n` (the exact bytes asserted) and no file byte is read from the channel.
 - [x] A test shows a file made read-only after the `C` line was accepted ends with the ADR's reply at commit, no exception escapes, and the target's bytes are unchanged.
-- [x] A test uploading several files into one directory, one `scp -t` command each, shows the read-only one refused the same way while its siblings are written (reworded, see Notes; `-r` is BL-2355).
+- [x] A test uploading several files into one directory, one `scp -t` command each, shows the read-only one refused the same way while its siblings are written (reworded, see Notes; `-r` is BL-2356).
 - [x] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; no new test needs `TestCategory=Integration`.
 
 ## Notes
@@ -50,7 +50,7 @@ curl's exit code is measured end to end in BL-2335.
   file inside the tree refused the same way while its siblings are written." Surl refuses `scp -r` whole
   (`SshScpCommand`, `-r is not served`; a `D` line is a protocol error, ADR-0054), so no such test can pass
   without building recursive sink mode, a separate feature. The test now uploads several files into one
-  directory as separate `scp -t` commands; serving `-r` is filed as BL-2355.
+  directory as separate `scp -t` commands; serving `-r` is filed as BL-2356.
 - Verified: `dotnet build` clean, fast tests green (SSH: 1118 passed), `Measure-CodeQuality.ps1 -Library
   Surl.Protocol.Ssh.UnitLibrary` 0 failing members.
 
