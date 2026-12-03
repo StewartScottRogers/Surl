@@ -30,3 +30,4 @@ Follow-up to BL-2362. CI run 47219453113 (commit ef451595a) still records `test1
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
