@@ -29,3 +29,4 @@ ADR-0198 decision 1. Write it as intent until BL-2321 and BL-2322 are Done.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
