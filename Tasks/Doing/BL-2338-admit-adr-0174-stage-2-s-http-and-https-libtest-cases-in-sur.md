@@ -56,3 +56,4 @@ built"; file it after BL-2339 shows how stage 2 went.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
