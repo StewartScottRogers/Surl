@@ -62,6 +62,13 @@ public interface IControlTarget
     /// <returns>Whether a file was at that path.</returns>
     Task<bool> DeleteFileAsync(string path, CancellationToken cancellationToken);
 
+    /// <summary>Marks a stored file read-only, or makes it writable again (ADR-0198 decision 6).</summary>
+    /// <param name="path">The file's path, starting with <c>/</c>.</param>
+    /// <param name="isReadOnly"><see langword="true"/> to mark the file read-only, <see langword="false"/> to make it writable.</param>
+    /// <param name="cancellationToken">Cancels the change.</param>
+    /// <returns>Whether a file was at that path; nothing, a folder or a hidden path is <see langword="false"/>.</returns>
+    Task<bool> SetFileReadOnlyAsync(string path, bool isReadOnly, CancellationToken cancellationToken);
+
     /// <summary>Publishes or enqueues a message on the message bus as a seed.</summary>
     /// <param name="message">The message and where it goes.</param>
     /// <param name="cancellationToken">Cancels the publication.</param>

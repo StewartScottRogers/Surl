@@ -207,6 +207,30 @@ public sealed class ComposedControlTargetTests
     }
 
     [TestMethod]
+    public async Task SetFileReadOnlyAsync_ASeededFile_IsMarkedThenMadeWritable()
+    {
+        await using var serving = await ComposeAsync();
+        var target = TargetOf(serving);
+        var location = serving.Stores.Content.MapRequestPath("/a/b.txt");
+        await target.WriteFileAsync("/a/b.txt", "bytes"u8.ToArray(), TestContext.CancellationToken);
+
+        var marked = await target.SetFileReadOnlyAsync("/a/b.txt", true, TestContext.CancellationToken);
+        var readOnlyAfterMark = serving.Stores.Content.GetFileStatus(location)!.IsReadOnly;
+        var unmarked = await target.SetFileReadOnlyAsync("/a/b.txt", false, TestContext.CancellationToken);
+        var readOnlyAfterUnmark = serving.Stores.Content.GetFileStatus(location)!.IsReadOnly;
+        var absent = await target.SetFileReadOnlyAsync("/a/missing.txt", true, TestContext.CancellationToken);
+        var badPath = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
+            () => target.SetFileReadOnlyAsync("/../x", true, TestContext.CancellationToken));
+
+        Assert.IsTrue(marked);
+        Assert.IsTrue(readOnlyAfterMark);
+        Assert.IsTrue(unmarked);
+        Assert.IsFalse(readOnlyAfterUnmark);
+        Assert.IsFalse(absent);
+        Assert.AreEqual("/../x is not a path a request may name", badPath.Message);
+    }
+
+    [TestMethod]
     public async Task WriteFileAsync_ANotPermittedPathATooLargeFileOrABadPath_IsRefusedByKind()
     {
         await using var serving = await ComposeAsync("--max-filesize", "2");

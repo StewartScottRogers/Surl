@@ -21,6 +21,7 @@ internal sealed class TargetWrittenBeforeDeliveredToControlTarget(FakeControlTar
     public Task WriteFileAsync(string path, ReadOnlyMemory<byte> content, CancellationToken cancellationToken) => inner.WriteFileAsync(path, content, cancellationToken);
 
     public Task<bool> DeleteFileAsync(string path, CancellationToken cancellationToken) => inner.DeleteFileAsync(path, cancellationToken);
+    public Task<bool> SetFileReadOnlyAsync(string path, bool isReadOnly, CancellationToken cancellationToken) => inner.SetFileReadOnlyAsync(path, isReadOnly, cancellationToken);
 
     public Task PublishMessageAsync(ControlMessage message, CancellationToken cancellationToken) => inner.PublishMessageAsync(message, cancellationToken);
 

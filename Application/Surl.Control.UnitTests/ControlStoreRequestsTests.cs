@@ -181,6 +181,21 @@ public sealed class ControlStoreRequestsTests
     }
 
     [TestMethod]
+    public async Task MarkFileReadOnlyAsyncAndMarkFileWritableAsync_FilePresentOrNot_Answers204Or404()
+    {
+        var target = new FakeControlTarget();
+
+        var marked = await Serve(target, Request("PUT", "/v1/read-only-files/dir/a.txt"));
+        var unmarked = await Serve(target, Request("DELETE", "/v1/read-only-files/dir/a.txt"));
+        var absent = await Serve(new FakeControlTarget { Found = false }, Request("PUT", "/v1/read-only-files/dir/"));
+
+        Assert.AreEqual("HTTP/1.1 204 No Content", StatusLine(marked));
+        Assert.AreEqual("HTTP/1.1 204 No Content", StatusLine(unmarked));
+        CollectionAssert.AreEqual(new[] { "SetFileReadOnly /dir/a.txt True", "SetFileReadOnly /dir/a.txt False" }, target.Calls);
+        Assert.AreEqual("{\"error\":\"not_found\",\"message\":\"no file at /dir/\"}", Body(absent));
+    }
+
+    [TestMethod]
     [DataRow("{\"topic\":\"t/1\",\"payload_text\":\"hi\",\"retain\":true}", "PublishMessage t/1 - hi True")]
     [DataRow("{\"queue\":\"jobs\",\"payload_base64\":\"aGk=\"}", "PublishMessage - jobs hi False")]
     [DataRow("{\"topic\":\"t\",\"queue\":\"\",\"payload_text\":\"\"}", "PublishMessage t -  False")]

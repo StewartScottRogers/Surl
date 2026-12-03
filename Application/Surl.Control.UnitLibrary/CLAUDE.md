@@ -18,6 +18,9 @@ Namespace `Surl.Control`.
   A member refuses with `ControlRefusalException` (`BadRequest` 400, `NotFound` 404, `Conflict`
   409), whose message is sent to the client. The target, not the endpoint, publishes each change
   on the event stream.
+- Read-only files (ADR-0198 decision 6, BL-2334): `PUT /v1/read-only-files/{path}` marks a stored file read-only and
+  `DELETE /v1/read-only-files/{path}` makes it writable again, no body, through `IControlTarget.SetFileReadOnlyAsync`;
+  `204`, `404 not_found` `no file at <path>` for nothing, a folder or a hidden path, `400` for a path no request may name.
 - Seed routes for the stores outside ADR-0124's four (ADR-0158 decision 9, BL-1168): `PUT /v1/keys/{database}/{key}`
   (query `expire_ms`), `POST /v1/directory` (`text/plain` LDIF) and `PUT /v1/zones/{apex}` (`text/plain` zone file);
   `IControlTarget` gains `SeedKeyAsync`, `SeedDirectoryAsync` and `SeedZoneAsync`. No `DELETE`: reset does it.
