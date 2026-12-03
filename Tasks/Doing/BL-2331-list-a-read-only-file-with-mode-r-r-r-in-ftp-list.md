@@ -43,3 +43,4 @@ Stand-in: none of the store, events or faults changes; a test that marks a file 
 
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: LIST of a single named file takes the flag from ContentFileStatus (decision 5).
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)

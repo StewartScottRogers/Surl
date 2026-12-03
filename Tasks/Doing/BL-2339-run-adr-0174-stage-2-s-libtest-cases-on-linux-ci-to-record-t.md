@@ -46,3 +46,4 @@ upstream-case job or batch stage 2, rather than raising a timeout here.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)

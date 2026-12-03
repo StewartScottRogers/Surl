@@ -34,3 +34,4 @@ destination and answers `NotPermitted`. Confirm with a test first
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)

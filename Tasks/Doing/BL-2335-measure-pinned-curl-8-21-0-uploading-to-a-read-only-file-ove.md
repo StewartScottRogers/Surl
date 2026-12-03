@@ -48,3 +48,4 @@ HTTP and SMB are measured in BL-2336 with the pinned static build.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)

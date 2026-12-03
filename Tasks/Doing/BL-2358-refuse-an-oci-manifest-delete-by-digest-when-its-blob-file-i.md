@@ -34,3 +34,4 @@ kept (it is then answered as a blob) while the client is told the delete was acc
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
