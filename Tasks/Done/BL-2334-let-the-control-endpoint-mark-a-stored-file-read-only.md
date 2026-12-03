@@ -8,7 +8,7 @@ depends-on: [BL-2320, BL-2322, BL-2333]
 touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Composition.UnitLibrary]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2334 — Let the control endpoint mark a stored file read-only
 
@@ -33,10 +33,10 @@ Stand-in: same store and events as BL-2333.
 
 ## Acceptance criteria
 
-- [ ] `IControlTarget` has the ADR's member; `ControlEndpoint` routes the ADR's request to it, tested in `Surl.Control.UnitTests` with a fake target: success, a missing file and a folder each answered with the ADR's status and JSON error.
-- [ ] `ComposedControlTarget` implements it through `ComposedStores`, and a composition-level test (existing control target tests) shows a seeded file refused for upload after the request.
-- [ ] The control endpoint's documentation (the `CLAUDE.md` in `Application/Surl.Control.UnitLibrary` or the doc it points to for routes) lists the request.
-- [ ] `dotnet build Application/Surl.Control.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30.
+- [x] `IControlTarget` has the ADR's member; `ControlEndpoint` routes the ADR's request to it, tested in `Surl.Control.UnitTests` with a fake target: success, a missing file and a folder each answered with the ADR's status and JSON error.
+- [x] `ComposedControlTarget` implements it through `ComposedStores`, and a composition-level test (existing control target tests) shows a seeded file refused for upload after the request.
+- [x] The control endpoint's documentation (the `CLAUDE.md` in `Application/Surl.Control.UnitLibrary` or the doc it points to for routes) lists the request.
+- [x] `dotnet build Application/Surl.Control.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30.
 
 ## Notes
 
@@ -45,3 +45,4 @@ Stand-in: same store and events as BL-2333.
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: the routes are PUT and DELETE /v1/read-only-files/{path}, with no body (decision 6).
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. PUT/DELETE /v1/read-only-files/{path} mark a stored file read-only or writable via IControlTarget.SetFileReadOnlyAsync
