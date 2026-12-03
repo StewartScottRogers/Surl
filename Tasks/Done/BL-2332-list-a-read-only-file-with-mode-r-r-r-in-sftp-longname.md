@@ -8,7 +8,7 @@ depends-on: [BL-2320, BL-2322, BL-2324]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2332 — List a read-only file with mode -r--r--r-- in SFTP longname
 
@@ -46,3 +46,4 @@ SftpReply.LongName and WriteAttributes use IsReadOnly: -r--r--r-- and 0100444 (A
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. SFTP longname and ATTRS show a read-only file as -r--r--r-- / 0100444
