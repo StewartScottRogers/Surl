@@ -69,7 +69,7 @@ public sealed record UpstreamTestCaseCommandLine(
             BuildArguments(number, testCase, logDirectory, outputFile).Select(passCaseBytes).ToList(),
             ReadStandardInput(testCase),
             ReadFiles(testCase),
-            ReadEnvironment(testCase).ToDictionary(setting => setting.Key, setting => passCaseBytes(setting.Value), StringComparer.Ordinal),
+            ReadEnvironment(number, testCase).ToDictionary(setting => setting.Key, setting => passCaseBytes(setting.Value), StringComparer.Ordinal),
             outputFile,
             $"{logDirectory}/stdout{number}",
             $"{logDirectory}/stderr{number}");
@@ -162,9 +162,16 @@ public sealed record UpstreamTestCaseCommandLine(
             ? new UpstreamTestCaseClientFile(sameName[0].Attributes["name"], sameName.SelectMany(part => part.ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule.CutThenForceCrlf)).ToArray())
             : throw new FormatException($"<{sameName[0].Name}> has no name attribute.");
 
-    private static Dictionary<string, string> ReadEnvironment(UpstreamTestCase testCase)
+    private static Dictionary<string, string> ReadEnvironment(int number, UpstreamTestCase testCase)
     {
         var environment = new Dictionary<string, string>(StringComparer.Ordinal);
+        // runtests puts the case's number in CURL_TESTNUM; a libtest reads it as its test number, and a program
+        // that several cases share (lib544 for 545, lib1571 for 1574) picks its request by it (BL-2360).
+        if (testCase.FindPart("client", "tool") is not null)
+        {
+            environment["CURL_TESTNUM"] = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         // getpart reads every <setenv> part, so test 433 gets COLUMNS from its second one beside the first.
         var lines = (testCase.FindSection("client")?.Parts ?? []).Where(part => part.Name == "setenv").SelectMany(part => part.Lines);
 

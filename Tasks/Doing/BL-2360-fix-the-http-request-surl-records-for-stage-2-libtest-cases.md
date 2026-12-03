@@ -33,10 +33,12 @@ The libtest builds its request from its program arguments and the test number; c
 
 ## Acceptance criteria
 
-- [ ] Each case, or group sharing a cause, has its cause stated in the Notes.
+- [x] Each case, or group sharing a cause, has its cause stated in the Notes.
 - [ ] The defects are fixed with fast tests, and a Linux CI run shows the cases passing; `upstream-test-cases-passing.linux-x64.txt` and `Upstream-Test-Case-Pass-Rate.md` are updated from it.
 
 ## Notes
+
+Cause (one, shared by every listed case): runtests puts the case's number in the environment variable CURL_TESTNUM, and a libtest reads it as its test number; the runner set none, so the libtest ran as test 0. 556 sent GET /0; 545 (lib544), 584, 643 chose the wrong body; 1571 to 1581 (lib1571, lib1576 shared by several cases) chose custom method and body by test number (IGLOO, CURL, no Content-Length). Fix: UpstreamTestCaseCommandLine.Build sets CURL_TESTNUM for every <tool> case (a case's own <setenv> wins). Only Linux CI can confirm (libtests is built for linux-x64 only); the passing list and pass-rate file are updated from that run.
 
 ## Log
 

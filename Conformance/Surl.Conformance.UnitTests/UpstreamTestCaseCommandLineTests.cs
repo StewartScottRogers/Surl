@@ -44,6 +44,22 @@ public sealed class UpstreamTestCaseCommandLineTests
     }
 
     [TestMethod]
+    public void Build_ToolCase_SetsCurlTestnumToTheCaseNumberSoALibtestKnowsWhichCaseItRuns()
+    {
+        var commandLine = Build("<tool>\nlib5\n</tool>\n" + Command("u"));
+
+        Assert.AreEqual("5", commandLine.Environment["CURL_TESTNUM"]);
+    }
+
+    [TestMethod]
+    public void Build_ToolCaseSettingCurlTestnum_KeepsTheCasesValue()
+    {
+        var commandLine = Build("<tool>\nlib5\n</tool>\n<setenv>\nCURL_TESTNUM=9\n</setenv>\n" + Command("u"));
+
+        Assert.AreEqual("9", commandLine.Environment["CURL_TESTNUM"]);
+    }
+
+    [TestMethod]
     public void Build_ToolCaseWithoutACommand_PassesADash()
     {
         var commandLine = Build("<tool>\nlib5\n</tool>\n");
