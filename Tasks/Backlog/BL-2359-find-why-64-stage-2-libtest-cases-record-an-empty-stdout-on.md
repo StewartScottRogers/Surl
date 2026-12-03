@@ -1,0 +1,37 @@
+---
+id: BL-2359
+title: Find why 64 stage 2 libtest cases record an empty stdout on Linux CI
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: []
+touches: [Conformance]
+requirement: none
+created: 2026-12-03
+completed:
+---
+# BL-2359 — Find why 64 stage 2 libtest cases record an empty stdout on Linux CI
+
+## Goal
+
+The 64 stage 2 libtest cases that fail `data` with "got no line" compare the libtest program's stdout with the expected reply, and the cause of the empty stdout is found and fixed.
+
+## Context
+
+Found by BL-2339 in CI run 47197043457 (https://github.com/StewartScottRogers/Surl/actions/runs/47197043457, commit 87e7024b), job "Upstream test cases (ubuntu-latest)", artifact `upstream-test-case-results-linux-x64` (`upstream-test-case-failures.linux-x64.txt`; download with `gh run download 47197043457`).
+
+Cases: 500, 508, 510, 512, 514, 515, 516, 519, 528, 535, 544, 553, 554, 559, 560, 566, 573, 578, 580, 581, 585, 589, 598, 599, 645, 651, 653, 654, 655, 666, 667, 668, 670, 671, 672, 673, 676, 1485, 1500, 1502, 1503, 1504, 1505, 1511, 1515, 1517, 1540, 1541, 1549, 1551, 1554, 1567, 1573, 1576, 1577, 1579, 1948, 2023, 3025, 3033, 3101, 3103, 3104, 3207.
+
+Every one reports `fail data: line 1 differs: expected "<first stdout line>", got no line` with curl exit 0. In case 500 the libtest's own debug trace shows the 200 reply, its headers and the body `-foo-` arrived and `Test ended with result 0`, and the server half logs an exchange with no failure, so the exchange succeeded and only the captured stdout is empty. Stage 1 cases (2402, 2404, 2407, 2502) pass through the same client, so look at what differs: how these libtests write the received data (stdout versus a callback or file) and how the runner captures it (`UpstreamLibtestTestCaseClient`, `UpstreamCurlRunner` in `Conformance/Surl.Conformance.UnitLibrary`). Upstream curl is the oracle; measure with `Record-CurlExchange.ps1` where it helps, never the Curl port.
+
+## Acceptance criteria
+
+- [ ] The cause of the empty stdout is stated in the Notes, with the evidence.
+- [ ] A fast test pins the fix, and a Linux CI run (`dispatch-workflow.ps1`) shows the listed cases passing or failing for a different, recorded reason.
+- [ ] Cases that still fail have their own Backlog task, and `upstream-test-cases-passing.linux-x64.txt` gains the ones that now pass.
+
+## Notes
+
+## Log
+
+- 2026-12-03: Created.

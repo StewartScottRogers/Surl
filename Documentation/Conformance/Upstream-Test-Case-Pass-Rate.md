@@ -39,8 +39,10 @@ decision 5). This is success criterion 2 of the
 | Platform | Commit | Date | Reference pin SHA-256 | Total | Runnable | Passed | Failed | Skipped | test-server-choice | Pass rate |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `win-x64` | `c3011bee` | 2026-11-14 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,185 | 1,185 | 0 | 828 | 34 | 100.0% |
-| `linux-x64` | `4ac7b2c7` | 2026-11-17 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,326 | 1,326 | 0 | 687 | 34 | 100.0% |
+| `linux-x64` | `87e7024b` | 2026-12-03 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,497 | 1,414 | 83 | 516 | 34 | 94.5% |
 | `osx-arm64` | `145f16b2` | 2026-11-14 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,316 | 1,316 | 0 | 697 | 34 | 100.0% |
+
+BL-2339 (2026-12-03) moved Linux to commit `87e7024b` from [CI run 47197043457](https://github.com/StewartScottRogers/Surl/actions/runs/47197043457), the first Linux run with ADR-0174 stage 2 admitted (BL-2338: 231 HTTP and HTTPS libtest cases). 88 cases newly pass and are in `upstream-test-cases-passing.linux-x64.txt` (1,414 passed; no line removed). 83 fail, each recorded with its reason and never excluded (ADR-0174 decision 6): 66 `data`, 11 `protocol`, 3 `stdout`, 2 `errorcode` and 1 `timeout` (1533). The pass rate falls from 100.0% to 94.5% because stage 2 turned 231 `libtest` skips into runs (`libtest` falls from 346 to 116 on `linux-x64`), not because a passing case regressed. Cases 613 and 614 fail `data` on Linux and are not libtest cases (BL-2331 and BL-2334 cover their read-only listing). Follow-up tasks BL-2359 to BL-2362 group the rest by cause. `servercmd-unsupported` (27, `upgrade`) and the changes in `precheck`, `postcheck` and `no-server-half` come from the newer runner, not from stage 2. `win-x64` and `osx-arm64` rows are unchanged.
 
 BL-1317 (2026-11-16) moved Linux to commit `6023b4b3` from [CI run 43979679184](https://github.com/StewartScottRogers/Surl/actions/runs/43979679184), the first Linux run with the Debug build BL-1311 selects: 2400, 2406, 358 and 359 pass; 2401 and 2501 differ in the `Via` header nghttpx adds (BL-1321); 2402, 2404 and 2502 record nothing (BL-1322); 2407 has curl exit 6 (BL-1323). No case that passed before fails. macOS keeps its row until its Debug build runs.
 
@@ -202,20 +204,20 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 | --- | ---: | ---: | ---: |
 | `debug-build` | 50 | 44 | 50 |
 | `disabled-upstream` | 19 | 14 | 14 |
-| `feature-missing:<name>` | 143 | 16 | 16 |
-| `libtest` | 349 | 346 | 350 |
-| `no-server-half` | 87 | 87 | 87 |
+| `feature-missing:<name>` | 143 | 59 | 16 |
+| `libtest` | 349 | 116 | 350 |
+| `no-server-half` | 87 | 88 | 87 |
 | `perl-command` | 27 | 27 | 27 |
-| `postcheck` | 14 | 14 | 14 |
-| `precheck` | 19 | 19 | 19 |
+| `postcheck` | 14 | 9 | 14 |
+| `precheck` | 19 | 12 | 19 |
 | `server-half-not-composed:<name>` | 0 | 0 | 0 |
 | `server-not-built:<name>` | 0 | 0 | 0 |
-| `servercmd-unsupported:<command>` | 0 | 0 | 0 |
+| `servercmd-unsupported:<command>` | 0 | 27 | 0 |
 | `strippart-unsupported` | 1 | 1 | 1 |
 | `test-server-choice` | 34 | 34 | 34 |
 | `unittest` | 81 | 81 | 81 |
 | `unparsable` | 4 | 4 | 4 |
-| **Total** | **828** | **687** | **697** |
+| **Total** | **828** | **516** | **697** |
 
 ## Releases
 
