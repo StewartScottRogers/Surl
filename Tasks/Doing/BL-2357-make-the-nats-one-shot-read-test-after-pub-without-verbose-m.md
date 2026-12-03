@@ -30,3 +30,4 @@ The test (`Surl.Extended.Protocol.Nats.UnitTests/NatsServerConnectionTests.Publi
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
