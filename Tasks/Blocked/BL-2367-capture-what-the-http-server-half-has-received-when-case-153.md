@@ -22,7 +22,7 @@ Follow-up to BL-2362. CI run 47219453113 (commit ef451595a) still records `test1
 
 ## Acceptance criteria
 
-- [ ] The timeout output block of a timed-out HTTP case lists each connection's received bytes in arrival order with segment sizes (fast test).
+- [x] The timeout output block of a timed-out HTTP case lists each connection's received bytes in arrival order with segment sizes (fast test).
 - [ ] A Linux CI run's artifact for 1533 shows them, and the cause is stated in the Notes or fixed.
 
 ## Notes
@@ -31,3 +31,5 @@ Follow-up to BL-2362. CI run 47219453113 (commit ef451595a) still records `test1
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Waiting for run:47224305324 (ci) dispatched on factory/phase-1 at da633401f.
+- 2026-12-03: Doing -> Blocked. Waiting for run:47224305324 (ci)
