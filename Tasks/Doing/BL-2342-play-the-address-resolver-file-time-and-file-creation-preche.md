@@ -34,11 +34,11 @@ Stand-in: none; this is conformance coverage.
 
 ## Acceptance criteria
 
-- [ ] Parser tests show each of the eight cases' lines recognised into its form, with its parameters (address, expected time, paths), and a near-miss line (e.g. a different Perl expression) left unrecognised.
-- [ ] Evaluation tests show the address checks passing and skipping (with the printed text as the skip detail), the resolve passing and skipping through a fake resolver, the stat check passing and failing (including the negative time), and 1683's creation producing 100 files with the exact content.
-- [ ] Skip-reason tests show cases 8, 241, 762, 1082, 1083, 1443, 1444 and 1683 no longer skipped `precheck` or `postcheck` when their checks pass.
-- [ ] `dotnet test Conformance/Surl.Conformance.UnitTests --filter "TestCategory!=Integration"` passes with any pinned skip counts updated.
-- [ ] `dotnet build Conformance/Surl.Conformance.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30.
+- [x] Parser tests show each of the eight cases' lines recognised into its form, with its parameters (address, expected time, paths), and a near-miss line (e.g. a different Perl expression) left unrecognised.
+- [x] Evaluation tests show the address checks passing and skipping (with the printed text as the skip detail), the resolve passing and skipping through a fake resolver, the stat check passing and failing (including the negative time), and 1683's creation producing 100 files with the exact content.
+- [x] Skip-reason tests show cases 8, 241, 762, 1082, 1083, 1443, 1444 and 1683 no longer skipped `precheck` or `postcheck` when their checks pass.
+- [x] `dotnet test Conformance/Surl.Conformance.UnitTests --filter "TestCategory!=Integration"` passes with any pinned skip counts updated.
+- [x] `dotnet build Conformance/Surl.Conformance.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30.
 
 ## Notes
 
