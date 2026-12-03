@@ -31,3 +31,4 @@ Found in BL-2327, which covers request (bidirectional) streams only (`Http3Reque
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
