@@ -30,11 +30,39 @@ public sealed partial class ContentStore
     // leaves the temporary file for the caller to delete.
     internal static ContentUploadResult RenameOverWritableTarget(IContentFileSystem fileSystem, string temporaryLocation, string location)
     {
-        if (fileSystem.IsReadOnlyFile(location))
+        return fileSystem.IsReadOnlyFile(location)
+            ? ContentUploadResult.NotPermitted
+            : MoveStagedUpload(fileSystem, temporaryLocation, location);
+    }
+
+    // The test is not held to the mark (ADR-0198 decision 6): a seed clears it just before the
+    // rename, and puts it back when the rename does not happen, so a refused seed leaves the file
+    // as it was.
+    private static ContentUploadResult RenameOverTargetOfTheTest(IContentFileSystem fileSystem, string temporaryLocation, string location)
+    {
+        if (!fileSystem.IsReadOnlyFile(location))
         {
-            return ContentUploadResult.NotPermitted;
+            return MoveStagedUpload(fileSystem, temporaryLocation, location);
         }
 
+        fileSystem.SetFileReadOnly(location, false);
+        ContentUploadResult result = ContentUploadResult.NotPermitted;
+        try
+        {
+            result = MoveStagedUpload(fileSystem, temporaryLocation, location);
+            return result;
+        }
+        finally
+        {
+            if (result != ContentUploadResult.Written)
+            {
+                fileSystem.SetFileReadOnly(location, true);
+            }
+        }
+    }
+
+    private static ContentUploadResult MoveStagedUpload(IContentFileSystem fileSystem, string temporaryLocation, string location)
+    {
         try
         {
             fileSystem.MoveFileReplacing(temporaryLocation, location);
@@ -99,7 +127,13 @@ public sealed partial class ContentStore
 
     // Whether the upload was written, not permitted or too large, and the written file's length.
     // An exception the caller's source throws is never taken for a refusal of the file system.
-    private async Task<(ContentUploadResult Result, long Length)> WriteThroughTemporaryFileAsync(IContentFileSystem fileSystem, string location, Stream source, bool appending, CancellationToken cancellationToken)
+    private async Task<(ContentUploadResult Result, long Length)> WriteThroughTemporaryFileAsync(
+        IContentFileSystem fileSystem,
+        string location,
+        Stream source,
+        bool appending,
+        Func<IContentFileSystem, string, string, ContentUploadResult> renameOverTarget,
+        CancellationToken cancellationToken)
     {
         string temporaryLocation = TemporaryUploadLocationBeside(location);
         string? copiedLocation = appending && fileSystem.GetEntryKind(location) == ContentEntryKind.File ? location : null;
@@ -114,7 +148,7 @@ public sealed partial class ContentStore
             long? writtenLength = await FillStagedUploadAsync(staged.Value, source, cancellationToken);
             ContentUploadResult result = writtenLength is null
                 ? ContentUploadResult.TooLarge
-                : RenameOverWritableTarget(fileSystem, temporaryLocation, location);
+                : renameOverTarget(fileSystem, temporaryLocation, location);
             if (result != ContentUploadResult.Written)
             {
                 fileSystem.DeleteFile(temporaryLocation);

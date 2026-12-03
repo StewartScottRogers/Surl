@@ -56,6 +56,21 @@ public interface IContentFileSystem
     bool IsReadOnlyFile(string path) => false;
 
     /// <summary>
+    /// Marks the file at <paramref name="path"/> read-only, or writable again (ADR-0198
+    /// decision 1).
+    /// </summary>
+    /// <remarks>
+    /// A seam that marks no file need not implement it: the default throws
+    /// <see cref="NotSupportedException"/>.
+    /// </remarks>
+    /// <param name="path">The full path of an existing file.</param>
+    /// <param name="isReadOnly"><see langword="true"/> to mark it read-only,
+    /// <see langword="false"/> to make it writable.</param>
+    /// <exception cref="NotSupportedException">The seam marks no file.</exception>
+    void SetFileReadOnly(string path, bool isReadOnly) =>
+        throw new NotSupportedException("This content file system marks no file read-only.");
+
+    /// <summary>
     /// Opens the file at <paramref name="path"/> for asynchronous, read-only access.
     /// </summary>
     /// <param name="path">The full path of an existing file.</param>

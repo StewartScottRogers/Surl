@@ -54,6 +54,8 @@ internal sealed class UnitTestFaultInjectingContentFileSystem(IContentFileSystem
 
     public bool IsReadOnlyFile(string path) => inner.IsReadOnlyFile(path);
 
+    public void SetFileReadOnly(string path, bool isReadOnly) => inner.SetFileReadOnly(path, isReadOnly);
+
     public Stream OpenFileForAsyncReadWrite(string path) =>
         CreateFailure is null ? inner.OpenFileForAsyncReadWrite(path) : throw CreateFailure;
 

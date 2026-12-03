@@ -464,7 +464,10 @@ public sealed partial class ContentStore
         IContentFileSystem fileSystem = FileSystemOf(mapping);
         return new ContentFileStatus(
             fileSystem.GetFileLength(location),
-            fileSystem.GetLastWriteTimeUtc(location).ToUniversalTime());
+            fileSystem.GetLastWriteTimeUtc(location).ToUniversalTime())
+        {
+            IsReadOnly = fileSystem.IsReadOnlyFile(location),
+        };
     }
 
     /// <summary>
@@ -485,7 +488,10 @@ public sealed partial class ContentStore
             ContentEntryKind.File => new ContentEntryStatus(
                 ContentEntryKind.File,
                 fileSystem.GetFileLength(location),
-                fileSystem.GetLastWriteTimeUtc(location).ToUniversalTime()),
+                fileSystem.GetLastWriteTimeUtc(location).ToUniversalTime())
+            {
+                IsReadOnly = fileSystem.IsReadOnlyFile(location),
+            },
             ContentEntryKind.Directory => new ContentEntryStatus(
                 ContentEntryKind.Directory,
                 null,
@@ -1168,7 +1174,7 @@ public sealed partial class ContentStore
         }
 
         DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
-        (ContentUploadResult result, long writtenLength) = await WriteThroughTemporaryFileAsync(FileSystemOf(mapping), location, source, appending, cancellationToken);
+        (ContentUploadResult result, long writtenLength) = await WriteThroughTemporaryFileAsync(FileSystemOf(mapping), location, source, appending, RenameOverWritableTarget, cancellationToken);
         if (result != ContentUploadResult.Written)
         {
             return result;
@@ -1366,7 +1372,10 @@ public sealed partial class ContentStore
                 name,
                 ContentEntryKind.File,
                 fileSystem.GetFileLength(resolved),
-                fileSystem.GetLastWriteTimeUtc(resolved).ToUniversalTime()),
+                fileSystem.GetLastWriteTimeUtc(resolved).ToUniversalTime())
+            {
+                IsReadOnly = fileSystem.IsReadOnlyFile(resolved),
+            },
             ContentEntryKind.Directory => new ContentDirectoryEntry(
                 name,
                 ContentEntryKind.Directory,

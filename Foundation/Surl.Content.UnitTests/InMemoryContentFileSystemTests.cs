@@ -53,19 +53,19 @@ public sealed class InMemoryContentFileSystemTests
         string moved = Path.Join(Root, "moved.bin");
         Assert.IsFalse(fileSystem.IsReadOnlyFile(FilePath));
 
-        fileSystem.SetReadOnly(FilePath, true);
+        fileSystem.SetFileReadOnly(FilePath, true);
         fileSystem.MoveFileReplacing(FilePath, moved);
 
         Assert.IsTrue(fileSystem.IsReadOnlyFile(moved));
         Assert.IsFalse(fileSystem.IsReadOnlyFile(FilePath));
         Assert.IsFalse(fileSystem.IsReadOnlyFile(Root));
-        fileSystem.SetReadOnly(moved, false);
+        fileSystem.SetFileReadOnly(moved, false);
         Assert.IsFalse(fileSystem.IsReadOnlyFile(moved));
     }
 
     [TestMethod]
-    public void SetReadOnly_NoFileThere_Throws() =>
-        Assert.ThrowsExactly<FileNotFoundException>(() => NewFileSystem().SetReadOnly(FilePath, true));
+    public void SetFileReadOnly_NoFileThere_Throws() =>
+        Assert.ThrowsExactly<FileNotFoundException>(() => NewFileSystem().SetFileReadOnly(FilePath, true));
 
     [TestMethod]
     public void Constructor_NullTimeProvider_Throws() =>

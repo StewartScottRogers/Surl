@@ -76,6 +76,34 @@ public sealed class DiskContentFileSystemTests
     }
 
     [TestMethod]
+    public async Task SetFileReadOnlyForTheTest_OnDisk_MarksUnmarksAndTheTestStillSeedsAndDeletes()
+    {
+        var store = new ContentStore(servedRoot, new DiskContentFileSystem(), ContentExposureOptions.ServeEverythingInsideTheRoot);
+
+        Assert.AreEqual(ContentChangeResult.Done, store.SetFileReadOnlyForTheTest("/docs/file.bin", true));
+        Assert.IsTrue(store.IsReadOnlyFile(store.MapRequestPath("/docs/file.bin")));
+        Assert.AreEqual(ContentChangeResult.Done, store.SetFileReadOnlyForTheTest("/docs/file.bin", false));
+        Assert.IsFalse(store.IsReadOnlyFile(store.MapRequestPath("/docs/file.bin")));
+
+        store.SetFileReadOnlyForTheTest("/docs/file.bin", true);
+        Assert.AreEqual(ContentUploadResult.Written, await store.SeedFileAsync("/docs/file.bin", new MemoryStream([1]), CancellationToken.None));
+        Assert.IsFalse(store.IsReadOnlyFile(store.MapRequestPath("/docs/file.bin")));
+
+        store.SetFileReadOnlyForTheTest("/docs/file.bin", true);
+        Assert.AreEqual(ContentChangeResult.Done, store.DeleteFileForTheTest("/docs/file.bin"));
+        Assert.IsFalse(File.Exists(Path.Join(servedRoot, "docs", "file.bin")));
+    }
+
+    [TestMethod]
+    public void SetFileReadOnly_DirectoryOrNothing_Throws()
+    {
+        var fileSystem = new DiskContentFileSystem();
+
+        Assert.ThrowsExactly<FileNotFoundException>(() => fileSystem.SetFileReadOnly(Path.Join(servedRoot, "docs"), true));
+        Assert.ThrowsExactly<FileNotFoundException>(() => fileSystem.SetFileReadOnly(Path.Join(servedRoot, "missing.bin"), true));
+    }
+
+    [TestMethod]
     public void IsReadOnlyFile_DirectoryOrNothing_IsFalse()
     {
         var fileSystem = new DiskContentFileSystem();

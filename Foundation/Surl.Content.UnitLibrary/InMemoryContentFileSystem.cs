@@ -138,8 +138,9 @@ public sealed class InMemoryContentFileSystem : IContentFileSystem
         }
     }
 
-    // Marks the file at path read-only, or writable again.
-    internal void SetReadOnly(string path, bool isReadOnly)
+    /// <inheritdoc/>
+    /// <exception cref="FileNotFoundException">No file is at <paramref name="path"/>.</exception>
+    public void SetFileReadOnly(string path, bool isReadOnly)
     {
         string key = Normalise(path);
         lock (gate)
@@ -413,7 +414,7 @@ public sealed class InMemoryContentFileSystem : IContentFileSystem
             return new InMemoryContentFileSystemContents(
                 [.. entries
                     .Where(pair => pair.Value.OpenWriterCount == 0)
-                    .Select(pair => new InMemoryContentFileSystemContents.Entry(pair.Key, pair.Value.Kind, pair.Value.Contents, pair.Value.LastWriteTimeUtc))]);
+                    .Select(pair => new InMemoryContentFileSystemContents.Entry(pair.Key, pair.Value.Kind, pair.Value.Contents, pair.Value.LastWriteTimeUtc, pair.Value.IsReadOnly))]);
         }
     }
 
@@ -441,6 +442,7 @@ public sealed class InMemoryContentFileSystem : IContentFileSystem
                     ? StoredEntry.NewFile(saved.LastWriteTimeUtc)
                     : StoredEntry.NewDirectory(saved.LastWriteTimeUtc);
                 entry.Contents = saved.Contents;
+                entry.IsReadOnly = saved.IsReadOnly;
                 entry.ChargedBytes = saved.Contents.Length;
                 totalBytes += saved.Contents.Length;
                 entries.Add(saved.Path, entry);

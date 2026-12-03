@@ -38,6 +38,13 @@ plan asked, and again before the rename. `ContentStore.IsReadOnlyFile(mapping)` 
 asks before it answers. An `UnauthorizedAccessException` the seam throws while an upload is staged
 or renamed is `NotPermitted` too (`ContentStore.UploadStaging.cs`); the caller's source stream's,
 and every other exception, goes on. A refused upload publishes nothing.
+`ContentDirectoryEntry`, `ContentEntryStatus` and `ContentFileStatus` carry `IsReadOnly` (an
+`init` property, false for a directory). A test marks and unmarks a file with
+`ContentStore.SetFileReadOnlyForTheTest(requestPath, isReadOnly)` (`Done`, publishing
+`MadeReadOnly` or `MadeWritable`; `Absent` when no file is there; `NotSupportedException` on a seam
+without `SetFileReadOnly`). The test is not held to the mark: a seed over a read-only file leaves a
+writable one (a refused seed leaves the mark), and `DeleteFileForTheTest` deletes it. Snapshots
+carry the mark, a restore puts it back, a reset returns the configured one.
 
 `.surl` as the first segment of a request path is the data directory's service-state
 folder (ADR-0031 decision 5) and is never served: `ContentStore` answers a read of it or

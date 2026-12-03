@@ -104,6 +104,35 @@ public sealed class DiskContentFileSystem : IContentFileSystem
 
     /// <inheritdoc/>
     /// <remarks>
+    /// On Windows it sets or clears <see cref="FileAttributes.ReadOnly"/>. On Linux and macOS
+    /// marking removes the user, group and other write bits, and unmarking adds the user write
+    /// bit only (ADR-0198 decision 1).
+    /// </remarks>
+    /// <exception cref="FileNotFoundException">No file is at <paramref name="path"/>.</exception>
+    // Excluded from coverage: it changes a file on disk, and the fast tests run without one by
+    // design. The Integration tests in Surl.Content.UnitTests (DiskContentFileSystemTests) cover it.
+    [ExcludeFromCodeCoverage(Justification = "Covered by the Integration tests in Surl.Content.UnitTests.")]
+    public void SetFileReadOnly(string path, bool isReadOnly)
+    {
+        if (!File.Exists(path))
+        {
+            throw new FileNotFoundException("No file is at this path.", path);
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            FileAttributes attributes = File.GetAttributes(path);
+            File.SetAttributes(path, isReadOnly ? attributes | FileAttributes.ReadOnly : attributes & ~FileAttributes.ReadOnly);
+            return;
+        }
+
+        const UnixFileMode EveryWriteBit = UnixFileMode.UserWrite | UnixFileMode.GroupWrite | UnixFileMode.OtherWrite;
+        UnixFileMode mode = File.GetUnixFileMode(path);
+        File.SetUnixFileMode(path, isReadOnly ? mode & ~EveryWriteBit : mode | UnixFileMode.UserWrite);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
     /// The file is shared for reading, writing and deletion, so serving it never stops its
     /// owner from changing it; the content store stops at the end of a file that shrank.
     /// </remarks>

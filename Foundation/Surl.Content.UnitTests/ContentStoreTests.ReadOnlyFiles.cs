@@ -60,7 +60,7 @@ public sealed partial class ContentStoreTests
         (ContentStore store, InMemoryContentFileSystem fileSystem) = await ReadOnlyFileStoreAsync(events);
         await using ContentUploadSession session = await OpenedSessionAsync(store, "/rw.txt", Truncate);
         await session.WriteAtAsync(0, "new"u8.ToArray(), CancellationToken.None);
-        fileSystem.SetReadOnly(Path.Join(MemoryRoot, "rw.txt"), true);
+        fileSystem.SetFileReadOnly(Path.Join(MemoryRoot, "rw.txt"), true);
 
         ContentUploadResult result = await session.CommitAsync(CancellationToken.None);
 
@@ -78,7 +78,7 @@ public sealed partial class ContentStoreTests
         var events = new RecordingSurlEventPublisher();
         (ContentStore store, InMemoryContentFileSystem fileSystem) = await ReadOnlyFileStoreAsync(events);
         string target = Path.Join(MemoryRoot, "rw.txt");
-        var source = new UnitTestActionOnReadStream("new"u8.ToArray(), () => fileSystem.SetReadOnly(target, true));
+        var source = new UnitTestActionOnReadStream("new"u8.ToArray(), () => fileSystem.SetFileReadOnly(target, true));
 
         ContentUploadResult result = await UploadAsync(store, "/rw.txt", source, appending);
 
@@ -215,7 +215,7 @@ public sealed partial class ContentStoreTests
         foreach (string hidden in new[] { Path.Join(MemoryRoot, ".surl", "state"), Path.Join(MemoryRoot, ".hidden") })
         {
             fileSystem.CreateFileForAsyncWrite(hidden).Dispose();
-            fileSystem.SetReadOnly(hidden, true);
+            fileSystem.SetFileReadOnly(hidden, true);
         }
 
         Assert.IsFalse(store.IsReadOnlyFile(store.MapRequestPath(requestPath)));
@@ -275,7 +275,7 @@ public sealed partial class ContentStoreTests
             await file.WriteAsync("kept"u8.ToArray());
         }
 
-        fileSystem.SetReadOnly(ReadOnlyPath, true);
+        fileSystem.SetFileReadOnly(ReadOnlyPath, true);
         return fileSystem;
     }
 

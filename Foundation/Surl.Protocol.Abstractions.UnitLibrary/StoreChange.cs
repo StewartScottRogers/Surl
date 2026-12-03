@@ -91,4 +91,14 @@ public enum StoreChange
     /// A binding was removed from an exchange, alone or because its exchange was deleted (ADR-0166).
     /// </summary>
     Unbound,
+
+    /// <summary>
+    /// A test marked a file read-only (ADR-0198 decision 6).
+    /// </summary>
+    MadeReadOnly,
+
+    /// <summary>
+    /// A test made a file writable again (ADR-0198 decision 6).
+    /// </summary>
+    MadeWritable,
 }
