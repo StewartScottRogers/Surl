@@ -349,7 +349,7 @@ public sealed partial class ComposedStores
             .OrderBy(entry => entry.Name, StringComparer.Ordinal)
             .ToList();
         var page = after.Take(limit)
-            .Select(entry => new ComposedFolderEntry(entry.Name, entry.Kind == ContentEntryKind.Directory, entry.Length))
+            .Select(entry => new ComposedFolderEntry(entry.Name, entry.Kind == ContentEntryKind.Directory, entry.Length) { IsReadOnly = entry.IsReadOnly })
             .ToList();
         return ComposedReadResult<ComposedFolderPage>.Of(new(page, after.Count > limit));
     }
@@ -363,6 +363,16 @@ public sealed partial class ComposedStores
     /// <exception cref="ArgumentException"><paramref name="requestPath"/> is a path a request may not name.</exception>
     public Task<ContentChangeResult> DeleteFileAsync(string requestPath) =>
         Task.FromResult(content.DeleteFileForTheTest(requestPath));
+
+    /// <summary>
+    /// Marks a stored file read-only, or writable again, as <see cref="ContentStore.SetFileReadOnlyForTheTest"/> does.
+    /// </summary>
+    /// <param name="requestPath">The file's path, as a request path.</param>
+    /// <param name="isReadOnly"><see langword="true"/> to mark the file read-only, <see langword="false"/> to make it writable.</param>
+    /// <returns>Done, or Absent when no file is there.</returns>
+    /// <exception cref="ArgumentException"><paramref name="requestPath"/> is a path a request may not name.</exception>
+    public Task<ContentChangeResult> SetFileReadOnlyAsync(string requestPath, bool isReadOnly) =>
+        Task.FromResult(content.SetFileReadOnlyForTheTest(requestPath, isReadOnly));
 
     /// <summary>
     /// Creates a folder in the content store as <see cref="ContentStore.SeedFolder"/> does.
