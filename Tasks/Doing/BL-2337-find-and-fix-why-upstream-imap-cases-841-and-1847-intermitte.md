@@ -52,3 +52,4 @@ note in the Notes whether ordinary (non-upstream-case) IMAP sessions were affect
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
