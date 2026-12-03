@@ -35,7 +35,7 @@ public static class UpstreamTestCaseCheckLines
     /// <param name="part">The part.</param>
     /// <returns>The actions, in order, or <see langword="null"/> when the part is not recognised.</returns>
     public static IReadOnlyList<UpstreamTestCaseCheckAction>? RecognisePrecheck(int number, UpstreamTestCasePart part) =>
-        SingleLine(part) is { } line ? RecogniseFileActions(number, line) ?? RecognisePrepare(number, line) : null;
+        SingleLine(part) is { } line ? RecogniseFileActions(number, line) ?? RecognisePrepare(number, line) ?? UpstreamTestCasePerlCheckLines.RecognisePrecheck(line) : null;
 
     /// <summary>
     /// Recognises a <c>&lt;verify&gt;&lt;postcheck&gt;</c>.
@@ -44,7 +44,7 @@ public static class UpstreamTestCaseCheckLines
     /// <param name="part">The part.</param>
     /// <returns>The actions, in order, or <see langword="null"/> when the part is not recognised.</returns>
     public static IReadOnlyList<UpstreamTestCaseCheckAction>? RecognisePostcheck(int number, UpstreamTestCasePart part) =>
-        SingleLine(part) is { } line ? RecogniseFileActions(number, line) ?? RecognisePostprocess(number, line) : null;
+        SingleLine(part) is { } line ? RecogniseFileActions(number, line) ?? RecognisePostprocess(number, line) ?? UpstreamTestCasePerlCheckLines.RecognisePostcheck(line) : null;
 
     private static Regex Anchored(string pattern) => new(pattern, RegexOptions.CultureInvariant);
 

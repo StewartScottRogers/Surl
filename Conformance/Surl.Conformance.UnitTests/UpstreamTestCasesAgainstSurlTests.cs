@@ -590,7 +590,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             // As runtests: the precheck before the <file> files and curl, the postcheck after curl and before
             // anything it may rewrite or move is read (ADR-0080, amendment of BL-2340).
             using var checks = new UpstreamTestCaseChecks(
-                number, selected, new UpstreamTestCaseCheckWorkspace(new FileSystemUpstreamTestCaseCheckFiles(), caseDirectory, environment.Variables));
+                number, selected, new UpstreamTestCaseCheckWorkspace(new FileSystemUpstreamTestCaseCheckFiles(), caseDirectory, environment.Variables, new DnsUpstreamTestCaseHostResolver()));
             if (checks.RunPrecheck() is { } precheckSkip)
             {
                 return precheckSkip;

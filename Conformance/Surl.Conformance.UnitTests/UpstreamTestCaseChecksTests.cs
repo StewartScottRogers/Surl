@@ -9,6 +9,8 @@ public sealed class UpstreamTestCaseChecksTests
 
     private readonly UnitTestInMemoryCheckFiles files = new();
 
+    private readonly UnitTestHostResolver resolver = new();
+
     public UpstreamTestCaseChecksTests() => files.Directories.Add(LogDirectory);
 
     [TestMethod]
@@ -268,7 +270,8 @@ public sealed class UpstreamTestCaseChecksTests
             ["LOGDIR"] = "log",
             ["PWD"] = CaseDirectory,
             ["TESTNUMBER"] = number.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        });
+        },
+        resolver);
 
     private static string Log(string name) => Path.Combine(LogDirectory, name);
 

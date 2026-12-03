@@ -10,7 +10,7 @@ public sealed class FileSystemUpstreamTestCaseCheckFilesTests
         var work = Directory.CreateTempSubdirectory("surl-check-");
         var files = new FileSystemUpstreamTestCaseCheckFiles();
         var workspace = new UpstreamTestCaseCheckWorkspace(
-            files, work.FullName, new Dictionary<string, string>(StringComparer.Ordinal) { ["LOGDIR"] = "." });
+            files, work.FullName, new Dictionary<string, string>(StringComparer.Ordinal) { ["LOGDIR"] = "." }, new DnsUpstreamTestCaseHostResolver());
         var prepare = new UpstreamTestCasePrepareListingDirectoryAction("%LOGDIR/d");
         var readOnly = Path.Combine(work.FullName, "d", "rofile.txt");
         try

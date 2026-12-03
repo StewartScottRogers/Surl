@@ -559,6 +559,28 @@ public sealed class UpstreamTestCaseSelectorTests
         }
     }
 
+    // BL-2342: the address, resolver, file-time and numbered-file cases' checks are recognised, so
+    // none of them skips precheck or postcheck.
+    [TestMethod]
+    [DataRow(8)]
+    [DataRow(241)]
+    [DataRow(762)]
+    [DataRow(1082)]
+    [DataRow(1083)]
+    [DataRow(1443)]
+    [DataRow(1444)]
+    [DataRow(1683)]
+    public void FindSkipReason_ImportedCaseWithPerlOneLinerChecks_DoesNotSkipPrecheckOrPostcheck(int number)
+    {
+        foreach (var platform in new[] { "win-x64", "linux-x64", "osx-arm64" })
+        {
+            var (selector, testCase) = UnitTestImportedCases.For(platform, number);
+
+            Assert.IsFalse(
+                selector.FindSkipReason(number, testCase) is "precheck" or "postcheck",
+                $"test{number} on {platform}");
+        }
+    }
     private static IReadOnlyList<PinnedUpstreamCurlBuild> AllPins() =>
         UpstreamCurlBuildPins.Parse(File.ReadAllText(Path.Combine(PinnedUpstreamCurl.RepositoryRoot(), UpstreamCurlBuildPins.FileName)));
 
