@@ -37,11 +37,11 @@ Found while doing BL-2346. ADR-0186 and its Amendment 1 are the facts.
 - Made the text edits in the session rather than through `align-and-document`: five small, known edits.
 - Also corrected the same stale statement in the `IHttpHeadNotReadRefuser` XML remarks and in the ADR-0184 row of the
   decisions `README.md` (`412` empty). Both are inside `touches`.
-- A refused malformed `HEAD` still sends the text body, against ADR-0186 decision 3; filed as BL-2351.
+- A refused malformed `HEAD` still sends the text body, against ADR-0186 decision 3; filed as BL-2352.
 - Verify: build 0 warnings, format clean, fast tests 31913 passed, 0 failed, 3 skipped.
 
 ## Log
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing.
-- 2026-12-03: Doing -> Done. Refusal-body statements corrected; BL-2351 filed for the HEAD refusal body.
+- 2026-12-03: Doing -> Done. Refusal-body statements corrected; BL-2352 filed for the HEAD refusal body.

@@ -1,5 +1,5 @@
 ---
-id: BL-2351
+id: BL-2352
 title: Send no body when a malformed HEAD request is refused
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-03
 completed:
 ---
-# BL-2351 — Send no body when a malformed HEAD request is refused
+# BL-2352 — Send no body when a malformed HEAD request is refused
 
 ## Goal
 
