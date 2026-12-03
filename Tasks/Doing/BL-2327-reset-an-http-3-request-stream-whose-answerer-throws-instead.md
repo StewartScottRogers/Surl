@@ -48,3 +48,4 @@ curl 8.21.0 with ngtcp2/nghttp3 should end such a transfer with an error (expect
 
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: same note and Surl.Output change as BL-2326; once the answer has ended there is no reset, only STOP_SENDING H3_NO_ERROR while the request still arrives (decision 4).
+- 2026-12-03: Backlog -> Doing.
