@@ -6,7 +6,8 @@ namespace Surl.Protocol.Ssh;
 
 /// <summary>
 /// SCP's sink mode, <c>scp -t</c>: surl receives one file into the content store, as curl's SCP
-/// upload sends it (ADR-0054, decisions 1, 4, 12 and 13).
+/// upload sends it (ADR-0054, decisions 1, 4, 12 and 13), or with <c>-r</c> a tree of files and
+/// directories (ADR-0199).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -42,7 +43,7 @@ namespace Surl.Protocol.Ssh;
 /// <param name="caller">Who logged in, on <c>scp</c>: the share access the target is checked against (ADR-0102 decision 2.2).</param>
 /// <param name="command">The accepted <c>scp -t</c> command.</param>
 /// <param name="context">The exchange: its log and <c>--max-line</c>.</param>
-internal sealed class ScpUploadHandler(ContentStore store, ContentCaller caller, SshScpCommand command, ExchangeContext context) : ISshChannelHandler
+internal sealed partial class ScpUploadHandler(ContentStore store, ContentCaller caller, SshScpCommand command, ExchangeContext context) : ISshChannelHandler
 {
     /// <summary>The most bytes read from the channel for one write to the store.</summary>
     public const int ChunkBytes = 32768;
@@ -61,6 +62,11 @@ internal sealed class ScpUploadHandler(ContentStore store, ContentCaller caller,
 
         var reader = new ScpChannelReader(channel);
         await channel.WriteAsync(ScpReply.Ok, cancellationToken);
+        if (command.IsRecursive)
+        {
+            return await ReceiveTreeAsync(channel, reader, cancellationToken);
+        }
+
         var (header, lastWriteTime, error) = await ReadHeaderAsync(channel, reader, cancellationToken);
         if (header is not null)
         {
@@ -112,7 +118,7 @@ internal sealed class ScpUploadHandler(ContentStore store, ContentCaller caller,
         DateTimeOffset? lastWriteTime,
         CancellationToken cancellationToken)
     {
-        var target = ResolveTarget(header.Name);
+        var target = ResolveTarget(new ScpTarget(command.Path, path, null, PathIsDirectory: false), header.Name);
         try
         {
             var refusal = RefusalBeforeOpening(target);
@@ -153,17 +159,11 @@ internal sealed class ScpUploadHandler(ContentStore store, ContentCaller caller,
         ScpTarget target,
         CancellationToken cancellationToken)
     {
-        var opening = await store.OpenUploadAsync(target.Mapping!, ReplacingOrCreating, cancellationToken);
-        await using var session = opening.Session;
+        var (opened, refusal) = await OpenCheckedAsync(target, header.Size, cancellationToken);
+        await using var session = opened;
         if (session is null)
         {
-            return await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: {Refusal(opening.Result)}", null, cancellationToken);
-        }
-
-        var maxUploadBytes = store.ExposureOptions.MaxUploadBytes;
-        if (maxUploadBytes > 0 && header.Size > maxUploadBytes)
-        {
-            return await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: File too large", "past --max-filesize", cancellationToken);
+            return await RefuseAsync(channel, target.Rendered, refusal!.Value.Line, refusal.Value.Reason, cancellationToken);
         }
 
         await channel.WriteAsync(ScpReply.Ok, cancellationToken);
@@ -175,6 +175,25 @@ internal sealed class ScpUploadHandler(ContentStore store, ContentCaller caller,
         return await CommitAsync(channel, reader, session, header, lastWriteTime, target, cancellationToken);
     }
 
+    // Opens the upload and holds the size to --max-filesize: the session, or the refusal.
+    private async Task<(ContentUploadSession? Session, (string Line, string? Reason)? Refusal)> OpenCheckedAsync(ScpTarget target, long size, CancellationToken cancellationToken)
+    {
+        var opening = await store.OpenUploadAsync(target.Mapping!, ReplacingOrCreating, cancellationToken);
+        if (opening.Session is null)
+        {
+            return (null, ($"{target.Rendered}: {Refusal(opening.Result)}", null));
+        }
+
+        var maxUploadBytes = store.ExposureOptions.MaxUploadBytes;
+        if (maxUploadBytes > 0 && size > maxUploadBytes)
+        {
+            await opening.Session.DisposeAsync();
+
+            return (null, ($"{target.Rendered}: File too large", "past --max-filesize"));
+        }
+
+        return (opening.Session, null);
+    }
     private static string Refusal(ContentUploadOpeningResult result) => result switch
     {
         ContentUploadOpeningResult.NoSuchDirectory => "No such file or directory",
@@ -218,14 +237,7 @@ internal sealed class ScpUploadHandler(ContentStore store, ContentCaller caller,
             return await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: write error", "the target can no longer take a file", cancellationToken);
         }
 
-        var timeSet = command.PreservesTimes && lastWriteTime is not null;
-        if (timeSet)
-        {
-            // The file was committed a moment ago, so it is there to take the time.
-            store.SetLastWriteTime(target.Mapping!, lastWriteTime!.Value);
-        }
-
-        context.Log.Note($"SCP upload {target.Rendered}: received {header.Size} bytes, mode {header.Mode} not kept{(timeSet ? ", modification time set" : string.Empty)}");
+        FinishCommittedFile(header, lastWriteTime, target);
 
         // libssh2 sends only EOF after the data; OpenSSH's client sends a \0.
         var next = await reader.ReadByteAsync(cancellationToken);
@@ -241,20 +253,34 @@ internal sealed class ScpUploadHandler(ContentStore store, ContentCaller caller,
         return 0;
     }
 
-    // The file is <path>/<name> when the path names an existing directory, else the path itself.
-    private ScpTarget ResolveTarget(string name)
+    // Applies a T line's time under -p to a file just committed, and notes the file.
+    private void FinishCommittedFile(ScpFileHeader header, DateTimeOffset? lastWriteTime, ScpTarget target)
     {
-        var mapping = SshContentPath.Map(store, caller, Encoding.UTF8.GetBytes(command.Path), out var canonical);
-        if (mapping is null || store.GetEntryKind(mapping) != ContentEntryKind.Directory)
+        var timeSet = command.PreservesTimes && lastWriteTime is not null;
+        if (timeSet)
         {
-            return new ScpTarget(path, mapping, PathIsDirectory: false);
+            // The file was committed a moment ago, so it is there to take the time.
+            store.SetLastWriteTime(target.Mapping!, lastWriteTime!.Value);
+        }
+
+        context.Log.Note($"SCP upload {target.Rendered}: received {header.Size} bytes, mode {header.Mode} not kept{(timeSet ? ", modification time set" : string.Empty)}");
+    }
+
+    // The entry is <base>/<name> when the base is a directory a D line entered or names an
+    // existing directory, else the base itself.
+    private ScpTarget ResolveTarget(ScpTarget parent, string name)
+    {
+        var mapping = SshContentPath.Map(store, caller, Encoding.UTF8.GetBytes(parent.Path), out var canonical);
+        if (!parent.PathIsDirectory && (mapping is null || store.GetEntryKind(mapping) != ContentEntryKind.Directory))
+        {
+            return new ScpTarget(parent.Path, parent.Rendered, mapping, PathIsDirectory: false);
         }
 
         var joined = canonical!.TrimEnd('/') + "/" + name;
-        var separator = command.Path.EndsWith('/') ? string.Empty : "/";
-        var rendered = path + separator + SshLogText.Render(Encoding.UTF8.GetBytes(name));
+        var separator = parent.Path.EndsWith('/') ? string.Empty : "/";
+        var rendered = parent.Rendered + separator + SshLogText.Render(Encoding.UTF8.GetBytes(name));
 
-        return new ScpTarget(rendered, SshContentPath.Map(store, caller, Encoding.UTF8.GetBytes(joined), out _), PathIsDirectory: true);
+        return new ScpTarget(joined, rendered, SshContentPath.Map(store, caller, Encoding.UTF8.GetBytes(joined), out _), PathIsDirectory: true);
     }
 
     private async Task<uint> RefuseAsync(ISshChannelDataStream channel, string subject, string line, string? detail, CancellationToken cancellationToken)
@@ -266,5 +292,7 @@ internal sealed class ScpUploadHandler(ContentStore store, ContentCaller caller,
         return 1;
     }
 
-    private sealed record ScpTarget(string Rendered, ContentPathMapping? Mapping, bool PathIsDirectory);
+    // Path is the path as it is mapped, Rendered as it is sent and noted; PathIsDirectory is
+    // whether the entry was resolved inside a directory.
+    private sealed record ScpTarget(string Path, string Rendered, ContentPathMapping? Mapping, bool PathIsDirectory);
 }

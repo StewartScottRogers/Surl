@@ -13,7 +13,9 @@
   decision 14; no contract in `Surl.Protocol.Abstractions` changes.
 - **Amended by:** Amendment 1 below, which records what BL-172 measured when it proved decision
   16 (a record, not a new decision); Amendment 2 below (BL-2320: read-only files;
-  [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md)).
+  [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md));
+  [ADR-0199](ADR-0199-how-the-ssh-server-answers-a-recursive-scp-upload.md) (`scp -r -t` is served,
+  amending decisions 2, 4, 12 and 13).
 
 ## Context
 

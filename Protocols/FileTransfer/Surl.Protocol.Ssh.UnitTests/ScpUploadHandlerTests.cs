@@ -13,7 +13,7 @@ namespace Surl.Protocol.Ssh;
 /// compared whole. BL-172 proves them against the pinned upstream curl build (ADR-0003).
 /// </summary>
 [TestClass]
-public sealed class ScpUploadHandlerTests
+public sealed partial class ScpUploadHandlerTests
 {
     private static readonly ContentExposureOptions Uploads = new() { AllowUploads = true };
 

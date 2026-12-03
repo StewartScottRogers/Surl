@@ -37,7 +37,7 @@ subsystem) are the glossary's, section "SSH, SCP and SFTP".
   `keyboard-interactive` and `publickey`, each credential judged by `ISshAuthenticationPolicy`.
 - **The connection protocol** (`SshConnectionProtocol`, `SshSessionChannel`): session channels,
   an `exec` of an SCP command (`SshScpCommand`) handed to `ScpDownloadHandler` (`-f`) or
-  `ScpUploadHandler` (`-t`), and the `sftp` subsystem to `SftpSession`, all serving the
+  `ScpUploadHandler` (`-t`; with `-r` a tree, ADR-0199), and the `sftp` subsystem to `SftpSession`, all serving the
   content store through `SshContentChannelHandlers` and `SshContentPath`.
 - **Chosen-error faults** (`SshCommandFaults`, ADR-0135): each SFTP request and SCP command asks
   `ExchangeContext.Faults` at the `Command` stage before the content store, and a matching `error`

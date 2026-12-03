@@ -4,8 +4,8 @@ using System.Text;
 namespace Surl.Protocol.Ssh;
 
 /// <summary>
-/// SCP's control lines (ADR-0054, decisions 3 and 4): the <c>T</c> and <c>C</c> lines a source
-/// sends, and the reading of those a sink receives.
+/// SCP's control lines (ADR-0054, decisions 3 and 4; ADR-0199): the <c>T</c> and <c>C</c> lines a
+/// source sends, and the reading of the <c>T</c>, <c>C</c> and <c>D</c> lines a sink receives.
 /// </summary>
 internal static class ScpControlLine
 {
@@ -76,7 +76,22 @@ internal static class ScpControlLine
             return kind is (byte)'D' or (byte)'E' ? "received directory without -r" : "unexpected line";
         }
 
-        var mode = NextField(line[1..], out var rest);
+        return ReadFields(line[1..], out header);
+    }
+
+    /// <summary>
+    /// Reads a <c>D&lt;mode&gt; &lt;size&gt; &lt;name&gt;</c> line of a recursive upload.
+    /// </summary>
+    /// <param name="line">The line, without its LF, starting <c>D</c>.</param>
+    /// <param name="header">The directory's header, when the line is well formed.</param>
+    /// <returns>Empty when it is; otherwise <c>bad mode</c>, <c>bad size</c> or <c>unexpected filename</c>.</returns>
+    public static string ReadDirectory(ReadOnlySpan<byte> line, out ScpFileHeader? header) => ReadFields(line[1..], out header);
+
+    // The three fields a C or D line carries after its letter.
+    private static string ReadFields(ReadOnlySpan<byte> fields, out ScpFileHeader? header)
+    {
+        header = null;
+        var mode = NextField(fields, out var rest);
         var size = ReadDecimal(Encoding.Latin1.GetString(NextField(rest, out var nameBytes)));
         var name = ReadName(nameBytes);
         var error = FileFieldError(IsMode(mode), size, name);
