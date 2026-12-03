@@ -164,8 +164,9 @@ internal sealed partial class HttpRequestAnswerer
     }
 
     // A location that is missing its directory, or is a directory, conflicts with the PUT
-    // (409); any other the store does not permit - hidden, refused, a share the caller may not
-    // write - is forbidden (403). Neither is a refusal: the connection stays as a 404 keeps it.
+    // (409); any other the store does not permit - hidden, refused, a read-only file, a share the
+    // caller may not write - is forbidden (403). Neither is a refusal: the connection stays as a
+    // 404 keeps it.
     private HttpAnswer UploadNotOpened(HttpRequest request, ContentUploadOpeningResult result, IReadOnlyList<string> challenges, bool leavesBodyUnread)
     {
         var status = result is ContentUploadOpeningResult.NoSuchDirectory or ContentUploadOpeningResult.IsADirectory ? Conflict : HttpStatus.Forbidden;

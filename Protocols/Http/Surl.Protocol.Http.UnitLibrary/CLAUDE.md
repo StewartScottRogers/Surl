@@ -48,7 +48,8 @@ the whole file `200`. Under `--allow-uploads` a `PUT` is
 answered by `HttpRequestAnswerer.Uploads.cs` (ADR-0133 decision 2), mapped for the same caller: the
 body is copied through `HttpUploadStream` into a content-store upload session, hashed when a login
 binds the body, and committed only once all of it arrived and the body check accepted it - `201` new,
-`204` replaced, `403` not permitted, `409` a directory or no such directory, `413` past the limit.
+`204` replaced, `403` not permitted (a read-only file included, refused when the session is opened or,
+marked since, at commit; ADR-0198), `409` a directory or no such directory, `413` past the limit.
 Without `--allow-uploads` a `PUT` is the `405` every unserved method is.
 
 A fault rule's chosen error (ADR-0134 decision 1) is answered by `HttpRequestAnswerer.Faults.cs`: the
