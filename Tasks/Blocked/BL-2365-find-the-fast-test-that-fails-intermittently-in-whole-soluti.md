@@ -38,3 +38,4 @@ Not reproduced (2026-12-03). Ran: Surl.Networking.UnitTests fast (584 passed, 2 
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Blocked. not reproduced; needs the failing test's name from the next whole-solution failure
