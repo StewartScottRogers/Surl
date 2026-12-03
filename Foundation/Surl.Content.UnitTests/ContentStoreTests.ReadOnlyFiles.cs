@@ -187,6 +187,38 @@ public sealed partial class ContentStoreTests
     }
 
     [TestMethod]
+    public async Task RenameEntry_CaseOnlyRenameOfAReadOnlyFileOnACaseInsensitiveDisk_IsDoneAndItStaysReadOnly()
+    {
+        var inner = new InMemoryContentFileSystem(TimeProvider.System);
+        var disk = new UnitTestCaseInsensitiveContentFileSystem(inner);
+        disk.CreateDirectory(MemoryRoot);
+        await using (Stream file = disk.CreateFileForAsyncWrite(Path.Join(MemoryRoot, "ro.txt")))
+        {
+            await file.WriteAsync("kept"u8.ToArray());
+        }
+
+        inner.SetFileReadOnly(Path.Join(MemoryRoot, "ro.txt").ToLowerInvariant(), true);
+        var store = new ContentStore(MemoryRoot, disk, UploadsOn, [], []);
+
+        Assert.AreEqual(ContentChangeResult.Done, store.RenameEntry(store.MapRequestPath("/ro.txt"), store.MapRequestPath("/RO.txt")));
+        Assert.IsTrue(store.IsReadOnlyFile(store.MapRequestPath("/RO.txt")));
+    }
+
+    [TestMethod]
+    public async Task RenameEntry_OntoADifferentlyCasedReadOnlyFileOnACaseSensitiveDisk_IsNotPermitted()
+    {
+        (ContentStore store, InMemoryContentFileSystem fileSystem) = await ReadOnlyFileStoreAsync();
+        await using (Stream file = fileSystem.CreateFileForAsyncWrite(Path.Join(MemoryRoot, "RO.txt")))
+        {
+            await file.WriteAsync("other"u8.ToArray());
+        }
+
+        fileSystem.SetFileReadOnly(Path.Join(MemoryRoot, "RO.txt"), true);
+
+        Assert.AreEqual(ContentChangeResult.NotPermitted, store.RenameEntry(store.MapRequestPath("/ro.txt"), store.MapRequestPath("/RO.txt")));
+    }
+
+    [TestMethod]
     public async Task IsReadOnlyFile_ReadOnlyFile_IsTrue()
     {
         (ContentStore store, _) = await ReadOnlyFileStoreAsync();

@@ -25,9 +25,9 @@ destination and answers `NotPermitted`. Confirm with a test first
 
 ## Acceptance criteria
 
-- [ ] A `ContentStoreTests` test over a case-insensitive file system shows the case-only rename of a read-only file answering `Done`, the file still read-only.
-- [ ] A rename onto a different read-only file still answers `NotPermitted`.
-- [ ] The library keeps 100% line and branch coverage.
+- [x] A `ContentStoreTests` test over a case-insensitive file system shows the case-only rename of a read-only file answering `Done`, the file still read-only.
+- [x] A rename onto a different read-only file still answers `NotPermitted`.
+- [x] The library keeps 100% line and branch coverage.
 
 ## Notes
 

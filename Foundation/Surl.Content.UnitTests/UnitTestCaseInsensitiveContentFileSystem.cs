@@ -16,6 +16,8 @@ internal sealed class UnitTestCaseInsensitiveContentFileSystem(IContentFileSyste
         return string.Equals(resolved, Fold(path), StringComparison.Ordinal) ? path : resolved;
     }
 
+    public bool IsReadOnlyFile(string path) => inner.IsReadOnlyFile(Fold(path));
+
     public long GetFileLength(string path) => inner.GetFileLength(Fold(path));
 
     public DateTimeOffset GetLastWriteTimeUtc(string path) => inner.GetLastWriteTimeUtc(Fold(path));

@@ -1093,8 +1093,19 @@ public sealed partial class ContentStore
         }
 
         bool isInTheWay = IsInTheWayOfARename(fileSystem.GetEntryKind(to), sourceKind == ContentEntryKind.File && replacingAFile);
-        return isInTheWay ? ContentChangeResult.Exists : ReplacedFileRefusal(fileSystem, to);
+        return isInTheWay || IsReadOnlyAndNotTheSource(fileSystem, from, to) ? RefusalOfTheDestination(isInTheWay) : ContentChangeResult.Done;
     }
+
+    private static ContentChangeResult RefusalOfTheDestination(bool isInTheWay) =>
+        isInTheWay ? ContentChangeResult.Exists : ContentChangeResult.NotPermitted;
+
+    // A read-only file at the destination refuses the rename, unless it is the source itself: a
+    // case-only rename on a disk that ignores case (ADR-0198 decision 2). The disk ignores case
+    // when its listing of the folder holds no entry spelled as the destination is.
+    private static bool IsReadOnlyAndNotTheSource(IContentFileSystem fileSystem, string from, string to) =>
+        fileSystem.IsReadOnlyFile(to)
+        && !(string.Equals(from, to, StringComparison.OrdinalIgnoreCase)
+            && !fileSystem.EnumerateDirectoryEntryNames(ParentDirectoryOf(to)).Contains(Path.GetFileName(to), StringComparer.Ordinal));
 
     // Reached with nothing, or a file about to be replaced, at the destination.
     private static ContentChangeResult ReplacedFileRefusal(IContentFileSystem fileSystem, string to) =>
