@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2363 — Answer SFTP SETSTAT for a file with OK so curl -T --preserve-permissions style uploads and case 614 pass
 
@@ -22,12 +22,15 @@ BL-2343 (win-x64 run, 2026-12-03, reference curl 8.21.0) recorded `test614 fail 
 
 ## Acceptance criteria
 
-- [ ] An SftpSession test with an in-memory store shows SETSTAT on an existing file answered SSH_FX_OK, the exact bytes asserted.
-- [ ] Case 614 passes in a Windows run and its number is in the win-x64 passing list.
+- [x] An SftpSession test with an in-memory store shows SETSTAT on an existing file answered SSH_FX_OK, the exact bytes asserted.
+- [x] Case 614 passes in a Windows run and its number is in the win-x64 passing list.
 
 ## Notes
+
+PERMISSIONS-only SETSTAT/FSETSTAT now OK; owner-write bit clear marks the file read-only (ContentStore.MarkFileReadOnly; ADR-0054 amendment 3). 614 needed the mark for its listing and the postprocess to make plainfile.txt writable before deleting. Windows run: 614 passes. 613 failed once in that run on the known 1-in-256 libssh2 kex failure (ADR-0062), unrelated.
 
 ## Log
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. SFTP SETSTAT with PERMISSIONS answered OK and marks read-only; case 614 passes on win-x64
