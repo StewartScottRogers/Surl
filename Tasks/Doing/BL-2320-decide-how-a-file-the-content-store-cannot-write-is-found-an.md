@@ -81,3 +81,4 @@ detail written in one of those tasks, the ADR wins; append a Log line to that ta
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
