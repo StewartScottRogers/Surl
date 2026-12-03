@@ -39,3 +39,4 @@ If `--manual` or `--help` text in `Surl.Cli.UnitLibrary` repeats either claim, c
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
