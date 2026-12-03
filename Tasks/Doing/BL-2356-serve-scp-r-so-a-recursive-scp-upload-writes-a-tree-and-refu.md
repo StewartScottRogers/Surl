@@ -36,3 +36,4 @@ sink mode first; split source mode off if the task grows. Every refusal keeps th
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
