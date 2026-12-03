@@ -24,8 +24,8 @@ kept (it is then answered as a blob) while the client is told the delete was acc
 
 ## Acceptance criteria
 
-- [ ] A test in `Surl.Extended.Protocol.OciRegistry.UnitTests` shows a manifest delete by digest over a read-only manifest file answered `403 DENIED`, with `index.json` unchanged and the file kept.
-- [ ] The library builds with `-warnaserror` and keeps 100% line and branch coverage.
+- [x] A test in `Surl.Extended.Protocol.OciRegistry.UnitTests` shows a manifest delete by digest over a read-only manifest file answered `403 DENIED`, with `index.json` unchanged and the file kept.
+- [x] The library builds with `-warnaserror` and keeps 100% line and branch coverage.
 
 ## Notes
 

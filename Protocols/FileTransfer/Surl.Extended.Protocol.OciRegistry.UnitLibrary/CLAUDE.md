@@ -60,7 +60,7 @@ allows uploads (`--allow-uploads`), and `403 DENIED` where the share forbids the
   body checked, stored byte for byte and listed in `index.json` (tagged or untagged); missing
   blobs or manifests `400 MANIFEST_BLOB_UNKNOWN` once per digest; past 4 MiB `413 MANIFEST_INVALID`;
   a `subject` answered with `OCI-Subject`; 10000 descriptors `403 DENIED`, `repository is full`.
-- Deletes: a manifest by digest (file and descriptors), a tag (its descriptor only), a blob
+- Deletes: a manifest by digest (file and descriptors; a read-only file is `403 DENIED` and `index.json` is restored), a tag (its descriptor only), a blob
   (`202`).
 - The first upload session or manifest push creates the repository (`oci-layout`, `blobs`);
   a file in the way, a name inside another repository's `blobs`, or a non-empty non-repository

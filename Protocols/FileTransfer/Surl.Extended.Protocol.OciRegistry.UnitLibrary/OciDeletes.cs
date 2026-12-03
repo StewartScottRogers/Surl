@@ -99,9 +99,11 @@ internal sealed class OciDeletes(ContentStore store, OciServerState state, Conte
             return OciError.Denied;
         }
 
-        if (digest is not null)
+        if (digest is not null && repository.DeleteBlobFile(digest) != ContentChangeResult.Done)
         {
-            repository.DeleteBlobFile(digest);
+            await repository.WriteIndexAsync(index, cancellationToken);
+
+            return OciError.Denied;
         }
 
         return null;
