@@ -8,7 +8,7 @@ depends-on: [BL-2320, BL-2321]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2328 — Refuse an FTP STOR to a read-only file before the 150 reply
 
@@ -35,18 +35,34 @@ Stand-in: no event change; the refusal comes from the shared content store.
 
 ## Acceptance criteria
 
-- [ ] An `FtpUploadTests` test with a read-only file in an in-memory store shows `STOR ro.txt` answered with the ADR's exact reply line, no `150`, and no data connection accepted or read.
-- [ ] The same for `APPE ro.txt` and for `REST <length>` then `STOR ro.txt`, each in a named test.
-- [ ] A test shows a file made read-only after `150` answered with the ADR's reply after the transfer, the data connection closed (not reset) and the file unchanged.
-- [ ] `STOR` to a writable file and to a new name still answers `150` then `226`, by an existing or new test.
-- [ ] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; no new test needs `TestCategory=Integration`.
+- [x] An `FtpUploadTests` test with a read-only file in an in-memory store shows `STOR ro.txt` answered with the ADR's exact reply line, no `150`, and no data connection accepted or read.
+- [x] The same for `APPE ro.txt` and for `REST <length>` then `STOR ro.txt`, each in a named test.
+- [x] A test shows a file made read-only after `150` answered with the ADR's reply after the transfer, the data connection closed (not reset) and the file unchanged.
+- [x] `STOR` to a writable file and to a new name still answers `150` then `226`, by an existing or new test.
+- [x] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; no new test needs `TestCategory=Integration`.
 
 ## Notes
 
 The exit code end to end is measured in BL-2335.
+
+Delivered 2026-12-03 (dark factory lane 4):
+
+- ADR-0198 decision 3 served as the plan; stages run in the session, tests written beside the
+  code. Review by `code-reviewer`; its two findings (a missing `RNTO` onto a read-only file
+  test, an overstated test-fake summary) are fixed.
+- `FindUploadRefusal` asks `ContentStore.IsReadOnlyFile` after the parent-directory check and
+  before the `REST` offset and data connection checks. `DELE` of a read-only file is
+  `550 Not permitted`.
+- A file marked after `150` needed no code: the store returns `NotPermitted`, which
+  `AnswerUploadResultAsync` already answers `550 Not permitted`, closing the data connection.
+- The store has no public way to mark a file yet (BL-2322), so the tests use
+  `UnitTestReadOnlyFilesContentFileSystem` over the in-memory file system.
+- `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ftp.UnitLibrary`: 0 failing members. Its first
+  run died on an internal MSBuild error (MSB0001); the second passed.
 
 ## Log
 
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: FTP DELE of a read-only file also answers "550 Not permitted" (decision 3).
 - 2026-12-03: Backlog -> Doing.
+- 2026-12-03: Doing -> Done. FTP STOR, APPE and restarted STOR to a read-only file are refused 550 before 150; DELE of one is 550 Not permitted
