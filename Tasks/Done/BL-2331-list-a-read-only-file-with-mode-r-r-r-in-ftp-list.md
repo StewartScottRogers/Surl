@@ -8,7 +8,7 @@ depends-on: [BL-2320, BL-2322, BL-2328]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2331 — List a read-only file with mode -r--r--r-- in FTP LIST
 
@@ -46,3 +46,4 @@ LongLine takes the mode from ContentDirectoryEntry.IsReadOnly; single-file LIST 
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: LIST of a single named file takes the flag from ContentFileStatus (decision 5).
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. FTP LIST shows a read-only file as -r--r--r--; writable keeps -rw-r--r--; MLSD/MLST write no perm fact
