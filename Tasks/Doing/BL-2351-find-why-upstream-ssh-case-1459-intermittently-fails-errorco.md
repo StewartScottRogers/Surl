@@ -40,3 +40,4 @@ was not captured. Run with `--results-directory <folder> --logger trx` and read
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
