@@ -8,7 +8,7 @@ depends-on: [BL-2325, BL-2330, BL-2335]
 touches: [Conformance/Surl.Conformance.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2336 — Measure the pinned static curl 8.21.0 uploading to a read-only file over HTTP and SMB
 
@@ -46,3 +46,4 @@ Deviations from the task text, pinned as measured: (1) the HTTP tests run over `
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. Pinned curl 8.21.0 uploading to a read-only file gets 403 over HTTP/1.1, HTTP/2 and HTTP/3 and exit 9 over SMB, file unchanged
