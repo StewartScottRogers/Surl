@@ -292,8 +292,9 @@ Running the http and https cases is built (BL-392):
   - where the platform's supplementary Debug build is present (pinned for `linux-x64` only), the
     cases in `UpstreamTestCaseDebugBuildCases.Numbers` (358, 359, 2400, 2401, 2406, 2501) run
     with it, selected under its features (ADR-0173); without it they skip `debug-build`;
-  - there too, the libtest cases in `UpstreamTestCaseLibtests.AdmittedNumbers` (2402, 2404,
-    2407, 2502) are selected under the Debug build's features, and
+  - there too, the libtest cases in `UpstreamTestCaseLibtests.AdmittedNumbers` (ADR-0174
+    decision 5's stage 1, 2402, 2404, 2407 and 2502, and stage 2, the 231 cases whose servers
+    are only `http` and `https`) are selected under the Debug build's features, and
     `UpstreamLibtestTestCaseClient` runs each one's program from the pinned `libtests` binary as
     `libtests <program> <arguments>` (ADR-0174). With the Debug build but no `libtests` file
     they skip `libtest-not-built:<program>`; without the Debug build, `libtest`. Every other

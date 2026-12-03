@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitLibrary, Conformance/Surl.Conformance.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2338 — Admit ADR-0174 stage 2's http and https libtest cases in Surl.Conformance
 
@@ -41,11 +41,11 @@ Stand-in: no effect on Surl's surface; this is conformance coverage.
 
 ## Acceptance criteria
 
-- [ ] `AdmittedNumbers` holds the four stage 1 numbers and the stage 2 numbers; its XML doc says stage 1 and 2 of ADR-0174 decision 5 and that stage 3 is not yet admitted.
-- [ ] A fast test (no `Integration` category) in `Surl.Conformance.UnitTests` derives the stage 2 set from the imported data and asserts `AdmittedNumbers` equals it plus stage 1; the Notes give the count.
-- [ ] Every fast test that pins how many cases skip `libtest` (pass-rate file and statement tests) is updated to the new count or shown unaffected, and `dotnet test Conformance/Surl.Conformance.UnitTests --filter "TestCategory!=Integration"` passes.
-- [ ] On Windows, a full upstream-case run still skips every admitted case `libtest` (no libtests binary there), so its passing-list check is unchanged.
-- [ ] `dotnet build Conformance/Surl.Conformance.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30.
+- [x] `AdmittedNumbers` holds the four stage 1 numbers and the stage 2 numbers; its XML doc says stage 1 and 2 of ADR-0174 decision 5 and that stage 3 is not yet admitted.
+- [x] A fast test (no `Integration` category) in `Surl.Conformance.UnitTests` derives the stage 2 set from the imported data and asserts `AdmittedNumbers` equals it plus stage 1; the Notes give the count.
+- [x] Every fast test that pins how many cases skip `libtest` (pass-rate file and statement tests) is updated to the new count or shown unaffected, and `dotnet test Conformance/Surl.Conformance.UnitTests --filter "TestCategory!=Integration"` passes.
+- [x] On Windows, a full upstream-case run still skips every admitted case `libtest` (no libtests binary there), so its passing-list check is unchanged.
+- [x] `dotnet build Conformance/Surl.Conformance.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30.
 
 ## Notes
 
@@ -53,7 +53,15 @@ The Linux verdicts come from BL-2339's CI run. Stage 3 (the `ftp`, `http-proxy`,
 `smtp`, `mqtt` and `sftp` libtest cases) is not filed: ADR-0174 admits each "when its server row is
 built"; file it after BL-2339 shows how stage 2 went.
 
+Done 2026-12-03 (lane 3):
+- Count: stage 2 is 231 cases; with stage 1's 4, `AdmittedNumbers` holds 235. `UpstreamTestCaseLibtestStagesTests` derives the set from the imported data (it replaces the test that pinned stage 1 alone).
+- Skip-count pins: no fast test pins a `libtest` count from the imported data; the pass-rate statement tests check only the committed table, unchanged until BL-2339's Linux run. The Conformance fast tests pass (1,128).
+- Windows full upstream-case run: 349 `skip libtest`, the same as the pass-rate table; of the 235 admitted, 234 skip `libtest` and test1512 skips `disabled-upstream`, which the selector checks first. The passing-list check passed. The run recorded test613 and test614 as `fail data`; neither is a libtest case or on the Windows list (613's read-only listing is BL-2322 and BL-2332).
+- `Measure-CodeQuality.ps1 -Library Surl.Conformance.UnitLibrary`: 0 failing members. Full build: 0 warnings; fast tests: 32,078 passed.
+- Choice: the /feature stages were run in the session without delegating, since the change is one literal list and its test; delegating would have cost tokens for no added check.
+
 ## Log
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing.
+- 2026-12-03: Doing -> Done. The runner admits ADR-0174 stages 1 and 2 (235 libtest cases), pinned to the imported data by a fast test; BL-2339's Linux run gives the verdicts.
