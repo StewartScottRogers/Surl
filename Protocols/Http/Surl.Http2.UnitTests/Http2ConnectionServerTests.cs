@@ -162,6 +162,199 @@ public sealed class Http2ConnectionServerTests
         TimeProvider.System,
         TestContext.CancellationToken);
 
+    // ADR-0198, decision 4: RST_STREAM (type 3), 4 bytes, stream 1, INTERNAL_ERROR (RFC 9113
+    // sections 6.4 and 7), and the connection carries on: no GOAWAY.
+    [TestMethod]
+    public async Task ServeAsync_HandlerThrowingBeforeAnswering_ResetsTheStreamInternalErrorWithNoGoAway()
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1))]);
+        var log = new RecordingExchangeLog();
+
+        await new Http2ConnectionServer(new ThrowingHandler(), Context(log), connection).ServeAsync();
+
+        byte[] reset = [0, 0, 4, 3, 0, 0, 0, 0, 1, 0, 0, 0, 2];
+        CollectionAssert.AreEqual(reset, connection.WrittenBytes[^reset.Length..]);
+        Assert.IsNull(Http2TestClient.GoAway(connection.WrittenBytes));
+        CollectionAssert.Contains(log.Notes.ToArray(), "Exchange 1 reset a stream because the protocol server threw InvalidOperationException: boom (stream 1)");
+        Assert.IsTrue(connection.WritesCompleted);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AHandlerThatThrew_LeavesTheNextStreamAnswered()
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1, path: "/throw"), client.Get(3))]);
+
+        await new Http2ConnectionServer(new ThrowingHandler(), Context(new RecordingExchangeLog()), connection).ServeAsync();
+
+        var responses = Http2TestClient.Responses(connection.WrittenBytes);
+        Assert.AreEqual(Http2ErrorCode.InternalError, responses[1].ResetCode);
+        Assert.IsTrue(responses[3].EndedOnHeaders);
+        Assert.IsNull(responses[3].ResetCode);
+        Assert.IsNull(Http2TestClient.GoAway(connection.WrittenBytes));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_HandlerThrowingAfterItsHeaders_ResetsTheStreamInternalError()
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1, endStream: false))]);
+
+        await new Http2ConnectionServer(new ThrowingHandler(ThrowAfter.Headers), Context(new RecordingExchangeLog()), connection).ServeAsync();
+
+        var frames = Http2TestClient.Frames(connection.WrittenBytes).Where(frame => frame.StreamId == 1).ToArray();
+        Assert.HasCount(2, frames);
+        Assert.IsTrue(frames[0] is Http2HeadersFrame { EndStream: false });
+        Assert.IsTrue(frames[1] is Http2RstStreamFrame { ErrorCode: Http2ErrorCode.InternalError });
+    }
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "ended by HEADERS")]
+    [DataRow(false, DisplayName = "ended by DATA")]
+    public async Task ServeAsync_HandlerThrowingAfterItsAnswerEnded_SendsNoReset(bool endedByHeaders)
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1))]);
+        var log = new RecordingExchangeLog();
+        var after = endedByHeaders ? ThrowAfter.EndingHeaders : ThrowAfter.EndingData;
+
+        await new Http2ConnectionServer(new ThrowingHandler(after), Context(log), connection).ServeAsync();
+
+        Assert.IsFalse(Http2TestClient.Frames(connection.WrittenBytes).Any(frame => frame is Http2RstStreamFrame));
+        CollectionAssert.Contains(log.Notes.ToArray(), "Exchange 1 sent no INTERNAL_ERROR although the protocol server threw InvalidOperationException: boom (stream 1)");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_HandlerThrowingAfterItsAnswerEndedWithTheRequestStillArriving_ResetsNoErrorOnly()
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1, endStream: false))]);
+
+        await new Http2ConnectionServer(new ThrowingHandler(ThrowAfter.EndingHeaders), Context(new RecordingExchangeLog()), connection).ServeAsync();
+
+        var reset = Http2TestClient.Frames(connection.WrittenBytes).OfType<Http2RstStreamFrame>().Single();
+        Assert.AreEqual(Http2ErrorCode.NoError, reset.ErrorCode);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_HandlerThrowingAfterResettingItsStream_SendsNoSecondReset()
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1))]);
+        var log = new RecordingExchangeLog();
+
+        await new Http2ConnectionServer(new ThrowingHandler(ThrowAfter.Reset), Context(log), connection).ServeAsync();
+
+        var reset = Http2TestClient.Frames(connection.WrittenBytes).OfType<Http2RstStreamFrame>().Single();
+        Assert.AreEqual(Http2ErrorCode.Cancel, reset.ErrorCode);
+        CollectionAssert.Contains(log.Notes.ToArray(), "Exchange 1 sent no INTERNAL_ERROR although the protocol server threw InvalidOperationException: boom (stream 1)");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_HandlerThrowingIOException_ResetsTheStreamInternalErrorAndKeepsItsOwnNote()
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1))]);
+        var log = new RecordingExchangeLog();
+
+        await new Http2ConnectionServer(new ThrowingHandler(failure: new IOException("gone")), Context(log), connection).ServeAsync();
+
+        Assert.AreEqual(Http2ErrorCode.InternalError, Http2TestClient.Responses(connection.WrittenBytes)[1].ResetCode);
+        CollectionAssert.Contains(log.Notes.ToArray(), "Stream 1 ended before its answer was sent: gone");
+        Assert.IsFalse(log.Notes.Any(note => note.Contains("protocol server threw", StringComparison.Ordinal)));
+    }
+
+    // The server's SETTINGS and its acknowledgement are written; the reset then never completes,
+    // and the shutdown that cuts it off leaves nothing behind but the farewell's own deadline.
+    [TestMethod]
+    public async Task ServeAsync_ShutdownWhileTheResetIsBeingWritten_EndsAsAShutdown()
+    {
+        var client = new Http2TestClient();
+        var connection = new StalledWriteConnection(Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1)), writesThatComplete: 2, peerHalfClosesWhenExhausted: false);
+        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var time = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
+        var context = Context(new RecordingExchangeLog()) with { CancellationToken = shutdown.Token, ShutdownToken = shutdown.Token, TimeProvider = time };
+        var serving = new Http2ConnectionServer(new ThrowingHandler(), context, connection).ServeAsync();
+
+        await connection.Stalled.WaitAsync(TestContext.CancellationToken);
+        await shutdown.CancelAsync();
+        await Http2TestClient.WaitUntilAsync(() =>
+        {
+            time.Advance(Http2ConnectionServer.FarewellWriteDeadline);
+            return serving.IsCompleted;
+        });
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_HandlerThrowingOnShutdown_SendsOnlyTheFarewell()
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1))], peerHalfClosesWhenExhausted: false);
+        var handler = new ThrowingOnCancellationHandler();
+        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var log = new RecordingExchangeLog();
+        var context = Context(log) with { CancellationToken = shutdown.Token, ShutdownToken = shutdown.Token };
+        var serving = new Http2ConnectionServer(handler, context, connection).ServeAsync();
+
+        await handler.Waiting.Task.WaitAsync(TestContext.CancellationToken);
+        await shutdown.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+        Assert.IsFalse(Http2TestClient.Frames(connection.WrittenBytes).Any(frame => frame is Http2RstStreamFrame));
+        CollectionAssert.Contains(log.Notes.ToArray(), "Exchange 1 sent no INTERNAL_ERROR although the protocol server threw InvalidOperationException: boom (stream 1)");
+    }
+
+    private sealed class ThrowingOnCancellationHandler : IHttp2StreamHandler
+    {
+        public TaskCompletionSource Waiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task ServeStreamAsync(Http2RequestStream stream, CancellationToken cancellationToken)
+        {
+            Waiting.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+            throw new InvalidOperationException("boom");
+        }
+    }
+
+    private enum ThrowAfter
+    {
+        Nothing,
+        Headers,
+        EndingHeaders,
+        EndingData,
+        Reset,
+    }
+
+    // Answers any path but /throw's with a bare 200 when it is to throw before answering; otherwise
+    // does what it is told and then throws.
+    private sealed class ThrowingHandler(ThrowAfter after = ThrowAfter.Nothing, Exception? failure = null) : IHttp2StreamHandler
+    {
+        public async Task ServeStreamAsync(Http2RequestStream stream, CancellationToken cancellationToken)
+        {
+            HpackHeaderField[] ok = [new(":status", "200")];
+            if (stream.Id != 1)
+            {
+                await stream.WriteHeadersAsync(ok, endStream: true);
+                return;
+            }
+
+            await (after switch
+            {
+                ThrowAfter.Headers => stream.WriteHeadersAsync(ok, endStream: false),
+                ThrowAfter.EndingHeaders => stream.WriteHeadersAsync(ok, endStream: true),
+                ThrowAfter.EndingData => stream.WriteDataAsync(Http2TestBytes.Ascii("x"), endStream: true),
+                ThrowAfter.Reset => stream.ResetAsync(Http2ErrorCode.Cancel, "the test's"),
+                _ => Task.CompletedTask,
+            });
+
+            throw failure ?? new InvalidOperationException("boom");
+        }
+    }
+
     // Waits for the request body to end; when the exchange's cancellation cuts the wait off, ends
     // the stream with farewell trailers grpc-status 14 or a farewell RST_STREAM CANCEL.
     private sealed class FarewellHandler(bool farewellReset) : IHttp2StreamHandler

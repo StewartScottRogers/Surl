@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Surl.Hpack;
 using Surl.Protocol.Abstractions;
 
@@ -21,6 +22,19 @@ internal sealed class Http2FrameWriter(IConnection connection)
 
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly HpackEncoder encoder = new();
+    private readonly ConcurrentDictionary<int, bool> endedAnswers = new();
+
+    /// <summary>
+    /// Whether a <c>HEADERS</c> or <c>DATA</c> carrying <c>END_STREAM</c> has been written on
+    /// <paramref name="streamId"/> since it was last forgotten.
+    /// </summary>
+    /// <param name="streamId">The stream.</param>
+    /// <returns><see langword="true"/> once the server's half of the stream has ended.</returns>
+    public bool HasEndedAnswer(int streamId) => endedAnswers.ContainsKey(streamId);
+
+    /// <summary>Drops what is remembered of a stream that is over.</summary>
+    /// <param name="streamId">The stream.</param>
+    public void ForgetStream(int streamId) => endedAnswers.TryRemove(streamId, out _);
 
     /// <summary>
     /// Writes one frame.
@@ -34,6 +48,7 @@ internal sealed class Http2FrameWriter(IConnection connection)
         try
         {
             await connection.WriteAsync(Http2FrameEncoder.Encode(frame), cancellationToken);
+            RememberAnswerEnd(frame.StreamId, frame is Http2DataFrame { EndStream: true });
         }
         finally
         {
@@ -57,6 +72,7 @@ internal sealed class Http2FrameWriter(IConnection connection)
         try
         {
             await connection.WriteAsync(HeaderBlockFrames(streamId, encoder.Encode(fields), endStream), cancellationToken);
+            RememberAnswerEnd(streamId, endStream);
         }
         finally
         {
@@ -80,6 +96,14 @@ internal sealed class Http2FrameWriter(IConnection connection)
         finally
         {
             gate.Release();
+        }
+    }
+
+    private void RememberAnswerEnd(int streamId, bool endsStream)
+    {
+        if (endsStream)
+        {
+            endedAnswers[streamId] = true;
         }
     }
 

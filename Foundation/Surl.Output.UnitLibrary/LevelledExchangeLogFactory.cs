@@ -85,9 +85,14 @@ public sealed class LevelledExchangeLogFactory : IExchangeLogFactory
     private string[] WrittenNotePrefixes(long exchangeId)
     {
         var exchange = "Exchange " + exchangeId.ToString(CultureInfo.InvariantCulture);
-        var threw = exchange + " ended because the protocol server threw ";
+        string[] threw =
+        [
+            exchange + " ended because the protocol server threw ",
+            exchange + " reset a stream because the protocol server threw ",
+            exchange + " sent no INTERNAL_ERROR although the protocol server threw ",
+        ];
         return level == LogLevel.Error
-            ? [threw]
-            : [exchange + " opened: ", exchange + " cancelled", "TLS handshake failed: ", threw];
+            ? threw
+            : [exchange + " opened: ", exchange + " cancelled", "TLS handshake failed: ", .. threw];
     }
 }

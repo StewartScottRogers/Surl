@@ -283,3 +283,17 @@ The control endpoint's folder listing and `list_files` are unchanged.
   `RST_STREAM` stream 1 `INTERNAL_ERROR`, with and without a `:status 200` `HEADERS` before it, or
   a `:status 403` `HEADERS` with `END_STREAM`.
 - RFC 959 section 4.2.2; RFC 1350; RFC 9113 sections 5.4.2 and 7; RFC 9114 sections 8 and 8.1.
+
+## Amendment 1 — the note of a throw that gets no `INTERNAL_ERROR` (2026-12-03, BL-2326)
+
+Decided by Claude under Stewart's delegation.
+
+Decision 4 words the note of a throw that resets its stream. A handler may also throw when no
+`INTERNAL_ERROR` is sent: its answer has ended, the stream was already reset, or the connection or
+exchange is over. That throw is still a fault, so on HTTP/2 it writes
+
+`Exchange <id> sent no INTERNAL_ERROR although the protocol server threw <Type>: <Message> (stream <n>)`
+
+and `LevelledExchangeLogFactory` writes it at the same levels, error level included. Staying silent
+was rejected (a fault nobody can see), and so was the reset sentence (it would be false). An
+`IOException` still writes its own note alone.

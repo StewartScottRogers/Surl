@@ -22,7 +22,9 @@ Public, what a server uses:
   `SETTINGS`, enforces the limits, and calls the handler once per validated request stream on a
   task of its own. A handler that returns while the client's half is still open is followed by
   `RST_STREAM` `NO_ERROR`, unless the exchange was cancelled by then, so only a handler's farewell
-  comes before the connection's `GOAWAY` (BL-2277). A connection ended for a limit of ADR-0081
+  comes before the connection's `GOAWAY` (BL-2277). A handler that throws ends its own stream
+  only: an answer not ended is reset `INTERNAL_ERROR`, and the exchange log names the exception
+  (ADR-0198 decision 4 and amendment 1; BL-2326). A connection ended for a limit of ADR-0081
   decision 5 has one second from the violation, on `ExchangeContext.TimeProvider`, to end its
   streams' answers, write its `GOAWAY` and complete its writes; past that it notes so in the
   exchange log, cuts the streams' writes off and returns without aborting the connection

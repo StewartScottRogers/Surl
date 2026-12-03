@@ -43,6 +43,15 @@ namespace Surl.Http2;
 /// unless the exchange was cancelled by then. A <c>PING</c> is answered here; no handler sees it.
 /// </para>
 /// <para>
+/// A handler that throws ends its own stream only (ADR-0198, decision 4): an answer not ended is
+/// reset <c>INTERNAL_ERROR</c>, an ended one only <c>NO_ERROR</c> as above, and nothing is sent
+/// once the stream was reset or the exchange cancelled. Anything but an <see cref="IOException"/>
+/// or the cancellation of a cancelled stream is noted as
+/// <c>Exchange &lt;id&gt; reset a stream because the protocol server threw &lt;Type&gt;: &lt;Message&gt; (stream &lt;n&gt;)</c>,
+/// or, when no <c>INTERNAL_ERROR</c> follows, as
+/// <c>Exchange &lt;id&gt; sent no INTERNAL_ERROR although the protocol server threw ...</c>.
+/// </para>
+/// <para>
 /// When the client closes, the open streams finish what their windows let them send. When the
 /// exchange is cancelled - a limit or shutdown (ADR-0059) - the streams are cut off; a handler
 /// that catches it may end its stream once more with <see cref="Http2RequestStream.WriteFarewellTrailersAsync"/>
@@ -564,13 +573,62 @@ public sealed class Http2ConnectionServer
         catch (IOException failure)
         {
             context.Log.Note($"Stream {stream.Id} ended before its answer was sent: {failure.Message}");
+            await EndFailedStreamAsync(stream);
+        }
+        catch (Exception thrown)
+        {
+            context.Log.Note(ThrownNote(stream, thrown));
+            await EndFailedStreamAsync(stream);
         }
         finally
         {
             streams.TryRemove(stream.Id, out _);
+            frames.ForgetStream(stream.Id);
             windows.CloseStream(stream.Id);
             stream.Dispose();
         }
+    }
+
+    // Whether a reset may still follow a failed handler: not once the stream was reset, by either
+    // side or by the connection's end, nor once the exchange was cancelled.
+    private bool CanStillBeReset(Http2Stream stream) =>
+        !context.CancellationToken.IsCancellationRequested && !stream.Token.IsCancellationRequested;
+
+    // ADR-0198, decision 4 and amendment 1: the note of a handler that threw, which says whether
+    // RST_STREAM INTERNAL_ERROR follows.
+    private string ThrownNote(Http2Stream stream, Exception thrown)
+    {
+        var did = CanStillBeReset(stream) && !frames.HasEndedAnswer(stream.Id)
+            ? "reset a stream because"
+            : "sent no INTERNAL_ERROR although";
+
+        return $"Exchange {context.ExchangeId} {did} the protocol server threw {thrown.GetType().Name}: {thrown.Message} (stream {stream.Id})";
+    }
+
+    // The stream of a handler that failed is never left unanswered (ADR-0198, decision 4): an
+    // answer not ended is reset INTERNAL_ERROR (RFC 9113 section 5.4.2), and an ended one is
+    // followed by what follows any handler's.
+    private async Task EndFailedStreamAsync(Http2Stream stream)
+    {
+        if (!CanStillBeReset(stream))
+        {
+            return;
+        }
+
+        try
+        {
+            await (frames.HasEndedAnswer(stream.Id) ? ResetUnendedRequestAsync(stream) : ResetFailedAnswerAsync(stream));
+        }
+        catch (Exception failure) when (failure is IOException or OperationCanceledException)
+        {
+            // The connection failed or ended under the reset: there is no client left to tell.
+        }
+    }
+
+    private async Task ResetFailedAnswerAsync(Http2Stream stream)
+    {
+        stream.Reset();
+        await frames.WriteAsync(new Http2RstStreamFrame(stream.Id, Http2ErrorCode.InternalError), streamWrites.Token);
     }
 
     // An answered stream whose client's half is still open is reset NO_ERROR (RFC 9113 section

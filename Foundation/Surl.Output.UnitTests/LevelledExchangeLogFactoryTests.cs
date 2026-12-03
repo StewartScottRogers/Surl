@@ -66,6 +66,24 @@ public sealed class LevelledExchangeLogFactoryTests
             WrittenAt(LogLevel.Error));
 
     [TestMethod]
+    [DataRow(LogLevel.Error)]
+    [DataRow(LogLevel.Info)]
+    public void ErrorAndInfo_NotesOfAThrowThatEndedOnlyAStream_AreWritten(LogLevel level)
+    {
+        using var writer = new StringWriter();
+        var log = Factory(writer, level).Create(8, Remote);
+
+        log.Note("Exchange 8 reset a stream because the protocol server threw InvalidOperationException: boom (stream 1)");
+        log.Note("Exchange 8 sent no INTERNAL_ERROR although the protocol server threw InvalidOperationException: boom (stream 3)");
+
+        Assert.AreEqual(
+            Lines(
+                "#8 * Exchange 8 reset a stream because the protocol server threw InvalidOperationException: boom (stream 1)",
+                "#8 * Exchange 8 sent no INTERNAL_ERROR although the protocol server threw InvalidOperationException: boom (stream 3)"),
+            writer.ToString());
+    }
+
+    [TestMethod]
     public void Info_ScriptedExchanges_WritesTheOpenLinesAndTheTroubleNotes() =>
         Assert.AreEqual(
             Lines(

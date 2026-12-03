@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2320]
-touches: [Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests, Foundation/Surl.Output.UnitLibrary, Foundation/Surl.Output.UnitTests]
+touches: [Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests, Foundation/Surl.Output.UnitLibrary, Foundation/Surl.Output.UnitTests, Documentation/Planning/Decisions/ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2326 — Reset an HTTP/2 stream whose answerer throws instead of leaving it unanswered
 
@@ -37,19 +37,26 @@ on HTTP/1.1 is what this publishes, so an `Surl.Api` observer sees both the same
 
 ## Acceptance criteria
 
-- [ ] An `Http2ConnectionServerTests` test with a handler that throws `InvalidOperationException` before answering shows the client receiving `RST_STREAM` with the ADR's error code (bytes asserted) for that stream, and no `GOAWAY`.
-- [ ] A test shows a second stream on the same connection answered normally after the first one's handler threw.
-- [ ] A test shows a handler that throws after sending its `HEADERS` gets the same reset, and one whose stream had already ended gets none.
-- [ ] The exchange log note for the throw names the exception type and message, asserted in a test.
-- [ ] `dotnet build Protocols/Http/Surl.Http2.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; no new test needs `TestCategory=Integration`.
+- [x] An `Http2ConnectionServerTests` test with a handler that throws `InvalidOperationException` before answering shows the client receiving `RST_STREAM` with the ADR's error code (bytes asserted) for that stream, and no `GOAWAY`.
+- [x] A test shows a second stream on the same connection answered normally after the first one's handler threw.
+- [x] A test shows a handler that throws after sending its `HEADERS` gets the same reset, and one whose stream had already ended gets none.
+- [x] The exchange log note for the throw names the exception type and message, asserted in a test.
+- [x] `dotnet build Protocols/Http/Surl.Http2.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; no new test needs `TestCategory=Integration`.
 
 ## Notes
 
 curl 8.21.0 should end such a transfer with `CURLE_HTTP2_STREAM` (92); BL-2335 does not measure
 this path because the read-only case no longer throws, so the code is checked from RFC 9113 alone.
 
+Delivered in the session (one library plus a two-line log filter). Plan: catch in `Http2ConnectionServer.ServeStreamAsync`; `Http2FrameWriter.HasEndedAnswer` says whether END_STREAM went out.
+
+Choice: a throw that gets no INTERNAL_ERROR (answer ended, stream already reset, exchange cancelled) is still noted, as "sent no INTERNAL_ERROR although ...", written at error level: ADR-0198 amendment 1. The ADR file was added to `touches`; no other task in Doing names it. ADRs README untouched (BL-2340 touches it).
+
+Not measured here against pinned curl: ADR-0198 already measured exit 92 for this RST_STREAM.
+
 ## Log
 
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: the note is "Exchange <id> reset a stream because the protocol server threw <Type>: <Message> (stream <n>)" and LevelledExchangeLogFactory must write that prefix (touches widened to Surl.Output); an IOException also resets the stream and keeps its note (decision 4).
 - 2026-12-03: Backlog -> Doing.
+- 2026-12-03: Doing -> Done. An HTTP/2 stream whose handler throws is noted in the exchange log and reset INTERNAL_ERROR; the connection's other streams carry on.
