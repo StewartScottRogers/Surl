@@ -15,7 +15,8 @@ Public, because a server uses them:
 - `Http1ConnectionServer` - the loop: reads each head through `Surl.HttpMessage`'s
   `HttpConnectionReader` (head timeout, `--max-request-head`), refuses what RFC 9112 calls
   malformed (`505`, `431`, `408`, `400`, a missing or repeated `Host`, an invalid
-  `Content-Length`) with `Date`, `Server: surl`, `Content-Length: 0` and `Connection: close`
+  `Content-Length`) with `Date`, `Server: surl`, ADR-0186's text body (`HttpErrorText`: its
+  `Content-Type` and `Content-Length`) and `Connection: close`
   before the handler sees it, answers the rest through the handler, and keeps or closes.
 - `IHttpRequestHandler`, `HttpRequest`, `HttpAnswer`, `HttpAnswerBody` (none, bytes, a range
   of a content-store file - a `ContentFile` names the `ContentStore` it is copied from - or

@@ -126,7 +126,7 @@ internal sealed class Http1RequestResponder
     }
 
     // A refusal the handler never sees: Date (IMF-fixdate, RFC 9110 section 5.6.7), Server and
-    // an empty body, logged with why (ADR-0006, section 3).
+    // ADR-0186's text body, logged with why (ADR-0006, section 3).
     private HttpAnswer Refuse(HttpStatus status, string note)
     {
         context.Log.Note($"{note}; answered {status.Code} and closed.");

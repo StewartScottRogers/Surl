@@ -12,7 +12,7 @@ namespace Surl.HttpServing;
 /// <remarks>
 /// A handler that does not implement it has the standard refusal written: <c>505</c>,
 /// <c>431</c>, <c>408</c> or <c>400</c>, with <c>Date</c>, <c>Server</c> and
-/// <c>Content-Length: 0</c>.
+/// <see cref="HttpErrorText"/>'s body, with its <c>Content-Type</c> and <c>Content-Length</c> (ADR-0186).
 /// </remarks>
 public interface IHttpHeadNotReadRefuser
 {
