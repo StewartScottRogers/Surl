@@ -449,14 +449,12 @@ public sealed partial class SftpSessionTests
     }
 
     [TestMethod]
-    [DataRow(0x00000004u, DisplayName = "chmod: PERMISSIONS")]
     [DataRow(0x00000002u, DisplayName = "chown and chgrp: UIDGID")]
     [DataRow(0x80000000u, DisplayName = "EXTENDED")]
-    public async Task SetStat_PermissionsOrOwners_IsOperationUnsupportedAndChangesNothing(uint flags)
+    public async Task SetStat_OwnersOrExtended_IsOperationUnsupportedAndChangesNothing(uint flags)
     {
         var attributes = flags switch
         {
-            0x00000004u => Concat(UInt32(flags), UInt32(0x8180)),
             0x00000002u => Concat(UInt32(flags), UInt32(1000), UInt32(1000)),
             _ => Concat(UInt32(flags), UInt32(1), Text("x@example.com"), Text("y")),
         };
@@ -465,6 +463,43 @@ public sealed partial class SftpSessionTests
 
         CollectionAssert.AreEqual(Status(1, 8, "Permissions and owners are not kept"), run.Replies[0]);
         CollectionAssert.AreEqual(Status(3, 8, "Permissions and owners are not kept"), run.Replies[2]);
+    }
+
+    [TestMethod]
+    public async Task SetStat_PermissionsKeepingOwnerWrite_IsSuccessAndChangesNothingEvenWithoutAllowUploads()
+    {
+        var attributes = Concat(UInt32(4), UInt32(0x81A4));
+
+        var run = await RunAsync(WritableStore(new()), Request(9, 1, Text("/a.txt"), attributes), Open(2, "/a.txt"), Request(10, 3, Handle(0), attributes));
+
+        CollectionAssert.AreEqual(Status(1, 0, "Success"), run.Replies[0]);
+        CollectionAssert.AreEqual(Status(3, 0, "Success"), run.Replies[2]);
+        Assert.AreEqual("hello world\n", TextOf("a.txt"));
+        CollectionAssert.Contains(run.Notes, "SFTP SETSTAT /a.txt -> OK");
+    }
+
+    [TestMethod]
+    public async Task SetStat_PermissionsWithoutOwnerWrite_MarksTheFileReadOnlyAndRefusesLaterWrites()
+    {
+        var attributes = Concat(UInt32(4), UInt32(0x8124));
+
+        var run = await RunAsync(WritableStore(), Request(9, 1, Text("/a.txt"), attributes), Request(9, 2, Text("/a.txt"), Sizes(1)), Open(3, "/a.txt"), Request(10, 4, Handle(0), attributes));
+
+        CollectionAssert.AreEqual(Status(1, 0, "Success"), run.Replies[0]);
+        CollectionAssert.AreEqual(Status(2, 3, "Permission denied"), run.Replies[1]);
+        CollectionAssert.AreEqual(Status(4, 0, "Success"), run.Replies[3]);
+        Assert.AreEqual("hello world\n", TextOf("a.txt"));
+    }
+
+    [TestMethod]
+    public async Task SetStat_PermissionsWithoutOwnerWriteWithUploadsOff_IsPermissionDeniedAndMarksNothing()
+    {
+        var attributes = Concat(UInt32(4), UInt32(0x8124));
+
+        var run = await RunAsync(WritableStore(new()), Request(9, 1, Text("/a.txt"), attributes), Open(2, "/a.txt"), Request(10, 3, Handle(0), attributes));
+
+        CollectionAssert.AreEqual(Status(1, 3, "Permission denied"), run.Replies[0]);
+        CollectionAssert.AreEqual(Status(3, 3, "Permission denied"), run.Replies[2]);
     }
 
     [TestMethod]
@@ -644,8 +679,8 @@ public sealed partial class SftpSessionTests
     [TestMethod]
     public async Task QuoteCommands_AsCurlSendsThem_AreAnsweredAsTheAdrDecides()
     {
-        // ADR-0054 decision 11: rename, rm, mkdir, rmdir, mtime and atime succeed; chmod, chown,
-        // ln and statvfs are refused, so curl exits 21 for each.
+        // ADR-0054 decision 11 as BL-2363 amends it: rename, rm, mkdir, rmdir, mtime, atime and
+        // chmod succeed (chmod changes nothing); chown, ln and statvfs are refused, so curl exits 21.
         var run = await RunAsync(
             WritableStore(),
             Request(18, 1, Text("//a.txt"), Text("//c.txt")),
@@ -660,12 +695,11 @@ public sealed partial class SftpSessionTests
             Request(200, 10, Text("statvfs@openssh.com"), Text("/")),
             Request(13, 11, Text("/c.txt")));
 
-        foreach (var id in new uint[] { 1, 2, 3, 5, 6, 11 })
+        foreach (var id in new uint[] { 1, 2, 3, 5, 6, 7, 11 })
         {
             CollectionAssert.AreEqual(Status(id, 0, "Success"), run.Replies[(int)id - 1]);
         }
 
-        CollectionAssert.AreEqual(Status(7, 8, "Permissions and owners are not kept"), run.Replies[6]);
         CollectionAssert.AreEqual(Status(8, 8, "Permissions and owners are not kept"), run.Replies[7]);
         CollectionAssert.AreEqual(Status(9, 8, "Symbolic links cannot be created"), run.Replies[8]);
         CollectionAssert.AreEqual(Status(10, 8, "Extension not supported"), run.Replies[9]);
@@ -744,11 +778,11 @@ public sealed partial class SftpSessionTests
     }
 
     [TestMethod]
-    public async Task SetStat_PermissionsOnAReadOnlyFile_IsOperationUnsupported()
+    public async Task SetStat_PermissionsOnAReadOnlyFile_IsSuccessAndChangesNothing()
     {
         var run = await RunAsync(ReadOnlyFileStore(), Request(9, 1, Text("/a.txt"), UInt32(4), UInt32(CurlFileMode)));
 
-        CollectionAssert.AreEqual(Status(1, 8, "Permissions and owners are not kept"), run.Replies[0]);
+        CollectionAssert.AreEqual(Status(1, 0, "Success"), run.Replies[0]);
     }
 
     [TestMethod]

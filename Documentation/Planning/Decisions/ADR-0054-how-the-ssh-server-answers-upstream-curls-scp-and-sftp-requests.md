@@ -687,3 +687,13 @@ not yet built, when this amendment is written: BL-2323, BL-2324 and BL-2332 buil
 - **SCP.** An upload to a read-only file has its `C` line answered
   `\x01scp: <path>: Permission denied` (curl exits 25). A file marked later is refused at the
   commit with `\x01scp: <path>: write error`. A download's `C0644` line is unchanged.
+
+## Amendment 3 (BL-2363, 2026-12-03): `PERMISSIONS` alone is accepted
+
+Upstream test case 614 (`-Q "chmod 444 plainfile.txt"`) expects curl to exit 0, which it does only
+when the server answers the `SETSTAT` of an existing file `OK`. `SETSTAT` and `FSETSTAT` whose
+`flags` hold `PERMISSIONS` and nothing else are now answered `OK` with nothing changed, even with
+`--allow-uploads` off, since nothing is written; `UIDGID` and `EXTENDED` stay `OP_UNSUPPORTED`
+`Permissions and owners are not kept`. Missing paths stay `NO_SUCH_FILE`. This amends the
+`PERMISSIONS` part of decision 10 above and of Amendment 2 decision 10. Decided by Claude under
+Stewart's delegation.

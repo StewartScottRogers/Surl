@@ -111,6 +111,18 @@ public sealed class UpstreamTestCaseChecksTests
     }
 
     [TestMethod]
+    public void Perform_PostprocessAfterTheCaseMarkedAnotherFileReadOnly_StillRemovesTheDirectory()
+    {
+        Prepare();
+        files.MakeReadOnly(Path.Combine(Log("d"), "plainfile.txt"));
+
+        var failure = new UpstreamTestCasePostprocessListingDirectoryAction("%LOGDIR/d", null, null).Perform(Workspace(613));
+
+        Assert.IsNull(failure);
+        CollectionAssert.AreEqual(new[] { LogDirectory }, files.Directories.ToArray());
+    }
+
+    [TestMethod]
     [DataRow(null)]
     [DataRow("%LOGDIR/missing")]
     [DataRow("%LOGDIR/empty")]

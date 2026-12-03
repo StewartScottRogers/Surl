@@ -102,6 +102,45 @@ public sealed partial class ContentStoreTests
     }
 
     [TestMethod]
+    public async Task MarkFileReadOnly_WritableFile_MarksItAndPublishesOnceEvenWhenAskedAgain()
+    {
+        var events = new RecordingSurlEventPublisher();
+        InMemoryContentFileSystem fileSystem = await KeptFilesAsync();
+        var store = new ContentStore(MemoryRoot, fileSystem, UploadsOn, [], [], events);
+
+        Assert.AreEqual(ContentChangeResult.Done, store.MarkFileReadOnly(store.MapRequestPath("/rw.txt")));
+        Assert.AreEqual(ContentChangeResult.Done, store.MarkFileReadOnly(store.MapRequestPath("/rw.txt")));
+        Assert.AreEqual(ContentChangeResult.Done, store.MarkFileReadOnly(store.MapRequestPath("/ro.txt")));
+
+        Assert.IsTrue(store.IsReadOnlyFile(store.MapRequestPath("/rw.txt")));
+        CollectionAssert.AreEqual(new[] { Changed(StoreChange.MadeReadOnly, "/rw.txt", null) }, events.Events.ToArray());
+    }
+
+    [TestMethod]
+    public async Task MarkFileReadOnly_WithUploadsOff_IsNotPermittedAndMarksNothing()
+    {
+        InMemoryContentFileSystem fileSystem = await KeptFilesAsync();
+        var store = new ContentStore(MemoryRoot, fileSystem, new ContentExposureOptions());
+
+        Assert.AreEqual(ContentChangeResult.NotPermitted, store.MarkFileReadOnly(store.MapRequestPath("/rw.txt")));
+        Assert.IsFalse(store.IsReadOnlyFile(store.MapRequestPath("/rw.txt")));
+    }
+
+    [TestMethod]
+    [DataRow("/missing.txt")]
+    [DataRow("/folder")]
+    public async Task MarkFileReadOnly_NoFileThere_IsAbsentAndPublishesNothing(string requestPath)
+    {
+        var events = new RecordingSurlEventPublisher();
+        InMemoryContentFileSystem fileSystem = await KeptFilesAsync();
+        fileSystem.CreateDirectory(Path.Join(MemoryRoot, "folder"));
+        var store = new ContentStore(MemoryRoot, fileSystem, UploadsOn, [], [], events);
+
+        Assert.AreEqual(ContentChangeResult.Absent, store.MarkFileReadOnly(store.MapRequestPath(requestPath)));
+        Assert.IsEmpty(events.Events);
+    }
+
+    [TestMethod]
     public async Task SeedFileAsync_OverAReadOnlyFile_ReplacesItWithAWritableOne()
     {
         (ContentStore store, _) = await ReadOnlyFileStoreAsync();

@@ -34,7 +34,10 @@ public sealed record UpstreamTestCasePostprocessListingDirectoryAction(string Di
         IgnoreFailure(() => files.MakeWritable(readOnly));
         IgnoreFailure(() => files.DeleteFile(readOnly));
         IgnoreFailure(() => files.DeleteFile(Path.Combine(directory, UpstreamTestCasePrepareListingDirectoryAction.EmptyFile)));
-        IgnoreFailure(() => files.DeleteFile(Path.Combine(directory, UpstreamTestCasePrepareListingDirectoryAction.PlainFile)));
+        // Case 614's chmod 444 marks plainfile.txt read-only, which Windows will not delete (BL-2363).
+        var plain = Path.Combine(directory, UpstreamTestCasePrepareListingDirectoryAction.PlainFile);
+        IgnoreFailure(() => files.MakeWritable(plain));
+        IgnoreFailure(() => files.DeleteFile(plain));
         IgnoreFailure(() => files.DeleteEmptyDirectory(Path.Combine(directory, UpstreamTestCasePrepareListingDirectoryAction.Subdirectory)));
     }
 

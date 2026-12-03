@@ -291,7 +291,6 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     }
 
     [TestMethod]
-    [DataRow("chmod 0600 /a.txt")]
     [DataRow("chown 1000 /a.txt")]
     [DataRow("chgrp 1000 /a.txt")]
     [DataRow("ln /a.txt /l.txt")]
@@ -307,6 +306,7 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     }
 
     [TestMethod]
+    [DataRow("chmod 0600 /a.txt")]
     [DataRow("*chmod 0600 /a.txt")]
     [DataRow("*statvfs /")]
     [DataRow("pwd")]

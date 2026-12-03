@@ -951,6 +951,45 @@ public sealed partial class ContentStore
     }
 
     /// <summary>
+    /// Marks the file at a mapped location read-only for a peer that asked for it (an SFTP
+    /// <c>chmod</c> that takes the owner's write bit away, BL-2363). A peer can only ever add the
+    /// mark: lifting it stays the test's (<see cref="SetFileReadOnlyForTheTest(string, bool)"/>).
+    /// </summary>
+    /// <remarks>
+    /// <see cref="ContentChangeResult.NotPermitted"/> when
+    /// <see cref="ContentExposureOptions.AllowUploads"/> is off, the location is hidden or the
+    /// share is read-only; <see cref="ContentChangeResult.Absent"/> when no file is there.
+    /// A file already read-only is left as it is and publishes nothing; otherwise one
+    /// <see cref="StoreChange.MadeReadOnly"/> change is published.
+    /// </remarks>
+    /// <param name="mapping">A mapping this content store returned with
+    /// <see cref="ContentPathMapping.IsMapped"/> set.</param>
+    /// <returns><see cref="ContentChangeResult.Done"/>, <see cref="ContentChangeResult.Absent"/>
+    /// or <see cref="ContentChangeResult.NotPermitted"/>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="mapping"/> is a refusal.</exception>
+    public ContentChangeResult MarkFileReadOnly(ContentPathMapping mapping)
+    {
+        string location = RequireLocation(mapping);
+        if (!PermitsWrites(mapping))
+        {
+            return ContentChangeResult.NotPermitted;
+        }
+
+        if (CurrentEntryKind(mapping, location) != ContentEntryKind.File)
+        {
+            return ContentChangeResult.Absent;
+        }
+
+        if (!FileSystemOf(mapping).IsReadOnlyFile(location))
+        {
+            FileSystemOf(mapping).SetFileReadOnly(location, true);
+            eventsAndFaults.PublishChange(StoreChange.MadeReadOnly, PublishedNameOf(mapping, location), null);
+        }
+
+        return ContentChangeResult.Done;
+    }
+
+    /// <summary>
     /// Creates a directory at a mapped location, directly inside an existing directory.
     /// </summary>
     /// <remarks>

@@ -276,6 +276,7 @@ internal sealed partial class SftpSession
         return SetStatRefusal(request, subject, attributes)
             ?? await ResizeFileAsync(request, subject, mapping!, status, attributes.Size, cancellationToken)
             ?? ChangeRefusal(request, subject, SetLastWriteTime(mapping!, attributes.ModificationTime))
+            ?? ChangeRefusal(request, subject, MarkReadOnly(mapping!, attributes))
             ?? Succeed(request, subject);
     }
 
@@ -292,7 +293,8 @@ internal sealed partial class SftpSession
             return Succeed(request, subject);
         }
 
-        return store.ExposureOptions.AllowUploads ? null : UploadsOff(request, subject);
+        // Permissions alone write nothing unless they mark the file read-only, which the store judges.
+        return store.ExposureOptions.AllowUploads || attributes.AsksForPermissionsOnly ? null : UploadsOff(request, subject);
     }
 
     private async Task<byte[]?> ResizeFileAsync(SftpRequest request, string subject, ContentPathMapping mapping, ContentEntryStatus status, ulong? size, CancellationToken cancellationToken)
@@ -330,6 +332,10 @@ internal sealed partial class SftpSession
         return await UploadFailureAsync(() => upload.SetLengthAsync((long)length));
     }
 
+    // BL-2363: a chmod that takes the owner's write bit away marks the file read-only; any other mode changes nothing.
+    private ContentChangeResult MarkReadOnly(ContentPathMapping mapping, SftpAttributes attributes) =>
+        attributes.MakesReadOnly ? store.MarkFileReadOnly(mapping) : ContentChangeResult.Done;
+
     private ContentChangeResult SetLastWriteTime(ContentPathMapping mapping, uint? modificationTime) =>
         modificationTime is { } seconds
             ? store.SetLastWriteTime(mapping, DateTimeOffset.FromUnixTimeSeconds(seconds))
@@ -352,6 +358,7 @@ internal sealed partial class SftpSession
         return SetStatRefusal(request, subject, attributes)
             ?? await ResizeThroughHandleAsync(request, handleBytes, handle, attributes.Size)
             ?? SetLastWriteTimeThroughHandle(request, subject, handle, attributes.ModificationTime)
+            ?? ChangeRefusal(request, subject, MarkReadOnly(handle.Mapping, attributes))
             ?? Succeed(request, subject);
     }
 
