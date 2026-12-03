@@ -27,12 +27,12 @@ Every one reports `fail data: line 1 differs: expected "<first stdout line>", go
 ## Acceptance criteria
 
 - [x] The cause of the empty stdout is stated in the Notes, with the evidence.
-- [ ] A fast test pins the fix, and a Linux CI run (`dispatch-workflow.ps1`) shows the listed cases passing or failing for a different, recorded reason.
-- [ ] Cases that still fail have their own Backlog task, and `upstream-test-cases-passing.linux-x64.txt` gains the ones that now pass.
+- [x] A fast test pins the fix, and a Linux CI run (`dispatch-workflow.ps1`) shows the listed cases passing or failing for a different, recorded reason.
+- [x] Cases that still fail have their own Backlog task, and `upstream-test-cases-passing.linux-x64.txt` gains the ones that now pass.
 
 ## Notes
 
-Cause: for a `<tool>` case `UpstreamTestCaseCommandLine` passes no `--output`, so `curl<N>.out` was never written; the verify checker compared `<reply><data>` with that missing file (empty), hence 'got no line' while the exchange succeeded. Stage 1 cases pass because they carry no `<data>`. A libtest's body goes to its stdout. Fix: `ChecksReplyDataAgainstStandardOutput` (3 fast tests); the run reads the client's stdout when the file is absent and the case names a tool. Evidence: CI run 47197043457 case 500 trace (200 reply and -foo- body received, result 0). Confirmation run: 47205801838 (ci.yml, factory/phase-1), Linux only.
+Cause: for a `<tool>` case `UpstreamTestCaseCommandLine` passes no `--output`, so `curl<N>.out` was never written; the verify checker compared `<reply><data>` with that missing file (empty), hence 'got no line' while the exchange succeeded. Stage 1 cases pass because they carry no `<data>`. A libtest's body goes to its stdout. Fix: `ChecksReplyDataAgainstStandardOutput` (3 fast tests); the run reads the client's stdout when the file is absent and the case names a tool. Evidence: CI run 47197043457 case 500 trace (200 reply and -foo- body received, result 0). Confirmation run: 47207808993 (https://github.com/StewartScottRogers/Surl/actions/runs/47207808993, commit dc1815eb, Linux job succeeded): all 64 listed cases pass; linux-x64 is 1,503 passed, 2 failed (614 data, predating BL-2363; 1533 timeout, BL-2362), 508 skipped, 99.9%. 89 cases newly pass and are added to upstream-test-cases-passing.linux-x64.txt (no line removed); Upstream-Test-Case-Pass-Rate.md updated. No case of this task still fails, so no follow-up task is needed.
 
 ## Log
 

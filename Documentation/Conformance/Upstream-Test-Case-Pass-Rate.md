@@ -39,8 +39,10 @@ decision 5). This is success criterion 2 of the
 | Platform | Commit | Date | Reference pin SHA-256 | Total | Runnable | Passed | Failed | Skipped | test-server-choice | Pass rate |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `win-x64` | `1ffe549f` | 2026-12-03 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,205 | 1,205 | 0 | 808 | 34 | 100.0% |
-| `linux-x64` | `87e7024b` | 2026-12-03 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,497 | 1,414 | 83 | 516 | 34 | 94.5% |
+| `linux-x64` | `dc1815eb` | 2026-12-03 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,505 | 1,503 | 2 | 508 | 34 | 99.9% |
 | `osx-arm64` | `145f16b2` | 2026-11-14 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,316 | 1,316 | 0 | 697 | 34 | 100.0% |
+
+BL-2359 and BL-2360 (2026-12-03) moved Linux to commit `dc1815eb` from [CI run 47207808993](https://github.com/StewartScottRogers/Surl/actions/runs/47207808993), the first Linux run with both stage 2 runner fixes: `ChecksReplyDataAgainstStandardOutput` (a `<tool>` case writes no `--output` file, so its `<data>` is compared with the libtest's standard output; BL-2359) and `CURL_TESTNUM` set per case (BL-2360). 89 cases newly pass and are in `upstream-test-cases-passing.linux-x64.txt` (1,503 passed; no line removed), among them every one of the 64 empty-stdout cases of BL-2359 and cases 545, 556, 584, 643 and 1571 to 1581. 2 fail: 614 (`data`; the run predates BL-2363's SETSTAT answer, so it should pass in the next run) and 1533 (`timeout`; BL-2362). The pass rate rises from 94.5% to 99.9% (1,503 of 1,505 runnable). `precheck` falls from 12 to 7 and `postcheck` from 9 to 6 on `linux-x64` from the newer runner. `win-x64` and `osx-arm64` rows are unchanged.
 
 BL-2343 (2026-12-03) moved Windows to commit `1ffe549f` from a local run with the pinned reference curl 8.21.0, the first Windows run with the precheck and postcheck one-liners played (BL-2341, BL-2342). Of the 22 cases they unlocked, 19 pass and are added to `upstream-test-cases-passing.win-x64.txt` (1,204 passed; no line removed): 8, 608, 610, 611, 612, 613, 615, 624, 625, 627, 638, 639, 762, 1082, 1443, 1444, 1446, 1583 and 1683. 614 fails `data` (curl exit 21: the SFTP server answers SETSTAT with `OP_UNSUPPORTED`; follow-up BL-2363), and 241 and 1083 skip `precheck` because `ip6-localhost` does not resolve on this machine. `precheck` falls from 19 to 6 and `postcheck` from 14 to 6 on `win-x64`; `no-server-half` rises from 87 to 88 (one case that used to stop at a precheck now has no server half). The pass rate is 99.9% (1,204 of 1,205 runnable). Linux and macOS rows are unchanged and come from the next CI run.
 
@@ -212,8 +214,8 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 | `libtest` | 349 | 116 | 350 |
 | `no-server-half` | 88 | 88 | 87 |
 | `perl-command` | 27 | 27 | 27 |
-| `postcheck` | 6 | 9 | 14 |
-| `precheck` | 6 | 12 | 19 |
+| `postcheck` | 6 | 6 | 14 |
+| `precheck` | 6 | 7 | 19 |
 | `server-half-not-composed:<name>` | 0 | 0 | 0 |
 | `server-not-built:<name>` | 0 | 0 | 0 |
 | `servercmd-unsupported:<command>` | 0 | 27 | 0 |
@@ -221,7 +223,7 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 | `test-server-choice` | 34 | 34 | 34 |
 | `unittest` | 81 | 81 | 81 |
 | `unparsable` | 4 | 4 | 4 |
-| **Total** | **808** | **516** | **697** |
+
 
 ## Releases
 
