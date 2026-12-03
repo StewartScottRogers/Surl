@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.MessageBus.UnitLibrary, Protocols/Messaging/Surl.MessageBus.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitLibrary/CLAUDE.md, Documentation/Planning/Decisions/ADR-0146-how-the-amqp-1-0-container-serves-transactions-durable-subscriptions-and-source-filters.md]
 requirement: none
 created: 2026-11-27
-completed:
+completed: 2026-12-02
 ---
 # BL-2011 — Keep another client's binding from feeding an AMQP 1.0 subscription queue
 
@@ -31,10 +31,10 @@ clients try to bind to it or unbind from it.
 
 ## Acceptance criteria
 
-- [ ] `Surl.MessageBus.UnitTests`: a second, different filter bound to a described queue is refused and changes nothing, and no unbind removes a described queue's filter.
-- [ ] `Surl.MessageBus.UnitTests`: declaring a described queue and binding its filter, once or again, still succeeds, and a queue with no description binds and unbinds as before.
-- [ ] The known limit about an unbound filter's messages is gone from `Surl.MessageBus.UnitLibrary/CLAUDE.md` and the rule is stated there.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests are green, and the library keeps 100% line and branch coverage.
+- [x] `Surl.MessageBus.UnitTests`: a second, different filter bound to a described queue is refused and changes nothing, and no unbind removes a described queue's filter.
+- [x] `Surl.MessageBus.UnitTests`: declaring a described queue and binding its filter, once or again, still succeeds, and a queue with no description binds and unbinds as before.
+- [x] The known limit about an unbound filter's messages is gone from `Surl.MessageBus.UnitLibrary/CLAUDE.md` and the rule is stated there.
+- [x] `dotnet build -warnaserror` is clean, the fast tests are green, and the library keeps 100% line and branch coverage.
 
 ## Notes
 
@@ -77,3 +77,4 @@ Design worked out from the code, to build next run (decide and record as Amendme
 - 2026-11-27: Doing -> Backlog. touches now includes Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests (and the Amqp1 library CLAUDE.md), which BL-2041 in Doing holds; build after it, from the design in Notes
 - 2026-11-28: Backlog -> Doing.
 - 2026-11-28: Doing -> Deferred. Split into BL-2163, BL-2164, BL-2165 (timed out at the run's time limit)
+- 2026-12-02: Deferred -> Done. Closed by its parts, all Done: BL-2163, BL-2164, BL-2165

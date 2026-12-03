@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.SignalR.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.SignalR.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
-completed:
+completed: 2026-12-02
 ---
 # BL-2194 — Bound the write of every SignalR WebSocket limit close by one second
 
@@ -22,11 +22,11 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
 
 ## Acceptance criteria
 
-- [ ] A test with a connection whose write never completes shows an oversize message ends the exchange once one second has passed on a fake `TimeProvider`, and not before, without aborting the connection, with an exchange-log note that the deadline passed.
-- [ ] Tests show the same for the handshake timeout, the client timeout and the slow consumer, the last with the stalled write queued ahead of the close.
-- [ ] A test shows no linger follows a missed deadline.
-- [ ] The existing end tests still send the same bytes and close as before.
-- [ ] `dotnet build Protocols/Http/Surl.Extended.Protocol.SignalR.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
+- [x] A test with a connection whose write never completes shows an oversize message ends the exchange once one second has passed on a fake `TimeProvider`, and not before, without aborting the connection, with an exchange-log note that the deadline passed.
+- [x] Tests show the same for the handshake timeout, the client timeout and the slow consumer, the last with the stalled write queued ahead of the close.
+- [x] A test shows no linger follows a missed deadline.
+- [x] The existing end tests still send the same bytes and close as before.
+- [x] `dotnet build Protocols/Http/Surl.Extended.Protocol.SignalR.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
 
 ## Notes
 
@@ -35,3 +35,4 @@ Found while working BL-2143 (2026-11-28), by reading the code; nothing was run. 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Doing.
 - 2026-11-28: Doing -> Deferred. Split into BL-2217, BL-2218 (timed out at the run's time limit)
+- 2026-12-02: Deferred -> Done. Closed by its parts, all Done: BL-2217, BL-2218

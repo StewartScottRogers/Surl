@@ -8,7 +8,7 @@ depends-on: []
 touches: [.github/actions/upstream-curl/action.yml]
 requirement: none
 created: 2026-12-02
-completed:
+completed: 2026-12-02
 ---
 # BL-2319 — Download the pinned win-arm64 curl when the upstream-curl cache restores without it
 
@@ -48,7 +48,7 @@ release workflow's "Conformance against the published win-arm64" job gets past
       Windows and non-Windows download steps.
 - [x] The verify step still checks the file's SHA-256 against the pin before anything runs
       it (ADR-0016 decision 4). A mismatch still fails the job and is never re-pinned.
-- [ ] Dispatching the release workflow (or the workflow that runs the win-arm64
+- [x] Dispatching the release workflow (or the workflow that runs the win-arm64
       conformance job) on the shift branch with `dispatch-workflow.ps1`: the
       "Conformance against the published win-arm64" job gets past "Verify the upstream
       curl build". Record the run ID in the Log.
@@ -71,3 +71,6 @@ release workflow's "Conformance against the published win-arm64" job gets past
 - 2026-12-02: Filed from pull request #170's release run 46947060489, where the win-arm64 conformance job found no pinned curl after a cache hit.
 - 2026-12-02: Backlog -> Doing.
 - 2026-12-02: Doing -> Backlog. action.yml fix written; the CI dispatch needs it pushed to the shift branch first, so a later run dispatches release.yml after integration
+- 2026-12-02: Release run 46990383799 on 40acd8f (pull request #171) passed "Conformance against the published win-arm64"; no dispatch was needed, the frozen pull request's own release run covered it.
+- 2026-12-02: Backlog -> Doing.
+- 2026-12-02: Doing -> Done. The upstream-curl action downloads the pinned curl whenever the restored cache lacks it; win-arm64 conformance passed in release run 46990383799

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Mail/Surl.LineProtocol.UnitLibrary, Protocols/Mail/Surl.LineProtocol.UnitTests]
 requirement: NFR-012
 created: 2026-11-29
-completed:
+completed: 2026-12-02
 ---
 # BL-2278 — Let CrlfLineReader keep one head clock over a line and what follows it
 
@@ -28,12 +28,12 @@ Stand-in: with a short `--head-timeout`, the drop time is exact on the injected 
 
 ## Acceptance criteria
 
-- [ ] A test shows a line, a counted run and a further line read under one clock: still open one tick before T after the first line's first byte and timed out at T, though each part started less than T before; the expiry is a returned outcome.
-- [ ] A test shows the same for a first line made with `firstLineTimeout` F: the run and the further line time out at F from the reader's creation.
-- [ ] A test shows the next `ReadLineAsync` after such a sequence starts a new clock with the whole head timeout from its first byte, and that nothing times out between the two while no byte has arrived.
-- [ ] A test shows bytes already buffered are returned although the clock has ended, and that `Timeout.InfiniteTimeSpan` never fires; the existing `Surl.LineProtocol.UnitTests` tests pass unchanged.
-- [ ] `dotnet build` is clean, `dotnet test --filter "TestCategory!=Integration"` is green with no new test needing `TestCategory=Integration`, and `Measure-CodeQuality.ps1 -Library Surl.LineProtocol.UnitLibrary` shows 100% line and branch coverage and no method past complexity 10.
-- [ ] The XML docs and the project's `CLAUDE.md` say which reads are under which clock, and ADR-0050's header says decision 8's reader gained this for ADR-0055 Amendment 3.
+- [x] A test shows a line, a counted run and a further line read under one clock: still open one tick before T after the first line's first byte and timed out at T, though each part started less than T before; the expiry is a returned outcome.
+- [x] A test shows the same for a first line made with `firstLineTimeout` F: the run and the further line time out at F from the reader's creation.
+- [x] A test shows the next `ReadLineAsync` after such a sequence starts a new clock with the whole head timeout from its first byte, and that nothing times out between the two while no byte has arrived.
+- [x] A test shows bytes already buffered are returned although the clock has ended, and that `Timeout.InfiniteTimeSpan` never fires; the existing `Surl.LineProtocol.UnitTests` tests pass unchanged.
+- [x] `dotnet build` is clean, `dotnet test --filter "TestCategory!=Integration"` is green with no new test needing `TestCategory=Integration`, and `Measure-CodeQuality.ps1 -Library Surl.LineProtocol.UnitLibrary` shows 100% line and branch coverage and no method past complexity 10.
+- [x] The XML docs and the project's `CLAUDE.md` say which reads are under which clock, and ADR-0050's header says decision 8's reader gained this for ADR-0055 Amendment 3.
 
 ## Notes
 
@@ -42,3 +42,4 @@ Stand-in: with a short `--head-timeout`, the drop time is exact on the injected 
 - 2026-11-29: Created.
 - 2026-11-29: Backlog -> Doing.
 - 2026-11-29: Doing -> Deferred. Split into BL-2284, BL-2285 (timed out at the run's time limit)
+- 2026-12-02: Deferred -> Done. Closed by its parts, all Done: BL-2284, BL-2285
