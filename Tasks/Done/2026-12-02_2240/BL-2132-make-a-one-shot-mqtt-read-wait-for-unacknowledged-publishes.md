@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Nats.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Nats.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests, Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitLibrary, Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitTests, Protocols/Messaging/Surl.MessageBus.UnitLibrary, Documentation/Planning/Decisions/ADR-0100-the-stores-synergetic-protocols-share-files-mail-the-message-bus-and-accounts.md]
 requirement: none
 created: 2026-11-28
-completed:
+completed: 2026-12-02
 ---
 # BL-2132 — Make a one-shot MQTT read wait for unacknowledged publishes from NATS, STOMP, AMQP and Redis connections
 
@@ -28,11 +28,11 @@ server joins. Too large for one run if all five need work: split by server.
 
 ## Acceptance criteria
 
-- [ ] For each server above, either a unit test shows its connection joins and counts as caught up only
+- [x] For each server above, either a unit test shows its connection joins and counts as caught up only
       while it waits, or ADR-0100 decision 3.11 states why its publishes need no wait.
-- [ ] For each server that joins, a unit test publishes without acknowledgement, then reads one-shot with
+- [x] For each server that joins, a unit test publishes without acknowledgement, then reads one-shot with
       no clock advance and receives the message.
-- [ ] `dotnet build` is clean and the fast tests pass.
+- [x] `dotnet build` is clean and the fast tests pass.
 
 ## Notes
 
@@ -41,3 +41,4 @@ server joins. Too large for one run if all five need work: split by server.
 - 2026-11-28: Created.
 - 2026-12-02: Backlog -> Doing.
 - 2026-12-02: Doing -> Deferred. Split into BL-2306, BL-2307, BL-2308, BL-2309, BL-2310 (one per server: NATS, STOMP, AMQP 0-9-1, AMQP 1.0, Redis); each needs a join, a read wrapper and tests, too large for one run as the task says
+- 2026-12-02: Deferred -> Done. Closed by its parts, all Done: BL-2306, BL-2307, BL-2308, BL-2309, BL-2310

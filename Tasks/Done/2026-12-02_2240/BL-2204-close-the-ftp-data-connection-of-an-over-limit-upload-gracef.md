@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
-completed:
+completed: 2026-12-02
 ---
 # BL-2204 — Close the FTP data connection of an over-limit upload gracefully and write its 552 within one second
 
@@ -22,12 +22,12 @@ ADR-0052 Amendment 1 (BL-2187) decides this under ADR-0006 section 5; read it fi
 
 ## Acceptance criteria
 
-- [ ] `STOR` and `APPE` past the upload limit leave the data connection disposed with writes not aborted, shown by tests in `Surl.Protocol.Ftp.UnitTests` over `InMemoryDataConnections`.
-- [ ] A test shows the same for an upload refused by an `out-of-space` fault rule.
-- [ ] The exchange-log note for both causes ends `the partial upload was deleted and the data connection was closed.`, pinned by tests.
-- [ ] A test whose control connection never completes the `552` write shows the exchange ends once one second has passed on a fake `TimeProvider`, not before, with the control connection not aborted and a log note that the deadline passed.
-- [ ] A test shows that after a `552` written in time the next command on the control connection is answered.
-- [ ] The XML comments of `DataConnectionUploadStream`, `FtpCommandResponder` and `FtpProtocolServer` say when a data connection is reset and when closed, as the code does.
+- [x] `STOR` and `APPE` past the upload limit leave the data connection disposed with writes not aborted, shown by tests in `Surl.Protocol.Ftp.UnitTests` over `InMemoryDataConnections`.
+- [x] A test shows the same for an upload refused by an `out-of-space` fault rule.
+- [x] The exchange-log note for both causes ends `the partial upload was deleted and the data connection was closed.`, pinned by tests.
+- [x] A test whose control connection never completes the `552` write shows the exchange ends once one second has passed on a fake `TimeProvider`, not before, with the control connection not aborted and a log note that the deadline passed.
+- [x] A test shows that after a `552` written in time the next command on the control connection is answered.
+- [x] The XML comments of `DataConnectionUploadStream`, `FtpCommandResponder` and `FtpProtocolServer` say when a data connection is reset and when closed, as the code does.
 
 ## Notes
 
@@ -37,3 +37,4 @@ ADR-0052 Amendment 1 (BL-2187) decides this under ADR-0006 section 5; read it fi
 - 2026-11-28: Filed by BL-2187 to build ADR-0052 Amendment 1.
 - 2026-11-28: Backlog -> Doing.
 - 2026-11-28: Doing -> Deferred. Split into BL-2210, BL-2211 (timed out at the run's time limit)
+- 2026-12-02: Deferred -> Done. Closed by its parts, all Done: BL-2210, BL-2211
