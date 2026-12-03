@@ -183,6 +183,19 @@ public sealed class HttpUpstreamTestCaseServerTests
         Assert.AreEqual(head.Length + 3, bytesReadBeforeAnswer);
     }
 
+    // Test 1533: with CURLOPT_KEEP_SENDING_ON_ERROR the client sends the body the early 401 left
+    // unread, then the next head on the same connection, so the head arrives as "aaaPOST /1533 ...".
+    [TestMethod]
+    public async Task AuthRequired_UnreadBodyThenNextHeadOnTheSameConnection_AnswersBothRequests()
+    {
+        const string head = "POST /1533 HTTP/1.1\r\nHost: h\r\nContent-Length: 3\r\n\r\n";
+        var replies = Replies([("data", Data)], "auth_required");
+
+        var (connection, _) = await ServeAsync(replies, [Ascii(head), Ascii("aaa" + head), Ascii("aaa")]);
+
+        Assert.AreEqual(Data + Data, Latin1(connection.WrittenBytes));
+    }
+
     [TestMethod]
     public async Task NoExpect_RequestWithExpect_IsAnsweredWithoutReadingItsBodyOrA100Continue()
     {
