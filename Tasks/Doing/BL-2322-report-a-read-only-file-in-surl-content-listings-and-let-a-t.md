@@ -47,3 +47,4 @@ Followers: BL-2331 (FTP `LIST` mode), BL-2332 (SFTP `longname`), BL-2333 (`Surl.
 
 - 2026-12-03: Created.
 - 2026-12-03: ADR-0198 (BL-2320) wins where this task differs: add IContentFileSystem.SetFileReadOnly and ContentFileStatus.IsReadOnly; new StoreChange members MadeReadOnly and MadeWritable (touches widened to Surl.Protocol.Abstractions, one of whose tests pins the last enum member); seed and test delete override the mark (decisions 5, 6).
+- 2026-12-03: Backlog -> Doing.
