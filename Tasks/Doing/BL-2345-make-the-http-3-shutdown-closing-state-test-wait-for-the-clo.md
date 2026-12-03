@@ -45,3 +45,4 @@ way every time; if the cause is in production code, say so in the Notes.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
