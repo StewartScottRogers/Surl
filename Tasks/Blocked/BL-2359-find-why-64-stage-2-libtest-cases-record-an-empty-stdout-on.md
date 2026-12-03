@@ -26,7 +26,7 @@ Every one reports `fail data: line 1 differs: expected "<first stdout line>", go
 
 ## Acceptance criteria
 
-- [ ] The cause of the empty stdout is stated in the Notes, with the evidence.
+- [x] The cause of the empty stdout is stated in the Notes, with the evidence.
 - [ ] A fast test pins the fix, and a Linux CI run (`dispatch-workflow.ps1`) shows the listed cases passing or failing for a different, recorded reason.
 - [ ] Cases that still fail have their own Backlog task, and `upstream-test-cases-passing.linux-x64.txt` gains the ones that now pass.
 
@@ -36,3 +36,4 @@ Every one reports `fail data: line 1 differs: expected "<first stdout line>", go
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Blocked. Waiting for run:47205801838 (ci.yml)
