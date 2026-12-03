@@ -218,6 +218,20 @@ Selection is built (BL-389):
 - `UpstreamTestCaseCorpusTests` writes the count per skip reason for each reference pin to the
   test log.
 
+`<precheck>` and `<postcheck>` are partly played (BL-2341; ADR-0080, amendment of BL-2340). No Perl
+runs:
+
+- `UpstreamTestCaseCheckLines` recognises a one-line part of forms 7 to 9, the `test610.pl` and
+  `test613.pl` lines, as `UpstreamTestCaseCheckAction`s. Forms 1 to 6 are not built (BL-2342). The
+  selector skips `precheck` or `postcheck` only for a part it does not recognise, and for any
+  `<client><postcheck>`.
+- `UpstreamTestCaseChecks` performs one case's checks through `IUpstreamTestCaseCheckFiles`
+  (`FileSystemUpstreamTestCaseCheckFiles` on disk) in an `UpstreamTestCaseCheckWorkspace`:
+  `RunPrecheck` before the `<file>` files and curl (a failure skips `precheck:<output>`),
+  `RunPostcheck` after curl and before the `--output` file and the upload are read (a failure is
+  `fail postcheck`), and `Dispose` makes the read-only file `prepare` made writable again.
+  `UpstreamTestCaseSftpListing` is `postprocess`'s rewrite of the saved listing.
+
 Verify checking is built (BL-390):
 
 - `UpstreamTestCaseVerifyChecker(files, features).Check(case, run)` checks a case's `<verify>`

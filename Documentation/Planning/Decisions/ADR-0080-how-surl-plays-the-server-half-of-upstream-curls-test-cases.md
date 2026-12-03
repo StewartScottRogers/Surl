@@ -22,6 +22,8 @@
   `rtsp` server half).
 - **Amended:** 2026-12-03 in BL-2340, decision 3 (which `<precheck>` and `<postcheck>` lines are
   played in C#; decided, built by BL-2341 and BL-2342).
+- **Amended:** 2026-12-03 in BL-2341, that amendment's section 6 (the listing pattern gains the `.`
+  `test613.pl` has after its fourth group, which BL-2340 had left out).
 - **Amends:** nothing. [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md) (only pinned
   builds run, never the Curl port), [ADR-0002](ADR-0002-mirror-the-curl-ports-project-map.md)
   decision 3 (`Surl.Conformance` references Abstractions only; protocol servers never reference each
@@ -671,8 +673,11 @@ it behind.
    With neither (case 615), or a missing or empty file, change nothing.
 
 The rewrite reads the file as Latin-1 lines. Each line is matched, without its line feed, against
-`^(.)(..).(..).(..)\s*(\S+)\s+\S+\s+\S+\s+(\S+)\s+(\S+\s+\S+\s+\S+)\s+(.*)$`, with
-`RegexOptions.ECMAScript` so `\s` and `\S` are ASCII as Perl reads these bytes:
+`^(.)(..).(..).(..).\s*(\S+)\s+\S+\s+\S+\s+(\S+)\s+(\S+\s+\S+\s+\S+)\s+(.*)$`, with
+`RegexOptions.ECMAScript` so `\s` and `\S` are ASCII as Perl reads these bytes. (Corrected in
+BL-2341, decided by Claude under Stewart's delegation: as first written the pattern lacked the `.`
+before the first `\s*`, so the permissions' tenth character was read as the link count. The script
+at the tag has it.)
 
 | First character | Becomes |
 | --- | --- |

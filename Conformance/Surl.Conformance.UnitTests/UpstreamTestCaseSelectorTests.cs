@@ -191,7 +191,7 @@ public sealed class UpstreamTestCaseSelectorTests
     [DataRow("osx-arm64", 2503)]
     public void FindSkipReason_ImportedHttp3CaseForAReferencePinWithHttp3_IsRunnable(string platform, int number)
     {
-        var (selector, testCase) = ImportedCaseFor(platform, number);
+        var (selector, testCase) = UnitTestImportedCases.For(platform, number);
 
         Assert.IsNull(selector.FindSkipReason(number, testCase));
     }
@@ -201,7 +201,7 @@ public sealed class UpstreamTestCaseSelectorTests
     [DataRow(2503, "feature-missing:http/3")]
     public void FindSkipReason_ImportedHttp3CaseForTheWindowsReferencePin_SkipsFeatureMissingNeverServerNotBuilt(int number, string expected)
     {
-        var (selector, testCase) = ImportedCaseFor("win-x64", number);
+        var (selector, testCase) = UnitTestImportedCases.For("win-x64", number);
 
         var reason = selector.FindSkipReason(number, testCase);
 
@@ -228,7 +228,7 @@ public sealed class UpstreamTestCaseSelectorTests
     [DataRow("osx-arm64", 2403)]
     public void FindSkipReason_ImportedHttp2CaseForAReferencePinWithHttp2_IsRunnable(string platform, int number)
     {
-        var (selector, testCase) = ImportedCaseFor(platform, number);
+        var (selector, testCase) = UnitTestImportedCases.For(platform, number);
 
         Assert.IsNull(selector.FindSkipReason(number, testCase));
     }
@@ -240,7 +240,7 @@ public sealed class UpstreamTestCaseSelectorTests
     [DataRow(2403, "feature-missing:http/2")]
     public void FindSkipReason_ImportedHttp2CaseForTheWindowsReferencePin_SkipsFeatureMissingNeverServerNotBuilt(int number, string expected)
     {
-        var (selector, testCase) = ImportedCaseFor("win-x64", number);
+        var (selector, testCase) = UnitTestImportedCases.For("win-x64", number);
 
         var reason = selector.FindSkipReason(number, testCase);
 
@@ -390,7 +390,7 @@ public sealed class UpstreamTestCaseSelectorTests
     [DataRow(324)]
     public void FindSkipReason_ImportedTlsSrpCaseForTheWindowsReferencePin_SkipsFeatureMissingTlsSrp(int number)
     {
-        var (selector, testCase) = ImportedCaseFor("win-x64", number);
+        var (selector, testCase) = UnitTestImportedCases.For("win-x64", number);
 
         Assert.AreEqual("feature-missing:TLS-SRP", selector.FindSkipReason(number, testCase));
     }
@@ -402,7 +402,7 @@ public sealed class UpstreamTestCaseSelectorTests
     [DataRow("osx-arm64", 322)]
     public void FindSkipReason_ImportedTlsSrpCaseForAReferencePinWithTlsSrp_IsRunnable(string platform, int number)
     {
-        var (selector, testCase) = ImportedCaseFor(platform, number);
+        var (selector, testCase) = UnitTestImportedCases.For(platform, number);
 
         Assert.IsNull(selector.FindSkipReason(number, testCase));
     }
@@ -506,7 +506,9 @@ public sealed class UpstreamTestCaseSelectorTests
     [DataRow("0E773709", "sftp", "<features>\nsftp\n!badlibssh\n</features>\n", null)]
     [DataRow("0E773709", "smb", "<features>\nsmb\n</features>\n", "protocol-missing:smb")]
     [DataRow("589C8E4D", "smb", "<features>\nsmb\n</features>\n", null)]
-    [DataRow("0E773709", "sftp", "<precheck>\n%PERL %SRCDIR/libtest/test613.pl prepare %PWD/%LOGDIR/test.dir\n</precheck>\n", "precheck")]
+    [DataRow("0E773709", "sftp", "<precheck>\n%PERL %SRCDIR/libtest/test613.pl prepare %PWD/%LOGDIR/test.dir\n</precheck>\n", null)]
+    [DataRow("0E773709", "sftp", "<precheck>\n%PERL %SRCDIR/libtest/other.pl x\n</precheck>\n", "precheck")]
+    [DataRow("0E773709", "sftp", "<postcheck>\n%PERL %SRCDIR/libtest/test610.pl gone %PWD/%LOGDIR/x\n</postcheck>\n", "postcheck")]
     [DataRow("0E773709", "sftp", "<tool>\nlib%TESTNUMBER\n</tool>\n", "libtest")]
     [DataRow("0E773709", "sftp", "<tool>\nunit2604\n</tool>\n", "unittest")]
     [DataRow("0E773709", "sftp", "", "servercmd-unsupported:Testnum", "<servercmd>\nTestnum 1\n</servercmd>\n")]
@@ -523,12 +525,38 @@ public sealed class UpstreamTestCaseSelectorTests
     }
 
     [TestMethod]
-    public void FindSkipReason_FileSystemServersCaseWithAPostcheck_SkipsPostcheck()
+    public void FindSkipReason_FileSystemServersCaseWithAnUnrecognisedPostcheck_SkipsPostcheck()
     {
         var rules = UpstreamTestCaseSelectionRules.ForBuild(AllPins().Single(pin => pin.Sha256.StartsWith("0E773709", StringComparison.Ordinal)), new HashSet<int>(), new HashSet<int>());
-        var testCase = Case(client: Server("sftp"), verify: "<postcheck>\n%PERL %SRCDIR/libtest/test610.pl gone %PWD/%LOGDIR/test.dir\n</postcheck>\n");
+        var testCase = Case(client: Server("sftp"), verify: "<postcheck>\n%PERL %SRCDIR/libtest/other.pl x\n</postcheck>\n");
 
         Assert.AreEqual("postcheck", new UpstreamTestCaseSelector(rules).FindSkipReason(Number, testCase));
+    }
+
+    // BL-2341: the test610.pl and test613.pl cases' checks are recognised, so none of them skips for one.
+    [TestMethod]
+    [DataRow(608)]
+    [DataRow(610)]
+    [DataRow(611)]
+    [DataRow(612)]
+    [DataRow(613)]
+    [DataRow(614)]
+    [DataRow(615)]
+    [DataRow(624)]
+    [DataRow(625)]
+    [DataRow(627)]
+    [DataRow(638)]
+    [DataRow(639)]
+    [DataRow(1446)]
+    [DataRow(1583)]
+    public void FindSkipReason_ImportedSftpCaseWithFileActionChecks_IsRunnableOnEveryReferencePin(int number)
+    {
+        foreach (var platform in new[] { "win-x64", "linux-x64", "osx-arm64" })
+        {
+            var (selector, testCase) = UnitTestImportedCases.For(platform, number);
+
+            Assert.IsNull(selector.FindSkipReason(number, testCase), platform);
+        }
     }
 
     private static IReadOnlyList<PinnedUpstreamCurlBuild> AllPins() =>
@@ -538,20 +566,6 @@ public sealed class UpstreamTestCaseSelectorTests
         UpstreamCurlBuildPins.Parse(File.ReadAllText(Path.Combine(PinnedUpstreamCurl.RepositoryRoot(), UpstreamCurlBuildPins.FileName)))
             .Where(pin => pin.Role == UpstreamCurlBuildRole.Reference && pin.Kind == UpstreamCurlBuildKind.Curl)
             .ToList();
-
-    // An imported case parsed for selection as the run parses it: the pin's features, no SRCDIR.
-    private static (UpstreamTestCaseSelector Selector, UpstreamTestCase TestCase) ImportedCaseFor(string platform, int number)
-    {
-        var pin = ReferencePins().Single(candidate => candidate.Platform == platform);
-        var features = UpstreamCurlBuildFeatures.For(pin);
-        var environment = new UpstreamTestCaseEnvironment(
-            new Dictionary<string, string>(StringComparer.Ordinal) { ["CERTDIR"] = "." }, features, new UnitTestNoFileReader(), TimeProvider.System);
-        var path = Path.Combine(AppContext.BaseDirectory, "UpstreamTestCases", "data", $"test{number}");
-
-        return (
-            new UpstreamTestCaseSelector(UpstreamTestCaseSelectionRules.ForBuild(pin, new HashSet<int>(), new HashSet<int>())),
-            UpstreamTestCaseParser.Parse(File.ReadAllBytes(path), environment));
-    }
 
     private static string? Reason(string client, string reply = "", string verify = "") =>
         Selector().FindSkipReason(Number, Case(client, reply, verify));
@@ -576,9 +590,4 @@ public sealed class UpstreamTestCaseSelectorTests
         UpstreamTestCaseParser.Parse(
             UpstreamTestCaseText.Bytes($"<testcase>\n<reply>\n{reply}</reply>\n<client>\n{client}</client>\n<verify>\n{verify}</verify>\n</testcase>\n"),
             UpstreamTestCaseText.Environment());
-
-    private sealed class UnitTestNoFileReader : IUpstreamTestCaseFileReader
-    {
-        public byte[] ReadAllBytes(string path) => [];
-    }
 }

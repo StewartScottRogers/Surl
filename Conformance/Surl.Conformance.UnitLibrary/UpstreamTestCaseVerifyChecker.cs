@@ -26,8 +26,8 @@ namespace Surl.Conformance;
 /// <c>join(@lines, "")</c>, which takes the line count as the separator over a one-element list, so
 /// both sides are empty. <c>&lt;dns&gt;</c> compares the run's DNS query log, filtered by the part's <c>host</c>
 /// attribute as a regex, both sides sorted (ADR-0123 decision 1). <c>&lt;socks&gt;</c> needs a server ADR-0080 has not
-/// built, whose cases the selector skips, and <c>&lt;postcheck&gt;</c> and <c>&lt;valgrind&gt;</c>
-/// are outside what this checker runs (decision 3). The <c>%b64[]</c> and file instructions runtests
+/// built, whose cases the selector skips; <c>&lt;postcheck&gt;</c> is <see cref="UpstreamTestCaseChecks"/>'
+/// and <c>&lt;valgrind&gt;</c> is not run (decision 3). The <c>%b64[]</c> and file instructions runtests
 /// expands in <c>&lt;upload&gt;</c> are already expanded by <see cref="UpstreamTestCasePreprocessor"/>.
 /// </para>
 /// </remarks>

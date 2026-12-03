@@ -545,10 +545,12 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             var caseDirectory = Directory.CreateDirectory(Path.Combine(work, $"{client.LogPrefix}test{number}")).FullName;
             const string logDirectory = "log";
             Directory.CreateDirectory(Path.Combine(caseDirectory, logDirectory));
-            await using var serverHalves = await UpstreamTestCaseServerHalves.StartAsync(tlsSettings.For(UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features))), tlsSettings.MutualTls, httpUnixSocketPath, socksUnixSocketPath, cancellationToken);
+            var selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
+            await using var serverHalves = await UpstreamTestCaseServerHalves.StartAsync(tlsSettings.For(selected), tlsSettings.MutualTls, httpUnixSocketPath, socksUnixSocketPath, cancellationToken);
             await using var tlsSrp = UpstreamTestCaseTlsSrpServerHalf.Start(tlsSrpAccounts, cancellationToken);
 
-            var testCase = UpstreamTestCaseParser.Parse(source, RunEnvironment(number, caseDirectory, logDirectory, serverHalves, tlsSrp, client, httpUnixSocketPath, socksUnixSocketPath, source));
+            var environment = RunEnvironment(number, caseDirectory, logDirectory, serverHalves, tlsSrp, client, httpUnixSocketPath, socksUnixSocketPath, source);
+            var testCase = UpstreamTestCaseParser.Parse(source, environment);
             UpstreamTestCaseCommandLine commandLine;
             HttpUpstreamTestCaseReplies replies;
             FtpUpstreamTestCaseReplies ftpReplies;
@@ -585,6 +587,15 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 return UpstreamTestCaseResult.Fail(number, "command");
             }
 
+            // As runtests: the precheck before the <file> files and curl, the postcheck after curl and before
+            // anything it may rewrite or move is read (ADR-0080, amendment of BL-2340).
+            using var checks = new UpstreamTestCaseChecks(
+                number, selected, new UpstreamTestCaseCheckWorkspace(new FileSystemUpstreamTestCaseCheckFiles(), caseDirectory, environment.Variables));
+            if (checks.RunPrecheck() is { } precheckSkip)
+            {
+                return precheckSkip;
+            }
+
             await WriteFilesAsync(caseDirectory, commandLine, cancellationToken);
             var smbRoot = caseDirectory + "-smb";
             await WriteFileServerFilesAsync(number, testCase, families, Path.Combine(caseDirectory, logDirectory), smbRoot, cancellationToken);
@@ -616,6 +627,13 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             await serverHalves.WaitForExchangesToEndAsync(TimeSpan.FromSeconds(2), cancellationToken);
             await File.WriteAllBytesAsync(Path.Combine(caseDirectory, commandLine.StandardOutputFile), curl.StandardOutput, cancellationToken);
             await File.WriteAllTextAsync(Path.Combine(caseDirectory, commandLine.StandardErrorFile), curl.StandardError, cancellationToken);
+            if (checks.RunPostcheck() is { } postcheckFailure)
+            {
+                testContext.WriteLine($"{client.LogPrefix}test{number}: {postcheckFailure}{Environment.NewLine}{serverHalves.Notes}");
+                Failures.Record(number, $"{postcheckFailure}\ncurl exit code: {curl.ExitCode}\ncurl stderr:\n{curl.StandardError}\nserver halves:\n{serverHalves.Notes}");
+                return UpstreamTestCaseResult.Fail(number, UpstreamTestCaseResult.PostcheckReason);
+            }
+
             var outputFile = Path.Combine(caseDirectory, commandLine.OutputFile);
             var output = File.Exists(outputFile) ? await File.ReadAllBytesAsync(outputFile, cancellationToken) : [];
             var received = arrivalLog.Bytes;
