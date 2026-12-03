@@ -49,3 +49,4 @@ The full runs and passing-list changes are BL-2343's. 613 and 614 also need BL-2
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
