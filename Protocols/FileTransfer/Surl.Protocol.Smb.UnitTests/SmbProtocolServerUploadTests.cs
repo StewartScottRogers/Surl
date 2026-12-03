@@ -244,5 +244,50 @@ public sealed class SmbProtocolServerUploadTests
         Assert.AreEqual(@"SMB close share\up.txt refused: ERRnoaccess", log.Notes[^1]);
     }
 
+    [TestMethod]
+    public async Task UploadNtCreate_AReadOnlyFile_IsAnsweredErrNoAccessWithNoFid()
+    {
+        var fileSystem = new UnitTestReadOnlyFileContentFileSystem();
+        var log = new RecordingExchangeLog();
+
+        var written = await ServeConnectedAsync(
+            fileSystem.ContentStore(), TestContext.CancellationToken, log, UploadNtCreateHex("file.txt"), WriteHex(1, 0, Upload));
+
+        Assert.AreEqual(ErrorHex(SmbCommand.NtCreateAndX, SmbStatus.NoAccess) + ErrorHex(SmbCommand.WriteAndX, SmbStatus.BadFileId), written);
+        // The status field follows the 4-byte NetBIOS header, the protocol identifier and the command: 0x00050001.
+        CollectionAssert.AreEqual(new byte[] { 0x01, 0x00, 0x05, 0x00 }, Hex(written)[9..13]);
+        CollectionAssert.AreEqual("hello smb\n"u8.ToArray(), StoredBytes(fileSystem.Inner, "share", "file.txt"));
+        Assert.Contains(@"SMB open share\file.txt refused: ERRnoaccess", log.Notes);
+    }
+
+    [TestMethod]
+    public async Task NtCreateForReading_AReadOnlyFile_Succeeds()
+    {
+        var fileSystem = new UnitTestReadOnlyFileContentFileSystem();
+
+        var written = await ServeConnectedAsync(fileSystem.ContentStore(), TestContext.CancellationToken, null, NtCreateHex(1, "file.txt"));
+
+        Assert.AreEqual(NtCreateResponseHex(1, "hello smb\n".Length), written);
+    }
+
+    [TestMethod]
+    public async Task Close_WhenTheFileWasMadeReadOnlyAfterTheOpen_IsNoAccessAndTheConnectionServesTheNextRequest()
+    {
+        var fileSystem = new UnitTestReadOnlyFileContentFileSystem { IsMarkedWhenAnUploadOpens = true };
+        var before = fileSystem.Inner.EnumerateDirectoryEntryNames(SharePath()).ToArray();
+        var log = new RecordingExchangeLog();
+
+        var written = await ServeConnectedAsync(
+            fileSystem.ContentStore(), TestContext.CancellationToken, log, UploadNtCreateHex("file.txt"), WriteHex(1, 0, Upload), CloseHex(1, 1), NtCreateHex(1, "file.txt"));
+
+        Assert.AreEqual(
+            UploadNtCreateResponseHex(1, FileOverwritten) + WriteResponseHex((ushort)Upload.Length) + ErrorHex(SmbCommand.Close, SmbStatus.NoAccess)
+            + NtCreateResponseHex(1, "hello smb\n".Length),
+            written);
+        CollectionAssert.AreEqual("hello smb\n"u8.ToArray(), StoredBytes(fileSystem.Inner, "share", "file.txt"));
+        CollectionAssert.AreEquivalent(before, fileSystem.Inner.EnumerateDirectoryEntryNames(SharePath()).ToArray());
+        Assert.Contains(@"SMB close share\file.txt refused: ERRnoaccess", log.Notes);
+    }
+
     private static string SharePath() => Path.Join(InMemoryContentFileSystem.RootPath, "share");
 }

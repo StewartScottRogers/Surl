@@ -538,7 +538,8 @@ internal sealed class SmbSession : IAsyncDisposable
 
     // The close commits the upload (ADR-0073, decision 5). One a write already refused or failed
     // was discarded then, so its close is answered with success, as curl's close after an error
-    // is; a target that can no longer take a file is ERRnoaccess, a store failure ERRgeneral.
+    // is; a target that can no longer take a file, or has been made read-only since the open (ADR-0198
+    // decision 3), is ERRnoaccess with the connection kept open, a store failure ERRgeneral.
     private async ValueTask<SmbAnswer> CommitUploadAsync(SmbHeader header, SmbOpenFile openFile, ContentUploadSession upload)
     {
         if (openFile.HasUploadFailed)

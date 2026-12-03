@@ -20,7 +20,7 @@ internal static class SmbStatus
     /// <summary><c>ERRDOS/ERRnofids</c>: the session already has as many files open as it may.</summary>
     public const uint NoFileIds = 0x00040001;
 
-    /// <summary><c>ERRDOS/ERRnoaccess</c>: the open asked for access the server does not grant; curl exits 9.</summary>
+    /// <summary><c>ERRDOS/ERRnoaccess</c>: the open asked for access the server does not grant, a read-only file included, and curl exits 9; at a close, the target can no longer be written.</summary>
     public const uint NoAccess = 0x00050001;
 
     /// <summary><c>ERRDOS/ERRbadaccess</c>: a write on a file opened for reading, or a read on one opened for writing.</summary>
