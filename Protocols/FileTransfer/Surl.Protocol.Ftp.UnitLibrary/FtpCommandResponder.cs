@@ -575,7 +575,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     }
 
     private static ContentDirectoryEntry FileEntry(IReadOnlyList<string> path, ContentFileStatus status) =>
-        new(path[^1], ContentEntryKind.File, status.Length, status.LastModifiedUtc);
+        new(path[^1], ContentEntryKind.File, status.Length, status.LastModifiedUtc) { IsReadOnly = status.IsReadOnly };
 
     // curl closing the data connection before the bytes - a listing, or an upstream test case's
     // file - are all sent surfaces as a failed write, answered 426 with the data connection

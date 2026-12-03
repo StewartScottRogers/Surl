@@ -32,12 +32,14 @@ Stand-in: none of the store, events or faults changes; a test that marks a file 
 
 ## Acceptance criteria
 
-- [ ] An `FtpListingFormatTests` test shows `LongLine` for a read-only file entry starting with the ADR's mode and for a writable one with `-rw-r--r--`; directories keep `drwxr-xr-x`.
-- [ ] An `FtpListingTests` test lists a directory with one read-only and one writable file from an in-memory store and asserts both lines.
-- [ ] `MLSD`/`MLST` facts for a read-only file match the ADR, pinned by a test (or the Notes say Surl writes no `perm` fact).
-- [ ] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; existing `RecordedListingTests` still pass unchanged.
+- [x] An `FtpListingFormatTests` test shows `LongLine` for a read-only file entry starting with the ADR's mode and for a writable one with `-rw-r--r--`; directories keep `drwxr-xr-x`.
+- [x] An `FtpListingTests` test lists a directory with one read-only and one writable file from an in-memory store and asserts both lines.
+- [x] `MLSD`/`MLST` facts for a read-only file match the ADR, pinned by a test (or the Notes say Surl writes no `perm` fact).
+- [x] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary -warnaserror` is clean; 100% line and branch coverage, complexity at most 10, CRAP at most 30; existing `RecordedListingTests` still pass unchanged.
 
 ## Notes
+
+LongLine takes the mode from ContentDirectoryEntry.IsReadOnly; single-file LIST now carries ContentFileStatus.IsReadOnly. Surl writes no perm fact in MLSD/MLST (ADR-0198), pinned by a test.
 
 ## Log
 

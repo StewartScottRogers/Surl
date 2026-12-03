@@ -25,6 +25,23 @@ public sealed class FtpListingFormatTests
     }
 
     [TestMethod]
+    public void LongLine_ReadOnlyFile_StartsWithTheReadOnlyMode()
+    {
+        var entry = new ContentDirectoryEntry("a.txt", ContentEntryKind.File, 12, Now) { IsReadOnly = true };
+
+        Assert.AreEqual("-r--r--r-- 1 surl surl           12 Sep 29 08:00 a.txt", FtpListingFormat.LongLine(entry, Now));
+        Assert.AreEqual("-rw-r--r-- 1 surl surl           12 Sep 29 08:00 a.txt", FtpListingFormat.LongLine(entry with { IsReadOnly = false }, Now));
+    }
+
+    [TestMethod]
+    public void Facts_ReadOnlyFile_WritesNoPermFact()
+    {
+        var entry = new ContentDirectoryEntry("a.txt", ContentEntryKind.File, 12, Now) { IsReadOnly = true };
+
+        Assert.AreEqual("type=file;size=12;modify=20260929080000;", FtpListingFormat.Facts(entry));
+    }
+
+    [TestMethod]
     public void LongLine_WrittenInAnotherOffset_ShowsTheUtcTime()
     {
         var entry = new ContentDirectoryEntry("d", ContentEntryKind.Directory, null, new DateTimeOffset(2026, 9, 28, 23, 30, 0, TimeSpan.FromHours(-2)));

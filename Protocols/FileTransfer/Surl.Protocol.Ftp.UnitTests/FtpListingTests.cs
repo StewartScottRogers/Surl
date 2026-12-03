@@ -69,6 +69,23 @@ public sealed class FtpListingTests
     }
 
     [TestMethod]
+    [DataRow("LIST /", DisplayName = "LIST of the directory")]
+    [DataRow("LIST /a.txt", DisplayName = "LIST of the file alone")]
+    public async Task List_ReadOnlyFile_ShowsItsReadOnlyModeAndAWritableFileKeepsIts(string command)
+    {
+        var contentStore = ListingContentStore(ListingOn, fileSystem =>
+        {
+            WriteFile(fileSystem, "w\n", "w.txt");
+            fileSystem.SetFileReadOnly(Path.Join(InMemoryContentFileSystem.RootPath, "a.txt"), true);
+        });
+
+        var (_, listing) = await ListAsync(command, contentStore);
+
+        StringAssert.Contains(listing, "-r--r--r-- 1 surl surl           12 Sep 27 12:34 a.txt\r\n");
+        Assert.AreEqual(command == "LIST /", listing.Contains("-rw-r--r-- 1 surl surl            2 Sep 27 12:34 w.txt\r\n", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public async Task List_RootWithServeDotFiles_ShowsDotFilesButNotTheServiceStateFolder()
     {
         var (written, listing) = await ListAsync("NLST /", new ContentExposureOptions { ListDirectories = true, ServeDotFiles = true });

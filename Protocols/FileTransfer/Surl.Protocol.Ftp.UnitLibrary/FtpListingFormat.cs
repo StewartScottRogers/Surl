@@ -22,7 +22,7 @@ internal static class FtpListingFormat
 
     /// <summary>
     /// <c>LIST</c>'s line: <c>-rw-r--r-- 1 surl surl &lt;size&gt; &lt;date&gt; &lt;name&gt;</c> for a
-    /// file and <c>drwxr-xr-x 1 surl surl 0 &lt;date&gt; &lt;name&gt;</c> for a directory, the size
+    /// file (<c>-r--r--r--</c> for a read-only one, ADR-0198 decision 5) and <c>drwxr-xr-x 1 surl surl 0 &lt;date&gt; &lt;name&gt;</c> for a directory, the size
     /// right-aligned in 12 columns, the date <c>MMM dd HH:mm</c> (day space-padded) for a write
     /// within <see cref="RecentWriteAge"/> before <paramref name="now"/>, else <c>MMM dd  yyyy</c>.
     /// </summary>
@@ -36,7 +36,7 @@ internal static class FtpListingFormat
         var timeOrYear = age >= TimeSpan.Zero && age <= RecentWriteAge
             ? written.ToString("HH:mm", CultureInfo.InvariantCulture)
             : written.ToString(" yyyy", CultureInfo.InvariantCulture);
-        var mode = entry.Kind == ContentEntryKind.Directory ? "drwxr-xr-x" : "-rw-r--r--";
+        var mode = entry.Kind == ContentEntryKind.Directory ? "drwxr-xr-x" : entry.IsReadOnly ? "-r--r--r--" : "-rw-r--r--";
 
         return string.Create(
             CultureInfo.InvariantCulture,
