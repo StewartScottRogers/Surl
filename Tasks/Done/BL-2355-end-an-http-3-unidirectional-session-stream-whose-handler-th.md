@@ -8,7 +8,7 @@ depends-on: [BL-2327]
 touches: [Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests, Documentation/Planning/Decisions/ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2355 — End an HTTP/3 unidirectional session stream whose handler throws and note it in the exchange log
 
@@ -43,3 +43,4 @@ Found in BL-2327, which covers request (bidirectional) streams only (`Http3Reque
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing.
+- 2026-12-03: Doing -> Done. HTTP/3 ends a unidirectional session stream whose handler throws
