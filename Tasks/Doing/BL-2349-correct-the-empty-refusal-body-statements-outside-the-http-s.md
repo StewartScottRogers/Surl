@@ -37,3 +37,4 @@ Found while doing BL-2346. ADR-0186 and its Amendment 1 are the facts.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
