@@ -36,14 +36,16 @@ Stand-in: none of Surl's surface changes; this is evidence.
 
 ## Acceptance criteria
 
-- [ ] A new class `UpstreamCurlUploadsToAReadOnlyFileOnSurlTests` (TestCategory `Integration`) exists with one test per scheme: `sftp` exit 9, `scp` exit 25, `ftp` exit 25, `tftp` exit 69, each asserting the file's bytes unchanged afterwards.
-- [ ] Each test also asserts the upload of the same bytes to a writable file beside it exits 0, so a test cannot pass by refusing everything.
-- [ ] The class runs green on Windows with the pinned build (`dotnet test Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~UpstreamCurlUploadsToAReadOnlyFileOnSurlTests"`), the run's date and build SHA-256 written in the Notes.
-- [ ] No test is Windows-only unless marked `[OSCondition(OperatingSystems.Windows)]` with a twin for the other platforms; `dotnet build Conformance/Surl.Conformance.UnitTests -warnaserror` is clean.
+- [x] A new class `UpstreamCurlUploadsToAReadOnlyFileOnSurlTests` (TestCategory `Integration`) exists with one test per scheme: `sftp` exit 9, `scp` exit 25, `ftp` exit 25, `tftp` exit 69, each asserting the file's bytes unchanged afterwards.
+- [x] Each test also asserts the upload of the same bytes to a writable file beside it exits 0, so a test cannot pass by refusing everything.
+- [x] The class runs green on Windows with the pinned build (`dotnet test Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~UpstreamCurlUploadsToAReadOnlyFileOnSurlTests"`), the run's date and build SHA-256 written in the Notes.
+- [x] No test is Windows-only unless marked `[OSCondition(OperatingSystems.Windows)]` with a twin for the other platforms; `dotnet build Conformance/Surl.Conformance.UnitTests -warnaserror` is clean.
 
 ## Notes
 
 HTTP and SMB are measured in BL-2336 with the pinned static build.
+
+Measured 2026-12-03 on Windows with the pinned curl 8.21.0 (SHA-256 0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778): all four tests pass, exit codes as written (sftp 9, scp 25, ftp 25, tftp 69), file bytes unchanged, writable twin exits 0. No measured code differed from the task text.
 
 ## Log
 
