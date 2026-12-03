@@ -1,5 +1,5 @@
 ---
-id: BL-2355
+id: BL-2357
 title: Make the NATS one-shot read test after PUB without verbose mode pass under a loaded test run
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-03
 completed:
 ---
-# BL-2355 — Make the NATS one-shot read test after PUB without verbose mode pass under a loaded test run
+# BL-2357 — Make the NATS one-shot read test after PUB without verbose mode pass under a loaded test run
 
 ## Goal
 

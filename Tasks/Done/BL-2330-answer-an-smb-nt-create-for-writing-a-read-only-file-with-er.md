@@ -49,7 +49,7 @@ Delivered 2026-12-03 (dark factory lane 4):
 - No production code path changed: since BL-2321 the store answers `NotPermitted` at the open and at the commit, and `SmbSession` already maps both to `ERRnoaccess`. The tests pin it; they passed on first run. Comments and the library's CLAUDE.md now say so.
 - `ContentUploadResult` gained no member (ADR-0198 decision 2), so there was nothing new to map.
 - The tests mark the file through a fake, `UnitTestReadOnlyFileContentFileSystem` over the in-memory file system, because the public control that marks a file is BL-2322's and is not built yet.
-- Gates: `dotnet build -warnaserror` clean on the whole solution; SMB tests 235 of 235; `Measure-CodeQuality.ps1 -Library Surl.Protocol.Smb.UnitLibrary` 0 failing members. In the full fast run one NATS test failed and passed on rerun of its project (filed BL-2355).
+- Gates: `dotnet build -warnaserror` clean on the whole solution; SMB tests 235 of 235; `Measure-CodeQuality.ps1 -Library Surl.Protocol.Smb.UnitLibrary` 0 failing members. In the full fast run one NATS test failed and passed on rerun of its project (filed BL-2357).
 
 ## Log
 
