@@ -38,3 +38,4 @@ BL-2359 may explain 696 and 1543 (empty stdout).
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
