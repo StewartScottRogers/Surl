@@ -8,7 +8,7 @@ depends-on: []
 touches: [Surl.Content.UnitLibrary, Surl.Content.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2364 — Cover or remove the unreferenced ContentStore.ReplacedFileRefusal
 
@@ -27,9 +27,9 @@ Complexity 2, CRAP 6; only the coverage gate fails.
 
 ## Acceptance criteria
 
-- [ ] Either `ReplacedFileRefusal` is deleted because it is dead, or a caller uses it and a test in Surl.Content.UnitTests pins both arms (read-only destination gives NotPermitted, writable gives Done).
-- [ ] `powershell -NoProfile -File Measure-CodeQuality.ps1 -Library Surl.Content.UnitLibrary` reports 100% line, 100% branch and 0 failing members.
-- [ ] No `[ExcludeFromCodeCoverage]` is added.
+- [x] Either `ReplacedFileRefusal` is deleted because it is dead, or a caller uses it and a test in Surl.Content.UnitTests pins both arms (read-only destination gives NotPermitted, writable gives Done).
+- [x] `powershell -NoProfile -File Measure-CodeQuality.ps1 -Library Surl.Content.UnitLibrary` reports 100% line, 100% branch and 0 failing members.
+- [x] No `[ExcludeFromCodeCoverage]` is added.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Behaviour of the read-only rename tests from BL-2354 must not change.
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. Deleted the dead ContentStore.ReplacedFileRefusal; Surl.Content.UnitLibrary reports 0 failing members
