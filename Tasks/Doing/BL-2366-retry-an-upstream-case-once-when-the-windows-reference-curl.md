@@ -37,3 +37,4 @@ which may retry a case once, and only when curl's stderr names that message, on 
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
