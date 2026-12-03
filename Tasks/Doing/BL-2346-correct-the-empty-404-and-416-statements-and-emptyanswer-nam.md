@@ -36,3 +36,4 @@ Found while doing BL-2344. All paths under `Protocols/Http/` unless noted.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing.
