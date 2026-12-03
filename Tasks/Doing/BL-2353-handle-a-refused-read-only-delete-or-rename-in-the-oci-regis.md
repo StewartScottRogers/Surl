@@ -27,14 +27,23 @@ read-only file now answer `NotPermitted`).
 
 ## Acceptance criteria
 
-- [ ] A test in `Surl.Extended.Protocol.OciRegistry.UnitTests` shows a push onto a read-only blob answered as not permitted with no `oci-upload-` file left.
-- [ ] A test in `Surl.Extended.Protocol.AzureStorage.UnitTests` shows a recursive delete over a read-only file answered with the server's existing not-permitted reply and the file kept.
-- [ ] Both libraries build with `-warnaserror` and keep 100% line and branch coverage.
+- [x] A test in `Surl.Extended.Protocol.OciRegistry.UnitTests` shows a push onto a read-only blob answered as not permitted with no `oci-upload-` file left.
+- [x] A test in `Surl.Extended.Protocol.AzureStorage.UnitTests` shows a recursive delete over a read-only file answered with the server's existing not-permitted reply and the file kept.
+- [x] Both libraries build with `-warnaserror` and keep 100% line and branch coverage.
 
 ## Notes
 
 Marking a file read-only from another test project needs BL-2322's `SetFileReadOnly`, or a test
 file system whose `IsReadOnlyFile` answers true.
+
+- Delivered 2026-12-03 as a two-method fix, tests first; no new decision beyond ADR-0198 decision 2.
+  `OciRepository.StoreBlobAsync` deletes the committed `oci-upload-<id>` file when the rename is refused.
+- The recursive Data Lake delete stops at the first entry answered `NotPermitted` (chosen over carrying
+  on, so a refused delete destroys as little as possible); entries deleted before it stay deleted.
+- Tests report a file read-only through test file systems (`UnitTestReadOnlyContentFileSystem`,
+  `UnitTestCountingContentFileSystem.ReadOnlyFiles`).
+- Measured: both libraries 100% line and branch, 0 failing members; solution builds with `-warnaserror`.
+- Filed BL-2356 (manifest delete by digest ignores a refused file delete).
 
 ## Log
 

@@ -193,7 +193,9 @@ characters):
   session is not safe for concurrent use.
 - Path - Delete, `DELETE /<filesystem>/<path>`, under `--allow-uploads`: a file, an empty directory,
   or with `recursive=true` a directory and all it holds; `200`. A non-empty directory without it is
-  `409 DirectoryNotEmpty`; a missing path `404 PathNotFound`.
+  `409 DirectoryNotEmpty`; a missing path `404 PathNotFound`. A delete the store does not permit, as
+  of a read-only file, is `403 AuthorizationPermissionMismatch`; a recursive delete stops at the
+  first such entry, keeping it, and what it had already deleted stays deleted.
 - Path - List (`AzurePathList`, `AzureFilesystemWalk`), `GET /<filesystem>?resource=filesystem`,
   under `--list-directories`: `recursive` required, `directory`, `maxResults` (1 to 5000) and
   `continuation` (base64url of the last sort key, a directory's being its path and `/`) and

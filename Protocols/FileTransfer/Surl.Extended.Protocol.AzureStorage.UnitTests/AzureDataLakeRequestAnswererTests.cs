@@ -263,6 +263,25 @@ public sealed class AzureDataLakeRequestAnswererTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_DeleteDirectoryRecursivelyOverAReadOnlyFile_Is403AndTheFileIsKept()
+    {
+        var shareFileSystem = new InMemoryContentFileSystem(new FixedTimeProvider(AzureServerHarness.Now));
+        var folder = Path.Join(AzureServerHarness.Root, "2026");
+        shareFileSystem.CreateDirectory(folder);
+        AzureServerHarness.WriteFile(shareFileSystem, "2026/a.txt", "a");
+        var readOnlyFile = Path.Join(AzureServerHarness.Root, "2026/a.txt");
+        var share = new ContentShare("shared", AzureServerHarness.Root, new UnitTestReadOnlyContentFileSystem(shareFileSystem, shareFileSystem.ResolveFinalPath(readOnlyFile)));
+        var harness = new AzureServerHarness(exposure: AzureServerHarness.Writable, shares: [share]).ServingDataLake();
+
+        var response = await harness.SendWithBearerAsync("DELETE", "/shared/2026?recursive=true");
+
+        Assert.AreEqual(
+            AzureServerHarness.ExpectedJsonError(response, "403 Forbidden", "AuthorizationPermissionMismatch", "This request is not authorized to perform this operation using this permission."),
+            response);
+        Assert.AreEqual(ContentEntryKind.File, shareFileSystem.GetEntryKind(readOnlyFile));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_DeleteInAReadOnlyShare_Is403AuthorizationPermissionMismatch()
     {
         var shareFileSystem = new InMemoryContentFileSystem(new FixedTimeProvider(AzureServerHarness.Now));

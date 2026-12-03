@@ -223,7 +223,10 @@ internal sealed class OciRepository
     /// <param name="session">The session, whose bytes hash to <paramref name="digest"/>.</param>
     /// <param name="digest">The blob's digest.</param>
     /// <param name="cancellationToken">Cancels the commit.</param>
-    /// <returns><see langword="false"/> when the store does not permit the commit or the rename.</returns>
+    /// <returns>
+    /// <see langword="false"/> when the store does not permit the commit or the rename, as over a
+    /// read-only blob file; the staging file is then deleted.
+    /// </returns>
     public async Task<bool> StoreBlobAsync(OciUploadSession session, OciDigest digest, CancellationToken cancellationToken)
     {
         CreateAlgorithmFolder(digest);
@@ -231,8 +234,13 @@ internal sealed class OciRepository
         // Never TooLarge here: an upload past the limit was answered 413 before it could complete.
         _ = await session.Staging.CommitAsync(cancellationToken);
         var staged = store.MapRequestPathForCaller(session.StagingPath, caller);
+        var isStored = store.RenameEntry(staged, store.MapRequestPathForCaller(digest.BlobPathIn(Name), caller)) == ContentChangeResult.Done;
+        if (!isStored)
+        {
+            store.DeleteFile(staged);
+        }
 
-        return store.RenameEntry(staged, store.MapRequestPathForCaller(digest.BlobPathIn(Name), caller)) == ContentChangeResult.Done;
+        return isStored;
     }
 
     /// <summary>
