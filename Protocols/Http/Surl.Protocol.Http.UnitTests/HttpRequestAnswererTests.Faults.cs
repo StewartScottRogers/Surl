@@ -49,7 +49,7 @@ public sealed partial class HttpRequestAnswererTests
     [DataRow("429", "429 Too Many Requests")]
     [DataRow("599", "599 ")]
     [DataRow("500 try later", "500 try later")]
-    public async Task AnswerAsync_ChosenStatus_IsAnEmptyAnswerThatKeepsTheConnection(string reply, string statusLine)
+    public async Task AnswerAsync_ChosenStatus_CarriesTheErrorTextsLengthAndKeepsTheConnection(string reply, string statusLine)
     {
         var answerer = FaultAnswerer(new ScriptedFaultPlan(new FaultRule("f1", FaultKind.Error) { Reply = reply }));
 

@@ -54,7 +54,8 @@ internal sealed partial class HttpRequestAnswerer
         new HttpStatus(500, string.Empty), [], HttpAnswerBody.None, IsRefusal: true, LeavesRequestBodyUnread: false, DropsExchange: true);
 
     // A request let in is answered with a matching chosen-error rule's status before the content
-    // store is touched: an empty answer that keeps the connection as a 404 does, or, when the
+    // store is touched: an answer with that status's ADR-0186 text (the rule's body= text when it has
+    // one) that keeps the connection as a 404 does, or, when the
     // request announced a body that is never read, a refusal that closes it. A drop rule, or a
     // client that left during a delay, gives the dropped answer instead. Null when no rule
     // applies, or when the rule's reply does not fit the HTTP error shape. The WWW-Authenticate
@@ -93,7 +94,7 @@ internal sealed partial class HttpRequestAnswerer
 
         var answer = request.Body.IsAnnounced
             ? Refuse(request, status, null, sentValues, $"{request.Method} {request.Target}: fault rule {rule.Id} chose the error, and the body announced was not read")
-            : EmptyAnswer(request, status, sentValues);
+            : NonRefusalErrorAnswer(request, status, sentValues);
 
         return rule.Body is null ? answer : WithChosenBody(request, answer, rule.Body);
     }

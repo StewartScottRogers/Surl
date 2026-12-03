@@ -39,7 +39,7 @@ internal sealed partial class HttpRequestAnswerer
         var modifiedAt = ModificationSecond(lastModified);
         if (FailsPrecondition(request, modifiedAt, eTag))
         {
-            return EmptyAnswer(request, PreconditionFailed, challenges);
+            return NonRefusalErrorAnswer(request, PreconditionFailed, challenges);
         }
 
         if (IsNotModified(request, modifiedAt, eTag))

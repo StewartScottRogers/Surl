@@ -103,7 +103,7 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
-    public async Task AnswerAsync_MatchFailing_Is412WithDateServerAndZeroLengthAndNoBody()
+    public async Task AnswerAsync_MatchFailing_Is412WithDateServerAndTheErrorText()
     {
         var answer = await Answerer().AnswerAsync(RangeRequest("GET", ("If-Match", "\"other\"")), TestContext.CancellationToken);
 

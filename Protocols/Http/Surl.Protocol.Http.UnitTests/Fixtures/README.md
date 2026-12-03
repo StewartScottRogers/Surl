@@ -103,9 +103,9 @@ followed by the `200`, answering the two heads of `request.bin`.
 
 | Folder | Exit code | What curl did | Command line |
 | --- | --- | --- | --- |
-| `basic-401` | 0 | sent `Authorization: Basic` unasked, stopped at the `401`; stdout empty | `.\Record-CurlExchange.ps1 -Port 18114 -Connections 2 -OutDirectory ...\basic-401 -Response '<401><digest><basic>\r\n','<200>' -CurlArgs '-sS','-u','tester:secret','--basic','http://127.0.0.1:18114/file.txt'` |
+| `basic-401` | 0 | sent `Authorization: Basic` unasked, stopped at the `401`; stdout `401 Unauthorized\n` (re-recorded, BL-1467 below) | `.\Record-CurlExchange.ps1 -Port 18114 -Connections 2 -OutDirectory ...\basic-401 -Response '<401><digest><basic>\r\n','<200>' -CurlArgs '-sS','-u','tester:secret','--basic','http://127.0.0.1:18114/file.txt'` |
 | `digest-401-then-200` | 0 | sent no `Authorization`, then after the `401` a new connection with `Authorization: Digest ... algorithm=MD5 ...`; stdout the 17-byte body | `... -OutDirectory ...\digest-401-then-200 -Response '<401><digest>\r\n','<200>' -CurlArgs '-sS','--digest','-u','tester:secret','http://127.0.0.1:18114/file.txt'` |
-| `bearer-401` | 0 | sent `Authorization: Bearer tok` unasked, stopped at the `401`; stdout empty | `... -OutDirectory ...\bearer-401 -Response '<401><bearer>\r\n','<200>' -CurlArgs '-sS','--oauth2-bearer','tok','http://127.0.0.1:18114/file.txt'` |
+| `bearer-401` | 0 | sent `Authorization: Bearer tok` unasked, stopped at the `401`; stdout `401 Unauthorized\n` (re-recorded, BL-1467 below) | `... -OutDirectory ...\bearer-401 -Response '<401><bearer>\r\n','<200>' -CurlArgs '-sS','--oauth2-bearer','tok','http://127.0.0.1:18114/file.txt'` |
 | `anonymous-401-fail` | 22 | stderr `curl: (22) The requested URL returned error: 401` | `... -OutDirectory ...\anonymous-401-fail -Response '<401><digest>\r\n','<200>' -CurlArgs '-sS','-f','http://127.0.0.1:18114/file.txt'` |
 | `basic-plaintext-403` | 22 | sent `Authorization: Basic` unasked; stderr `curl: (22) The requested URL returned error: 403` | `... -OutDirectory ...\basic-plaintext-403 -Response '<403>','<200>' -CurlArgs '-sS','-f','-u','tester:secret','http://127.0.0.1:18114/file.txt'` |
 
@@ -159,7 +159,7 @@ sent the 16-byte body with the head, and no `Expect`.
 | --- | --- | --- |
 | `range-206` | `Hello from` | `.\Record-CurlExchange.ps1 -Port 18723 -OutDirectory <folder> -Response '<head>Content-Range: bytes 0-9/17\r\nContent-Length: 10\r\n\r\nHello from' -CurlArgs '-sS','-r','0-9','http://127.0.0.1:18723/file.txt'` |
 | `range-suffix-206` | `url.\n` | `... -Response '<head>Content-Range: bytes 12-16/17\r\nContent-Length: 5\r\n\r\nurl.\n' -CurlArgs '-sS','-r','-5','http://127.0.0.1:18723/file.txt'` |
-| `range-unsatisfiable-416` | empty | `... -Response 'HTTP/1.1 416 Range Not Satisfiable\r\nDate: Mon, 28 Sep 2026 12:00:00 GMT\r\nServer: surl\r\nContent-Range: bytes */17\r\nContent-Length: 0\r\n\r\n' -CurlArgs '-sS','-r','100-200','http://127.0.0.1:18723/file.txt'` |
+| `range-unsatisfiable-416` | `416 Range Not Satisfiable\n` (re-recorded with that text, BL-1467 below) | `... -Response 'HTTP/1.1 416 Range Not Satisfiable\r\nDate: Mon, 28 Sep 2026 12:00:00 GMT\r\nServer: surl\r\nContent-Range: bytes */17\r\nContent-Length: 0\r\n\r\n' -CurlArgs '-sS','-r','100-200','http://127.0.0.1:18723/file.txt'` |
 | `range-multiple-200` | the 17-byte file | `... -Response` the `get-file` response `-CurlArgs '-sS','-r','0-1,3-4','http://127.0.0.1:18723/file.txt'` (curl's request bytes; no test replays its `response.bin` since ADR-0133 Amendment 1) |
 | `range-multiple-206` | the 181-byte `multipart/byteranges` body, verbatim | `... -Response` a `206` with `Content-Type: multipart/byteranges; boundary=SURL_BYTERANGES` and that body `-CurlArgs '-sS','-r','0-1,3-4','http://127.0.0.1:18723/file.txt'` |
 | `range-overlapping-206` | `Hello f` | `... -Response` a `206` with `Content-Range: bytes 0-6/17`, 7 bytes `-CurlArgs '-sS','-r','0-4,2-6','http://127.0.0.1:18723/file.txt'` |
@@ -175,7 +175,7 @@ decision 1). `response.bin` is the decoded `-Response`, concatenated in order fo
 
 | Folder | Exit code | stdout.bin | Command line |
 | --- | --- | --- | --- |
-| `fault-503-then-get` | 0 | the 17-byte body of `/b`; both requests on one connection | `.\Record-CurlExchange.ps1 -Port 18793 -ResponsesPerConnection 2 -OutDirectory <folder> -Response 'HTTP/1.1 503 Service Unavailable\r\nDate: Mon, 28 Sep 2026 12:00:00 GMT\r\nServer: surl\r\nContent-Length: 0\r\n\r\n','HTTP/1.1 200 OK\r\nDate: Mon, 28 Sep 2026 12:00:00 GMT\r\nServer: surl\r\nLast-Modified: Tue, 01 Sep 2026 08:30:00 GMT\r\nContent-Type: text/plain\r\nContent-Length: 17\r\n\r\nHello from Surl.\n' -CurlArgs '-sS','http://127.0.0.1:18793/a','http://127.0.0.1:18793/b'` |
+| `fault-503-then-get` | 0 | `503 Service Unavailable\n` (re-recorded, BL-1467 below), then the 17-byte body of `/b`; both requests on one connection | `.\Record-CurlExchange.ps1 -Port 18793 -ResponsesPerConnection 2 -OutDirectory <folder> -Response 'HTTP/1.1 503 Service Unavailable\r\nDate: Mon, 28 Sep 2026 12:00:00 GMT\r\nServer: surl\r\nContent-Length: 0\r\n\r\n','HTTP/1.1 200 OK\r\nDate: Mon, 28 Sep 2026 12:00:00 GMT\r\nServer: surl\r\nLast-Modified: Tue, 01 Sep 2026 08:30:00 GMT\r\nContent-Type: text/plain\r\nContent-Length: 17\r\n\r\nHello from Surl.\n' -CurlArgs '-sS','http://127.0.0.1:18793/a','http://127.0.0.1:18793/b'` |
 | `fault-503-fail` | 22 | empty; stderr `curl: (22) The requested URL returned error: 503` | `.\Record-CurlExchange.ps1 -Port 18793 -OutDirectory <folder> -Response 'HTTP/1.1 503 Service Unavailable\r\nDate: Mon, 28 Sep 2026 12:00:00 GMT\r\nServer: surl\r\nContent-Length: 0\r\n\r\n' -CurlArgs '-sS','--fail','http://127.0.0.1:18793/a'` |
 
 The same build also exited 0 with `-w '%{response_code}'` printing `599` for `HTTP/1.1 599 \r\n...`, an empty
@@ -202,7 +202,7 @@ Where curl wrote a file, `etag-file.bin` in the folder is a copy of it (the reco
 | `time-cond-until-200` | `-z '-<D>'` | 200 old | `If-Unmodified-Since: <D>` | 0 | empty: `Last-Modified` is before the date, yet the body is discarded | |
 | `time-cond-file-mtime` | `-z <mtime-file>` | 200 old | `If-Modified-Since: Wed, 01 Jan 2025 00:00:00 GMT` (the file's mtime) | 0 | empty | |
 | `etag-compare-304` | `--etag-compare <etag-file>` | 304 | `If-None-Match: "abc"` | 0 | empty | |
-| `etag-compare-412` | `--etag-compare <etag-file>` | 412 | `If-None-Match: "abc"` | 0 | empty | |
+| `etag-compare-412` | `--etag-compare <etag-file>` | 412 | `If-None-Match: "abc"` | 0 | `412 Precondition Failed\n` (re-recorded, BL-1467 below) | |
 | `etag-compare-412-fail` | `--fail --etag-compare <etag-file>` | 412 | `If-None-Match: "abc"` | 22 | empty | |
 | `etag-compare-200` | `--etag-compare <etag-file>` | 200 etag | `If-None-Match: "abc"` | 0 | `abc` | |
 | `etag-save-with-etag` | `--etag-save <file>` | 200 etag | none | 0 | `abc` | `"abc"` + LF (6 bytes) |
@@ -210,7 +210,8 @@ Where curl wrote a file, `etag-file.bin` in the folder is a copy of it (the reco
 | `etag-compare-and-save-304` | `--etag-compare <file> --etag-save <file>` (file held `"abc"`) | 304 | `If-None-Match: "abc"` | 0 | empty | `"abc"`, no LF (5 bytes, unchanged) |
 | `etag-compare-and-save-200` | `--etag-compare <file> --etag-save <file>` (file held `"abc"`) | 200 etag | `If-None-Match: "abc"` | 0 | `abc` | `"abc"` + LF (6 bytes) |
 
-Without `--fail`, curl exits 0 on a 304 and a 412 and writes nothing. These are recorded, not yet replayed by a test.
+Without `--fail`, curl exits 0 on a 304 and a 412 and writes only the body the answer carried.
+`HttpRequestAnswererTests` (`Conditions` and `ETags`) replays some of these requests.
 
 ## Error-body re-recording (BL-1467, ADR-0186)
 

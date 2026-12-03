@@ -37,7 +37,7 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
-    public async Task AnswerAsync_AccountGrantedNothingGetsAFileInTheShare_IsTheEmpty404AMissingPathGets()
+    public async Task AnswerAsync_AccountGrantedNothingGetsAFileInTheShare_IsTheSame404AMissingPathGets()
     {
         var answerer = ShareAnswerer(LoggedIn("bob"), Grants(("ann", ContentShareAccess.ReadWrite)));
 

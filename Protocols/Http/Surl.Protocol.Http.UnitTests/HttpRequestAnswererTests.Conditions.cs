@@ -91,7 +91,7 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
-    public async Task AnswerAsync_PreconditionFailedGet_CarriesDateServerAndZeroLengthAndNoBody()
+    public async Task AnswerAsync_PreconditionFailedGet_CarriesDateServerAndTheErrorText()
     {
         var log = new RecordingExchangeLog();
 

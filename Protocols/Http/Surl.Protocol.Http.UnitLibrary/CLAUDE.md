@@ -34,15 +34,16 @@ with `("host", Authority)` added, as upstream curl signs `host` and sends it as 
 
 The answerer maps each `GET` and `HEAD` with `ContentStore.MapRequestPathForCaller`: the caller is
 the account the verdict's `AccountName` names (an empty or absent one is anonymous) on the exchange's
-`Scheme`. A share the caller may not read answers as a missing path, the same empty `404` (ADR-0102
-decisions 2.2, 2.3).
+`Scheme`. A share the caller may not read answers as a missing path, the same `404` with ADR-0186's
+text body (ADR-0102 decisions 2.2, 2.3).
 
 A `GET`'s `Range` is read by `HttpRangeSelection` (ADR-0133 decision 1): one satisfiable `bytes`
 range is answered `206` with `Content-Range`, one naming no byte `416` with
 `Content-Range: bytes */<length>`, several ranges `206` as `multipart/byteranges` with the fixed
 boundary `SURL_BYTERANGES` (`HttpByteRangesBody`; overlapping ranges coalesce; ADR-0133 Amendment 1),
-and other units, bad syntax, more than 100 ranges or an `If-Range` that
-is not the exact `Last-Modified` get the whole file `200`. Under `--allow-uploads` a `PUT` is
+and other units, bad syntax, more than 100 ranges or an `If-Range`, sent
+once, that is neither the exact `Last-Modified` nor the strong `ETag` the answer carries (spaces
+and tabs around it ignored; ADR-0184 decision 6) get the whole file `200`. Under `--allow-uploads` a `PUT` is
 answered by `HttpRequestAnswerer.Uploads.cs` (ADR-0133 decision 2), mapped for the same caller: the
 body is copied through `HttpUploadStream` into a content-store upload session, hashed when a login
 binds the body, and committed only once all of it arrived and the body check accepted it - `201` new,
@@ -51,8 +52,10 @@ Without `--allow-uploads` a `PUT` is the `405` every unserved method is.
 
 A fault rule's chosen error (ADR-0134 decision 1) is answered by `HttpRequestAnswerer.Faults.cs`: the
 plan is asked through `Surl.HttpMessage`'s `HttpCommandFaults` once a request is let in (a body-bound
-`PUT` once its body check accepts), before the upload limit and the content store; the answer is the
-empty answer a `404` is with the reply's status, or a refusal when a body was announced and not read.
+`PUT` once its body check accepts), before the upload limit and the content store; the answer has the
+reply's status and ADR-0186's text body for it (the rule's `body=` text instead when it has one;
+none after a `HEAD`'s head), keeping the connection as a `404` does, or is a refusal when a body was
+announced and not read.
 A chosen `401` sends the session's `CreateChallenges` values as `WWW-Authenticate` fields, in
 order (RFC 9110 section 11.6.1; ADR-0134 Amendment 1), in place of the let-in verdict's values,
 which are at most a login success token (Negotiate's final token), never a challenge; when the

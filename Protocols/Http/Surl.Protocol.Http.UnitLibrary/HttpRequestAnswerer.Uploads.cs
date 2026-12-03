@@ -160,7 +160,7 @@ internal sealed partial class HttpRequestAnswerer
 
         context.Log.Note($"{request.Method} {request.Target}: 412, the file does not meet the request's If-Match, If-Unmodified-Since or If-None-Match");
 
-        return EmptyAnswer(request, PreconditionFailed, challenges);
+        return NonRefusalErrorAnswer(request, PreconditionFailed, challenges);
     }
 
     // A location that is missing its directory, or is a directory, conflicts with the PUT
@@ -171,7 +171,7 @@ internal sealed partial class HttpRequestAnswerer
         var status = result is ContentUploadOpeningResult.NoSuchDirectory or ContentUploadOpeningResult.IsADirectory ? Conflict : HttpStatus.Forbidden;
         context.Log.Note($"{request.Method} {request.Target}: {status.Code}, the upload could not be opened ({result})");
 
-        return new HttpAnswer(status, EmptyAnswerFields(status, null, challenges), EmptyAnswerBody(request, status), IsRefusal: false, LeavesRequestBodyUnread: leavesBodyUnread);
+        return new HttpAnswer(status, ErrorTextAnswerFields(status, null, challenges), ErrorTextBody(request, status), IsRefusal: false, LeavesRequestBodyUnread: leavesBodyUnread);
     }
 
     // Where a PUT's body goes: the mapped location, the upload opened there, and whether a file

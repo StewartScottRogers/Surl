@@ -165,7 +165,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         {
             context.Log.Note($"{request.Method} {request.Target}: 404, {whyNotFound}");
 
-            return EmptyAnswer(request, HttpStatus.NotFound, challenges);
+            return NonRefusalErrorAnswer(request, HttpStatus.NotFound, challenges);
         }
 
         return FileAnswer(request, mapping, status, challenges);
@@ -249,7 +249,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
 
         context.Log.Note($"{request.Method} {request.Target}: 401, a login is needed");
 
-        return EmptyAnswer(request, HttpStatus.Unauthorized, challenges);
+        return NonRefusalErrorAnswer(request, HttpStatus.Unauthorized, challenges);
     }
 
     // A declared body past the upload limit is refused before method dispatch (ADR-0019) and
@@ -289,13 +289,15 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     {
         context.Log.Note($"{note}; answered {status.Code} and closed.");
 
-        return new HttpAnswer(status, EmptyAnswerFields(status, allow, challenges), EmptyAnswerBody(request, status), IsRefusal: true, LeavesRequestBodyUnread: false);
+        return new HttpAnswer(status, ErrorTextAnswerFields(status, allow, challenges), ErrorTextBody(request, status), IsRefusal: true, LeavesRequestBodyUnread: false);
     }
 
-    private HttpAnswer EmptyAnswer(HttpRequest request, HttpStatus status, IReadOnlyList<string> challenges) =>
-        new(status, EmptyAnswerFields(status, null, challenges), EmptyAnswerBody(request, status), IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);
+    // A 4xx or 5xx with ADR-0186's text that is not marked a refusal; an announced body is left unread.
+    private HttpAnswer NonRefusalErrorAnswer(HttpRequest request, HttpStatus status, IReadOnlyList<string> challenges) =>
+        new(status, ErrorTextAnswerFields(status, null, challenges), ErrorTextBody(request, status), IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);
 
-    private List<KeyValuePair<string, string>> EmptyAnswerFields(HttpStatus status, string? allow, IReadOnlyList<string> challenges)
+    // Date, Server, Allow when given, the text's Content-Type and Content-Length, then the challenges.
+    private List<KeyValuePair<string, string>> ErrorTextAnswerFields(HttpStatus status, string? allow, IReadOnlyList<string> challenges)
     {
         List<KeyValuePair<string, string>> fields =
         [
@@ -313,7 +315,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     }
 
     // Every caller passes a 4xx or 5xx, which carries ADR-0186's fixed text (none after a HEAD's head).
-    private static HttpAnswerBody EmptyAnswerBody(HttpRequest request, HttpStatus status) =>
+    private static HttpAnswerBody ErrorTextBody(HttpRequest request, HttpStatus status) =>
         HttpErrorText.BodyOf(status, request.Method == "HEAD");
 
     // A file is answered 200 with its length; a GET carries its bytes, a HEAD none. A GET whose
