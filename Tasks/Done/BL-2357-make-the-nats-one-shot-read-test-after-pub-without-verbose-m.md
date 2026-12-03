@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Nats.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Nats.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2357 — Make the NATS one-shot read test after PUB without verbose mode pass under a loaded test run
 
@@ -33,3 +33,4 @@ Cause: the test sent PUB and then slept 100 ms (a real delay) before a second co
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing.
+- 2026-12-03: Doing -> Done. NATS one-shot read test no longer depends on thread scheduling
