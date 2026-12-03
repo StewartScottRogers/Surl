@@ -1146,10 +1146,6 @@ public sealed partial class ContentStore
         && !(string.Equals(from, to, StringComparison.OrdinalIgnoreCase)
             && !fileSystem.EnumerateDirectoryEntryNames(ParentDirectoryOf(to)).Contains(Path.GetFileName(to), StringComparer.Ordinal));
 
-    // Reached with nothing, or a file about to be replaced, at the destination.
-    private static ContentChangeResult ReplacedFileRefusal(IContentFileSystem fileSystem, string to) =>
-        fileSystem.IsReadOnlyFile(to) ? ContentChangeResult.NotPermitted : ContentChangeResult.Done;
-
     private static bool IsInTheWayOfARename(ContentEntryKind destinationKind, bool replacingAFile) =>
         destinationKind == ContentEntryKind.Directory
         || (destinationKind == ContentEntryKind.File && !replacingAFile);
