@@ -8,7 +8,7 @@ depends-on: [BL-2341, BL-2342, BL-2332]
 touches: [Documentation/Conformance]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2343 — Record the newly played precheck and postcheck cases in the win-x64 passing list
 
@@ -48,3 +48,4 @@ Run 2026-12-03, commit 1ffe549f (BL-2342's 9d054d4b8 included), win-x64, referen
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. win-x64 run recorded: 19 of 22 cases pass and are listed (1,204 passed), 614 failed (BL-2363), 241 and 1083 skip on ip6-localhost
