@@ -30,3 +30,4 @@ BL-2343 (win-x64 run, 2026-12-03, reference curl 8.21.0) recorded `test614 fail 
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
