@@ -41,3 +41,4 @@ Stand-in: none of Surl's surface changes; this is evidence.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
