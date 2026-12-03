@@ -41,9 +41,10 @@ A `GET`'s `Range` is read by `HttpRangeSelection` (ADR-0133 decision 1): one sat
 range is answered `206` with `Content-Range`, one naming no byte `416` with
 `Content-Range: bytes */<length>`, several ranges `206` as `multipart/byteranges` with the fixed
 boundary `SURL_BYTERANGES` (`HttpByteRangesBody`; overlapping ranges coalesce; ADR-0133 Amendment 1),
-and other units, bad syntax, more than 100 ranges or an `If-Range`, sent
-once, that is neither the exact `Last-Modified` nor the strong `ETag` the answer carries (spaces
-and tabs around it ignored; ADR-0184 decision 6) get the whole file `200`. Under `--allow-uploads` a `PUT` is
+and other units, bad syntax, more than 100 ranges, an `If-Range` that is neither the exact
+`Last-Modified` nor the strong `ETag` the answer carries (spaces and tabs around it ignored;
+ADR-0184 decision 6) or an `If-Range` sent twice, whatever its values (ADR-0133 Amendment 2), get
+the whole file `200`. Under `--allow-uploads` a `PUT` is
 answered by `HttpRequestAnswerer.Uploads.cs` (ADR-0133 decision 2), mapped for the same caller: the
 body is copied through `HttpUploadStream` into a content-store upload session, hashed when a login
 binds the body, and committed only once all of it arrived and the body check accepted it - `201` new,

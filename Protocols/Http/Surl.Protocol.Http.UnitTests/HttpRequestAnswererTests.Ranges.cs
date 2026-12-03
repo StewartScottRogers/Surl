@@ -21,6 +21,7 @@ public sealed partial class HttpRequestAnswererTests
     [DataRow("range-multiple-206")]
     [DataRow("range-overlapping-206")]
     [DataRow("range-if-range-206")]
+    [DataRow("range-if-range-twice-200")]
     public async Task ServeAsync_RecordedRangeRequest_SendsTheRecordedResponseAndKeepsTheConnection(string caseName)
     {
         var (connection, _) = await ServeAsync(RecordedFixture.Whole(RecordedFixture.ReadRequestBytes(caseName)), TestContext.CancellationToken);
@@ -74,6 +75,21 @@ public sealed partial class HttpRequestAnswererTests
         var answer = await Answerer().AnswerAsync(RangeRequest("GET", ("Range", "bytes=0-1"), ("range", "bytes=2-3")), TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatus.Ok, answer.Status);
+    }
+
+    [TestMethod]
+    [DataRow("\"first\"", "\"second\"", DisplayName = "Neither matches")]
+    [DataRow("Tue, 01 Sep 2026 08:30:00 GMT", "\"second\"", DisplayName = "One matches")]
+    [DataRow("Tue, 01 Sep 2026 08:30:00 GMT", "Tue, 01 Sep 2026 08:30:00 GMT", DisplayName = "Both match")]
+    public async Task AnswerAsync_GetWithARangeAndIfRangeSentTwice_IsA200WithTheWholeFile(string first, string second)
+    {
+        var answer = await Answerer().AnswerAsync(RangeRequest("GET", ("Range", "bytes=0-9"), ("If-Range", first), ("if-range", second)), TestContext.CancellationToken);
+
+        Assert.AreEqual(HttpStatus.Ok, answer.Status);
+        CollectionAssert.AreEqual(FileFields(), answer.Fields.ToArray());
+        var file = (HttpAnswerBody.ContentFile)answer.Body;
+        Assert.AreEqual(0, file.Range.FirstByte);
+        Assert.AreEqual(17, file.Range.ByteCount);
     }
 
     [TestMethod]

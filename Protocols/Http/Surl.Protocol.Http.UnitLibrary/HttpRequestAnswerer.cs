@@ -377,13 +377,14 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         return new HttpAnswer(answerStatus, AddChallenges(fields, challenges), body, IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);
     }
 
-    // The range a GET's Range asks for, when its If-Range (if any) is the Last-Modified the answer
-    // carries, character for character, or the strong ETag it carries; a weak or other tag gets the
-    // whole file (RFC 9110, section 13.1.5; ADR-0184, decision 6).
+    // The range a GET's Range asks for, when its If-Range (if any) is sent once and is the
+    // Last-Modified the answer carries, character for character, or the strong ETag it carries; a
+    // weak or other tag, or an If-Range sent twice, gets the whole file (RFC 9110, section 13.1.5;
+    // ADR-0184, decision 6; ADR-0133, Amendment 2).
     private static IReadOnlyList<ContentByteRange>? SelectedRanges(HttpRequest request, string lastModified, string eTag, long fileLength)
     {
-        var ifRange = FieldValue(request, "If-Range");
-        if (ifRange is not null && ifRange.Trim(' ', '\t') is var validator && validator != lastModified && validator != eTag)
+        var isConditional = request.Fields.Any(field => string.Equals(field.Key, "If-Range", StringComparison.OrdinalIgnoreCase));
+        if (isConditional && FieldValue(request, "If-Range")?.Trim(' ', '\t') is var validator && validator != lastModified && validator != eTag)
         {
             return null;
         }
