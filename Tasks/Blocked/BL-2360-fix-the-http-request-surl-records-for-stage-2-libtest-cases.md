@@ -44,4 +44,5 @@ Cause (one, shared by every listed case): runtests puts the case's number in the
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
-- 2026-12-03: Doing -> Blocked. Waiting for run:47207393538 (ci.yml)
+- 2026-12-03: Doing -> Blocked. Waiting for run:refused: (ci.yml)
+- 2026-12-03: Run 47207393538 was cancelled (dispatched before the push settled); waiting for run:refused: (ci.yml) on 5c3f71c53.
