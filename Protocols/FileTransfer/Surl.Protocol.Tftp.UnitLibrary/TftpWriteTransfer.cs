@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using Surl.Content;
 using Surl.Protocol.Abstractions;
 
@@ -28,8 +29,9 @@ internal sealed class TftpWriteTransfer(
     /// <summary>
     /// Runs the transfer to its end: the upload written and its last block acknowledged, the
     /// store refusing it (ERROR 2) or finding it past the upload limit (ERROR 3), or the
-    /// client's ERROR, an illegal packet or the retransmissions running out. Every end but
-    /// the first leaves no file behind.
+    /// client's ERROR, an illegal packet or the retransmissions running out, or the store
+    /// throwing anything else (ERROR 0, and the exception goes on; ADR-0198 decision 3).
+    /// Every end but the first leaves no file behind.
     /// </summary>
     /// <returns>A task that completes when the transfer is over.</returns>
     public async Task RunAsync()
@@ -38,7 +40,8 @@ internal sealed class TftpWriteTransfer(
             lockStep,
             negotiation.OptionAcknowledgement ?? TftpPacket.ForAcknowledgement(0),
             negotiation.BlockSize);
-        ContentUploadResult result;
+        ContentUploadResult result = default;
+        ExceptionDispatchInfo? storeFailure = null;
         try
         {
             result = await contentStore.WriteUploadAsync(mapping, upload, context.CancellationToken);
@@ -54,8 +57,21 @@ internal sealed class TftpWriteTransfer(
             await lockStep.SendAsync(TftpPacket.ForError(TftpErrorCode.DiskFull, TftpProtocolServer.DiskFullMessage));
             return;
         }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            storeFailure = ExceptionDispatchInfo.Capture(exception);
+        }
 
-        await AnswerAsync(result, upload);
+        // Answered outside the catch block: an await there makes the compiler rethrow through
+        // a branch no exception can take, which coverage counts as missed.
+        await (storeFailure is null ? AnswerAsync(result, upload) : AnswerFailureAsync(upload));
+        storeFailure?.Throw();
+    }
+
+    private async Task AnswerFailureAsync(TftpUploadStream upload)
+    {
+        context.Log.Note($"{label}: writing {mapping.Location} failed unexpectedly in block {upload.BlocksReceived}; the transfer was ended with ERROR 0.");
+        await lockStep.SendAsync(TftpPacket.ForError(TftpErrorCode.NotDefined, TftpProtocolServer.NotWrittenMessage));
     }
 
     private string TooLargeNote(TftpUploadStream upload) => caller.RefusedByFaultRuleId is { } ruleId

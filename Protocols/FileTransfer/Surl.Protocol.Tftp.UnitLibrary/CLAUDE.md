@@ -15,7 +15,10 @@ a content-store request path, `TftpNegotiation` answers its options, and
 exchange's `TimeProvider`. `TftpRequest` also parses a WRQ, and `TftpWriteTransfer`
 receives it through `TftpUploadStream`, which ACKs each DATA block as `ContentStore.WriteUploadAsync`
 reads it; both transfers share `TftpLockStep`'s send, wait and resend. Missing and refused files get
-ERROR 1; a write gets ERROR 2 while uploads are off, and ERROR 3 past the upload limit.
+ERROR 1; a write gets ERROR 2 while uploads are off or when the file is read-only
+(`ContentStore.IsReadOnlyFile`, asked before any OACK or ACK 0; ADR-0198), and ERROR 3 past the
+upload limit. A refusal found at commit is ERROR 2 in place of the last ACK; any other exception
+from the store during a write sends ERROR 0 and is rethrown.
 Share access (ADR-0102 decisions 2.2 and 2.3, BL-662): TFTP has no login, so every request maps
 with `ContentStore.MapRequestPathForCaller` as an anonymous `ContentCaller.ForExchange` caller (ADR-0168 decision 5, BL-1254), so a listener- or scheme-scoped out-of-space rule fires for its writes and its store changes carry the exchange ID. A share closed
 to anonymous, or limited to other schemes, is a missing file (ERROR 1); a write in a share
