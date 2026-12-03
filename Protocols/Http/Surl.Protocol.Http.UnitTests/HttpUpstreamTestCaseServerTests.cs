@@ -197,6 +197,18 @@ public sealed class HttpUpstreamTestCaseServerTests
     }
 
     [TestMethod]
+    public async Task AuthRequired_UnreadBodyArrivingAsItsOwnSegmentBeforeTheNextHead_AnswersBothRequestsBeforeTheClientCloses()
+    {
+        const string head = "POST /1533 HTTP/1.1\r\nHost: h\r\nContent-Length: 3\r\n\r\n";
+        var replies = Replies([("data", Data)], "auth_required");
+
+        // The segments libcurl writes in case 1533: head, the body alone, the next head alone.
+        var (connection, _) = await ServeAsync(replies, [Ascii(head), Ascii("aaa"), Ascii(head), Ascii("aaa")]);
+
+        Assert.AreEqual(Data + Data, Latin1(connection.WrittenBytes));
+    }
+
+    [TestMethod]
     public async Task NoExpect_RequestWithExpect_IsAnsweredWithoutReadingItsBodyOrA100Continue()
     {
         const string head = "PUT /1 HTTP/1.1\r\nHost: h\r\nExpect: 100-continue\r\nContent-Length: 3\r\n\r\n";

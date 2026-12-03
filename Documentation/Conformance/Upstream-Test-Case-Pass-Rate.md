@@ -39,8 +39,10 @@ decision 5). This is success criterion 2 of the
 | Platform | Commit | Date | Reference pin SHA-256 | Total | Runnable | Passed | Failed | Skipped | test-server-choice | Pass rate |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `win-x64` | `1ffe549f` | 2026-12-03 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,205 | 1,205 | 0 | 808 | 34 | 100.0% |
-| `linux-x64` | `dc1815eb` | 2026-12-03 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,505 | 1,503 | 2 | 508 | 34 | 99.9% |
-| `osx-arm64` | `dc1815eb` | 2026-12-03 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,336 | 1,335 | 1 | 677 | 34 | 99.9% |
+| `linux-x64` | `ef451595` | 2026-12-03 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,505 | 1,504 | 1 | 508 | 34 | 99.9% |
+| `osx-arm64` | `ef451595` | 2026-12-03 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
+
+BL-2362 (2026-12-03) moved Linux and macOS to commit `ef451595` from [CI run 47219453113](https://github.com/StewartScottRogers/Surl/actions/runs/47219453113), the first run with BL-2363's SETSTAT answer. Case 614 now passes on both and is added to `upstream-test-cases-passing.linux-x64.txt` (1,504 passed) and `upstream-test-cases-passing.osx-arm64.txt` (1,336 passed, none failed); no line removed. On Linux 1533 still fails `timeout` (BL-2362: curl stops at 60 s on the fourth request, which reuses connection #2; the server half is shown by unit tests to answer those bytes, so the cause is not found). The pass rate is 99.9% on Linux (1,504 of 1,505) and 100.0% on macOS. `win-x64` is unchanged.
 
 BL-2361 (2026-12-03) moved macOS to commit `dc1815eb` from [CI run 47207808993](https://github.com/StewartScottRogers/Surl/actions/runs/47207808993), the same run as the Linux row. 19 cases newly pass and are in `upstream-test-cases-passing.osx-arm64.txt` (1,335 passed; no line removed). 1 fails: 614 (`data`; SFTP SETSTAT answered `OP_UNSUPPORTED`, BL-2363). 1533 is skipped on macOS (`libtest`). The pass rate is 99.9% (1,335 of 1,336 runnable). `win-x64` and `linux-x64` rows are unchanged.
 
