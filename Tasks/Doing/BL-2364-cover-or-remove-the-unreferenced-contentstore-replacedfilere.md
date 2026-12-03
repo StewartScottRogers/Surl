@@ -38,3 +38,4 @@ Behaviour of the read-only rename tests from BL-2354 must not change.
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
