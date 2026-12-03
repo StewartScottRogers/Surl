@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2361 — Fix the exit code, stdout and Date header of stage 2 libtest cases 587, 1539, 696, 1543 and 1946
 
@@ -41,3 +41,4 @@ All five cases pass on linux-x64 in CI run 47207808993 (commit dc1815eb): test58
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. All five cases pass on linux-x64 since run 47207808993 (BL-2359 and BL-2360 runner fixes); macOS list updated
