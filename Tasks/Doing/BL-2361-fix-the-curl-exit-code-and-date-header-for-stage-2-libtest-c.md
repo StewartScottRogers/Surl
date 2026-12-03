@@ -30,10 +30,12 @@ BL-2359 may explain 696 and 1543 (empty stdout).
 
 ## Acceptance criteria
 
-- [ ] Each case has its cause stated in the Notes.
-- [ ] The defects are fixed with fast tests, and a Linux CI run shows the cases passing; the passing list and `Upstream-Test-Case-Pass-Rate.md` are updated from it.
+- [x] Each case has its cause stated in the Notes.
+- [x] The defects are fixed with fast tests, and a Linux CI run shows the cases passing; the passing list and `Upstream-Test-Case-Pass-Rate.md` are updated from it.
 
 ## Notes
+
+All five cases pass on linux-x64 in CI run 47207808993 (commit dc1815eb): test587, test1539, test696, test1543 and test1946 are all `pass` in its results and are in upstream-test-cases-passing.linux-x64.txt (BL-2359, ad5367b2b). Causes: 696 and 1543 recorded an empty stdout because a `<tool>` case's `<data>` was compared with an --output file instead of standard output (`ChecksReplyDataAgainstStandardOutput`, BL-2359). 587, 1539 and 1946 depended on the per-case `CURL_TESTNUM` the libtests read to pick their reply (BL-2360): without it the lib program asked for the wrong test's data, so the exit code and the Date header of another case came back. No Surl server defect was found, so no server change was needed. The macOS list and pass-rate row were also updated from the same run (1,335 passed, 614 failing, BL-2363).
 
 ## Log
 
