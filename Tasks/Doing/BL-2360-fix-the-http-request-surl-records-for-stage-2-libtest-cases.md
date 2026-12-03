@@ -41,3 +41,4 @@ The libtest builds its request from its program arguments and the test number; c
 ## Log
 
 - 2026-12-03: Created.
+- 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
