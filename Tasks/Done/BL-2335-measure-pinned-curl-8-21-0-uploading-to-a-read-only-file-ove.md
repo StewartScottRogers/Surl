@@ -8,7 +8,7 @@ depends-on: [BL-2323, BL-2324, BL-2328, BL-2329]
 touches: [Conformance/Surl.Conformance.UnitTests]
 requirement: none
 created: 2026-12-03
-completed:
+completed: 2026-12-03
 ---
 # BL-2335 — Measure pinned curl 8.21.0 uploading to a read-only file over SFTP, SCP, FTP, TFTP
 
@@ -51,3 +51,4 @@ Measured 2026-12-03 on Windows with the pinned curl 8.21.0 (SHA-256 0E773709C3A4
 
 - 2026-12-03: Created.
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-03: Doing -> Done. Integration tests pin curl 8.21.0 exits 9/25/25/69 uploading to a read-only file over sftp/scp/ftp/tftp
