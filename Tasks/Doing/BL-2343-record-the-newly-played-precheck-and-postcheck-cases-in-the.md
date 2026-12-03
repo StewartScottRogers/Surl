@@ -30,13 +30,19 @@ Stand-in: none; this is evidence.
 
 ## Acceptance criteria
 
-- [ ] The Notes give the run's date, commit, and each of the 22 cases' outcome (pass, fail with reason, or skip with reason).
-- [ ] `Documentation/Conformance/upstream-test-cases-passing.win-x64.txt` gains exactly the cases among the 22 that passed, and no line is removed.
-- [ ] `Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md` has a paragraph recording the change with the counts, and its `win-x64` row and `precheck`/`postcheck` skip counts match the run.
-- [ ] Each failing case, or group with one cause, has a Backlog task naming the cases, the failure reason and the project to fix; their IDs are in the Notes.
-- [ ] The fast tests pass after the documentation change (`dotnet test --filter "TestCategory!=Integration"`).
+- [x] The Notes give the run's date, commit, and each of the 22 cases' outcome (pass, fail with reason, or skip with reason).
+- [x] `Documentation/Conformance/upstream-test-cases-passing.win-x64.txt` gains exactly the cases among the 22 that passed, and no line is removed.
+- [x] `Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md` has a paragraph recording the change with the counts, and its `win-x64` row and `precheck`/`postcheck` skip counts match the run.
+- [x] Each failing case, or group with one cause, has a Backlog task naming the cases, the failure reason and the project to fix; their IDs are in the Notes.
+- [x] The fast tests pass after the documentation change (`dotnet test --filter "TestCategory!=Integration"`).
 
 ## Notes
+
+Run 2026-12-03, commit 1ffe549f (BL-2342's 9d054d4b8 included), win-x64, reference curl 8.21.0 pin verified. Result: 1,204 passed, 1 failed, 808 skipped.
+- Pass: 8, 608, 610, 611, 612, 613, 615, 624, 625, 627, 638, 639, 762, 1082, 1443, 1444, 1446, 1583, 1683 (19).
+- Fail: 614 data (SFTP SETSTAT answered OP_UNSUPPORTED, curl exit 21) -> BL-2363.
+- Skip: 241 and 1083 precheck (ip6-localhost does not resolve here).
+- Skip counts now: precheck 6, postcheck 6, no-server-half 88.
 
 ## Log
 
