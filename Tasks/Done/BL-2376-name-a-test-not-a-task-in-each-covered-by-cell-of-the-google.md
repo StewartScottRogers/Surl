@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/GoogleCloudStorage.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2376 — Name a test, not a task, in each Covered by cell of the GoogleCloudStorage matrix
 
@@ -33,3 +33,4 @@ All 9 rows now name tests; none left uncovered. The two history mentions (BL-718
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. GoogleCloudStorage matrix Covered by cells name tests
