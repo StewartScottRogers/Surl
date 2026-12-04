@@ -51,3 +51,4 @@ only. Start from BL-2370's and BL-2286's task files in `Tasks/Done` and ADR-0052
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Blocked. Waiting for run:47448423564 (ci.yml)
