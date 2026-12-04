@@ -74,9 +74,8 @@ public sealed partial class Mqtt5BrokerTests
         var log = new RecordingExchangeLog();
         var (_, serving, connection) = await StopTheLoopDuringAResendAsync(clock, Context(clock, TestContext.CancellationToken, log: log));
 
-        clock.Advance(OneAndAHalfKeepAlives);
+        await AdvanceEachKeepAliveStretchUntilAsync(clock, connection, Disconnect(0x8D));
 
-        await AssertNextPacketAsync(connection, Disconnect(0x8D));
         await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
         Assert.IsEmpty(connection.Client.UnreadServerBytes());
         Assert.Contains(
@@ -200,6 +199,29 @@ public sealed partial class Mqtt5BrokerTests
         using var giveUp = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         giveUp.CancelAfter(TimeSpan.FromSeconds(30));
         CollectionAssert.AreEqual(expected, await connection.Client.ReadPacketAsync(giveUp.Token));
+    }
+
+    // The broker counts a delivery write that completes during a stretch of the wait as progress and
+    // starts another stretch. The write of the first resend completes on the broker's thread after
+    // the test has read its bytes, so on a loaded machine it can land inside the first stretch, and
+    // one advance is not enough. Each stretch's timer is advanced once, as it appears, until the
+    // expected packet arrives.
+    private async Task AdvanceEachKeepAliveStretchUntilAsync(ManualTimeProvider clock, Mqtt5HeldPublishConnection connection, byte[] expected)
+    {
+        using var giveUp = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        giveUp.CancelAfter(TimeSpan.FromSeconds(30));
+        var next = connection.Client.ReadPacketAsync(giveUp.Token);
+        while (!next.IsCompleted)
+        {
+            if (clock.HasTimerDueIn(OneAndAHalfKeepAlives))
+            {
+                clock.Advance(OneAndAHalfKeepAlives);
+            }
+
+            await Task.WhenAny(next, Task.Delay(TimeSpan.FromMilliseconds(10), giveUp.Token));
+        }
+
+        CollectionAssert.AreEqual(expected, await next);
     }
 
     private async Task WaitUntilAsync(Func<bool> condition)

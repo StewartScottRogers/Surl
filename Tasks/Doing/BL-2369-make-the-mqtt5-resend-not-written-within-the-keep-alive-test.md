@@ -32,11 +32,17 @@ The expected packet never arrived within the 30 s limit, so the test is probably
 
 ## Acceptance criteria
 
-- [ ] Notes state the cause: what the test waited for, and why it didn't arrive on the loaded runner.
-- [ ] The test passes 50 runs in a row while the rest of the MQTT5 tests run alongside it with CPU load, and Notes record the counts.
-- [ ] The whole-solution build is clean and the fast tests are green.
+- [x] Notes state the cause: what the test waited for, and why it didn't arrive on the loaded runner.
+- [x] The test passes 50 runs in a row while the rest of the MQTT5 tests run alongside it with CPU load, and Notes record the counts.
+- [x] The whole-solution build is clean and the fast tests are green.
 
 ## Notes
+
+Cause: the test waits for DISCONNECT 0x8D after one 45 s clock advance. The broker's TryFinishDeliveriesAsync reads deliveryWriteCount at the start of each keep-alive stretch and, when the stretch ends with the count changed, starts another stretch with a fresh timer. The first resend's count increment runs on the broker thread after its write returns, i.e. after the test has already read its bytes; on a loaded runner it can land inside the first stretch, so the one advance only ended a stretch that saw progress, a second timer was created, nobody advanced it and the test read timed out at 30 s. Broker semantics are right (a write completing in a stretch is progress); the test raced it.
+
+Fix: the test now advances each stretch's 45 s timer once as it appears until the DISCONNECT arrives (AdvanceEachKeepAliveStretchUntilAsync). Not reproduced before the fix (race is a few instructions wide); fixed from reading the code.
+
+Result: 50 of 50 runs passed (0 failed) with 8 CPU-burner jobs and 6 concurrent full MQTT5 test-project runs alongside.
 
 ## Log
 
