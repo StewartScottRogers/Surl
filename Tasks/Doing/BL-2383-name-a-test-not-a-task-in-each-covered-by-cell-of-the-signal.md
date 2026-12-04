@@ -30,3 +30,4 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
