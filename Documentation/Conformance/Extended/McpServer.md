@@ -6,7 +6,7 @@ specification, revision 2025-06-18 (https://modelcontextprotocol.io/specificatio
 RFCs it names, which [ADR-0111](../../Planning/Decisions/ADR-0111-how-the-mcp-server-answers-mcp-mcps-and-mcp-stdio.md)
 decides by, never from the Curl port's client matrices. Each row binds the server. "Covered by" names
 the test (`Class.Method`) that covers the row, or says why the row needs no test, or says `UNCOVERED`
-and names the task that will add one (BL-2388). A test class is in `Surl.Extended.Protocol.McpServer.UnitTests`
+and names the task that will add one (no row is UNCOVERED now). A test class is in `Surl.Extended.Protocol.McpServer.UnitTests`
 unless the cell names another project; rows the shared MCP core `Surl.McpServing`
 ([ADR-0103](../../Planning/Decisions/ADR-0103-surl-mcp-its-tools-and-the-mcp-core-it-shares-with-the-extended-mcp-server.md))
 keeps are covered by classes in `Surl.McpServing.UnitTests` (`JsonRpc*`, `McpRequestDispatcherTests`,
@@ -28,8 +28,8 @@ IDs are:
 | MCP:Base-4 | MUST NOT | A notification is not answered. | McpRequestDispatcherTests.AnswerAsync_NotificationOrClientResponse_GetsNoResponse |
 | MCP:Base-5 | MUST | A request whose `id` is null or not a string or integer is refused (`-32600`, null `id`). | JsonRpcMessageParserTests.Parse_NotARequestOrABadId_IsInvalidRequestWithNoId, McpRequestDispatcherTests.AnswerAsync_RequestWithANullId_AnswersInvalidRequestWithANullId |
 | MCP:Base-6 | MUST | A batch (a JSON array) is refused, as this revision removed batching (`-32600`, ADR-0103). | JsonRpcMessageParserTests.Parse_NotARequestOrABadId_IsInvalidRequestWithNoId (its [] and one-element array rows) |
-| MCP:Base-7 | MUST | `_meta` in params is accepted and ignored where the server defines no use for it. | McpListCursorTests.TryReadOffset_NoParamsOrNoCursor_StartsAtZero (its `{"_meta":{}}` row, for `tools/list` params only; other methods are in BL-2388) |
-| MCP:Base-8 | MUST NOT | The server sends no request or notification of its own (ADR-0111 decision 1). | UNCOVERED: no test; BL-2388 |
+| MCP:Base-7 | MUST | `_meta` in params is accepted and ignored where the server defines no use for it. | McpListCursorTests.TryReadOffset_NoParamsOrNoCursor_StartsAtZero (`tools/list` params), McpMatrixGapTests.ServeAsync_MetaInPingParams_IsIgnored, McpMatrixGapTests.ServeAsync_MetaInToolsCallParams_IsIgnored |
+| MCP:Base-8 | MUST NOT | The server sends no request or notification of its own (ADR-0111 decision 1). | McpMatrixGapTests.ServeAsync_FullSession_WritesOnlyResponses, McpMatrixGapTests.ServeAsync_FullSessionOverStdio_WritesOnlyResponses |
 
 ## Lifecycle ("Base Protocol > Lifecycle")
 
@@ -60,7 +60,7 @@ IDs are:
 | MCP:Tools-8 | SHOULD | `structuredContent` is also given as serialized text for older clients. | McpListDirectoryToolTests.Call_Root_ListsEntriesInOrdinalOrderAsTextAndStructuredContent |
 | MCP:Tools-9 | MUST | Servers implement proper access controls: tool file access goes through the content store as the caller, with share access. | McpReadFileToolTests.Call_ShareTheCallerIsNotGranted_IsAnsweredAsMissing, McpWriteFileToolTests.Call_IntoAReadOnlyShare_IsErrorWritingIsNotPermitted |
 | MCP:Tools-10 | MUST | Servers sanitize tool outputs: refusals are fixed text and never echo the path's resolution. | McpReadFileToolTests.Call_PathOutsideTheContentStore_IsErrorThePathIsRefused, McpListDirectoryToolTests.Call_PathOutsideTheContentStore_IsErrorThePathIsRefused, McpWriteFileToolTests.Call_PathOutsideTheContentStore_IsErrorThePathIsRefused |
-| MCP:Tools-11 | MUST | Servers rate limit tool invocations: at most 16 requests in flight per session. | McpStreamSessionTests.RunAsync_SixteenCallsRun_ReadsTheNextMessageOnlyOnceOneFinishes (the stdio session; the HTTP session's limit is MCP:Surl-Limits-2, BL-2388) |
+| MCP:Tools-11 | MUST | Servers rate limit tool invocations: at most 16 requests in flight per session. | McpStreamSessionTests.RunAsync_SixteenCallsRun_ReadsTheNextMessageOnlyOnceOneFinishes (the stdio session), McpMatrixGapTests.AnswerRequestAsync_SeventeenRequests_RunsSixteenAndTheSeventeenthWaitsForASlot (the HTTP session; MCP:Surl-Limits-2) |
 | MCP:Tools-12 | SHOULD | `notifications/tools/list_changed` when the list changes. | n/a: the list never changes while serving; `listChanged` is false |
 | MCP:Tools-13 | MUST | If `outputSchema` is given, structured results conform to it. | n/a: no tool sends `outputSchema` (ADR-0111 decision 2) |
 | MCP:Surl-Tools-1 | MUST | `list_directory` is registered only under `--list-directories`; at most 1000 entries, flagged when truncated. | McpListDirectoryToolTests.Call_WithoutListDirectories_IsTheCoresUnknownTool, McpListDirectoryToolTests.Call_MoreThanTheMaximumEntries_IsTruncatedAndFlagged |
@@ -127,7 +127,7 @@ IDs are:
 | MCP:Surl-Http-2 | MUST | An `initialize` carrying `Mcp-Session-Id` is `400`; one past 1000 sessions is `503` with `Retry-After: 60`. | McpProtocolServerTests.ServeAsync_InitializeNamingASession_Gets400, McpProtocolServerTests.ServeAsync_InitializePastTheSessionBound_Gets503WithRetryAfter |
 | MCP:Surl-Http-3 | MUST | A body past `--max-message` is `413`, then close. | McpProtocolServerTests.ServeAsync_BodyAnnouncedPastTheMessageLimit_Gets413AndCloses, McpProtocolServerTests.ServeAsync_ChunkedBodyPastTheMessageLimit_Gets413 |
 | MCP:Surl-Http-4 | MUST | `mcps` is implicit TLS 1.2 or 1.3 with ALPN `http/1.1`, and needs `--cert`, `--self-signed` or TLS-SRP, which is TLS 1.2 only ([ADR-0122](../../Planning/Decisions/ADR-0122-how-surl-serves-https-over-tls-srp.md) decisions 2 and 5). | `CommandLineRunnerExtendedProtocolTests.RunAsync_McpsWithSelfSigned_ListensAtItsDefaultPort443`, `RunAsync_McpsWithoutACertificate_ExitsWithCertificateProblem`; live: `CurlPortClientListsAndCallsToolsOnSurlOverMcpTests.List_OverStreamableHttp_PrintsTheEchoTool` |
-| MCP:Surl-Http-5 | MUST | Checks run in decision 4.2's order: head, path, `Origin`, authorization, method, headers and session, body. | UNCOVERED: no test; BL-2388 |
+| MCP:Surl-Http-5 | MUST | Checks run in decision 4.2's order: head, path, `Origin`, authorization, method, headers and session, body. | McpMatrixGapTests.ServeAsync_UnknownPathWithForeignOriginNoTokenAndWrongMethod_Gets404, McpMatrixGapTests.ServeAsync_ForeignOriginWithoutAToken_Gets403Not401, McpMatrixGapTests.ServeAsync_UnauthorizedWrongMethod_Gets401Not405, McpMatrixGapTests.ServeAsync_WrongMethodWithoutAcceptOrContentType_Gets405Not406, McpMatrixGapTests.ServeAsync_NoAcceptAndNoContentType_Gets406Not415, McpMatrixGapTests.ServeAsync_WrongContentTypeAndNotJsonBody_Gets415NotAParseError, McpMatrixGapTests.ServeAsync_NotJsonBodyWithAnUnknownSession_Gets400ParseErrorNot404, McpMatrixGapTests.ServeAsync_BodyPastTheLimitWithoutASession_Gets413Not400 |
 
 ## Authorization ("Base Protocol > Authorization", RFC 9728, RFC 6750)
 
@@ -143,7 +143,7 @@ IDs are:
 | MCP:Auth-8 | MUST | Insufficient scope is `403`. | n/a: accounts carry no scopes; gates answer inside the tools (ADR-0111 decision 6.1) |
 | MCP:Auth-9 | SHOULD NOT | Implementations using stdio do not follow the HTTP authorization flow. | McpStdioSessionTests.RunAsync_InitializeToolsListAndToolsCall_AnswersEachOnOneLineAndEndsWhenTheInputCloses (a session with no credential); live: `CurlPortClientListsAndCallsToolsOnSurlOverMcpTests.List_OverStdioWithoutCredentials_IsNotRefused` |
 | MCP:Auth-10 | SHOULD | The authorization server supports RFC 8414 metadata, RFC 7591 registration, PKCE and the RFC 8707 `resource` parameter. | MCP:OAuth-1, MCP:OAuth-2, MCP:OAuth-4 and MCP:OAuth-6 below |
-| MCP:Surl-Auth-1 | MUST | No token is accepted as anonymous only under `--allow-anonymous`; a bad token is never served as anonymous. | McpProtocolServerTests.ServeAsync_NoTokenWithAnonymousOn_IsServed, McpProtocolServerTests.ServeAsync_NoTokenWithAnonymousOff_Gets401WithTheResourceMetadataChallenge, McpProtocolServerTests.ServeAsync_TokenNamingNoAccount_Gets401WithInvalidToken (a bad token under --allow-anonymous is in BL-2388) |
+| MCP:Surl-Auth-1 | MUST | No token is accepted as anonymous only under `--allow-anonymous`; a bad token is never served as anonymous. | McpProtocolServerTests.ServeAsync_NoTokenWithAnonymousOn_IsServed, McpProtocolServerTests.ServeAsync_NoTokenWithAnonymousOff_Gets401WithTheResourceMetadataChallenge, McpProtocolServerTests.ServeAsync_TokenNamingNoAccount_Gets401WithInvalidToken, McpMatrixGapTests.ServeAsync_BadTokenUnderAllowAnonymous_Gets401InvalidTokenNotServedAsAnonymous |
 | MCP:Surl-Auth-2 | MUST | A bearer token over plain `mcp` is refused as invalid unless `--allow-plaintext-auth`. | BasicAndBearerAuthenticationTests.RecordedPlaintextSecret_Unencrypted_IsForbiddenUnchecked, BasicAndBearerAuthenticationTests.RecordedPlaintextSecret_UnencryptedWithAllowPlaintextAuth_Proceeds (the policy the server asks, in `Surl.Authentication.UnitTests`) |
 | MCP:Surl-Auth-3 | MUST | Each refusal waits the failed-login delay. | BasicAndBearerAuthenticationTests.RefusedCredentials_WaitTheRefusalDelay (the policy the server asks, in `Surl.Authentication.UnitTests`) |
 
@@ -172,7 +172,7 @@ ADR-0111 decisions 6.3 and 6.4. The issuer is `<scheme>://<authority>`. Tests ar
 | ID | Level | Requirement | Covered by |
 | --- | --- | --- | --- |
 | MCP:Errors-1 | MUST | JSON-RPC failures carry ADR-0103 decision 1's codes and messages; `-32603` never carries exception text. | JsonRpcErrorTests.ErrorTable_Members_HaveTheAdrsCodesAndMessages, McpToolMethodsTests.AnswerCall_HandlerThrowsAnythingElse_AnswersInternalErrorWithoutItsText |
-| MCP:Errors-2 | MUST | `-32002` is never sent, as no resources are served. | UNCOVERED: no test; BL-2388 |
+| MCP:Errors-2 | MUST | `-32002` is never sent, as no resources are served. | McpMatrixGapTests.ServeAsync_ResourceRequest_IsMethodNotFoundAndNeverMinus32002 (the core answers `resources/*` as `-32601` while no resource is registered), McpResourceMethodsTests.AnswerAsync_ResourceMethodWithNoResourceRegistered_IsMethodNotFound |
 | MCP:Surl-Limits-1 | MUST | `--max-message` bounds every JSON-RPC message on both transports, in place of the core's 4 MiB default. | McpProtocolServerTests.ServeAsync_BodyAnnouncedPastTheMessageLimit_Gets413AndCloses, McpServerSessionTests.CreateOptions_CarriesThisServersIdentityAndTheMessageLimit, McpStdioCompositionTests.ServeAsync_LineLongerThanMaxMessage_AnswersMessageTooLong (in `Surl.Composition.UnitTests`) |
-| MCP:Surl-Limits-2 | MUST | At most 16 requests are in flight per HTTP session; a 17th waits. | UNCOVERED: no test of the HTTP session's 16 slots; BL-2388 |
+| MCP:Surl-Limits-2 | MUST | At most 16 requests are in flight per HTTP session; a 17th waits. | McpMatrixGapTests.AnswerRequestAsync_SeventeenRequests_RunsSixteenAndTheSeventeenthWaitsForASlot |
 | MCP:Surl-Limits-3 | MUST | Past `--max-connections` or `--max-connections-per-address` the answer is `503`, no body, then close. | McpProtocolServerTests.WriteRefusalAsync_Writes503WithNoBodyAndCompletesWrites (the answer; the limits themselves are the connection server's) |

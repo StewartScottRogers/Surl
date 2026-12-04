@@ -205,6 +205,18 @@ public sealed class McpResourceMethodsTests
     }
 
     [TestMethod]
+    [DataRow("resources/list", "{}")]
+    [DataRow("resources/read", """{"uri":"surl://a"}""")]
+    public async Task AnswerAsync_ResourceMethodWithNoResourceRegistered_IsMethodNotFound(string method, string parameters)
+    {
+        McpRequestDispatcher dispatcher = await InitializedAsync(new McpServerRegistry(), InitializeLatest);
+
+        string response = await AnswerAsync(dispatcher, $$"""{"jsonrpc":"2.0","id":3,"method":"{{method}}","params":{{parameters}}}""");
+
+        Assert.AreEqual("""{"jsonrpc":"2.0","id":3,"error":{"code":-32601,"message":"Method not found"}}""", response);
+    }
+
+    [TestMethod]
     public async Task AnswerRead_BeforeInitialize_IsRefusedAsNotInitialized()
     {
         McpRequestDispatcher dispatcher = new(MainRsRegistry(), new McpSessionOptions(new McpServerInfo("s", null, "1")));

@@ -99,11 +99,14 @@ public sealed class McpRequestDispatcher
         {
             McpToolMethods.ListMethod => Task.FromResult<byte[]?>(McpToolMethods.AnswerList(request, _registry, _options.ListPageSize, version)),
             McpToolMethods.CallMethod => McpToolMethods.AnswerCallAsync(request, _registry, version, cancellationToken),
-            McpResourceMethods.ListMethod => Task.FromResult<byte[]?>(McpResourceMethods.AnswerList(request, _registry, _options.ListPageSize, version)),
-            McpResourceMethods.ReadMethod => McpResourceMethods.AnswerReadAsync(request, _registry, version, cancellationToken),
+            McpResourceMethods.ListMethod when ServesResources => Task.FromResult<byte[]?>(McpResourceMethods.AnswerList(request, _registry, _options.ListPageSize, version)),
+            McpResourceMethods.ReadMethod when ServesResources => McpResourceMethods.AnswerReadAsync(request, _registry, version, cancellationToken),
             _ => Task.FromResult<byte[]?>(JsonRpcResponseWriter.WriteError(request.Id, JsonRpcError.MethodNotFound)),
         };
     }
+
+    // A server with no resource does not advertise "resources", so resources/list and resources/read are unknown methods.
+    private bool ServesResources => _registry.RegisteredResources.Count > 0;
 
     private byte[] AnswerInitialize(JsonRpcRequest request)
     {
