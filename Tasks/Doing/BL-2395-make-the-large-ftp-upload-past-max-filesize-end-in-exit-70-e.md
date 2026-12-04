@@ -46,3 +46,4 @@ only. Start from BL-2370's and BL-2286's task files in `Tasks/Done` and ADR-0052
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
