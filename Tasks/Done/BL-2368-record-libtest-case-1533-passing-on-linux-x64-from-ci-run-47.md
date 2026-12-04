@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2368 — Record libtest case 1533 passing on linux-x64 from CI run 47381510421
 
@@ -24,7 +24,7 @@ BL-2362 (commit 48cba9ef0) fixed the stall that made case 1533 time out on linux
 
 - [x] `upstream-test-cases-passing.linux-x64.txt` lists 1533, and no case was removed from it.
 - [x] The linux-x64 row of `Upstream-Test-Case-Pass-Rate.md` shows run 47381510421's commit and counts, with one sentence saying 1533 now passes because of BL-2362.
-- [ ] The whole-solution build is clean and the fast tests are green.
+- [x] The whole-solution build is clean and the fast tests are green.
 
 ## Notes
 
@@ -32,3 +32,4 @@ BL-2362 (commit 48cba9ef0) fixed the stall that made case 1533 time out on linux
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. Case 1533 recorded passing on linux-x64 from CI run 47381510421 (1,505 of 1,505)
