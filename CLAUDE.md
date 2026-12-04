@@ -129,7 +129,9 @@ through a pull request, but only when the `CI` workflow passed on Windows, Linux
 for the exact commit being merged. That merge needs no confirmation; a red or unfinished CI
 run means no merge. The pull request comes from a frozen copy of the branch's head,
 `factory/merge-<stamp>`, so lanes pushing to the shift branch never cancel its CI; every
-coordinator merges an open frozen pull request once its CI passes. Creating, merging and
+coordinator merges an open frozen pull request once its CI passes. Since 2026-12-03 the
+coordinator is the Claude session working the board with subagents (see Dark factory),
+under the same conditions. Creating, merging and
 deleting `factory/merge-*` branches, and closing a frozen pull request a newer one
 supersedes, needs no confirmation (Stewart, 2026-11-05; ADR-0047 amendment 2). It covers
 no other branch and no force push.
@@ -174,46 +176,39 @@ gates. Hand-writing it is the answer, never a package, and never an ADR that dec
 feature stays out.
 
 ## Dark factory
-`RunDarkFactory.cmd` works the board unattended: each ready task goes to a headless
-`/task-run`, and anything that needs Stewart ends in `Blocked` with an alarm at the end
-of the shift. `-Lanes N` runs N tasks at once, each in its own git worktree beside the
-checkout (`<repo>.lanes\lane-<n>`); the board never gives two lanes tasks whose
-`touches` overlap, and each lane rebases, rebuilds, tests and pushes its own work, one
-lane at a time. `-Lanes Auto` sizes the shift itself (ADR-0047): it starts at its
-ceiling and every 15 minutes adds one lane or retires lanes to the measured burn rate,
-the board's parallel capacity (`task-board.ps1 capacity`), the machine's cap
-(`-ProbeMachine`) and `-MaxLanes`, so it suits whichever Claude plan is in use. Running
-out of tokens is not a stall: the shift announces it with the reset time, waits (the wait
-does not count against `-Hours`), warns a minute before the new session and reruns the
-cut-off task. See the script's header for the details, and
-`Documentation/Wiki/Dark-Factory-Recipes.md` for the recipes: start, watch, feed, restart,
-and what needs Stewart. Keep the recipes true when the script changes.
+Claude works the board with Claude Code's own subagents (Stewart, 2026-12-03). Do not
+start `RunDarkFactory.cmd` shifts and do not open herdr tabs. The session Stewart talks to
+is the coordinator:
+- **Claim, then start.** It claims each ready task with `task-board.ps1 move -Id <ID> -To
+  Doing`, commits and pushes the claim to `factory/phase-1`, and starts one subagent for
+  it with the Agent tool: `general-purpose`, `model: sonnet` (Opus only for a stuck task),
+  `isolation: worktree`, in the background. The brief tells the subagent the task is
+  already claimed, to follow `.claude/commands/task-run.md`, and to start no subagents of
+  its own.
+- **Limits.** At most as many tasks as `task-board.ps1 capacity` allows, never two whose
+  `touches` overlap, never more than 9 subagents, and everything Surl runs together under
+  64 GB of RAM. The machine's 128 GB is shared with other agents.
+- **Integration.** Each subagent integrates behind the mkdir lock
+  `Z:\repos\Surl.lanes\integrate.lock`, held from fetch to successful push and removed
+  only by the subagent that made it. While it holds the lock, it rebases onto
+  `origin/factory/phase-1`, runs `task-board.ps1 dedupe`, gets a clean whole-solution
+  build and green fast tests, moves the task, and pushes to `factory/phase-1`.
+- **CI.** A task that needs a CI result dispatches it once with `dispatch-workflow.ps1` and
+  parks in `Blocked` with "Waiting for run:<id>". The coordinator watches the run and puts
+  the task back on the board when it completes. A dispatch on `factory/phase-1` cancels
+  the CI run already in progress there (`ci.yml`'s concurrency group), so only one is
+  started at a time.
+- **Merge.** When CI passes on Windows, Linux and macOS for a commit of `factory/phase-1`,
+  the coordinator merges it into `master` through a frozen `factory/merge-<stamp>` pull
+  request, as the second exception under Git and GitHub allows.
+- **Resuming.** After a reboot or a lost session, a task left in `Doing` is resumed by a
+  new subagent from whatever its worktree or branch holds.
 
-When Claude starts a shift it always passes `-NewTab`, e.g.
-`RunDarkFactory.cmd -NewTab -Lanes Auto -Continuous`; `-Continuous` makes a shift that
-ends with work still ready start the next one itself. A shift ends before the tokens run
-out: once 85% of the 5-hour window (`-StopAtUsage`) or 97% of the weekly window
-(`-StopAtWeeklyUsage`) is used, lanes claim nothing new, finish what they hold and push;
-the next shift waits for a fresh 5-hour window, or for the weekly reset when the week is
-used up, with a notice rather than the alarm. `-Lanes Auto` paces lanes to the 5-hour
-window only; `-WeeklyPace` also spreads the weekly budget evenly to its reset. Inside
-herdr (`HERDR_ENV=1`) that opens the shift and each of its lanes as herdr tabs in Surl's
-own workspace - the one labelled `Surl`, created on first use - whichever workspace
-started it; outside herdr, as console windows. Never start one with `Start-Process` or a
-bare background command: Stewart watches shifts in herdr. Stop a shift by closing its
-tabs (or killing its process tree). Leave its tasks in `Doing` and its lane worktrees as
-they are: the next shift adopts each stopped lane and resumes its task from the work in
-place. To restart a running shift, run `RunDarkFactory.cmd -Restart` (in the background:
-it waits for each lane to finish any claim or integration). It stops only this
-checkout's shift, lane by lane, and starts the next one with the same arguments, except
-those given beside `-Restart`, which replace or add to them (`-Restart -WeeklyPace`); never
-hand-kill the processes for a restart. While a shift runs, its coordinator restarts any
-lane whose process dies, and lanes wait out the usage limit and carry on when tokens
-return - nobody needs to restart them. The lanes' heartbeats are published as
-`status.json` on the `board` branch every `-HeartbeatMinutes` (default 3) for the live
-board page (ADR-0029).
+`RunDarkFactory.cmd` and `Documentation/Wiki/Dark-Factory-Recipes.md` stay in the
+repository but are not used. The script's header describes its lanes, `-Lanes Auto`
+pacing, usage limits and the `board` branch heartbeat (ADR-0029, ADR-0047).
 
-Every session, lanes included, whispers milestones to Stewart through the PostToolUse hook
+Every session, subagents included, whispers milestones to Stewart through the PostToolUse hook
 `.claude/hooks/whisper-milestone.ps1`: a task moved to Done, a commit made, a branch
 deleted - quietly, in Windows' Zira voice, one phrase at a time.
 

@@ -12,7 +12,8 @@
 - **Amended by:** [Amendment 1](#amendment-1-bl-2187-2026-11-28-an-upload-past-a-limit-closes-its-data-connection-gracefully)
   of this record (BL-2187: an upload answered `552` closes its data connection gracefully, never with a reset, and
   the `552` has ADR-0006 section 5's one-second write deadline), and Amendment 2 below (BL-2320: a
-  read-only file lists as `-r--r--r--`, and uploading to or deleting it is `550 Not permitted`; [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md)).
+  read-only file lists as `-r--r--r--`, and uploading to or deleting it is `550 Not permitted`; [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md)),
+  and Amendment 3 below (BL-2370: a refused upload is read and discarded until the client stops sending, so curl exits 70, not 55).
 
 ## Context
 
@@ -688,3 +689,46 @@ not yet built, when this amendment is written: BL-2328 and BL-2331 build the FTP
   file marked after `150` is answered `550 Not permitted` when the upload ends (curl exits 18).
   `DELE` of a read-only file is `550 Not permitted`; `RNTO` onto one is `550 Not
   permitted`; renaming one is allowed. `SITE` is still refused, so no peer clears the mark.
+
+## Amendment 3 (BL-2370, 2026-12-04): a refused upload is read and discarded until the client stops sending
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-04, in BL-2370.
+
+### Cause
+
+`UpstreamCurlUploadsToSurlOverFtpTests.Upload_LargeFilePastMaxFilesize*` (a 64 MiB upload, `--max-filesize 4`)
+failed twice on the Release workflow's `osx-x64` conformance job with `curl: (55) Send failure: Broken pipe`,
+expected 70 (v0.1.16 run 47122137197, plain; run 47389575856 attempt 2, explicit TLS), and passed on a rerun. Amendment
+1 closed the refused data connection at once and left the discarding to the transport's lingering close, which is
+bounded at 2 s ([ADR-0021](ADR-0021-a-lingering-close-for-every-tcp-connection.md)). Amendment 1's measurements
+already show the answer depends on timing: a client still sending when the linger runs out gets a reset and exits 55,
+and its "What a test sees" table names exactly this case. A shared macOS runner takes longer than 2 s to push (and,
+under TLS, encrypt) 64 MiB. BL-2205 and BL-2286 measured exit 70 on all three platforms in two runs each, which
+the race let pass. Linux and macOS cannot be measured from a lane; the cause is inferred from Amendment 1's Windows
+rows (a 4 MiB upload at `--limit-rate 512k` exits 55 with a 2 s bound and 70 with none) and from the failing job's 4 s.
+
+### Decision
+
+Amendment 1 item 1 changes: before the data connection is closed, the server reads and discards what the client
+sends on it (never stored) until the client half-closes, **or** the client sends nothing for 2 s
+(`DataConnectionUploadStream.RefusedUploadIdleLimit`), **or** 30 s have passed in all
+(`RefusedUploadDiscardLimit`), **or** the exchange ends. Then it closes gracefully as before and writes `552`. The
+reads and the bounds are on the injected `TimeProvider`. So a client that is making progress is never reset while
+sending, and curl reads the `552` and exits 70 whatever the speed of the machine; the lingering close of ADR-0021
+remains behind it and finds nothing left to read.
+
+### Why this is not the rejected "discard until the client closes"
+
+Amendment 1 rejected an unbounded discard (a peer pushing for `--max-time`, 3600 s) and a longer FTP linger. This
+one is bounded in total (30 s), ends at once for a client that stops, and discards in a 4096-byte buffer, so a
+peer holds one connection for at most 30 s past the refusal, a bound a test can reason about. The earlier rejection
+of "a second constant" gives way to a measured need: a failing macOS release job. The `552` is delayed, for a client
+that keeps sending, until it stops; its one-second write deadline still starts when its write starts.
+
+### What a test sees now
+
+| The client, after the server refuses its upload | Observes |
+| --- | --- |
+| Keeps sending, finishing within 30 s | Nothing is reset; clean end of the data connection, then `552`; curl exits 70 |
+| Is still sending after 30 s | The data connection closes, the operating system may reset it (curl exits 55); `552` is still sent |
+| Stops sending but keeps the connection open | `552` after 2 s of silence |

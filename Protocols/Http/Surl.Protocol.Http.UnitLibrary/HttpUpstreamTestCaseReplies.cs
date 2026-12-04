@@ -30,6 +30,8 @@ public sealed class HttpUpstreamTestCaseReplies
     private readonly Dictionary<string, byte[]> parts;
     private readonly Lock gate = new();
     private readonly MemoryStream received = new();
+    private readonly List<ReceivedSegment> segments = [];
+    private int openedConnections;
     private int? bouncedPartNumber;
     private int negotiateRequestCount;
 
@@ -80,13 +82,63 @@ public sealed class HttpUpstreamTestCaseReplies
     /// <summary>How long the server half pauses after sending each reply, from <c>&lt;postcmd&gt;</c> <c>wait</c>; zero when none.</summary>
     internal TimeSpan PostReplyWait { get; }
 
-    internal void RecordReceived(ReadOnlySpan<byte> bytes)
+    /// <summary>
+    /// Every read the server half made, in the order the reads returned: one line each with the
+    /// connection's number (from 1, in accept order), its own read number, the size and the bytes
+    /// shown escaped (the first 200 only). A timed-out case's output carries it, so a stall can be
+    /// placed on a connection and a read; empty when nothing was read.
+    /// </summary>
+    public string ReceivedSegmentLog
+    {
+        get
+        {
+            lock (gate)
+            {
+                return string.Join('\n', segments.Select(FormatSegment));
+            }
+        }
+    }
+
+    internal int OpenConnection()
+    {
+        lock (gate)
+        {
+            return ++openedConnections;
+        }
+    }
+
+    internal void RecordReceived(ReadOnlySpan<byte> bytes, int connectionNumber = 0)
     {
         lock (gate)
         {
             received.Write(bytes);
+            var readNumber = segments.Count(segment => segment.Connection == connectionNumber) + 1;
+            segments.Add(new ReceivedSegment(connectionNumber, readNumber, bytes.ToArray()));
         }
     }
+
+    private static string FormatSegment(ReceivedSegment segment)
+    {
+        const int shown = 200;
+        var text = new System.Text.StringBuilder();
+        foreach (var value in segment.Bytes.Take(shown))
+        {
+            text.Append(value switch
+            {
+                (byte)'\r' => "\\r",
+                (byte)'\n' => "\\n",
+                (byte)'\\' => "\\\\",
+                < 0x20 or > 0x7e => $"\\x{value:x2}",
+                _ => ((char)value).ToString(),
+            });
+        }
+
+        var more = segment.Bytes.Length > shown ? "..." : string.Empty;
+
+        return $"connection #{segment.Connection} read {segment.ReadNumber} ({segment.Bytes.Length} bytes): {text}{more}";
+    }
+
+    private sealed record ReceivedSegment(int Connection, int ReadNumber, byte[] Bytes);
 
     internal HttpUpstreamTestCaseReply ChooseReply(HttpRequestHead head)
     {

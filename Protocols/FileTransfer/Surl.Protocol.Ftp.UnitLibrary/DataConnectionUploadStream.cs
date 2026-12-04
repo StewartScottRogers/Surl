@@ -27,17 +27,39 @@ internal sealed class DataConnectionUploadStream : Stream
 {
     private readonly FtpDataConnections dataConnections;
     private readonly Func<ValueTask> sendOpeningReplyAsync;
+    private readonly TimeProvider timeProvider;
+    private readonly CancellationToken exchangeCancellation;
     private IConnection? connection;
+
+    /// <summary>
+    /// The longest a refused upload's data connection is read and discarded for, in all, before it
+    /// is closed (ADR-0052, Amendment 3).
+    /// </summary>
+    public static readonly TimeSpan RefusedUploadDiscardLimit = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// How long a refused upload's data connection may stay silent, while it is being discarded,
+    /// before the client is taken to have stopped sending (ADR-0052, Amendment 3).
+    /// </summary>
+    public static readonly TimeSpan RefusedUploadIdleLimit = TimeSpan.FromSeconds(2);
 
     /// <summary>
     /// Creates the stream; the constructor opens nothing.
     /// </summary>
     /// <param name="dataConnections">The data connection the session prepared.</param>
     /// <param name="sendOpeningReplyAsync">Sends the <c>150</c> reply once the data connection is open.</param>
-    public DataConnectionUploadStream(FtpDataConnections dataConnections, Func<ValueTask> sendOpeningReplyAsync)
+    /// <param name="timeProvider">Times the discard of a refused upload.</param>
+    /// <param name="exchangeCancellation">Ends the exchange, and so the discard of a refused upload.</param>
+    public DataConnectionUploadStream(
+        FtpDataConnections dataConnections,
+        Func<ValueTask> sendOpeningReplyAsync,
+        TimeProvider timeProvider,
+        CancellationToken exchangeCancellation)
     {
         this.dataConnections = dataConnections;
         this.sendOpeningReplyAsync = sendOpeningReplyAsync;
+        this.timeProvider = timeProvider;
+        this.exchangeCancellation = exchangeCancellation;
     }
 
     /// <summary>
@@ -66,8 +88,9 @@ internal sealed class DataConnectionUploadStream : Stream
     public void AbortConnection() => connection?.Abort();
 
     /// <summary>
-    /// Closes the data connection of an upload refused as too large: disposes it, which
-    /// completes its writes, and never resets it (ADR-0052, Amendment 1). One not yet opened -
+    /// Closes the data connection of an upload refused as too large: reads and discards what the
+    /// client still sends (ADR-0052, Amendment 3), then disposes it, which completes its writes,
+    /// and never resets it (Amendment 1). One not yet opened -
     /// the content store refused the upload before its first read - is opened first, <c>150</c>
     /// and TLS handshake included.
     /// </summary>
@@ -77,8 +100,38 @@ internal sealed class DataConnectionUploadStream : Stream
     public async ValueTask OpenIfUnopenedThenCloseConnectionAsync()
     {
         var closing = connection ?? await OpenAsync();
+        await DiscardWhileTheClientKeepsSendingAsync(closing);
         connection = null;
         await closing.DisposeAsync();
+    }
+
+    // The client reads the 552 only once it has finished sending, and a close the client is
+    // still sending into can end in a reset that its next send reports as a send failure. So the
+    // refused upload is read and discarded, never stored, until the client half-closes, goes
+    // quiet for RefusedUploadIdleLimit, or RefusedUploadDiscardLimit passes in all.
+    private async Task DiscardWhileTheClientKeepsSendingAsync(IConnection closing)
+    {
+        using var overallLimit = new CancellationTokenSource(RefusedUploadDiscardLimit, timeProvider);
+        using var overall = CancellationTokenSource.CreateLinkedTokenSource(exchangeCancellation, overallLimit.Token);
+        var discarded = new byte[4096];
+
+        try
+        {
+            while (true)
+            {
+                using var idleLimit = new CancellationTokenSource(RefusedUploadIdleLimit, timeProvider);
+                using var idle = CancellationTokenSource.CreateLinkedTokenSource(overall.Token, idleLimit.Token);
+                if (await closing.ReadAsync(discarded, idle.Token) == 0)
+                {
+                    return;
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or OperationCanceledException)
+        {
+            // The client reset the connection, went quiet or sent for too long, or the exchange
+            // ended; close it as it is.
+        }
     }
 
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)

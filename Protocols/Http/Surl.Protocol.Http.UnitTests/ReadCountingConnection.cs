@@ -12,6 +12,7 @@ namespace Surl.Protocol.Http;
 internal sealed class ReadCountingConnection(InMemoryConnection inner) : IConnection
 {
     private long bytesRead;
+    private int endOfStreamReads;
 
     /// <summary>
     /// How many bytes the server had read when it first wrote; every byte it read when it never wrote.
@@ -24,12 +25,19 @@ internal sealed class ReadCountingConnection(InMemoryConnection inner) : IConnec
 
     public TlsSession? TlsSession => inner.TlsSession;
 
+    /// <summary>
+    /// How many reads had found the client's end of the stream when the server last wrote: zero when every answer was written
+    /// without waiting for bytes that never came.
+    /// </summary>
+    public int EndOfStreamReadsBeforeLastWrite { get; private set; }
+
     private long? BytesReadAtFirstWrite { get; set; }
 
     public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
         var read = await inner.ReadAsync(buffer, cancellationToken);
         bytesRead += read;
+        endOfStreamReads += read == 0 ? 1 : 0;
 
         return read;
     }
@@ -37,6 +45,7 @@ internal sealed class ReadCountingConnection(InMemoryConnection inner) : IConnec
     public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         BytesReadAtFirstWrite ??= bytesRead;
+        EndOfStreamReadsBeforeLastWrite = endOfStreamReads;
 
         return inner.WriteAsync(bytes, cancellationToken);
     }

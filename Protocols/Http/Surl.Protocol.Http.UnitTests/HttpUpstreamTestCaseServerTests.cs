@@ -197,6 +197,35 @@ public sealed class HttpUpstreamTestCaseServerTests
     }
 
     [TestMethod]
+    public async Task AuthRequired_UnreadBodyArrivingAsItsOwnSegmentBeforeTheNextHead_AnswersBothRequestsBeforeTheClientCloses()
+    {
+        const string head = "POST /1533 HTTP/1.1\r\nHost: h\r\nContent-Length: 3\r\n\r\n";
+        var replies = Replies([("data", Data)], "auth_required");
+
+        // The segments libcurl writes in case 1533: head, the body alone, the next head alone.
+        var (connection, _) = await ServeAsync(replies, [Ascii(head), Ascii("aaa"), Ascii(head), Ascii("aaa")]);
+
+        Assert.AreEqual(Data + Data, Latin1(connection.WrittenBytes));
+    }
+
+    // Test 1533 on Linux CI run 47224305324: libcurl sent the second head glued to the unread body, "aaaPOST /1533 ...", and
+    // then waited for the 401 before sending that request's own body; the server must answer without waiting for it.
+    [TestMethod]
+    public async Task AuthRequired_NextHeadGluedToTheUnreadBody_IsAnsweredWithoutWaitingForItsOwnBody()
+    {
+        const string head = "POST /1533 HTTP/1.1\r\nHost: 127.0.0.1:39505\r\nAccept: */*\r\nContent-Length: 3\r\nContent-Type: application/x-www-form-urlencoded\r\n\r\n";
+        var replies = Replies([("data", Data)], "auth_required");
+
+        var connection = new InMemoryConnection([Ascii(head), Ascii("aaa" + head)]);
+        var counting = new ReadCountingConnection(connection);
+
+        await new HttpUpstreamTestCaseServer(replies).ServeAsync(counting, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        Assert.AreEqual(Data + Data, Latin1(connection.WrittenBytes));
+        Assert.AreEqual(0, counting.EndOfStreamReadsBeforeLastWrite);
+    }
+
+    [TestMethod]
     public async Task NoExpect_RequestWithExpect_IsAnsweredWithoutReadingItsBodyOrA100Continue()
     {
         const string head = "PUT /1 HTTP/1.1\r\nHost: h\r\nExpect: 100-continue\r\nContent-Length: 3\r\n\r\n";

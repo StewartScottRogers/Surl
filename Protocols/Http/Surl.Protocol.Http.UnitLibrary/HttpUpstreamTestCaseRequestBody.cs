@@ -60,8 +60,13 @@ internal static class HttpUpstreamTestCaseRequestBody
 
     private static bool IsUpload(HttpRequestHead head) => head.Method is "POST" or "PUT";
 
+    // The body an early 401 left unread arrives glued to the next head ("aaaPOST /1533 ..." in test 1533), so the method token
+    // may carry that body as a prefix; the test server this mirrors looks for the upload keyword the same way.
+    private static bool IsUploadAfterAnyUnreadBody(HttpRequestHead head) =>
+        head.Method.EndsWith("POST", StringComparison.Ordinal) || head.Method.EndsWith("PUT", StringComparison.Ordinal);
+
     private static bool IsLeftUnread(HttpRequestHead head, HttpUpstreamTestCaseServerCommands commands) =>
-        (commands.AuthRequired && IsUpload(head) && head.GetFieldValues("Authorization").Count == 0)
+        (commands.AuthRequired && IsUploadAfterAnyUnreadBody(head) && head.GetFieldValues("Authorization").Count == 0)
         || (commands.NoExpect && head.GetFieldValues("Expect").Count > 0);
 
     // False when the client half-closed before the count was read.

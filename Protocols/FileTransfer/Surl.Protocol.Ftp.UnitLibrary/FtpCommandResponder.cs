@@ -781,7 +781,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     private async Task<string> ReceiveUploadAsync(ContentPathMapping mapping, bool appends, byte[] argument)
     {
         await using var upload = new DataConnectionUploadStream(
-            dataConnections, async () => await ReplyAsync($"150 Opening data connection for {FtpPath.ToReplyText(argument)}"));
+            dataConnections, async () => await ReplyAsync($"150 Opening data connection for {FtpPath.ToReplyText(argument)}"), context.TimeProvider, context.CancellationToken);
         try
         {
             var result = appends

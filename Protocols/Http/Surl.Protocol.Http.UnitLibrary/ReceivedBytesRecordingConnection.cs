@@ -9,6 +9,8 @@ namespace Surl.Protocol.Http;
 /// </summary>
 internal sealed class ReceivedBytesRecordingConnection(IConnection connection, HttpUpstreamTestCaseReplies replies) : IConnection
 {
+    private readonly int connectionNumber = replies.OpenConnection();
+
     public EndPoint LocalEndPoint => connection.LocalEndPoint;
 
     public EndPoint RemoteEndPoint => connection.RemoteEndPoint;
@@ -18,7 +20,7 @@ internal sealed class ReceivedBytesRecordingConnection(IConnection connection, H
     public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
         var count = await connection.ReadAsync(buffer, cancellationToken);
-        replies.RecordReceived(buffer.Span[..count]);
+        replies.RecordReceived(buffer.Span[..count], connectionNumber);
 
         return count;
     }

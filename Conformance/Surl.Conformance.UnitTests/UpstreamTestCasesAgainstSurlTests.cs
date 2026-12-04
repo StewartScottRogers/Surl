@@ -643,7 +643,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             {
                 testContext.WriteLine($"{client.LogPrefix}test{number}: curl stopped after {CaseTimeout.TotalSeconds} s");
                 Failures.Record(number, $"curl stopped after {CaseTimeout.TotalSeconds} s");
-                TimeoutOutput.Record(number, curl.StandardOutput, curl.StandardError, serverHalves.Notes);
+                TimeoutOutput.Record(number, curl.StandardOutput, curl.StandardError, serverHalves.Notes, replies.ReceivedSegmentLog);
                 return UpstreamTestCaseResult.Fail(number, UpstreamTestCaseResult.TimeoutReason);
             }
 

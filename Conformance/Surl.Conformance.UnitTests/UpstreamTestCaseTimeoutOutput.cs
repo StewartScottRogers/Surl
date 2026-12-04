@@ -10,14 +10,14 @@ namespace Surl.Conformance;
 /// </summary>
 internal sealed class UpstreamTestCaseTimeoutOutput
 {
-    private readonly ConcurrentDictionary<int, (byte[] StandardOutput, string StandardError, string ExchangeNotes)> outputs = new();
+    private readonly ConcurrentDictionary<int, (byte[] StandardOutput, string StandardError, string ExchangeNotes, string ReceivedSegments)> outputs = new();
 
     /// <summary>The name of the timeout output file for a pin's platform.</summary>
     public static string FileNameFor(string platform) => $"upstream-test-case-timeout-output.{platform}.txt";
 
     /// <summary>Records what one timed-out case's client had written.</summary>
-    public void Record(int number, byte[] standardOutput, string standardError, string exchangeNotes) =>
-        outputs[number] = (standardOutput, standardError, exchangeNotes);
+    public void Record(int number, byte[] standardOutput, string standardError, string exchangeNotes, string receivedSegments = "") =>
+        outputs[number] = (standardOutput, standardError, exchangeNotes, receivedSegments);
 
     /// <summary>
     /// One block per recorded case in number order: a header line, the stdout so far, the
@@ -35,6 +35,8 @@ internal sealed class UpstreamTestCaseTimeoutOutput
                 .Append(output.StandardError.ReplaceLineEndings("\n").TrimEnd('\n'))
                 .Append($"\ntest{number} exchange log notes:\n")
                 .Append(output.ExchangeNotes.ReplaceLineEndings("\n").TrimEnd('\n'))
+                .Append($"\ntest{number} HTTP server half received, read by read in arrival order:\n")
+                .Append(output.ReceivedSegments.ReplaceLineEndings("\n").TrimEnd('\n'))
                 .Append("\n\n");
         }
 
