@@ -22,10 +22,12 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/OciRegistry.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/OciRegistry.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+All 157 `Class.Method` names in the matrix were checked to exist in the test projects. Rows no test covers, now marked UNCOVERED in the matrix and filed as BL-2388: `OCI:Surl-Store-2` (temporary-file rewrite and single writer; the unparseable-index half is covered), `OCI:Surl-Store-4` (restart under `--directory`), `OCI:Surl-Store-8` (staging location and stale-staging removal; the row names `.surl/objects/uploads/oci-<id>/` but the library stages at `<name>/blobs/oci-upload-<id>`), `OCI:Surl-PullManifests-1` (`Accept` ignored), `OCI:Surl-Tls-1` (TLS-SRP route only; the rest is covered).
 
 ## Log
 

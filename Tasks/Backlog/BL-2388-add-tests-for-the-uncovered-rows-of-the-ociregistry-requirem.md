@@ -1,0 +1,39 @@
+---
+id: BL-2388
+title: Add tests for the uncovered rows of the OciRegistry requirement matrix
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: []
+touches: [Documentation/Conformance/Extended/OciRegistry.md, Protocols/FileTransfer/Surl.Extended.Protocol.OciRegistry.UnitTests]
+requirement: none
+created: 2026-12-04
+completed:
+---
+# BL-2388 — Add tests for the uncovered rows of the OciRegistry requirement matrix
+
+## Goal
+
+Every row of `Documentation/Conformance/Extended/OciRegistry.md` marked UNCOVERED names a passing test that exercises it.
+
+## Context
+
+Found by BL-2380 (2026-12-04), which replaced task IDs with test names in the matrix's "Covered by" column and could find no test for these rows (their cells say UNCOVERED and name this task):
+- `OCI:Surl-Store-2`: `index.json` rewritten whole through a temporary file, one writer per repository.
+- `OCI:Surl-Store-4`: pushed content survives a restart under `--directory`.
+- `OCI:Surl-Store-8`: upload staging location and removal of stale `oci-` staging at start. The row says `.surl/objects/uploads/oci-<id>/`, but `OciRepository.OpenUploadAsync` stages at `<name>/blobs/oci-upload-<id>`; decide which is right (ADR-0115), fix the row or the code, then test it.
+- `OCI:Surl-PullManifests-1`: `Accept` never converts or refuses; no pull test sends `Accept`.
+- `OCI:Surl-Tls-1`: the TLS-SRP route for `oci` has no test.
+
+Tests go in `Surl.Extended.Protocol.OciRegistry.UnitTests` (or `Surl.Composition.UnitTests` for TLS-SRP and restart).
+
+## Acceptance criteria
+
+- [ ] Each of the five rows above has a passing test, named in its "Covered by" cell with its UNCOVERED text removed.
+- [ ] The `OCI:Surl-Store-8` discrepancy between the row and `OciRepository` is resolved and recorded.
+
+## Notes
+
+## Log
+
+- 2026-12-04: Created.
