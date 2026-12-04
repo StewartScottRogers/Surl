@@ -22,9 +22,9 @@ Found by BL-2377 (2026-12-04): row `Grpc:HTTP2-GoAway-1` in `Documentation/Confo
 
 ## Acceptance criteria
 
-- [ ] A named test shows an idle connection closed by `--idle-timeout` is preceded by GOAWAY NO_ERROR naming the last stream.
-- [ ] A named test shows a connection closed by `--max-time` is preceded by GOAWAY NO_ERROR naming the last stream.
-- [ ] The `Grpc:HTTP2-GoAway-1` row in `Documentation/Conformance/Extended/Grpc.md` names both tests and drops its UNCOVERED note.
+- [x] A named test shows an idle connection closed by `--idle-timeout` is preceded by GOAWAY NO_ERROR naming the last stream.
+- [x] A named test shows a connection closed by `--max-time` is preceded by GOAWAY NO_ERROR naming the last stream.
+- [x] The `Grpc:HTTP2-GoAway-1` row in `Documentation/Conformance/Extended/Grpc.md` names both tests and drops its UNCOVERED note.
 
 ## Notes
 
