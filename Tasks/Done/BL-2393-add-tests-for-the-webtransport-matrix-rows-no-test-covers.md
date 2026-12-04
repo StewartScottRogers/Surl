@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests, Protocols/Http/Surl.Http3.UnitTests, Documentation/Conformance/Extended/WebTransport.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2393 — Add tests for the WebTransport matrix rows no test covers
 
@@ -39,3 +39,4 @@ Write the tests where the behaviour lives (`WebTransportProtocolServerTests` for
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. Four WebTransport matrix rows now have named tests; no row UNCOVERED
