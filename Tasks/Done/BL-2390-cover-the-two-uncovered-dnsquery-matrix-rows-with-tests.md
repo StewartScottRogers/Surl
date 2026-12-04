@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests, Documentation/Conformance/Extended/DnsQuery.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2390 — Cover the two uncovered DnsQuery matrix rows with tests
 
@@ -22,9 +22,9 @@ BL-2375 replaced the task IDs in the DnsQuery matrix with test names and found t
 
 ## Acceptance criteria
 
-- [ ] A test sends a query with an unknown EDNS option and asserts it is ignored; the `DnsQuery:RFC6891-6.1.2-1` row names it.
-- [ ] `DnsQuery:RFC9250-4.3-1` is covered by a test that closes with `DOQ_EXCESSIVE_LOAD`, or the row is reworded by an ADR that says what the server does instead, and the row names the test or the ADR.
-- [ ] No "UNCOVERED" cell remains in `Documentation/Conformance/Extended/DnsQuery.md`.
+- [x] A test sends a query with an unknown EDNS option and asserts it is ignored; the `DnsQuery:RFC6891-6.1.2-1` row names it.
+- [x] `DnsQuery:RFC9250-4.3-1` is covered by a test that closes with `DOQ_EXCESSIVE_LOAD`, or the row is reworded by an ADR that says what the server does instead, and the row names the test or the ADR.
+- [x] No "UNCOVERED" cell remains in `Documentation/Conformance/Extended/DnsQuery.md`.
 
 ## Notes
 
@@ -32,3 +32,4 @@ BL-2375 replaced the task IDs in the DnsQuery matrix with test names and found t
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. Unknown-EDNS-option test added; DOQ_EXCESSIVE_LOAD row resolved by ADR-0092 amendment 5; no UNCOVERED rows remain
