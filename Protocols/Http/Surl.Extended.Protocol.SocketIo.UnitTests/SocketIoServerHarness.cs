@@ -13,9 +13,9 @@ internal sealed class SocketIoServerHarness
 {
     public const string NowHttpDate = "Thu, 05 Nov 2026 12:00:00 GMT";
 
-    public SocketIoServerHarness(bool allowsAnonymous = false, string listenPath = "/admin")
+    public SocketIoServerHarness(bool allowsAnonymous = false, string listenPath = "/admin", bool refusesPlaintextPasswords = false)
     {
-        Policy = new UnitTestPasswordPolicy(allowsAnonymous);
+        Policy = new UnitTestPasswordPolicy(allowsAnonymous, refusesPlaintextPasswords);
         Server = new SocketIoProtocolServer(SocketIoServedNamespaces.FromListenPath(listenPath), Sessions, Policy);
     }
 

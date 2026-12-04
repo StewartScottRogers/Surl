@@ -47,6 +47,21 @@ public sealed class WebTransportProtocolServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_CertificateServed_SendsMaxDatagramFrameSize65535AndAnEmptyResetStreamAtParameter()
+    {
+        using var client = new Http3TestQuicClient();
+        var serving = StartServing(client, NewContext(new ManualTimeProvider(Now), Token), TimeSpan.FromSeconds(30));
+        await client.OpenAsync(Token, UnitTestWebTransport.WebTransportSettings);
+
+        var sent = client.Quic.Tls.ServerTransportParameters();
+        var parameters = QuicTransportParameters.Read(sent);
+
+        Assert.AreEqual(65535UL, parameters.MaxDatagramFrameSize, "WTH3 section 3.1: max_datagram_frame_size above 0.");
+        Assert.IsTrue(parameters.ResetStreamAt, "WTH3 section 3.1: reset_stream_at, which has no value.");
+        Assert.IsFalse(serving.IsCompleted);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_CertificateServed_AcceptsAWebTransportSessionOnAnyPath()
     {
         using var client = new Http3TestQuicClient();

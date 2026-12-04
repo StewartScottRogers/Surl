@@ -134,12 +134,12 @@ adds where the pages leave the server a choice.
 | Redis:PubSub-7 | MUST | In RESP3 a subscribed connection may run any command. | `RedisPubSubTests.SubscribedInRespThree_EveryCommandRunsAndOwnMessagesArriveBeforeTheReply` |
 | Redis:Surl-Limits-10 | MUST | Past 10000 channels and patterns a connection, the subscribe is `-ERR max number of subscriptions reached`, nothing subscribed. | `RedisPubSubTests.Subscribe_PastTheBound_IsRefusedWithNothingSubscribed` |
 | Redis:Surl-Limits-11 | MUST | A subscriber with more than 32 MiB of unsent messages is closed. | `RedisPubSubTests.Publish_PastTheSubscribersUnsentBound_ClosesTheSubscriberWithNoMoreBytes`, `RedisReplyWriterTests.Deliver_PastTheBound_ClosesTheConnectionWithoutWriting` |
-| Redis:PubSub-8 | MUST | Channels join the shared bus (ADR-0100 decision 3.8), with `-NOPERM` for a denied channel (ADR-0102). | n/a: BL-678 moves pub/sub onto the bus after BL-491 and proves it |
+| Redis:PubSub-8 | MUST | Channels join the shared bus (ADR-0100 decision 3.8), with `-NOPERM` for a denied channel (ADR-0102). | `SurlServerCompositionTests.ComposeExtendedProtocolServers_RedisAndMqtt_HoldTheOneMessageBus`, `RedisPubSubTests.PublishAndSubscribe_TheBusGrantsRefuse_AreNopermWithNothingSubscribed` |
 
 ## Scheme and transport
 
 | ID | Level | Requirement | Covered by |
 | --- | --- | --- | --- |
-| Redis:URI-1 | MUST | `redis` serves on port 6379 by default. | n/a: the default port is the command line's (ADR-0083 decision 7), wired and tested by BL-492 |
-| Redis:URI-2 | MUST | `rediss` carries the same protocol inside implicit TLS (TLS 1.2 or 1.3) from the first byte. | n/a: the TLS wrapper is the composition's `ImplicitTlsSchemeServer` (ADR-0010), added by BL-492, not the server's |
+| Redis:URI-1 | MUST | `redis` serves on port 6379 by default. | `ExtendedSchemeDefaultPortsTests.TryGetDefaultPort_AdrSchemes_GiveTheAdrsPort` (the command line's default port, ADR-0083 decision 7), `RedisServerTests.Schemes_AreRedisAndRediss` |
+| Redis:URI-2 | MUST | `rediss` carries the same protocol inside implicit TLS (TLS 1.2 or 1.3) from the first byte. | `TlsContractTests.IsImplicitTls_ImplicitTlsScheme_IsTrue` (`rediss` is an implicit-TLS scheme, so the engine secures the connection before `RedisServer` reads it, ADR-0010), `SurlServerCompositionTests.ComposeExtendedProtocolServers_SwitchOnOrOff_RegistersRedisAndRedissOnlyWhenOn` |
 | Redis:URI-3 | MAY | The URI's user information and database path are the client's to send as `AUTH`/`HELLO` and `SELECT`. | n/a: a client-side rule; the server answers the commands (Redis:AUTH-1, Redis:SELECT-1) |

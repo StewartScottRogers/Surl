@@ -324,6 +324,18 @@ public sealed partial class SignalRRequestAnswererTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_UpgradeOfferingASubprotocol_SwitchesWithoutChoosingOne()
+    {
+        var harness = new SignalRServerHarness();
+
+        var response = await harness.SendRawAsync(SignalRHubClient.UpgradeRequest(
+            "/chat?access_token=" + UnitTestBearerAuthenticationPolicy.Token,
+            SignalRServerHarness.BearerField + "\r\nSec-WebSocket-Protocol: json, messagepack"));
+
+        Assert.StartsWith("HTTP/1.1 101 Switching Protocols\r\n", response);
+        Assert.DoesNotContain("Sec-WebSocket-Protocol", response, StringComparison.OrdinalIgnoreCase);
+    }
+    [TestMethod]
     [DataRow("/chat?id=not-from-negotiate", 404, "Not Found")]
     [DataRow("/chat?id=", 404, "Not Found")]
     public async Task AnswerAsync_UpgradeWithAConnectionTokenNotFromNegotiate_IsNotFound(string target, int status, string reason)

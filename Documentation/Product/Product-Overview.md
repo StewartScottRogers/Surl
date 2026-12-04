@@ -1084,10 +1084,10 @@ ADR-0147):
   `dnx Surly.Surl.Mcp`). `Surl.Console` is also packed, as the framework-dependent .NET tool
   `Surly.Surl.Console` with the command `surl`
   ([ADR-0191](../Planning/Decisions/ADR-0191-the-surl-command-line-is-published-to-nuget-org-as-the-net-tool-surly-surl-console.md)):
-  from the first release after `v0.1.12` the release is to carry its `.nupkg` file and push it to
-  nuget.org, for `dotnet tool install -g Surly.Surl.Console` (or
-  `dotnet dnx Surly.Surl.Console -- <options> <url>`); no release has pushed it yet
-  (2026-11-27). The tool needs the .NET 10 SDK; the native binary comes from the GitHub release
+  every release from `v0.1.13` carries its `.nupkg` file and pushes it to
+  nuget.org (0.1.13 to 0.1.16 are listed, checked 2026-12-04), for
+  `dotnet tool install -g Surly.Surl.Console` (or
+  `dotnet dnx Surly.Surl.Console -- <options> <url>`). The tool needs the .NET 10 SDK; the native binary comes from the GitHub release
   or a source build (see [Download](../../DOWNLOAD.md)).
 - **Platforms:** Windows, Linux and macOS, on x64 and Arm64.
 - **Licensing:** MIT (`LICENSE.txt`). Upstream test data copied in for `Surl.Conformance`

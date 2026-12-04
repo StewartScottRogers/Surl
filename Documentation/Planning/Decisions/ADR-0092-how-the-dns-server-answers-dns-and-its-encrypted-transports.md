@@ -302,7 +302,7 @@ and `tls`. Every `dns://` listen URL serves every transport in the list on its h
     used by the client, or a stream whose length prefix is 0 or larger than its bytes before FIN
     (section 4.3.3). A stream the client resets is dropped without an answer (section 4.3.1);
   - a stream past the 100 is impossible (QUIC's `STREAMS_LIMIT_ERROR` is `Surl.Quic`'s); a
-    connection past ADR-0006's limits is closed with `DOQ_EXCESSIVE_LOAD` (4) (section 4.3), an
+    connection past ADR-0006's limits is refused, never closed with `DOQ_EXCESSIVE_LOAD` (4) (amendments 2 and 5), an
     internal fault with `DOQ_INTERNAL_ERROR` (1), shutdown and the idle timeout with
     `DOQ_NO_ERROR` (0);
   - no 0-RTT: ADR-0082 issues no session tickets and accepts no 0-RTT, so section 4.5's replay rules are met by
@@ -464,3 +464,28 @@ client preface) and to `Http1ConnectionServer` otherwise, both over one `DnsOver
 goes to `DnsTcpProtocolServer`. A certificate is needed as for DoT (exit 58).
 
 **Consequences.** No DoH over HTTP/3 (ADR-0086 decision 6). Logins on DoH stay BL-827's.
+
+## Amendment 5 - a DoQ connection is never closed with DOQ_EXCESSIVE_LOAD (2026-12-04, BL-2390)
+
+- **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-04, in
+  BL-2390.
+- **Amends:** decision 5's DoQ list, the line saying a connection past ADR-0006's limits is closed
+  with `DOQ_EXCESSIVE_LOAD` (4), and amendment 2's last sentence, which kept that code for a
+  connection closed for load after its handshake.
+
+**Context.** RFC 9250 section 4.3 says a server MAY close a connection with `DOQ_EXCESSIVE_LOAD`;
+it is permission, not a requirement. Every limit ADR-0006 puts on a DoQ connection is enforced
+elsewhere, and none of them is a load the connection server could detect after the handshake: the
+connection and per-address limits refuse a flow on its first datagram (amendment 2); the stream
+count is QUIC's `initial_max_streams_bidi`, a transport-level `STREAM_LIMIT_ERROR` of `Surl.Quic`;
+`--max-message` is a protocol error on the stream; the idle timeout and the maximum duration end the
+connection with `DOQ_NO_ERROR`. The connection server holds no counter of its own that a close for
+load could be made from.
+
+**Decision.** The server never closes a connection with `DOQ_EXCESSIVE_LOAD`. The member
+`DnsOverQuicErrorCode.ExcessiveLoad` stays because it completes RFC 9250 section 4.3's table of
+codes. A later load limit that acts on an established connection would close with it, and would
+amend this decision.
+
+**Consequences.** `DnsQuery:RFC9250-4.3-1` in `Documentation/Conformance/Extended/DnsQuery.md` is
+n/a, naming this amendment; no test can send a connection to a close the server never makes.

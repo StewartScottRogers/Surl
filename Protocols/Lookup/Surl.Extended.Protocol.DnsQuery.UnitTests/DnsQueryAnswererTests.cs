@@ -130,6 +130,23 @@ public sealed class DnsQueryAnswererTests
     }
 
     [TestMethod]
+    public void Answer_UnknownEdnsOption_IsIgnoredAndNotEchoed()
+    {
+        byte[] opt =
+        [
+            0, 0x00, 0x29, 0x04, 0xD0, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x08, 0xFD, 0xE8, 0x00, 0x04, 0xDE, 0xAD, 0xBE, 0xEF,
+        ];
+
+        var response = Answerer.Answer(Query("web.example.test", TypeA, additionals: opt))!;
+
+        Assert.AreEqual(DnsResponseCode.NoError, response.Message.Header.ResponseCode);
+        Assert.IsTrue(response.Message.Answers.Count > 0);
+        Assert.IsNotNull(response.ResponseOpt);
+        Assert.AreEqual(0, response.ResponseOpt.Options.Count);
+    }
+
+    [TestMethod]
     public void Answer_OptWithDnssecOk_AnswersWithTheServerPayloadSizeAndDoCopied()
     {
         var response = Answerer.Answer(Query("web.example.test", TypeA, additionals: Opt(4096, dnssecOk: true)))!;
