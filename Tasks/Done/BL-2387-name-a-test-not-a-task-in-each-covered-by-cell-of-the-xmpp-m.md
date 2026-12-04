@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/Xmpp.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2387 — Name a test, not a task, in each Covered by cell of the Xmpp matrix
 
@@ -22,11 +22,15 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/Xmpp.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/Xmpp.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+The four rows already named their tests (XmppResourceConflictTests); only a trailing "(BL-885)" remained and was removed. Each test was found by grep and its body checked against the row. No row is uncovered.
 
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. Xmpp matrix rows name tests, not tasks
