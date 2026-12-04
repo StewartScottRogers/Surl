@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/SignalR.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2383 — Name a test, not a task, in each Covered by cell of the SignalR matrix
 
@@ -22,12 +22,15 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/SignalR.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/SignalR.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+Row SignalR:RFC6455-4.2-1 now names its tests. Its no-subprotocol half is UNCOVERED in the SignalR tests (only Surl.WebSocket's Accept test covers it); filed as BL-2391.
 
 ## Log
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. SignalR matrix row names its tests; the uncovered half is filed as BL-2391
