@@ -8,7 +8,7 @@ depends-on: []
 touches: []
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2392 — Test the SocketIo rows left uncovered: socketios without a certificate, plaintext password refusal, no subprotocol on the upgrade
 
@@ -33,3 +33,4 @@ Rows in `Documentation/Conformance/Extended/SocketIo.md` marked UNCOVERED (BL-23
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. Tests added for socketios without a certificate, plaintext password refusal and the 101 without Sec-WebSocket-Protocol; matrix rows name them.
