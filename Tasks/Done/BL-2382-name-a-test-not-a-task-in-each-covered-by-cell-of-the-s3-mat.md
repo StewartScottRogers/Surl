@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/S3.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2382 — Name a test, not a task, in each Covered by cell of the S3 matrix
 
@@ -33,3 +33,4 @@ All 8 rows covered by tests found with grep; none uncovered. Rows S3:SigV4-Query
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. Every Covered by cell in the S3 matrix names a test that exists; no row is uncovered
