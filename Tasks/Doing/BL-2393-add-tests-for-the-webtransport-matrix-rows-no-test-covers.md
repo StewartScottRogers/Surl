@@ -28,13 +28,14 @@ Write the tests where the behaviour lives (`WebTransportProtocolServerTests` for
 
 ## Acceptance criteria
 
-- [ ] A WebTransport server test asserts the transport parameters `max_datagram_frame_size` (65535) and `reset_stream_at` the server sends.
-- [ ] A `Surl.Http3` test proves a datagram naming a non-client-bidirectional session ID closes the connection `H3_ID_ERROR`.
-- [ ] `Surl.Http3` tests prove an extended CONNECT missing each of `:protocol`, `:scheme` and `:authority` is reset `H3_MESSAGE_ERROR`.
-- [ ] No row in `Documentation/Conformance/Extended/WebTransport.md` says UNCOVERED, and each test it names is found by `grep`.
+- [x] A WebTransport server test asserts the transport parameters `max_datagram_frame_size` (65535) and `reset_stream_at` the server sends.
+- [x] A `Surl.Http3` test proves a datagram naming a non-client-bidirectional session ID closes the connection `H3_ID_ERROR`.
+- [x] `Surl.Http3` tests prove an extended CONNECT missing each of `:protocol`, `:scheme` and `:authority` is reset `H3_MESSAGE_ERROR`.
+- [x] No row in `Documentation/Conformance/Extended/WebTransport.md` says UNCOVERED, and each test it names is found by `grep`.
 
 ## Notes
 
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.

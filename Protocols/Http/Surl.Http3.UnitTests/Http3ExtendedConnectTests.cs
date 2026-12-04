@@ -129,6 +129,37 @@ public sealed class Http3ExtendedConnectTests
     }
 
     [TestMethod]
+    [DataRow(":protocol")]
+    [DataRow(":scheme")]
+    [DataRow(":authority")]
+    public async Task ServeAsync_ExtendedConnectWithoutAPseudoHeader_ResetsTheStreamWithMessageError(string missing)
+    {
+        using var client = new Http3TestQuicClient();
+        var handler = new UnitTestExtendedConnectHandler("webtransport-h3", (_, _) => throw new AssertFailedException("The session must not reach the handler."));
+        await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token);
+        var fields = new[] { (":method", "CONNECT"), (":protocol", "webtransport-h3"), (":scheme", "https"), (":authority", "127.0.0.1:18050"), (":path", "/") };
+
+        client.Send(0, client.Headers(fields.Where(field => field.Item1 != missing).ToArray()));
+        await client.UntilAsync(() => client.ResetCode(0) is not null, Token);
+
+        Assert.AreEqual(H3MessageError, client.ResetCode(0));
+        Assert.IsNull(client.CloseCode);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_DatagramWithTheLargestQuarterStreamId_IsHeldForItsClientBidirectionalStreamNotRefused()
+    {
+        using var client = new Http3TestQuicClient();
+        var handler = new UnitTestExtendedConnectHandler("webtransport-h3", (_, _) => Task.CompletedTask);
+        var log = await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token);
+
+        client.Flow.DeliverFromClient(client.Quic.SealOneRtt(new QuicDatagramFrame(Convert.FromHexString("CFFFFFFFFFFFFFFF" + "79"))));
+        await client.UntilAsync(() => log.Notes.Any(note => note.StartsWith("An HTTP datagram for stream 4611686018427387900,", StringComparison.Ordinal)), Token);
+
+        Assert.IsNull(client.CloseCode, "Every quarter stream ID below 2^60 names a client bidirectional stream (4 * ID), so no datagram can name another kind.");
+    }
+
+    [TestMethod]
     public async Task ServeAsync_DatagramForNoOpenSession_IsHeldForItsStreamAndNotGivenToAnother()
     {
         using var client = new Http3TestQuicClient();
