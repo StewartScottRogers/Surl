@@ -32,6 +32,7 @@ internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
     private readonly TcpListener ipv6;
     private readonly CancellationTokenSource stop;
     private readonly Task[] accepting;
+    private int disposed;
 
     private UpstreamTestCaseTlsSrpServerHalf(TlsSrpAccounts accounts, TcpListener ipv4, TcpListener ipv6, CancellationToken cancellationToken)
     {
@@ -72,6 +73,11 @@ internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref disposed, 1) == 1)
+        {
+            return;
+        }
+
         await stop.CancelAsync();
         ipv4.Stop();
         ipv6.Stop();
@@ -90,9 +96,9 @@ internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
                 connections.Add(AnswerAsync(client, cancellationToken));
             }
         }
-        catch (Exception exception) when (exception is OperationCanceledException or SocketException or ObjectDisposedException)
+        catch (Exception exception) when (exception is OperationCanceledException or SocketException or ObjectDisposedException or InvalidOperationException)
         {
-            // Stopped.
+            // Stopped: a listener stopped between two accepts raises "Not listening".
         }
 
         await Task.WhenAll(connections);
