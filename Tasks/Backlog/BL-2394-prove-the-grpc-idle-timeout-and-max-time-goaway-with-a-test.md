@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: []
+touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests, Protocols/Http/Surl.Extended.Protocol.Grpc.UnitLibrary, Documentation/Conformance/Extended/Grpc.md]
 requirement: none
 created: 2026-12-04
 completed:

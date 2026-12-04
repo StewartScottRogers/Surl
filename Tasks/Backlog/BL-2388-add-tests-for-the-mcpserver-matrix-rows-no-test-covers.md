@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: []
+touches: [Protocols/Http/Surl.Extended.Protocol.McpServer.UnitTests, Protocols/Http/Surl.Extended.Protocol.McpServer.UnitLibrary, Protocols/Http/Surl.McpServing.UnitTests, Protocols/Http/Surl.McpServing.UnitLibrary, Documentation/Conformance/Extended/McpServer.md]
 requirement: none
 created: 2026-12-04
 completed:
