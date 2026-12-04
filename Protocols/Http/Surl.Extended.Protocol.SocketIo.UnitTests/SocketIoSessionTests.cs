@@ -86,6 +86,35 @@ public sealed partial class SocketIoSessionTests
     }
 
     [TestMethod]
+    public async Task Connect_PasswordOverPlainSocketIoWithoutAllowPlaintextAuth_IsNotAuthorized()
+    {
+        var harness = new SocketIoServerHarness(refusesPlaintextPasswords: true);
+        var client = await SocketIoClient.ConnectAsync(harness);
+
+        client.SendText("40{\"username\":\"alice\",\"password\":\"wonderland\"}");
+
+        var messages = await client.WaitForMessagesAsync(2);
+        Assert.AreEqual("44{\"message\":\"Not authorized\"}", messages[1]);
+        Assert.IsNull(harness.Policy.Logins.Single().TlsSession);
+        await client.EndAsync();
+    }
+
+    [TestMethod]
+    public async Task Connect_PasswordOverSocketIoSWithoutAllowPlaintextAuth_IsAnsweredWithAFreshSid()
+    {
+        var harness = new SocketIoServerHarness(refusesPlaintextPasswords: true);
+        var connection = new UnitTestDuplexConnection(InMemoryConnection.DefaultUpgradeTlsSession);
+        var client = await SocketIoClient.ConnectAsync(harness, connection: connection);
+
+        client.SendText("40{\"username\":\"alice\",\"password\":\"wonderland\"}");
+
+        var messages = await client.WaitForMessagesAsync(2);
+        Assert.StartsWith("40{\"sid\":\"", messages[1]);
+        Assert.AreSame(InMemoryConnection.DefaultUpgradeTlsSession, harness.Policy.Logins.Single().TlsSession);
+        await client.EndAsync();
+    }
+
+    [TestMethod]
     [DataRow("")]
     [DataRow("{\"token\":\"wrong\"}")]
     [DataRow("{\"username\":\"alice\",\"password\":\"wrong\"}")]

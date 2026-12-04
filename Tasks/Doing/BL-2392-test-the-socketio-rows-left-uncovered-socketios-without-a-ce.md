@@ -22,10 +22,10 @@ Rows in `Documentation/Conformance/Extended/SocketIo.md` marked UNCOVERED (BL-23
 
 ## Acceptance criteria
 
-- [ ] A test runs `socketios` without a certificate and expects exit code CertificateProblem (58).
-- [ ] A test shows plain `socketio` refusing a password without `--allow-plaintext-auth`, and `socketios` accepting it.
-- [ ] A test shows the 101 upgrade response carries no `Sec-WebSocket-Protocol` field.
-- [ ] The three UNCOVERED marks in the SocketIo matrix name those tests.
+- [x] A test runs `socketios` without a certificate and expects exit code CertificateProblem (58).
+- [x] A test shows plain `socketio` refusing a password without `--allow-plaintext-auth`, and `socketios` accepting it.
+- [x] A test shows the 101 upgrade response carries no `Sec-WebSocket-Protocol` field.
+- [x] The three UNCOVERED marks in the SocketIo matrix name those tests.
 
 ## Notes
 

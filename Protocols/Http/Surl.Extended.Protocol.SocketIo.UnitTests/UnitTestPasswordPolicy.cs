@@ -8,9 +8,11 @@ namespace Surl.Extended.Protocol.SocketIo;
 /// account set of the bearer token <see cref="Token"/> (the empty-name account) and
 /// <see cref="UserName"/> with <see cref="Password"/>: a login without credentials is
 /// <c>AcceptedUnchecked</c> only when <paramref name="allowsAnonymous"/>, and anything else is
-/// refused. It records every login it judges.
+/// refused. When <paramref name="refusesPlaintextPasswords"/>, a password or token on a connection with
+/// no TLS session is <c>RefusedPlaintext</c> first, as without <c>--allow-plaintext-auth</c>. It
+/// records every login it judges.
 /// </summary>
-internal sealed class UnitTestPasswordPolicy(bool allowsAnonymous) : IAuthenticationPolicy
+internal sealed class UnitTestPasswordPolicy(bool allowsAnonymous, bool refusesPlaintextPasswords = false) : IAuthenticationPolicy
 {
     public const string Token = "secret-token";
 
@@ -25,6 +27,11 @@ internal sealed class UnitTestPasswordPolicy(bool allowsAnonymous) : IAuthentica
         lock (Logins)
         {
             Logins.Add(login);
+        }
+
+        if (refusesPlaintextPasswords && login.Password is not null && login.TlsSession is null)
+        {
+            return ValueTask.FromResult(PasswordLoginVerdict.RefusedPlaintext);
         }
 
         var password = login.Password is { } bytes ? Encoding.UTF8.GetString(bytes.Span) : null;

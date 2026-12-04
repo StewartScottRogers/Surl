@@ -108,6 +108,20 @@ public sealed class SocketIoRequestAnswererTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_UpgradeOfferingSubprotocols_Is101WithoutASecWebSocketProtocolField()
+    {
+        var harness = new SocketIoServerHarness();
+
+        var client = await SocketIoClient.ConnectAsync(harness, extraFields: "Sec-WebSocket-Protocol: chat, superchat\r\n");
+
+        var written = Encoding.ASCII.GetString(client.Connection.WrittenBytes);
+        var head = written[..written.IndexOf("\r\n\r\n", StringComparison.Ordinal)];
+        Assert.StartsWith("HTTP/1.1 101 Switching Protocols\r\n", head);
+        Assert.DoesNotContain("Sec-WebSocket-Protocol", head, StringComparison.OrdinalIgnoreCase);
+        await client.EndAsync();
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_AbsoluteFormTargetWithAnAuthorizationField_IsUpgradedWithoutJudgingIt()
     {
         var harness = new SocketIoServerHarness();
