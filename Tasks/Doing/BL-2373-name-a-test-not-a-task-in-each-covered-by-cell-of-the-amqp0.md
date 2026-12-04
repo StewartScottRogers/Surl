@@ -22,10 +22,12 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/Amqp0.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/Amqp0.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+All three rows (Surl-Exchange-1, Surl-Storage-1, Surl-Tls-1) now name tests found with grep. No row is uncovered. The Tls row also corrected: amqps TLS is the serving engine's via TlsSchemes, not an ImplicitTlsSchemeServer registration.
 
 ## Log
 
