@@ -8,7 +8,7 @@ depends-on: []
 touches: []
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2391 — Test that the SignalR 101 upgrade answer carries no Sec-WebSocket-Protocol
 
@@ -22,8 +22,8 @@ Found by BL-2383. Row `SignalR:RFC6455-4.2-1` in `Documentation/Conformance/Exte
 
 ## Acceptance criteria
 
-- [ ] A `SignalRRequestAnswererTests` test upgrades with `Sec-WebSocket-Protocol` offered and asserts the `101` has no such field.
-- [ ] The `SignalR:RFC6455-4.2-1` row names that test and no longer says UNCOVERED.
+- [x] A `SignalRRequestAnswererTests` test upgrades with `Sec-WebSocket-Protocol` offered and asserts the `101` has no such field.
+- [x] The `SignalR:RFC6455-4.2-1` row names that test and no longer says UNCOVERED.
 
 ## Notes
 
@@ -31,3 +31,4 @@ Found by BL-2383. Row `SignalR:RFC6455-4.2-1` in `Documentation/Conformance/Exte
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. SignalR 101 no-subprotocol test added and named in the RFC6455-4.2-1 row
