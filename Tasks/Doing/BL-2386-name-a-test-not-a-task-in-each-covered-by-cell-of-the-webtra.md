@@ -22,10 +22,12 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/WebTransport.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/WebTransport.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+Uncovered (filed as BL-2390): WTH3-3.1-3 and WTH3-3.1-4 (composed server options), WTH3-4-1 (datagram half), RFC9220-3-1 (missing :protocol, :scheme, :authority). Other rows now name Surl.Http3 or Surl.Quic tests.
 
 ## Log
 
