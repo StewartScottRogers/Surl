@@ -1,5 +1,5 @@
 ---
-id: BL-2388
+id: BL-2390
 title: Cover the two uncovered DnsQuery matrix rows with tests
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-04
 completed:
 ---
-# BL-2388 — Cover the two uncovered DnsQuery matrix rows with tests
+# BL-2390 — Cover the two uncovered DnsQuery matrix rows with tests
 
 ## Goal
 

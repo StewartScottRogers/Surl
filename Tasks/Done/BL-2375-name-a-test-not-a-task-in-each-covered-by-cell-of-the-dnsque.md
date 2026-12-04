@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/DnsQuery.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2375 — Name a test, not a task, in each Covered by cell of the DnsQuery matrix
 
@@ -22,12 +22,15 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/DnsQuery.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/DnsQuery.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+83 rows now name tests (each found by grep; bodies read). Uncovered, listed in the matrix and filed as BL-2390: DnsQuery:RFC6891-6.1.2-1 (unknown EDNS options ignored) and DnsQuery:RFC9250-4.3-1 (DOQ_EXCESSIVE_LOAD close). Weak spots noted in the cells: DoT is not padded (RFC8467-4.1-1 proved for DoH and DoQ), RFC8310-9-1 cites the listener default TLS range.
 
 ## Log
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. DnsQuery matrix names tests, not tasks; 2 uncovered rows filed as BL-2390

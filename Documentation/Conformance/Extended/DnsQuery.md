@@ -1,4 +1,4 @@
-﻿# DnsQuery requirement matrix
+# DnsQuery requirement matrix
 
 The server-side requirements `Surl.Extended.Protocol.DnsQuery` answers, for the `dns` scheme
 (ADR-0083 decision 9). Written from the specifications
@@ -58,7 +58,7 @@ cover it.
 | ID | Level | Requirement | Covered by |
 | --- | --- | --- | --- |
 | DnsQuery:RFC6891-6.1.1-1 | MUST | A query with more than one OPT record is answered FORMERR. | `DnsQueryAnswererTests.Answer_TwoOptRecords_IsFormatErrorWithNoOpt` |
-| DnsQuery:RFC6891-6.1.2-1 | MUST | Unknown EDNS options are ignored. | UNCOVERED, BL-2388: no test sends an unknown EDNS option and checks it is ignored |
+| DnsQuery:RFC6891-6.1.2-1 | MUST | Unknown EDNS options are ignored. | UNCOVERED, BL-2390: no test sends an unknown EDNS option and checks it is ignored |
 | DnsQuery:RFC6891-6.1.3-1 | MUST | A query with an EDNS version the server does not implement is answered BADVERS with the version it does. | `DnsQueryAnswererTests.Answer_OptVersionOne_IsBadVersWithAnOptOfVersionZero` |
 | DnsQuery:RFC6891-6.2.5-1 | MUST | A requestor payload size below 512 is treated as 512. | `DnsUdpResponseWriterTests.LimitFor_PayloadSize_IsClampedFrom512To1232` |
 | DnsQuery:RFC6891-7-1 | MUST | A response to a query with OPT carries an OPT; a response to a query without one carries none. | `DnsQueryAnswererTests.Answer_Query_EchoesTheIdOpcodeRdAndQuestionWithQrSetAndRaClear`, `DnsQueryAnswererTests.Answer_OptWithDnssecOk_AnswersWithTheServerPayloadSizeAndDoCopied` |
@@ -126,7 +126,7 @@ cover it.
 | DnsQuery:RFC9250-4.2-2 | MUST | Each query is answered on its own client-initiated bidirectional stream, independently. | `DnsOverQuicConnectionServerTests.ServeAsync_TwoStreams_AreAnsweredIndependently` |
 | DnsQuery:RFC9250-4.2.1-1 | MUST | A query with a non-zero Message ID is a protocol error. | `DnsOverQuicConnectionServerTests.ServeAsync_QueryWithNonZeroId_ClosesTheConnectionWithProtocolError` |
 | DnsQuery:RFC9250-4.3.3-1 | SHOULD | A protocol error closes the connection with `DOQ_PROTOCOL_ERROR`. | `DnsOverQuicConnectionServerTests.ServeAsync_QueryWithNonZeroId_ClosesTheConnectionWithProtocolError`, `DnsOverQuicConnectionServerTests.ServeAsync_MalformedStream_ClosesTheConnectionWithProtocolError`, `DnsOverQuicConnectionServerTests.ServeAsync_BytesAfterTheQuery_CloseTheConnectionWithProtocolError` |
-| DnsQuery:RFC9250-4.3-1 | MAY | Excessive load closes the connection with `DOQ_EXCESSIVE_LOAD`. | UNCOVERED (the DOQ_EXCESSIVE_LOAD close), BL-2388; the refused flow is `DnsOverQuicProtocolServerTests.WriteRefusalAsync_FirstInitial_SendsOneInitialHoldingConnectionCloseConnectionRefused` (ADR-0092 amendment 2, BL-832) |
+| DnsQuery:RFC9250-4.3-1 | MAY | Excessive load closes the connection with `DOQ_EXCESSIVE_LOAD`. | UNCOVERED (the DOQ_EXCESSIVE_LOAD close), BL-2390; the refused flow is `DnsOverQuicProtocolServerTests.WriteRefusalAsync_FirstInitial_SendsOneInitialHoldingConnectionCloseConnectionRefused` (ADR-0092 amendment 2, BL-832) |
 | DnsQuery:RFC9250-4.3.1-1 | MUST | A stream the client cancels is not answered. | `DnsOverQuicConnectionServerTests.ServeAsync_StreamResetBeforeItsQueryIsWhole_IsDroppedWithoutAnAnswer` |
 | DnsQuery:RFC9250-4.2.2-1 | MUST | A zone transfer over DoQ sends all its responses on the query's stream. | `DnsOverQuicConnectionServerTests.ServeAsync_AnswerWithSeveralMessages_SendsEachLengthPrefixedAndFinAfterTheLast` |
 | DnsQuery:RFC9250-4.5-1 | MUST NOT | A query that changes state is not answered from 0-RTT data. | n/a: ADR-0082 issues no session tickets and accepts no 0-RTT, so no early data ever arrives |
