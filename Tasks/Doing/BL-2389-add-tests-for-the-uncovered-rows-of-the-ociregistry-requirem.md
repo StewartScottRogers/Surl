@@ -37,3 +37,4 @@ Tests go in `Surl.Extended.Protocol.OciRegistry.UnitTests` (or `Surl.Composition
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
