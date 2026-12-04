@@ -22,8 +22,8 @@ BL-2362 (commit 48cba9ef0) fixed the stall that made case 1533 time out on linux
 
 ## Acceptance criteria
 
-- [ ] `upstream-test-cases-passing.linux-x64.txt` lists 1533, and no case was removed from it.
-- [ ] The linux-x64 row of `Upstream-Test-Case-Pass-Rate.md` shows run 47381510421's commit and counts, with one sentence saying 1533 now passes because of BL-2362.
+- [x] `upstream-test-cases-passing.linux-x64.txt` lists 1533, and no case was removed from it.
+- [x] The linux-x64 row of `Upstream-Test-Case-Pass-Rate.md` shows run 47381510421's commit and counts, with one sentence saying 1533 now passes because of BL-2362.
 - [ ] The whole-solution build is clean and the fast tests are green.
 
 ## Notes
