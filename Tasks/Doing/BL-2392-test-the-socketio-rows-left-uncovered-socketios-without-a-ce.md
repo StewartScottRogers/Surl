@@ -32,3 +32,4 @@ Rows in `Documentation/Conformance/Extended/SocketIo.md` marked UNCOVERED (BL-23
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
