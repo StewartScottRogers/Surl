@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2369 — Make the MQTT5 resend-not-written-within-the-keep-alive test pass under a loaded run
 
@@ -48,3 +48,4 @@ Result: 50 of 50 runs passed (0 failed) with 8 CPU-burner jobs and 6 concurrent 
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. The resend 0x8D test advances each keep-alive stretch's timer, so it no longer races the delivery write count; 50/50 under load
