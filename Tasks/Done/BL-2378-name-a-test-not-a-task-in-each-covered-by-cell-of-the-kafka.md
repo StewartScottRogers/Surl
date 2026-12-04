@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/Kafka.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2378 — Name a test, not a task, in each Covered by cell of the Kafka matrix
 
@@ -33,3 +33,4 @@ The three rows (Surl-Offsets-1, Surl-Offsets-2, Surl-GroupAccess-1) already name
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. Kafka matrix Covered by cells name only tests, each found by grep
