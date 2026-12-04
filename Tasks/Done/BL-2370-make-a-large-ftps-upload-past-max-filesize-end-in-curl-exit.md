@@ -45,3 +45,4 @@ Decide from upstream curl's behaviour and the FTP specification what a faithful 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
 - 2026-12-04: Doing -> Done. A refused FTP upload is discarded until the client stops, so pinned curl exits 70 not 55; 30 loaded Windows runs pass, macOS CI to confirm
+- 2026-12-04: Confirmed on macOS: CI run 47404961630 (attempts=2, commit a4505380f) passed both Upload_LargeFilePastMaxFilesize tests on macos-latest and ubuntu-latest in both attempts (4 of 4 each).
