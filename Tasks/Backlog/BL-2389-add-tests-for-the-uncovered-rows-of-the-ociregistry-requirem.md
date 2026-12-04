@@ -1,5 +1,5 @@
 ---
-id: BL-2388
+id: BL-2389
 title: Add tests for the uncovered rows of the OciRegistry requirement matrix
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-04
 completed:
 ---
-# BL-2388 — Add tests for the uncovered rows of the OciRegistry requirement matrix
+# BL-2389 — Add tests for the uncovered rows of the OciRegistry requirement matrix
 
 ## Goal
 
