@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2371 — Stop the TLS-SRP test server half from accepting on a stopped listener when it is disposed
 
@@ -33,13 +33,16 @@ System.InvalidOperationException: Not listening. You must call the Start() metho
 
 ## Acceptance criteria
 
-- [ ] Notes state the cause: which path stopped the listener before `DisposeAsync`'s accept.
-- [ ] A fast test reproduces it (disposing a server half whose listener is stopped, or disposing one twice) and passes with the fix.
-- [ ] The whole-solution build is clean and the fast tests are green.
+- [x] Notes state the cause: which path stopped the listener before `DisposeAsync`'s accept.
+- [x] A fast test reproduces it (disposing a server half whose listener is stopped, or disposing one twice) and passes with the fix.
+- [x] The whole-solution build is clean and the fast tests are green.
 
 ## Notes
+
+Cause: the accept loop re-enters AcceptTcpClientAsync after a connection while DisposeAsync has already called TcpListener.Stop(), which throws InvalidOperationException ("Not listening"). The catch filter did not name it, so it escaped through Task.WhenAll in DisposeAsync. BL-2366's retry path is not involved: each attempt owns its own `await using` server half. Fix: the filter also ends on InvalidOperationException, and DisposeAsync is idempotent (a second call used to hit the disposed CancellationTokenSource). Tests: UpstreamTestCaseTlsSrpServerHalfTests.
 
 ## Log
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. TLS-SRP server half disposes safely on a stopped listener and when disposed twice
