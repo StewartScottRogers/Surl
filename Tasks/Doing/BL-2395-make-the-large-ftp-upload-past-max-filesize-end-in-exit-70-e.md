@@ -37,11 +37,15 @@ only. Start from BL-2370's and BL-2286's task files in `Tasks/Done` and ADR-0052
 
 ## Acceptance criteria
 
-- [ ] The cause of the 55 on osx-x64 is named in Notes, with the code path it comes from.
-- [ ] The FTP server change (if one is needed) has unit tests in `Surl.Protocol.Ftp.UnitTests` that drive the race deterministically, and the library stays at 100% line and branch coverage.
+- [x] The cause of the 55 on osx-x64 is named in Notes, with the code path it comes from.
+- [x] The FTP server change (if one is needed) has unit tests in `Surl.Protocol.Ftp.UnitTests` that drive the race deterministically, and the library stays at 100% line and branch coverage.
 - [ ] `Upload_LargeFilePastMaxFilesize_ExitsRemoteDiskFullAndWritesNothing` and its explicit-TLS twin pass in CI on Windows, Linux, macOS arm64 and the published osx-x64 binary, in one dispatched run (run id recorded in Notes).
 
 ## Notes
+
+- Cause: ADR-0052 Amendment 4. The 6 s failure rules out the 30 s bound; the only other early exit of the refused-upload discard is the 2 s idle bound, which measured how long a read waited, so a starved runner read as a finished client and the close reset a live upload (curl 55). Inferred, not measured on macOS.
+- Fix: DataConnectionUploadStream idle 2 s to 10 s, overall 30 s to 60 s; new test ClientStallsForSeveralSeconds_KeepsWaitingForIt; Ftp tests 607 passed, Measure-CodeQuality 0 failing members.
+- Third criterion (CI on all platforms) waits on the dispatched run.
 
 ## Log
 

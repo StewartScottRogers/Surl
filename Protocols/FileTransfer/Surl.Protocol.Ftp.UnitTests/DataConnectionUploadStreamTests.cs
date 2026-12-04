@@ -124,6 +124,29 @@ public sealed class DataConnectionUploadStreamTests
     }
 
     [TestMethod]
+    public async Task OpenIfUnopenedThenCloseConnectionAsync_ClientStallsForSeveralSeconds_KeepsWaitingForIt()
+    {
+        var clock = new ManualTimeProvider();
+        var dataConnection = new InMemoryConnection([new byte[100]], peerHalfClosesWhenExhausted: false);
+        await using var stream = await StreamOverAsync(dataConnection, () => { }, clock);
+
+        var closing = stream.OpenIfUnopenedThenCloseConnectionAsync().AsTask();
+        while (clock.PendingTimerCount < 2)
+        {
+            await Task.Delay(10, TestContext.CancellationToken);
+        }
+
+        // A slow or starved runner can stall a client past the earlier 2 s without it being done.
+        clock.Advance(TimeSpan.FromSeconds(5));
+
+        Assert.IsFalse(closing.IsCompleted);
+        Assert.IsFalse(dataConnection.Disposed);
+        clock.Advance(DataConnectionUploadStream.RefusedUploadIdleLimit);
+        await closing.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+        Assert.IsTrue(dataConnection.Disposed);
+    }
+
+    [TestMethod]
     public async Task OpenIfUnopenedThenCloseConnectionAsync_ClientResets_ClosesWithoutThrowing()
     {
         var dataConnection = new InMemoryConnection([new byte[100]], peerResetsWhenExhausted: true);
