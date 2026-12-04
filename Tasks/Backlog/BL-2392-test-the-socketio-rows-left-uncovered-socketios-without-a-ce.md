@@ -1,5 +1,5 @@
 ---
-id: BL-2389
+id: BL-2392
 title: Test the SocketIo rows left uncovered: socketios without a certificate, plaintext password refusal, no subprotocol on the upgrade
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-04
 completed:
 ---
-# BL-2389 — Test the SocketIo rows left uncovered: socketios without a certificate, plaintext password refusal, no subprotocol on the upgrade
+# BL-2392 — Test the SocketIo rows left uncovered: socketios without a certificate, plaintext password refusal, no subprotocol on the upgrade
 
 ## Goal
 

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/SocketIo.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2384 — Name a test, not a task, in each Covered by cell of the SocketIo matrix
 
@@ -31,3 +31,4 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. SocketIo matrix Covered by cells name tests; uncovered rows marked, filed as BL-2392
