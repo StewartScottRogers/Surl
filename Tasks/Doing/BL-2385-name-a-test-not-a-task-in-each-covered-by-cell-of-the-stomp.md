@@ -22,10 +22,12 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/Stomp.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/Stomp.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+One row named a task (Stomp:Surl-Tls-1, BL-533); it now names the composition test and the two live `stomps` Integration tests, all found by grep. No row is uncovered.
 
 ## Log
 
