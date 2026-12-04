@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/Grpc.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2377 — Name a test, not a task, in each Covered by cell of the Grpc matrix
 
@@ -22,12 +22,15 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/Grpc.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/Grpc.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+Rows now naming tests: HTTP2-Requests-7, HTTP2-Responses-7, HTTP2-Errors-3, HTTP2-GoAway-1 (shutdown case), HTTP2-Ping-1, HTTP2-Security-2. Uncovered: the `--idle-timeout` and `--max-time` GOAWAY part of HTTP2-GoAway-1; it keeps a task ID, marked UNCOVERED, and follow-up BL-2394 is filed.
 
 ## Log
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. Grpc matrix Covered by cells name tests; idle-timeout/max-time GOAWAY left uncovered, BL-2394 filed
