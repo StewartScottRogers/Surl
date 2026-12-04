@@ -30,3 +30,4 @@ Found by BL-2383. Row `SignalR:RFC6455-4.2-1` in `Documentation/Conformance/Exte
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
