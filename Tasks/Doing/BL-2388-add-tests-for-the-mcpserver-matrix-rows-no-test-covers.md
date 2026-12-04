@@ -39,3 +39,4 @@ Tests go in `Protocols/Http/Surl.Extended.Protocol.McpServer.UnitTests` (the har
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
