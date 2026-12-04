@@ -22,10 +22,12 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/GoogleCloudStorage.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/GoogleCloudStorage.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+All 9 rows now name tests; none left uncovered. The two history mentions (BL-718, BL-1026) were dropped. GCS:Surl-Tls-3's plain-text Bearer refusal is covered in Surl.Authentication (BasicAndBearerAuthenticationTests), not a GCS-specific test.
 
 ## Log
 
