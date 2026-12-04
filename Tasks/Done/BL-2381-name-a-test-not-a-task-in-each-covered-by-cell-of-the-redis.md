@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/Redis.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2381 — Name a test, not a task, in each Covered by cell of the Redis matrix
 
@@ -33,3 +33,4 @@ All 3 rows covered (PubSub-8, URI-1, URI-2); no row left uncovered.
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. Redis matrix Covered by cells name tests, not tasks
