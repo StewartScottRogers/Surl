@@ -31,3 +31,4 @@ Found by BL-2377 (2026-12-04): row `Grpc:HTTP2-GoAway-1` in `Documentation/Confo
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
