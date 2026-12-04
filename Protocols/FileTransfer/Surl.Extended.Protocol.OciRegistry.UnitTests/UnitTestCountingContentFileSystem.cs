@@ -46,7 +46,16 @@ internal sealed class UnitTestCountingContentFileSystem(IContentFileSystem inner
 
     public void DeleteFile(string path) => inner.DeleteFile(path);
 
-    public void MoveFileReplacing(string source, string destination) => inner.MoveFileReplacing(source, destination);
+    /// <summary>
+    /// Each <c>MoveFileReplacing</c> call, as (source, destination), in order.
+    /// </summary>
+    public ConcurrentQueue<(string Source, string Destination)> ReplacingMoves { get; } = new();
+
+    public void MoveFileReplacing(string source, string destination)
+    {
+        ReplacingMoves.Enqueue((source, destination));
+        inner.MoveFileReplacing(source, destination);
+    }
 
     public void MoveFileWithoutReplacing(string source, string destination) => inner.MoveFileWithoutReplacing(source, destination);
 

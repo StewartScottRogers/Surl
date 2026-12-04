@@ -77,4 +77,20 @@ public sealed partial class SurlServerCompositionTests
             new[] { "(58) oci://127.0.0.1:0/ needs a certificate: give --cert <file>, or --self-signed for a throwaway one" },
             start.Failure.Lines.ToArray());
     }
+
+    [TestMethod]
+    [DataRow("--tlsuser")]
+    [DataRow("--tlsauthtype")]
+    public async Task ComposeAsync_OciUnderTlsSrpAndNoCertificate_StartsInsteadOfFailingWithCertificateProblem(string srpOption)
+    {
+        var seams = new StartTestSeams().Seams with { AreExtensionsTurnedOn = true };
+        string[] srp = srpOption == "--tlsuser" ? ["--tlsuser", "u", "--tlspassword", "p"] : ["--tlsauthtype", "SRP", "--tlsuser", "u", "--tlspassword", "p"];
+
+        var start = await SurlServerComposition.ComposeAsync(
+            StartTestSeams.ParseWithOci([.. srp, "oci://127.0.0.1:0"]), seams, TestContext.CancellationToken);
+        await using var serving = start.Serving!;
+
+        Assert.IsNull(start.Failure);
+        Assert.IsNotNull(serving.Servers.OfType<OciRegistryProtocolServer>().Single());
+    }
 }

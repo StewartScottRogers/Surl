@@ -29,10 +29,12 @@ Tests go in `Surl.Extended.Protocol.OciRegistry.UnitTests` (or `Surl.Composition
 
 ## Acceptance criteria
 
-- [ ] Each of the five rows above has a passing test, named in its "Covered by" cell with its UNCOVERED text removed.
-- [ ] The `OCI:Surl-Store-8` discrepancy between the row and `OciRepository` is resolved and recorded.
+- [x] Each of the five rows above has a passing test, named in its "Covered by" cell with its UNCOVERED text removed.
+- [x] The `OCI:Surl-Store-8` discrepancy between the row and `OciRepository` is resolved and recorded.
 
 ## Notes
+
+OCI:Surl-Store-8: the code is right and the row was wrong. ADR-0130 decision 1 stages at <repository>/blobs/oci-upload-<id> (hidden .surl-upload-<guid> file) because the store refuses writes under /.surl, and decision 3 has no start-up sweep. The row is fixed to say so. Tests: OciStoreRowsTests (8 cases) in the OciRegistry tests and one SRP test in Surl.Composition.UnitTests. The harness gained RestartServer; the counting file system records ReplacingMoves.
 
 ## Log
 

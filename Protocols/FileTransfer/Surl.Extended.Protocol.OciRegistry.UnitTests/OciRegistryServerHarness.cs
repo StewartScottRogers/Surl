@@ -276,7 +276,13 @@ internal sealed class OciRegistryServerHarness
 
     public ContentStore Store { get; }
 
-    public OciRegistryProtocolServer Server { get; }
+    public OciRegistryProtocolServer Server { get; private set; }
+
+    /// <summary>
+    /// Stops the server and starts a new one over the same content store, as a restart under
+    /// <c>--directory</c> does: everything the old one kept in memory is gone.
+    /// </summary>
+    public void RestartServer() => Server = new OciRegistryProtocolServer(Store, Policy, TimeProvider, () => Guid.Parse(SessionId(Interlocked.Increment(ref sessionCount))), OciTokenBook.MaxLiveTokens, new ObjectMetadataIndex(CountingFileSystem, InMemoryContentFileSystem.RootPath, persists: false), new CountingRandomNumberGenerator());
 
     public RecordingExchangeLog Log { get; } = new();
 
