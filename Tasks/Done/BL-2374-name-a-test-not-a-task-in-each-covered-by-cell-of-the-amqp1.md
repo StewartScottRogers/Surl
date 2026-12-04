@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/Amqp1.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2374 — Name a test, not a task, in each Covered by cell of the Amqp1 matrix
 
@@ -22,12 +22,15 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/Amqp1.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/Amqp1.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+Rows Security-5.2.1-1 and Surl-Storage-1 now name tests found with grep. Row Security-5.3.1-3 keeps BL-1884 only as history prose in its Requirement cell; its Covered by cell already named tests. No row is uncovered.
 
 ## Log
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. Amqp1 matrix Covered by cells name tests, not tasks
