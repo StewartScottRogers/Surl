@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/OciRegistry.md, Protocols/FileTransfer/Surl.Extended.Protocol.OciRegistry.UnitTests]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2389 — Add tests for the uncovered rows of the OciRegistry requirement matrix
 
@@ -40,3 +40,4 @@ OCI:Surl-Store-8: the code is right and the row was wrong. ADR-0130 decision 1 s
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. Five UNCOVERED OciRegistry rows now name passing tests; Store-8 row corrected to ADR-0130
