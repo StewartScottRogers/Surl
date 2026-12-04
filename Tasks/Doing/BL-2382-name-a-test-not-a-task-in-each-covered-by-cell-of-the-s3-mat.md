@@ -22,10 +22,12 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Acceptance criteria
 
-- [ ] Every table row in `Documentation/Conformance/Extended/S3.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
-- [ ] Rows no test covers are listed in Notes.
+- [x] Every table row in `Documentation/Conformance/Extended/S3.md` whose "Covered by" cell named a task now names a test, and `grep` finds each named test.
+- [x] Rows no test covers are listed in Notes.
 
 ## Notes
+
+All 8 rows covered by tests found with grep; none uncovered. Rows S3:SigV4-QueryString-1, -2, Chunked-1, -4 name tests in Surl.Authentication.UnitTests (AwsSigV4PresignedAndChunkedTests). S3:PutObject-6 names the BadDigest and echo tests (trailer and field checksums).
 
 ## Log
 
