@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/Amqp0.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2373 — Name a test, not a task, in each Covered by cell of the Amqp0 matrix
 
@@ -33,3 +33,4 @@ All three rows (Surl-Exchange-1, Surl-Storage-1, Surl-Tls-1) now name tests foun
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
+- 2026-12-04: Doing -> Done. Amqp0 matrix Covered by cells name tests instead of tasks
