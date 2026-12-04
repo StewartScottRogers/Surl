@@ -33,3 +33,5 @@ Follow-up to BL-2362. CI run 47219453113 (commit ef451595a) still records `test1
 - 2026-12-03: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
 - 2026-12-03: Waiting for run:47224305324 (ci) dispatched on factory/phase-1 at da633401f.
 - 2026-12-03: Doing -> Blocked. Waiting for run:47224305324 (ci)
+- 2026-12-04: Blocked -> Backlog. CI run 47224305324 completed (success on all three systems); evidence ready to read
+- 2026-12-04: Backlog -> Doing. Claimed by a Claude subagent (coordinator session)
