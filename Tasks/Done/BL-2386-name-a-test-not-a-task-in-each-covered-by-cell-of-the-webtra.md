@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/WebTransport.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2386 — Name a test, not a task, in each Covered by cell of the WebTransport matrix
 
@@ -27,9 +27,10 @@ Split from BL-2372 (2026-12-04), which brought the roadmap up to date and found 
 
 ## Notes
 
-Uncovered (filed as BL-2390): WTH3-3.1-3 and WTH3-3.1-4 (composed server options), WTH3-4-1 (datagram half), RFC9220-3-1 (missing :protocol, :scheme, :authority). Other rows now name Surl.Http3 or Surl.Quic tests.
+Uncovered (filed as BL-2393): WTH3-3.1-3 and WTH3-3.1-4 (composed server options), WTH3-4-1 (datagram half), RFC9220-3-1 (missing :protocol, :scheme, :authority). Other rows now name Surl.Http3 or Surl.Quic tests.
 
 ## Log
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. WebTransport matrix Covered-by cells name tests; 4 rows UNCOVERED, filed as BL-2393

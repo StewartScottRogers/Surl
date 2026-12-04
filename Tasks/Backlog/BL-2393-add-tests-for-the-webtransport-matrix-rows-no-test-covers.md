@@ -1,5 +1,5 @@
 ---
-id: BL-2390
+id: BL-2393
 title: Add tests for the WebTransport matrix rows no test covers
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-04
 completed:
 ---
-# BL-2390 — Add tests for the WebTransport matrix rows no test covers
+# BL-2393 — Add tests for the WebTransport matrix rows no test covers
 
 ## Goal
 
