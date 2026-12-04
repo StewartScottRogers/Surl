@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/Stomp.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2385 — Name a test, not a task, in each Covered by cell of the Stomp matrix
 
@@ -33,3 +33,4 @@ One row named a task (Stomp:Surl-Tls-1, BL-533); it now names the composition te
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. Stomp TLS row now names its covering tests
