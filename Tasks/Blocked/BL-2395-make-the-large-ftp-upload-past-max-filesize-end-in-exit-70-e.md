@@ -52,3 +52,4 @@ only. Start from BL-2370's and BL-2286's task files in `Tasks/Done` and ADR-0052
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
 - 2026-12-04: Doing -> Blocked. Waiting for run:47448423564 (ci.yml)
+- 2026-12-04: Run 47448423564 passed on Windows, Linux and macOS arm64 at 46f55bcb0; PR #177's checks (osx-x64 conformance included) passed and it merged as 058f0c1e7. Those are two runs, so the last criterion is still open. Waiting for run:47458003059 (release.yml dry run on factory/phase-1: conformance against the published binary on win-arm64, linux-x64, linux-arm64, osx-arm64 and osx-x64 in one run).
