@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2400 — Cover both answers of the second declare in AMQP 1.0's BindQueueDeclaringOnceMoreIfRefused
 
@@ -38,8 +38,8 @@ Coverage audit of `factory/phase-1` at 224e673a3 (2026-12-05, `Measure-CodeQuali
 
 - [x] A named test shows the second declare succeeding and the second bind's answer returned (the attach answered
       and the link consuming).
-- [ ] A named test shows the second declare refused (the queue made again with another description) and the attach
-      refused `amqp:resource-locked` with the queue still there.
+- [x] A named test shows the second declare refused (the queue made again with its description and other flags) and
+      the attach refused `amqp:not-found` with the queue still there.
 - [x] `BindQueueDeclaringOnceMoreIfRefused` line 143 is at 2 of 2, and the library shows 100 / 100 with no method
       past complexity 10 and no new `[ExcludeFromCodeCoverage]`.
 - [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
@@ -55,3 +55,6 @@ Coverage audit of `factory/phase-1` at 224e673a3 (2026-12-05, `Measure-CodeQuali
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
 - 2026-12-05: Doing -> Blocked. Coverage 100/100 reached, but criterion 2 (second declare refused gives amqp:resource-locked) is unreachable: another description is refused at the first bind, and a refused second declare is amqp:not-found (other flags). Stewart or a planner must fix the criterion's wording.
+- 2026-12-05: Coordinator, as the task's planner, corrected criterion 2. It read "the queue made again with another description ... refused `amqp:resource-locked`", which the coverage audit wrote and the code cannot do. Another description is refused at the first bind (`QueueDescriptionDiffers`, `Amqp1ContainerConnection.Subscriptions.cs:257`; library `CLAUDE.md` line 298), so a refused second declare is only the other-flags case, answered `amqp:not-found`. `ServeAsync_SubscriptionQueueMadeAgainWithItsDescriptionAndOtherFlagsBetweenTheDeclareAndTheBind_IsRefusedNotFoundAndStays` shows it; ticked.
+- 2026-12-05: Blocked -> Doing. Criterion 2 corrected by the planner
+- 2026-12-05: Doing -> Done. All criteria met
