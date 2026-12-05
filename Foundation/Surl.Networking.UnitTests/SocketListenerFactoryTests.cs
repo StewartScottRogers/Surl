@@ -6,7 +6,6 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Networking;
 
 [TestClass]
-[TestCategory("Integration")]
 public sealed class SocketListenerFactoryTests
 {
     public TestContext TestContext { get; set; } = null!;
@@ -25,6 +24,21 @@ public sealed class SocketListenerFactoryTests
 
         Assert.AreEqual(client.Client.LocalEndPoint, connection.RemoteEndPoint);
         Assert.AreEqual(listenEndPoint.Port, listener.ListenUrl.BoundPort);
+    }
+
+    [TestMethod]
+    public async Task StartSharedPortListenersAsync_IPv4LoopbackPortZero_BindsTcpAndUdpOnOnePort()
+    {
+        var factory = new SocketListenerFactory();
+
+        var listeners = await factory.StartSharedPortListenersAsync(
+            new ListenUrl("https", "127.0.0.1", 0), TestContext.CancellationToken);
+        await using var connectionListener = listeners.ConnectionListener;
+        await using var datagramListener = listeners.DatagramListener;
+
+        Assert.AreEqual(
+            listeners.ConnectionListener.BoundEndPoints.Single(),
+            listeners.DatagramListener.BoundEndPoints.Single());
     }
 
     [TestMethod]

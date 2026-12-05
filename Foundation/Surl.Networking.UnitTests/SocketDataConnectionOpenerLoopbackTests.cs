@@ -11,8 +11,7 @@ namespace Surl.Networking;
 /// ways (ADR-0052, decision 9).
 /// </summary>
 [TestClass]
-[TestCategory("Integration")]
-public sealed class SocketDataConnectionOpenerIntegrationTests
+public sealed class SocketDataConnectionOpenerLoopbackTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
@@ -24,6 +23,11 @@ public sealed class SocketDataConnectionOpenerIntegrationTests
     public async Task PassiveDataConnection_OnLoopback_CarriesBytesBothWays(string address)
     {
         var loopback = IPAddress.Parse(address);
+        if (loopback.AddressFamily == AddressFamily.InterNetworkV6 && !Socket.OSSupportsIPv6)
+        {
+            Assert.Inconclusive("This machine has no IPv6.");
+        }
+
         var opener = new SocketDataConnectionOpener(null);
         await using var listener = await opener.StartPassiveListenerAsync(
             new IPEndPoint(loopback, 21), new IPEndPoint(loopback, 50000), TestContext.CancellationToken);
@@ -37,6 +41,26 @@ public sealed class SocketDataConnectionOpenerIntegrationTests
 
         Assert.AreEqual(client.Client.LocalEndPoint, connection.RemoteEndPoint);
         await AssertCarriesBytesBothWaysAsync(connection, client);
+    }
+
+    [TestMethod]
+    public void Listen_AddressNotOnThisMachine_ThrowsSocketExceptionAndKeepsNoSocket()
+    {
+        var documentationAddress = IPAddress.Parse("203.0.113.1");
+
+        Assert.ThrowsExactly<SocketException>(() => new SocketDataConnectionSockets().Listen(documentationAddress));
+    }
+
+    [TestMethod]
+    public async Task ConnectAsync_NobodyListening_ThrowsSocketExceptionAndKeepsNoSocket()
+    {
+        using var closedListener = new TcpListener(IPAddress.Loopback, 0);
+        closedListener.Start();
+        var closedPort = ((IPEndPoint)closedListener.LocalEndpoint).Port;
+        closedListener.Stop();
+
+        await Assert.ThrowsExactlyAsync<SocketException>(
+            () => new SocketDataConnectionSockets().ConnectAsync(new IPEndPoint(IPAddress.Loopback, closedPort), TestContext.CancellationToken));
     }
 
     [TestMethod]

@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Networking;
@@ -49,14 +48,12 @@ public sealed class SocketListenerFactory : IListenerFactory
     /// A listen URL with <see cref="ListenUrl.UnixSocket"/> set listens on that socket through
     /// <see cref="UnixSocketConnectionListener"/> (ADR-0094, decision 6); any other on TCP.
     /// </remarks>
-    [ExcludeFromCodeCoverage(Justification = "Delegates to the listeners' StartAsync, which bind sockets; covered by SocketListenerFactoryTests and UnixSocketConnectionListenerTests.")]
     public async ValueTask<IConnectionListener> StartConnectionListenerAsync(ListenUrl listenUrl, CancellationToken cancellationToken) =>
         listenUrl.UnixSocket is null
             ? await TcpConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider)
             : await UnixSocketConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider);
 
     /// <inheritdoc/>
-    [ExcludeFromCodeCoverage(Justification = "Delegates to UdpDatagramListener.StartAsync, which binds sockets; covered by the integration tests.")]
     public async ValueTask<IDatagramListener> StartDatagramListenerAsync(ListenUrl listenUrl, CancellationToken cancellationToken) =>
         await UdpDatagramListener.StartAsync(listenUrl, cancellationToken);
 
@@ -67,7 +64,6 @@ public sealed class SocketListenerFactory : IListenerFactory
     /// <param name="listenUrl">What to listen on.</param>
     /// <param name="cancellationToken">Cuts the start off.</param>
     /// <returns>Both listeners, once both are bound.</returns>
-    [ExcludeFromCodeCoverage(Justification = "Delegates to SharedPortListenerPair.StartAsync, which binds sockets; covered by its integration tests.")]
     public async ValueTask<SharedPortListeners> StartSharedPortListenersAsync(ListenUrl listenUrl, CancellationToken cancellationToken)
     {
         var pair = await SharedPortListenerPair.StartAsync(

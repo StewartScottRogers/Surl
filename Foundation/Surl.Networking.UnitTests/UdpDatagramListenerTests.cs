@@ -6,10 +6,22 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Networking;
 
 [TestClass]
-[TestCategory("Integration")]
 public sealed class UdpDatagramListenerTests
 {
     public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    public async Task StartAsync_PortAnotherListenerHolds_ThrowsAddressInUse()
+    {
+        await using var holder = await UdpDatagramListener.StartAsync(
+            new ListenUrl("tftp", "127.0.0.1", 0), TestContext.CancellationToken);
+        var port = holder.ListenUrl.BoundPort!.Value;
+
+        var exception = await Assert.ThrowsExactlyAsync<ListenerBindException>(
+            () => UdpDatagramListener.StartAsync(new ListenUrl("tftp", "127.0.0.1", port), TestContext.CancellationToken).AsTask());
+
+        Assert.AreEqual(ListenerBindFailure.AddressInUse, exception.Failure);
+    }
 
     [TestMethod]
     public async Task StartAsync_IPv4LoopbackPortZero_ReportsTheBoundPort()
