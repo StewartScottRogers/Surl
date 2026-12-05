@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 
@@ -6,7 +5,7 @@ namespace Surl.Networking;
 
 /// <summary>
 /// An <see cref="IDatagramSocket"/> over a bound UDP <see cref="Socket"/>. Every member is one
-/// socket call, exercised by the integration tests (ADR-0004, section 8).
+/// socket call, exercised by fast tests on loopback (ADR-0004, section 8).
 /// </summary>
 /// <remarks>Meant for one receive at a time: every receive fills the same buffer.</remarks>
 internal sealed class UdpDatagramSocket : IDatagramSocket
@@ -19,7 +18,6 @@ internal sealed class UdpDatagramSocket : IDatagramSocket
     private readonly byte[] receiveBuffer = new byte[LargestDatagram];
 
     // Keeps the bound socket and reads Socket.LocalEndPoint.
-    [ExcludeFromCodeCoverage(Justification = "Reads Socket.LocalEndPoint; covered by the integration tests.")]
     private UdpDatagramSocket(Socket socket, EndPoint anyRemoteEndPoint)
     {
         this.socket = socket;
@@ -31,7 +29,6 @@ internal sealed class UdpDatagramSocket : IDatagramSocket
     public EndPoint LocalEndPoint
     {
         // Returns the value the socket-reading constructor set.
-        [ExcludeFromCodeCoverage(Justification = "Set only by the socket-reading constructor; covered by the integration tests.")]
         get;
     }
 
@@ -43,7 +40,6 @@ internal sealed class UdpDatagramSocket : IDatagramSocket
     /// <returns>The bound socket.</returns>
     /// <exception cref="SocketException">The bind failed; nothing stays bound.</exception>
     // Creates a Socket and calls Socket.Bind on it.
-    [ExcludeFromCodeCoverage(Justification = "Binds a socket; covered by the integration tests.")]
     public static UdpDatagramSocket Bind(IPEndPoint endPoint)
     {
         var socket = new Socket(endPoint.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
@@ -69,7 +65,6 @@ internal sealed class UdpDatagramSocket : IDatagramSocket
 
     /// <inheritdoc/>
     // Calls Socket.ReceiveFromAsync and copies the datagram out of the shared buffer.
-    [ExcludeFromCodeCoverage(Justification = "Calls Socket.ReceiveFromAsync; covered by the integration tests.")]
     public async ValueTask<ReceivedDatagram> ReceiveAsync(CancellationToken cancellationToken)
     {
         var received = await socket.ReceiveFromAsync(receiveBuffer, SocketFlags.None, anyRemoteEndPoint, cancellationToken);
@@ -79,12 +74,10 @@ internal sealed class UdpDatagramSocket : IDatagramSocket
 
     /// <inheritdoc/>
     // Calls Socket.SendToAsync.
-    [ExcludeFromCodeCoverage(Justification = "Calls Socket.SendToAsync; covered by the integration tests.")]
     public async ValueTask SendAsync(ReadOnlyMemory<byte> datagram, EndPoint remoteEndPoint, CancellationToken cancellationToken) =>
         await socket.SendToAsync(datagram, SocketFlags.None, remoteEndPoint, cancellationToken);
 
     /// <inheritdoc/>
     // Calls Socket.Dispose.
-    [ExcludeFromCodeCoverage(Justification = "Disposes a socket; covered by the integration tests.")]
     public void Dispose() => socket.Dispose();
 }

@@ -10,7 +10,7 @@ namespace Surl.Networking;
 /// each accepted connection out as an <see cref="IConnection"/> (ADR-0004, section 6).
 /// </summary>
 /// <remarks>
-/// Every member here calls a socket and is exercised by the integration tests; the decisions
+/// Every member here calls a socket and is exercised by fast tests on loopback; the decisions
 /// behind them - which addresses, which port, what a failure means, which accept wins, which
 /// accept failure is only one client's - live in <see cref="ListenAddressResolver"/>,
 /// <see cref="ListenerBinder"/>, <see cref="AcceptFailureClassifier"/>,
@@ -25,7 +25,6 @@ public sealed class TcpConnectionListener : IConnectionListener
     private readonly TimeProvider timeProvider;
 
     // Reads each listening socket's local endpoint and sets the bound port on the listen URL.
-    [ExcludeFromCodeCoverage(Justification = "Reads Socket.LocalEndPoint; covered by the integration tests.")]
     private TcpConnectionListener(ListenUrl listenUrl, IReadOnlyList<Socket> listeningSockets, ServerTlsSettings? tlsSettings, TimeProvider timeProvider)
     {
         this.listeningSockets = listeningSockets;
@@ -40,7 +39,6 @@ public sealed class TcpConnectionListener : IConnectionListener
     public ListenUrl ListenUrl
     {
         // Returns the value the socket-reading constructor set.
-        [ExcludeFromCodeCoverage(Justification = "Set only by the socket-reading constructor; covered by the integration tests.")]
         get;
     }
 
@@ -48,7 +46,6 @@ public sealed class TcpConnectionListener : IConnectionListener
     public IReadOnlyList<EndPoint> BoundEndPoints
     {
         // Returns the value the socket-reading constructor set.
-        [ExcludeFromCodeCoverage(Justification = "Set only by the socket-reading constructor; covered by the integration tests.")]
         get;
     }
 
@@ -65,7 +62,6 @@ public sealed class TcpConnectionListener : IConnectionListener
     /// The host did not resolve, or an address could not be bound; nothing stays bound.
     /// </exception>
     // Resolves with Dns.GetHostAddressesAsync and binds with Socket.Bind and Socket.Listen.
-    [ExcludeFromCodeCoverage(Justification = "Calls Dns and binds sockets; covered by the integration tests.")]
     public static ValueTask<TcpConnectionListener> StartAsync(ListenUrl listenUrl, CancellationToken cancellationToken) =>
         StartAsync(listenUrl, null, cancellationToken);
 
@@ -84,7 +80,6 @@ public sealed class TcpConnectionListener : IConnectionListener
     /// The host did not resolve, or an address could not be bound; nothing stays bound.
     /// </exception>
     // Resolves with Dns.GetHostAddressesAsync and binds with Socket.Bind and Socket.Listen.
-    [ExcludeFromCodeCoverage(Justification = "Calls Dns and binds sockets; covered by the integration tests.")]
     public static async ValueTask<TcpConnectionListener> StartAsync(
         ListenUrl listenUrl, ServerTlsSettings? tlsSettings, CancellationToken cancellationToken, TimeProvider? timeProvider = null)
     {
@@ -101,7 +96,6 @@ public sealed class TcpConnectionListener : IConnectionListener
     /// aborted before it was accepted - is absorbed, and the listener accepts again (ADR-0022).
     /// </exception>
     // Wraps the accepted Socket in a NetworkStream-backed connection.
-    [ExcludeFromCodeCoverage(Justification = "Accepts a socket; covered by the integration tests.")]
     public async ValueTask<IConnection> AcceptAsync(CancellationToken cancellationToken) =>
         CreateConnection(await acceptRace.AcceptNextAsync(cancellationToken));
 
@@ -111,18 +105,21 @@ public sealed class TcpConnectionListener : IConnectionListener
     /// </summary>
     /// <returns>A task that completes once every listening socket is closed.</returns>
     // Disposes the listening sockets after stopping the accepts on them.
-    [ExcludeFromCodeCoverage(Justification = "Disposes sockets; covered by the integration tests.")]
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         var stopping = acceptRace.StopAsync();
-        ListenerBinder.ReleaseAll(listeningSockets, ReleaseSocket);
-        await stopping;
+
+        foreach (var listeningSocket in listeningSockets)
+        {
+            ReleaseSocket(listeningSocket);
+        }
+
+        return new ValueTask(stopping);
     }
 
     // Creates a TCP socket, then calls Socket.Bind and Socket.Listen on it. An IPv6 socket is
     // made IPv6-only first, so [::] binds only IPv6 on every platform, as Windows does by
-    // default and Linux and macOS do not; the IPv4 and IPv6 integration tests cover both arms.
-    [ExcludeFromCodeCoverage(Justification = "Binds a socket; covered by the integration tests.")]
+    // default and Linux and macOS do not; the IPv4 and IPv6 loopback tests cover both arms.
     private static Socket BindListeningSocket(IPEndPoint endPoint)
     {
         var socket = new Socket(endPoint.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
@@ -147,23 +144,18 @@ public sealed class TcpConnectionListener : IConnectionListener
     }
 
     // Reads Socket.LocalEndPoint.
-    [ExcludeFromCodeCoverage(Justification = "Reads Socket.LocalEndPoint; covered by the integration tests.")]
     private static EndPoint LocalEndPointOf(Socket socket) => socket.LocalEndPoint!;
 
     // Reads the port of Socket.LocalEndPoint.
-    [ExcludeFromCodeCoverage(Justification = "Reads Socket.LocalEndPoint; covered by the integration tests.")]
     private static int BoundPortOf(Socket socket) => ((IPEndPoint)socket.LocalEndPoint!).Port;
 
     // Calls Socket.Dispose.
-    [ExcludeFromCodeCoverage(Justification = "Disposes a socket; covered by the integration tests.")]
     private static void ReleaseSocket(Socket socket) => socket.Dispose();
 
     // Calls Socket.Dispose on the accepted socket.
-    [ExcludeFromCodeCoverage(Justification = "Disposes a socket; covered by the integration tests.")]
     private static void ReleaseAcceptedSocket(AcceptedSocket accepted) => accepted.Socket.Dispose();
 
     // Wraps the accepted socket in a NetworkStream that owns it.
-    [ExcludeFromCodeCoverage(Justification = "Wraps an accepted socket; covered by the integration tests.")]
     private StreamConnection CreateConnection(AcceptedSocket accepted) =>
         new(
             new NetworkStream(accepted.Socket, ownsSocket: true),
@@ -178,11 +170,17 @@ public sealed class TcpConnectionListener : IConnectionListener
     // acknowledgement, and reads the endpoints. A client that reset before those calls makes
     // them fail: the socket is released and the failure is an AcceptedSocketLostException,
     // which AcceptRace absorbs as a per-connection failure (ADR-0022).
-    [ExcludeFromCodeCoverage(Justification = "Accepts on a socket; covered by the integration tests.")]
     private async Task<AcceptedSocket> AcceptFromSocketAsync(int index, CancellationToken cancellationToken)
     {
         var socket = await listeningSockets[index].AcceptAsync(cancellationToken);
 
+        return DescribeAccepted(socket);
+    }
+
+    // Turns Nagle's algorithm off on the accepted socket and reads its endpoints.
+    [ExcludeFromCodeCoverage(Justification = "The SocketException arm needs a client that reset between accept and these reads; whether the system refuses them then differs by platform, so no fast test can make it happen on demand.")]
+    private static AcceptedSocket DescribeAccepted(Socket socket)
+    {
         try
         {
             socket.NoDelay = true;
@@ -197,6 +195,5 @@ public sealed class TcpConnectionListener : IConnectionListener
     }
 
     // An accepted socket with the endpoints read from it while its client was still there.
-    [ExcludeFromCodeCoverage(Justification = "Made only from an accepted socket; covered by the integration tests.")]
     private readonly record struct AcceptedSocket(Socket Socket, EndPoint LocalEndPoint, EndPoint RemoteEndPoint);
 }

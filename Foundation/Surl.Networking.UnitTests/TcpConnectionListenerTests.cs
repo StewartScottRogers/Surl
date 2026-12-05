@@ -6,7 +6,6 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Networking;
 
 [TestClass]
-[TestCategory("Integration")]
 public sealed class TcpConnectionListenerTests
 {
     public TestContext TestContext { get; set; } = null!;
@@ -45,6 +44,7 @@ public sealed class TcpConnectionListenerTests
     }
 
     [TestMethod]
+    [TestCategory("Integration")]
     public async Task StartAsync_HostName_BindsEveryAddressItResolvesToOnOnePort()
     {
         var resolved = await Dns.GetHostAddressesAsync("localhost", TestContext.CancellationToken);
@@ -135,6 +135,7 @@ public sealed class TcpConnectionListenerTests
     }
 
     [TestMethod]
+    [TestCategory("Integration")]
     public async Task StartAsync_HostThatDoesNotResolve_ThrowsHostNotFound()
     {
         var exception = await Assert.ThrowsExactlyAsync<ListenerBindException>(
@@ -159,6 +160,25 @@ public sealed class TcpConnectionListenerTests
     }
 
     [TestMethod]
+    public async Task DisposeAsync_ClientConnectedWhileNobodyWasAccepting_ReleasesItsSocket()
+    {
+        var listener = await TcpConnectionListener.StartAsync(
+            new ListenUrl("http", "127.0.0.1", 0), TestContext.CancellationToken);
+        using var source = new CancellationTokenSource();
+        var waiting = listener.AcceptAsync(source.Token).AsTask();
+        await source.CancelAsync();
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => waiting);
+        using var client = new TcpClient(AddressFamily.InterNetwork);
+        await client.ConnectAsync(IPAddress.Loopback, listener.ListenUrl.BoundPort!.Value, TestContext.CancellationToken);
+        await Task.Delay(TimeSpan.FromMilliseconds(250), TestContext.CancellationToken);
+
+        await listener.DisposeAsync();
+
+        var read = await ReadUntilTheServerLetsGoAsync(client.GetStream());
+        Assert.AreEqual(0, read);
+    }
+
+    [TestMethod]
     public async Task AcceptAsync_AfterDispose_ThrowsObjectDisposedException()
     {
         var listener = await TcpConnectionListener.StartAsync(
@@ -168,6 +188,19 @@ public sealed class TcpConnectionListenerTests
 
         await Assert.ThrowsExactlyAsync<ObjectDisposedException>(
             () => listener.AcceptAsync(TestContext.CancellationToken).AsTask());
+    }
+
+    [TestMethod]
+    public async Task DisposeAsync_AnAcceptIsWaiting_StopsItAndStopsListening()
+    {
+        var listener = await TcpConnectionListener.StartAsync(
+            new ListenUrl("http", "127.0.0.1", 0), TestContext.CancellationToken);
+        var waiting = listener.AcceptAsync(TestContext.CancellationToken).AsTask();
+        await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.CancellationToken);
+
+        await listener.DisposeAsync();
+
+        await Assert.ThrowsAsync<Exception>(() => waiting);
     }
 
     [TestMethod]
@@ -198,6 +231,19 @@ public sealed class TcpConnectionListenerTests
 
         await Assert.ThrowsAsync<IOException>(
             () => client.GetStream().ReadAsync(new byte[16], TestContext.CancellationToken).AsTask());
+    }
+
+    // A closed socket ends the client's read with end of stream or a reset, depending on the platform.
+    private async Task<int> ReadUntilTheServerLetsGoAsync(NetworkStream stream)
+    {
+        try
+        {
+            return await stream.ReadAsync(new byte[16], TestContext.CancellationToken);
+        }
+        catch (IOException)
+        {
+            return 0;
+        }
     }
 
     private async Task<TcpConnectionListener> TryStartOnIPv6LoopbackAsync()

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using Surl.Composition;
 using Surl.Protocol.Abstractions;
@@ -223,6 +224,64 @@ public sealed class CommandLineRunnerLogTests
     }
 
     [TestMethod]
+    public async Task RunAsync_WriteOutPrinterStillPrintingWhenServingEnds_WaitsForItAsynchronouslyAndDeliversTheLastLine()
+    {
+        var connection = new FakeConnection(Request);
+        var run = new Run(new FakeListenerFactory { Connection = connection }, failingPath: null, failure: null);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        using var output = new BlockingExchangeLineWriter("LASTLINE");
+        using var error = new StringWriter();
+
+        var running = CreateRunner(run, TimeProvider.System).RunAsync(["-w", "LASTLINE\n", Listen], output, error, stop.Token);
+        await output.Blocked.Task.WaitAsync(TestContext.CancellationToken);
+        await stop.CancelAsync();
+        // Serving ends while the printer is still inside its write, so disposing it has to await the pump.
+        await Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.CancellationToken);
+        Assert.IsFalse(running.IsCompleted);
+        output.Release();
+        var exitCode = await running;
+
+        Assert.AreEqual(SurlExitCode.Ok, exitCode);
+        Assert.AreEqual(ListeningLine + "LASTLINE\n", output.ToString());
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ServingThrowsWithWriteOut_DisposesThePrinterAndLetsTheFailureOut()
+    {
+        var run = new Run(new FakeListenerFactory(), failingPath: null, failure: null);
+        using var output = new StringWriter();
+        using var error = new ThrowingOnWarningWriter();
+
+        var failure = await Assert.ThrowsExactlyAsync<IOException>(
+            () => CreateRunner(run, TimeProvider.System).RunAsync(
+                ["-w", "LASTLINE\n", "--allow-anonymous", Listen], output, error, TestContext.CancellationToken));
+
+        Assert.AreEqual("The log stream is gone.", failure.Message);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ServingFailsWithWriteOutAndLogFile_StillWritesTheExactFailureTextToStandardError()
+    {
+        var listenUrl = new ListenUrl("http", "127.0.0.1", 8080);
+        var factory = new FakeListenerFactory
+        {
+            BindFailure = new ListenerBindException(
+                listenUrl, new IPEndPoint(IPAddress.Loopback, 8080), ListenerBindFailure.AddressInUse, null),
+        };
+        var run = new Run(factory, failingPath: null, failure: null);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        var exitCode = await CreateRunner(run, TimeProvider.System).RunAsync(
+            ["-w", "done\n", "--log-file", "surl.log", "http://127.0.0.1:8080/"], output, error, TestContext.CancellationToken);
+
+        Assert.AreEqual(SurlExitCode.BindFailed, exitCode);
+        Assert.AreEqual("surl: (45) Could not bind http://127.0.0.1:8080/: Address already in use" + NewLine, error.ToString());
+        Assert.AreEqual(string.Empty, output.ToString());
+        Assert.IsTrue(run.OpenedFiles.Single().Disposed);
+    }
+
+    [TestMethod]
     public async Task RunAsync_WithoutWriteOut_PrintsNoExchangeLineToStdout()
     {
         var run = await ServeOneConnectionAsync(TimeProvider.System, Listen);
@@ -416,6 +475,51 @@ public sealed class CommandLineRunnerLogTests
             var file = new OpenedFile(path, mode);
             OpenedFiles.Add(file);
             return file;
+        }
+    }
+
+    /// <summary>A log stream that fails on the first start-up warning, before any listener is served.</summary>
+    private sealed class ThrowingOnWarningWriter : StringWriter
+    {
+        public override void WriteLine(string? value)
+        {
+            if (value is not null && value.Contains("warning", StringComparison.Ordinal))
+            {
+                throw new IOException("The log stream is gone.");
+            }
+
+            base.WriteLine(value);
+        }
+    }
+
+    /// <summary>A stdout that holds the write containing <c>marker</c> until released, and says when it holds it.</summary>
+    private sealed class BlockingExchangeLineWriter(string marker) : StringWriter
+    {
+        private readonly ManualResetEventSlim gate = new(false);
+
+        public TaskCompletionSource Blocked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release() => gate.Set();
+
+        public override void Write(string? value)
+        {
+            if (value is not null && value.Contains(marker, StringComparison.Ordinal))
+            {
+                Blocked.TrySetResult();
+                gate.Wait();
+            }
+
+            base.Write(value);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                gate.Dispose();
+            }
+
+            base.Dispose(disposing);
         }
     }
 

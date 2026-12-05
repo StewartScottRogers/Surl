@@ -409,11 +409,31 @@ public static class CommandLineParser
         ?? ActOnAcceptedContentOption(reading, longName, reportedName)
         ?? ActOnAcceptedMessagingOption(reading, longName, reportedName)
         ?? (longName == UserLdapLongName ? ReadUserLdap(reading, reportedName) : null)
-        ?? longName switch
+        ?? ActOnAcceptedLimitedOption(reading, longName, reportedName)
+        ?? ActOnAcceptedConfigOrListenOption(reading, longName, argument);
+
+    /// <summary>
+    /// What an accepted <c>--fault</c>, <c>--set-cookie</c> or <c>--group</c> does besides setting its value:
+    /// refuses the one past its limit; null to read on, and for every other option.
+    /// </summary>
+    private static CommandLineParseResult? ActOnAcceptedLimitedOption(
+        CommandLineReading reading, string longName, string reportedName) =>
+        longName switch
         {
             FaultLongName => CountFault(reading, reportedName),
             SetCookieLongName => CountCookie(reading, reportedName),
             GroupLongName => CountItemOption(reading.GroupOptionNames, reportedName),
+            _ => null,
+        };
+
+    /// <summary>
+    /// What an accepted <c>-K</c>, <c>--url</c>, <c>--control</c> or <c>--proxy</c> does besides setting its value:
+    /// reads the config file in place, or reads the listen URL; null to read on, and for every other option.
+    /// </summary>
+    private static CommandLineParseResult? ActOnAcceptedConfigOrListenOption(
+        CommandLineReading reading, string longName, string argument) =>
+        longName switch
+        {
             ConfigLongName => ReadConfigFile(reading, argument),
             UrlLongName => ReadListenUrl(reading, argument),
             ControlLongName => ReadControlListenUrl(reading, argument),

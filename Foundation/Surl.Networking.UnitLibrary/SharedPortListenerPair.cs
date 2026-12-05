@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 using Surl.Protocol.Abstractions;
 
@@ -59,7 +58,6 @@ public sealed class SharedPortListenerPair : IAsyncDisposable
     /// The host did not resolve, or an address or the shared port could not be bound; nothing stays bound.
     /// </exception>
     // Passes SocketListenerFactory's TcpConnectionListener and UdpDatagramListener starts to the tested overload.
-    [ExcludeFromCodeCoverage(Justification = "Binds sockets; covered by the integration tests.")]
     public static ValueTask<SharedPortListenerPair> StartAsync(
         ListenUrl listenUrl, ServerTlsSettings? tlsSettings, CancellationToken cancellationToken)
     {

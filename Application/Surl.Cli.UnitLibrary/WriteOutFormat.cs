@@ -69,20 +69,27 @@ public static class WriteOutFormat
         text.Append(value);
     }
 
-    private static string? Resolve(string name, WriteOutValues values) => name switch
+    private static string? Resolve(string name, WriteOutValues values) =>
+        ResolveText(name, values) ?? ResolveCount(name, values);
+
+    private static string? ResolveText(string name, WriteOutValues values) => name switch
     {
-        "exchange_id" => Number(values.ExchangeId),
         "json" => Json(values),
         "listen_url" => values.ListenUrl,
         "remote_ip" => values.RemoteIp,
-        "remote_port" => Number(values.RemotePort),
         "scheme" => values.Scheme,
-        "size_download" => Number(values.SizeDownload),
-        "size_upload" => Number(values.SizeUpload),
         "time_total" => values.TimeTotal.TotalSeconds.ToString("F6", CultureInfo.InvariantCulture),
         _ => null,
     };
 
+    private static string? ResolveCount(string name, WriteOutValues values) => name switch
+    {
+        "exchange_id" => Number(values.ExchangeId),
+        "remote_port" => Number(values.RemotePort),
+        "size_download" => Number(values.SizeDownload),
+        "size_upload" => Number(values.SizeUpload),
+        _ => null,
+    };
     private static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string Quoted(string value) => "\"" + JsonEncodedText.Encode(value) + "\"";

@@ -5,6 +5,15 @@ public sealed class HelpTextTests
 {
     private static readonly string NewLine = Environment.NewLine;
 
+    [TestMethod]
+    public void HelpCategories_EachNamesAtLeastOneOption_SoNoCategoryPageIsOnlyItsHeading()
+    {
+        foreach (var category in HelpCategories.All)
+        {
+            Assert.IsTrue(CommandLineOptions.All.Any(option => option.Help.Categories.Contains(category.Name)), category.Name);
+        }
+    }
+
     private static readonly string[] CategoryListLines =
     [
         " amqp           AMQP 0-9-1 and AMQPS protocol (extended)",

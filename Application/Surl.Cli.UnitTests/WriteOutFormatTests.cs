@@ -53,6 +53,31 @@ public sealed class WriteOutFormatTests
     }
 
     [TestMethod]
+    [DataRow("exchange_ie")]
+    [DataRow("xxchange_id")]
+    [DataRow("jsoo")]
+    [DataRow("xson")]
+    [DataRow("listen_urm")]
+    [DataRow("distmn_url")]
+    [DataRow("remote_iq")]
+    [DataRow("remote_porq")]
+    [DataRow("remote_iqor")]
+    [DataRow("schemf")]
+    [DataRow("sxheme")]
+    [DataRow("size_downloae")]
+    [DataRow("size_uploae")]
+    [DataRow("size_uplaad")]
+    [DataRow("time_totam")]
+    [DataRow("timx_total")]
+    [DataRow("size_upload ")]
+    public void Expand_UnknownNameShapedLikeAKnownOne_IsReportedAndPrintsNothing(string name)
+    {
+        var result = WriteOutFormat.Expand("a%{" + name + "}b", Values);
+
+        Assert.AreEqual("ab", result.Text);
+        CollectionAssert.AreEqual(new[] { name }, result.UnknownVariables.ToArray());
+    }
+    [TestMethod]
     public void VariableNames_AreEachKnownToExpand()
     {
         foreach (var name in WriteOutFormat.VariableNames)

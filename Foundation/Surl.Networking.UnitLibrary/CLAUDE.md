@@ -33,9 +33,10 @@ protocol server.
   `NoDelay` and its endpoints could be read; the socket is already released) - and accepts
   again. Any other `SocketException` is `IOException`, so `TcpConnectionListener.AcceptAsync`
   throws only when the listening socket itself failed, on cancellation, or after disposal.
-- The members of `TcpConnectionListener` and `SocketTransportControl`, which touch a
-  socket, carry `[ExcludeFromCodeCoverage]` with a comment naming the socket call, and are
-  exercised by the `[TestCategory("Integration")]` tests on `127.0.0.1` and `[::1]`, port 0.
+- The members of `TcpConnectionListener` and `SocketTransportControl`, which touch a socket, are fast-tested
+  on `127.0.0.1` (and `[::1]` where the machine has it), port 0. Only `TcpConnectionListener.DescribeAccepted` and
+  `SocketTransportControl.RefuseToLinger` stay excluded: their `SocketException` arms need a client that reset
+  at a chosen instant, and whether the system refuses then differs by platform.
 - An IPv6 listening socket is IPv6-only on every platform, so `[::]` never also claims IPv4.
 - Lingering close (ADR-0021, BL-056). `StreamConnection.DisposeAsync`, after FIN, reads and
   discards what the client still sends - from the raw transport, below any TLS - until it
@@ -70,7 +71,7 @@ protocol server.
   releases both and the pair is tried again, up to `MaxBindAttempts` (2048, enough to cross Windows' adjacent excluded UDP blocks, since rebinding walks consecutive TCP ports; BL-1088) times in all; any other
   UDP failure, or a taken UDP port with a fixed port, releases the TCP listener and is thrown as
   the `ListenerBindException` it was. The UDP listener's listen URL names the shared port as its
-  port. Fast-tested over fake starts; `SharedPortListenerPairIntegrationTests` bind `127.0.0.1:0`.
+  port. Fast-tested over fake starts; `SharedPortListenerPairLoopbackTests` bind `127.0.0.1:0`.
 - Unix domain sockets (ADR-0094, decisions 3, 5 and 6; BL-547). `UnixSocketConnectionListener`
   (public) - `StartAsync(ListenUrl, ServerTlsSettings?, CancellationToken)` listens on the
   listen URL's `UnixSocket`: a socket file, or on Linux an abstract name. Refused before any
@@ -90,11 +91,10 @@ protocol server.
   to `TcpConnectionListener.StartAsync` (or `UnixSocketConnectionListener.StartAsync` when the
   listen URL's `UnixSocket` is set) and `UdpDatagramListener.StartAsync`; it is what the
   composition root hands the serving engine. It holds only the optional `ServerTlsSettings`
-  it passes to every connection listener and a `TimeProvider`. Both one-line members are
-  excluded from coverage and exercised by `SocketListenerFactoryTests` (Integration). Its `StartSharedPortListenersAsync`
+  it passes to every connection listener and a `TimeProvider`. Its members are
+  covered by `SocketListenerFactoryTests`, fast tests on loopback. Its `StartSharedPortListenersAsync`
   (an `https` listen URL with `--http3`) binds through `SharedPortListenerPair`, so a port-0 pair
-  whose UDP port is taken is retried; it too is excluded and exercised by
-  `SharedPortListenerPairIntegrationTests`.
+  whose UDP port is taken is retried; `SharedPortListenerPairLoopbackTests` cover that too.
 - Server-side TLS (ADR-0010). `ServerTlsSettings` (public; `Surl.Composition` makes at most
   one for each server start, so a process running several servers can hold several) holds the
   certificate every listener given it serves - re-imported through PKCS#12 by
@@ -202,12 +202,11 @@ protocol server.
   connection is a `StreamConnection` (lingering close included) whose `UpgradeToTlsAsync` uses
   the server's settings with no ALPN. A bind failure or a non-IP control end point is
   `Unreachable`. Only `SocketDataConnectionSockets` (behind `IDataConnectionSockets` and
-  `IPassiveDataSocket`) touches a socket, excluded from coverage and exercised by
-  `SocketDataConnectionOpenerIntegrationTests`; the rules are fast-tested over
+  `IPassiveDataSocket`) touches a socket, covered by
+  `SocketDataConnectionOpenerLoopbackTests` (fast, on loopback) except `TransportOfAccepted`, which stays excluded; the rules are fast-tested over
   `FakeDataConnectionSockets`.
-- All of that runs over `IDatagramSocket`, so the fast tests drive it with a fake; only
-  `UdpDatagramSocket` and the public `StartAsync` touch a socket, excluded from coverage and
-  exercised by the `[TestCategory("Integration")]` tests.
+- All of that runs over `IDatagramSocket`, so the fast tests drive it with a fake; `UdpDatagramSocket`
+  and the public `StartAsync` touch a socket and are covered by `UdpDatagramListenerTests`, fast tests on loopback.
 - Proxy origin connections (ADR-0088, decision 2; BL-551). `SocketOriginConnector` (public,
   constructed with the `AllowedOriginRule` and an optional `TimeProvider`) implements
   `IOriginConnector`: it resolves the host with `Dns` (`HostNotFound` on failure or no

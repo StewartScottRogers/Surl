@@ -6,8 +6,7 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Networking;
 
 [TestClass]
-[TestCategory("Integration")]
-public sealed class SharedPortListenerPairIntegrationTests
+public sealed class SharedPortListenerPairLoopbackTests
 {
     public TestContext TestContext { get; set; } = null!;
 

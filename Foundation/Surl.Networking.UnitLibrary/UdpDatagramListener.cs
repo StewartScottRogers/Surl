@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using Surl.Protocol.Abstractions;
 
@@ -50,7 +49,6 @@ public sealed class UdpDatagramListener : IDatagramListener
     /// The host did not resolve, or an address could not be bound; nothing stays bound.
     /// </exception>
     // Passes Dns.GetHostAddressesAsync and UdpDatagramSocket.Bind to the tested overload.
-    [ExcludeFromCodeCoverage(Justification = "Resolves with Dns and binds sockets; covered by the integration tests.")]
     public static ValueTask<UdpDatagramListener> StartAsync(ListenUrl listenUrl, CancellationToken cancellationToken) =>
         StartAsync(listenUrl, Dns.GetHostAddressesAsync, UdpDatagramSocket.Bind, cancellationToken);
 

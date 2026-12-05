@@ -120,7 +120,7 @@ public static class HelpText
     {
         var options = CommandLineOptions.All.Where(option => option.Help.Categories.Contains(category.Name)).ToArray();
         string[] heading = [$"{category.Name}: {category.Description}"];
-        var lines = options.Length == 0 ? heading : heading.Concat(OptionLines(options));
+        var lines = heading.Concat(OptionLines(options));
         return category.Name == TestingCategory ? lines.Concat(ExplanationLines(options)) : lines;
     }
 
