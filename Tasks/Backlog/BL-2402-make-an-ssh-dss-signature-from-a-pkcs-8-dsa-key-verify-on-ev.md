@@ -1,0 +1,41 @@
+---
+id: BL-2402
+title: Make an ssh-dss signature from a PKCS #8 DSA key verify on every run
+priority: High
+assignee: Claude
+pipeline: direct
+depends-on: []
+touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
+requirement: none
+created: 2026-12-05
+completed:
+---
+# BL-2402 — Make an ssh-dss signature from a PKCS #8 DSA key verify on every run
+
+## Goal
+
+`SshHostKeyFileTests.Read_DsaKeyWithWeakAlgorithms_SignsSshDssThatTheKeyVerifies` passes on every run on every platform, because whatever let one `ssh-dss` signature fail to verify is found and fixed.
+
+## Context
+
+On 2026-12-05 the "PKCS #8 DSA" case failed once in PR #179's "Build and test (macos-latest)" job (run 47521962651, job 145680115851). The test is at `Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests/SshHostKeyFileTests.cs:147`, and the failing assertion is at line 156: `SshTestKeys.Dsa1024.VerifyData(..., DSASignatureFormat.IeeeP1363FixedFieldConcatenation)` returned false. The same commit (527875ef5) passed on macOS in CI run 47520634429, and PR #179 touches no SSH code.
+
+`ssh-dss` has been signed by hand since BL-1388 (d4f4c832b), and the sibling test `Read_DsaKeyWithWeakAlgorithms_SignsEverySshDssSignatureOverManyRunsVerifiably` signs 2000 times per key format and passes. So the defect is rarer than 1 in 2000 per format, or it sits outside the signer. Candidates to rule in or out, each by reading the code and with a deterministic test:
+- **The nonce `k`:** an edge case where `r` or `s` is 0, or `k` is not in [1, q-1].
+- **Padding:** `r` or `s` not left-padded to 20 bytes when either has leading zero bytes, which would be very rare at both ends of the range.
+- **The private key:** the PKCS #8 reader keeping `x` with a stray sign byte or a wrong length.
+- **The verifier:** macOS's platform `DSA.VerifyData` rejecting a valid signature with a particular shape (compare against a hand-written verifier in the test).
+
+The signer's randomness must be seedable for a deterministic repro (CLAUDE.md, "Deterministic"). If it isn't, make it so through the injected randomness the library already uses.
+
+## Acceptance criteria
+
+- [ ] Notes name the cause, with the code path it comes from.
+- [ ] A deterministic test (a fixed nonce or seed) reproduces the failing shape and passes after the fix.
+- [ ] `Surl.Protocol.Ssh.UnitLibrary` stays at 100% line and branch coverage, with complexity no more than 10.
+
+## Notes
+
+## Log
+
+- 2026-12-05: Created.
