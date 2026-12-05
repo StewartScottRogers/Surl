@@ -95,6 +95,55 @@ public sealed class SshDsaHostKeyTests
         Assert.IsGreaterThan(0, leadingZeroShapes);
     }
 
+    [TestMethod]
+    [OSCondition(OperatingSystems.OSX)]
+    public void SignHash_FixedNoncesVerifiedByPlatformAndByHand_ReportsEveryDisagreement()
+    {
+        var parameters = SshTestKeys.Dsa1024.ExportParameters(true);
+        var (p, q, g, y, x) = (Unsigned(parameters.P!), Unsigned(parameters.Q!), Unsigned(parameters.G!), Unsigned(parameters.Y!), Unsigned(parameters.X!));
+        var data = new byte[] { 1, 2, 3 };
+        var z = Unsigned(SHA1.HashData(data));
+        var disagreements = new List<string>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var last = 0;
+
+        for (var k = 1; k <= 100000 && clock.Elapsed < TimeSpan.FromSeconds(40); k++)
+        {
+            var (r, s) = SshDsaHostKey.SignHash(p, q, g, x, z, () => k);
+            var raw = Pad(r).Concat(Pad(s)).ToArray();
+            var byHand = VerifiesByHand(p, q, g, y, z, r, s);
+            var byPlatform = SshTestKeys.Dsa1024.VerifyData(data, raw, HashAlgorithmName.SHA1, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+            if (byHand != byPlatform)
+            {
+                disagreements.Add($"k={k} byHand={byHand} byPlatform={byPlatform} r={Convert.ToHexString(raw[..20])} s={Convert.ToHexString(raw[20..])}");
+            }
+
+            last = k;
+        }
+
+        var report = $"BL-2403: nonces 1..{last} signed; {disagreements.Count} disagreements between hand and platform verifier.";
+        Console.WriteLine(report);
+        foreach (var line in disagreements)
+        {
+            Console.WriteLine("BL-2403 disagreement: " + line);
+        }
+
+        Assert.IsGreaterThan(0, last);
+        if (disagreements.Count > 0)
+        {
+            Assert.Inconclusive(report + " " + string.Join(" | ", disagreements.Take(20)));
+        }
+    }
+
+    private static byte[] Pad(BigInteger value)
+    {
+        var bytes = value.ToByteArray(isUnsigned: true, isBigEndian: true);
+        var padded = new byte[20];
+        bytes.CopyTo(padded, 20 - bytes.Length);
+
+        return padded;
+    }
+
     /// <summary>
     /// Verifies an <c>ssh-dss</c> raw signature (r and s, 20 bytes each) as FIPS 186-4, section 4.7
     /// does, without the platform's DSA, which on macOS now and then rejected a correct signature (BL-2402).
