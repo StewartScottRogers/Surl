@@ -732,3 +732,23 @@ that keeps sending, until it stops; its one-second write deadline still starts w
 | Keeps sending, finishing within 30 s | Nothing is reset; clean end of the data connection, then `552`; curl exits 70 |
 | Is still sending after 30 s | The data connection closes, the operating system may reset it (curl exits 55); `552` is still sent |
 | Stops sending but keeps the connection open | `552` after 2 s of silence |
+
+## Amendment 4 (BL-2395, 2026-12-04): the discard's idle and overall bounds are 10 s and 60 s
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-04, in BL-2395.
+
+### Cause
+
+`Upload_LargeFilePastMaxFilesize_ExitsRemoteDiskFullAndWritesNothing` still failed once on the `osx-x64` conformance
+job (PR #176, run 47440326640): `curl: (55) Send failure: Broken pipe`, after 6 s in all, so not the 30 s bound.
+The only other way out of `DataConnectionUploadStream.DiscardWhileTheClientKeepsSendingAsync` before the client
+half-closes is the 2 s idle bound (`RefusedUploadIdleLimit`). That bound measures how long a read waited, not how long
+the client was silent: a starved shared runner that delays the server's read, or the client's send, past 2 s
+reads as "the client stopped", the connection is closed with data still arriving, and the next curl send gets
+a reset (EPIPE, exit 55). macOS cannot be measured from a lane; this is inferred from the 6 s total and the code path.
+
+### Decision
+
+`RefusedUploadIdleLimit` is 10 s and `RefusedUploadDiscardLimit` is 60 s. A client that finishes still ends the
+discard at once (its half-close), so only a client that stalls pays the longer wait, and a stall of several seconds on
+a loaded machine is no longer taken for the end of the upload. Amendment 3's other rules stand.

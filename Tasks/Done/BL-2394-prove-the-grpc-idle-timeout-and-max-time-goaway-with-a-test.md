@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests, Protocols/Http/Surl.Extended.Protocol.Grpc.UnitLibrary, Documentation/Conformance/Extended/Grpc.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2394 — Prove the Grpc idle-timeout and max-time GOAWAY with a test
 
@@ -22,12 +22,14 @@ Found by BL-2377 (2026-12-04): row `Grpc:HTTP2-GoAway-1` in `Documentation/Confo
 
 ## Acceptance criteria
 
-- [ ] A named test shows an idle connection closed by `--idle-timeout` is preceded by GOAWAY NO_ERROR naming the last stream.
-- [ ] A named test shows a connection closed by `--max-time` is preceded by GOAWAY NO_ERROR naming the last stream.
-- [ ] The `Grpc:HTTP2-GoAway-1` row in `Documentation/Conformance/Extended/Grpc.md` names both tests and drops its UNCOVERED note.
+- [x] A named test shows an idle connection closed by `--idle-timeout` is preceded by GOAWAY NO_ERROR naming the last stream.
+- [x] A named test shows a connection closed by `--max-time` is preceded by GOAWAY NO_ERROR naming the last stream.
+- [x] The `Grpc:HTTP2-GoAway-1` row in `Documentation/Conformance/Extended/Grpc.md` names both tests and drops its UNCOVERED note.
 
 ## Notes
 
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. Idle-timeout and max-time GOAWAY NO_ERROR proven; Grpc HTTP2-GoAway-1 covered

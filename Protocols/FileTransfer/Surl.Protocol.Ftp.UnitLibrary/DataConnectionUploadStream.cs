@@ -35,13 +35,13 @@ internal sealed class DataConnectionUploadStream : Stream
     /// The longest a refused upload's data connection is read and discarded for, in all, before it
     /// is closed (ADR-0052, Amendment 3).
     /// </summary>
-    public static readonly TimeSpan RefusedUploadDiscardLimit = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan RefusedUploadDiscardLimit = TimeSpan.FromSeconds(60);
 
     /// <summary>
     /// How long a refused upload's data connection may stay silent, while it is being discarded,
     /// before the client is taken to have stopped sending (ADR-0052, Amendment 3).
     /// </summary>
-    public static readonly TimeSpan RefusedUploadIdleLimit = TimeSpan.FromSeconds(2);
+    public static readonly TimeSpan RefusedUploadIdleLimit = TimeSpan.FromSeconds(10);
 
     /// <summary>
     /// Creates the stream; the constructor opens nothing.

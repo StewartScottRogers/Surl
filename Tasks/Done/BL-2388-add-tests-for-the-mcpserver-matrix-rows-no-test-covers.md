@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.McpServer.UnitTests, Protocols/Http/Surl.Extended.Protocol.McpServer.UnitLibrary, Protocols/Http/Surl.McpServing.UnitTests, Protocols/Http/Surl.McpServing.UnitLibrary, Documentation/Conformance/Extended/McpServer.md]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2388 — Add tests for the McpServer matrix rows no test covers
 
@@ -30,12 +30,14 @@ Tests go in `Protocols/Http/Surl.Extended.Protocol.McpServer.UnitTests` (the har
 
 ## Acceptance criteria
 
-- [ ] A test exists for each of MCP:Base-8, MCP:Surl-Http-5, MCP:Errors-2 and MCP:Surl-Limits-2, and passes.
-- [ ] Tests exist for the partial rows' missing halves (HTTP 16 in flight, `_meta` on other methods, bad token under `--allow-anonymous`).
-- [ ] Each row's "Covered by" cell in `Documentation/Conformance/Extended/McpServer.md` names its test and no longer says UNCOVERED.
+- [x] A test exists for each of MCP:Base-8, MCP:Surl-Http-5, MCP:Errors-2 and MCP:Surl-Limits-2, and passes.
+- [x] Tests exist for the partial rows' missing halves (HTTP 16 in flight, `_meta` on other methods, bad token under `--allow-anonymous`).
+- [x] Each row's "Covered by" cell in `Documentation/Conformance/Extended/McpServer.md` names its test and no longer says UNCOVERED.
 
 ## Notes
 
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. Every McpServer matrix row has a covering test; resources/* with no resource registered now -32601

@@ -211,6 +211,49 @@ public sealed class Http2ConnectionServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_IdleTimeoutExpires_SendsGoAwayNoErrorNamingTheLastStreamBeforeClosing()
+    {
+        var limit = TimeSpan.FromSeconds(30);
+
+        var (connection, log) = await ServeUntilLimitAsync(limit);
+
+        AssertGoAway(connection, 1, Http2ErrorCode.NoError);
+        Assert.IsTrue(connection.WritesCompleted);
+        CollectionAssert.Contains(log.Notes.ToArray(), "The exchange was cancelled; answered GOAWAY NoError, last stream 1, and closed.");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_MaxTimeExpires_SendsGoAwayNoErrorNamingTheLastStreamBeforeClosing()
+    {
+        var limit = TimeSpan.FromMinutes(5);
+
+        var (connection, log) = await ServeUntilLimitAsync(limit);
+
+        AssertGoAway(connection, 1, Http2ErrorCode.NoError);
+        Assert.IsTrue(connection.WritesCompleted);
+        CollectionAssert.Contains(log.Notes.ToArray(), "The exchange was cancelled; answered GOAWAY NoError, last stream 1, and closed.");
+    }
+
+    // The engine's idle and maximum-duration clocks are a CancellationTokenSource on its TimeProvider
+    // that cancels the exchange token but not the shutdown token (ExchangeDeadlines).
+    private async Task<(InMemoryConnection Connection, RecordingExchangeLog Log)> ServeUntilLimitAsync(TimeSpan limit)
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Concat(Start(), client.Get(1))], peerHalfClosesWhenExhausted: false);
+        var log = new RecordingExchangeLog();
+        var clock = new ManualTimeProvider(Now);
+        using var limitClock = new CancellationTokenSource(limit, clock);
+        using var exchange = CancellationTokenSource.CreateLinkedTokenSource(limitClock.Token, TestContext.CancellationToken);
+        var serving = Server().ServeAsync(connection, Context(log, clock, exchange.Token));
+
+        await WaitUntilAsync(() => HasEnded(connection, 1));
+        clock.Advance(limit);
+        await serving;
+
+        return (connection, log);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_FarewellWriteStalls_GivesUpAtItsDeadline()
     {
         var connection = new StalledWriteConnection(Preface);
