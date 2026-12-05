@@ -51,3 +51,4 @@ Coverage audit of `factory/phase-1` at 224e673a3 (2026-12-05, `Measure-CodeQuali
 ## Log
 
 - 2026-12-05: Created.
+- 2026-12-05: Backlog -> Doing.
