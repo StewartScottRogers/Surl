@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using Surl.Composition;
 using Surl.Protocol.Abstractions;
@@ -256,6 +257,28 @@ public sealed class CommandLineRunnerLogTests
                 ["-w", "LASTLINE\n", "--allow-anonymous", Listen], output, error, TestContext.CancellationToken));
 
         Assert.AreEqual("The log stream is gone.", failure.Message);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ServingFailsWithWriteOutAndLogFile_StillWritesTheExactFailureTextToStandardError()
+    {
+        var listenUrl = new ListenUrl("http", "127.0.0.1", 8080);
+        var factory = new FakeListenerFactory
+        {
+            BindFailure = new ListenerBindException(
+                listenUrl, new IPEndPoint(IPAddress.Loopback, 8080), ListenerBindFailure.AddressInUse, null),
+        };
+        var run = new Run(factory, failingPath: null, failure: null);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        var exitCode = await CreateRunner(run, TimeProvider.System).RunAsync(
+            ["-w", "done\n", "--log-file", "surl.log", "http://127.0.0.1:8080/"], output, error, TestContext.CancellationToken);
+
+        Assert.AreEqual(SurlExitCode.BindFailed, exitCode);
+        Assert.AreEqual("surl: (45) Could not bind http://127.0.0.1:8080/: Address already in use" + NewLine, error.ToString());
+        Assert.AreEqual(string.Empty, output.ToString());
+        Assert.IsTrue(run.OpenedFiles.Single().Disposed);
     }
 
     [TestMethod]
