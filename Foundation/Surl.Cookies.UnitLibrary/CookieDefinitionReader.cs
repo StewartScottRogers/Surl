@@ -50,7 +50,20 @@ public static class CookieDefinitionReader
             return "the cookie name is empty or holds a control character, space or ','";
         }
 
-        return value.Any(char.IsControl) ? "the cookie value holds a control character" : string.Empty;
+        return HoldsControlCharacter(value) ? "the cookie value holds a control character" : string.Empty;
+    }
+
+    private static bool HoldsControlCharacter(string text)
+    {
+        foreach (char c in text)
+        {
+            if (char.IsControl(c))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string CollectAttributes(string[] segments, out Dictionary<string, string?> attributes)
@@ -92,7 +105,7 @@ public static class CookieDefinitionReader
             return valued ? $"the cookie attribute '{key}' needs a value" : $"the cookie attribute '{key}' takes no value";
         }
 
-        return value is not null && value.Any(char.IsControl) ? $"the cookie attribute '{key}' holds a control character" : string.Empty;
+        return value is not null && HoldsControlCharacter(value) ? $"the cookie attribute '{key}' holds a control character" : string.Empty;
     }
 
     private static string BuildDefinition(string name, string value, Dictionary<string, string?> attributes, out CookieDefinition? cookie)

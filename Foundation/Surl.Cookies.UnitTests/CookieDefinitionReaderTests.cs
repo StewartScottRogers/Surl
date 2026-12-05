@@ -112,6 +112,26 @@ public sealed class CookieDefinitionReaderTests
     }
 
     [TestMethod]
+    public void TryRead_ControlCharacterInAttributeValue_NamesTheAttribute()
+    {
+        Assert.AreEqual("the cookie attribute 'path' holds a control character", Refused("a=b;Path=/\u0001"));
+    }
+
+    [TestMethod]
+    public void TryRead_ControlCharacterInCookieValue_NamesTheValue()
+    {
+        Assert.AreEqual("the cookie value holds a control character", Refused("a=b\u0001"));
+    }
+
+    [TestMethod]
+    public void TryRead_FlagWithEmptyValue_IsAccepted()
+    {
+        Assert.IsTrue(CookieDefinitionReader.TryRead("a=b;Secure=", out CookieDefinition? cookie, out string problem));
+        Assert.IsNotNull(cookie);
+        Assert.AreEqual(string.Empty, problem);
+    }
+
+    [TestMethod]
     public void TryRead_BadExpires_IsRefused()
     {
         StringAssert.Contains(Refused("a=b;Expires=tomorrow"), "IMF-fixdate");
