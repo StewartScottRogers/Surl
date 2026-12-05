@@ -278,19 +278,23 @@ internal sealed class CommandLineRunner(
             return WriteFailure(error, new SurlStartFailure(SurlExitCode.CouldNotWriteFile, [openFailure!]));
         }
 
+        // The scopes end by falling out of their braces, not by a return inside them: a return inside an
+        // async using leaves its closing brace a branch the compiler emits and no run can take.
+        SurlServingOutcome outcome;
         using (logStreams)
         {
             await using var writeOut = commandLine.WriteOut is { } format
                 ? new WriteOutPrinter(serving.Events, format, output, error)
                 : null;
-            var outcome = await serving.ServeAsync(
+            outcome = await serving.ServeAsync(
                 new SurlServingOutputs(
                     logStreams.Log,
                     output,
                     logStreams.CreateExchangeLogFactory(commandLine, timeProvider),
                     AllListenersBound: static _ => { }),
                 cancellationToken);
-            return outcome.Failure is { } servingFailure ? WriteFailure(error, servingFailure) : outcome.ExitCode;
         }
+
+        return outcome.Failure is { } servingFailure ? WriteFailure(error, servingFailure) : outcome.ExitCode;
     }
 }

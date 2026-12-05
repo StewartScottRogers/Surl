@@ -245,6 +245,20 @@ public sealed class CommandLineRunnerLogTests
     }
 
     [TestMethod]
+    public async Task RunAsync_ServingThrowsWithWriteOut_DisposesThePrinterAndLetsTheFailureOut()
+    {
+        var run = new Run(new FakeListenerFactory(), failingPath: null, failure: null);
+        using var output = new StringWriter();
+        using var error = new ThrowingOnWarningWriter();
+
+        var failure = await Assert.ThrowsExactlyAsync<IOException>(
+            () => CreateRunner(run, TimeProvider.System).RunAsync(
+                ["-w", "LASTLINE\n", "--allow-anonymous", Listen], output, error, TestContext.CancellationToken));
+
+        Assert.AreEqual("The log stream is gone.", failure.Message);
+    }
+
+    [TestMethod]
     public async Task RunAsync_WithoutWriteOut_PrintsNoExchangeLineToStdout()
     {
         var run = await ServeOneConnectionAsync(TimeProvider.System, Listen);
@@ -438,6 +452,20 @@ public sealed class CommandLineRunnerLogTests
             var file = new OpenedFile(path, mode);
             OpenedFiles.Add(file);
             return file;
+        }
+    }
+
+    /// <summary>A log stream that fails on the first start-up warning, before any listener is served.</summary>
+    private sealed class ThrowingOnWarningWriter : StringWriter
+    {
+        public override void WriteLine(string? value)
+        {
+            if (value is not null && value.Contains("warning", StringComparison.Ordinal))
+            {
+                throw new IOException("The log stream is gone.");
+            }
+
+            base.WriteLine(value);
         }
     }
 
