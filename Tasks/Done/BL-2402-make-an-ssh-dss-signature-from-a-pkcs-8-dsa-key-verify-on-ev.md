@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2402 — Make an ssh-dss signature from a PKCS #8 DSA key verify on every run
 
@@ -42,3 +42,4 @@ Cause: not the signer. `SshDsaHostKey.SignHash` (FIPS 186-4 4.6) is correct: k i
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. ssh-dss signer proven correct by hand verifier over fixed nonces; tests no longer use the macOS platform verifier
