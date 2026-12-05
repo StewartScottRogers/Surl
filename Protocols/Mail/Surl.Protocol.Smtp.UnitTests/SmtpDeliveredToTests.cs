@@ -170,6 +170,37 @@ public sealed class SmtpDeliveredToTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_OneAliasOwnerOverQuota_StoresNothingForAnyOwner()
+    {
+        var clock = new ManualTimeProvider();
+        var store = DomainStore(clock, annQuota: 10);
+
+        var connection = await ServeAsync(store, Session("team@example.com"), clock, TestContext.CancellationToken);
+
+        StringAssert.Contains(RepliesAfterHello(connection), "452 4.2.2 Mailbox full\r\n");
+        Assert.IsEmpty(Inbox(store, Ann));
+        Assert.IsEmpty(Inbox(store, Bob));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ServeAsync_PartlyOverlappingAliases_EachDeliveredEventNamesOnlyItsOwnersAddresses(bool enabled)
+    {
+        var clock = new ManualTimeProvider();
+        var events = new RecordingSurlEventPublisher();
+        var store = DomainStore(clock, enabled, events: events);
+
+        await ServeAsync(store, Session("team@example.com", "pair@example.com"), clock, TestContext.CancellationToken);
+
+        var delivered = events.Events.OfType<StoreChangedEvent>().ToDictionary(change => change.Name, change => change.DeliveredFor!.ToList());
+        Assert.HasCount(3, delivered);
+        CollectionAssert.AreEqual(new[] { "team@example.com" }, delivered[MailStoreChangeName.ForMessage(Ann, "INBOX", 1)]);
+        CollectionAssert.AreEqual(new[] { "team@example.com", "pair@example.com" }, delivered[MailStoreChangeName.ForMessage(Bob, "INBOX", 1)]);
+        CollectionAssert.AreEqual(new[] { "pair@example.com" }, delivered[MailStoreChangeName.ForMessage(Cat, "INBOX", 1)]);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_BodyThatFitsMaxFilesizeOnlyWithoutTheLines_IsAnsweredTooLarge()
     {
         var limits = ExchangeLimits.Default with { MaxUploadBytes = TraceFields("a@x").Length + Body.Length };
