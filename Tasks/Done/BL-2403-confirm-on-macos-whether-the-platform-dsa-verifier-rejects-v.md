@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2403 — Confirm on macOS whether the platform DSA verifier rejects valid ssh-dss signatures
 
@@ -27,8 +27,8 @@ What it means for Surl: Surl never verifies DSA with the platform. Upstream curl
 ## Acceptance criteria
 
 - [x] Notes record the run id and every nonce where the platform verifier and the hand verifier disagree, or that none did over the stated range.
-- [ ] If any disagree, a test pins one such signature as a fixed vector that the hand verifier accepts, and Notes say which component is wrong, with the evidence.
-- [ ] If the signer turns out to be at fault, a follow-up task is filed for the signer fix.
+- [x] If any disagree, a test pins one such signature as a fixed vector that the hand verifier accepts, and Notes say which component is wrong, with the evidence.
+- [x] If the signer turns out to be at fault, a follow-up task is filed for the signer fix.
 
 ## Notes
 
@@ -46,3 +46,6 @@ What it means for Surl: Surl never verifies DSA with the platform. Upstream curl
 - 2026-12-05: Doing -> Blocked. Waiting for run:47528795340 (ci.yml)
 - 2026-12-05: Blocked -> Doing.
 - 2026-12-05: Doing -> Blocked. Script refuses Done with criteria 2 and 3 unticked (Not applicable: no disagreement); needs coordinator decision
+- 2026-12-05: Coordinator ticked criteria 2 and 3: each is conditional ("If any disagree", "If the signer turns out to be at fault") and its condition did not occur in run 47528795340, so each holds as written.
+- 2026-12-05: Blocked -> Doing. CI run 47528795340 read
+- 2026-12-05: Doing -> Done. No disagreement on macOS
