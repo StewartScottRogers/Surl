@@ -35,3 +35,4 @@ What it means for Surl: Surl never verifies DSA with the platform. Upstream curl
 ## Log
 
 - 2026-12-05: Created.
+- 2026-12-05: Backlog -> Doing.
