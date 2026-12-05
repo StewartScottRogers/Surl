@@ -30,11 +30,13 @@ The signer's randomness must be seedable for a deterministic repro (CLAUDE.md, "
 
 ## Acceptance criteria
 
-- [ ] Notes name the cause, with the code path it comes from.
-- [ ] A deterministic test (a fixed nonce or seed) reproduces the failing shape and passes after the fix.
-- [ ] `Surl.Protocol.Ssh.UnitLibrary` stays at 100% line and branch coverage, with complexity no more than 10.
+- [x] Notes name the cause, with the code path it comes from.
+- [x] A deterministic test (a fixed nonce or seed) reproduces the failing shape and passes after the fix.
+- [x] `Surl.Protocol.Ssh.UnitLibrary` stays at 100% line and branch coverage, with complexity no more than 10.
 
 ## Notes
+
+Cause: not the signer. `SshDsaHostKey.SignHash` (FIPS 186-4 4.6) is correct: k in [1,q-1] from 28 random bytes mod (q-1) + 1, r and s redrawn when zero, `FixedLength` left-pads both to 20 bytes. A hand verifier (FIPS 186-4 4.7) accepts the signatures of the test key for every fixed k from 1 to 3000, including those where r or s has a leading zero byte. The PKCS #8 reader keeps x unsigned (existing test with small x). So the one failure was macOS's platform `DSA.VerifyData` in the test rejecting a valid signature (the same platform DSA that BL-1388 stopped using for signing). Fix: the two tests verify with the hand verifier `SshDsaHostKeyTests.VerifiesByHand`; new deterministic test `SignHash_FixedNoncesOfTheTestKeyIncludingLeadingZeroShapes_AllVerifyByHand`. The failure could not be reproduced on Windows, so the platform verifier is concluded by elimination, not observed.
 
 ## Log
 

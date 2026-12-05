@@ -72,5 +72,52 @@ public sealed class SshDsaHostKeyTests
         Assert.AreEqual(0, failures);
     }
 
+    [TestMethod]
+    public void SignHash_FixedNoncesOfTheTestKeyIncludingLeadingZeroShapes_AllVerifyByHand()
+    {
+        var parameters = SshTestKeys.Dsa1024.ExportParameters(true);
+        var (p, q, g, y, x) = (Unsigned(parameters.P!), Unsigned(parameters.Q!), Unsigned(parameters.G!), Unsigned(parameters.Y!), Unsigned(parameters.X!));
+        var z = Unsigned(SHA1.HashData(new byte[] { 1, 2, 3 }));
+        var leadingZeroShapes = 0;
+        var failures = new List<int>();
+
+        for (var k = 1; k <= 3000; k++)
+        {
+            var (r, s) = SshDsaHostKey.SignHash(p, q, g, x, z, () => k);
+            leadingZeroShapes += r.GetByteCount(isUnsigned: true) < 20 || s.GetByteCount(isUnsigned: true) < 20 ? 1 : 0;
+            if (!VerifiesByHand(p, q, g, y, z, r, s))
+            {
+                failures.Add(k);
+            }
+        }
+
+        Assert.IsEmpty(failures, "k failed: " + string.Join(",", failures.Take(10)));
+        Assert.IsGreaterThan(0, leadingZeroShapes);
+    }
+
+    /// <summary>
+    /// Verifies an <c>ssh-dss</c> raw signature (r and s, 20 bytes each) as FIPS 186-4, section 4.7
+    /// does, without the platform's DSA, which on macOS now and then rejected a correct signature (BL-2402).
+    /// </summary>
+    internal static bool VerifiesByHand(DSAParameters publicKey, byte[] data, byte[] raw)
+    {
+        var (p, q, g, y) = (Unsigned(publicKey.P!), Unsigned(publicKey.Q!), Unsigned(publicKey.G!), Unsigned(publicKey.Y!));
+
+        return raw.Length == 40 && VerifiesByHand(p, q, g, y, Unsigned(SHA1.HashData(data)), Unsigned(raw[..20]), Unsigned(raw[20..]));
+    }
+
+    private static bool VerifiesByHand(BigInteger p, BigInteger q, BigInteger g, BigInteger y, BigInteger z, BigInteger r, BigInteger s)
+    {
+        if (r.IsZero || r >= q || s.IsZero || s >= q)
+        {
+            return false;
+        }
+
+        var w = BigInteger.ModPow(s, q - 2, q);
+        var v = BigInteger.ModPow(g, z * w % q, p) * BigInteger.ModPow(y, r * w % q, p) % p % q;
+
+        return v == r;
+    }
+
     private static BigInteger Unsigned(byte[] bigEndian) => new(bigEndian, isUnsigned: true, isBigEndian: true);
 }
