@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2401 — Drop coverage exclusions from Surl.Networking members the fast tests already reach
 
@@ -39,24 +39,26 @@ holds: fast tests (no `TestCategory("Integration")`) bind and accept on loopback
 
 ## Acceptance criteria
 
-- [ ] `[ExcludeFromCodeCoverage]` is removed from `SocketListenerFactory.StartConnectionListenerAsync`, and the
+- [x] `[ExcludeFromCodeCoverage]` is removed from `SocketListenerFactory.StartConnectionListenerAsync`, and the
       report shows it at 100% line and branch from the fast tests.
-- [ ] Each `TcpConnectionListener` exclusion listed above is either removed (its member reached by a fast test) or
+- [x] Each `TcpConnectionListener` exclusion listed above is either removed (its member reached by a fast test) or
       kept with a justification naming the specific outcome no fast test can produce on demand; the Notes list
       which.
-- [ ] The `UdpDatagramListener`, `UdpDatagramSocket`, `SocketDataConnectionSockets`, `SocketTransportControl` and
+- [x] The `UdpDatagramListener`, `UdpDatagramSocket`, `SocketDataConnectionSockets`, `SocketTransportControl` and
       `SharedPortListenerPair` exclusions are checked the same way and the Notes list the outcome.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Networking.UnitLibrary` (after a full run) shows 100 / 100, no method
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Networking.UnitLibrary` (after a full run) shows 100 / 100, no method
       past complexity 10, and fewer exclusions than the 35 listed on 2026-12-05.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green on Windows, with no new
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green on Windows, with no new
       Windows-only path or behaviour in the tests.
 
 ## Notes
 
 - Filed by the coverage audit for `test-writer`. Only attributes and their justifications change in production
+- Outcome. Dropped: every exclusion on `SocketListenerFactory`, `TcpConnectionListener`, `SharedPortListenerPair`, `UdpDatagramListener`, `UdpDatagramSocket`, `SocketDataConnectionSockets` and `SocketTransportControl` (29 of 35), by turning their loopback tests into fast tests (classes lost `Integration`; host-name and DNS-failure tests keep it) and adding five loopback tests. Kept, each narrowed to an extracted member whose `SocketException` arm needs a client that reset at a chosen instant and a platform-dependent system answer: `TcpConnectionListener.DescribeAccepted`, `SocketDataConnectionSockets.TransportOfAccepted`, `SocketTransportControl.RefuseToLinger`. The three Unix ones stay. `DisposeAsync` is no longer async, so it has no unreachable async branch. Measured: 100 line, 100 branch, 6 exclusions in the library.
   code; no behaviour changes.
 
 ## Log
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Networking socket members covered by fast loopback tests; exclusions 35 to 6, 100/100

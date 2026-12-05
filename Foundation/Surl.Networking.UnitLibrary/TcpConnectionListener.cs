@@ -108,7 +108,11 @@ public sealed class TcpConnectionListener : IConnectionListener
     public ValueTask DisposeAsync()
     {
         var stopping = acceptRace.StopAsync();
-        ListenerBinder.ReleaseAll(listeningSockets, ReleaseSocket);
+
+        foreach (var listeningSocket in listeningSockets)
+        {
+            ReleaseSocket(listeningSocket);
+        }
 
         return new ValueTask(stopping);
     }
