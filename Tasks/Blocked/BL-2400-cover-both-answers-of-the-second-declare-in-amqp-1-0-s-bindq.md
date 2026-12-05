@@ -54,3 +54,4 @@ Coverage audit of `factory/phase-1` at 224e673a3 (2026-12-05, `Measure-CodeQuali
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Blocked. Coverage 100/100 reached, but criterion 2 (second declare refused gives amqp:resource-locked) is unreachable: another description is refused at the first bind, and a refused second declare is amqp:not-found (other flags). Stewart or a planner must fix the criterion's wording.
