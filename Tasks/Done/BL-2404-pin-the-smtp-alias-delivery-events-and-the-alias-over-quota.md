@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Mail/Surl.Protocol.Smtp.UnitTests]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2404 — Pin the SMTP alias delivery events and the alias over-quota refusal in SmtpDeliveredToTests
 
@@ -38,10 +38,10 @@ leave the test failing out of the commit, and file a task naming the failure.
 
 ## Acceptance criteria
 
-- [ ] A new `[DataRow(true)]`/`[DataRow(false)]` test, `ServeAsync_PartlyOverlappingAliases_EachDeliveredEventNamesOnlyItsOwnersAddresses`, sends `RCPT team@example.com` then `pair@example.com` and asserts each owner's `StoreChangedEvent.DeliveredFor`, in `RCPT` order: ann `team@example.com`; bob `team@example.com`, `pair@example.com`; cat `pair@example.com`.
-- [ ] A new `ServeAsync_OneAliasOwnerOverQuota_StoresNothingForAnyOwner` sends `RCPT team@example.com` with ann over quota, finds `452 4.2.2 Mailbox full` in the replies, and finds ann's and bob's inboxes empty.
-- [ ] Only files under `Protocols/Mail/Surl.Protocol.Smtp.UnitTests` change; every existing test passes with its expected values unchanged.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) are green.
+- [x] A new `[DataRow(true)]`/`[DataRow(false)]` test, `ServeAsync_PartlyOverlappingAliases_EachDeliveredEventNamesOnlyItsOwnersAddresses`, sends `RCPT team@example.com` then `pair@example.com` and asserts each owner's `StoreChangedEvent.DeliveredFor`, in `RCPT` order: ann `team@example.com`; bob `team@example.com`, `pair@example.com`; cat `pair@example.com`.
+- [x] A new `ServeAsync_OneAliasOwnerOverQuota_StoresNothingForAnyOwner` sends `RCPT team@example.com` with ann over quota, finds `452 4.2.2 Mailbox full` in the replies, and finds ann's and bob's inboxes empty.
+- [x] Only files under `Protocols/Mail/Surl.Protocol.Smtp.UnitTests` change; every existing test passes with its expected values unchanged.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) are green.
 
 ## Notes
 
@@ -49,3 +49,4 @@ leave the test failing out of the commit, and file a task naming the failure.
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. SmtpDeliveredToTests now pins partly overlapping alias delivery events and the alias over-quota refusal
