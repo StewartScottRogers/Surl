@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Cookies.UnitLibrary, Foundation/Surl.Cookies.UnitTests]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2399 — Cover the control-character check on cookie attribute values in Surl.Cookies
 
@@ -37,19 +37,21 @@ Coverage audit of `factory/phase-1` at 224e673a3 (2026-12-05, `Measure-CodeQuali
 
 ## Acceptance criteria
 
-- [ ] The Log records which branch outcome of line 95 was missing and how that was established.
-- [ ] `CheckAttribute` is at 100% branch coverage, and the cookie value and attribute value control-character
+- [x] The Log records which branch outcome of line 95 was missing and how that was established.
+- [x] `CheckAttribute` is at 100% branch coverage, and the cookie value and attribute value control-character
       refusals keep their messages (`the cookie value holds a control character`, `the cookie attribute '<key>' holds
       a control character`), shown by named tests.
-- [ ] No `[ExcludeFromCodeCoverage]` is added; `Surl.Cookies.UnitLibrary` shows 100 / 100 and no method past
+- [x] No `[ExcludeFromCodeCoverage]` is added; `Surl.Cookies.UnitLibrary` shows 100 / 100 and no method past
       complexity 10.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
 - Filed by the coverage audit for `test-writer`.
+- Line 95's missing outcome was the compiler's cached-delegate null check for the method group `char.IsControl` (line 53 fills the shared cache first), unreachable by input. Production fix: one private `HoldsControlCharacter` loop used by both lines; tests added for the exact messages and `Secure=`.
 
 ## Log
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. CheckAttribute control-character branch reaches 100% via a shared HoldsControlCharacter helper and named tests
