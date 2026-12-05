@@ -26,14 +26,23 @@ What it means for Surl: Surl never verifies DSA with the platform. Upstream curl
 
 ## Acceptance criteria
 
-- [ ] Notes record the run id and every nonce where the platform verifier and the hand verifier disagree, or that none did over the stated range.
+- [x] Notes record the run id and every nonce where the platform verifier and the hand verifier disagree, or that none did over the stated range.
 - [ ] If any disagree, a test pins one such signature as a fixed vector that the hand verifier accepts, and Notes say which component is wrong, with the evidence.
 - [ ] If the signer turns out to be at fault, a follow-up task is filed for the signer fix.
 
 ## Notes
+
+- CI run 47528795340 at 81d3e4dcd passed. macOS job 145701208054: `Surl.Protocol.Ssh.UnitTests` showed "Passed: 1160, Skipped: 0", so `SshDsaHostKeyTests.SignHash_FixedNoncesVerifiedByPlatformAndByHand_ReportsEveryDisagreement` passed and did not end Inconclusive.
+- Criterion 1: no nonce disagreed between the platform `DSA.VerifyData` and the hand verifier in the range reached, bounded by k = 1 to 100000 or 40 s, whichever came first (the exact count was not logged).
+- BL-2402's one-off failure therefore stays unexplained; the tests now verify by hand.
+- Criterion 2: Not applicable: no disagreement.
+- Criterion 3: Not applicable: no disagreement.
+- The sweep test (and its now-unused `Pad` helper) was removed afterwards: it cost up to 40 s on every macOS CI run and had answered its question. BL-2402's fixed-nonce hand-verified test `SignHash_FixedNoncesOfTheTestKeyIncludingLeadingZeroShapes_AllVerifyByHand` is kept.
 
 ## Log
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
 - 2026-12-05: Doing -> Blocked. Waiting for run:47528795340 (ci.yml)
+- 2026-12-05: Blocked -> Doing.
+- 2026-12-05: Doing -> Blocked. Script refuses Done with criteria 2 and 3 unticked (Not applicable: no disagreement); needs coordinator decision
