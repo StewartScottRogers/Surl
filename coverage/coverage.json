@@ -1,0 +1,1245 @@
+{
+    "measuredAt":  "2026-12-05T19:29:48Z",
+    "thresholds":  {
+                       "linePercent":  100,
+                       "branchPercent":  100,
+                       "complexity":  10,
+                       "crap":  30
+                   },
+    "totals":  {
+                   "linePercent":  100,
+                   "branchPercent":  100,
+                   "linesCovered":  117148,
+                   "linesTotal":  117148,
+                   "branchesCovered":  44999,
+                   "branchesTotal":  44999,
+                   "libraries":  84,
+                   "librariesAtGate":  84,
+                   "failingMembers":  0
+               },
+    "libraries":  [
+                      {
+                          "name":  "Surl.Api",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1606,
+                          "linesTotal":  1606,
+                          "branchesCovered":  583,
+                          "branchesTotal":  583,
+                          "members":  337,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Authentication.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  4361,
+                          "linesTotal":  4361,
+                          "branchesCovered":  2096,
+                          "branchesTotal":  2096,
+                          "members":  797,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Cli.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  5419,
+                          "linesTotal":  5419,
+                          "branchesCovered":  1715,
+                          "branchesTotal":  1715,
+                          "members":  739,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Composition.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  4176,
+                          "linesTotal":  4176,
+                          "branchesCovered":  1538,
+                          "branchesTotal":  1538,
+                          "members":  803,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Compression.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1329,
+                          "linesTotal":  1329,
+                          "branchesCovered":  422,
+                          "branchesTotal":  422,
+                          "members":  154,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.Conformance.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  4024,
+                          "linesTotal":  4024,
+                          "branchesCovered":  1714,
+                          "branchesTotal":  1714,
+                          "members":  805,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.Console",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  254,
+                          "linesTotal":  254,
+                          "branchesCovered":  116,
+                          "branchesTotal":  116,
+                          "members":  45,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Content.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2273,
+                          "linesTotal":  2273,
+                          "branchesCovered":  826,
+                          "branchesTotal":  826,
+                          "members":  347,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Control.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1061,
+                          "linesTotal":  1061,
+                          "branchesCovered":  332,
+                          "branchesTotal":  332,
+                          "members":  284,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.Cookies.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  155,
+                          "linesTotal":  155,
+                          "branchesCovered":  88,
+                          "branchesTotal":  88,
+                          "members":  16,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Core.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1479,
+                          "linesTotal":  1479,
+                          "branchesCovered":  451,
+                          "branchesTotal":  451,
+                          "members":  321,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Cryptography.BcryptPbkdf.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  82,
+                          "linesTotal":  82,
+                          "branchesCovered":  22,
+                          "branchesTotal":  22,
+                          "members":  4,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Cryptography.Blowfish.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  244,
+                          "linesTotal":  244,
+                          "branchesCovered":  22,
+                          "branchesTotal":  22,
+                          "members":  17,
+                          "failingMembers":  0,
+                          "worstCrap":  3
+                      },
+                      {
+                          "name":  "Surl.Cryptography.Cast128.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  416,
+                          "linesTotal":  416,
+                          "branchesCovered":  26,
+                          "branchesTotal":  26,
+                          "members":  13,
+                          "failingMembers":  0,
+                          "worstCrap":  4
+                      },
+                      {
+                          "name":  "Surl.Cryptography.ChaCha20.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  113,
+                          "linesTotal":  113,
+                          "branchesCovered":  22,
+                          "branchesTotal":  22,
+                          "members":  13,
+                          "failingMembers":  0,
+                          "worstCrap":  3
+                      },
+                      {
+                          "name":  "Surl.Cryptography.Curve25519.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  283,
+                          "linesTotal":  283,
+                          "branchesCovered":  40,
+                          "branchesTotal":  40,
+                          "members":  25,
+                          "failingMembers":  0,
+                          "worstCrap":  4
+                      },
+                      {
+                          "name":  "Surl.Cryptography.Curve448.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  239,
+                          "linesTotal":  239,
+                          "branchesCovered":  46,
+                          "branchesTotal":  46,
+                          "members":  21,
+                          "failingMembers":  0,
+                          "worstCrap":  4
+                      },
+                      {
+                          "name":  "Surl.Cryptography.Ed25519.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  346,
+                          "linesTotal":  346,
+                          "branchesCovered":  42,
+                          "branchesTotal":  42,
+                          "members":  36,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Cryptography.MlKem.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  448,
+                          "linesTotal":  448,
+                          "branchesCovered":  104,
+                          "branchesTotal":  104,
+                          "members":  54,
+                          "failingMembers":  0,
+                          "worstCrap":  5
+                      },
+                      {
+                          "name":  "Surl.Cryptography.Poly1305.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  108,
+                          "linesTotal":  108,
+                          "branchesCovered":  8,
+                          "branchesTotal":  8,
+                          "members":  9,
+                          "failingMembers":  0,
+                          "worstCrap":  3
+                      },
+                      {
+                          "name":  "Surl.Cryptography.Rc4.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  47,
+                          "linesTotal":  47,
+                          "branchesCovered":  16,
+                          "branchesTotal":  16,
+                          "members":  5,
+                          "failingMembers":  0,
+                          "worstCrap":  3
+                      },
+                      {
+                          "name":  "Surl.Cryptography.Ripemd160.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  223,
+                          "linesTotal":  223,
+                          "branchesCovered":  29,
+                          "branchesTotal":  29,
+                          "members":  24,
+                          "failingMembers":  0,
+                          "worstCrap":  4
+                      },
+                      {
+                          "name":  "Surl.Cryptography.Sm2.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  127,
+                          "linesTotal":  127,
+                          "branchesCovered":  30,
+                          "branchesTotal":  30,
+                          "members":  19,
+                          "failingMembers":  0,
+                          "worstCrap":  5
+                      },
+                      {
+                          "name":  "Surl.Cryptography.Srp.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  189,
+                          "linesTotal":  189,
+                          "branchesCovered":  36,
+                          "branchesTotal":  36,
+                          "members":  31,
+                          "failingMembers":  0,
+                          "worstCrap":  5
+                      },
+                      {
+                          "name":  "Surl.Cryptography.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  312,
+                          "linesTotal":  312,
+                          "branchesCovered":  48,
+                          "branchesTotal":  48,
+                          "members":  21,
+                          "failingMembers":  0,
+                          "worstCrap":  5
+                      },
+                      {
+                          "name":  "Surl.Dtls.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1744,
+                          "linesTotal":  1744,
+                          "branchesCovered":  538,
+                          "branchesTotal":  538,
+                          "members":  265,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.Amqp0.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3007,
+                          "linesTotal":  3007,
+                          "branchesCovered":  972,
+                          "branchesTotal":  972,
+                          "members":  510,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.Amqp1.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3841,
+                          "linesTotal":  3841,
+                          "branchesCovered":  1752,
+                          "branchesTotal":  1752,
+                          "members":  780,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.AzureStorage.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2664,
+                          "linesTotal":  2664,
+                          "branchesCovered":  1270,
+                          "branchesTotal":  1270,
+                          "members":  423,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.Coap.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1609,
+                          "linesTotal":  1609,
+                          "branchesCovered":  559,
+                          "branchesTotal":  559,
+                          "members":  289,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.DnsQuery.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2334,
+                          "linesTotal":  2334,
+                          "branchesCovered":  934,
+                          "branchesTotal":  934,
+                          "members":  443,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3146,
+                          "linesTotal":  3146,
+                          "branchesCovered":  1641,
+                          "branchesTotal":  1641,
+                          "members":  494,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.Grpc.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1154,
+                          "linesTotal":  1154,
+                          "branchesCovered":  345,
+                          "branchesTotal":  345,
+                          "members":  187,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.Kafka.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3076,
+                          "linesTotal":  3076,
+                          "branchesCovered":  1267,
+                          "branchesTotal":  1267,
+                          "members":  492,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.McpServer.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1072,
+                          "linesTotal":  1072,
+                          "branchesCovered":  536,
+                          "branchesTotal":  536,
+                          "members":  202,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.Mqtt5.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2628,
+                          "linesTotal":  2628,
+                          "branchesCovered":  904,
+                          "branchesTotal":  904,
+                          "members":  438,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.Nats.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1064,
+                          "linesTotal":  1064,
+                          "branchesCovered":  342,
+                          "branchesTotal":  342,
+                          "members":  159,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.OciRegistry.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1555,
+                          "linesTotal":  1555,
+                          "branchesCovered":  791,
+                          "branchesTotal":  791,
+                          "members":  272,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.Redis.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2738,
+                          "linesTotal":  2738,
+                          "branchesCovered":  1129,
+                          "branchesTotal":  1129,
+                          "members":  554,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.S3.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1815,
+                          "linesTotal":  1815,
+                          "branchesCovered":  898,
+                          "branchesTotal":  898,
+                          "members":  322,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.SignalR.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2330,
+                          "linesTotal":  2330,
+                          "branchesCovered":  936,
+                          "branchesTotal":  936,
+                          "members":  332,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.SocketIo.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1337,
+                          "linesTotal":  1337,
+                          "branchesCovered":  525,
+                          "branchesTotal":  525,
+                          "members":  210,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.Stomp.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1092,
+                          "linesTotal":  1092,
+                          "branchesCovered":  412,
+                          "branchesTotal":  412,
+                          "members":  162,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.WebTransport.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1001,
+                          "linesTotal":  1001,
+                          "branchesCovered":  318,
+                          "branchesTotal":  318,
+                          "members":  168,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Extended.Protocol.Xmpp.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1289,
+                          "linesTotal":  1289,
+                          "branchesCovered":  634,
+                          "branchesTotal":  634,
+                          "members":  202,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Hpack.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  467,
+                          "linesTotal":  467,
+                          "branchesCovered":  116,
+                          "branchesTotal":  116,
+                          "members":  50,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Http2.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1557,
+                          "linesTotal":  1557,
+                          "branchesCovered":  511,
+                          "branchesTotal":  511,
+                          "members":  274,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Http3.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1301,
+                          "linesTotal":  1301,
+                          "branchesCovered":  442,
+                          "branchesTotal":  442,
+                          "members":  237,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.HttpMessage.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  602,
+                          "linesTotal":  602,
+                          "branchesCovered":  266,
+                          "branchesTotal":  266,
+                          "members":  92,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.HttpServing.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  529,
+                          "linesTotal":  529,
+                          "branchesCovered":  164,
+                          "branchesTotal":  164,
+                          "members":  100,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Kerberos.TestKdc.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  605,
+                          "linesTotal":  605,
+                          "branchesCovered":  130,
+                          "branchesTotal":  130,
+                          "members":  85,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Kerberos.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  896,
+                          "linesTotal":  896,
+                          "branchesCovered":  242,
+                          "branchesTotal":  242,
+                          "members":  136,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.LineProtocol.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1445,
+                          "linesTotal":  1445,
+                          "branchesCovered":  590,
+                          "branchesTotal":  590,
+                          "members":  223,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.MailStore.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1953,
+                          "linesTotal":  1953,
+                          "branchesCovered":  834,
+                          "branchesTotal":  834,
+                          "members":  382,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Mcp",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  170,
+                          "linesTotal":  170,
+                          "branchesCovered":  52,
+                          "branchesTotal":  52,
+                          "members":  27,
+                          "failingMembers":  0,
+                          "worstCrap":  5
+                      },
+                      {
+                          "name":  "Surl.Mcp.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1637,
+                          "linesTotal":  1637,
+                          "branchesCovered":  561,
+                          "branchesTotal":  561,
+                          "members":  340,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.McpServing.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1194,
+                          "linesTotal":  1194,
+                          "branchesCovered":  453,
+                          "branchesTotal":  453,
+                          "members":  182,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.MessageBus.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3097,
+                          "linesTotal":  3097,
+                          "branchesCovered":  1312,
+                          "branchesTotal":  1312,
+                          "members":  653,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Networking.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1939,
+                          "linesTotal":  1939,
+                          "branchesCovered":  530,
+                          "branchesTotal":  530,
+                          "members":  323,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.Output.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  261,
+                          "linesTotal":  261,
+                          "branchesCovered":  74,
+                          "branchesTotal":  74,
+                          "members":  46,
+                          "failingMembers":  0,
+                          "worstCrap":  5
+                      },
+                      {
+                          "name":  "Surl.Protocol.Abstractions.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1113,
+                          "linesTotal":  1113,
+                          "branchesCovered":  222,
+                          "branchesTotal":  222,
+                          "members":  251,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.Protocol.Dict.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  533,
+                          "linesTotal":  533,
+                          "branchesCovered":  198,
+                          "branchesTotal":  198,
+                          "members":  97,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.Protocol.Ftp.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1475,
+                          "linesTotal":  1475,
+                          "branchesCovered":  618,
+                          "branchesTotal":  618,
+                          "members":  316,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Protocol.Gopher.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  290,
+                          "linesTotal":  290,
+                          "branchesCovered":  100,
+                          "branchesTotal":  100,
+                          "members":  59,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Protocol.Http.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1991,
+                          "linesTotal":  1991,
+                          "branchesCovered":  912,
+                          "branchesTotal":  912,
+                          "members":  338,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Protocol.HttpProxy.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1835,
+                          "linesTotal":  1835,
+                          "branchesCovered":  876,
+                          "branchesTotal":  876,
+                          "members":  279,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Protocol.Imap.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2550,
+                          "linesTotal":  2550,
+                          "branchesCovered":  1582,
+                          "branchesTotal":  1582,
+                          "members":  567,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Protocol.Ldap.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2141,
+                          "linesTotal":  2141,
+                          "branchesCovered":  950,
+                          "branchesTotal":  950,
+                          "members":  385,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Protocol.Mqtt.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1262,
+                          "linesTotal":  1262,
+                          "branchesCovered":  480,
+                          "branchesTotal":  480,
+                          "members":  184,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Protocol.Pop3.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  650,
+                          "linesTotal":  650,
+                          "branchesCovered":  280,
+                          "branchesTotal":  280,
+                          "members":  144,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.Protocol.Rtsp.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  952,
+                          "linesTotal":  952,
+                          "branchesCovered":  369,
+                          "branchesTotal":  369,
+                          "members":  128,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.Protocol.Smb.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  964,
+                          "linesTotal":  964,
+                          "branchesCovered":  285,
+                          "branchesTotal":  285,
+                          "members":  117,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.Protocol.Smtp.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  781,
+                          "linesTotal":  781,
+                          "branchesCovered":  390,
+                          "branchesTotal":  390,
+                          "members":  155,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Protocol.Socks.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  903,
+                          "linesTotal":  903,
+                          "branchesCovered":  366,
+                          "branchesTotal":  366,
+                          "members":  137,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Protocol.Ssh.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  4316,
+                          "linesTotal":  4316,
+                          "branchesCovered":  1427,
+                          "branchesTotal":  1427,
+                          "members":  698,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.Protocol.Telnet.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  501,
+                          "linesTotal":  501,
+                          "branchesCovered":  209,
+                          "branchesTotal":  209,
+                          "members":  68,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Protocol.Tftp.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  603,
+                          "linesTotal":  603,
+                          "branchesCovered":  239,
+                          "branchesTotal":  239,
+                          "members":  99,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Surl.Protocol.Ws.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  511,
+                          "linesTotal":  511,
+                          "branchesCovered":  175,
+                          "branchesTotal":  175,
+                          "members":  66,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Qpack.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  489,
+                          "linesTotal":  489,
+                          "branchesCovered":  96,
+                          "branchesTotal":  96,
+                          "members":  66,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Surl.Quic.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3030,
+                          "linesTotal":  3030,
+                          "branchesCovered":  1094,
+                          "branchesTotal":  1094,
+                          "members":  520,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.Tls13.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1231,
+                          "linesTotal":  1231,
+                          "branchesCovered":  317,
+                          "branchesTotal":  317,
+                          "members":  211,
+                          "failingMembers":  0,
+                          "worstCrap":  9
+                      },
+                      {
+                          "name":  "Surl.Tls13Stream.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  283,
+                          "linesTotal":  283,
+                          "branchesCovered":  78,
+                          "branchesTotal":  78,
+                          "members":  49,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Surl.TlsSrp.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  944,
+                          "linesTotal":  944,
+                          "branchesCovered":  252,
+                          "branchesTotal":  252,
+                          "members":  142,
+                          "failingMembers":  0,
+                          "worstCrap":  7
+                      },
+                      {
+                          "name":  "Surl.WebSocket.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  337,
+                          "linesTotal":  337,
+                          "branchesCovered":  132,
+                          "branchesTotal":  132,
+                          "members":  54,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      }
+                  ],
+    "failing":  [
+
+                ],
+    "exclusions":  [
+                       {
+                           "file":  "Application\\Surl.Composition.UnitLibrary\\DataDirectoryLock.cs",
+                           "line":  31,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Asks the disk; covered by the integration tests in DataDirectoryLockTests.\")]"
+                       },
+                       {
+                           "file":  "Application\\Surl.Composition.UnitLibrary\\DataDirectoryProbe.cs",
+                           "line":  17,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Asks the disk; covered by the integration tests in DataDirectoryProbeTests.\")]"
+                       },
+                       {
+                           "file":  "Application\\Surl.Composition.UnitLibrary\\ReadableByOthersWarning.cs",
+                           "line":  67,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls File.GetUnixFileMode off Windows; covered by ReadableByOthersWarningTests on Linux and macOS.\")]"
+                       },
+                       {
+                           "file":  "Application\\Surl.Composition.UnitLibrary\\TlsClientLdapDirectoryConnector.cs",
+                           "line":  16,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Opens sockets; covered by the integration tests in TlsClientLdapDirectoryConnectorTests.\")]"
+                       },
+                       {
+                           "file":  "Application\\Surl.Console\\LogFile.cs",
+                           "line":  23,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Opens a file on disk; covered by the integration tests in LogFileTests.\")]"
+                       },
+                       {
+                           "file":  "Application\\Surl.Control.UnitLibrary\\ControlJson.cs",
+                           "line":  228,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Its body is written by the System.Text.Json source generator, not by Surl; the shapes it serializes are pinned byte for byte by the endpoint\u0027s tests.\")]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\CurlPortClientRunner.cs",
+                           "line":  69,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\CurlPortClientRunner.cs",
+                           "line":  93,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\CurlPortTestCaseClient.cs",
+                           "line":  24,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\DnsUpstreamTestCaseHostResolver.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Asks the system\u0027s resolver; covered by DnsUpstreamTestCaseHostResolverTests (Integration).\")]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\FileSystemUpstreamCurlFileAccess.cs",
+                           "line":  10,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\FileSystemUpstreamTestCaseCheckFiles.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Reads and writes the disk; covered by FileSystemUpstreamTestCaseCheckFilesTests (Integration).\")]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\UpstreamCurlRunner.cs",
+                           "line":  69,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\UpstreamCurlRunner.cs",
+                           "line":  86,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\UpstreamCurlRunner.cs",
+                           "line":  105,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\UpstreamCurlRunner.cs",
+                           "line":  127,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\UpstreamCurlRunner.cs",
+                           "line":  160,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\UpstreamCurlTestCaseClient.cs",
+                           "line":  22,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Conformance\\Surl.Conformance.UnitLibrary\\UpstreamLibtestTestCaseClient.cs",
+                           "line":  38,
+                           "text":  "[ExcludeFromCodeCoverage]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  23,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  45,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  71,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  77,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  90,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  114,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  141,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  158,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  171,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  188,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  201,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  207,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  215,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  226,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  242,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  248,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Content.UnitLibrary\\DiskContentFileSystem.cs",
+                           "line":  255,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Covered by the Integration tests in Surl.Content.UnitTests.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Networking.UnitLibrary\\SocketDataConnectionSockets.cs",
+                           "line":  68,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"The SocketException arm needs a client that reset between accept and these calls; whether the system refuses them then differs by platform, so no fast test can make it happen on demand.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Networking.UnitLibrary\\SocketTransportControl.cs",
+                           "line":  37,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"The SocketException arm needs a peer that reset first and a system (macOS) that then refuses the linger option; no fast test on Windows can make that happen on demand.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Networking.UnitLibrary\\TcpConnectionListener.cs",
+                           "line":  181,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"The SocketException arm needs a client that reset between accept and these reads; whether the system refuses them then differs by platform, so no fast test can make it happen on demand.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Networking.UnitLibrary\\UnixSocketConnectionListener.cs",
+                           "line":  164,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"File.SetUnixFileMode runs only off Windows, and the abstract-name arm is refused on Windows before any bind, so no fast test on Windows reaches either.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Networking.UnitLibrary\\UnixSocketConnectionListener.cs",
+                           "line":  214,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"The SocketException arm needs a peer that vanished between accept and the read; no fast test can make one happen on demand.\")]"
+                       },
+                       {
+                           "file":  "Foundation\\Surl.Networking.UnitLibrary\\UnixSocketConnectionListener.cs",
+                           "line":  258,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"The ArgumentException arm is thrown only by macOS\u0027s runtime for a client bound to a named socket; no fast test on Windows reaches it.\")]"
+                       }
+                   ]
+}
