@@ -31,7 +31,7 @@ The signer's randomness must be seedable for a deterministic repro (CLAUDE.md, "
 ## Acceptance criteria
 
 - [x] Notes name the cause, with the code path it comes from.
-- [x] A deterministic test (a fixed nonce or seed) reproduces the failing shape and passes after the fix.
+- [ ] A deterministic test (a fixed nonce or seed) reproduces the failing shape and passes after the fix.
 - [x] `Surl.Protocol.Ssh.UnitLibrary` stays at 100% line and branch coverage, with complexity no more than 10.
 
 ## Notes
@@ -43,3 +43,4 @@ Cause: not the signer. `SshDsaHostKey.SignHash` (FIPS 186-4 4.6) is correct: k i
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
 - 2026-12-05: Doing -> Done. ssh-dss signer proven correct by hand verifier over fixed nonces; tests no longer use the macOS platform verifier
+- 2026-12-05: Coordinator unticked criterion 2. No test reproduced the macOS failure: the new fixed-nonce test proves the signer right for k = 1 to 3000, and the cause (macOS's platform DSA.VerifyData) is inferred by elimination, not observed. The task stays in Done because its fix (tests verify by hand) stands. BL-2403 confirms or refutes the platform verifier on macOS.
