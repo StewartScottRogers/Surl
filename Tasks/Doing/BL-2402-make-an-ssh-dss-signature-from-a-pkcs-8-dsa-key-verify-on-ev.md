@@ -39,3 +39,4 @@ The signer's randomness must be seedable for a deterministic repro (CLAUDE.md, "
 ## Log
 
 - 2026-12-05: Created.
+- 2026-12-05: Backlog -> Doing.
