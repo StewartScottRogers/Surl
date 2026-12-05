@@ -38,12 +38,18 @@ failing test first. If only the test is racy, make it wait for the state it need
 
 ## Acceptance criteria
 
-- [ ] Notes name the cause, with the code path it comes from.
-- [ ] The engine disposes a refused connection on shutdown whatever the order of the refusal and the stop, proved by a deterministic test (or Notes show from the code that it already does, and the test now waits for the state it depends on).
-- [ ] The test passes 200 times in a row locally (`dotnet test Foundation/Surl.Core.UnitTests --filter "FullyQualifiedName~RefusalSettleDelay"` in a loop), and `Surl.Core.UnitLibrary` stays at 100% line and branch coverage.
+- [x] Notes name the cause, with the code path it comes from.
+- [x] The engine disposes a refused connection on shutdown whatever the order of the refusal and the stop, proved by a deterministic test (or Notes show from the code that it already does, and the test now waits for the state it depends on).
+- [x] The test passes 200 times in a row locally (`dotnet test Foundation/Surl.Core.UnitTests --filter "FullyQualifiedName~RefusalSettleDelay"` in a loop), and `Surl.Core.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
+Cause: a test race, not an engine leak. `harness.Listener.Connect(refused)` only queues the connection; the engine sees it when `AcceptConnectionAsync` (`ServingEngine.cs`) returns from `listener.AcceptAsync`. If `StopAsync` cancels `StopAcceptingToken` before the accept loop has taken the queued connection, the engine never holds it, so nothing can dispose it (a real listener's disposal closes its backlog). Once the engine has accepted it, `RefuseAsync` always reaches its final `connection.DisposeAsync()`: `SettleBeforeRefusalAsync` swallows the cancelled settle delay and the writer step is bounded by the shutdown token. The sibling test at line 189 already waits for the settle timer; this test did not.
+
+Fix: the test now waits for `harness.Time.TimersCreated(before + 1)` (the settle timer, armed only once the engine runs `RefuseAsync`) before stopping. No engine change. 200 consecutive local runs of `FullyQualifiedName~RefusalSettleDelay`: 0 failures. Surl.Core.UnitLibrary is unchanged.
+Cause: a test race, not an engine leak. `harness.Listener.Connect(refused)` only queues the connection; the engine sees it when `AcceptConnectionAsync` (`ServingEngine.cs`) returns from `listener.AcceptAsync`. If `StopAsync` cancels `StopAcceptingToken` before the accept loop has taken the queued connection, the engine never holds it, so nothing can dispose it (a real listener's disposal closes its backlog). Once the engine has accepted it, `RefuseAsync` always reaches its final `connection.DisposeAsync()`: `SettleBeforeRefusalAsync` swallows the cancelled settle delay and the writer step is bounded by the shutdown token. The sibling test at line 189 already waits for the settle timer; this test did not.
+
+Fix: the test now waits for `harness.Time.TimersCreated(before + 1)` (the settle timer, armed only once the engine runs `RefuseAsync`) before stopping. No engine change. 200 consecutive local runs of `FullyQualifiedName~RefusalSettleDelay`: 0 failures. Surl.Core.UnitLibrary is unchanged.
 ## Log
 
 - 2026-12-04: Created.
