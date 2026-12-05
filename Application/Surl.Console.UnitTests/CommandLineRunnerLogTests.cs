@@ -223,6 +223,28 @@ public sealed class CommandLineRunnerLogTests
     }
 
     [TestMethod]
+    public async Task RunAsync_WriteOutPrinterStillPrintingWhenServingEnds_WaitsForItAsynchronouslyAndDeliversTheLastLine()
+    {
+        var connection = new FakeConnection(Request);
+        var run = new Run(new FakeListenerFactory { Connection = connection }, failingPath: null, failure: null);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        using var output = new BlockingExchangeLineWriter("LASTLINE");
+        using var error = new StringWriter();
+
+        var running = CreateRunner(run, TimeProvider.System).RunAsync(["-w", "LASTLINE\n", Listen], output, error, stop.Token);
+        await output.Blocked.Task.WaitAsync(TestContext.CancellationToken);
+        await stop.CancelAsync();
+        // Serving ends while the printer is still inside its write, so disposing it has to await the pump.
+        await Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.CancellationToken);
+        Assert.IsFalse(running.IsCompleted);
+        output.Release();
+        var exitCode = await running;
+
+        Assert.AreEqual(SurlExitCode.Ok, exitCode);
+        Assert.AreEqual(ListeningLine + "LASTLINE\n", output.ToString());
+    }
+
+    [TestMethod]
     public async Task RunAsync_WithoutWriteOut_PrintsNoExchangeLineToStdout()
     {
         var run = await ServeOneConnectionAsync(TimeProvider.System, Listen);
@@ -416,6 +438,37 @@ public sealed class CommandLineRunnerLogTests
             var file = new OpenedFile(path, mode);
             OpenedFiles.Add(file);
             return file;
+        }
+    }
+
+    /// <summary>A stdout that holds the write containing <c>marker</c> until released, and says when it holds it.</summary>
+    private sealed class BlockingExchangeLineWriter(string marker) : StringWriter
+    {
+        private readonly ManualResetEventSlim gate = new(false);
+
+        public TaskCompletionSource Blocked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release() => gate.Set();
+
+        public override void Write(string? value)
+        {
+            if (value is not null && value.Contains(marker, StringComparison.Ordinal))
+            {
+                Blocked.TrySetResult();
+                gate.Wait();
+            }
+
+            base.Write(value);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                gate.Dispose();
+            }
+
+            base.Dispose(disposing);
         }
     }
 
