@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests, Conformance/Surl.Conformance.UnitTests/UpstreamCurlUploadsToSurlOverFtpTests.cs]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2395 — Make the large FTP upload past max-filesize end in exit 70 every time on macOS
 
@@ -39,7 +39,7 @@ only. Start from BL-2370's and BL-2286's task files in `Tasks/Done` and ADR-0052
 
 - [x] The cause of the 55 on osx-x64 is named in Notes, with the code path it comes from.
 - [x] The FTP server change (if one is needed) has unit tests in `Surl.Protocol.Ftp.UnitTests` that drive the race deterministically, and the library stays at 100% line and branch coverage.
-- [ ] `Upload_LargeFilePastMaxFilesize_ExitsRemoteDiskFullAndWritesNothing` and its explicit-TLS twin pass in CI on Windows, Linux, macOS arm64 and the published osx-x64 binary, in one dispatched run (run id recorded in Notes).
+- [x] `Upload_LargeFilePastMaxFilesize_ExitsRemoteDiskFullAndWritesNothing` and its explicit-TLS twin pass in CI on Windows, Linux, macOS arm64 and the published osx-x64 binary, in one dispatched run (run id recorded in Notes).
 
 ## Notes
 
@@ -51,3 +51,8 @@ only. Start from BL-2370's and BL-2286's task files in `Tasks/Done` and ADR-0052
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Blocked. Waiting for run:47448423564 (ci.yml)
+- 2026-12-04: Run 47448423564 passed on Windows, Linux and macOS arm64 at 46f55bcb0; PR #177's checks (osx-x64 conformance included) passed and it merged as 058f0c1e7. Those are two runs, so the last criterion is still open. Waiting for run:47458003059 (release.yml dry run on factory/phase-1: conformance against the published binary on win-arm64, linux-x64, linux-arm64, osx-arm64 and osx-x64 in one run).
+- 2026-12-04: Run 47458003059 (release.yml dry run at 126e4529a, which holds the fix) passed conformance against the published binary on win-arm64, linux-x64, linux-arm64, osx-arm64 and osx-x64. No job logged either test as skipped or failed. Windows x64 passed in run 47448423564; release.yml runs win-x64's conformance only locally (ADR-0085 decision 2).
+- 2026-12-04: Blocked -> Doing. Run 47458003059 completed
+- 2026-12-04: Doing -> Done. Run 47458003059 passed on every published platform

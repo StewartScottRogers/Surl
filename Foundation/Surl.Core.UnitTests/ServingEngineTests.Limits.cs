@@ -215,8 +215,12 @@ public sealed partial class ServingEngineTests
             OneConnection with { RefusalSettleDelay = ConnectionLimits.DefaultRefusalSettleDelay }, "http");
         harness.Listener.Connect(HeldConnection(PeerAddress(1)));
         await harness.Server.Inner.NextExchangeAsync();
+        var timersBeforeTheRefusal = harness.Time.TimerCount;
         var refused = HeldConnection(PeerAddress(2));
         harness.Listener.Connect(refused);
+        // The engine must have accepted the refusal and armed its settle timer before the stop:
+        // a stop that wins the race leaves the connection in the listener's queue, which the engine never sees.
+        await harness.Time.TimersCreated(timersBeforeTheRefusal + 1).WaitAsync(Patience.Timeout);
 
         await harness.StopAsync();
         await WaitUntilDisposedAsync(refused);
