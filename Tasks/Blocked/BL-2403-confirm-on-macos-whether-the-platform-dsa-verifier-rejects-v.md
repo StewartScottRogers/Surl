@@ -36,3 +36,4 @@ What it means for Surl: Surl never verifies DSA with the platform. Upstream curl
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Blocked. Waiting for run:47528795340 (ci.yml)
