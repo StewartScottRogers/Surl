@@ -36,17 +36,19 @@ Coverage audit of `factory/phase-1` at 224e673a3 (2026-12-05, `Measure-CodeQuali
 
 ## Acceptance criteria
 
-- [ ] A named test shows the second declare succeeding and the second bind's answer returned (the attach answered
+- [x] A named test shows the second declare succeeding and the second bind's answer returned (the attach answered
       and the link consuming).
 - [ ] A named test shows the second declare refused (the queue made again with another description) and the attach
       refused `amqp:resource-locked` with the queue still there.
-- [ ] `BindQueueDeclaringOnceMoreIfRefused` line 143 is at 2 of 2, and the library shows 100 / 100 with no method
+- [x] `BindQueueDeclaringOnceMoreIfRefused` line 143 is at 2 of 2, and the library shows 100 / 100 with no method
       past complexity 10 and no new `[ExcludeFromCodeCoverage]`.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
 - Filed by the coverage audit for `test-writer`. Whichever of the two tests already exists, keep it and add the other.
+
+- 2026-12-05: Gap was the second declare refused. Another description is refused by the first bind (QueueDescriptionDiffers, BL-2299), so the second declare is refused only for other flags: the answer is amqp:not-found (CLAUDE.md), not resource-locked. Added ServeAsync_SubscriptionQueueMadeAgainWithItsDescriptionAndOtherFlagsBetweenTheDeclareAndTheBind_IsRefusedNotFoundAndStays. The second criterion's resource-locked wording stays unticked: the existing ReplacedWithAnotherDescription tests show resource-locked, but through the first bind. Measured 100 / 100, 0 failing.
 
 ## Log
 

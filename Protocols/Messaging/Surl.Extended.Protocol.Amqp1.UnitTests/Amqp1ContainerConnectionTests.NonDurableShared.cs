@@ -326,6 +326,21 @@ public sealed partial class Amqp1ContainerConnectionTests
         AssertRefusedSubscriptionInUse(written);
         Assert.AreEqual(new BusQueueInspectResult(MessageBusOutcome.Succeeded, 0, 0, null), bus.Connect("alice").InspectQueue(queueName));
     }
+
+    [TestMethod]
+    public async Task ServeAsync_SubscriptionQueueMadeAgainWithItsDescriptionAndOtherFlagsBetweenTheDeclareAndTheBind_IsRefusedNotFoundAndStays()
+    {
+        var (queueName, _, attach) = SubscriptionOf(durable: true, shared: false);
+        var otherFlags = new BusQueueFlags(Durable: true, AutoDelete: true);
+        var (bus, declares) = BusReplacingTheQueueAfterItsFirstDeclare(queueName, otherFlags, description => description);
+
+        var (written, _) = await ServeOnBusAsync(bus, Open(), Begin(), BusFrame(attach));
+
+        Assert.AreEqual(2, declares());
+        Assert.AreEqual(Amqp1ErrorCondition.NotFound, written.Select(frame => frame.Performative).OfType<Amqp1Detach>().Single().Error!.Condition);
+        Assert.AreEqual(MessageBusOutcome.Succeeded, bus.Connect("alice").InspectQueue(queueName).Outcome);
+    }
+
     [TestMethod]
     [DataRow("/topic/news", true, DisplayName = "another selector")]
     [DataRow("/topic/weather", false, DisplayName = "another address")]
