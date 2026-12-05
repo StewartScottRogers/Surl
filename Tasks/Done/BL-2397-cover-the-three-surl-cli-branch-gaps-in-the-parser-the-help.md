@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2397 — Cover the three Surl.Cli branch gaps in the parser, the help pages and --write-out
 
@@ -43,16 +43,16 @@ reports of every test project that covers this library.
 
 ## Acceptance criteria
 
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` (after a full run) reports `ActOnAcceptedArgument`
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` (after a full run) reports `ActOnAcceptedArgument`
       line 408 at 40 of 40 branch outcomes, with each test named for the option and outcome it shows.
-- [ ] `HelpText.CategoryPageLines` is at 100% branch coverage: either a test reaches the empty-category page, or a
+- [x] `HelpText.CategoryPageLines` is at 100% branch coverage: either a test reaches the empty-category page, or a
       test pins that every `HelpCategories.All` row has an option and the dead arm is removed with the `--help`
       output unchanged (the existing `HelpTextTests` pass untouched).
-- [ ] `WriteOutFormat.Resolve` line 72 is at 42 of 42, through tests that write unknown `%{...}` names and assert
+- [x] `WriteOutFormat.Resolve` line 72 is at 42 of 42, through tests that write unknown `%{...}` names and assert
       the `surl: unknown --write-out variable` warning for each.
-- [ ] No `[ExcludeFromCodeCoverage]` is added, and the report shows `Surl.Cli.UnitLibrary` at 100 / 100 with no
+- [x] No `[ExcludeFromCodeCoverage]` is added, and the report shows `Surl.Cli.UnitLibrary` at 100 / 100 with no
       method past complexity 10.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -62,3 +62,4 @@ reports of every test project that covers this library.
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Surl.Cli.UnitLibrary branch gaps closed; Measure-CodeQuality reports 0 failing members
