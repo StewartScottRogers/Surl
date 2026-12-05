@@ -153,7 +153,8 @@ public sealed class SshHostKeyFileTests
         CollectionAssert.AreEqual(SshHostKey.FromDsa(SshTestKeys.Dsa1024).PublicKeyBlob.ToArray(), reading.Key.PublicKeyBlob.ToArray(), caseName);
         var signature = new SshWireReader(reading.Key.Sign("ssh-dss", [1, 2, 3]));
         Assert.AreEqual("ssh-dss", Encoding.ASCII.GetString(signature.ReadString().Span), caseName);
-        Assert.IsTrue(SshTestKeys.Dsa1024.VerifyData(new byte[] { 1, 2, 3 }, signature.ReadString().ToArray(), HashAlgorithmName.SHA1, DSASignatureFormat.IeeeP1363FixedFieldConcatenation), caseName);
+        // Verified by hand: the platform's DSA on macOS rejected a correct signature once (BL-2402).
+        Assert.IsTrue(SshDsaHostKeyTests.VerifiesByHand(SshTestKeys.Dsa1024.ExportParameters(false), new byte[] { 1, 2, 3 }, signature.ReadString().ToArray()), caseName);
     }
 
     [TestMethod]
@@ -168,7 +169,7 @@ public sealed class SshHostKeyFileTests
             var signature = new SshWireReader(key.Sign("ssh-dss", [1, 2, 3]));
             signature.ReadString();
             var raw = signature.ReadString().ToArray();
-            if (raw.Length != 40 || !SshTestKeys.Dsa1024.VerifyData(new byte[] { 1, 2, 3 }, raw, HashAlgorithmName.SHA1, DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
+            if (!SshDsaHostKeyTests.VerifiesByHand(SshTestKeys.Dsa1024.ExportParameters(false), new byte[] { 1, 2, 3 }, raw))
             {
                 failures.Add(run);
             }
