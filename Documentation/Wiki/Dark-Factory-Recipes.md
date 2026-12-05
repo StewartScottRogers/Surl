@@ -1,5 +1,7 @@
 # Dark factory recipes
 
+This page describes the retired `RunDarkFactory.cmd` shift script and is not used since 2026-12-03: the Claude Code session now works the board as coordinator, with one worktree subagent per task, as the "Dark factory" section of the root `CLAUDE.md` says.
+
 How to run Surl's dark factory almost unattended: one recipe per situation, each with
 the command to type or the words to say to Claude. `RunDarkFactory.ps1`'s header is the
 full reference, and ADR-0047 records how `-Lanes Auto` sizes a shift; this page is the
