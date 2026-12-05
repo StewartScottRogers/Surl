@@ -47,3 +47,4 @@ failing test first. If only the test is racy, make it wait for the state it need
 ## Log
 
 - 2026-12-04: Created.
+- 2026-12-04: Backlog -> Doing.
