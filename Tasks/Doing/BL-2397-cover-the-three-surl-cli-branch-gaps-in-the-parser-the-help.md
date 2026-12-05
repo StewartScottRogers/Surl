@@ -61,3 +61,4 @@ reports of every test project that covers this library.
 ## Log
 
 - 2026-12-05: Created.
+- 2026-12-05: Backlog -> Doing.
