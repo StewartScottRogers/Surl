@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Core.UnitLibrary, Foundation/Surl.Core.UnitTests]
 requirement: none
 created: 2026-12-04
-completed:
+completed: 2026-12-04
 ---
 # BL-2396 — Make ServeAsync_RefusalSettleDelay_EndsWithShutdownAndStillClosesTheConnection pass every time
 
@@ -54,3 +54,4 @@ Fix: the test now waits for `harness.Time.TimersCreated(before + 1)` (the settle
 
 - 2026-12-04: Created.
 - 2026-12-04: Backlog -> Doing.
+- 2026-12-04: Doing -> Done. Test race closed: the test now waits for the refusal's settle timer before stopping; engine already disposes an accepted refusal on shutdown
