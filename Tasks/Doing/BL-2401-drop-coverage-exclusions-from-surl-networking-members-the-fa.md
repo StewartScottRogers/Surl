@@ -59,3 +59,4 @@ holds: fast tests (no `TestCategory("Integration")`) bind and accept on loopback
 ## Log
 
 - 2026-12-05: Created.
+- 2026-12-05: Backlog -> Doing.
