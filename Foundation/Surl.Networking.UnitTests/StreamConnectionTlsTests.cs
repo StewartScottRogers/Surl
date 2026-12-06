@@ -247,6 +247,36 @@ public sealed class StreamConnectionTlsTests
     }
 
     [TestMethod]
+    public async Task UpgradeToTlsAsync_GrpcsAndClientOffersNoAlpn_ServesWithoutIt()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        await using var pair = ConnectionPair.Create(settings, "grpcs");
+
+        var (session, client) = await pair.HandshakeAsync(ClientOptions(), TestContext.CancellationToken);
+        await using (client)
+        {
+            Assert.IsNull(session.ApplicationProtocol);
+        }
+    }
+
+    [TestMethod]
+    public async Task UpgradeToTlsAsync_GrpcsAndClientOffersH2_AgreesOnH2()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        await using var pair = ConnectionPair.Create(settings, "grpcs");
+        var options = ClientOptions();
+        options.ApplicationProtocols = [SslApplicationProtocol.Http2];
+
+        var (session, client) = await pair.HandshakeAsync(options, TestContext.CancellationToken);
+        await using (client)
+        {
+            Assert.AreEqual("h2", session.ApplicationProtocol);
+        }
+    }
+
+    [TestMethod]
     public async Task UpgradeToTlsAsync_NonHttpSchemeAndClientOffersHttp11_AgreesOnNothing()
     {
         using var certificate = TestCertificates.CreateEcdsaServerCertificate();

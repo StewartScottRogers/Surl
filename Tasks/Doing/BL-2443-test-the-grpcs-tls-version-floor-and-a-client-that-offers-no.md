@@ -24,8 +24,8 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 ## Acceptance criteria
 
-- [ ] Tests of the `grpcs` TLS version floor and of a client offering no ALPN exist, pass, and are cited in Grpc:HTTP2-Security-2, which no longer says they are unasserted.
-- [ ] No production file changes.
+- [x] Tests of the `grpcs` TLS version floor and of a client offering no ALPN exist, pass, and are cited in Grpc:HTTP2-Security-2, which no longer says they are unasserted.
+- [x] No production file changes.
 - [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
