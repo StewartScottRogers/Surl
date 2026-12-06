@@ -25,10 +25,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] The HPUB test exists, passes and is cited in NATS-CONNECT-9.
-- [ ] NATS-CONNECT-2 attributes the delay to the policy.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The HPUB test exists, passes and is cited in NATS-CONNECT-9.
+- [x] NATS-CONNECT-2 attributes the delay to the policy.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
