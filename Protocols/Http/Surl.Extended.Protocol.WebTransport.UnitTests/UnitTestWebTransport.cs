@@ -40,6 +40,9 @@ internal static class UnitTestWebTransport
     /// <summary>A ClientHello edit whose parameters also offer DATAGRAM frames of up to 1024 bytes (RFC 9221 section 3, max_datagram_frame_size 0x20).</summary>
     public static Func<byte[], byte[]> ClientOfferingDatagramFrames => ReplaceParameters(RecordedParametersBeforeStreamsUni + "090480040000" + "20024400");
 
+    /// <summary>A ClientHello edit whose parameters also say max_datagram_frame_size 0 (RFC 9221 section 3): the client takes no DATAGRAM frames.</summary>
+    public static Func<byte[], byte[]> ClientRefusingDatagramFrames => ReplaceParameters(RecordedParametersBeforeStreamsUni + "090480040000" + "200100");
+
     /// <summary>A ClientHello edit whose parameters also offer reset_stream_at (0x1d, no value; draft-ietf-quic-reliable-stream-reset), so the server sends RESET_STREAM_AT.</summary>
     public static Func<byte[], byte[]> ClientOfferingResetStreamAt => ReplaceParameters(RecordedParametersBeforeStreamsUni + "090480040000" + "1d00");
 

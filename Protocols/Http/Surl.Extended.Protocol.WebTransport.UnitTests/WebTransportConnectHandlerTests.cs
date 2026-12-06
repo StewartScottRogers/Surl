@@ -117,6 +117,30 @@ public sealed class WebTransportConnectHandlerTests
     }
 
     [TestMethod]
+    public async Task ServeSessionAsync_ClientWithoutMaxDatagramFrameSize_IsAnswered200AndTheConnectionStaysOpen()
+    {
+        using var client = new Http3TestQuicClient();
+        await UnitTestWebTransport.StartAsync(client, Token);
+
+        var response = await UnitTestWebTransport.ConnectAsync(client, Token);
+
+        Assert.AreEqual("200", response.Status, "The handler checks only the two HTTP/3 settings; an absent max_datagram_frame_size is not WT_REQUIREMENTS_NOT_MET.");
+        Assert.IsNull(client.CloseCode);
+    }
+
+    [TestMethod]
+    public async Task ServeSessionAsync_ClientWithMaxDatagramFrameSizeZero_IsAnswered200AndTheConnectionStaysOpen()
+    {
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientRefusingDatagramFrames);
+        await UnitTestWebTransport.StartAsync(client, Token);
+
+        var response = await UnitTestWebTransport.ConnectAsync(client, Token);
+
+        Assert.AreEqual("200", response.Status, "A max_datagram_frame_size of 0 is not WT_REQUIREMENTS_NOT_MET either.");
+        Assert.IsNull(client.CloseCode);
+    }
+
+    [TestMethod]
     public async Task ServeSessionAsync_ConnectWithAnHttpScheme_IsAnswered400AndFin()
     {
         using var client = new Http3TestQuicClient();

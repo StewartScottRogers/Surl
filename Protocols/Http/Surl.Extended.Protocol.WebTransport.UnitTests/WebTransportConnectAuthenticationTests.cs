@@ -56,6 +56,20 @@ public sealed class WebTransportConnectAuthenticationTests
     }
 
     [TestMethod]
+    public async Task RefuseAsync_ConnectWithABadBearerToken_GetsThePolicysVerdictAndIsNotServedAsAnonymous()
+    {
+        using var client = new Http3TestQuicClient();
+        var policy = new UnitTestAuthenticationPolicy(allowAnonymous: true);
+        await UnitTestWebTransport.StartAsync(client, Token, authenticationPolicy: policy);
+
+        var response = await UnitTestWebTransport.ConnectAsync(client, Token, "/echo", ("authorization", "Bearer not-a-token"));
+        await client.UntilAsync(() => client.Response(0).Fin, Token);
+
+        Assert.AreEqual("403", response.Status, "The test policy forbids any credential but the account's; the handler answers what the policy says.");
+        Assert.AreEqual("Bearer not-a-token", policy.Requests.Single().Fields.Single(field => field.Key == "authorization").Value);
+    }
+
+    [TestMethod]
     public async Task RefuseAsync_AnonymousConnectUnderAllowAnonymous_IsAccepted()
     {
         using var client = new Http3TestQuicClient();
