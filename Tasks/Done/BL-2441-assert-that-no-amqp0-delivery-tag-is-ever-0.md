@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitTests, Documentation/Conformance/Extended/Amqp0.md]
 requirement: none
 created: 2026-12-06
-completed:
+completed: 2026-12-06
 ---
 # BL-2441 — Assert that no Amqp0 delivery tag is ever 0
 
@@ -24,9 +24,9 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 ## Acceptance criteria
 
-- [ ] A test asserting every delivery tag over deliveries, `get-ok`, a redelivery and a reopened channel is greater than 0 exists, passes, and is cited in Amqp0:Basic-delivery-tag-1, whose "never 0" is no longer unasserted.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] A test asserting every delivery tag over deliveries, `get-ok`, a redelivery and a reopened channel is greater than 0 exists, passes, and is cited in Amqp0:Basic-delivery-tag-1, whose "never 0" is no longer unasserted.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 - 2026-12-06: Created.
 - 2026-12-06: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. A test asserts every Amqp0 delivery tag over deliveries, get-ok, a recover redelivery and a reopened channel is greater than 0; cited in Amqp0:Basic-delivery-tag-1
