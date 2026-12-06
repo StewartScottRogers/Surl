@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests, Documentation/Conformance/Extended/GoogleCloudStorage-Json.md]
 requirement: none
 created: 2026-12-06
-completed:
+completed: 2026-12-06
 ---
 # BL-2439 — Apply includeTrailingDelimiter in the Google Cloud Storage JSON object listing
 
@@ -22,10 +22,10 @@ Found by BL-2424 while adding the test for matrix row `GCSJ:ObjectsList-2`. `Gcs
 
 ## Acceptance criteria
 
-- [ ] With `delimiter` and `includeTrailingDelimiter=true`, each prefix is in `prefixes` and in `items`; without `includeTrailingDelimiter=true` it is in `prefixes` only.
-- [ ] A test of that listing exists, passes, and is cited by row `GCSJ:ObjectsList-2`.
-- [ ] `maxResults` still bounds `items` and `prefixes` together, and paging does not repeat or skip an entry.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green, the project at 100% line and branch coverage.
+- [x] With `delimiter` and `includeTrailingDelimiter=true`, each prefix is in `prefixes` and in `items`; without `includeTrailingDelimiter=true` it is in `prefixes` only.
+- [x] A test of that listing exists, passes, and is cited by row `GCSJ:ObjectsList-2`.
+- [x] `maxResults` still bounds `items` and `prefixes` together, and paging does not repeat or skip an entry.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green, the project at 100% line and branch coverage.
 
 ## Notes
 
@@ -33,3 +33,4 @@ Found by BL-2424 while adding the test for matrix row `GCSJ:ObjectsList-2`. `Gcs
 
 - 2026-12-06: Created.
 - 2026-12-06: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. includeTrailingDelimiter listed as zero-length items; ADR-0148 amendment 4; 32447 fast tests pass
