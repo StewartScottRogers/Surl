@@ -584,6 +584,24 @@ public sealed class CommandLineRunnerExtendedProtocolTests
     }
 
     [TestMethod]
+    public async Task RunAsync_XmppSchemeWithAllowPlaintextAuthAndNoCertificate_StartsInsteadOfExiting58()
+    {
+        var factory = new FakeListenerFactory();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var runner = CreateRunner(factory, FakeEnvironmentVariableReader.Empty, composeExtendedProtocolServers: null);
+
+        var running = runner.RunAsync(["--allow-plaintext-auth", "xmpp://127.0.0.1:0/"], output, error, stop.Token);
+        await factory.AcceptStarted.Task.WaitAsync(TestContext.CancellationToken);
+        await stop.CancelAsync();
+        var exitCode = await running;
+
+        Assert.AreEqual(SurlExitCode.Ok, exitCode);
+        Assert.AreEqual(new ListenUrl("xmpp", "127.0.0.1", 0), factory.StartedListenUrls.Single());
+    }
+
+    [TestMethod]
     public async Task RunAsync_XmppsSchemeWithoutACertificate_ExitsWithTheMissingCertificateCode()
     {
         using var output = new StringWriter();
