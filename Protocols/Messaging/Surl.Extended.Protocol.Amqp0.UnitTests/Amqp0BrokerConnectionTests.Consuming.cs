@@ -467,6 +467,66 @@ public sealed partial class Amqp0BrokerConnectionTests
         AssertAnswered(written, BrokerChannelClose(1, 404, "NOT_FOUND - no queue", 60, 70));
     }
 
+    [TestMethod]
+    public async Task DeliveryTags_OverDeliveriesGetRedeliveryAndAReopenedChannel_AreNeverZero()
+    {
+        var written = await ServeAsync(
+            NewBroker(NewBus()),
+            QueueDeclare(1, "q"),
+            PublishText(1, string.Empty, "q", "a"),
+            Get(1, "q"),
+            PublishText(1, string.Empty, "q", "b"),
+            Consume(1, "q", "c1"),
+            Recover(1, requeue: false),
+            ChannelClose(1),
+            ChannelOpen(1),
+            PublishText(1, string.Empty, "q", "c"),
+            Get(1, "q"),
+            PublishText(1, string.Empty, "q", "d"),
+            Consume(1, "q", "c2"),
+            Recover(1, requeue: false),
+            ChannelOpen(2),
+            PublishText(2, string.Empty, "q", "e"),
+            Get(2, "q", noAck: true));
+
+        var tags = DeliveryTagsWritten(written);
+        Assert.IsGreaterThanOrEqualTo(6, tags.Count);
+        foreach (var tag in tags)
+        {
+            Assert.IsGreaterThan(0L, tag);
+        }
+    }
+
+    /// <summary>Every delivery tag of a <c>basic.deliver</c> (60, 60) or <c>basic.get-ok</c> (60, 71) frame, read by the frame layout of section 4.2.3.</summary>
+    private static List<long> DeliveryTagsWritten(byte[] written)
+    {
+        var tags = new List<long>();
+        var at = 0;
+        while (at + 7 <= written.Length)
+        {
+            var size = (written[at + 3] << 24) | (written[at + 4] << 16) | (written[at + 5] << 8) | written[at + 6];
+            var payload = at + 7;
+            if (written[at] == 1 && written[payload] == 0 && written[payload + 1] == 60)
+            {
+                var method = written[payload + 3];
+                var tagAt = method switch
+                {
+                    60 => payload + 4 + 1 + written[payload + 4],
+                    71 => payload + 4,
+                    _ => -1,
+                };
+                if (tagAt >= 0)
+                {
+                    tags.Add(System.Buffers.Binary.BinaryPrimitives.ReadInt64BigEndian(written.AsSpan(tagAt, 8)));
+                }
+            }
+
+            at = payload + size + 1;
+        }
+
+        return tags;
+    }
+
     [GeneratedRegex("^amq\\.ctag-[A-Za-z0-9_-]{22}$")]
     private static partial Regex ServerMadeConsumerTag();
 }
