@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests, Documentation/Conformance/Extended/DnsQuery.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-06
 ---
 # BL-2422 — Add the DnsQuery tests for an SOA TTL below MINIMUM and a query at a delegation point
 
@@ -25,9 +25,9 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] Both tests exist, pass and are cited in their rows.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] Both tests exist, pass and are cited in their rows.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -35,3 +35,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. Both DnsQuery tests added and cited; 32424 fast tests passed
