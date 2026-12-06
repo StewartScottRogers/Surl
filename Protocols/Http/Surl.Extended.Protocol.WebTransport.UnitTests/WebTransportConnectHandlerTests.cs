@@ -31,6 +31,37 @@ public sealed class WebTransportConnectHandlerTests
     }
 
     [TestMethod]
+    [DataRow("\"chat\", \"echo\"", DisplayName = "Well-formed structured-field list")]
+    [DataRow("chat, echo;q=1", DisplayName = "Well-formed list with a parameter")]
+    public async Task ServeSessionAsync_ConnectWithWellFormedWtAvailableProtocols_IsAnswered200WithNoWtProtocol(string value)
+    {
+        using var client = new Http3TestQuicClient();
+        await UnitTestWebTransport.StartAsync(client, Token);
+
+        var response = await UnitTestWebTransport.ConnectAsync(client, Token, "/echo", ("wt-available-protocols", value));
+
+        Assert.AreEqual("200", response.Status);
+        Assert.HasCount(1, response.Fields, "WTH3 3.3: the server selects no protocol, so no WT-Protocol field.");
+        Assert.IsFalse(response.Fin);
+    }
+
+    [TestMethod]
+    [DataRow("\"unterminated", DisplayName = "Unterminated string")]
+    [DataRow("(((", DisplayName = "Unbalanced inner list")]
+    [DataRow(",,,", DisplayName = "Empty members")]
+    public async Task ServeSessionAsync_ConnectWithMalformedWtAvailableProtocols_IsIgnoredAndAnswered200WithNoWtProtocol(string value)
+    {
+        using var client = new Http3TestQuicClient();
+        await UnitTestWebTransport.StartAsync(client, Token);
+
+        var response = await UnitTestWebTransport.ConnectAsync(client, Token, "/echo", ("wt-available-protocols", value));
+
+        Assert.AreEqual("200", response.Status);
+        Assert.HasCount(1, response.Fields, "WTH3 3.3: a malformed field is ignored; no WT-Protocol is sent.");
+        Assert.IsFalse(response.Fin);
+    }
+
+    [TestMethod]
     public async Task ServeSessionAsync_ConnectBelowTheAcceptedPathFromTheOwnOrigin_IsAnswered200()
     {
         using var client = new Http3TestQuicClient();
