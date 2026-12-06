@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitTests, Foundation/Surl.Authentication.UnitTests, Documentation/Conformance/Extended/S3.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2425 — Cite the S3 tests that prove six rows and add the security-token and continuation-token tests
 
@@ -29,10 +29,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] The tests of items 1 and 4 exist, pass and are cited.
-- [ ] Surl-Tls-1, Surl-Tls-2, ErrorResponses-3, Surl-Limits-2 and Surl-Limits-4 cite tests that assert their claims, or say what is not asserted.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The tests of items 1 and 4 exist, pass and are cited.
+- [x] Surl-Tls-1, Surl-Tls-2, ErrorResponses-3, Surl-Limits-2 and Surl-Limits-4 cite tests that assert their claims, or say what is not asserted.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -40,3 +40,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Seven S3.md rows now cite tests that assert them; two tests added
