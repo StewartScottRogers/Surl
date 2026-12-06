@@ -7,10 +7,12 @@ namespace Surl.Extended.Protocol.GoogleCloudStorage;
 /// </summary>
 /// <param name="Contents">The files listed as objects, in name order.</param>
 /// <param name="CommonPrefixes">The common prefixes, each once, in order.</param>
+/// <param name="PrefixObjects">The files whose whole key is one of the common prefixes - a folder object, <c>x/</c>,
+/// which ends in exactly one delimiter after the prefix - in order; they are in no other list.</param>
 /// <param name="LastName">The last name or common prefix returned when more follow - version 1's
 /// <c>NextMarker</c>, and what version 2's token resumes after - or <see langword="null"/> when
 /// the page is the last.</param>
-internal sealed record GcsListPage(IReadOnlyList<GcsListedFile> Contents, IReadOnlyList<string> CommonPrefixes, string? LastName)
+internal sealed record GcsListPage(IReadOnlyList<GcsListedFile> Contents, IReadOnlyList<string> CommonPrefixes, IReadOnlyList<GcsListedFile> PrefixObjects, string? LastName)
 {
     /// <summary>
     /// Whether more names follow this page.
@@ -27,17 +29,22 @@ internal sealed record GcsListPage(IReadOnlyList<GcsListedFile> Contents, IReadO
     {
         var contents = new List<GcsListedFile>();
         var commonPrefixes = new List<string>();
+        var prefixObjects = new List<GcsListedFile>();
         string? lastName = null;
         foreach (var (file, name, isCommonPrefix) in Names(files, request))
         {
             if (contents.Count + commonPrefixes.Count == request.MaxKeys)
             {
-                return new GcsListPage(contents, commonPrefixes, lastName!);
+                return new GcsListPage(contents, commonPrefixes, prefixObjects, lastName!);
             }
 
             if (isCommonPrefix)
             {
                 commonPrefixes.Add(name);
+                if (file.Key == name)
+                {
+                    prefixObjects.Add(file);
+                }
             }
             else
             {
@@ -47,7 +54,7 @@ internal sealed record GcsListPage(IReadOnlyList<GcsListedFile> Contents, IReadO
             lastName = name;
         }
 
-        return new GcsListPage(contents, commonPrefixes, null);
+        return new GcsListPage(contents, commonPrefixes, prefixObjects, null);
     }
 
     // Each file's name - its object name, or the common prefix it rolls up into, given once -

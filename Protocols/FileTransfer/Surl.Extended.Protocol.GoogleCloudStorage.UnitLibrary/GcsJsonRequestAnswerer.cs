@@ -160,13 +160,15 @@ internal sealed class GcsJsonRequestAnswerer(ContentStore store, GcsObjectProper
             return reply.JsonError(GcsJsonError.InvalidParameter);
         }
 
-        var files = new GcsBucketWalk(store, caller, new Dictionary<string, ObjectProperties>()).Files(route.RawBucket, request.List.Prefix, cancellationToken).Where(file => request.Includes(file.Key));
+        var folderObjects = await properties.ReadFolderObjectsAsync(cancellationToken);
+        var files = new GcsBucketWalk(store, caller, folderObjects).Files(route.RawBucket, request.List.Prefix, cancellationToken).Where(file => request.Includes(file.Key));
         var page = GcsListPage.Take(files, request.List);
         var bucket = Uri.UnescapeDataString(route.RawBucket);
+        IEnumerable<GcsListedFile> listed = request.IncludesTrailingDelimiter ? page.Contents.Concat(page.PrefixObjects).OrderBy(file => file.Key, GcsNameOrder.Instance) : page.Contents;
         var objects = new List<(string Name, ObjectProperties Properties, GcsObjectDigests Digests)>();
-        foreach (var file in page.Contents)
+        foreach (var file in listed)
         {
-            if (await properties.ReadAsync(file.Mapping, GcsIndexKey.Of(store, bucket, file.Key, caller), cancellationToken) is { } found)
+            if ((file.FolderObject ?? await properties.ReadAsync(file.Mapping, GcsIndexKey.Of(store, bucket, file.Key, caller), cancellationToken)) is { } found)
             {
                 objects.Add((file.Key, found, await properties.DigestsAsync(file.Mapping, found, cancellationToken)));
             }

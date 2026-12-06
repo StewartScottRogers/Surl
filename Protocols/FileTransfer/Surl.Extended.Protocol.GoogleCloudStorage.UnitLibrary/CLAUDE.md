@@ -84,8 +84,8 @@ BL-1041), `x-goog-stored-content-*`, `x-goog-storage-class: STANDARD`
   whose path begins `/storage/v1/`, `/upload/storage/v1/` or `/download/storage/v1/` (`GcsJsonRoute.IsJsonPath`) to
   `GcsJsonRequestAnswerer` before any login; a virtual-hosted request is always the XML API. `GcsJsonRoute` recognises
   `buckets.list` (`project` required), `buckets.get`, `objects.list` (`prefix`, `delimiter`, `startOffset`, `endOffset`,
-  `maxResults`, `pageToken`; `includeTrailingDelimiter` is validated and changes nothing, no file name ending in the
-  delimiter being listed), `objects.get` (resource, or bytes for `alt=media` and the download path; `generation`,
+  `maxResults`, `pageToken`; `includeTrailingDelimiter=true` with a `delimiter` also lists, as items, the real objects whose whole name is a common prefix - the folder objects a client put, `GcsListPage.PrefixObjects` - and invents none, ADR-0148 amendments 4 and 5; folder objects are listed as in the XML API),
+  `objects.get` (resource, or bytes for `alt=media` and the download path; `generation`,
   `if*Match`, `If-*`, one `Range`; `GcsJsonObjectQuery`, `GcsJsonConditions`) and `objects.delete`, by method, path
   and the exact query parameters (`%2F` and `/` both separate folders); anything else, `HEAD` included,
   is `501 notImplemented` after the login. `GcsLoginJudge(isJson: true)` takes Bearer only (a
