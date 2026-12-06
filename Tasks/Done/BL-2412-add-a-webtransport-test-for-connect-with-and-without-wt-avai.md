@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests, Documentation/Conformance/Extended/WebTransport.md]
 requirement: FR-073
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2412 — Add a WebTransport test for CONNECT with and without WT-Available-Protocols (matrix row WTH3-3.3-1)
 
@@ -38,11 +38,11 @@ file it for `protocol-implementer`; do not change behaviour here.
 
 ## Acceptance criteria
 
-- [ ] A test sends `wt-available-protocols` with a well-formed value and asserts `200` and
+- [x] A test sends `wt-available-protocols` with a well-formed value and asserts `200` and
       no `wt-protocol` field.
-- [ ] A test sends a malformed `wt-available-protocols` and asserts the same.
-- [ ] Row `WTH3-3.3-1` names both tests.
-- [ ] `dotnet test` on `Surl.Extended.Protocol.WebTransport.UnitTests` is green and the
+- [x] A test sends a malformed `wt-available-protocols` and asserts the same.
+- [x] Row `WTH3-3.3-1` names both tests.
+- [x] `dotnet test` on `Surl.Extended.Protocol.WebTransport.UnitTests` is green and the
       whole solution builds clean.
 
 ## Notes
@@ -51,3 +51,4 @@ file it for `protocol-implementer`; do not change behaviour here.
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Three new WebTransportConnectHandlerTests prove WTH3-3.3-1; row names them
