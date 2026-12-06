@@ -237,32 +237,53 @@ public sealed class GcsJsonRequestAnswererTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_ObjectsListWithATrailingDelimiter_ListsEachPrefixAlsoAsAnEmptyItem()
+    public async Task ServeAsync_ObjectsListWithATrailingDelimiterAndNoObjectNamedAsThePrefix_InventsNoItem()
     {
         var harness = HarnessWithHello();
         harness.CreateFolder("photos/2026");
         harness.WriteFile("photos/2026/b.txt", "hello world");
 
         var with = await harness.SendWithBearerAsync("GET", $"{Bucket}/o?delimiter=/&includeTrailingDelimiter=true");
-        var without = await harness.SendWithBearerAsync("GET", $"{Bucket}/o?delimiter=/");
         var noDelimiter = await harness.SendWithBearerAsync("GET", $"{Bucket}/o?includeTrailingDelimiter=true");
 
         StringAssert.Contains(with, "\"prefixes\":[\"2026/\"]");
+        Assert.DoesNotContain("\"name\":\"2026/\"", with);
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Count(with, "\"kind\":\"storage#object\""));
+        Assert.DoesNotContain("\"name\":\"2026/\"", noDelimiter);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ObjectsListWithATrailingDelimiterAndARealObjectNamedAsThePrefix_ListsItWithItsOwnMetadata()
+    {
+        var harness = HarnessWithHello();
+        await harness.SendWithBearerAndBodyAsync("PUT", "/photos/2026/", string.Empty, "Content-Type: text/x-folder");
+        harness.WriteFile("photos/2026/x", "hello world");
+
+        var with = await harness.SendWithBearerAsync("GET", $"{Bucket}/o?delimiter=/&includeTrailingDelimiter=true");
+        var without = await harness.SendWithBearerAsync("GET", $"{Bucket}/o?delimiter=/");
+        var inside = await harness.SendWithBearerAsync("GET", $"{Bucket}/o?delimiter=/&includeTrailingDelimiter=true&prefix=2026/");
+
+        StringAssert.Contains(with, "\"prefixes\":[\"2026/\"]");
         StringAssert.Contains(with, "\"name\":\"2026/\",\"bucket\":\"photos\"");
+        StringAssert.Contains(with, "\"contentType\":\"text/x-folder\"");
         StringAssert.Contains(with, "\"size\":\"0\",\"md5Hash\":\"1B2M2Y8AsgTpgAmY7PhCfg==\",\"crc32c\":\"AAAAAA==\"");
         Assert.IsLessThan(with.IndexOf("\"name\":\"a.txt\"", StringComparison.Ordinal), with.IndexOf("\"name\":\"2026/\"", StringComparison.Ordinal));
         Assert.AreEqual(2, System.Text.RegularExpressions.Regex.Count(with, "\"kind\":\"storage#object\""));
-        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Count(without, "\"kind\":\"storage#object\""));
+        Assert.DoesNotContain("\"name\":\"2026/x\"", with);
         StringAssert.Contains(without, "\"prefixes\":[\"2026/\"]");
-        Assert.DoesNotContain("\"name\":\"2026/\"", noDelimiter);
+        Assert.DoesNotContain("\"name\":\"2026/\"", without);
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Count(without, "\"kind\":\"storage#object\""));
+        StringAssert.Contains(inside, "\"name\":\"2026/\"");
+        StringAssert.Contains(inside, "\"name\":\"2026/x\"");
+        Assert.DoesNotContain("prefixes", inside);
     }
 
     [TestMethod]
     public async Task ServeAsync_ObjectsListWithATrailingDelimiterAndMaxResults1_CountsAPrefixOnceAndPagesWithoutRepeating()
     {
         var harness = HarnessWithHello();
-        harness.CreateFolder("photos/2026");
-        harness.WriteFile("photos/2026/b.txt", "hello world");
+        await harness.SendWithBearerAndBodyAsync("PUT", "/photos/2026/", string.Empty);
+        harness.WriteFile("photos/2026/x", "hello world");
         var token = GcsContinuationToken.Encode("2026/");
 
         var first = await harness.SendWithBearerAsync("GET", $"{Bucket}/o?delimiter=/&includeTrailingDelimiter=true&maxResults=1");
