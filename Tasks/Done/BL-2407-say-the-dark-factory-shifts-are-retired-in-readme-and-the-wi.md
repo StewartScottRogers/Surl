@@ -8,7 +8,7 @@ depends-on: []
 touches: [README.md, Documentation/Wiki/Home.md, Documentation/Wiki/Dark-Factory-Recipes.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2407 — Say the dark factory shifts are retired in README and the wiki
 
@@ -25,9 +25,9 @@ Root `CLAUDE.md` (commit 1a84db79f, 2026-12-03, section "Dark factory") says do 
 
 ## Acceptance criteria
 
-- [ ] `README.md` no longer says `RunDarkFactory.cmd` takes the next task; it says Claude Code subagents work the board, one worktree subagent per task, as root `CLAUDE.md` "Dark factory" states, and points there rather than repeating the limits.
-- [ ] `README.md` no longer gives `RunDarkFactory.cmd -NewTab -Lanes Auto -Continuous` as the way to run work.
-- [ ] `Dark-Factory-Recipes.md` opens with one sentence saying it describes the retired shift script and is not used since 2026-12-03; `Home.md`'s row says the same.
+- [x] `README.md` no longer says `RunDarkFactory.cmd` takes the next task; it says Claude Code subagents work the board, one worktree subagent per task, as root `CLAUDE.md` "Dark factory" states, and points there rather than repeating the limits.
+- [x] `README.md` no longer gives `RunDarkFactory.cmd -NewTab -Lanes Auto -Continuous` as the way to run work.
+- [x] `Dark-Factory-Recipes.md` opens with one sentence saying it describes the retired shift script and is not used since 2026-12-03; `Home.md`'s row says the same.
 
 ## Notes
 
@@ -37,3 +37,4 @@ Documentation only.
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. README, wiki Home and Dark-Factory-Recipes say the shift script is retired and subagents work the board
