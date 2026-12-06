@@ -39,3 +39,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 ## Log
 
 - 2026-12-05: Created.
+- 2026-12-06: Backlog -> Doing.
