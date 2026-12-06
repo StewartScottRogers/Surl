@@ -90,6 +90,21 @@ public sealed class ServerTlsCompositionTests
     }
 
     [TestMethod]
+    public void FindListenUrlWithoutCertificate_S3WithNoCertificateAndNoLoosening_IsTheS3ListenUrl()
+    {
+        Assert.AreEqual(
+            new ListenUrl("s3", "127.0.0.1", 0),
+            ServerTlsComposition.FindListenUrlWithoutCertificate(StartTestSeams.ParseWithS3("s3://127.0.0.1:0/")));
+    }
+
+    [TestMethod]
+    public void FindListenUrlWithoutCertificate_S3UnderTlsSrp_IsNull()
+    {
+        Assert.IsNull(ServerTlsComposition.FindListenUrlWithoutCertificate(
+            StartTestSeams.ParseWithS3("--tlsuser", "u", "--tlspassword", "p", "s3://127.0.0.1:0/")));
+    }
+
+    [TestMethod]
     public void Compose_Amqp1WithSelfSigned_ServesAThrowawayCertificateForItsTlsHeader()
     {
         using var composition = ServerTlsComposition.Compose(ParseWithAmqp1("--self-signed", "amqp1://127.0.0.1:0/"), TimeProvider.System);
