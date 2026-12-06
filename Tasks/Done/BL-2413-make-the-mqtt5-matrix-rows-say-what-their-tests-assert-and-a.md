@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests, Documentation/Conformance/Extended/Mqtt5.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2413 — Make the Mqtt5 matrix rows say what their tests assert and add the five missing Mqtt5 tests
 
@@ -29,11 +29,11 @@ Found by the matrix-assertion audit of 2026-12-05, which read every row against 
 
 ## Acceptance criteria
 
-- [ ] MQTT-3.8.3-2 and MQTT-3.10.3-2 say "Protocol Error (`0x82`)".
-- [ ] The new Maximum-Packet-Size/Request-Problem-Information test passes and is cited in all 21 rows of item 2.
-- [ ] The tests of items 3 to 6 exist, pass, and are cited in their rows.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] MQTT-3.8.3-2 and MQTT-3.10.3-2 say "Protocol Error (`0x82`)".
+- [x] The new Maximum-Packet-Size/Request-Problem-Information test passes and is cited in all 21 rows of item 2.
+- [x] The tests of items 3 to 6 exist, pass, and are cited in their rows.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -41,3 +41,4 @@ Found by the matrix-assertion audit of 2026-12-05, which read every row against 
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Mqtt5 matrix rows re-worded and cite the five new tests; 519 Mqtt5 tests pass
