@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Wiki/Glossary.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2408 — Align the glossary's read-only file and SCP command rows with the built code
 
@@ -37,10 +37,10 @@ Found by the 2026-12-05 align-and-document audit. Docs only; no behaviour change
 
 ## Acceptance criteria
 
-- [ ] Row "read-only file" states the behaviour as built and names the real members.
-- [ ] Row "SCP command" says `-r` with `-t` receives a tree and only `-r` with `-f` is refused.
-- [ ] Each changed sentence was checked against the file:line above; no other row is edited.
-- [ ] No `.cs` file changed, so no build is needed beyond `git diff --stat` showing only the glossary.
+- [x] Row "read-only file" states the behaviour as built and names the real members.
+- [x] Row "SCP command" says `-r` with `-t` receives a tree and only `-r` with `-f` is refused.
+- [x] Each changed sentence was checked against the file:line above; no other row is edited.
+- [x] No `.cs` file changed, so no build is needed beyond `git diff --stat` showing only the glossary.
 
 ## Notes
 
@@ -48,3 +48,4 @@ Found by the 2026-12-05 align-and-document audit. Docs only; no behaviour change
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Glossary read-only file and SCP command rows now match the built code
