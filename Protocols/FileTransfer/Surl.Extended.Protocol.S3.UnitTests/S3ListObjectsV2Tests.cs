@@ -184,6 +184,17 @@ public sealed partial class S3ListObjectsV2Tests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ContinuationTokenAndStartAfter_TheTokenWins()
+    {
+        var harness = FiveKeys();
+
+        // The token "Yi50eHQ" is b.txt; start-after=c.txt alone would begin at photos/2026/x.jpg.
+        var response = await harness.SendAsync("GET", "/bucket?list-type=2&continuation-token=Yi50eHQ&start-after=c.txt");
+
+        CollectionAssert.AreEqual(new[] { "c.txt", "photos/2026/x.jpg", "photos/y.jpg" }, KeysOf(response));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_MaxKeysZero_IsAnEmptyUntruncatedPage()
     {
         var harness = FiveKeys();
