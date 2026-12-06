@@ -33,3 +33,4 @@ Add `ServeAsync_Reset_ReturnsToDatabaseZero`: `SET k v` in database 0, `SELECT 3
 ## Log
 
 - 2026-12-05: Created.
+- 2026-12-05: Backlog -> Doing.
