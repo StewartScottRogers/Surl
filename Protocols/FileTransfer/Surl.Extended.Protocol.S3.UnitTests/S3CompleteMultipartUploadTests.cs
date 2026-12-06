@@ -50,6 +50,59 @@ public sealed class S3CompleteMultipartUploadTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_PartsExactlyMaxFilesize_CompleteIntoAnObjectOfThatLengthAndAnotherByteIsRefused()
+    {
+        var harness = new S3ServerHarness(exposure: S3ServerHarness.Writable with { MaxUploadBytes = 2L * FiveMebibytes });
+        harness.CreateFolder("photos");
+        var uploadId = await CreateUploadIdAsync(harness, "/photos/big.bin");
+        var firstETag = ETagFieldOf(await UploadPartAsync(harness, "/photos/big.bin", uploadId, 1, FirstPart));
+        var secondETag = ETagFieldOf(await UploadPartAsync(harness, "/photos/big.bin", uploadId, 2, SecondPart));
+
+        var completion = await CompleteAsync(harness, "/photos/big.bin", uploadId, CompletionBody((1, firstETag), (2, secondETag)));
+        var extra = await UploadPartAsync(harness, "/photos/big.bin", uploadId, 3, "!");
+
+        StringAssert.StartsWith(completion, "HTTP/1.1 200 OK\r\n");
+        Assert.AreEqual(FirstPart + SecondPart, harness.ReadFile("photos/big.bin"));
+        StringAssert.Contains(extra, "<Code>NoSuchUpload</Code>");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AnotherByteAfterPartsExactlyMaxFilesize_Is400EntityTooLargeAndNoCompletionWritesAnObject()
+    {
+        var harness = new S3ServerHarness(exposure: S3ServerHarness.Writable with { MaxUploadBytes = 2L * FiveMebibytes });
+        harness.CreateFolder("photos");
+        var uploadId = await CreateUploadIdAsync(harness, "/photos/big.bin");
+        var firstETag = ETagFieldOf(await UploadPartAsync(harness, "/photos/big.bin", uploadId, 1, FirstPart));
+        var secondETag = ETagFieldOf(await UploadPartAsync(harness, "/photos/big.bin", uploadId, 2, SecondPart));
+
+        var extra = await UploadPartAsync(harness, "/photos/big.bin", uploadId, 3, "!");
+        var completion = await CompleteAsync(harness, "/photos/big.bin", uploadId, CompletionBody((1, firstETag), (2, secondETag)));
+
+        StringAssert.Contains(extra, "<Code>EntityTooLarge</Code>");
+        StringAssert.Contains(completion, "<Code>NoSuchUpload</Code>");
+        Assert.IsEmpty(harness.FileSystem.EnumerateDirectoryEntryNames(Path.Join(S3ServerHarness.Root, "photos")));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_APartReplacedPastMaxFilesize_Is400EntityTooLargeAndNoCompletionNamingTheRestWritesAnObject()
+    {
+        var harness = new S3ServerHarness(exposure: S3ServerHarness.Writable with { MaxUploadBytes = 2L * FiveMebibytes });
+        harness.CreateFolder("photos");
+        var uploadId = await CreateUploadIdAsync(harness, "/photos/big.bin");
+        var firstETag = ETagFieldOf(await UploadPartAsync(harness, "/photos/big.bin", uploadId, 1, FirstPart));
+        var secondETag = ETagFieldOf(await UploadPartAsync(harness, "/photos/big.bin", uploadId, 2, SecondPart));
+
+        var replacement = await UploadPartAsync(harness, "/photos/big.bin", uploadId, 2, "x");
+        var completion = await CompleteAsync(harness, "/photos/big.bin", uploadId, CompletionBody((1, firstETag), (2, secondETag)));
+        var subsetCompletion = await CompleteAsync(harness, "/photos/big.bin", uploadId, CompletionBody((1, firstETag)));
+
+        StringAssert.Contains(replacement, "<Code>EntityTooLarge</Code>");
+        StringAssert.Contains(completion, "<Code>NoSuchUpload</Code>");
+        StringAssert.Contains(subsetCompletion, "<Code>NoSuchUpload</Code>");
+        Assert.IsEmpty(harness.FileSystem.EnumerateDirectoryEntryNames(Path.Join(S3ServerHarness.Root, "photos")));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_OnePartOnly_MayBeSmallAndHasTheETagDash1()
     {
         var harness = new S3ServerHarness(exposure: S3ServerHarness.Writable);
