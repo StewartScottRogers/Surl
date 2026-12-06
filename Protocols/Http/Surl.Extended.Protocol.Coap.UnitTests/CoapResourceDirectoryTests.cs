@@ -32,6 +32,7 @@ public sealed class CoapResourceDirectoryTests
     [TestMethod]
     [DataRow("href=/a*", "</a.exi>;ct=47;sz=1;obs,</ab.txt>;ct=0;sz=2;obs")]
     [DataRow("href=/ab.txt", "</ab.txt>;ct=0;sz=2;obs")]
+    [DataRow("href=/A*", "")]
     [DataRow("ct=47", "</a.exi>;ct=47;sz=1;obs")]
     [DataRow("sz=2", "</ab.txt>;ct=0;sz=2;obs")]
     [DataRow("obs=", "</a.exi>;ct=47;sz=1;obs,</ab.txt>;ct=0;sz=2;obs")]

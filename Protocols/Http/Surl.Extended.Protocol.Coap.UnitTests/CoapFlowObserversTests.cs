@@ -20,6 +20,17 @@ public sealed class CoapFlowObserversTests
     private static readonly byte[] Registration = [0x41, 0x01, 0x00, 0x01, 0x4A, 0x60, 0x55, (byte)'a', (byte)'.', (byte)'t', (byte)'x', (byte)'t'];
 
     [TestMethod]
+    public void TakeSequenceNumber_PastTheLast24BitNumber_WrapsToItsLow24Bits()
+    {
+        var request = new CoapMessage(CoapMessageType.Confirmable, CoapCode.Get, 1, new byte[] { 0x4A }, [], default);
+        using var observation = new CoapObservation("a.txt", request, 0xFF_FFFE);
+
+        var taken = new[] { observation.TakeSequenceNumber(), observation.TakeSequenceNumber(), observation.TakeSequenceNumber(), observation.TakeSequenceNumber() };
+
+        CollectionAssert.AreEqual(new[] { 0xFF_FFFEu, 0xFF_FFFFu, 0u, 1u }, taken);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_Registration_IsAnswered205WithObserveOne()
     {
         await using var harness = new Harness(new CoapTestStore().WithFile("a.txt", "one"));

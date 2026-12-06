@@ -532,3 +532,13 @@ account is configured" is asked at every read, not once:
   every other server after the same store change, and a test that resets the accounts would not get the starting
   behaviour back.
 - **`--allow-anonymous`** is still read once: it is an option, not a store.
+
+**Amendment 4 (2026-12-05, BL-2415; decided by Claude under Stewart's delegation).** BL-750 superseded Amendment 1's
+proxy statement:
+
+- **A Proxy-Uri or Proxy-Scheme request is served as local when it names this listener** (it supersedes Amendment 1's
+  "never served as local"; that bullet is left as written). One naming another listener is still `5.05`, and Proxy-Uri
+  still takes precedence over the Uri-* options. Pinned by
+  `CoapProtocolServerTests.ServeAsync_ProxyUriNamingTheListener_IsServedAsALocalRequest`,
+  `ServeAsync_ProxySchemeCoapWithoutAUriHost_IsServedAsALocalRequest` and
+  `ServeAsync_ProxyUriNamingAnotherListener_Is505`.
