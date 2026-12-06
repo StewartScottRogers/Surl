@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.Coap.UnitTests, Documentation/Conformance/Extended/Coap.md, Documentation/Planning/Decisions/ADR-0097-how-the-coap-server-answers-coap-and-coaps.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2415 — Correct the stale Coap proxy and requests-in-progress rows and add the three missing Coap tests
 
@@ -28,11 +28,11 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] RFC7252-5.7.2-1 and RFC7252-4.7-1 say what the cited tests assert and cite them.
-- [ ] ADR-0097 has an amendment noting BL-750 superseded amendment 1's proxy statement.
-- [ ] The tests of items 3 and 4 exist, pass and are cited; item 5 has a test or a trimmed row.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] RFC7252-5.7.2-1 and RFC7252-4.7-1 say what the cited tests assert and cite them.
+- [x] ADR-0097 has an amendment noting BL-750 superseded amendment 1's proxy statement.
+- [x] The tests of items 3 and 4 exist, pass and are cited; item 5 has a test or a trimmed row.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -40,3 +40,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Coap proxy and in-progress rows corrected, ADR-0097 amendment 4, Block1 refusal, href A* and 24-bit Observe wrap tests added; percent-decoding filed as BL-2437
