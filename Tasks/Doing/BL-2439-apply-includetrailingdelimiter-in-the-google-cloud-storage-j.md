@@ -32,3 +32,4 @@ Found by BL-2424 while adding the test for matrix row `GCSJ:ObjectsList-2`. `Gcs
 ## Log
 
 - 2026-12-06: Created.
+- 2026-12-06: Backlog -> Doing.
