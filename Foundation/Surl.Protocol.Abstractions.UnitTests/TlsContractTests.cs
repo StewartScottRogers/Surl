@@ -31,6 +31,7 @@ public sealed class TlsContractTests
     [DataRow("xmpps", DisplayName = "The extended xmpps is XMPP with direct TLS (XEP-0368)")]
     [DataRow("amqp1s", DisplayName = "The extended amqp1s is AMQP 1.0 behind implicit TLS (ADR-0107, decision 7)")]
     [DataRow("grpcs", DisplayName = "The extended grpcs is gRPC over implicit TLS (ADR-0116, decision 0)")]
+    [DataRow("kafkas", DisplayName = "The extended kafkas is Kafka inside TLS from the first byte (ADR-0105, decision 7)")]
     [DataRow("HTTPS")]
     public void IsImplicitTls_ImplicitTlsScheme_IsTrue(string scheme)
     {
@@ -54,6 +55,7 @@ public sealed class TlsContractTests
     [DataRow("redis", DisplayName = "The extended redis is RESP in plain text (ADR-0106, decision 7)")]
     [DataRow("socketio", DisplayName = "The extended socketio is plain HTTP (ADR-0120)")]
     [DataRow("amqp1")]
+    [DataRow("kafka", DisplayName = "The extended kafka is the Kafka wire protocol in plain text (ADR-0105, decision 7)")]
     [DataRow("")]
     public void IsImplicitTls_PlaintextOrUpgradeScheme_IsFalse(string scheme)
     {

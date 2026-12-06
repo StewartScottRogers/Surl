@@ -253,12 +253,15 @@ public sealed class KafkaMetadataAnswererTests
         CollectionAssert.AreEqual(new[] { "open", "secret" }, bus.GetLogTopics().ToArray());
     }
 
-    [TestMethod]
-    public async Task ServeAsync_InvalidTopicName_IsInvalidTopicException()
-    {
-        var written = await ServeAnonymousAsync(EmptyBusMetadata(), Request(KafkaApiKey.Metadata, 1, [0, 0, 0, 1, .. String("no/slash")]));
+    public static IEnumerable<string> InvalidTopicNames { get; } = [".", "..", "", new string('a', 250), "no/slash"];
 
-        CollectionAssert.AreEqual(Response([.. BrokerZero, 0xFF, 0xFF, 0, 0, 0, 0, 0, 0, 0, 1, 0, 17, .. String("no/slash"), 0x00, .. NoPartitions]), written);
+    [TestMethod]
+    [DynamicData(nameof(InvalidTopicNames))]
+    public async Task ServeAsync_InvalidTopicName_IsInvalidTopicException(string topic)
+    {
+        var written = await ServeAnonymousAsync(EmptyBusMetadata(), Request(KafkaApiKey.Metadata, 1, [0, 0, 0, 1, .. String(topic)]));
+
+        CollectionAssert.AreEqual(Response([.. BrokerZero, 0xFF, 0xFF, 0, 0, 0, 0, 0, 0, 0, 1, 0, 17, .. String(topic), 0x00, .. NoPartitions]), written);
     }
 
     [TestMethod]
