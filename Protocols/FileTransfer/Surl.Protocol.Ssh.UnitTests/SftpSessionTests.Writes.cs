@@ -680,7 +680,8 @@ public sealed partial class SftpSessionTests
     public async Task QuoteCommands_AsCurlSendsThem_AreAnsweredAsTheAdrDecides()
     {
         // ADR-0054 decision 11 as BL-2363 amends it: rename, rm, mkdir, rmdir, mtime, atime and
-        // chmod succeed (chmod changes nothing); chown, ln and statvfs are refused, so curl exits 21.
+        // chmod succeed (chmod 0600 keeps the owner write bit, so it changes nothing); chown, ln and
+        // statvfs are refused, so curl exits 21.
         var run = await RunAsync(
             WritableStore(),
             Request(18, 1, Text("//a.txt"), Text("//c.txt")),

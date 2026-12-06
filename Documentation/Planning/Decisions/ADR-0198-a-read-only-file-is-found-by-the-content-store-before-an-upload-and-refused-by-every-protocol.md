@@ -171,7 +171,7 @@ server. curl exits 71 on that packet as a first reply (measured 2026-12-03).
 | SFTP `REMOVE` | `SSH_FX_PERMISSION_DENIED` (the existing answer to `NotPermitted`) |
 | SFTP `RENAME` of it; onto it | `OK`; `SSH_FX_FAILURE` `File already exists` (both unchanged) |
 | SFTP `SETSTAT` or `FSETSTAT` with `SIZE` | `SSH_FX_PERMISSION_DENIED`, nothing applied (the resize opens an upload) |
-| SFTP `SETSTAT` with `ACMODTIME` alone; with `PERMISSIONS` | applied; `OP_UNSUPPORTED` (both unchanged, so no peer can unmark a file) |
+| SFTP `SETSTAT` with `ACMODTIME` alone; with `PERMISSIONS` | applied; `OK` when the mode keeps the owner write bit, and a mode without it marks the file read-only (`MarkFileReadOnly`, `SSH_FX_PERMISSION_DENIED` with `--allow-uploads` off), as ADR-0054 Amendment 3 says (BL-2363). A peer can mark a file but never unmark one |
 | FTP `SITE CHMOD`; SCP download's `C0644` line; `MLSD` and `MLST` facts | unchanged; Surl writes no `perm` fact |
 | Extended servers (S3, Azure Storage, Cloud Storage, OCI, CoAP, RTSP and the rest) | their existing answer to `NotPermitted` |
 
