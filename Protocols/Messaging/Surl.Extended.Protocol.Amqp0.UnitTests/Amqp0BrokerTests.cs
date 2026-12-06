@@ -219,6 +219,15 @@ public sealed class Amqp0BrokerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_FrameAbove4096BeforeTuneOk_ClosesWithNoBytes()
+    {
+        var (written, _) = await ServeAsync(
+            new UnitTestAmqp0AuthenticationPolicy("PLAIN"), ProtocolHeader, Method(0, 10, 11, new byte[4100]), CloseOk());
+
+        CollectionAssert.AreEqual(Start("PLAIN AMQPLAIN"), written);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_HeartbeatNegotiated_IsSentAfterTheIntervalWithNothingWritten()
     {
         var clock = new ManualTimeProvider();

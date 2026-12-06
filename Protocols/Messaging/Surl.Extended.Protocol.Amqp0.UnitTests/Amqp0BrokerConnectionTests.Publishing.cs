@@ -106,6 +106,32 @@ public sealed partial class Amqp0BrokerConnectionTests
     }
 
     [TestMethod]
+    public async Task Publish_EmptyBody_IsStoredWithNoBodyFrame()
+    {
+        var written = await ServeAsync(
+            NewBroker(NewBus()),
+            QueueDeclare(1, "q"),
+            Publish(1, string.Empty, "q"),
+            ContentHeader(1, 0),
+            QueueDeclare(1, "q", bits: 1));
+
+        AssertAnswered(written, QueueDeclareOk(1, "q"), QueueDeclareOk(1, "q", messages: 1));
+    }
+
+    [TestMethod]
+    public async Task Get_EmptyBody_IsAnsweredWithNoBodyFrame()
+    {
+        var written = await ServeAsync(
+            NewBroker(NewBus()),
+            QueueDeclare(1, "q"),
+            Publish(1, string.Empty, "q"),
+            ContentHeader(1, 0),
+            Get(1, "q"));
+
+        AssertAnswered(written, QueueDeclareOk(1, "q"), GetOk(1, 1, false, string.Empty, "q", 0), ContentHeader(1, 0));
+    }
+
+    [TestMethod]
     public async Task Publish_UnroutableWithoutMandatory_IsDroppedAndNoted()
     {
         var (written, log) = await ServeLoggedAsync(NewBroker(NewBus()), DefaultTuneOk, PublishText(1, string.Empty, "nowhere", "x"), PublishText(1, "amq.topic", "a/b", "y"));
