@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitTests, Documentation/Conformance/Extended/S3.md]
 requirement: none
 created: 2026-12-06
-completed:
+completed: 2026-12-06
 ---
 # BL-2447 — Test an S3 multipart upload whose parts together pass --max-filesize
 
@@ -35,3 +35,4 @@ Found by the matrix-assertion audit of 2026-12-05; the row names this gap instea
 
 - 2026-12-06: Created.
 - 2026-12-06: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. S3:Surl-Limits-2 now cites tests proving no multipart assembly path completes an object past --max-filesize
