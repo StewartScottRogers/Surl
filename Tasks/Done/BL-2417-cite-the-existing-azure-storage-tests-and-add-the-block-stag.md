@@ -8,7 +8,7 @@ depends-on: [BL-2416]
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitTests, Documentation/Conformance/Extended/AzureStorage.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2417 — Cite the existing Azure Storage tests and add the block staging expiry and wrong-verb-without-credentials tests
 
@@ -27,11 +27,11 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] RequestHeaders-2 and Surl-Store-3 cite the tests named above.
-- [ ] Surl-Blocks-1 cites the 503 test and a new passing 7-day block-staging test.
-- [ ] Surl-Operations-1 cites a new passing wrong-verb-without-credentials test.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] RequestHeaders-2 and Surl-Store-3 cite the tests named above.
+- [x] Surl-Blocks-1 cites the 503 test and a new passing 7-day block-staging test.
+- [x] Surl-Operations-1 cites a new passing wrong-verb-without-credentials test.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Five Azure Storage matrix rows cite their tests; block staging 7-day expiry and wrong-verb-without-credentials tests added
