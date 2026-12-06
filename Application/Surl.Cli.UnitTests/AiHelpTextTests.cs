@@ -234,6 +234,17 @@ public sealed partial class AiHelpTextTests
     }
 
     [TestMethod]
+    public void Answer_GsTopic_SaysTheJsonApiIsServedBearerOnlyWith501ForTheRest()
+    {
+        var gs = AiHelpText.Answer("gs").Output;
+
+        foreach (var text in new[] { "The same listener also answers the Cloud Storage JSON API", "`STORAGE_EMULATOR_HOST`", "Authentication on it is Bearer only", "a `GOOG4-HMAC-SHA256` signature is refused `400`", "answered `501 notImplemented`" })
+        {
+            Assert.Contains(text, gs, text);
+        }
+    }
+
+    [TestMethod]
     public void Answer_AzureStorageTopic_SaysWhenAPathSegmentIsAnAccountAndThatListingsNeedListDirectories()
     {
         var azure = AiHelpText.Answer("azure-storage").Output;

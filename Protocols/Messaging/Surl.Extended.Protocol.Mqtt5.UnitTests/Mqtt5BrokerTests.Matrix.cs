@@ -334,6 +334,86 @@ public sealed partial class Mqtt5BrokerTests
         Assert.IsEmpty(await publisher.DisconnectAsync());
     }
 
+    [TestMethod]
+    public async Task ServeAsync_PacketsWithTheClientsMaximumPacketSizeAndRequestProblemInformation0_CarryNoReasonStringOrUserProperty()
+    {
+        var client = await Mqtt5TestClient.ConnectAsync(
+            Broker(),
+            Context(new ManualTimeProvider(), TestContext.CancellationToken),
+            Connect(
+                "c",
+                properties:
+                [
+                    Mqtt5Property.FromInteger(Mqtt5PropertyIdentifier.MaximumPacketSize, 16),
+                    Mqtt5Property.FromInteger(Mqtt5PropertyIdentifier.RequestProblemInformation, 0),
+                ]));
+
+        client.Send(Subscribe(1, ("a/#/b", 0)));
+        var refusedSubscribe = await client.ReadPacketAsync();
+        client.Send(Publish("t", "hi", 1, packetIdentifier: 3));
+        var unmatchedPublish = await client.ReadPacketAsync();
+
+        // SUBACK: Packet Identifier, Property Length 0, Topic Filter Invalid. PUBACK: Packet
+        // Identifier, No matching subscribers; its Property Length is left off.
+        CollectionAssert.AreEqual(new byte[] { 0x90, 0x04, 0x00, 0x01, 0x00, 0x8F }, refusedSubscribe);
+        CollectionAssert.AreEqual(new byte[] { 0x40, 0x03, 0x00, 0x03, 0x10 }, unmatchedPublish);
+        Assert.IsEmpty(await client.DisconnectAsync());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_QualityOfService1MessageOverTheSubscribersMaximumPacketSize_FreesItsSlotAsDelivered()
+    {
+        var broker = Broker();
+        var subscriber = await ConnectClientAsync(
+            broker,
+            "s",
+            properties:
+            [
+                ReceiveMaximumProperty(1),
+                Mqtt5Property.FromInteger(Mqtt5PropertyIdentifier.MaximumPacketSize, 12),
+            ]);
+        await SubscribeAsync(subscriber, "t", 1);
+        var publisher = await ConnectClientAsync(broker, "p");
+
+        publisher.Send(Publish("t", "too long", 1, 1), Publish("t", "hi", 1, 2));
+        _ = await publisher.ReadPacketAsync();
+        _ = await publisher.ReadPacketAsync();
+
+        // With Receive Maximum 1 the small message can only come out if the oversize one freed
+        // the slot: the subscriber has sent no PUBACK.
+        var delivered = await subscriber.ReadPacketAsync();
+        Assert.AreEqual(0x32, delivered[0]);
+        CollectionAssert.AreEqual("hi"u8.ToArray(), delivered[^2..]);
+        Assert.IsEmpty(await publisher.DisconnectAsync());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_UnacknowledgedPublishAndTimePassing_IsNeverResentOnAConnectionThatStaysUp()
+    {
+        var clock = new ManualTimeProvider();
+        var broker = Broker(NewState(clock));
+        var subscriber = await Mqtt5TestClient.ConnectAsync(broker, Context(clock, TestContext.CancellationToken), Connect("s"));
+        await SubscribeAsync(subscriber, "t", 1);
+        var publisher = await Mqtt5TestClient.ConnectAsync(broker, Context(clock, TestContext.CancellationToken), Connect("p"));
+        publisher.Send(Publish("t", "a", 1, 1));
+        _ = await publisher.ReadPacketAsync();
+        CollectionAssert.AreEqual(new byte[] { 0x32, 0x07, 0x00, 0x01, 0x74, 0x00, 0x01, 0x00, 0x61 }, await subscriber.ReadPacketAsync());
+
+        // Three hours in 30-second steps, each client pinging inside its Keep Alive; the PINGRESP is
+        // always the next packet, so nothing was re-sent between the pings.
+        for (var step = 0; step < 360; step++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(30));
+            subscriber.Send(PingRequest);
+            publisher.Send(PingRequest);
+            CollectionAssert.AreEqual(PingResponse, await subscriber.ReadPacketAsync());
+            CollectionAssert.AreEqual(PingResponse, await publisher.ReadPacketAsync());
+        }
+
+        Assert.IsEmpty(await subscriber.DisconnectAsync());
+        Assert.IsEmpty(await publisher.DisconnectAsync());
+    }
+
     // A subscriber with Receive Maximum 1 at QoS 1 holding one unacknowledged delivery, with a
     // second message waiting behind it.
     private async Task<(Mqtt5Broker Broker, Mqtt5TestClient Subscriber, Mqtt5TestClient Publisher)> SubscriberAtItsReceiveMaximumAsync()

@@ -36,6 +36,19 @@ public sealed class MessageBusCommittedOffsetTests
     }
 
     [TestMethod]
+    public void GetCommittedOffset_AfterDaysOfClockAdvance_StillReturnsTheEntry()
+    {
+        var bus = new MessageBus(clock);
+        var committedAt = clock.UtcNow;
+        bus.CommitOffset(null, "g", "t", 42, -1, metadata: null);
+
+        clock.UtcNow = committedAt.AddDays(400);
+
+        Assert.AreEqual(new BusCommittedOffset("g", "t", 42, -1, null, committedAt), bus.GetCommittedOffset("g", "t"));
+        Assert.HasCount(1, bus.GetCommittedOffsets("g"));
+    }
+
+    [TestMethod]
     public void GetCommittedGroups_ListsEachGroupHoldingAnEntryOnceInOrdinalOrder()
     {
         var bus = new MessageBus(clock);

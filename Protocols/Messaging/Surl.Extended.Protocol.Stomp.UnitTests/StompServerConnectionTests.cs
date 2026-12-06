@@ -75,6 +75,16 @@ public sealed partial class StompServerConnectionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_PipelinedFramesWithReceipts_AreAnsweredInOrder()
+    {
+        var (answers, _) = await ServeAsync(
+            new UnitTestStompAuthenticationPolicy(),
+            AliceConnect + "SEND\ndestination:/topic/a\nreceipt:r1\n\n\0SEND\ndestination:/topic/a\nreceipt:r2\n\n\0");
+
+        Assert.AreEqual(Connected12 + "RECEIPT\nreceipt-id:r1\n\n\0RECEIPT\nreceipt-id:r2\n\n\0", answers);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ConnectWithoutAcceptVersion_IsAnswered10WithoutHeartBeat()
     {
         var (answers, log) = await ServeAsync(

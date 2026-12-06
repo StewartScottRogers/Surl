@@ -170,6 +170,7 @@ public sealed class StompFrameReaderTests
     [TestMethod]
     [DataRow("SEND\nheader:0123456789012345678901234567890123456789\n\n\0")]
     [DataRow("SEND\nheader:0123456789012345678901234567890123456789")]
+    [DataRow("SEND0123456789012345678901234567890123456789\n\n\0")]
     public async Task ReadFrameAsync_LineOverTheLimit_IsHeaderLineTooLong(string frame)
     {
         var violation = await ReadViolationAsync(StompVersion.V1_2, frame);

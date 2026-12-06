@@ -19,7 +19,7 @@ public sealed class WebTransportConnectHandlerTests
     [TestMethod]
     public async Task ServeSessionAsync_ConnectToTheAcceptedPath_IsAnswered200AndTheStreamStaysOpen()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token);
 
         var response = await UnitTestWebTransport.ConnectAsync(client, Token);
@@ -35,7 +35,7 @@ public sealed class WebTransportConnectHandlerTests
     [DataRow("chat, echo;q=1", DisplayName = "Well-formed list with a parameter")]
     public async Task ServeSessionAsync_ConnectWithWellFormedWtAvailableProtocols_IsAnswered200WithNoWtProtocol(string value)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         var response = await UnitTestWebTransport.ConnectAsync(client, Token, "/echo", ("wt-available-protocols", value));
@@ -51,7 +51,7 @@ public sealed class WebTransportConnectHandlerTests
     [DataRow(",,,", DisplayName = "Empty members")]
     public async Task ServeSessionAsync_ConnectWithMalformedWtAvailableProtocols_IsIgnoredAndAnswered200WithNoWtProtocol(string value)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         var response = await UnitTestWebTransport.ConnectAsync(client, Token, "/echo", ("wt-available-protocols", value));
@@ -64,7 +64,7 @@ public sealed class WebTransportConnectHandlerTests
     [TestMethod]
     public async Task ServeSessionAsync_ConnectBelowTheAcceptedPathFromTheOwnOrigin_IsAnswered200()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         var response = await UnitTestWebTransport.ConnectAsync(client, Token, "/echo/room?x=1", ("origin", "https://127.0.0.1:18050"));
@@ -75,7 +75,7 @@ public sealed class WebTransportConnectHandlerTests
     [TestMethod]
     public async Task ServeSessionAsync_ConnectToAnotherPath_IsAnswered405WithAllowConnectAndFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token);
 
         var response = await UnitTestWebTransport.ConnectAsync(client, Token, "/echoes");
@@ -90,7 +90,7 @@ public sealed class WebTransportConnectHandlerTests
     [TestMethod]
     public async Task ServeSessionAsync_ConnectFromAnotherOrigin_IsAnswered403AndFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         var response = await UnitTestWebTransport.ConnectAsync(client, Token, "/echo", ("origin", "https://elsewhere.example"));
@@ -106,7 +106,7 @@ public sealed class WebTransportConnectHandlerTests
     [DataRow("3300AC7CF00001", DisplayName = "SETTINGS_H3_DATAGRAM = 0")]
     public async Task ServeSessionAsync_ClientSettingsLackARequirement_ClosesTheConnectionWithRequirementsNotMet(string settingsHex)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token, clientSettings: UnitTestWebTransport.Settings(settingsHex));
 
         client.Send(0, UnitTestWebTransport.Connect(client));
@@ -117,9 +117,34 @@ public sealed class WebTransportConnectHandlerTests
     }
 
     [TestMethod]
-    public async Task ServeSessionAsync_ConnectWithAnHttpScheme_IsAnswered400AndFin()
+    public async Task ServeSessionAsync_ClientWithoutMaxDatagramFrameSize_ClosesTheConnectionWithRequirementsNotMet()
     {
         using var client = new Http3TestQuicClient();
+        await UnitTestWebTransport.StartAsync(client, Token);
+
+        client.Send(0, UnitTestWebTransport.Connect(client));
+        await client.UntilAsync(() => client.CloseCode is not null, Token);
+
+        Assert.AreEqual(WebTransportHttp3Codes.RequirementsNotMet, client.CloseCode, "WTH3 3.1: an absent max_datagram_frame_size is not above 0.");
+        Assert.IsNull(client.ResetCode(0), "The CONNECT stream is not reset on its own.");
+    }
+
+    [TestMethod]
+    public async Task ServeSessionAsync_ClientWithMaxDatagramFrameSizeZero_ClosesTheConnectionWithRequirementsNotMet()
+    {
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientRefusingDatagramFrames);
+        await UnitTestWebTransport.StartAsync(client, Token);
+
+        client.Send(0, UnitTestWebTransport.Connect(client));
+        await client.UntilAsync(() => client.CloseCode is not null, Token);
+
+        Assert.AreEqual(WebTransportHttp3Codes.RequirementsNotMet, client.CloseCode, "WTH3 3.1: a max_datagram_frame_size of 0 is not above 0.");
+    }
+
+    [TestMethod]
+    public async Task ServeSessionAsync_ConnectWithAnHttpScheme_IsAnswered400AndFin()
+    {
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         client.Send(0, client.Headers([(":method", "CONNECT"), (":protocol", "webtransport-h3"), (":scheme", "http"), (":authority", "127.0.0.1:18050"), (":path", "/echo")]));
@@ -133,7 +158,7 @@ public sealed class WebTransportConnectHandlerTests
     [TestMethod]
     public async Task ServeSessionAsync_ClientSettingsNeverArrive_ResetsTheConnectWithRequestIncompleteAfterTheHeadTimeout()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (_, time) = await UnitTestWebTransport.StartAsync(client, Token, openControlStream: false, limits: ExchangeLimits.Default with { HeadTimeout = TimeSpan.FromSeconds(5) });
 
         client.Send(0, UnitTestWebTransport.Connect(client));
@@ -146,7 +171,7 @@ public sealed class WebTransportConnectHandlerTests
     [TestMethod]
     public async Task ServeSessionAsync_ConnectBeforeTheClientSettings_IsAnsweredOnceTheyArrive()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token, openControlStream: false);
 
         client.Send(0, UnitTestWebTransport.Connect(client));
@@ -159,7 +184,7 @@ public sealed class WebTransportConnectHandlerTests
     [TestMethod]
     public async Task ServeSessionAsync_SecondSessionWithoutFlowControl_IsResetRequestRejected()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -174,7 +199,7 @@ public sealed class WebTransportConnectHandlerTests
     [TestMethod]
     public async Task ServeSessionAsync_SeventeenthSessionWithFlowControl_IsResetRequestRejected()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token, clientSettings: UnitTestWebTransport.FlowControlSettings());
 
         for (ulong stream = 0; stream < 64; stream += 4)
@@ -193,7 +218,7 @@ public sealed class WebTransportConnectHandlerTests
     [TestMethod]
     public async Task ServeSessionAsync_SessionEnded_FreesItsPlaceForTheNextConnect()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         client.Send(0, [], fin: true);

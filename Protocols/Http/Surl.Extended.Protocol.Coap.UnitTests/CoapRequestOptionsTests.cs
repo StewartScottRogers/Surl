@@ -8,6 +8,14 @@ namespace Surl.Extended.Protocol.Coap;
 public sealed class CoapRequestOptionsTests
 {
     [TestMethod]
+    public void Read_UriQueryWithAPercentSign_HandsItOverAsSentWithoutDecoding()
+    {
+        var options = Read(CoapCode.Get, CoapOption.FromString(CoapOptionNumber.UriQuery, "href=/a%62.txt"));
+
+        CollectionAssert.AreEqual(new[] { "href=/a%62.txt" }, options.UriQuery.ToArray());
+    }
+
+    [TestMethod]
     public void Read_RecognisedOptions_AreCollected()
     {
         var options = Read(

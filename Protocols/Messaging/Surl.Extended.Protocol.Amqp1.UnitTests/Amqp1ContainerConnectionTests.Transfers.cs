@@ -74,6 +74,26 @@ public sealed partial class Amqp1ContainerConnectionTests
         var firstCreditAt = written.FindIndex(frame => frame.Performative is Amqp1Transfer);
         Assert.IsInstanceOfType<Amqp1Transfer>(written[firstCreditAt + 1].Performative);
         Assert.IsTrue(transfers.All(transfer => transfer.Transfer.Settled == false));
+        Assert.IsTrue(transfers.All(transfer => transfer.Transfer.Handle == 0));
+        Assert.IsTrue(transfers.All(transfer => transfer.Transfer.MessageFormat == 0));
+        Assert.IsTrue(transfers.All(transfer => transfer.Transfer.DeliveryTag is { Length: > 0 }));
+        Assert.HasCount(3, transfers.Select(transfer => Convert.ToHexString(transfer.Transfer.DeliveryTag!)).Distinct().ToList());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_MixedSenderSettleMode_SendsEachDeliveryUnsettled()
+    {
+        var bus = Bus();
+        Enqueue(bus, "orders", "one");
+
+        var (written, _) = await ServeOnBusAsync(
+            bus,
+            Open(),
+            Begin(),
+            BusFrame(ReceiverAttach(0, "orders", senderSettleMode: 2)),
+            BusFrame(Credit(0, deliveryCount: 0, credit: 10)));
+
+        Assert.AreEqual(false, Transfers(written).Single().Transfer.Settled);
     }
 
     [TestMethod]

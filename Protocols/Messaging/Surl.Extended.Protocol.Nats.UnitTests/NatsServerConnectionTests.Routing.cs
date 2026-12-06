@@ -540,6 +540,16 @@ public sealed partial class NatsServerConnectionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_VerboseHpub_IsAnsweredOkAfterItsEffect()
+    {
+        var (answers, _) = await ServeAsync(
+            new UnitTestNatsAuthenticationPolicy(),
+            Connect("\"verbose\":true,\"headers\":true,") + "SUB foo 1\r\nHPUB foo 12 14\r\nNATS/1.0\r\n\r\nhi\r\n");
+
+        Assert.AreEqual("+OK\r\n+OK\r\nHMSG foo 1 12 14\r\nNATS/1.0\r\n\r\nhi\r\n+OK\r\n", answers);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_InfoWriteFails_StopsReadingBeforeConnectAndThrows()
     {
         var connection = new UnitTestNatsClientConnection { FailWritesAfter = 0 };

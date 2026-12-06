@@ -324,6 +324,37 @@ public sealed partial class AzureListBlobsTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_NamesWhoseOrdinalAndUtf8OrdersDiffer_ListsThemInUtf8ByteOrder()
+    {
+        var harness = new AzureServerHarness(exposure: AzureServerHarness.Writable);
+        harness.CreateFolder("photos");
+        var names = new[] { "\U0001F600", "～", "é", "a", "B" };
+        foreach (var name in names)
+        {
+            harness.WriteFile($"photos/{name}", "x");
+        }
+
+        var response = await harness.SendWithBearerAsync("GET", "/photos?restype=container&comp=list");
+
+        // Ordinal UTF-16 order puts the surrogate pair (D83D) before U+FF5E; UTF-8 puts it after (F0 against EF).
+        Assert.IsLessThan(0, string.CompareOrdinal(names[0], names[1]));
+        CollectionAssert.AreEqual(new[] { "B", "a", "é", "～", "\U0001F600" }, BlobNamesOf(response));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_IncludeNamingFeaturesSurlLacks_ListsTheSameAsWithoutIt()
+    {
+        var harness = FiveBlobs();
+
+        var plain = await harness.SendWithBearerAsync("GET", "/photos?restype=container&comp=list");
+        var included = await harness.SendWithBearerAsync("GET", "/photos?restype=container&comp=list&include=snapshots,versions,deleted");
+
+        StringAssert.StartsWith(included, "HTTP/1.1 200 OK\r\n");
+        CollectionAssert.AreEqual(BlobNamesOf(plain), BlobNamesOf(included));
+        Assert.AreEqual(5, BlobNamesOf(included).Length);
+        Assert.AreEqual(plain[plain.IndexOf("<EnumerationResults", StringComparison.Ordinal)..], included[included.IndexOf("<EnumerationResults", StringComparison.Ordinal)..]);
+    }
+    [TestMethod]
     public void NameOrder_NullNames_SortAsEmpty()
     {
         Assert.AreEqual(0, AzureNameOrder.Instance.Compare(null, string.Empty));

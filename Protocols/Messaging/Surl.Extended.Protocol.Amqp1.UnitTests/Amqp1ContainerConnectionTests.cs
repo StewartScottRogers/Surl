@@ -455,6 +455,43 @@ public sealed partial class Amqp1ContainerConnectionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_OversizeFrameAfterOpen_ClosesWithFramingErrorWithoutReadingItsBody()
+    {
+        var body = new byte[] { 0xAB, 0xCD, 0xEF };
+        var connection = Connection(ClientOpen, Convert.FromHexString("0001000102000000"), body);
+
+        var (written, _) = await ServeAsync(connection);
+
+        Assert.AreEqual(ClosedWith(Amqp1ErrorCondition.FramingError, "a malformed frame (FrameTooLarge)"), written[1].Performative);
+        Assert.AreEqual((byte?)0xAB, await connection.PeekByteAsync(TimeSpan.Zero, TestContext.CancellationToken));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_EmptyFrameBeforeTheIdleTimeout_KeepsTheConnectionOpen()
+    {
+        var clock = new ManualTimeProvider();
+        var connection = new GatedReadsConnection(new InMemoryConnection([]));
+        var serving = Container(connection, Context(clock, new RecordingExchangeLog(), TestContext.CancellationToken), Options(TimeSpan.FromSeconds(10)), new UnitTestAmqp1NodeDirectory()).ServeAsync();
+        connection.Send(ClientOpen);
+        await WaitUntilAsync(() => connection.WrittenBytes.Length > 0 && clock.PendingTimerCount == 1);
+        var opened = connection.WrittenBytes.Length;
+        clock.Advance(TimeSpan.FromSeconds(6));
+        var readsBefore = connection.ReadsStarted;
+
+        connection.Send(Convert.FromHexString(EmptyFrameHex));
+        await WaitUntilAsync(() => connection.ReadsStarted > readsBefore && clock.PendingTimerCount == 1);
+        clock.Advance(TimeSpan.FromSeconds(5));
+
+        Assert.IsFalse(serving.IsCompleted);
+        Assert.HasCount(opened, connection.WrittenBytes);
+
+        clock.Advance(TimeSpan.FromSeconds(5));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsGreaterThan(opened, connection.WrittenBytes.Length);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ClientGoneAfterOpen_EndsWithNoFurtherBytes()
     {
         var (written, log) = await ServeAsync(ClientOpen, Convert.FromHexString(EmptyFrameHex));
@@ -613,7 +650,7 @@ public sealed partial class Amqp1ContainerConnectionTests
         Assert.ThrowsExactly<ArgumentNullException>(() => new Amqp1ContainerConnection(connection, context, Amqp1ContainerOptions.Default, null!, null));
     }
 
-    private static Amqp1ContainerConnection Container(InMemoryConnection connection, ExchangeContext context, Amqp1ContainerOptions options, UnitTestAmqp1NodeDirectory nodes) =>
+    private static Amqp1ContainerConnection Container(IConnection connection, ExchangeContext context, Amqp1ContainerOptions options, UnitTestAmqp1NodeDirectory nodes) =>
         new(connection, context, options, new MessageBus.MessageBus(new ManualTimeProvider()), "alice", nodes.On);
 
     private static Amqp1Begin ClientBegin() => new(0, 100, 100);

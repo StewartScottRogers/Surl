@@ -164,6 +164,17 @@ public sealed class Mqtt5BodyReaderTests
     }
 
     [TestMethod]
+    public void ReadProperties_UserPropertyWithANullInItsValue_IsMalformed0x81()
+    {
+        var reader = new Mqtt5BodyReader(new byte[] { 0x08, 0x26, 0x00, 0x01, 0x6B, 0x00, 0x02, 0x76, 0x00 });
+
+        var fault = Assert.ThrowsExactly<Mqtt5PacketFaultException>(() => reader.ReadProperties(Mqtt5PropertyContext.Publish)).Fault;
+
+        Assert.AreEqual(Mqtt5ReasonCode.MalformedPacket, fault.ReasonCode);
+        Assert.AreEqual("[MQTT-1.5.4-2]", fault.Statement);
+    }
+
+    [TestMethod]
     public void ReadProperties_DuplicateProperty_IsProtocolError0x82()
     {
         var reader = new Mqtt5BodyReader(new byte[] { 0x06, 0x21, 0x00, 0x01, 0x21, 0x00, 0x02 });

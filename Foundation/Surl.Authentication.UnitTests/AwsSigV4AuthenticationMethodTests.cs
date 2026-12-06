@@ -139,6 +139,55 @@ public sealed class AwsSigV4AuthenticationMethodTests
     }
 
     [TestMethod]
+    public async Task VerifyAsync_ASignedSecurityTokenHeader_IsAcceptedAndGrantsNothing()
+    {
+        // x-amz-security-token is one of the signed headers; the key's own account is the whole verdict.
+        string[] names = ["host", "x-amz-content-sha256", "x-amz-date", "x-amz-security-token"];
+        var canonicalRequest = string.Join(
+            '\n',
+            "GET",
+            "/test.txt",
+            string.Empty,
+            "host:examplebucket.s3.amazonaws.com",
+            "x-amz-content-sha256:UNSIGNED-PAYLOAD",
+            "x-amz-date:20130524T000000Z",
+            "x-amz-security-token:session-token",
+            string.Empty,
+            string.Join(';', names),
+            "UNSIGNED-PAYLOAD");
+        var stringToSign = string.Join(
+            '\n',
+            "AWS4-HMAC-SHA256",
+            "20130524T000000Z",
+            "20130524/us-east-1/s3/aws4_request",
+            Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(canonicalRequest))));
+        var key = System.Text.Encoding.UTF8.GetBytes("AWS4secret");
+        foreach (var part in new[] { "20130524", "us-east-1", "s3", "aws4_request" })
+        {
+            key = HMACSHA256.HashData(key, System.Text.Encoding.UTF8.GetBytes(part));
+        }
+
+        var signature = Convert.ToHexStringLower(HMACSHA256.HashData(key, System.Text.Encoding.UTF8.GetBytes(stringToSign)));
+        var request = new HttpAuthenticationRequest(
+            "GET",
+            "/test.txt",
+            false,
+            [
+                new("Authorization", $"AWS4-HMAC-SHA256 Credential={KeyId}/20130524/us-east-1/s3/aws4_request,SignedHeaders={string.Join(';', names)},Signature={signature}"),
+                new("host", "examplebucket.s3.amazonaws.com"),
+                new("x-amz-content-sha256", "UNSIGNED-PAYLOAD"),
+                new("X-Amz-Date", "20130524T000000Z"),
+                new("x-amz-security-token", "session-token"),
+            ],
+            "s3");
+
+        var check = await VerifyAsync(request);
+
+        AssertAccepted(check);
+        Assert.IsNull(check.Refusal);
+    }
+
+    [TestMethod]
     public async Task RecordedSignature_ExplicitEmptyContentLength_IsAccepted()
     {
         // path-encoding (ec2) sent no x-amz-content-sha256, so its payload hash is the empty body's.

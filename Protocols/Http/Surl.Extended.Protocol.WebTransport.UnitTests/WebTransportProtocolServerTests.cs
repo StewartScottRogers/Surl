@@ -26,7 +26,7 @@ public sealed class WebTransportProtocolServerTests
     {
         var policy = new AnonymousAuthenticationPolicy();
         var server = new WebTransportProtocolServer(policy, () => null, TimeSpan.Zero);
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
 
         Assert.ThrowsExactly<ArgumentNullException>(() => new WebTransportProtocolServer(null!, () => null, TimeSpan.Zero));
         Assert.ThrowsExactly<ArgumentNullException>(() => new WebTransportProtocolServer(policy, null!, TimeSpan.Zero));
@@ -38,7 +38,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_NoCertificateYet_ReturnsAtOnceAndSendsNothing()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var server = new WebTransportProtocolServer(new AnonymousAuthenticationPolicy(), () => null, TimeSpan.Zero);
 
         await server.ServeAsync(client.Flow, NewContext(new ManualTimeProvider(Now), Token)).WaitAsync(TimeSpan.FromSeconds(30), Token);
@@ -49,7 +49,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_CertificateServed_SendsMaxDatagramFrameSize65535AndAnEmptyResetStreamAtParameter()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var serving = StartServing(client, NewContext(new ManualTimeProvider(Now), Token), TimeSpan.FromSeconds(30));
         await client.OpenAsync(Token, UnitTestWebTransport.WebTransportSettings);
 
@@ -64,7 +64,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_CertificateServed_AcceptsAWebTransportSessionOnAnyPath()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var serving = StartServing(client, NewContext(new ManualTimeProvider(Now), Token), TimeSpan.FromSeconds(30));
         await client.OpenAsync(Token, UnitTestWebTransport.WebTransportSettings);
 
@@ -77,7 +77,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_ClientsFourthUnidirectionalStream_IsTakenAndAnswered()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var serving = StartServing(client, NewContext(new ManualTimeProvider(Now), Token), TimeSpan.FromSeconds(30));
         await client.OpenAsync(Token, UnitTestWebTransport.WebTransportSettings);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
@@ -93,7 +93,7 @@ public sealed class WebTransportProtocolServerTests
     public async Task ServeAsync_SessionStreamPayload_IsReportedToTheDecryptedBytesSink()
     {
         var sink = new UnitTestRecordingDecryptedBytesSink();
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var context = NewContext(new ManualTimeProvider(Now), Token) with { DecryptedBytes = sink };
         var serving = StartServing(client, context, TimeSpan.FromSeconds(30));
         await client.OpenAsync(Token, UnitTestWebTransport.WebTransportSettings);
@@ -112,7 +112,7 @@ public sealed class WebTransportProtocolServerTests
     [DataRow(30, DisplayName = "A head timeout")]
     public async Task ServeAsync_AnyHeadTimeout_StillCompletesTheHandshake(int seconds)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var headTimeout = seconds switch
         {
             -1 => Timeout.InfiniteTimeSpan,
@@ -131,7 +131,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_ExchangeCancelledBeforeTheHandshakeCompletes_StopsTheConnection()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         using var exchange = new CancellationTokenSource();
         var serving = StartServing(client, NewContext(new ManualTimeProvider(Now), exchange.Token), TimeSpan.Zero);
 
@@ -143,7 +143,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_ExchangeCancelledWhileServing_LeavesTheEndingToTheHttp3Server()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         using var exchange = new CancellationTokenSource();
         var time = new ManualTimeProvider(Now);
         var serving = StartServing(client, NewContext(time, exchange.Token), TimeSpan.Zero);
@@ -161,7 +161,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_ShutdownWhileServing_EndsOnceTheCloseIsSentWithoutTheClockPassingTheClosingState()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         using var exchange = new CancellationTokenSource();
         using var shutdown = new CancellationTokenSource();
         var time = new ManualTimeProvider(Now);
@@ -180,7 +180,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_LimitCancellationWhileServing_HoldsTheClosingStateUntilTheClockPassesIt()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         using var exchange = new CancellationTokenSource();
         var time = new ManualTimeProvider(Now);
         var serving = StartServing(client, NewContext(time, exchange.Token), TimeSpan.Zero);
@@ -199,7 +199,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_FlowCutByAGracefulDropFault_ClosesTheConnectionWithNoErrorInPlaceOfTheEcho()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var certificate = new WebTransportServerCertificate([client.SelfSignedCertificate()], client.Key);
         var server = new WebTransportProtocolServer(new AnonymousAuthenticationPolicy(), () => certificate, TimeSpan.Zero);
         var cut = new UnitTestGracefullyCutDatagramFlow(client.Flow, long.MaxValue);
@@ -232,7 +232,7 @@ public sealed class WebTransportProtocolServerTests
     [DataRow(ConnectionRefusal.TooManyConnectionsFromAddress)]
     public async Task WriteRefusalAsync_AVersion1Initial_SendsOneInitialPacket(ConnectionRefusal refusal)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var server = new WebTransportProtocolServer(new AnonymousAuthenticationPolicy(), () => null, TimeSpan.Zero);
 
         await server.WriteRefusalAsync(client.Flow, refusal, Token);
@@ -243,7 +243,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task WriteRefusalAsync_FirstDatagramNotAVersion1Initial_SendsNoBytes()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var first = client.Quic.InitialDatagrams[0].ToArray();
         first[4] = 0x02;
         await using var flow = new InMemoryDatagramFlow(first);
@@ -285,7 +285,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public void CreateRedactor_EachApiKeyAndSessionTokenHeadersFrame_IsLoggedWithItsPayloadAsStars()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         foreach (var name in HttpWithheldHeaderNames.ApiKeysAndSessionTokens)
         {
             var frame = client.Headers((":method", "CONNECT"), (name.ToLowerInvariant(), "sekret-key"));
@@ -318,7 +318,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_SessionStreamSentInSeveralChunks_IsLoggedByTheServersRedactorAsReceived()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var certificate = new WebTransportServerCertificate([client.SelfSignedCertificate()], client.Key);
         var server = new WebTransportProtocolServer(new AnonymousAuthenticationPolicy(), () => certificate, TimeSpan.FromSeconds(30));
         var sink = new UnitTestRedactingDecryptedBytesSink(NewStreamRedactor());
@@ -348,7 +348,7 @@ public sealed class WebTransportProtocolServerTests
     [DataRow(14L, "405400", DisplayName = "A unidirectional stream, type 0x54")]
     public void CreateRedactor_ASessionStreamsDataShapedLikeASecretHeadersFrame_IsLoggedAsReceived(long streamId, string headerHex)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var redactor = NewStreamRedactor();
         byte[] stream = [.. Convert.FromHexString(headerHex), .. client.Headers(("authorization", "Bearer session-data"))];
 
@@ -360,7 +360,7 @@ public sealed class WebTransportProtocolServerTests
     [TestMethod]
     public void CreateRedactor_MoreSessionStreamsThanItRemembers_StillLogsALaterRequestsFramesAsReceived()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var redactor = NewStreamRedactor();
         var sessionStream = Convert.FromHexString("404100000561");
         const int SessionStreams = 4097;

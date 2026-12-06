@@ -120,6 +120,26 @@ public sealed partial class Amqp1ContainerConnectionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_CommittedTransactionOfTwoDistinctMessages_PublishesThemInPostingOrder()
+    {
+        var bus = Bus();
+
+        await ServeOnBusAsync(
+            bus,
+            [
+                .. TransactionFrames(
+                    Posted(1, 1, messageHex: Convert.ToHexString(ColoredMessage("red", "first"))),
+                    Posted(1, 2, messageHex: Convert.ToHexString(ColoredMessage("red", "second")))),
+                Control(0, 3, DischargeCommitHex),
+            ]);
+
+        var consumer = bus.Connect();
+        Assert.AreEqual("first", Encoding.UTF8.GetString(consumer.GetFromQueue("orders").Delivery!.Message.Payload.Span));
+        Assert.AreEqual("second", Encoding.UTF8.GetString(consumer.GetFromQueue("orders").Delivery!.Message.Payload.Span));
+        Assert.IsNull(consumer.GetFromQueue("orders").Delivery);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_TransactionNotYetDischarged_HasPublishedNothing()
     {
         var bus = Bus();

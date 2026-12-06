@@ -587,6 +587,20 @@ public sealed class AzureBlockUploadTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_PutBlockOnAnotherBlobAfterSevenDays_DropsTheBlocksStagedUntouchedSinceThen()
+    {
+        var harness = Writable();
+        await PutBlockAsync(harness, BlockA, "one ");
+        harness.TimeProvider.Advance(AzureStagingArea.StagedLifetime + TimeSpan.FromSeconds(1));
+
+        var other = await harness.SendWithBearerAndBodyAsync("PUT", $"/photos/other.bin?comp=block&blockid={Uri.EscapeDataString(BlockA)}", "two ");
+
+        StringAssert.StartsWith(other, "HTTP/1.1 201 Created\r\n");
+        Assert.IsNull(harness.Server.StagingArea.Find<AzureStagedBlocks>("blocks photos/big.bin"));
+        Assert.IsNotNull(harness.Server.StagingArea.Find<AzureStagedBlocks>("blocks photos/other.bin"));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_PutBlockListWithTheStagingAreaFull_CommitsWithoutRememberingTheList()
     {
         var harness = Writable();

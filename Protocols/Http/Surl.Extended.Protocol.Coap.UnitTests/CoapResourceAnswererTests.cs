@@ -93,6 +93,19 @@ public sealed class CoapResourceAnswererTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_Block1ContinuationBlock_IsRefusedWhereTheFirstBlockWouldBe()
+    {
+        var store = new CoapTestStore(CoapTestStore.Uploads);
+        var rules = new CoapAccessRules(AllowsAnonymous: false, IsLoginRequiredToRead: () => true);
+
+        var first = await AnswerAsync(store, CoapCode.Put, [.. Path("f.txt"), Block(CoapOptionNumber.Block1, "0/1/16")], rules, Body(16));
+        var continuation = await AnswerAsync(store, CoapCode.Put, [.. Path("f.txt"), Block(CoapOptionNumber.Block1, "1/0/16")], rules, Body(16));
+
+        Assert.AreEqual(CoapCode.Unauthorized, first.Code);
+        Assert.AreEqual(CoapCode.Unauthorized, continuation.Code);
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_AuthenticatedPeer_MayReadAndWriteWithoutAnonymity()
     {
         var store = new CoapTestStore(CoapTestStore.Uploads).WithFile("f.txt", "x");

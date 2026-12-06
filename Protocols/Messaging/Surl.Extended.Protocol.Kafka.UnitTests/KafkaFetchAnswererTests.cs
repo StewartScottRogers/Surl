@@ -319,6 +319,7 @@ public sealed class KafkaFetchAnswererTests
         var (written, _) = await ServeAsync(bus, Fetch(4, topic, partition, 0));
 
         CollectionAssert.AreEqual(Response(Answer(4, topic, partition, error, -1, -1, [])), written);
+        CollectionAssert.AreEqual(new[] { "orders" }, bus.GetLogTopics().ToArray());
     }
 
     [TestMethod]

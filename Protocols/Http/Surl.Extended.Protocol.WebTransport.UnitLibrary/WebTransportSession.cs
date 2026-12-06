@@ -217,16 +217,12 @@ internal sealed class WebTransportSession : IDisposable
         }
     }
 
-    // RFC 9221 section 5: a datagram the client cannot take is dropped.
+    // RFC 9221 section 5: a datagram larger than the client takes is dropped (a client taking none never reaches a session, WTH3 3.1).
     private async Task SendDatagramAsync(ReadOnlyMemory<byte> payload)
     {
         try
         {
             await session.SendDatagramAsync(payload, endingToken);
-        }
-        catch (InvalidOperationException)
-        {
-            context.Log.Note($"A datagram of session {session.Id} was dropped: the client takes no DATAGRAM frames.");
         }
         catch (ArgumentOutOfRangeException)
         {

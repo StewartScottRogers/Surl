@@ -214,6 +214,18 @@ public sealed class AzureStorageProtocolServerTests
             response);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_UnsupportedMethodWithoutCredentials_Is401Not405()
+    {
+        var harness = new AzureServerHarness();
+
+        var response = await harness.SendAsync("POST", "/photos/a.txt", "x-ms-version: 2025-01-05", "Content-Length: 0");
+
+        Assert.AreEqual(
+            AzureServerHarness.ExpectedError(response, "401 Unauthorized", "NoAuthenticationInformation", AuthenticationMessage, extraFields: BearerChallengeField),
+            response);
+    }
+
     private const string PlainBearerRequest =
         "GET /photos/a.txt HTTP/1.1\r\nHost: account.blob.core.windows.net\r\nx-ms-version: 2025-01-05\r\nAuthorization: Bearer secret-token\r\nConnection: close\r\n\r\n";
 
@@ -481,6 +493,13 @@ public sealed class AzureStorageProtocolServerTests
     [TestMethod]
     [DataRow("x-ms-lease-id: 0f6c2a0e-1111-2222-3333-444455556666", "x-ms-lease-id", DisplayName = "a lease")]
     [DataRow("x-ms-encryption-key: a2V5", "x-ms-encryption-key", DisplayName = "a customer key")]
+    [DataRow("x-ms-encryption-scope: scope1", "x-ms-encryption-scope", DisplayName = "an encryption scope")]
+    [DataRow("x-ms-owner: me", "x-ms-owner", DisplayName = "an owner")]
+    [DataRow("x-ms-group: team", "x-ms-group", DisplayName = "a group")]
+    [DataRow("x-ms-permissions: rwxr-x---", "x-ms-permissions", DisplayName = "permissions")]
+    [DataRow("x-ms-umask: 0027", "x-ms-umask", DisplayName = "a umask")]
+    [DataRow("x-ms-structured-body: XSM/1.0", "x-ms-structured-body", DisplayName = "a structured body")]
+    [DataRow("x-ms-expiry-option: Absolute", "x-ms-expiry-option", DisplayName = "an expiry option")]
     public async Task ServeAsync_HeaderForAnUnservedFeature_Is400UnsupportedHeader(string field, string name)
     {
         var harness = new AzureServerHarness();

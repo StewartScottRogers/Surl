@@ -107,6 +107,16 @@ public sealed class GcsJsonObjectInsertTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_MediaInsertOfANameTheStoreCannotHold_Is400Invalid()
+    {
+        var harness = HarnessWithHello();
+
+        var response = await InsertAsync(harness, "uploadType=media&name=a%2F%2e%2e%2Fb.txt", "hello world");
+
+        Assert.AreEqual(InvalidError, response);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_MediaInsertOfANamePast1024Bytes_Is400Invalid()
     {
         var harness = HarnessWithHello();

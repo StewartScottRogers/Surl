@@ -179,6 +179,26 @@ public sealed partial class Amqp0BrokerConnectionTests
     }
 
     [TestMethod]
+    public async Task QueueBind_ExclusiveQueueOfAnotherConnection_ClosesTheChannelWith405()
+    {
+        var bus = NewBus();
+        using var other = bus.Connect();
+        other.DeclareQueue("locked", new BusQueueFlags(Exclusive: true));
+
+        var written = await ServeAsync(NewBroker(bus), QueueBind(1, "locked", "amq.direct", "k"), ChannelCloseOk(1));
+
+        AssertAnswered(written, BrokerChannelClose(1, 405, "RESOURCE_LOCKED - exclusive queue of another connection", 50, 20));
+    }
+
+    [TestMethod]
+    public async Task QueueBind_EmptyName_BindsTheLastDeclaredQueue()
+    {
+        var written = await ServeAsync(NewBroker(NewBus()), QueueDeclare(1, "a"), QueueBind(1, string.Empty, "amq.fanout", string.Empty), PublishText(1, "amq.fanout", string.Empty, "x"), QueueDelete(1, "a"));
+
+        AssertAnswered(written, QueueDeclareOk(1, "a"), QueueBindOk(1), QueueDeleteOk(1, 1));
+    }
+
+    [TestMethod]
     public async Task QueueBind_OnAmqTopicRefusedByTopicAccess_ClosesTheChannelWith403()
     {
         var bus = BusGranting(new TopicAccessGrant("allowed/#", "alice", TopicAccessRights.Subscribe));
@@ -310,6 +330,22 @@ public sealed partial class Amqp0BrokerConnectionTests
         var written = await ServeAsync(NewBroker(bus), QueueDelete(1, "fixed"), ChannelCloseOk(1));
 
         AssertAnswered(written, BrokerChannelClose(1, 403, "ACCESS_REFUSED - access refused", 50, 40));
+    }
+
+    [TestMethod]
+    public async Task QueueDelete_Missing_ClosesTheChannelWith404()
+    {
+        var written = await ServeAsync(NewBroker(NewBus()), QueueDelete(1, "missing"), ChannelCloseOk(1));
+
+        AssertAnswered(written, BrokerChannelClose(1, 404, "NOT_FOUND - no queue", 50, 40));
+    }
+
+    [TestMethod]
+    public async Task QueueDelete_IfUnusedWithAConsumer_ClosesTheChannelWith406()
+    {
+        var written = await ServeAsync(NewBroker(NewBus()), QueueDeclare(1, "a"), Consume(1, "a", "c1"), QueueDelete(1, "a", bits: 1), ChannelCloseOk(1));
+
+        AssertAnswered(written, QueueDeclareOk(1, "a"), ConsumeOk(1, "c1"), BrokerChannelClose(1, 406, "PRECONDITION_FAILED - queue in use", 50, 40));
     }
 
     [TestMethod]

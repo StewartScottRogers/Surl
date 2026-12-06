@@ -11,7 +11,7 @@ public sealed class WebTransportRequestStreamHandlerTests
     [TestMethod]
     public async Task ServeRequestStreamAsync_Get_IsAnswered405WithAllowConnectAndFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         client.Send(0, client.Request("GET", "/echo"), fin: true);

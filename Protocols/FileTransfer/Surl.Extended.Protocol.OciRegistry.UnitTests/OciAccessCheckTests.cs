@@ -223,6 +223,28 @@ public sealed class OciAccessCheckTests
     }
 
     [TestMethod]
+    public async Task CheckAsync_PostManifestWithoutAToken_Returns405BeforeTheToken()
+    {
+        var harness = Registry();
+
+        var response = await harness.SendAsync("POST", "/v2/library/alpine/manifests/latest", "Content-Length: 0");
+
+        Assert.AreEqual(H.ExpectedError("405 Method Not Allowed", "UNSUPPORTED", "the operation is unsupported", "Allow: GET, HEAD, PUT, DELETE\r\n"), response);
+        Assert.DoesNotContain("WWW-Authenticate", response);
+    }
+
+    [TestMethod]
+    public async Task CheckAsync_PostV2WithoutAToken_Returns405BeforeTheToken()
+    {
+        var harness = Registry();
+
+        var response = await harness.SendAsync("POST", "/v2/", "Content-Length: 0");
+
+        Assert.AreEqual(H.ExpectedError("405 Method Not Allowed", "UNSUPPORTED", "the operation is unsupported", "Allow: GET\r\n"), response);
+        Assert.DoesNotContain("WWW-Authenticate", response);
+    }
+
+    [TestMethod]
     public async Task CheckAsync_NameOffTheGrammar_Returns400BeforeTheToken()
     {
         var harness = Registry();

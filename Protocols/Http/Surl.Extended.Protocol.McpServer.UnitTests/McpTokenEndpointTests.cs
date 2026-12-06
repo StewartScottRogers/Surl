@@ -68,7 +68,7 @@ public sealed class McpTokenEndpointTests
 
         string response = await RedeemAsync(harness, clientId, code);
 
-        Assert.AreEqual("HTTP/1.1 400 Bad Request", StatusLineOf(response));
+        Assert.AreEqual(BodyAnswer("400 Bad Request", "application/json", """{"error":"invalid_grant"}""", NoStore), response);
     }
 
     [TestMethod]
@@ -82,6 +82,7 @@ public sealed class McpTokenEndpointTests
         string response = await RedeemAsync(harness, clientId, code);
 
         Assert.AreEqual("HTTP/1.1 400 Bad Request", StatusLineOf(response));
+        StringAssert.EndsWith(response, """{"error":"invalid_grant"}""");
     }
 
     [TestMethod]
@@ -176,8 +177,8 @@ public sealed class McpTokenEndpointTests
         harness.TimeProvider.UtcNow += TimeSpan.FromHours(24);
 
         string response = await harness.SendAsync("POST", "/token", $"grant_type=refresh_token&refresh_token={SessionIdNumber(4)}&client_id={clientId}", FormField);
-
         Assert.AreEqual("HTTP/1.1 400 Bad Request", StatusLineOf(response));
+        StringAssert.EndsWith(response, """{"error":"invalid_grant"}""");
     }
 
     [TestMethod]

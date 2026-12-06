@@ -44,6 +44,22 @@ public sealed class Amqp1BusMessagesTests
     }
 
     [TestMethod]
+    public void ToBusMessage_UnknownDescribedValueInAnnotationsAndProperties_IsReadAndKept()
+    {
+        var unknown = new Amqp1Described(new Amqp1Symbol("example:unknown:list"), new object?[] { 1, "x" });
+        var message = Join(
+            Section(Amqp1Descriptor.MessageAnnotations, new Amqp1Map([Entry(new Amqp1Symbol("x-opt-a"), unknown)])),
+            Section(Amqp1Descriptor.ApplicationProperties, new Amqp1Map([Entry("a", unknown), Entry("b", "2")])),
+            Section(Amqp1Descriptor.Data, "ab"u8.ToArray()));
+
+        var bus = Amqp1BusMessages.ToBusMessage(message, "news", presettled: false, Now);
+
+        Assert.AreEqual("ab", Encoding.UTF8.GetString(bus.Payload.Span));
+        Assert.AreEqual("b", bus.Headers.Single(header => header.Name == "b").Name);
+        CollectionAssert.AreEqual(message, bus.NativeForm!.Bytes.ToArray());
+    }
+
+    [TestMethod]
     [DataRow(null, 2000L, 2000L, DisplayName = "only an absolute expiry time")]
     [DataRow(5000u, 2000L, 2000L, DisplayName = "an absolute expiry time before the ttl")]
     [DataRow(null, null, null, DisplayName = "neither")]

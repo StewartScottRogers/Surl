@@ -35,6 +35,10 @@ public sealed partial class StompServerConnectionTests
     [DataRow("SEND\ndestination:/topic/a\ntransaction:t\n\n\0", "Unknown transaction")]
     [DataRow("ACK\nid:1\ntransaction:t\n\n\0", "Unknown transaction")]
     [DataRow("MESSAGE\n\n\0", "Unknown command")]
+    [DataRow("CONNECTED\nversion:1.2\n\n\0", "Unknown command")]
+    [DataRow("RECEIPT\nreceipt-id:r1\n\n\0", "Unknown command")]
+    [DataRow("ERROR\nmessage:x\n\n\0", "Unknown command")]
+    [DataRow("send\ndestination:/topic/a\n\n\0", "Unknown command")]
     public async Task Frame_BreakingARoutingRule_IsAnsweredErrorAndClosed(string frames, string message)
     {
         var answers = await AnswersToAsync(NewBus(), frames);

@@ -422,6 +422,19 @@ public sealed partial class Mqtt5BrokerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_WillWithTwoUserProperties_PublishesThemInTheirOrder()
+    {
+        var published = PublishedBy(out var state);
+        var will = Will(Mqtt5Property.FromUserProperty("k1", "v1"), Mqtt5Property.FromUserProperty("k2", "v2"));
+
+        await ServeAsync(Broker(state), Context(new ManualTimeProvider(), TestContext.CancellationToken), Connect(will: will));
+
+        CollectionAssert.AreEqual(
+            new[] { new BusMessageHeader("k1", "v1"), new BusMessageHeader("k2", "v2") },
+            published.Single().Headers.ToArray());
+    }
+
+    [TestMethod]
     [DataRow(0u, 10u, DisplayName = "No Will Delay")]
     [DataRow(5u, 0u, DisplayName = "A Will Delay past a session that ends with the connection")]
     public async Task ServeAsync_AbnormalCloseWithNoDelayToWait_PublishesTheWillAtOnce(uint willDelaySeconds, uint sessionExpirySeconds)

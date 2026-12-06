@@ -19,7 +19,7 @@ public sealed class WebTransportConnectFaultTests
 
     private async Task<(Http3TestResponse Response, RecordingSurlEventPublisher Events, RecordingExchangeLog Log, ScriptedFaultPlan Faults)> ConnectAsync(FaultRule rule)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var events = new RecordingSurlEventPublisher();
         var faults = new ScriptedFaultPlan(rule);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, faults: faults, events: events);
@@ -45,7 +45,7 @@ public sealed class WebTransportConnectFaultTests
 
     private async Task<(Http3TestResponse Response, ScriptedFaultPlan Faults)> ConnectLoggedInAsync(FaultRule rule, bool allowAnonymous, params (string Name, string Value)[] login)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var faults = new ScriptedFaultPlan(rule);
         await UnitTestWebTransport.StartAsync(client, Token, authenticationPolicy: new UnitTestAuthenticationPolicy(allowAnonymous), faults: faults);
         var response = await UnitTestWebTransport.ConnectAsync(client, Token, "/echo", login);
@@ -122,7 +122,7 @@ public sealed class WebTransportConnectFaultTests
     [TestMethod]
     public async Task ServeSessionAsync_ConnectUnderADelayRule_IsHeldForTheDelayThenAnswered200()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var events = new RecordingSurlEventPublisher();
         var rule = new FaultRule("f1", FaultKind.Delay) { Scheme = "webtransport", Command = "CONNECT", Path = "/echo", DelayMilliseconds = 5000 };
         var (_, time) = await UnitTestWebTransport.StartAsync(client, Token, faults: new ScriptedFaultPlan(rule), events: events);
@@ -137,7 +137,7 @@ public sealed class WebTransportConnectFaultTests
     [TestMethod]
     public async Task ServeSessionAsync_ConnectUnderADelayRule_SendsNothingBeforeTheDelayPasses()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var rule = new FaultRule("f1", FaultKind.Delay) { Scheme = "webtransport", Command = "CONNECT", Path = "/echo", DelayMilliseconds = 5000 };
         var (_, time) = await UnitTestWebTransport.StartAsync(client, Token, faults: new ScriptedFaultPlan(rule));
 
@@ -150,7 +150,7 @@ public sealed class WebTransportConnectFaultTests
     [TestMethod]
     public async Task ServeSessionAsync_ConnectUnderADropRule_ResetsTheStreamWithNoResponse()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var events = new RecordingSurlEventPublisher();
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, faults: new ScriptedFaultPlan(Rule(FaultKind.Drop)), events: events);
 
@@ -165,7 +165,7 @@ public sealed class WebTransportConnectFaultTests
     [TestMethod]
     public async Task ServeSessionAsync_ConnectWithNoRule_IsServed()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         var response = await UnitTestWebTransport.ConnectAsync(client, Token);

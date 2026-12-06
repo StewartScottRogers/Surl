@@ -36,6 +36,22 @@ public sealed partial class Amqp0BrokerConnectionTests
     }
 
     [TestMethod]
+    public async Task Consume_OnAnExclusivelyConsumedQueue_ClosesTheChannelWith403()
+    {
+        var written = await ServeAsync(NewBroker(NewBus()), QueueDeclare(1, "q"), Consume(1, "q", "c1", bits: 4), Consume(1, "q", "c2"), ChannelCloseOk(1));
+
+        AssertAnswered(written, QueueDeclareOk(1, "q"), ConsumeOk(1, "c1"), BrokerChannelClose(1, 403, "ACCESS_REFUSED - queue consumed exclusively", 60, 20));
+    }
+
+    [TestMethod]
+    public async Task Reject_UnknownDeliveryTag_ClosesTheChannelWith406()
+    {
+        var written = await ServeAsync(NewBroker(NewBus()), Reject(1, 7, requeue: true), ChannelCloseOk(1));
+
+        AssertAnswered(written, BrokerChannelClose(1, 406, "PRECONDITION_FAILED - unknown delivery tag", 60, 90));
+    }
+
+    [TestMethod]
     public async Task Consume_MissingQueue_ClosesTheChannelWith404()
     {
         var written = await ServeAsync(NewBroker(NewBus()), Consume(1, "missing", "c1"), ChannelCloseOk(1));
