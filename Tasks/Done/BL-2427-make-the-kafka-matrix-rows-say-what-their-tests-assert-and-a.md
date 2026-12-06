@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitTests, Protocols/Messaging/Surl.MessageBus.UnitTests, Documentation/Conformance/Extended/Kafka.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2427 — Make the Kafka matrix rows say what their tests assert and add the topic-name, fetch and offset tests
 
@@ -27,10 +27,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] Guide-Tls-1 and Guide-Framing-1 cite no Curl-port test as proof.
-- [ ] The tests of items 2 to 4 exist, pass and are cited in their rows.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] Guide-Tls-1 and Guide-Framing-1 cite no Curl-port test as proof.
+- [x] The tests of items 2 to 4 exist, pass and are cited in their rows.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -38,3 +38,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Five Kafka matrix rows now cite tests that assert them: topic-name data rows, fetch creates nothing, offsets survive clock advance, kafkas TLS scheme pinned
