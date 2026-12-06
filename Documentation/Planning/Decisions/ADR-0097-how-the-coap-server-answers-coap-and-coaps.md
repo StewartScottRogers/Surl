@@ -542,3 +542,16 @@ proxy statement:
   `CoapProtocolServerTests.ServeAsync_ProxyUriNamingTheListener_IsServedAsALocalRequest`,
   `ServeAsync_ProxySchemeCoapWithoutAUriHost_IsServedAsALocalRequest` and
   `ServeAsync_ProxyUriNamingAnotherListener_Is505`.
+
+**Amendment 5 (2026-12-05, BL-2437; decided by Claude under Stewart's delegation).** The filter value of
+`/.well-known/core` is not percent-decoded:
+
+- **Found:** the matrix row Coap:RFC6690-4.1-1 said the value is "percent-decoded and compared bitwise", but
+  `CoapRequestOptions` hands each Uri-Query option to `CoapResourceDirectory` as its UTF-8 text exactly as sent.
+- **Rule:** RFC 7252 sections 6.4 and 6.5 put each query argument into the Uri-Query option unescaped and
+  percent-encode it only when composing the URI, so the percent-decoding RFC 6690 section 4.1 mentions has already
+  happened before the option was written. The directory compares the value with the link's attribute as written
+  (`href` is percent-encoded per RFC 3986, so a file `a b.txt` is `</a%20b.txt>` and `href=/a%20b.txt` matches it),
+  and decodes nothing a second time: `href=/a%62.txt` is the literal text `%62` and matches no `/ab.txt`.
+- **Alternative rejected:** decoding in the directory. A literal `%` a client meant would be read as an escape, and a
+  client following RFC 7252 would match differently from one that percent-encoded the option itself.

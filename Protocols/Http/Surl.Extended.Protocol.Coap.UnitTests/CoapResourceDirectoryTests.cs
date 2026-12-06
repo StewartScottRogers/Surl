@@ -37,6 +37,7 @@ public sealed class CoapResourceDirectoryTests
     [DataRow("sz=2", "</ab.txt>;ct=0;sz=2;obs")]
     [DataRow("obs=", "</a.exi>;ct=47;sz=1;obs,</ab.txt>;ct=0;sz=2;obs")]
     [DataRow("rt=temperature", "")]
+    [DataRow("href=/a%62.txt", "")]
     public void Write_FirstQueryWithAValue_FiltersTheLinks(string filter, string expected)
     {
         var store = new CoapTestStore(CoapTestStore.Listings).WithFile("a.exi", "1").WithFile("ab.txt", "22");
@@ -74,6 +75,17 @@ public sealed class CoapResourceDirectoryTests
 
         Assert.HasCount(CoapResourceDirectory.MaxLinks, links);
         Assert.AreEqual("</f0999>;ct=42;sz=0;obs", links[^1]);
+    }
+
+    [TestMethod]
+    [DataRow("href=/a%20b.txt", "</a%20b.txt>;ct=0;sz=1;obs")]
+    [DataRow("href=/a%20*", "</a%20b.txt>;ct=0;sz=1;obs")]
+    [DataRow("href=/a b.txt", "")]
+    public void Write_FilterValueIsTheUnescapedUriQueryOption_ComparedWithTheLinkAsWritten(string filter, string expected)
+    {
+        var store = new CoapTestStore(CoapTestStore.Listings).WithFile("a b.txt", "1");
+
+        Assert.AreEqual(expected, Write(store, filter));
     }
 
     private static string Write(CoapTestStore store, params string[] queries) =>
