@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Nats.UnitTests, Documentation/Conformance/Extended/Nats.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2418 — Add the NATS verbose HPUB test and re-word the CONNECT refusal-delay row
 
@@ -36,3 +36,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. NATS verbose HPUB test added and cited; CONNECT-2 attributes delay to the policy
