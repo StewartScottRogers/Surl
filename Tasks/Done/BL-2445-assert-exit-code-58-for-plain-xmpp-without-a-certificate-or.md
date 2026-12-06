@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Console.UnitTests, Documentation/Conformance/Extended/Xmpp.md]
 requirement: none
 created: 2026-12-06
-completed:
+completed: 2026-12-06
 ---
 # BL-2445 — Assert exit code 58 for plain xmpp without a certificate or loosening
 
@@ -24,9 +24,9 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 ## Acceptance criteria
 
-- [ ] A test that `surl xmpp://` with no certificate and no loosening exits 58 exists, passes, and is cited in Xmpp:Surl-Tls-2, whose "no test asserts exit code 58" note is removed.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] A test that `surl xmpp://` with no certificate and no loosening exits 58 exists, passes, and is cited in Xmpp:Surl-Tls-2, whose "no test asserts exit code 58" note is removed.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 - 2026-12-06: Created.
 - 2026-12-06: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. Plain xmpp exit 58 test (already present, now cited) and an --allow-plaintext-auth companion are asserted in Xmpp:Surl-Tls-2
