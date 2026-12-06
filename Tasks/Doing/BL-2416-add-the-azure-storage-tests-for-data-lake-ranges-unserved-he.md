@@ -27,10 +27,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] The tests of items 1 to 4 exist and pass.
-- [ ] PathRead-3, Surl-Operations-3, ListBlobs-2 and Surl-Listing-1 cite them.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The tests of items 1 to 4 exist and pass.
+- [x] PathRead-3, Surl-Operations-3, ListBlobs-2 and Surl-Listing-1 cite them.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 

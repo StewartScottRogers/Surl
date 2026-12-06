@@ -126,6 +126,42 @@ public sealed class AzureDataLakeRequestAnswererTests
     }
 
     [TestMethod]
+    [DataRow("x-ms-owner: me", DisplayName = "an owner")]
+    [DataRow("x-ms-umask: 0027", DisplayName = "a umask")]
+    public async Task ServeAsync_OwnerOrUmaskHeaderOnACreate_Is400UnsupportedHeader(string field)
+    {
+        var harness = Readable();
+
+        var response = await harness.SendWithBearerAsync("PUT", "/photos/a.txt?resource=file", field);
+
+        StringAssert.Contains(response, "\"code\":\"UnsupportedHeader\"");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_PathReadWithARange_Is206WithContentRange()
+    {
+        var harness = Readable();
+        harness.WriteFile("photos/a.txt", "hello world");
+
+        var response = await harness.SendWithBearerAsync("GET", "/photos/a.txt", "Range: bytes=0-4");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 206 Partial Content\r\n");
+        StringAssert.Contains(response, "Content-Range: bytes 0-4/11\r\n");
+        StringAssert.EndsWith(response, "\r\n\r\nhello");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_PathReadWithAnUnsatisfiableRange_Is416InvalidRange()
+    {
+        var harness = Readable();
+        harness.WriteFile("photos/a.txt", "hello world");
+
+        var response = await harness.SendWithBearerAsync("GET", "/photos/a.txt", "Range: bytes=11-");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 416 ");
+        StringAssert.Contains(response, "\"code\":\"InvalidRange\"");
+    }
+    [TestMethod]
     [DataRow("PUT", "/photos/a.txt", DisplayName = "Path - Create without resource")]
     [DataRow("PATCH", "/photos/a.txt", DisplayName = "Path - Update without action")]
     public async Task ServeAsync_RequestWithoutItsOperationParameter_Is400MissingRequiredQueryParameter(string method, string target)
