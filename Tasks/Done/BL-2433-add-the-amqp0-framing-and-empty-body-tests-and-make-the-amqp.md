@@ -8,7 +8,7 @@ depends-on: [BL-2432]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitTests, Documentation/Conformance/Extended/Amqp0.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2433 — Add the Amqp0 framing and empty-body tests and make the Amqp0 wire and idle rows say what is asserted
 
@@ -28,10 +28,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] The tests of items 1 and 2 exist, pass and are cited.
-- [ ] Wire-4.2.4-1, Basic-delivery-tag-1 and Surl-Idle-1 claim only what their cited tests assert.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The tests of items 1 and 2 exist, pass and are cited.
+- [x] Wire-4.2.4-1, Basic-delivery-tag-1 and Surl-Idle-1 claim only what their cited tests assert.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Amqp0 framing and empty-body tests added; Wire-4.2.3-3, 4.2.4-1, 4.2.6-1, Basic-delivery-tag-1 and Surl-Idle-1 rows claim only what their tests assert
