@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitTests, Application/Surl.Api.UnitTests, Documentation/Conformance/Extended/Kafka.md]
 requirement: none
 created: 2026-12-06
-completed:
+completed: 2026-12-06
 ---
 # BL-2444 — Test a TLS handshake over kafkas from the first byte
 
@@ -24,9 +24,9 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 ## Acceptance criteria
 
-- [ ] A test that handshakes `kafkas` and exchanges ApiVersions over TLS exists, passes, and is cited in Kafka:Guide-Tls-1, which no longer says no test handshakes `kafkas`.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] A test that handshakes `kafkas` and exchanges ApiVersions over TLS exists, passes, and is cited in Kafka:Guide-Tls-1, which no longer says no test handshakes `kafkas`.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 - 2026-12-06: Created.
 - 2026-12-06: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. kafkas TLS handshake plus ApiVersions test added, row Kafka:Guide-Tls-1 cites it
