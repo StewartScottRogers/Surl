@@ -70,6 +70,24 @@ public sealed class XmppSaslLoginTests
     }
 
     [TestMethod]
+    public async Task StartAsync_ScramWithAChannelBindingGs2Header_IsRefused()
+    {
+        const string channelBindingFirst = "p=tls-unique,,n=user,r=abc";
+        var policy = new UnitTestXmppSaslPolicy([], ["SCRAM-SHA-1"])
+        {
+            Answer = message => message is not null && Encoding.UTF8.GetString(message).StartsWith("p=", StringComparison.Ordinal)
+                ? new SaslLoginStep(SaslLoginOutcome.RefusedCredentials, ReadOnlyMemory<byte>.Empty, null, null)
+                : UnitTestXmppSaslPolicy.AcceptedUnchecked,
+        };
+
+        var (answers, _) = await ServeAsync(
+            Options(policy), TestContext.CancellationToken, ClientHeader, Auth("SCRAM-SHA-1", Base64(channelBindingFirst)), Close);
+
+        Assert.AreEqual(ResponseHeader(1) + MechanismFeatures("SCRAM-SHA-1") + Failure("not-authorized") + Close, answers);
+        Assert.AreEqual(channelBindingFirst, Encoding.UTF8.GetString(policy.Messages.Single()!));
+    }
+
+    [TestMethod]
     public async Task StartAsync_PlainOverTls_SucceedsEmptyAndOffersBindAfterTheRestart()
     {
         var (answers, _) = await ServeAsync(
