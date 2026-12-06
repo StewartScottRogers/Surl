@@ -8,7 +8,7 @@ depends-on: [BL-2434]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests, Documentation/Conformance/Extended/Amqp1.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-06
 ---
 # BL-2435 — Make the Amqp1 core frame and link rows say what their tests assert and add their missing tests
 
@@ -28,10 +28,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] Core-2.4.1-4 and Core-2.7.5-1 say what their tests assert.
-- [ ] The tests of items 1, 3, 4 and 5 exist, pass and are cited.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] Core-2.4.1-4 and Core-2.7.5-1 say what their tests assert.
+- [x] The tests of items 1, 3, 4 and 5 exist, pass and are cited.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. Amqp1 Core-2.4.1-4, 2.7.5-1, 2.3.2-1, 2.6.12-1 and 2.8.2-1 rows say what their tests assert; 3 tests added, 2 extended
