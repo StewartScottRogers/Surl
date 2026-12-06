@@ -335,6 +335,31 @@ public sealed class DnsAuthoritativeLookupTests
     }
 
     [TestMethod]
+    public void Answer_MissingName_SoaTtlBelowMinimum_UsesTheSoaTtl()
+    {
+        var zones = Load(("example.test.zone", string.Join('\n', "$TTL 60", "@ SOA ns hostmaster 1 2 3 4 300")));
+
+        var answer = zones.Answer(Question("gone.example.test", DnsRecordType.A));
+
+        Assert.AreEqual(DnsResponseCode.NonExistentDomain, answer.ResponseCode);
+        Assert.AreEqual(60u, answer.Authorities.Single().TimeToLive);
+    }
+
+    [TestMethod]
+    public void Answer_NameAtADelegation_AnswersAReferralWithGlue()
+    {
+        var zones = LoadExample();
+
+        var answer = zones.Answer(Question("sub.example.test", DnsRecordType.A));
+
+        Assert.AreEqual(DnsResponseCode.NoError, answer.ResponseCode);
+        Assert.IsFalse(answer.IsAuthoritative);
+        Assert.IsEmpty(answer.Answers);
+        Assert.AreEqual("sub.example.test. NS", answer.Authorities.Select(record => $"{record.Name} {record.Type}").Single());
+        Assert.AreEqual("ns.sub.example.test. A", answer.Additionals.Select(record => $"{record.Name} {record.Type}").Single());
+    }
+
+    [TestMethod]
     public void Answer_ChainIntoADelegation_AnswersTheChainAuthoritativelyWithTheReferral()
     {
         var zones = Load(("example.test.zone", Minimal("www CNAME host.sub", "sub NS ns.elsewhere.invalid.")));
