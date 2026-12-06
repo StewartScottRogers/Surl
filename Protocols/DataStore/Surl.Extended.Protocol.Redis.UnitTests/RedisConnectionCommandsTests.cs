@@ -283,6 +283,22 @@ public sealed class RedisConnectionCommandsTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_Reset_ReturnsToDatabaseZero()
+    {
+        var written = await ServeAsync(
+            Anonymous(),
+            TestContext.CancellationToken,
+            Command("SET", "k", "v"),
+            Command("SELECT", "3"),
+            Command("SET", "only3", "x"),
+            Command("RESET"),
+            Command("GET", "k"),
+            Command("GET", "only3"));
+
+        Assert.AreEqual("+OK\r\n+OK\r\n+OK\r\n+RESET\r\n$1\r\nv\r\n$-1\r\n", written);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ClientId_IsOnePerConnectionInServeOrder()
     {
         var server = new RedisServer(Anonymous());

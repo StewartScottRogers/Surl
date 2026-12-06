@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitTests, Documentation/Conformance/Extended/Redis.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-06
 ---
 # BL-2419 — Add the Redis RESET returns-to-database-zero test
 
@@ -24,9 +24,9 @@ Add `ServeAsync_Reset_ReturnsToDatabaseZero`: `SET k v` in database 0, `SELECT 3
 
 ## Acceptance criteria
 
-- [ ] The test exists, passes and is cited in Redis:RESET-1.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The test exists, passes and is cited in Redis:RESET-1.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Add `ServeAsync_Reset_ReturnsToDatabaseZero`: `SET k v` in database 0, `SELECT 3
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. ServeAsync_Reset_ReturnsToDatabaseZero asserts RESET selects database 0; cited in Redis:RESET-1
