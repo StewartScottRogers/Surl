@@ -22,8 +22,8 @@ on the same schedule as the video above.*
 ### [▦ Live task board](https://stewartscottrogers.github.io/Surl/board/)
 
 *The [live task board](https://stewartscottrogers.github.io/Surl/board/) shows every task
-by state and refreshes itself every few minutes. One card per dark factory lane joins it
-once the dark factory publishes its lane status ([ADR-0029](Documentation/Planning/Decisions/ADR-0029-the-live-task-board-page-reads-the-task-tree-and-a-board-branch-status-json.md)).*
+by state and refreshes itself every few minutes. One card per Surl dark factory lane joins it
+once the Surl dark factory publishes its lane status ([ADR-0029](Documentation/Planning/Decisions/ADR-0029-the-live-task-board-page-reads-the-task-tree-and-a-board-branch-status-json.md)).*
 
 ## Status: in active development, 2026-11-26
 
@@ -628,9 +628,11 @@ line of Claude Code agents shaped for this one job, not a general-purpose coding
 
 1. **Plan.** The work is decomposed into small tasks on the [task board](Tasks/README.md),
    one Markdown file per task, each with dependencies and checkable acceptance criteria.
-2. **Run.** `RunDarkFactory.cmd` takes the next ready task and hands it to a headless
-   Claude Code run that is not allowed to ask a question. It repeats until nothing is
-   ready or the shift ends.
+2. **Run.** Since 2026-12-03 the Claude Code session is the coordinator: it claims each
+   ready task and hands it to one Claude Code subagent in its own git worktree. The
+   limits and the integration rules are in the "Dark factory" section of
+   [CLAUDE.md](CLAUDE.md). `RunDarkFactory.cmd` shifts and herdr tabs are not used; the
+   script stays in the repository.
 3. **Specialise.** Each run uses agents shaped for a server mate of curl, in
    `.claude/agents`: a protocol architect and implementer, a test writer, a build fixer, a
    code reviewer, a coverage auditor, and a conformance auditor that points pinned
@@ -692,15 +694,11 @@ dotnet build
 dotnet test --filter "TestCategory!=Integration"
 ```
 
-Run a factory shift (Windows). It sizes its own lanes to the board, the machine and the
-token budget, and starts the next shift itself while work is ready:
-
-```
-RunDarkFactory.cmd -NewTab -Lanes Auto -Continuous
-```
-
-See [Dark factory recipes](Documentation/Wiki/Dark-Factory-Recipes.md) for watching,
-restarting and stopping a shift.
+Work the board with Claude Code: the session claims ready tasks and starts one worktree
+subagent per task, as the "Dark factory" section of [CLAUDE.md](CLAUDE.md) describes.
+`RunDarkFactory.cmd` shifts are retired and not used; the
+[Dark factory recipes](Documentation/Wiki/Dark-Factory-Recipes.md) page records them for
+history.
 
 ## Repository layout
 

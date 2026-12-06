@@ -379,9 +379,10 @@ Codes 6 `NO_CONNECTION` and 7 `CONNECTION_LOST` are client-side and never sent. 
 | any other type (`101` to `201` sent by a client included) | `OP_UNSUPPORTED` `Operation unsupported` |
 
 **`SETSTAT` and `FSETSTAT`**, all or nothing, in this order: the path absent (or the handle
-invalid): `NO_SUCH_FILE` (`FAILURE` `Invalid handle`); `flags` holding `UIDGID`, `PERMISSIONS` or
+invalid): `NO_SUCH_FILE` (`FAILURE` `Invalid handle`); `flags` holding `UIDGID` or
 `EXTENDED`: `OP_UNSUPPORTED` `Permissions and owners are not kept`, nothing changed (the FTP server
-answers `SITE CHMOD` the same way, ADR-0052 decision 8); `flags` 0: `OK`, nothing changed;
+answers `SITE CHMOD` the same way, ADR-0052 decision 8; `PERMISSIONS` is no longer in this list,
+see Amendment 3); `flags` 0: `OK`, nothing changed;
 `--allow-uploads` off: `PERMISSION_DENIED`; then
 
 - `SIZE` on a path: the file is truncated or zero-extended to it through an upload holding a copy
@@ -402,7 +403,7 @@ the URL's transfer.
 | `-Q` command | Requests and answers | curl |
 | --- | --- | --- |
 | `pwd` | none | 0, then the transfer |
-| `chmod 0600 /a.txt` | `SETSTAT PERMISSIONS`: `OP_UNSUPPORTED` | 21; with `*chmod`, 0 and the transfer |
+| `chmod 0600 /a.txt` | `SETSTAT PERMISSIONS`: `OK` (Amendment 3; first decided `OP_UNSUPPORTED`) | 0 (first decided 21; with `*chmod`, 0 and the transfer) |
 | `chown 1000 /a.txt`, `chgrp 1000 /a.txt` | `STAT`: `ATTRS`; `SETSTAT UIDGID`: `OP_UNSUPPORTED` | 21 |
 | `mtime <date> /a.txt` | `STAT`; `SETSTAT ACMODTIME`: `OK`, the file's time is `<date>` | 0; without `--allow-uploads` 21 |
 | `atime <date> /a.txt` | `STAT`; `SETSTAT ACMODTIME` carrying the unchanged `mtime`: `OK`, nothing visible changes | 0; without `--allow-uploads` 21 |
@@ -545,8 +546,8 @@ runs in that order against the same `<d>`.
 | `S --allow-uploads` | `C -Q "rename /a.txt /dir/b.txt" Q/a.txt` | 21 (`/dir/b.txt` exists) |
 | `S --allow-uploads --list-directories` | `C -Q "rm /a.txt" -l Q/` | 0, stdout `dir` LF |
 | `S --allow-uploads --list-directories` | `C -Q "mkdir /x" Q/x/`, then `C -Q "rmdir /x" Q/x/` | 0 with empty stdout, then 78 (`/x` removed before the listing) |
-| `S --allow-uploads` | `C -Q "chmod 0600 /a.txt" Q/a.txt`; `chown 1000`, `chgrp 1000` | 21 each |
-| `S --allow-uploads` | `C -Q "*chmod 0600 /a.txt" Q/a.txt` | 0, stdout `hello world` LF |
+| `S --allow-uploads` | `C -Q "chown 1000 /a.txt" Q/a.txt`; `chgrp 1000` | 21 each |
+| `S --allow-uploads` | `C -Q "chmod 0600 /a.txt" Q/a.txt`, or `*chmod` (Amendment 3: `chmod` is `OK` too; first decided 21) | 0, stdout `hello world` LF |
 | `S --allow-uploads` | `C -Q "ln /a.txt /l.txt" Q/a.txt`; `symlink` | 21 each |
 | `S --allow-uploads` | `C -Q "mtime \"Sun, 27 Sep 2026 12:34:56 GMT\" /a.txt" -R -o out.txt Q/a.txt` | 0; `out.txt`'s time is 2026-09-27 12:34:56 UTC |
 | `S --allow-uploads` | `C -Q "atime \"Sun, 27 Sep 2026 12:34:56 GMT\" /a.txt" Q/a.txt` | 0 |
@@ -683,7 +684,8 @@ not yet built, when this amendment is written: BL-2323, BL-2324 and BL-2332 buil
   `FAILURE` `Write failed`, which curl only logs.
 - **Decision 10.** `REMOVE` of a read-only file is `PERMISSION_DENIED`; `SETSTAT` or
   `FSETSTAT` with `SIZE` is `PERMISSION_DENIED` with nothing applied; `ACMODTIME` alone and
-  `RENAME` of the file are allowed; `PERMISSIONS` stays `OP_UNSUPPORTED`.
+  `RENAME` of the file are allowed; `PERMISSIONS` is no longer `OP_UNSUPPORTED` (Amendment 3
+of this ADR: a mode without the owner write bit marks the file read-only).
 - **SCP.** An upload to a read-only file has its `C` line answered
   `\x01scp: <path>: Permission denied` (curl exits 25). A file marked later is refused at the
   commit with `\x01scp: <path>: write error`. A download's `C0644` line is unchanged.
@@ -692,8 +694,22 @@ not yet built, when this amendment is written: BL-2323, BL-2324 and BL-2332 buil
 
 Upstream test case 614 (`-Q "chmod 444 plainfile.txt"`) expects curl to exit 0, which it does only
 when the server answers the `SETSTAT` of an existing file `OK`. `SETSTAT` and `FSETSTAT` whose
-`flags` hold `PERMISSIONS` and nothing else are now answered `OK` with nothing changed, even with
-`--allow-uploads` off, since nothing is written; `UIDGID` and `EXTENDED` stay `OP_UNSUPPORTED`
-`Permissions and owners are not kept`. Missing paths stay `NO_SUCH_FILE`. This amends the
-`PERMISSIONS` part of decision 10 above and of Amendment 2 decision 10. Decided by Claude under
-Stewart's delegation.
+`flags` hold `PERMISSIONS` and nothing else are now let past decision 10's uploads-off refusal
+(`SetStatRefusal`), because a mode that keeps the owner write bit writes nothing. What they do
+depends on the mode (`SftpSession.Writes.cs`, `MarkReadOnly`, called by both `SETSTAT` and
+`FSETSTAT`):
+
+- **A mode that keeps the owner write bit** (`0644`, `0600`): `OK`, nothing changed, even with
+  `--allow-uploads` off.
+- **A mode without the owner write bit** (`0444`; `SftpAttributes.MakesReadOnly`): the file is
+  marked read-only through `ContentStore.MarkFileReadOnly` and `MadeReadOnly` is published
+  (ADR-0198); `OK`. A file already read-only stays so and is `OK`. With `--allow-uploads` off the
+  store answers `NotPermitted` and the reply is `PERMISSION_DENIED` `Permission denied`, with
+  nothing marked. A missing path is `NO_SUCH_FILE`. A file is never unmarked: a mode with the
+  owner write bit changes nothing.
+
+`UIDGID` and `EXTENDED` stay `OP_UNSUPPORTED` `Permissions and owners are not kept`. This amends
+the `PERMISSIONS` part of decision 10 above (its `-Q` table rows and the `*chmod` scenario too)
+and of Amendment 2 decision 10, and the rejected alternative "answer `SETSTAT PERMISSIONS` `OK`
+and ignore it" is not what was built: the answer is `OK`, but the read-only mark is kept. Decided
+by Claude under Stewart's delegation.
