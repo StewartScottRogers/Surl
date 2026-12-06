@@ -214,6 +214,18 @@ public sealed class AzureStorageProtocolServerTests
             response);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_UnsupportedMethodWithoutCredentials_Is401Not405()
+    {
+        var harness = new AzureServerHarness();
+
+        var response = await harness.SendAsync("POST", "/photos/a.txt", "x-ms-version: 2025-01-05", "Content-Length: 0");
+
+        Assert.AreEqual(
+            AzureServerHarness.ExpectedError(response, "401 Unauthorized", "NoAuthenticationInformation", AuthenticationMessage, extraFields: BearerChallengeField),
+            response);
+    }
+
     private const string PlainBearerRequest =
         "GET /photos/a.txt HTTP/1.1\r\nHost: account.blob.core.windows.net\r\nx-ms-version: 2025-01-05\r\nAuthorization: Bearer secret-token\r\nConnection: close\r\n\r\n";
 
