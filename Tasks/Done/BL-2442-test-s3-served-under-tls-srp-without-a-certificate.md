@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitTests, Application/Surl.Console.UnitTests, Documentation/Conformance/Extended/S3.md]
 requirement: none
 created: 2026-12-06
-completed:
+completed: 2026-12-06
 ---
 # BL-2442 — Test S3 served under TLS-SRP without a certificate
 
@@ -24,9 +24,9 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 ## Acceptance criteria
 
-- [ ] Tests that `s3` under TLS-SRP needs no certificate exist, pass, and are cited in S3:Surl-Tls-1, whose "no S3 test covers TLS-SRP" note is removed.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] Tests that `s3` under TLS-SRP needs no certificate exist, pass, and are cited in S3:Surl-Tls-1, whose "no S3 test covers TLS-SRP" note is removed.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 - 2026-12-06: Created.
 - 2026-12-06: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. S3 under TLS-SRP tests added (composition and console), row S3:Surl-Tls-1 cites them; 32456 fast tests passed
