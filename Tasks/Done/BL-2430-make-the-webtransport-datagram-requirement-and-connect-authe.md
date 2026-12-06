@@ -8,7 +8,7 @@ depends-on: [BL-2429]
 touches: [Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests, Documentation/Conformance/Extended/WebTransport.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-06
 ---
 # BL-2430 — Make the WebTransport datagram-requirement and CONNECT-authentication rows say what their tests assert
 
@@ -25,10 +25,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] WTH3-3.1-6 says what a passing test shows for `max_datagram_frame_size`, and any spec gap is filed as a task.
-- [ ] Surl-7-2 no longer says `401` for every bad credential and cites the tests above.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] WTH3-3.1-6 says what a passing test shows for `max_datagram_frame_size`, and any spec gap is filed as a task.
+- [x] Surl-7-2 no longer says `401` for every bad credential and cites the tests above.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -36,3 +36,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. WTH3-3.1-6 and Surl-7-2 say what their tests assert; datagram-size gap filed as BL-2438
