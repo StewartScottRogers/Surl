@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
@@ -29,6 +30,29 @@ public sealed partial class Amqp1ContainerConnectionTests
             Fields(((Amqp1Attach)first[2].Performative!).Source).ToArray());
         Assert.AreEqual("kept", DataOf(Transfers(second).Single().Payload));
         Assert.AreEqual(MessageBusOutcome.Succeeded, bus.Connect("alice").InspectQueue(DurableQueue).Outcome);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_DurableAttach_NamesTheQueueFromTheHexSha256OfTheContainerIdAndTheLinkName()
+    {
+        var bus = Bus();
+        var expected = "surl-subscription-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("client\0durable")));
+
+        await ServeOnBusAsync(bus, Open(), Begin(), BusFrame(DurableAttach(0, "/topic/news", "never")), BusFrame(new Amqp1Detach(0)));
+
+        Assert.AreEqual(expected, DurableQueue);
+        Assert.AreEqual(MessageBusOutcome.Succeeded, bus.Connect("alice").InspectQueue(expected).Outcome);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_DurableTwoAttach_IsAnsweredDurableConfiguration()
+    {
+        var attach = DurableAttach(0, "/topic/news", "never");
+        ((List<object?>)((Amqp1Described)attach.Source!).Value!)[1] = 2u;
+
+        var (written, _) = await ServeOnBusAsync(Bus(), Open(), Begin(), BusFrame(attach));
+
+        Assert.AreEqual(1u, Fields(((Amqp1Attach)written[2].Performative!).Source).ToArray()[1]);
     }
 
     [TestMethod]

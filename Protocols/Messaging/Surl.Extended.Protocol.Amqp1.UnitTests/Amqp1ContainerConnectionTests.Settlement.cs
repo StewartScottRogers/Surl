@@ -419,6 +419,31 @@ public sealed partial class Amqp1ContainerConnectionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_PreSettledMessage_IsPublishedAtQosZero()
+    {
+        var bus = Bus();
+
+        await ServeOnBusAsync(
+            bus,
+            Open(),
+            Begin(),
+            BusFrame(SenderAttach(0, "orders")),
+            BusFrame(new Amqp1Transfer(0) { DeliveryId = 0, DeliveryTag = [1], Settled = true }, Message));
+
+        Assert.AreEqual(BusQualityOfService.AtMostOnce, bus.Connect().GetFromQueue("orders").Delivery!.Message.QualityOfService);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_UnsettledMessage_IsPublishedAtQosOne()
+    {
+        var bus = Bus();
+
+        await ServeOnBusAsync(bus, Open(), Begin(), BusFrame(SenderAttach(0, "orders")), BusFrame(new Amqp1Transfer(0) { DeliveryId = 0, DeliveryTag = [1] }, Message));
+
+        Assert.AreEqual(BusQualityOfService.AtLeastOnce, bus.Connect().GetFromQueue("orders").Delivery!.Message.QualityOfService);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_BusThatCannotSaveItsFiles_StillAcceptsAndNotesIt()
     {
         var bus = Bus();
