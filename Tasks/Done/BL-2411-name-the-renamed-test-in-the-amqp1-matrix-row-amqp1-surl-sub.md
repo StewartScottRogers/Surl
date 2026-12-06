@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Extended/Amqp1.md]
 requirement: FR-079
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2411 — Name the renamed test in the Amqp1 matrix row Amqp1:Surl-Subscriptions-3
 
@@ -34,8 +34,8 @@ what the row says about an already-bound subscription "stays unchanged when refu
 
 ## Acceptance criteria
 
-- [ ] The cell names a test method that exists in `Amqp1ContainerConnectionTests*.cs`.
-- [ ] Every other test named in that row still exists, and the row's sentence is true of
+- [x] The cell names a test method that exists in `Amqp1ContainerConnectionTests*.cs`.
+- [x] Every other test named in that row still exists, and the row's sentence is true of
       what the named tests assert.
 
 ## Notes
@@ -44,3 +44,4 @@ what the row says about an already-bound subscription "stays unchanged when refu
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Row names ServeAsync_SubscriptionAnotherClientTriesToRebind_RefusesTheBindAndUnbindAndResumes and says what it asserts
