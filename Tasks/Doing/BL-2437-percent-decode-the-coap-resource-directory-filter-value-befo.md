@@ -30,3 +30,4 @@ Found by BL-2415 (matrix-assertion audit item 4). Its test row `[DataRow("href=/
 ## Log
 
 - 2026-12-05: Created.
+- 2026-12-05: Backlog -> Doing.
