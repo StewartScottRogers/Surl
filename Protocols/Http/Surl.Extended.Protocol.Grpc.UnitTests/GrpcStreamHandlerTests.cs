@@ -361,6 +361,40 @@ public sealed class GrpcStreamHandlerTests
     }
 
     [TestMethod]
+    public async Task ServeStreamAsync_DeadlinePassingAfterAReply_EndsDeadlineExceededInTheTrailers()
+    {
+        var client = new GrpcHttp2TestFrames();
+        byte[] delayed = [.. Hi, 0x28, 0xE0, 0xD4, 0x03];
+
+        var clock = new ManuallyAdvancedTimeProvider();
+        var connection = new InMemoryConnection(
+            [(byte[])[.. Start, .. client.Call(1, ChatPath, endStream: false, ("grpc-timeout", "1m")), .. Data(1, Message(Hi), endStream: false), .. Data(1, Message(delayed), endStream: true)]],
+            peerHalfClosesWhenExhausted: false);
+        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var context = Context() with { TimeProvider = clock, CancellationToken = shutdown.Token, ShutdownToken = shutdown.Token };
+        var serving = new Http2ConnectionServer(Handler(context: context), context, connection).ServeAsync();
+
+        // The deadline's timer and the second request's delay timer are both waiting once the first reply is written.
+        while (clock.PendingTimerCount < 2 || Response(connection.WrittenBytes, 1).Body.Length == 0)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), TestContext.CancellationToken);
+        }
+
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        while (!Response(connection.WrittenBytes, 1).Ended)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), TestContext.CancellationToken);
+        }
+
+        await shutdown.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
+
+        var (fields, body, _, _) = Response(connection.WrittenBytes, 1);
+        Assert.AreEqual(ReplyHeaders + "\ngrpc-status: 4\ngrpc-message: deadline exceeded", Text(fields));
+        CollectionAssert.AreEqual(Message(Hi), body);
+    }
+
+    [TestMethod]
     public async Task ServeStreamAsync_GrpcTimeoutOf0_IsDeadlineExceededAtOnce()
     {
         var client = new GrpcHttp2TestFrames();

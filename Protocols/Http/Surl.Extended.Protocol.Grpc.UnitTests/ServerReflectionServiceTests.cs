@@ -192,6 +192,18 @@ public sealed class ServerReflectionServiceTests
     }
 
     [TestMethod]
+    [DataRow("surl.test.Echo.Chat")]
+    [DataRow("surl.test.EchoRequest")]
+    public void Answer_FileContainingSymbolForAMethodAndForAMessage_ReturnsTheDeclaringFile(string symbol)
+    {
+        var response = Fields(Reflection().Answer(Request(4, symbol)));
+
+        Assert.AreEqual(4, response[1].FieldNumber, "file_descriptor_response");
+        var file = Fields(Fields(response[1].ReadBytes()).Single().ReadBytes());
+        Assert.AreEqual("surl/test/echo.proto", file[0].ReadString());
+    }
+
+    [TestMethod]
     public void Answer_RequestThatDoesNotDecode_Throws() =>
         Assert.ThrowsExactly<ProtobufFormatException>(() => Reflection().Answer(new byte[] { 0x3A, 0x05 }));
 
