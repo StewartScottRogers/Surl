@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitTests, Documentation/Conformance/Extended/Amqp0.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2432 — Add the Amqp0 queue.bind, queue.delete, basic.consume and basic.reject refusal tests
 
@@ -31,7 +31,7 @@ Use the exact reply texts the code writes; read them from the production code ra
 
 - [x] The six tests above exist, pass and are cited in their rows.
 - [x] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Use the exact reply texts the code writes; read them from the production code ra
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Six Amqp0 refusal tests added and cited; 32364 fast tests pass
