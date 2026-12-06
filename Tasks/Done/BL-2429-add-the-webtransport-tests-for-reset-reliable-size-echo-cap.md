@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests, Documentation/Conformance/Extended/WebTransport.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2429 — Add the WebTransport tests for reset reliable size, echo cap, close-session silence and CONNECT ordering
 
@@ -37,3 +37,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Four WebTransport.md rows now cite tests: Reliable Size, echo cap, close-session silence, 200 before capsule; 32402 fast tests pass
