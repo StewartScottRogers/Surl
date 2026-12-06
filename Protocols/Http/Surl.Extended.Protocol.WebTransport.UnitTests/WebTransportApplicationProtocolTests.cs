@@ -14,7 +14,7 @@ public sealed class WebTransportApplicationProtocolTests
     [TestMethod]
     public async Task ServeAsync_Connection_SendsSettingsWithExtendedConnectDatagramsWtEnabledAndTheInitialFlowControlLimits()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         await client.UntilAsync(() => client.StreamSent(Http3TestQuicClient.ServerControlStreamId).Data.Length > 1, Token);

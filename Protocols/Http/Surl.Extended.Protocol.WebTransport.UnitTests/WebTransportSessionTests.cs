@@ -22,7 +22,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_BidirectionalStream_EchoesItsBytesThenFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -35,7 +35,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_UnidirectionalStream_IsAnsweredOnAServerUnidirectionalStreamOfTheSession()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token, openQpackStreams: false);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -61,7 +61,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_ClientResetsItsHalf_ResetsTheEchoWithTheSameCode()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -76,7 +76,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_ClientStopsTheEchoThenSendsMore_StopsTheClientHalfWithTheSameCode()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -93,7 +93,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_ClientStopsTheEchoThenFinishes_StopsTheClientHalfInsteadOfFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -136,19 +136,6 @@ public sealed partial class WebTransportSessionTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_ClientTakesNoDatagrams_DropsTheEcho()
-    {
-        using var client = new Http3TestQuicClient();
-        var (log, _) = await UnitTestWebTransport.StartAsync(client, Token);
-        await UnitTestWebTransport.OpenSessionAsync(client, Token);
-
-        UnitTestWebTransport.SendDatagram(client, "00" + "6869");
-        await client.UntilAsync(() => log.Notes.Any(note => note.Contains("the client takes no DATAGRAM frames", StringComparison.Ordinal)), Token);
-
-        Assert.IsFalse(client.OneRttFrames<QuicDatagramFrame>().Any());
-    }
-
-    [TestMethod]
     public async Task ServeAsync_DatagramLargerThanTheClientTakes_DropsTheEcho()
     {
         using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
@@ -164,7 +151,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_DatagramCapsule_IsEchoedAsADatagramCapsule()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -177,7 +164,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_ClientDrainsAndSendsAnUnknownCapsule_KeepsServingTheSession()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -193,7 +180,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_ClientClosesTheSession_EndsEveryStreamOfTheSessionWithSessionGoneThenFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, openQpackStreams: false);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61"));
@@ -214,7 +201,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_CapsuleAfterCloseSession_ResetsTheConnectStreamWithMessageError()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -227,7 +214,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_MalformedCloseSession_ResetsTheConnectStreamWithMessageError()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -240,7 +227,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_ClientFinishesTheConnectStream_EndsTheSessionWithFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61"));
@@ -256,7 +243,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_ClientResetsTheConnectStream_ResetsTheServerHalfWithSessionGone()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -269,7 +256,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_CapsulePastTheMessageLimit_EndsTheSessionOnTheResetSurlHttp3Sent()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxMessageBytes = 256 });
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -283,7 +270,7 @@ public sealed partial class WebTransportSessionTests
     public async Task ServeAsync_Shutdown_SendsDrainSessionThenGoAwayAndCloseSessionAfterTheGrace()
     {
         using var shutdown = new CancellationTokenSource();
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var clock = new UnitTestTimerRecordingClock();
         await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token, clock: clock);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
@@ -308,7 +295,7 @@ public sealed partial class WebTransportSessionTests
     public async Task ServeAsync_ShutdownGrace_KeepsEchoingUntilTheCloseSession()
     {
         using var shutdown = new CancellationTokenSource();
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var clock = new UnitTestTimerRecordingClock();
         await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token, clock: clock);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
@@ -336,7 +323,7 @@ public sealed partial class WebTransportSessionTests
     public async Task ServeAsync_ClientFinishesTheConnectStreamWithinTheShutdownGrace_ClosesTheConnectionAtOnce()
     {
         using var shutdown = new CancellationTokenSource();
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: shutdown.Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         await shutdown.CancelAsync();
@@ -368,7 +355,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_ClientStreamPastWtMaxStreams_EndsTheSessionWithFlowControlError()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await StartWithFlowControlAsync(client);
         client.Send(4, Convert.FromHexString("4041" + "00" + "61"));
         client.Send(8, Convert.FromHexString("4041" + "00" + "62"));
@@ -387,7 +374,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_PayloadPastWtMaxData_EndsTheSessionWithFlowControlError()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await StartWithFlowControlAsync(client);
 
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "616263646566676869"));
@@ -401,7 +388,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_HalfTheDataWindowRead_RaisesWtMaxDataToTheBytesReadPlusTheWindow()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await StartWithFlowControlAsync(client);
 
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "6162636465"));
@@ -414,7 +401,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_HalfTheDataWindowReadNear_MaxFilesize_RaisesWtMaxDataNoFurtherThanIt()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await StartWithFlowControlAsync(client, ExchangeLimits.Default with { MaxUploadBytes = 10 });
 
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "6162636465"));
@@ -426,7 +413,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_ClientStreamFinished_RaisesWtMaxStreamsByTheStreamClosed()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await StartWithFlowControlAsync(client);
 
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61"), fin: true);
@@ -438,7 +425,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_ClientsWtMaxDataReached_EchoesUpToItSendsWtDataBlockedAndResumesWhenRaised()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await StartWithFlowControlAsync(client, clientSettings: UnitTestWebTransport.FlowControlSettings(maxData: 2));
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61626364"));
         await client.UntilAsync(() => client.StreamSent(4).Data.Length == 2 && client.Response(0).Body.Count == 12, Token);
@@ -457,7 +444,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_ClientsUnidirectionalWtMaxStreamsReached_SendsWtStreamsBlockedAndAnswersWhenRaised()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await StartWithFlowControlAsync(client, clientSettings: UnitTestWebTransport.FlowControlSettings(unidirectionalStreams: 0), openQpackStreams: false);
         client.Send(Http3TestQuicClient.EncoderStreamId, Convert.FromHexString(UnitTestWebTransport.UnidirectionalHeaderHex + "78"), fin: true);
         await client.UntilAsync(() => client.Response(0).Body.Count > 0, Token);
@@ -478,7 +465,7 @@ public sealed partial class WebTransportSessionTests
     [DataRow("990B4D3F", (1UL << 60) + 1, DisplayName = "Bidirectional WT_MAX_STREAMS above 2^60")]
     public async Task ServeAsync_ClientLimitThatDoesNotRaiseItsLast_EndsTheSessionWithFlowControlError(string typeHex, ulong limit)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await StartWithFlowControlAsync(client);
 
         client.Send(0, UnitTestWebTransport.Data(UnitTestWebTransport.LimitCapsuleHex(typeHex, limit)));
@@ -490,7 +477,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_ClientRaisesItsBidirectionalLimitAndSaysItIsBlocked_KeepsServingTheSession()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await StartWithFlowControlAsync(client);
 
         client.Send(0, UnitTestWebTransport.Data(UnitTestWebTransport.LimitCapsuleHex("990B4D3F", 101) + UnitTestWebTransport.LimitCapsuleHex("990B4D41", 3)));
@@ -505,7 +492,7 @@ public sealed partial class WebTransportSessionTests
     [DataRow("990B4D42", DisplayName = "WT_STREAM_DATA_BLOCKED")]
     public async Task ServeAsync_CapsuleHttp3Prohibits_ResetsTheConnectStreamWithMessageError(string typeHex)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await StartWithFlowControlAsync(client);
 
         client.Send(0, UnitTestWebTransport.Data(UnitTestWebTransport.LimitCapsuleHex(typeHex, 5)));
@@ -517,7 +504,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_FlowControlCapsulesWithFlowControlOff_AreIgnored()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -532,7 +519,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_PayloadReachesMaxFilesize_ClosesTheSessionWithCode1ThenFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 4 });
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -562,7 +549,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_DatagramCapsulesPassMaxFilesize_CloseTheSessionWithCode1ThenFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 3 });
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -579,7 +566,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_StreamPayloadAndADatagramCapsuleTogetherReachMaxFilesize_CloseTheSessionWithCode1ThenFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 4 });
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "6162"));
@@ -596,7 +583,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_MaxFilesizeZero_EchoesDatagramCapsulesWithoutClosingTheSession()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 0 });
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
 
@@ -628,7 +615,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_PayloadPastTheInitialDataWindowWithMaxFilesizeZero_KeepsRaisingWtMaxData()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await StartWithFlowControlAsync(client, ExchangeLimits.Default with { MaxUploadBytes = 0 });
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "6162636465"));
         await client.UntilAsync(() => (client.StreamSent(4).Data.Length == 5 && client.Response(0).Body.Count > 0) || client.HasEnded(0), Token);

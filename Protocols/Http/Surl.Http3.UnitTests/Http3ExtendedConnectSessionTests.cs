@@ -257,6 +257,16 @@ public sealed class Http3ExtendedConnectSessionTests
     }
 
     [TestMethod]
+    public async Task ClientMaxDatagramFrameSize_ClientOfferedOrNot_IsItsTransportParameter()
+    {
+        using var offering = new Http3TestQuicClient(UnitTestExtendedConnect.ClientOfferingDatagramFrames);
+        using var silent = new Http3TestQuicClient();
+
+        Assert.AreEqual(1024UL, await OpenSessionAsync(offering, (session, _) => Task.FromResult(session.ClientMaxDatagramFrameSize)));
+        Assert.IsNull(await OpenSessionAsync(silent, (session, _) => Task.FromResult(session.ClientMaxDatagramFrameSize)));
+    }
+
+    [TestMethod]
     public async Task AcceptStreamAndReceiveDatagram_AfterTheSessionEnded_ReturnNull()
     {
         using var client = new Http3TestQuicClient();

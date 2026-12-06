@@ -22,12 +22,14 @@ Found by BL-2430 (matrix-assertion audit, 2026-12-05). WTH3-3.1-6 in `Documentat
 
 ## Acceptance criteria
 
-- [ ] The draft's requirement is quoted in the task Notes or an ADR.
-- [ ] A client with max_datagram_frame_size absent or 0 has its connection closed WT_REQUIREMENTS_NOT_MET, proven by a test, and the two BL-2430 tests are updated, or an ADR records why not.
-- [ ] WTH3-3.1-6 in the matrix is re-worded to match.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The draft's requirement is quoted in the task Notes or an ADR.
+- [x] A client with max_datagram_frame_size absent or 0 has its connection closed WT_REQUIREMENTS_NOT_MET, proven by a test, and the two BL-2430 tests are updated, or an ADR records why not.
+- [x] WTH3-3.1-6 in the matrix is re-worded to match.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
+
+draft-ietf-webtrans-http3-16 section 3.1 (quoted in short pieces): "both the client and the server send a max_datagram_frame_size transport parameter with a value greater than 0"; "WebTransport over HTTP/3 requires support for HTTP/3 datagrams and the Capsule Protocol" (SETTINGS_H3_DATAGRAM = 1); if the settings or transport parameters lack a required value, "the server MUST treat all established and newly incoming WebTransport sessions as malformed"; "the client MAY close the HTTP/3 connection with a WT_REQUIREMENTS_NOT_MET error code to aid in debugging". RFC 9297 section 2.1.1 does not mention max_datagram_frame_size (it only forbids QUIC DATAGRAM frames before SETTINGS_H3_DATAGRAM is exchanged), so the parameter requirement is the draft's. Decision: the draft requires it, so the handler closes the connection WT_REQUIREMENTS_NOT_MET as it already does for the two HTTP/3 settings (ADR-0117 amendment 3). Built: `Http3ExtendedConnectSession.ClientMaxDatagramFrameSize`, `WebTransportConnectHandler.MeetsRequirements`; the now-unreachable "client takes no DATAGRAM frames" catch in `WebTransportSession` and its test were removed; the WebTransport tests' default clients now offer datagram frames.
 
 ## Log
 

@@ -69,6 +69,13 @@ public sealed class Http3ExtendedConnectSession
     /// <summary>The <c>CONNECT</c>'s request stream, to answer the request and to end the session.</summary>
     public Http3RequestStream RequestStream { get; }
 
+    /// <summary>
+    /// The client's QUIC <c>max_datagram_frame_size</c> transport parameter (RFC 9221 section 3), or
+    /// <see langword="null"/> when it sent none; 0 means it takes no <c>DATAGRAM</c> frames. A session's
+    /// protocol may require it above 0 (WebTransport, draft-ietf-webtrans-http3 section 3.1).
+    /// </summary>
+    public ulong? ClientMaxDatagramFrameSize => connection.PeerTransportParameters.MaxDatagramFrameSize;
+
     /// <summary>The handler serving the session.</summary>
     internal IHttp3ExtendedConnectHandler Handler { get; }
 

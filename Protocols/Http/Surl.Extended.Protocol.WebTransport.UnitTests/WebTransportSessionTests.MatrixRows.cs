@@ -34,7 +34,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_ClientSends65537BytesWhileTheEchoWriteIsBlocked_ReadsNoMoreThan65536()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(
             client,
             Token,
@@ -81,7 +81,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_CapsuleSentWithTheConnect_IsAnsweredAfterTheStatus200()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         client.Send(0, [.. UnitTestWebTransport.Connect(client), .. UnitTestWebTransport.Data("00" + "02" + "6869")]);

@@ -91,10 +91,10 @@ internal sealed class WebTransportConnectHandler(
             return true;
         }
 
-        if (!MeetsRequirements(settings))
+        if (!MeetsRequirements(settings, session.ClientMaxDatagramFrameSize))
         {
             // WTH3 3.1: the client cannot use WebTransport at all, so the connection closes, not just the request.
-            session.CloseConnection((Http3ErrorCode)WebTransportHttp3Codes.RequirementsNotMet, "the client's SETTINGS lack SETTINGS_H3_DATAGRAM = 1 or SETTINGS_WT_ENABLED = 1");
+            session.CloseConnection((Http3ErrorCode)WebTransportHttp3Codes.RequirementsNotMet, "the client's SETTINGS lack SETTINGS_H3_DATAGRAM = 1, SETTINGS_WT_ENABLED = 1 or a max_datagram_frame_size above 0");
             return true;
         }
 
@@ -173,7 +173,8 @@ internal sealed class WebTransportConnectHandler(
     private ulong DataLimitCeiling() =>
         context.Limits.MaxUploadBytes == 0 ? QuicVariableLengthInteger.MaxValue : (ulong)context.Limits.MaxUploadBytes;
 
-    private static bool MeetsRequirements(IReadOnlyDictionary<ulong, ulong> settings) =>
-        settings.GetValueOrDefault(WebTransportHttp3Codes.H3DatagramSetting) == 1
+    private static bool MeetsRequirements(IReadOnlyDictionary<ulong, ulong> settings, ulong? maxDatagramFrameSize) =>
+        maxDatagramFrameSize is > 0
+        && settings.GetValueOrDefault(WebTransportHttp3Codes.H3DatagramSetting) == 1
         && settings.GetValueOrDefault(WebTransportHttp3Codes.EnabledSetting) == 1;
 }

@@ -16,7 +16,7 @@ public sealed class WebTransportSessionDirectoryTests
     [TestMethod]
     public async Task ServeStreamAsync_StreamBeforeItsConnect_IsHeldAndEchoedOnceTheSessionIsAccepted()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "70696E67"), fin: true);
@@ -29,7 +29,7 @@ public sealed class WebTransportSessionDirectoryTests
     [TestMethod]
     public async Task ServeStreamAsync_UnidirectionalStreamWhoseSessionNeverComes_IsStoppedWithBufferedStreamRejectedAfterTheHeadTimeout()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, time) = await UnitTestWebTransport.StartAsync(client, Token, openQpackStreams: false, limits: ExchangeLimits.Default with { HeadTimeout = TimeSpan.FromSeconds(5) });
 
         client.Send(Http3TestQuicClient.EncoderStreamId, Convert.FromHexString(UnitTestWebTransport.UnidirectionalHeaderHex + "78"));
@@ -42,7 +42,7 @@ public sealed class WebTransportSessionDirectoryTests
     [TestMethod]
     public async Task ServeStreamAsync_StreamWhoseConnectWasRefused_IsResetWithBufferedStreamRejected()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61"));
@@ -56,7 +56,7 @@ public sealed class WebTransportSessionDirectoryTests
     [TestMethod]
     public async Task ServeStreamAsync_StreamNamingAnOrdinaryRequest_IsResetWithBufferedStreamRejected()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
         client.Send(0, client.Request("GET", "/echo"), fin: true);
         await client.UntilAsync(() => client.Response(0).Fin, Token);
@@ -70,7 +70,7 @@ public sealed class WebTransportSessionDirectoryTests
     [TestMethod]
     public async Task ServeStreamAsync_StreamNamingAnEndedSession_IsResetWithSessionGone()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         client.Send(0, [], fin: true);
@@ -88,7 +88,7 @@ public sealed class WebTransportSessionDirectoryTests
     [TestMethod]
     public async Task ServeStreamAsync_SeventeenthStreamWaiting_IsResetAtOnce()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         await UnitTestWebTransport.StartAsync(client, Token);
 
         var streamIds = Enumerable.Range(1, WebTransportSessionDirectory.HeldStreamCapacity + 1).Select(index => (ulong)index * 4).ToList();

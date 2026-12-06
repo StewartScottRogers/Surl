@@ -17,8 +17,8 @@ The server (BL-459, ADR-0117 decisions 0 to 3 and 6):
   and sends `SETTINGS_WT_ENABLED` = 1 and the three `SETTINGS_WT_INITIAL_*`. The composing server (BL-461) sets `Surl.Quic`'s `MaxDatagramFrameSize`
   to its `MaxDatagramFrameSize` (65535) and `ResetStreamAt`.
 - `WebTransportConnectHandler` - waits for the client's `SETTINGS` within `--head-timeout` (else
-  resets the CONNECT `H3_REQUEST_INCOMPLETE`), requires `SETTINGS_H3_DATAGRAM` = 1 and
-  `SETTINGS_WT_ENABLED` = 1 (else closes the connection `WT_REQUIREMENTS_NOT_MET`, BL-895), judges it by
+  resets the CONNECT `H3_REQUEST_INCOMPLETE`), requires `SETTINGS_H3_DATAGRAM` = 1,
+  `SETTINGS_WT_ENABLED` = 1 and a client `max_datagram_frame_size` above 0 (BL-2438; else closes the connection `WT_REQUIREMENTS_NOT_MET`, BL-895), judges it by
   `WebTransportConnectJudgement`'s rules (`400` for a `:scheme` other than `https`, `403` for another origin, then the login, then `405` with
   `allow: CONNECT` for a path outside the listen path, a query ignored) and the session limit, and
   answers `200` and serves the session.
@@ -26,7 +26,7 @@ The server (BL-459, ADR-0117 decisions 0 to 3 and 6):
 - `WebTransportSession` - the echo: a bidirectional stream's bytes back on it, a unidirectional
   stream's on a server unidirectional stream of the session (`H3_REQUEST_REJECTED` `STOP_SENDING`
   when the client allows none), HTTP datagrams and `DATAGRAM` capsules back unchanged (dropped when
-  the client cannot take them). Client resets and `STOP_SENDING` are mirrored with their code. The
+  larger than the client takes; a client taking none is closed before any session). Client resets and `STOP_SENDING` are mirrored with their code. The
   client's `WT_CLOSE_SESSION`, FIN or reset of the CONNECT stream ends every stream of the session
   `WT_SESSION_GONE`, then FIN (a reset for a reset); a malformed capsule or one after
   `WT_CLOSE_SESSION` resets the CONNECT stream `H3_MESSAGE_ERROR`; `WT_DRAIN_SESSION`, flow-control

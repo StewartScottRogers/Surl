@@ -32,7 +32,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_DataLimitWithAStalledConnectStream_ResetsItWithExcessiveLoadAfterOneSecondAndKeepsTheConnection()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, time) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourBytesPastTheStallLimit);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         await UnitTestWebTransport.StallConnectStreamAsync(client, Token);
@@ -57,7 +57,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_DataLimitWhileAnEchoIsBlockedAndCreditComesInTime_SendsWholeCapsulesThenCloseSessionThenFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourBytesPastTheStallLimit);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         var echo = await UnitTestWebTransport.StallConnectStreamAsync(client, Token);
@@ -74,7 +74,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeStreamAsync_DataLimitOnAStoppedConnectStream_NotesThatItWasResetAlready()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourByteUploadLimit);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         UnitTestWebTransport.StopSending(client, 0, ClientCode);
@@ -87,7 +87,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_ConnectionErrorWhileTheDataLimitCloseIsStalled_ClosesTheConnectionWithoutTheClockMoving()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourBytesPastTheStallLimit);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         await UnitTestWebTransport.StallConnectStreamAsync(client, Token);
@@ -105,7 +105,7 @@ public sealed partial class WebTransportSessionTests
     public async Task ServeAsync_ShutdownGraceEndsWhileTheDataLimitCloseIsStalled_KeepsItsOneSecondThenClosesTheConnection()
     {
         using var cancellation = new CancellationTokenSource();
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var clock = new UnitTestTimerRecordingClock();
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, limits: FourBytesPastTheStallLimit, exchangeToken: cancellation.Token, clock: clock);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
@@ -134,7 +134,7 @@ public sealed partial class WebTransportSessionTests
     {
         using var cancellation = new CancellationTokenSource();
         using var shutdown = new CancellationTokenSource();
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var clock = new UnitTestTimerRecordingClock();
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: cancellation.Token, shutdownToken: shutdown.Token, clock: clock);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
@@ -167,7 +167,7 @@ public sealed partial class WebTransportSessionTests
     public async Task ServeAsync_CreditComesWithinTheClosingSecond_SendsTheEchoThenTheDrainThenCloseSessionAndFin()
     {
         using var cancellation = new CancellationTokenSource();
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var clock = new UnitTestTimerRecordingClock();
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: cancellation.Token, clock: clock);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
@@ -209,7 +209,7 @@ public sealed partial class WebTransportSessionTests
     [DataRow(true, DisplayName = "A stalled CONNECT stream")]
     public async Task ServeAsync_ConnectionErrorOutsideShutdown_ClosesTheConnectionAtOnceWithNoCapsule(bool isStalled)
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         if (isStalled)
@@ -229,7 +229,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_ClientFinishesTheConnectStreamBehindABlockedWrite_ResetsTheServerHalfWithSessionGoneAfterOneSecond()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, time) = await StartWithABlockedFlowControlCapsuleAsync(client);
 
         client.Send(0, [], fin: true);
@@ -251,7 +251,7 @@ public sealed partial class WebTransportSessionTests
     [TestMethod]
     public async Task ServeAsync_ClientClosesBehindABlockedWriteAndCreditComesInTime_SendsItWholeThenFin()
     {
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await StartWithABlockedFlowControlCapsuleAsync(client);
         client.Send(0, UnitTestWebTransport.Data("6843" + "04" + "00000000"), fin: true);
         await UnitTestWebTransport.AcknowledgeUntilAsync(client, () => log.Notes.Contains(AnsweringCloseNote), Token);
@@ -267,7 +267,7 @@ public sealed partial class WebTransportSessionTests
     public async Task ServeAsync_ConnectionErrorDuringTheShutdownDrain_ClosesTheSessionThenTheConnectionWithTheErrorsCode()
     {
         using var cancellation = new CancellationTokenSource();
-        using var client = new Http3TestQuicClient();
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, exchangeToken: cancellation.Token);
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         await cancellation.CancelAsync();

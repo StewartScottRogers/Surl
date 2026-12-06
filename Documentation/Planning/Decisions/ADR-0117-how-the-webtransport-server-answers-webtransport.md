@@ -428,3 +428,14 @@ and are not repeated here.
 Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions").
 
 Decision 7 now names `IsWrite: true`: the `CONNECT` is judged as a write, so a server with no account refuses a session without a login unless `--allow-anonymous` is given. `IsWrite: false` let `HttpAuthenticationSession` proceed anonymously when no account exists (ADR-0032 section 4's HTTP read rule); ADR-0032 Context items 1 and 2 keep anonymous access to HTTP, Gopher and TFTP only. Code: commit fd67a2963 (BL-1398).
+
+
+## Amendment 3, 2026-12-06 (BL-2438)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions").
+
+Decision 0 closes the connection `WT_REQUIREMENTS_NOT_MET` for a client lacking `SETTINGS_H3_DATAGRAM` = 1 or `SETTINGS_WT_ENABLED` = 1. It now also does so for a client whose QUIC `max_datagram_frame_size` transport parameter is absent or 0.
+
+draft-ietf-webtrans-http3-16 section 3.1 lists, among what a WebTransport-capable connection needs, that "both the client and the server send a max_datagram_frame_size transport parameter with a value greater than 0" and SETTINGS_H3_DATAGRAM = 1; a peer without every item cannot use WebTransport ("the server MUST treat all established and newly incoming WebTransport sessions as malformed", and a client "MAY close the HTTP/3 connection with a WT_REQUIREMENTS_NOT_MET error code"). RFC 9297 section 2.1.1 only forbids QUIC DATAGRAM frames before SETTINGS_H3_DATAGRAM is exchanged; the QUIC parameter requirement is the draft's. Closing the whole connection, as decision 0 already did for the two HTTP/3 settings, is the server's use of the code to aid debugging; the session is refused either way.
+
+`Http3ExtendedConnectSession.ClientMaxDatagramFrameSize` hands the handler the client's parameter. A datagram "the client takes no DATAGRAM frames" can no longer reach a session, so `WebTransportSession` no longer catches that case; a datagram larger than the client takes is still dropped (RFC 9221 section 5).
