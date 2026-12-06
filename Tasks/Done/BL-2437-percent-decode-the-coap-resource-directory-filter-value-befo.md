@@ -8,7 +8,7 @@ depends-on: [BL-2415]
 touches: [Protocols/Http/Surl.Extended.Protocol.Coap.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.Coap.UnitTests, Documentation/Conformance/Extended/Coap.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2437 — Percent-decode the Coap resource directory filter value before comparing it
 
@@ -22,8 +22,8 @@ Found by BL-2415 (matrix-assertion audit item 4). Its test row `[DataRow("href=/
 
 ## Acceptance criteria
 
-- [ ] `href=/a%62.txt` matches `/ab.txt` in the filter test, or the row and ADR say why it need not.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] `href=/a%62.txt` matches `/ab.txt` in the filter test, or the row and ADR say why it need not.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -31,3 +31,4 @@ Found by BL-2415 (matrix-assertion audit item 4). Its test row `[DataRow("href=/
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Uri-Query arrives unescaped (RFC 7252 6.4/6.5), so the filter is compared as sent; row Coap:RFC6690-4.1-1 and ADR-0097 amendment 5 say so, tests added
