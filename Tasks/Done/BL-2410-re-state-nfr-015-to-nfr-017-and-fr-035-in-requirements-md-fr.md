@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Product/Requirements.md]
 requirement: NFR-015
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2410 — Re-state NFR-015 to NFR-017 and FR-035 in Requirements.md from the code
 
@@ -48,12 +48,12 @@ Found by the 2026-12-05 align-and-document audit. Read each source before editin
 
 ## Acceptance criteria
 
-- [ ] NFR-015 and NFR-016 name no Done task as a thing they wait on, and each status claims
+- [x] NFR-015 and NFR-016 name no Done task as a thing they wait on, and each status claims
       only tests that exist (class and method found in the source).
-- [ ] NFR-017 has no "Known gaps" naming BL-2318 and lists `McpLimitRefusalDeadlineTests`.
-- [ ] FR-035 states a topic count (or none) equal to `AiHelpTextTests.AdrTopicNames`.
-- [ ] NFR-007 reads as one sentence list with correct punctuation.
-- [ ] `Last updated` carries the edit date.
+- [x] NFR-017 has no "Known gaps" naming BL-2318 and lists `McpLimitRefusalDeadlineTests`.
+- [x] FR-035 states a topic count (or none) equal to `AiHelpTextTests.AdrTopicNames`.
+- [x] NFR-007 reads as one sentence list with correct punctuation.
+- [x] `Last updated` carries the edit date.
 
 ## Notes
 
@@ -61,3 +61,4 @@ Found by the 2026-12-05 align-and-document audit. Read each source before editin
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. NFR-015 to NFR-017, FR-035 and NFR-007 re-stated from the code in Requirements.md
