@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2409 — Align Surl.Cli.UnitLibrary CLAUDE.md mailbox reader names and the SMTP AI help size limit with the code
 
@@ -36,9 +36,9 @@ Found by the 2026-12-05 align-and-document audit. Docs only; no behaviour change
 
 ## Acceptance criteria
 
-- [ ] CLAUDE.md names no `ReadWithSettings` or `ShapeWithSettings`; `grep -rn "WithSettings" Application/Surl.Cli.UnitLibrary` finds nothing.
-- [ ] The smtp AI help paragraph says Delivered-To lines count against `--max-filesize` when `--mail-delivered-to` is given.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green (AiHelpProse is pinned by tests).
+- [x] CLAUDE.md names no `ReadWithSettings` or `ShapeWithSettings`; `grep -rn "WithSettings" Application/Surl.Cli.UnitLibrary` finds nothing.
+- [x] The smtp AI help paragraph says Delivered-To lines count against `--max-filesize` when `--mail-delivered-to` is given.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green (AiHelpProse is pinned by tests).
 
 ## Notes
 
@@ -46,3 +46,4 @@ Found by the 2026-12-05 align-and-document audit. Docs only; no behaviour change
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Cli CLAUDE.md names only the one --mailbox reader and the smtp AI help counts Delivered-To lines against --max-filesize
