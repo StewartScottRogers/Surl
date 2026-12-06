@@ -119,6 +119,34 @@ public sealed class GcsMultipartUploadTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_UploadPartWithAMismatchedXGoogHash_Is400BadDigestAndRecordsNoPart()
+    {
+        var harness = new GcsServerHarness(exposure: GcsServerHarness.Writable);
+        harness.CreateFolder("photos");
+        var uploadId = await InitiateUploadIdAsync(harness, "/photos/a.txt");
+
+        var response = await UploadPartAsync(harness, "/photos/a.txt", uploadId, 1, "hello", "x-goog-hash: md5=AAAAAAAAAAAAAAAAAAAAAA==");
+        await UploadPartAsync(harness, "/photos/a.txt", uploadId, 2, "world");
+        var completed = await CompleteAsync(harness, "/photos/a.txt", uploadId, CompletionBody((2, ETagOf("world"))));
+
+        StringAssert.Contains(response, "<Code>BadDigest</Code>");
+        StringAssert.StartsWith(completed, "HTTP/1.1 200 OK\r\n");
+        Assert.AreEqual("world", harness.ReadFile("photos/a.txt"));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_UploadPartWithAMalformedXGoogHash_Is400InvalidHash()
+    {
+        var harness = new GcsServerHarness(exposure: GcsServerHarness.Writable);
+        harness.CreateFolder("photos");
+        var uploadId = await InitiateUploadIdAsync(harness, "/photos/a.txt");
+
+        var response = await UploadPartAsync(harness, "/photos/a.txt", uploadId, 1, "hello", "x-goog-hash: md5=AAAA");
+
+        StringAssert.Contains(response, "<Code>InvalidHash</Code>");
+    }
+
+    [TestMethod]
     public async Task ServeAsync_UploadPartWhoseBodyEndsEarly_Is400IncompleteBody()
     {
         var harness = new GcsServerHarness(exposure: GcsServerHarness.Writable);
