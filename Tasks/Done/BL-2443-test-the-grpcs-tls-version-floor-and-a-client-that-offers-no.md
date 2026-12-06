@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitTests, Documentation/Conformance/Extended/Grpc.md]
 requirement: none
 created: 2026-12-06
-completed:
+completed: 2026-12-06
 ---
 # BL-2443 — Test the grpcs TLS version floor and a client that offers no ALPN
 
@@ -26,7 +26,7 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 - [x] Tests of the `grpcs` TLS version floor and of a client offering no ALPN exist, pass, and are cited in Grpc:HTTP2-Security-2, which no longer says they are unasserted.
 - [x] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 
 - 2026-12-06: Created.
 - 2026-12-06: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. Added grpcs TLS floor and no-ALPN tests; Grpc:HTTP2-Security-2 cites them (32453 fast tests passed)
