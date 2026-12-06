@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.SignalR.UnitTests, Documentation/Conformance/Extended/SignalR.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-06
 ---
 # BL-2420 — Make the SignalR HUB-Errors rows say what their tests assert
 
@@ -25,10 +25,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] HUB-Errors-2 either cites a passing test of items streamed before a failure or no longer makes that claim.
-- [ ] HUB-Errors-1 cites `HubMessageJsonReaderTests.TryRead_ProtocolError_IsRefused`.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] HUB-Errors-2 either cites a passing test of items streamed before a failure or no longer makes that claim.
+- [x] HUB-Errors-1 cites `HubMessageJsonReaderTests.TryRead_ProtocolError_IsRefused`.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -36,3 +36,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. SignalR HUB-Errors-1 cites the JSON reader protocol-error test; HUB-Errors-2 drops the streamed-items clause no hub method can exercise
