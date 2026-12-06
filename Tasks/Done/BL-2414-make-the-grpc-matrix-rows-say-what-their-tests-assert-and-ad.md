@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests, Documentation/Conformance/Extended/Grpc.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-06
 ---
 # BL-2414 — Make the Grpc matrix rows say what their tests assert and add the deadline and reflection tests
 
@@ -29,10 +29,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] The tests of items 1 and 2 exist, pass, and are cited in HTTP2-Timeout-4 and Reflection-5.
-- [ ] Reflection-4, Surl-Auth-3, HTTP2-Security-2 and Surl-Auth-1 claim nothing their cited tests do not assert.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The tests of items 1 and 2 exist, pass, and are cited in HTTP2-Timeout-4 and Reflection-5.
+- [x] Reflection-4, Surl-Auth-3, HTTP2-Security-2 and Surl-Auth-1 claim nothing their cited tests do not assert.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -40,3 +40,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. Deadline-after-reply and reflection method/message tests added; Grpc matrix rows trimmed to what tests assert. 32438 fast tests passed.
