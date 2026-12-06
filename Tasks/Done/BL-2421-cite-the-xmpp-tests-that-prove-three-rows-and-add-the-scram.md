@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Xmpp.UnitTests, Documentation/Conformance/Extended/Xmpp.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2421 — Cite the Xmpp tests that prove three rows and add the SCRAM channel-binding gs2 refusal test
 
@@ -27,10 +27,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] RFC6120-6.4.1-1, Surl-Tls-2 and RFC6120-11.1-1 cite the tests named above.
-- [ ] The gs2 test exists, passes and is cited in RFC5802-5-1.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] RFC6120-6.4.1-1, Surl-Tls-2 and RFC6120-11.1-1 cite the tests named above.
+- [x] The gs2 test exists, passes and is cited in RFC5802-5-1.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -38,3 +38,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Four Xmpp rows cite their tests; gs2 channel-binding refusal test added
