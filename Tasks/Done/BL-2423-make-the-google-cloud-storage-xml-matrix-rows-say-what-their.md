@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests, Documentation/Conformance/Extended/GoogleCloudStorage.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-06
 ---
 # BL-2423 — Make the Google Cloud Storage XML matrix rows say what their tests assert and add the multipart x-goog-hash test
 
@@ -27,11 +27,11 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] Surl-Operations-2 no longer lists served POST uploads as NotImplemented.
-- [ ] The x-goog-hash part test exists, passes and is cited in XmlApi-Multipart-3.
-- [ ] V4Signing-Credential-1, Date-1 and Payload-1 claim only what their cited tests assert.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] Surl-Operations-2 no longer lists served POST uploads as NotImplemented.
+- [x] The x-goog-hash part test exists, passes and is cited in XmlApi-Multipart-3.
+- [x] V4Signing-Credential-1, Date-1 and Payload-1 claim only what their cited tests assert.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. Four GCS matrix rows aligned with their tests; x-goog-hash multipart part tests added; 32427 fast tests pass
