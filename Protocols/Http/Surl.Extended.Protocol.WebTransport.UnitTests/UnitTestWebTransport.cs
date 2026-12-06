@@ -40,6 +40,9 @@ internal static class UnitTestWebTransport
     /// <summary>A ClientHello edit whose parameters also offer DATAGRAM frames of up to 1024 bytes (RFC 9221 section 3, max_datagram_frame_size 0x20).</summary>
     public static Func<byte[], byte[]> ClientOfferingDatagramFrames => ReplaceParameters(RecordedParametersBeforeStreamsUni + "090480040000" + "20024400");
 
+    /// <summary>A ClientHello edit whose parameters also offer reset_stream_at (0x1d, no value; draft-ietf-quic-reliable-stream-reset), so the server sends RESET_STREAM_AT.</summary>
+    public static Func<byte[], byte[]> ClientOfferingResetStreamAt => ReplaceParameters(RecordedParametersBeforeStreamsUni + "090480040000" + "1d00");
+
     /// <summary>A ClientHello edit whose initial_max_streams_uni is 3: room for the server's control and QPACK streams and no more.</summary>
     public static Func<byte[], byte[]> ClientAllowingThreeUnidirectionalStreams => ReplaceParameters(RecordedParametersBeforeStreamsUni + "090103");
 
@@ -88,7 +91,8 @@ internal static class UnitTestWebTransport
         ISurlEventPublisher? events = null,
         CancellationToken shutdownToken = default,
         UnitTestTimerRecordingClock? clock = null,
-        IDecryptedBytesSink? decryptedBytes = null)
+        IDecryptedBytesSink? decryptedBytes = null,
+        bool resetStreamAt = false)
     {
         var log = new RecordingExchangeLog();
         var time = clock?.Manual ?? new ManualTimeProvider(new DateTimeOffset(2026, 11, 5, 12, 0, 0, TimeSpan.Zero));
@@ -108,7 +112,7 @@ internal static class UnitTestWebTransport
             ShutdownToken = shutdownToken,
             DecryptedBytes = decryptedBytes ?? DiscardingDecryptedBytesSink.Instance,
         };
-        _ = client.Serve(new WebTransportApplicationProtocol(acceptedPath, authenticationPolicy ?? new AnonymousAuthenticationPolicy(), flowControlSettings ?? WebTransportFlowControlSettings.Default, context), provider, cancellationToken, WebTransportApplicationProtocol.MaxDatagramFrameSize);
+        _ = client.Serve(new WebTransportApplicationProtocol(acceptedPath, authenticationPolicy ?? new AnonymousAuthenticationPolicy(), flowControlSettings ?? WebTransportFlowControlSettings.Default, context), provider, cancellationToken, WebTransportApplicationProtocol.MaxDatagramFrameSize, resetStreamAt);
         if (openControlStream)
         {
             await client.OpenAsync(cancellationToken, clientSettings ?? WebTransportSettings, openQpackStreams);

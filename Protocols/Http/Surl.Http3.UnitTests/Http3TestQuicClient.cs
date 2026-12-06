@@ -56,16 +56,17 @@ internal class Http3TestQuicClient : IDisposable
 
     /// <summary>
     /// Starts <paramref name="application"/> on a <see cref="QuicDatagramFlowServer"/> holding a
-    /// certificate for <see cref="Key"/>, sending <c>max_datagram_frame_size</c> when
+    /// certificate for <see cref="Key"/>, sending <c>reset_stream_at</c> when <paramref name="resetStreamAt"/> is set, <c>max_datagram_frame_size</c> when
     /// <paramref name="maxDatagramFrameSize"/> names one.
     /// </summary>
-    public Task Serve(IQuicApplicationProtocol application, TimeProvider time, CancellationToken cancellationToken, ulong? maxDatagramFrameSize = null)
+    public Task Serve(IQuicApplicationProtocol application, TimeProvider time, CancellationToken cancellationToken, ulong? maxDatagramFrameSize = null, bool resetStreamAt = false)
     {
         var options = new QuicServerConnectionOptions
         {
             CertificateChain = [SelfSignedCertificate()],
             CertificateKey = Key,
             MaxDatagramFrameSize = maxDatagramFrameSize,
+            ResetStreamAt = resetStreamAt,
         };
         Clock = time as IMovableClock;
         Serving = new QuicDatagramFlowServer(options, new RecordingApplicationProtocol(this, application), time, RandomNumberGenerator.Create()).ServeAsync(Flow, cancellationToken);
