@@ -533,6 +533,54 @@ public sealed class GrpcStreamHandlerTests
         Assert.AreEqual(TrailersOnly(7, "permission denied"), Text(fields));
     }
 
+    // A session that allows anonymous callers: no authorization header proceeds, any credentials are judged and these are wrong.
+    private static UnitTestHttpAuthenticationSession SessionAllowingAnonymousButNotWrongCredentials() =>
+        new(request => request.Fields.Any(field => field.Key == "authorization")
+            ? new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Challenge, [], null)
+            : new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Proceed, [], null));
+
+    [TestMethod]
+    public async Task ServeStreamAsync_NoCredentialsUnderASessionAllowingAnonymous_IsServedWithStatus0()
+    {
+        var client = new GrpcHttp2TestFrames();
+        var session = SessionAllowingAnonymousButNotWrongCredentials();
+
+        var (fields, body, _, _) = await CallAsync(Handler(session), client.Call(1, EchoPath, endStream: false), Data(1, Message(Hi), endStream: true));
+
+        Assert.AreEqual(ReplyHeaders + "\ngrpc-status: 0", Text(fields));
+        CollectionAssert.AreEqual(Message(Hi), body);
+        Assert.HasCount(1, session.JudgedRequests);
+    }
+
+    [TestMethod]
+    public async Task ServeStreamAsync_WrongCredentialsUnderASessionAllowingAnonymous_IsStillUnauthenticatedAndNeverServed()
+    {
+        var client = new GrpcHttp2TestFrames();
+        var session = SessionAllowingAnonymousButNotWrongCredentials();
+
+        var (fields, body, _, _) = await CallAsync(
+            Handler(session),
+            client.Call(1, EchoPath, endStream: false, ("authorization", "Basic YWxpY2U6d3Jvbmc=")),
+            Data(1, Message(Hi), endStream: true));
+
+        Assert.AreEqual(TrailersOnly(16, "unauthenticated"), Text(fields));
+        Assert.IsEmpty(body);
+    }
+
+    [TestMethod]
+    public async Task ServeStreamAsync_NoCredentialsWhereAnonymousIsNotAllowed_IsUnauthenticatedAndNeverServed()
+    {
+        var client = new GrpcHttp2TestFrames();
+        var session = new UnitTestHttpAuthenticationSession(request => request.Fields.Any(field => field.Key == "authorization")
+            ? new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Proceed, [], "alice")
+            : new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Challenge, ["Basic realm=\"surl\""], null));
+
+        var (fields, body, _, _) = await CallAsync(Handler(session), client.Call(1, EchoPath, endStream: false), Data(1, Message(Hi), endStream: true));
+
+        Assert.AreEqual(TrailersOnly(16, "unauthenticated") + "\nwww-authenticate: Basic realm=\"surl\"", Text(fields));
+        Assert.IsEmpty(body);
+    }
+
     [TestMethod]
     public async Task ServeStreamAsync_BearerTokenTheSessionAccepts_IsServedAndTheSessionSeesTheAuthorization()
     {

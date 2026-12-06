@@ -24,10 +24,10 @@ Found by the matrix-assertion audit of 2026-12-05; the row names this gap instea
 
 ## Acceptance criteria
 
-- [ ] Unit tests for the anonymous-served, bad-credentials-refused and no-credentials-refused cases exist, pass, and are cited in Grpc:Surl-Auth-3.
-- [ ] Grpc:Surl-Auth-3 no longer says those halves have no unit test.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] Unit tests for the anonymous-served, bad-credentials-refused and no-credentials-refused cases exist, pass, and are cited in Grpc:Surl-Auth-3.
+- [x] Grpc:Surl-Auth-3 no longer says those halves have no unit test.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
