@@ -183,6 +183,60 @@ public sealed class GcsJsonRequestAnswererTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_BucketAndObjectInAShareTheCallerMayNotRead_Are404NotFound()
+    {
+        var shareFileSystem = new InMemoryContentFileSystem(new FixedTimeProvider(GcsServerHarness.Now));
+        var hidden = new ContentShare("hidden", GcsServerHarness.Root, shareFileSystem)
+        {
+            Grants = new Dictionary<string, ContentShareAccess> { ["bob"] = ContentShareAccess.Read },
+        };
+        var harness = new GcsServerHarness(exposure: GcsServerHarness.Writable, accountName: "alice", shares: [hidden]);
+        harness.CreateFolder("photos");
+        GcsServerHarness.WriteFile(shareFileSystem, "a.txt", "hello world");
+
+        var bucket = await harness.SendWithBearerAsync("GET", "/storage/v1/b/hidden");
+        var obj = await harness.SendWithBearerAsync("GET", "/storage/v1/b/hidden/o/a.txt");
+        var list = await harness.SendWithBearerAsync("GET", "/storage/v1/b/hidden/o");
+        var buckets = await harness.SendWithBearerAsync("GET", "/storage/v1/b?project=any-project");
+
+        Assert.AreEqual(NotFound, bucket);
+        Assert.AreEqual(NotFound, obj);
+        Assert.AreEqual(NotFound, list);
+        StringAssert.Contains(buckets, "\"name\":\"photos\"");
+        Assert.DoesNotContain("hidden", buckets);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ObjectsListWithMaxResults5000_ServesAtMost1000()
+    {
+        var harness = HarnessWithHello();
+        for (var index = 0; index < 1001; index++)
+        {
+            harness.WriteFile($"photos/f{index:D4}.txt", "x");
+        }
+
+        var response = await harness.SendWithBearerAsync("GET", $"{Bucket}/o?maxResults=5000");
+
+        Assert.AreEqual(1000, System.Text.RegularExpressions.Regex.Count(response, "\"kind\":\"storage#object\""));
+        StringAssert.Contains(response, "\"nextPageToken\":");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ObjectsListWithMaxResults1OverAPrefixAndAnItem_IsOneEntryAndANextPageToken()
+    {
+        var harness = HarnessWithHello();
+        harness.CreateFolder("photos/2026");
+        harness.WriteFile("photos/2026/b.txt", "hello world");
+
+        var response = await harness.SendWithBearerAsync("GET", $"{Bucket}/o?maxResults=1&delimiter=/");
+
+        StringAssert.Contains(response, "\"nextPageToken\":");
+        var items = System.Text.RegularExpressions.Regex.Count(response, "\"kind\":\"storage#object\"");
+        var prefixes = response.Contains("\"prefixes\":[\"2026/\"]", StringComparison.Ordinal) ? 1 : 0;
+        Assert.AreEqual(1, items + prefixes);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ObjectsListWithOffsets_ListsFromTheStartInclusiveToTheEndExclusive()
     {
         var harness = HarnessWithHello();
