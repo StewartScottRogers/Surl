@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitTests, Documentation/Conformance/Extended/AzureStorage.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2416 — Add the Azure Storage tests for Data Lake ranges, unserved headers, listing order and include values
 
@@ -38,3 +38,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Eight new Azure Storage tests (Data Lake 206/416, owner/umask, unserved blob headers, UTF-8 listing order, include values) pass; four matrix rows cite them
