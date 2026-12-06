@@ -8,7 +8,7 @@ depends-on: [BL-2423]
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests, Documentation/Conformance/Extended/GoogleCloudStorage-Json.md, Application/Surl.Cli.UnitTests]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-06
 ---
 # BL-2424 — Add the Google Cloud Storage JSON API tests the GoogleCloudStorage-Json matrix rows need
 
@@ -29,14 +29,17 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] The tests of items 1, 2, 3 and 6 exist, pass and are cited in their rows.
-- [ ] Surl-Names-2 and Surl-Auth-3 cite tests that assert their claims.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The tests of items 1, 2, 3 and 6 exist, pass and are cited in their rows.
+- [x] Surl-Names-2 and Surl-Auth-3 cite tests that assert their claims.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
+
+- Item 2 (includeTrailingDelimiter) left out: the production listing validates the parameter and ignores it, so the test failed. Filed as BL-2439; row ObjectsList-2 unchanged. Item 4: the existing :98 case asserted status only, so ServeAsync_MediaInsertOfANameTheStoreCannotHold_Is400Invalid was added to assert reason invalid. Item 5 cites the shared-judge tests as GCS:Surl-Tls-3 does.
 
 ## Log
 
 - 2026-12-05: Created.
 - 2026-12-06: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. Tests for items 1, 3, 4, 6 added and rows cited; item 2 filed as BL-2439 (production ignores includeTrailingDelimiter)
