@@ -32,3 +32,4 @@ Found by BL-2430 (matrix-assertion audit, 2026-12-05). WTH3-3.1-6 in `Documentat
 ## Log
 
 - 2026-12-05: Created.
+- 2026-12-06: Backlog -> Doing.
