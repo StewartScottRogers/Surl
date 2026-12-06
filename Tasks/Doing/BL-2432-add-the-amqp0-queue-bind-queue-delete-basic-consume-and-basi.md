@@ -29,8 +29,8 @@ Use the exact reply texts the code writes; read them from the production code ra
 
 ## Acceptance criteria
 
-- [ ] The six tests above exist, pass and are cited in their rows.
-- [ ] No production file changes.
+- [x] The six tests above exist, pass and are cited in their rows.
+- [x] No production file changes.
 - [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
