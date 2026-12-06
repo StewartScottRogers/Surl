@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-06
 ---
 # BL-2438 — Close a WebTransport connection whose client offers SETTINGS_H3_DATAGRAM but no max_datagram_frame_size
 
@@ -35,3 +35,4 @@ draft-ietf-webtrans-http3-16 section 3.1 (quoted in short pieces): "both the cli
 
 - 2026-12-05: Created.
 - 2026-12-06: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. Client without max_datagram_frame_size above 0 closed WT_REQUIREMENTS_NOT_MET; ADR-0117 amendment 3
