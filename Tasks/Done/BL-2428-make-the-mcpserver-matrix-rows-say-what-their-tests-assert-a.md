@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.McpServer.UnitTests, Documentation/Conformance/Extended/McpServer.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2428 — Make the McpServer matrix rows say what their tests assert and pin invalid_grant in the token tests
 
@@ -26,11 +26,11 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] Surl-Stdio-4 says the answer carries the request's own `id`.
-- [ ] Surl-Http-4 claims only what its cited tests assert.
-- [ ] The three token tests assert the `invalid_grant` body and pass.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] Surl-Stdio-4 says the answer carries the request's own `id`.
+- [x] Surl-Http-4 claims only what its cited tests assert.
+- [x] The three token tests assert the `invalid_grant` body and pass.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -38,3 +38,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. McpServer rows Stdio-4 and Http-4 say what their tests assert; token tests pin the invalid_grant body
