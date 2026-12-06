@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitTests, Documentation/Conformance/Extended/Stomp.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2431 — Make the Stomp matrix rows say what their tests assert and add the four missing Stomp tests
 
@@ -28,10 +28,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] The tests of items 1, 2 and 5 exist, pass and are cited.
-- [ ] STOMP12-Connect-1 and Surl-Login-2 claim only what their cited tests assert.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The tests of items 1, 2 and 5 exist, pass and are cited.
+- [x] STOMP12-Connect-1 and Surl-Login-2 claim only what their cited tests assert.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Stomp matrix rows assert what their tests prove; 6 data rows and 1 test added, all fast tests green (32385 passed)
