@@ -33,3 +33,4 @@ Found by the matrix-assertion audit of 2026-12-05; the row now names this gap in
 ## Log
 
 - 2026-12-06: Created.
+- 2026-12-06: Backlog -> Doing.
