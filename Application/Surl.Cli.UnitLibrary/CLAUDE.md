@@ -117,9 +117,9 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   `ConfiguredSharedFolderReader` (`<name>=<member>,...`, the name a mailbox name by `CheckFolderName` - at
   most 1024 UTF-8 bytes - and never `INBOX`, a member twice refused) read into `SurlCommandLine.MailAliases`,
   `MailCatchAlls` and `SharedFolders`, each record holding what was written, decoded.
-  `ConfiguredMailboxReader.ReadWithSettings` (`ShapeWithSettings`) also reads `quota=<bytes>` (at least one
-  byte) and `folders=<name>,...` into `ConfiguredMailbox.QuotaBytes` and `Folders`; `ConfiguredMailboxReader.Read`
-  (`Shape`) is the one `--mailbox` reader, and `MailboxFileReader` reads `quota` and `folders` columns too (an
+  `ConfiguredMailboxReader.Read` (`Shape`) is the one `--mailbox` reader; besides the address and password it
+  reads `quota=<bytes>` (at least one byte) and `folders=<name>,...` into `ConfiguredMailbox.QuotaBytes` and
+  `Folders`, and `MailboxFileReader` reads `quota` and `folders` columns too (an
   empty field means the key was not given). `ConfiguredMailConflicts.Find` holds the whole-line checks (an
   alias, catch-all domain or shared folder twice; an alias or catch-all domain with no `--mail-domain` or
   outside every one; an alias that is also a mailbox). BL-995 added the rows `--mail-alias`,
