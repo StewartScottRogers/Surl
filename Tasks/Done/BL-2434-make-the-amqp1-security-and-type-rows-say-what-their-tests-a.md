@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests, Documentation/Conformance/Extended/Amqp1.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2434 — Make the Amqp1 security and type rows say what their tests assert and add the header-after-outcome and unknown-descriptor tests
 
@@ -28,10 +28,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] Security-5.3.3.5-3, Security-5.3.3.5-2 and Surl-Sasl-1 claim only what their cited tests assert.
-- [ ] The tests of items 2 and 5 exist, pass and are cited.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] Security-5.3.3.5-3, Security-5.3.3.5-2 and Surl-Sasl-1 claim only what their cited tests assert.
+- [x] The tests of items 2 and 5 exist, pass and are cited.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. Amqp1 security and type rows say what their tests assert; header-after-outcome and unknown-descriptor tests added
