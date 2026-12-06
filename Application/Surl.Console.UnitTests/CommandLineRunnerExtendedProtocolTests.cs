@@ -181,6 +181,25 @@ public sealed class CommandLineRunnerExtendedProtocolTests
     }
 
     [TestMethod]
+    public async Task RunAsync_S3UnderTlsSrpWithoutACertificate_StartsInsteadOfExiting58()
+    {
+        var factory = new FakeListenerFactory();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var runner = CreateRunner(factory, FakeEnvironmentVariableReader.Empty, composeExtendedProtocolServers: null);
+
+        var running = runner.RunAsync(
+            ["--tlsauthtype", "SRP", "--tlsuser", "u", "--tlspassword", "p", "s3://127.0.0.1:0/"], output, error, stop.Token);
+        await factory.AcceptStarted.Task.WaitAsync(TestContext.CancellationToken);
+        await stop.CancelAsync();
+        var exitCode = await running;
+
+        Assert.AreEqual(SurlExitCode.Ok, exitCode);
+        Assert.AreEqual(new ListenUrl("s3", "127.0.0.1", 0), factory.StartedListenUrls.Single());
+    }
+
+    [TestMethod]
     public async Task RunAsync_S3WithS3PlaintextAndNoCertificate_ServesItPlainAndWarns()
     {
         var factory = new FakeListenerFactory();
@@ -562,6 +581,24 @@ public sealed class CommandLineRunnerExtendedProtocolTests
 
         Assert.AreEqual(SurlExitCode.CertificateProblem, exitCode);
         StringAssert.Contains(error.ToString(), "(58) xmpp://127.0.0.1:0/ needs a certificate: give --cert <file>, or --self-signed for a throwaway one");
+    }
+
+    [TestMethod]
+    public async Task RunAsync_XmppSchemeWithAllowPlaintextAuthAndNoCertificate_StartsInsteadOfExiting58()
+    {
+        var factory = new FakeListenerFactory();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var runner = CreateRunner(factory, FakeEnvironmentVariableReader.Empty, composeExtendedProtocolServers: null);
+
+        var running = runner.RunAsync(["--allow-plaintext-auth", "xmpp://127.0.0.1:0/"], output, error, stop.Token);
+        await factory.AcceptStarted.Task.WaitAsync(TestContext.CancellationToken);
+        await stop.CancelAsync();
+        var exitCode = await running;
+
+        Assert.AreEqual(SurlExitCode.Ok, exitCode);
+        Assert.AreEqual(new ListenUrl("xmpp", "127.0.0.1", 0), factory.StartedListenUrls.Single());
     }
 
     [TestMethod]
