@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests, Documentation/Conformance/Extended/Grpc.md]
 requirement: none
 created: 2026-12-06
-completed:
+completed: 2026-12-06
 ---
 # BL-2446 — Test the grpc anonymous and bad-credentials answers
 
@@ -35,3 +35,4 @@ Found by the matrix-assertion audit of 2026-12-05; the row names this gap instea
 
 - 2026-12-06: Created.
 - 2026-12-06: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. Three GrpcStreamHandlerTests added and cited in Grpc:Surl-Auth-3; gap note removed
