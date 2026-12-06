@@ -192,6 +192,20 @@ public sealed class Amqp1SecurityNegotiationTests
     }
 
     [TestMethod]
+    [DataRow(SaslHeader, DisplayName = "SASL header")]
+    [DataRow(TlsHeader, DisplayName = "TLS header")]
+    public async Task NegotiateAsync_OtherHeaderAfterTheOutcome_IsAnsweredWithTheAmqpHeaderAndClosed(string header)
+    {
+        var connection = Connection(SaslHeader + InitPlainAliceSecret + header);
+
+        var result = await Negotiation(new UnitTestAmqp1SaslPolicy("PLAIN"), connection).NegotiateAsync();
+
+        Assert.IsFalse(result.IsReadyForAmqp);
+        Assert.AreEqual(SaslHeader + MechanismsPlain + OutcomeOk + AmqpHeader, Convert.ToHexString(connection.WrittenBytes));
+        Assert.IsTrue(connection.WritesCompleted);
+    }
+
+    [TestMethod]
     public async Task NegotiateAsync_ClientClosesAfterTheOutcome_EndsClosedWithNoHeader()
     {
         var connection = Connection(SaslHeader + InitPlainAliceSecret);
