@@ -24,10 +24,10 @@ Found by the matrix-assertion audit of 2026-12-05; the row names this gap instea
 
 ## Acceptance criteria
 
-- [ ] Every way of assembling an S3 object past `--max-filesize` is shown by a test to be refused, and S3:Surl-Limits-2 cites them.
-- [ ] S3:Surl-Limits-2 says where the limit is enforced and no longer carries the "no test completes" note.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] Every way of assembling an S3 object past `--max-filesize` is shown by a test to be refused, and S3:Surl-Limits-2 cites them.
+- [x] S3:Surl-Limits-2 says where the limit is enforced and no longer carries the "no test completes" note.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
