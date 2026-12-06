@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.OciRegistry.UnitTests, Documentation/Conformance/Extended/OciRegistry.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-06
 ---
 # BL-2426 — Add the OCI registry 405-before-the-token test and re-word the token refusal-delay row
 
@@ -25,10 +25,10 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 ## Acceptance criteria
 
-- [ ] The tokenless 405 tests exist, pass and are cited in Surl-Errors-2.
-- [ ] Token-Request-2 attributes the delay to the policy.
-- [ ] No production file changes.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The tokenless 405 tests exist, pass and are cited in Surl-Errors-2.
+- [x] Token-Request-2 attributes the delay to the policy.
+- [x] No production file changes.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -36,3 +36,4 @@ Found by the matrix-assertion audit of 2026-12-05. Rules: add tests only and cha
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-06: Doing -> Done. Tokenless 405 tests added and cited in Surl-Errors-2; Token-Request-2 attributes the delay to the policy
