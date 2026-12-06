@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0054-how-the-ssh-server-answers-upstream-curls-scp-and-sftp-requests.md, Documentation/Planning/Decisions/ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md]
 requirement: none
 created: 2026-12-05
-completed:
+completed: 2026-12-05
 ---
 # BL-2405 — Align ADR-0054 and ADR-0198 with SFTP chmod marking a file read-only
 
@@ -29,10 +29,10 @@ Verify the uploads-off answer against `ChangeRefusals` in `SftpSession.Writes.cs
 
 ## Acceptance criteria
 
-- [ ] ADR-0054 Amendment 3 no longer says `PERMISSIONS` changes nothing; it says a mode without the owner write bit marks the file read-only (`SftpSession.Writes.cs:336`), with the uploads-off answer `ContentStore.MarkFileReadOnly` gives.
-- [ ] ADR-0054 decision 10 no longer lists `PERMISSIONS` under `OP_UNSUPPORTED`; it points to Amendment 3.
-- [ ] ADR-0198 line 174 no longer says `PERMISSIONS` is `OP_UNSUPPORTED`; it says what `SftpSession.Writes.cs` answers.
-- [ ] No other document under Documentation or in `Foundation/Surl.Content.UnitLibrary/CLAUDE.md` and `Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary` contradicts the above (grep `PERMISSIONS`).
+- [x] ADR-0054 Amendment 3 no longer says `PERMISSIONS` changes nothing; it says a mode without the owner write bit marks the file read-only (`SftpSession.Writes.cs:336`), with the uploads-off answer `ContentStore.MarkFileReadOnly` gives.
+- [x] ADR-0054 decision 10 no longer lists `PERMISSIONS` under `OP_UNSUPPORTED`; it points to Amendment 3.
+- [x] ADR-0198 line 174 no longer says `PERMISSIONS` is `OP_UNSUPPORTED`; it says what `SftpSession.Writes.cs` answers.
+- [x] No other document under Documentation or in `Foundation/Surl.Content.UnitLibrary/CLAUDE.md` and `Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary` contradicts the above (grep `PERMISSIONS`).
 
 ## Notes
 
@@ -42,3 +42,4 @@ Documentation only; no behaviour change.
 
 - 2026-12-05: Created.
 - 2026-12-05: Backlog -> Doing.
+- 2026-12-05: Doing -> Done. ADR-0054 decision 10 and Amendment 3 and ADR-0198 now say SFTP chmod without the owner write bit marks the file read-only; uploads off is PERMISSION_DENIED
