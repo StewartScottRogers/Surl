@@ -9,7 +9,8 @@ namespace Surl.Extended.Protocol.GoogleCloudStorage;
 /// <param name="List">The same walk and paging the XML API's listing uses: prefix, delimiter, page size and the name to resume after.</param>
 /// <param name="StartOffset">The first name listed (inclusive), or <see langword="null"/>.</param>
 /// <param name="EndOffset">The first name not listed (exclusive), or <see langword="null"/>.</param>
-internal sealed record GcsJsonListRequest(GcsListRequest List, string? StartOffset, string? EndOffset)
+/// <param name="IncludesTrailingDelimiter">Whether <c>includeTrailingDelimiter=true</c> was sent with a <c>delimiter</c>: each common prefix is then also an item.</param>
+internal sealed record GcsJsonListRequest(GcsListRequest List, string? StartOffset, string? EndOffset, bool IncludesTrailingDelimiter)
 {
     /// <summary>
     /// Reads the query.
@@ -42,8 +43,11 @@ internal sealed record GcsJsonListRequest(GcsListRequest List, string? StartOffs
             FetchesOwner: false,
             resumesAfter);
 
-        return new GcsJsonListRequest(list, NonEmpty(parameters, "startOffset"), NonEmpty(parameters, "endOffset"));
+        return new GcsJsonListRequest(list, NonEmpty(parameters, "startOffset"), NonEmpty(parameters, "endOffset"), IsTrailingDelimiterIncluded(parameters, list));
     }
+
+    private static bool IsTrailingDelimiterIncluded(IReadOnlyList<KeyValuePair<string, string>> parameters, GcsListRequest list) =>
+        GcsQueryParameters.Value(parameters, "includeTrailingDelimiter") == "true" && list.Delimiter is not null;
 
     /// <summary>
     /// Whether a name is within <c>startOffset</c> (inclusive) and <c>endOffset</c> (exclusive).

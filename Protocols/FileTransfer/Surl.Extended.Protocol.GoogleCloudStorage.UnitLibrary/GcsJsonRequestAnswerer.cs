@@ -172,7 +172,7 @@ internal sealed class GcsJsonRequestAnswerer(ContentStore store, GcsObjectProper
             }
         }
 
-        return reply.Json(resources.Objects(bucket, page, objects));
+        return reply.Json(resources.Objects(bucket, page, request.IncludesTrailingDelimiter ? GcsTrailingDelimiterObjects.Add(page, objects, reply.Now) : objects));
     }
 
     // objects.get: the object, the generation it names, the conditions, then the resource or the bytes.
