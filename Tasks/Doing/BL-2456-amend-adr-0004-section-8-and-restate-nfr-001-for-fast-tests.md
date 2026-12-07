@@ -42,16 +42,16 @@ An accepted ADR is not rewritten: add an amendment in the shape of the existing 
 
 ## Acceptance criteria
 
-- [ ] ADR-0004 has a new amendment, dated 2026-12-07, stating that fast tests may bind and
+- [x] ADR-0004 has a new amendment, dated 2026-12-07, stating that fast tests may bind and
       connect on loopback (port 0) and use their own temp directory, that a member those tests
       reach is not excluded from coverage, and naming which members remain excluded and why
       (citing `Surl.Networking.UnitLibrary/CLAUDE.md` rather than repeating its list).
-- [ ] Section 8's original text is unchanged, and a one-line note under its heading points to
+- [x] Section 8's original text is unchanged, and a one-line note under its heading points to
       the amendment.
-- [ ] `Documentation/Planning/Decisions/README.md`'s ADR-0004 row status names the amendment.
-- [ ] NFR-001's target in `Requirements.md` reads as success criterion 3 now does (no socket
+- [x] `Documentation/Planning/Decisions/README.md`'s ADR-0004 row status names the amendment.
+- [x] NFR-001's target in `Requirements.md` reads as success criterion 3 now does (no socket
       beyond loopback, no process started), with no "opens 0 sockets".
-- [ ] `grep -n "open no socket\|opens 0 sockets" Documentation/Product/Requirements.md` finds
+- [x] `grep -n "open no socket\|opens 0 sockets" Documentation/Product/Requirements.md` finds
       nothing.
 
 ## Notes

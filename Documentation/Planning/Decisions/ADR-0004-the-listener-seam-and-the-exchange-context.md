@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-09-28
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-09-28
+- **Amended by:** [Amendment 1](#amendment-1-bl-2456-2026-12-07) of this record (section 8: fast tests may use loopback sockets and their own temp directory, so a member they reach is not excluded from coverage; only a few `Surl.Networking` members stay excluded)
 
 ## Context
 
@@ -352,6 +353,8 @@ wrote without writing its own fake.
 
 ### 8. How `Surl.Networking` meets the coverage gate
 
+*Amended 2026-12-07: see [Amendment 1](#amendment-1-bl-2456-2026-12-07); the fast tests may now use loopback sockets.*
+
 The fast tests open no socket, and every `.UnitLibrary` is held to 100% line and branch
 coverage. `Surl.Networking` meets both this way:
 
@@ -387,3 +390,16 @@ server see only the interfaces above.
   them is ever `Integration`.
 - Changing any of these contracts touches every protocol server and the engine; a change
   is a new ADR that supersedes this one.
+
+## Amendment 1 (BL-2456, 2026-12-07)
+
+Decided by Stewart, 2026-12-07 (`.claude/rules/testing.md`): section 8's "the fast tests open no socket" and
+"the excluded members are exercised by `[TestCategory("Integration")]` tests" no longer hold. A test is
+`Integration` when it starts a process, asks real DNS, reads or writes outside its own temp directory, or is
+slow; a test that binds and connects on loopback (`127.0.0.1` or `[::1]`, port 0, never a fixed port) and uses
+its own temp directory is a fast test. A `Surl.Networking` member those fast tests reach is therefore not
+excluded from coverage and carries no `[ExcludeFromCodeCoverage]`. Only the members that fast tests cannot
+reach stay excluded, each with its justification and the comment above it that section 8 asks for; which
+members they are, and why, is kept in `Foundation/Surl.Networking.UnitLibrary/CLAUDE.md` ("What is here"), not
+repeated here. The rest of section 8 stands: what decides is pure and fast-tested, an excluded member holds no
+branch beyond its call, and no other library needs a transport exclusion.
