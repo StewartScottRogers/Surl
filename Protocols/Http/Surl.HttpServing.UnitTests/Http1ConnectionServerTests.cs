@@ -130,6 +130,33 @@ public sealed class Http1ConnectionServerTests
     }
 
     [TestMethod]
+    [DataRow("HEAD", "Host: a.test\r\nBad Name: x\r\n", "", DisplayName = "HEAD with a field name holding a space")]
+    [DataRow("HEAD", "Host: a.test\r\nX: y\r\n z\r\n", "", DisplayName = "HEAD with an obsolete folded line")]
+    [DataRow("GET", "Host: a.test\r\nBad Name: x\r\n", "400 Bad Request\n", DisplayName = "GET with a field name holding a space")]
+    [DataRow("GET", "Host: a.test\r\nX: y\r\n z\r\n", "400 Bad Request\n", DisplayName = "GET with an obsolete folded line")]
+    public async Task ServeAsync_MalformedFieldLine_IsRefused400WithABodyUnlessTheMethodIsHead(string method, string fields, string body)
+    {
+        var (connection, handler) = await ServeAsync($"{method} /a HTTP/1.1\r\n{fields}\r\n");
+
+        Assert.AreEqual(
+            $"HTTP/1.1 400 Bad Request\r\nDate: {NowHttpDate}\r\nServer: surl\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: 16\r\nConnection: close\r\n\r\n{body}",
+            Latin1(connection.WrittenBytes));
+        Assert.IsEmpty(handler.Requests);
+        Assert.IsTrue(connection.WritesCompleted, "The refusal closes the connection.");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RequestLineThatCannotBeRead_IsRefused400WithABodyAsNoMethodIsKnown()
+    {
+        var (connection, handler) = await ServeAsync("HEAD\r\nHost: a.test\r\n\r\n");
+
+        Assert.AreEqual(
+            $"HTTP/1.1 400 Bad Request\r\nDate: {NowHttpDate}\r\nServer: surl\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: 16\r\nConnection: close\r\n\r\n400 Bad Request\n",
+            Latin1(connection.WrittenBytes));
+        Assert.IsEmpty(handler.Requests);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_HeadPastMaxRequestHead_IsRefused431WhenTheHandlerWordsNoRefusal()
     {
         var log = new RecordingExchangeLog();

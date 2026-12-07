@@ -61,8 +61,9 @@ internal sealed class Http1RequestResponder
     /// closes it.
     /// </summary>
     /// <param name="outcome">Why no head was read.</param>
+    /// <param name="requestMethod">The method of the request line when it was read before the head failed; otherwise <see langword="null"/>.</param>
     /// <returns><see langword="false"/>: the connection never stays open after this.</returns>
-    public Task<bool> AnswerHeadNotReadAsync(HttpRequestHeadReadOutcome outcome)
+    public Task<bool> AnswerHeadNotReadAsync(HttpRequestHeadReadOutcome outcome, string? requestMethod = null)
     {
         if (outcome is HttpRequestHeadReadOutcome.ConnectionClosed or HttpRequestHeadReadOutcome.ConnectionClosedBeforeHeadEnded)
         {
@@ -78,8 +79,8 @@ internal sealed class Http1RequestResponder
             return Task.FromResult(false);
         }
 
-        // No head was read, so no method is known and the text is sent.
-        var standardRefusal = StandardRefusal(StatusesForHeadsNotRead.GetValueOrDefault(outcome, HttpStatus.BadRequest), isHead: false);
+        // The text is sent unless the request line was read and named a HEAD (ADR-0186 decision 3).
+        var standardRefusal = StandardRefusal(StatusesForHeadsNotRead.GetValueOrDefault(outcome, HttpStatus.BadRequest), isHead: requestMethod == "HEAD");
         var refusal = handler is IHttpHeadNotReadRefuser refuser
             ? refuser.RefuseHeadNotRead(outcome, standardRefusal) with { IsRefusal = true }
             : standardRefusal;

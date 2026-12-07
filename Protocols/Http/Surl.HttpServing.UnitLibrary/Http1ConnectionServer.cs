@@ -76,7 +76,7 @@ public sealed class Http1ConnectionServer
             isFirstHead = false;
             keepsConnectionOpen = result.Head is { } head
                 ? await responder.AnswerRequestAsync(head)
-                : await responder.AnswerHeadNotReadAsync(result.Outcome);
+                : await responder.AnswerHeadNotReadAsync(result.Outcome, result.RequestMethod);
         }
     }
 }
