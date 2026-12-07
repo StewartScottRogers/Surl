@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.HttpServing.UnitLibrary/IHttpHeadNotReadRefuser.cs, Protocols/Http/Surl.HttpMessage.UnitLibrary/HttpRequestHeadReadResult.cs]
 requirement: none
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2458 — Say in IHttpHeadNotReadRefuser and HttpRequestHeadReadResult docs that a refused head may carry its request method
 
@@ -39,12 +39,12 @@ No behaviour changes; the `HttpServing` CLAUDE.md (lines 17-21) is already right
 
 ## Acceptance criteria
 
-- [ ] `IHttpHeadNotReadRefuser`'s remarks say the standard refusal has no body when the request
+- [x] `IHttpHeadNotReadRefuser`'s remarks say the standard refusal has no body when the request
       line was read and named `HEAD` (ADR-0186 decision 3).
-- [ ] `RefuseHeadNotRead`'s summary no longer says no request target was read; it says the
+- [x] `RefuseHeadNotRead`'s summary no longer says no request target was read; it says the
       refuser is given no request target.
-- [ ] `HttpRequestHeadReadResult`'s class summary names `RequestMethod`.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] `HttpRequestHeadReadResult`'s class summary names `RequestMethod`.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -54,3 +54,4 @@ Found by the align-and-document audit of 2026-12-07 (changes since 2026-12-05).
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. IHttpHeadNotReadRefuser and HttpRequestHeadReadResult docs now say a refused head may carry its request method
