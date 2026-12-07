@@ -15,6 +15,6 @@ Run in order from the repository root; stop and fix at the first failure.
 3. `dotnet build --no-restore -warnaserror`
 4. `dotnet format --verify-no-changes` — if it fails, run `dotnet format` and report which files changed.
 5. `dotnet test --no-build --filter "TestCategory!=Integration"`
-6. If the change touched integration-level code (network, file system, database), also run `dotnet test --no-build --filter "TestCategory=Integration"`.
+6. If the change touched integration-level code (a started process, real DNS, files outside a test's own temp directory; see `.claude/rules/testing.md`), also run `dotnet test --no-build --filter "TestCategory=Integration"`.
 
 Report a short summary: build status, warning count, tests passed/failed/skipped, and files reformatted.

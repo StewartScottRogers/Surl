@@ -317,8 +317,8 @@ are described by the "Stand-in for tests" terms above; the wiki page that explai
 | Term | Meaning | Name in code |
 | --- | --- | --- |
 | exit code | The number the `surl` process returns. Reuses upstream curl's `CURLE_*` number wherever a server-side meaning carries over; the table is ADR-0005. | `SurlExitCode` (ADR-0005) |
-| fast tests | Every test that needs no network: `dotnet test --filter "TestCategory!=Integration"`. | — |
-| integration test | A test kept out of the fast run because it depends on something outside the process's memory or is slow: running pinned upstream curl or the Curl port's client, touching the real disk (a temp folder or a real file), asking real DNS, TLS handshakes on a real socket, or a long computation such as a full RFC test vector. A fast loopback socket test that needs none of these is a fast test, as most of `Surl.Networking`'s are. | `[TestCategory("Integration")]` |
+| fast tests | Every test that needs no network beyond loopback and starts no process: `dotnet test --filter "TestCategory!=Integration"`. | — |
+| integration test | A test kept out of the fast run because it starts a process (pinned upstream curl, the Curl port's client, `surl`), asks real DNS, reads or writes outside a temp directory of its own, or is slow, such as a full RFC test vector (`.claude/rules/testing.md`). A test that uses only loopback sockets, TLS over loopback included, and its own temp directory is a fast test, as most of `Surl.Networking`'s and `Surl.Composition`'s socket and lock tests are. A project's `CLAUDE.md` may keep more out of the fast run, as `Surl.Content`'s does for the disk. | `[TestCategory("Integration")]` |
 | byte script | The ordered bytes of an exchange - what upstream curl sends, what Surl sends back - measured with `Record-CurlExchange.ps1` and replayed through a fake connection in a protocol server's tests. | — |
 
 ## Upstream test cases
