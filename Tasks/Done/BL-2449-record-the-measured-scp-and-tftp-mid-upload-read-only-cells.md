@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md]
 requirement: none
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2449 — Record the measured SCP and TFTP mid-upload read-only cells in ADR-0198
 
@@ -26,8 +26,8 @@ Both agree with what Surl does. ADR-0198 lists them as unmeasured.
 
 ## Acceptance criteria
 
-- [ ] ADR-0198 gives both cells as measured, with the curl build, date and exit code, as an amendment or in place of the "unmeasured" wording.
-- [ ] Nothing else in ADR-0198 changes.
+- [x] ADR-0198 gives both cells as measured, with the curl build, date and exit code, as an amendment or in place of the "unmeasured" wording.
+- [x] Nothing else in ADR-0198 changes.
 
 ## Notes
 
@@ -35,3 +35,4 @@ Both agree with what Surl does. ADR-0198 lists them as unmeasured.
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. ADR-0198 records the measured SCP and TFTP mid-upload read-only cells
