@@ -4,7 +4,6 @@ namespace Surl.Console;
 public sealed class LogFileTests
 {
     [TestMethod]
-    [TestCategory("Integration")]
     public void Open_Append_KeepsWhatTheFileHeldAndWritesEachLineAtOnce()
     {
         var path = Path.Combine(Path.GetTempPath(), "surl-log-" + Guid.NewGuid().ToString("N") + ".log");
@@ -26,7 +25,6 @@ public sealed class LogFileTests
     }
 
     [TestMethod]
-    [TestCategory("Integration")]
     public void Open_Create_TruncatesTheFile()
     {
         var path = Path.Combine(Path.GetTempPath(), "surl-trace-" + Guid.NewGuid().ToString("N") + ".txt");
@@ -48,7 +46,6 @@ public sealed class LogFileTests
     }
 
     [TestMethod]
-    [TestCategory("Integration")]
     public void Open_MissingDirectory_ThrowsDirectoryNotFoundException()
     {
         var path = Path.Combine(Path.GetTempPath(), "surl-missing-" + Guid.NewGuid().ToString("N"), "surl.log");
