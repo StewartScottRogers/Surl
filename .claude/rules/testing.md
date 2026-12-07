@@ -27,8 +27,14 @@ paths:
   does its file, so no test fake can be taken for the production
   `DiskContentFileSystem` (Stewart, 2026-09-29).
 - Arrange / Act / Assert sections separated by a blank line.
-- Tests touching the network, file system, or a database get `[TestCategory("Integration")]`,
-  which the fast run excludes with `--filter "TestCategory!=Integration"`.
+- A test gets `[TestCategory("Integration")]`, which the fast run excludes with
+  `--filter "TestCategory!=Integration"`, when it starts a process (pinned upstream curl,
+  the Curl port's client, `surl`), asks real DNS, reads or writes outside a temp directory
+  of its own, or is slow (a full RFC test vector and the like). A test that uses only
+  loopback sockets (TLS over loopback included) and its own temp directory, and cleans up
+  after itself, is a fast test and must pass on Windows, Linux and macOS (Stewart,
+  2026-12-07). A project's own `CLAUDE.md` may keep more out of the fast run, as
+  `Surl.Content`'s does for the disk.
 - Protocol tests must not need `Integration`: drive the protocol server through a hand-written fake
   `IConnection` replaying request bytes measured from pinned upstream curl - never bytes
   from the Curl port (ADR-0003). Needing a live client means the seam is in the wrong

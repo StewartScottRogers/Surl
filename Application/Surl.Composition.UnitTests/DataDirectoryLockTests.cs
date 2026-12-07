@@ -6,7 +6,6 @@ namespace Surl.Composition;
 public sealed class DataDirectoryLockTests
 {
     [TestMethod]
-    [TestCategory("Integration")]
     public void Take_Twice_RefusesTheSecondWithDataDirectoryInUse()
     {
         var directory = Directory.CreateTempSubdirectory("surl-lock-");
@@ -31,7 +30,6 @@ public sealed class DataDirectoryLockTests
     }
 
     [TestMethod]
-    [TestCategory("Integration")]
     [DataRow("--share", "keep=", "--directory", "", DisplayName = "share first, then --directory")]
     [DataRow("--directory", "", "--share", "keep=", DisplayName = "--directory first, then share")]
     public async Task ComposeAsync_AFolderHeldAsAWritableShareOrAsTheDirectory_RefusesTheOtherWith124(
@@ -60,7 +58,6 @@ public sealed class DataDirectoryLockTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [TestCategory("Integration")]
     public void Take_AfterTheFirstHolderIsDisposed_Succeeds()
     {
         var directory = Directory.CreateTempSubdirectory("surl-lock-");
@@ -83,7 +80,6 @@ public sealed class DataDirectoryLockTests
     }
 
     [TestMethod]
-    [TestCategory("Integration")]
     public void Take_LockFileLeftOnDiskWithNoHolder_Succeeds()
     {
         var directory = Directory.CreateTempSubdirectory("surl-lock-");
@@ -106,7 +102,6 @@ public sealed class DataDirectoryLockTests
     }
 
     [TestMethod]
-    [TestCategory("Integration")]
     public void Take_StateFolderMissing_CreatesIt()
     {
         var directory = Directory.CreateTempSubdirectory("surl-lock-");
@@ -126,7 +121,27 @@ public sealed class DataDirectoryLockTests
     }
 
     [TestMethod]
-    [TestCategory("Integration")]
+    public void Take_LockFileNameIsAFolder_RefusesWithCouldNotWriteFile()
+    {
+        var directory = Directory.CreateTempSubdirectory("surl-lock-");
+        try
+        {
+            var lockFile = Path.Join(directory.FullName, ".surl", "lock");
+            Directory.CreateDirectory(lockFile);
+
+            var taken = DataDirectoryLock.Take(directory.FullName);
+
+            Assert.IsNull(taken.Holder);
+            Assert.AreEqual(SurlExitCode.CouldNotWriteFile, taken.ExitCode);
+            StringAssert.StartsWith(taken.FailureMessage, $"(23) Could not create {lockFile}: ");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void Take_StateFolderNameIsAFile_RefusesWithCouldNotWriteFile()
     {
         var directory = Directory.CreateTempSubdirectory("surl-lock-");

@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace Surl.Console;
 
 /// <summary>
@@ -20,7 +18,6 @@ internal static class LogFile
     /// <returns>The writer; disposing it closes the file.</returns>
     /// <exception cref="IOException">The file cannot be opened.</exception>
     /// <exception cref="UnauthorizedAccessException">The file may not be written.</exception>
-    [ExcludeFromCodeCoverage(Justification = "Opens a file on disk; covered by the integration tests in LogFileTests.")]
     internal static TextWriter Open(string path, FileMode mode) =>
         new StreamWriter(new FileStream(path, mode, FileAccess.Write, FileShare.Read | FileShare.Delete)) { AutoFlush = true };
 }

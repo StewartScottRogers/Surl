@@ -114,6 +114,14 @@ $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = $PSScriptRoot
 
+# Agent worktrees under .claude\worktrees hold full copies of every project and file; they are not
+# this checkout's code. The test looks only at the path below the repository root, because the
+# script may itself run inside one of those worktrees.
+function Test-IsInsideAgentWorktree([string] $FullPath) {
+    $relativePath = $FullPath.Substring($repositoryRoot.Length).TrimStart('\', '/')
+    return $relativePath -match '^\.claude[\\/]worktrees[\\/]'
+}
+
 function Get-CheckoutResultsDirectory {
     param([string] $CheckoutRoot)
     $fullPath = [System.IO.Path]::GetFullPath($CheckoutRoot).TrimEnd([char] '\', [char] '/').ToLowerInvariant()
@@ -177,11 +185,14 @@ if (-not ($SkipTestRun -and (Test-Path $probeLog))) {
     $probeConfig = Join-Path $ResultsDirectory 'CodeMetricsConfig.txt'
     'CA1502: 1' | Out-File -FilePath $probeConfig -Encoding utf8
 
+    # Agent worktrees under .claude\worktrees are skipped: each holds a copy of every project, and
+    # the probe would build that copy as well.
     # Without -Library, one build of the solution; with it, only the matching projects
     # (and what they reference).
     if ($Library) {
         $probeProjects = @(Get-ChildItem -Path $repositoryRoot -Filter '*.csproj' -Recurse |
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj|data)[\\/]' } |
+            Where-Object { -not (Test-IsInsideAgentWorktree $_.FullName) } |
             Where-Object {
                 $name = $_.BaseName
                 ($name -like '*.UnitLibrary' -or $name -in 'Surl.Console', 'Surl.Api', 'Surl.Mcp') -and
@@ -492,9 +503,11 @@ foreach ($assembly in $assemblies) {
 
 # An excluded member is not in the coverage report at all, so exclusions are invisible
 # unless they are listed on purpose. An [ExcludeFromCodeCoverage] with no justifying
-# comment above it is a finding in its own right.
+# comment above it is a finding in its own right. Agent worktrees under .claude\worktrees are
+# skipped: each holds a full copy and would list every exclusion again.
 $excludeHits = @(Get-ChildItem -Path $repositoryRoot -Filter '*.cs' -Recurse |
     Where-Object { $_.FullName -notmatch '\\(bin|obj|data)\\' -and $_.FullName -notmatch '\.UnitTests\\' } |
+    Where-Object { -not (Test-IsInsideAgentWorktree $_.FullName) } |
     Select-String -Pattern 'ExcludeFromCodeCoverage' -SimpleMatch)
 
 $report.Add('## Coverage exclusions in production code')

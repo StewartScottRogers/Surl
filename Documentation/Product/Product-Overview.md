@@ -1066,7 +1066,8 @@ ADR-0147):
    of upstream curl's test cases, with a pinned upstream build as the client, and each
    case's verify section passes. The pass rate is stated per release and only rises.
 3. **Unit tests need no network.** `dotnet test --filter "TestCategory!=Integration"` is
-   green on Windows, Linux and macOS with no socket opened.
+   green on Windows, Linux and macOS with no socket opened beyond loopback and no process
+   started.
 4. **It drops onto `PATH`.** A published `surl` runs with no .NET runtime installed.
 5. **Then, and only then, it measures the Curl port** (Phase 7).
 

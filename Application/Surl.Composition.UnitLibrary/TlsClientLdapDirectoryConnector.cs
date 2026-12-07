@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Security.Authentication;
 using Surl.Authentication;
 using Surl.Networking;
@@ -13,7 +12,6 @@ namespace Surl.Composition;
 /// </summary>
 /// <param name="connector">Opens the connections and runs the verified handshakes.</param>
 /// <param name="timeout">Covers resolution, connecting and, for <c>ldaps</c>, the handshake.</param>
-[ExcludeFromCodeCoverage(Justification = "Opens sockets; covered by the integration tests in TlsClientLdapDirectoryConnectorTests.")]
 internal sealed class TlsClientLdapDirectoryConnector(TlsClientConnector connector, TimeSpan timeout) : ILdapDirectoryConnector
 {
     /// <inheritdoc/>
