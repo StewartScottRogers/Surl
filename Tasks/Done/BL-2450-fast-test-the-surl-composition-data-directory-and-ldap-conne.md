@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: none
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2450 — Fast-test the Surl.Composition data-directory and LDAP-connector members and drop their coverage exclusions
 
@@ -36,24 +36,24 @@ in this same test project already write under `Path.GetTempPath()` (`S3UploadSto
 
 ## Acceptance criteria
 
-- [ ] `[ExcludeFromCodeCoverage]` is gone from `DataDirectoryLock.Take` and `DataDirectoryProbe.CanOpen`, and their
+- [x] `[ExcludeFromCodeCoverage]` is gone from `DataDirectoryLock.Take` and `DataDirectoryProbe.CanOpen`, and their
       tests in `DataDirectoryLockTests` and `DataDirectoryProbeTests` run as fast tests (no `Integration` category),
       on temporary directories under `Path.GetTempPath()` and platform-neutral. Any arm that still cannot be reached
       on demand (for example the lock file's `UnauthorizedAccessException`) is extracted into its own small member
       that stays excluded, with a justification naming the outcome no fast test can produce.
-- [ ] `[ExcludeFromCodeCoverage]` is gone from `TlsClientLdapDirectoryConnector`. Its loopback tests are fast tests,
+- [x] `[ExcludeFromCodeCoverage]` is gone from `TlsClientLdapDirectoryConnector`. Its loopback tests are fast tests,
       and named fast tests show that (a) one `TlsClientFailure` that is not a refusal (for example `Refused`)
       reaches the caller as an `IOException` (whatever `TlsClientConnector` throws), not `AuthenticationException`,
       and (b) `UntrustedCertificate` or `CertificateNameMismatch` becomes `AuthenticationException`. Tests that need
       DNS or a host name may stay `Integration`.
-- [ ] `ReadableByOthersWarning.ReadDiskMode` is no longer excluded as a whole: its Windows arm is measured (already
+- [x] `ReadableByOthersWarning.ReadDiskMode` is no longer excluded as a whole: its Windows arm is measured (already
       reached by `ReadDiskMode_OnWindows_ReportsNoMode`), and only the off-Windows arm, extracted into its own
       member, stays excluded, with its justification.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` (after a full run) shows 100 / 100, no method
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` (after a full run) shows 100 / 100, no method
       past complexity 10, and at most 2 `[ExcludeFromCodeCoverage]` uses in `Application/Surl.Composition.UnitLibrary`
       (down from 4), each with a comment saying why no fast test reaches it.
-- [ ] No behaviour changes: the extracted members keep the outcomes listed in the table.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green, with no Windows-only
+- [x] No behaviour changes: the extracted members keep the outcomes listed in the table.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green, with no Windows-only
       path or behaviour outside an `[OSCondition]` test.
 
 ## Notes
@@ -67,3 +67,4 @@ in this same test project already write under `Path.GetTempPath()` (`S3UploadSto
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. Lock, probe, LDAP connector and ReadDiskMode measured by fast tests; 2 exclusions down to 1; Composition 100/100
