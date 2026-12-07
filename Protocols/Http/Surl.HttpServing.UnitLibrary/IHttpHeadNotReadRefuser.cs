@@ -12,13 +12,14 @@ namespace Surl.HttpServing;
 /// <remarks>
 /// A handler that does not implement it has the standard refusal written: <c>505</c>,
 /// <c>431</c>, <c>408</c> or <c>400</c>, with <c>Date</c>, <c>Server</c> and
-/// <see cref="HttpErrorText"/>'s body, with its <c>Content-Type</c> and <c>Content-Length</c> (ADR-0186).
+/// <see cref="HttpErrorText"/>'s body, with its <c>Content-Type</c> and <c>Content-Length</c> (ADR-0186); it has no
+/// body when the request line was read and named <c>HEAD</c> (ADR-0186, decision 3).
 /// </remarks>
 public interface IHttpHeadNotReadRefuser
 {
     /// <summary>
-    /// Decides the refusal written for a head that could not be read. No request target was
-    /// read, so the refusal can name none.
+    /// Decides the refusal written for a head that could not be read. The refuser is given no
+    /// request target, even when a malformed field line followed a request line that named one.
     /// </summary>
     /// <param name="outcome">Why no head was read.</param>
     /// <param name="standardRefusal">The refusal written when the server words it no other way.</param>
