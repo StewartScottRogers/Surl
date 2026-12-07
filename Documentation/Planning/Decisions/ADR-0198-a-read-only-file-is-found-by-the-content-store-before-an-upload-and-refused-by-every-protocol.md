@@ -148,10 +148,10 @@ file unchanged and answers:
 | Protocol | Reply | curl 8.21.0 |
 | --- | --- | --- |
 | SFTP | `CLOSE`: `SSH_FX_FAILURE` `Write failed`, as today | exit 0: libssh2 only logs a failed close (`ssh_state_sftp_close`; measured by the audit) |
-| SCP | `\x01scp: <path>: write error\n`, as today | expected exit 0, unmeasured |
+| SCP | `\x01scp: <path>: write error\n`, as today | exit 0, file unchanged (measured 2026-12-07, reference build curl 8.21.0, SHA-256 `0E773709...8778`; file marked read-only mid-upload) |
 | HTTP/1.1, /2, /3 | `403 Forbidden` after the body | exit 0 (22 with `--fail`) |
 | FTP | `550 Not permitted` in place of `226`; the data connection closed, not reset | exit 18 `server did not report OK, got 550` (measured 2026-12-03) |
-| TFTP | `ERROR` 2 in place of the last `ACK` | expected 69, unmeasured for a late `ERROR` |
+| TFTP | `ERROR` 2 in place of the last `ACK` | exit 69, file unchanged (measured 2026-12-07, reference build curl 8.21.0, SHA-256 `0E773709...8778`; 16 MiB, no rate limit, file marked read-only mid-upload) |
 | SMB | `SMB_COM_CLOSE`: `ERRnoaccess`; the connection stays open | exit 0: `lib/smb.c` ignores the close's status |
 
 The exit 0 rows are curl's own behaviour over these protocols; no reply of Surl's changes them,
