@@ -318,7 +318,7 @@ are described by the "Stand-in for tests" terms above; the wiki page that explai
 | --- | --- | --- |
 | exit code | The number the `surl` process returns. Reuses upstream curl's `CURLE_*` number wherever a server-side meaning carries over; the table is ADR-0005. | `SurlExitCode` (ADR-0005) |
 | fast tests | Every test that needs no network: `dotnet test --filter "TestCategory!=Integration"`. | — |
-| integration test | A test that starts a real process or opens a real socket, such as one that runs pinned upstream curl. | `[TestCategory("Integration")]` |
+| integration test | A test kept out of the fast run because it depends on something outside the process's memory or is slow: running pinned upstream curl or the Curl port's client, touching the real disk (a temp folder or a real file), asking real DNS, TLS handshakes on a real socket, or a long computation such as a full RFC test vector. A fast loopback socket test that needs none of these is a fast test, as most of `Surl.Networking`'s are. | `[TestCategory("Integration")]` |
 | byte script | The ordered bytes of an exchange - what upstream curl sends, what Surl sends back - measured with `Record-CurlExchange.ps1` and replayed through a fake connection in a protocol server's tests. | — |
 
 ## Upstream test cases

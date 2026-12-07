@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Wiki/Glossary.md]
 requirement: none
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2453 — Say in the glossary what makes a test an integration test now that loopback socket tests are fast
 
@@ -22,8 +22,8 @@ The glossary's "integration test" entry describes which tests are marked `[TestC
 
 ## Acceptance criteria
 
-- [ ] The glossary entry for "integration test" is true of every test marked `[TestCategory("Integration")]`, and does not cover fast loopback socket tests such as `Surl.Networking`'s.
-- [ ] No other glossary entry changes.
+- [x] The glossary entry for "integration test" is true of every test marked `[TestCategory("Integration")]`, and does not cover fast loopback socket tests such as `Surl.Networking`'s.
+- [x] No other glossary entry changes.
 
 ## Notes
 
@@ -31,3 +31,4 @@ The glossary's "integration test" entry describes which tests are marked `[TestC
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. Glossary integration-test entry reworded from how the Integration category is used: disk, DNS, TLS, pinned curl, slow vectors; fast loopback socket tests are fast tests.
