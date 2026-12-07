@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitTests]
 requirement: none
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2454 — Make the STOMP SEND-before-one-shot-read test wait for the SEND to reach the bus instead of a 100 ms delay
 
@@ -24,9 +24,9 @@ Replace the fixed delay with a wait on an observable condition: for example, sub
 
 ## Acceptance criteria
 
-- [ ] No test in `Surl.Extended.Protocol.Stomp.UnitTests` waits a fixed wall-clock delay to let a frame reach the bus; each waits for the condition itself, with a timeout.
-- [ ] The test still fails if the server stopped putting a receipt-less `SEND` on the bus.
-- [ ] `dotnet test` of the project passes 20 times in a row (for example in a loop) with no failure.
+- [x] No test in `Surl.Extended.Protocol.Stomp.UnitTests` waits a fixed wall-clock delay to let a frame reach the bus; each waits for the condition itself, with a timeout.
+- [x] The test still fails if the server stopped putting a receipt-less `SEND` on the bus.
+- [x] `dotnet test` of the project passes 20 times in a row (for example in a loop) with no failure.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Replace the fixed delay with a wait on an observable condition: for example, sub
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. STOMP SEND-before-one-shot-read test waits for the retained message on the bus, not a 100 ms delay; 20 runs green
