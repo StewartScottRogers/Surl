@@ -2,7 +2,8 @@ namespace Surl.HttpMessage;
 
 /// <summary>
 /// What <see cref="HttpConnectionReader.ReadRequestHeadAsync"/> read: a request head, or the
-/// named reason there is none.
+/// named reason there is none; when the head failed after its request line was read, also that
+/// line's method, as <see cref="RequestMethod"/>.
 /// </summary>
 public sealed class HttpRequestHeadReadResult
 {

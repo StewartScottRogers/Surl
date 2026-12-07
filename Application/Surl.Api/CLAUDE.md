@@ -144,12 +144,15 @@ horizontal library may reference it (ADR-0099 decision 11).
 
 ## How it is tested
 
-`Application/Surl.Api.UnitTests`, with no network and no disk: `SurlServerHostSeams` is the
-internal seam, and the tests start servers through `ApiTestSeams` - a `FakeListenerFactory`
+`Application/Surl.Api.UnitTests`, with no network beyond loopback: `SurlServerHostSeams` is the
+internal seam, and most tests start servers through `ApiTestSeams` - a `FakeListenerFactory`
 that binds nothing and reports port 49731, an in-memory data directory, an in-memory lock table
 that refuses a second start on a held data directory with 124 as `DataDirectoryLock` does, and
 `SURL_EXTENSIONS=0`. `SurlServerHostSeams.Production` is what the public `StartAsync` uses:
 socket listeners, `DataDirectoryProbe.CanOpen`, `DataDirectoryLock.Take` and the process's
-environment.
+environment. The tests that call the public `StartAsync(options, token)` use those production
+seams and bind real loopback sockets; they are fast tests, not `Integration`
+(`SurlServerTests.KafkaOverTls.cs` connects a `TcpClient` and `SslStream` to the bound port;
+`SurlServerTests.SelfSignedCertificate.cs` and `SurlServerTests.cs` also call it).
 
 A test that needs an extended server (STOMP) sets `AreExtensionsTurnedOn = true` on its options, which overrides the seams' `SURL_EXTENSIONS=0`. The STOMP broker refuses a CONNECT without `login`/`passcode` when no policy loosens it, so such a test seeds an account (`StoreOptions`) and logs in as it; a queue exists for `Messages.EnqueueAsync` only after a client SENDs or SUBSCRIBEs to `/queue/<name>`.
