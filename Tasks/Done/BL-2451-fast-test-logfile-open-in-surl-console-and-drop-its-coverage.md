@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Console, Application/Surl.Console.UnitTests]
 requirement: none
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2451 — Fast-test LogFile.Open in Surl.Console and drop its coverage exclusion
 
@@ -30,13 +30,13 @@ write files under the temporary directory (`CommandLineRunnerTlsTests`, `Command
 
 ## Acceptance criteria
 
-- [ ] `[ExcludeFromCodeCoverage]` is removed from `LogFile.Open`, and `Application/Surl.Console/LogFile.cs` no longer
+- [x] `[ExcludeFromCodeCoverage]` is removed from `LogFile.Open`, and `Application/Surl.Console/LogFile.cs` no longer
       uses it.
-- [ ] The three `LogFileTests` tests run as fast tests (no `Integration` category) on files under
+- [x] The three `LogFileTests` tests run as fast tests (no `Integration` category) on files under
       `Path.GetTempPath()`, platform-neutral, and still assert what they assert today.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Console` (after a full run) shows `LogFile.Open` at 100% line and
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Console` (after a full run) shows `LogFile.Open` at 100% line and
       `Surl.Console` at 100 / 100, and its exclusions section lists nothing under `Application\Surl.Console`.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -46,3 +46,4 @@ write files under the temporary directory (`CommandLineRunnerTlsTests`, `Command
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. LogFile.Open measured by fast tests; Surl.Console 100/100 with no exclusions
