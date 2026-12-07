@@ -8,7 +8,7 @@ depends-on: []
 touches: [Measure-CodeQuality.ps1]
 requirement: none
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2452 — Keep Measure-CodeQuality.ps1 out of the agent worktrees under .claude/worktrees
 
@@ -34,15 +34,15 @@ Two places recurse from `$repositoryRoot` and filter out only `bin`, `obj` and `
 
 ## Acceptance criteria
 
-- [ ] Both file lists take only files tracked in this checkout (for example through `git ls-files`) or skip
+- [x] Both file lists take only files tracked in this checkout (for example through `git ls-files`) or skip
       `.claude\worktrees\`. Whichever is chosen, the comment above each list says why.
-- [ ] With at least one agent worktree present under `.claude\worktrees\`, `Measure-CodeQuality.ps1 -SkipTestRun`
+- [x] With at least one agent worktree present under `.claude\worktrees\`, `Measure-CodeQuality.ps1 -SkipTestRun`
       lists no path starting with `.claude\` in its exclusions section, and lists the same exclusions as
       `git grep -n "ExcludeFromCodeCoverage" -- "*.cs" ":!*UnitTests*"` (42 at 17d97f4ca).
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Cookies.UnitLibrary -SkipTestRun`, with no probe log in the results
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Cookies.UnitLibrary -SkipTestRun`, with no probe log in the results
       directory, builds `Foundation\Surl.Cookies.UnitLibrary\Surl.Cookies.UnitLibrary.csproj` once and no copy of it
       under `.claude\worktrees\` (its "Measuring complexity of ..." line appears once).
-- [ ] The script's `-?` help, or its comment-based help, still describes the behaviour accurately.
+- [x] The script's `-?` help, or its comment-based help, still describes the behaviour accurately.
 
 ## Notes
 
@@ -56,3 +56,4 @@ Two places recurse from `$repositoryRoot` and filter out only `bin`, `obj` and `
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. Measure-CodeQuality.ps1 skips .claude/worktrees in the exclusions scan and the -Library probe list
