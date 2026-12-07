@@ -283,5 +283,10 @@ here is the package's README. `.github/workflows/release.yml` packs it, installs
 
 Keep this project thin: parsing belongs in `Surl.Cli`, serving in `Surl.Core`, each
 protocol in its own library. Code here is wiring, tested in `Surl.Console.UnitTests`
-with a fake listener factory; the real-socket and real-disk paths are
-`[TestCategory("Integration")]`.
+with a fake listener factory. Tests that use only loopback or Unix sockets
+(`CommandLineRunnerProxyTests`, `CommandLineRunnerSocksTests`,
+`CommandLineRunnerUnixSocketTests`) or a file the test owns (`LogFileTests`) are fast tests
+with no category (`.claude/rules/testing.md` holds the rule). The tests that read or write a
+file straight in the shared temp folder, or run the real `Program`, are
+`[TestCategory("Integration")]`: `CommandLineRunnerAuthenticationTests` (`--user-file`),
+`CommandLineRunnerConfigFileTests` (`-K`) and `ProgramTests` (a served directory).
