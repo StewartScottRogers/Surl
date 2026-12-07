@@ -62,7 +62,7 @@ internal sealed class HttpRequestHeadLineReader(HttpMessageProtocol protocol, bo
         var failure = HttpFieldLineParser.Parse(content, out var field);
         if (failure is { } outcome)
         {
-            return skipsMalformedFieldLines ? null : HttpRequestHeadReadResult.NoHead(outcome);
+            return skipsMalformedFieldLines ? null : HttpRequestHeadReadResult.NoHead(outcome, method);
         }
 
         fields.Add(field!);

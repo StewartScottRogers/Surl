@@ -17,7 +17,8 @@ Public, because a server uses them:
   malformed (`505`, `431`, `408`, `400`, a missing or repeated `Host`, an invalid
   `Content-Length`) with `Date`, `Server: surl`, ADR-0186's text body (`HttpErrorText`: its
   `Content-Type` and `Content-Length`; a refused malformed `HEAD` gets those fields and no body
-  byte, while a head that could not be read has no known method and keeps the text) and
+  byte, as does a head that could not be read after its request line named a `HEAD`; one whose
+  request line was not read has no known method and keeps the text) and
   `Connection: close` before the handler sees it, answers the rest through the handler, and keeps or closes.
 - `IHttpRequestHandler`, `HttpRequest`, `HttpAnswer`, `HttpAnswerBody` (none, bytes, a range
   of a content-store file - a `ContentFile` names the `ContentStore` it is copied from - or

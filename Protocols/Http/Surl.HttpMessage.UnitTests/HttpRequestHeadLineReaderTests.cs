@@ -43,6 +43,17 @@ public sealed class HttpRequestHeadLineReaderTests
         var result = reader.AcceptLine("Host : h\r"u8);
 
         Assert.AreEqual(HttpRequestHeadReadOutcome.WhitespaceBeforeColon, result!.Outcome);
+        Assert.AreEqual("GET", result.RequestMethod);
+    }
+
+    [TestMethod]
+    public void AcceptLine_MalformedRequestLine_NamesNoMethod()
+    {
+        var reader = new HttpRequestHeadLineReader(HttpMessageProtocol.Http11);
+
+        var result = reader.AcceptLine("GET / HTTP/2.0\r"u8);
+
+        Assert.IsNull(result!.RequestMethod);
     }
 
     [TestMethod]
