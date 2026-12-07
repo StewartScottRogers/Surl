@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0004-the-listener-seam-and-the-exchange-context.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md]
 requirement: NFR-001
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2456 — Amend ADR-0004 section 8 and restate NFR-001 for fast tests on loopback sockets
 
@@ -62,3 +62,4 @@ Found by the align-and-document audit of 2026-12-07 (changes since 2026-12-05).
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. ADR-0004 Amendment 1, README row and NFR-001 state the loopback fast-test rule
