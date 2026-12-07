@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary/GcsJsonRequestAnswerer.cs]
 requirement: FR-068
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2459 — Name includeTrailingDelimiter and folder objects in the GCS JSON objects.list comment
 
@@ -28,10 +28,10 @@ The project `CLAUDE.md` (line 87) and the matrix row GCSJ:ObjectsList-2 already 
 
 ## Acceptance criteria
 
-- [ ] The comment above `ListObjectsAsync` names `includeTrailingDelimiter` (with a `delimiter`,
+- [x] The comment above `ListObjectsAsync` names `includeTrailingDelimiter` (with a `delimiter`,
       the real objects whose whole name is a common prefix are also items) and cites ADR-0148
       amendments 4 and 5.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
@@ -41,3 +41,4 @@ Found by the align-and-document audit of 2026-12-07 (changes since 2026-12-05).
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. objects.list comment names includeTrailingDelimiter and folder objects
