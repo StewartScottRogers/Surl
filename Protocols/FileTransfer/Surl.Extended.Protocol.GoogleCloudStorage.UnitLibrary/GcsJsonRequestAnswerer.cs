@@ -147,7 +147,10 @@ internal sealed class GcsJsonRequestAnswerer(ContentStore store, GcsObjectProper
         return await insert.AnswerAsync(reply, request, target, route, caller, resources, cancellationToken);
     }
 
-    // objects.list: a listing needs --list-directories; prefix, delimiter, offsets, maxResults and pageToken.
+    // objects.list: a listing needs --list-directories; prefix, delimiter, offsets, maxResults, pageToken and
+    // includeTrailingDelimiter. The folder objects a client put are read (properties.ReadFolderObjectsAsync); with a
+    // delimiter, includeTrailingDelimiter=true also lists as items the real objects whose whole name is a common
+    // prefix (GcsListPage.PrefixObjects) and invents none (ADR-0148 amendments 4 and 5).
     private async Task<HttpAnswer> ListObjectsAsync(GcsReply reply, GcsRequestTarget target, GcsJsonRoute route, ContentCaller caller, GcsJsonResources resources, CancellationToken cancellationToken)
     {
         if (!store.ExposureOptions.ListDirectories)
