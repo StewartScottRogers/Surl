@@ -17,7 +17,7 @@ public sealed partial class StompServerConnectionTests
             configuration: new MessageBusConfiguration { Topics = [new DeclaredTopic("news", retain: true)] });
         var publisher = await StompTestSession.StartAsync(bus);
         publisher.Send("SEND\ndestination:/topic/news\n\nhello\0");
-        await SettleAsync();
+        await WaitUntilRetainedAsync(bus, "news");
         using var oneShotReader = bus.PublishingConnections.Join();
 
         var caughtUp = await oneShotReader.WaitForEarlierConnectionsAsync(new ManualTimeProvider(), TestContext.CancellationToken)
@@ -45,7 +45,15 @@ public sealed partial class StompServerConnectionTests
         Assert.IsTrue(caughtUp);
     }
 
-    // Nothing orders a client's bytes against a later connection (ADR-0100 decision 3.11): give the
-    // publisher's waiting read the moment it needs to resume, so a loaded machine cannot race it.
-    private Task SettleAsync() => Task.Delay(TimeSpan.FromMilliseconds(100), TimeProvider.System, TestContext.CancellationToken);
+    // Nothing orders a client's bytes against a later connection (ADR-0100 decision 3.11): wait for the
+    // condition itself - the frame's message retained on the bus - never for a wall-clock delay.
+    private async Task WaitUntilRetainedAsync(Surl.MessageBus.MessageBus bus, string topic)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        while (bus.Connect().Subscribe(topic, _ => { }, includeRetained: true).RetainedMessages.Count == 0)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), TimeProvider.System, timeout.Token);
+        }
+    }
 }
