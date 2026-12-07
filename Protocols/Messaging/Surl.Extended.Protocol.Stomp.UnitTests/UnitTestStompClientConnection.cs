@@ -16,6 +16,9 @@ internal sealed class UnitTestStompClientConnection : IConnection
     private readonly Lock gate = new();
     private readonly StringBuilder written = new();
     private readonly TaskCompletionSource readAfterCompletedWrites = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private TaskCompletionSource inputFullyRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private long bytesSent;
+    private long bytesRead;
     private ReadOnlyMemory<byte> current;
     private int writes;
 
@@ -60,7 +63,35 @@ internal sealed class UnitTestStompClientConnection : IConnection
         }
     }
 
-    public void Send(string text) => inbound.Writer.TryWrite(Encoding.UTF8.GetBytes(text));
+    /// <summary>
+    /// Completes when the server has taken every byte sent so far from a read, though it may not yet
+    /// have handled them: what the bus's guarantee to a later connection covers (ADR-0100 decision 3.11).
+    /// </summary>
+    public Task InputFullyRead
+    {
+        get
+        {
+            lock (gate)
+            {
+                return inputFullyRead.Task;
+            }
+        }
+    }
+
+    public void Send(string text)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        lock (gate)
+        {
+            bytesSent += bytes.Length;
+            if (inputFullyRead.Task.IsCompleted)
+            {
+                inputFullyRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            }
+        }
+
+        inbound.Writer.TryWrite(bytes);
+    }
 
     public void Close() => inbound.Writer.TryComplete();
 
@@ -84,6 +115,15 @@ internal sealed class UnitTestStompClientConnection : IConnection
         var count = Math.Min(buffer.Length, current.Length);
         current[..count].CopyTo(buffer);
         current = current[count..];
+        lock (gate)
+        {
+            bytesRead += count;
+            if (bytesRead == bytesSent)
+            {
+                inputFullyRead.TrySetResult();
+            }
+        }
+
         return count;
     }
 

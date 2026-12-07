@@ -77,6 +77,9 @@ internal sealed partial class StompTestSession
         return WaitForAsync($"RECEIPT\nreceipt-id:{receipt}\n\n\0");
     }
 
+    /// <summary>Waits until the server has taken every byte sent so far from a read.</summary>
+    public Task WaitUntilServerHasReadInputAsync() => Connection.InputFullyRead.WaitAsync(WaitLimit);
+
     /// <summary>Waits until the server has written <paramref name="text"/> after CONNECTED.</summary>
     public Task WaitForAsync(string text) => WaitUntilAsync(() => Answers.Contains(text, StringComparison.Ordinal));
 
