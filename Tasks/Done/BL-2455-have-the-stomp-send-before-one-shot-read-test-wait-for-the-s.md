@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitTests]
 requirement: none
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2455 — Have the STOMP SEND-before-one-shot-read test wait for the server to consume the SEND bytes, not for the bus to retain them
 
@@ -24,9 +24,9 @@ What the guarantee covers is bytes the server has already read from the client. 
 
 ## Acceptance criteria
 
-- [ ] The test joins `PublishingConnections` after the server has read the `SEND` bytes and before it asserts the message is retained; it has no fixed wall-clock delay and no poll on the retained message before the join.
-- [ ] The test fails if `StompServerConnection` stops joining `PublishingConnections` (check by commenting the join out locally).
-- [ ] `dotnet test` of the project passes 20 times in a row.
+- [x] The test joins `PublishingConnections` after the server has read the `SEND` bytes and before it asserts the message is retained; it has no fixed wall-clock delay and no poll on the retained message before the join.
+- [x] The test fails if `StompServerConnection` stops joining `PublishingConnections` (check by commenting the join out locally).
+- [x] `dotnet test` of the project passes 20 times in a row.
 
 ## Notes
 
@@ -34,3 +34,4 @@ What the guarantee covers is bytes the server has already read from the client. 
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. STOMP SEND test now holds the publish open, joins after the server has read the SEND bytes, and fails if the join is removed; 20/20 passes.
