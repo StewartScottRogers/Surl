@@ -8,7 +8,7 @@ depends-on: []
 touches: [Surl.HttpServing.UnitLibrary, Surl.HttpServing.UnitTests]
 requirement: none
 created: 2026-12-07
-completed:
+completed: 2026-12-07
 ---
 # BL-2448 — Send no body when a HEAD whose request line was read is refused for a malformed header line
 
@@ -31,12 +31,12 @@ Where to start:
 
 ## Acceptance criteria
 
-- [ ] A unit test sends `HEAD / HTTP/1.1\r\nHost: x\r\nBad Name: x\r\n\r\n` and asserts the response is a 400 head with no bytes after the blank line.
-- [ ] A unit test does the same for an obsolete folded header line.
-- [ ] A `GET` refused for the same malformed line still gets its 400 body.
-- [ ] A request whose request line itself cannot be read still gets the 400 body, since its method is unknown.
-- [ ] `Surl.HttpServing.UnitLibrary/CLAUDE.md` no longer says the method is ignored on this path.
-- [ ] Line and branch coverage of `Surl.HttpServing.UnitLibrary` stay at 100%.
+- [x] A unit test sends `HEAD / HTTP/1.1\r\nHost: x\r\nBad Name: x\r\n\r\n` and asserts the response is a 400 head with no bytes after the blank line.
+- [x] A unit test does the same for an obsolete folded header line.
+- [x] A `GET` refused for the same malformed line still gets its 400 body.
+- [x] A request whose request line itself cannot be read still gets the 400 body, since its method is unknown.
+- [x] `Surl.HttpServing.UnitLibrary/CLAUDE.md` no longer says the method is ignored on this path.
+- [x] Line and branch coverage of `Surl.HttpServing.UnitLibrary` stay at 100%.
 
 ## Notes
 
@@ -44,3 +44,4 @@ Where to start:
 
 - 2026-12-07: Created.
 - 2026-12-07: Backlog -> Doing.
+- 2026-12-07: Doing -> Done. A HEAD refused for a malformed header line gets the 400 head and no body
