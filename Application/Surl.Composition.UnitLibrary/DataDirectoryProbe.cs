@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace Surl.Composition;
 
 /// <summary>
@@ -14,7 +12,6 @@ public static class DataDirectoryProbe
     /// </summary>
     /// <param name="path">The data directory, as given with <c>--directory</c>.</param>
     /// <returns><see langword="true"/> when the directory opened and could be read.</returns>
-    [ExcludeFromCodeCoverage(Justification = "Asks the disk; covered by the integration tests in DataDirectoryProbeTests.")]
     public static bool CanOpen(string path)
     {
         try

@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace Surl.Composition;
 
 /// <summary>
@@ -28,7 +26,6 @@ public static class DataDirectoryLock
     /// <see cref="DataDirectoryLockOutcome.CouldNotCreate"/> when the folder cannot be created
     /// or the file cannot be opened for lack of permission.
     /// </returns>
-    [ExcludeFromCodeCoverage(Justification = "Asks the disk; covered by the integration tests in DataDirectoryLockTests.")]
     public static DataDirectoryLockOutcome Take(string dataDirectory)
     {
         var stateFolder = Path.Join(Path.GetFullPath(dataDirectory), StateFolderName);

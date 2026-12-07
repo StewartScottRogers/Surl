@@ -296,7 +296,7 @@ rather than writing it, and the warning writers take the log `TextWriter` they w
   URL), `plaintext` against `--allow-plaintext-auth`, reads the `bind-password-file` (first line, 64 KiB; `(37)`, `(2)`)
   and the `ca-file` (`(77)`) through `ReadStartFile`, and builds the `LdapAccountSource` over
   `SurlServerCompositionSeams.LdapDirectoryConnector` or the internal `TlsClientLdapDirectoryConnector` (an adapter
-  over `Surl.Networking`'s `TlsClientConnector`, tested over loopback in `Integration` tests). `AuthenticationComposition.Compose`
+  over `Surl.Networking`'s `TlsClientConnector`, tested over loopback sockets in fast tests). `AuthenticationComposition.Compose`
   sets it on `AuthenticationSettings.LdapAccountSource`; `DirectoryNoteSink` carries its per-login notes to the log once
   `ComposedServing` attaches it; `WriteWarning` and `WriteStartLine` write the `;plaintext` warning and the `Account source:`
   note. The directory is never contacted at start.

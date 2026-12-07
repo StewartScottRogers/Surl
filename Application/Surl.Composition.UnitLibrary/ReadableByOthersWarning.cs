@@ -64,14 +64,24 @@ public static class ReadableByOthersWarning
     /// </summary>
     /// <param name="path">The file's path as given.</param>
     /// <returns>The mode, or <see langword="null"/>.</returns>
-    [ExcludeFromCodeCoverage(Justification = "Calls File.GetUnixFileMode off Windows; covered by ReadableByOthersWarningTests on Linux and macOS.")]
-    public static UnixFileMode? ReadDiskMode(string path)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            return null;
-        }
+    public static UnixFileMode? ReadDiskMode(string path) =>
+        ReadDiskMode(path, OperatingSystem.IsWindows(), ReadUnixMode);
 
+    /// <summary>
+    /// Reads the mode with <paramref name="readUnixMode"/> unless <paramref name="isWindows"/>, where
+    /// there is none to read.
+    /// </summary>
+    /// <param name="path">The file's path as given.</param>
+    /// <param name="isWindows">Whether the operating system is Windows.</param>
+    /// <param name="readUnixMode">Reads the mode on any other operating system.</param>
+    /// <returns>The mode, or <see langword="null"/>.</returns>
+    internal static UnixFileMode? ReadDiskMode(string path, bool isWindows, Func<string, UnixFileMode?> readUnixMode) =>
+        isWindows ? null : readUnixMode(path);
+
+    [ExcludeFromCodeCoverage(Justification = "Calls File.GetUnixFileMode, which Windows lacks; ReadableByOthersWarningTests reads real modes on Linux and macOS.")]
+    [SuppressMessage("Interoperability", "CA1416", Justification = "Only called when the operating system is not Windows: ReadDiskMode passes OperatingSystem.IsWindows().")]
+    private static UnixFileMode? ReadUnixMode(string path)
+    {
         try
         {
             return File.GetUnixFileMode(path);

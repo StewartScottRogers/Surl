@@ -4,7 +4,6 @@ namespace Surl.Composition;
 public sealed class DataDirectoryProbeTests
 {
     [TestMethod]
-    [TestCategory("Integration")]
     public void CanOpen_ExistingDirectory_ReturnsTrue()
     {
         var directory = Directory.CreateTempSubdirectory("surl-probe-");
@@ -21,7 +20,6 @@ public sealed class DataDirectoryProbeTests
     }
 
     [TestMethod]
-    [TestCategory("Integration")]
     public void CanOpen_MissingDirectory_ReturnsFalse()
     {
         var missing = Path.Combine(Path.GetTempPath(), "surl-missing-" + Guid.NewGuid().ToString("N"));
@@ -32,7 +30,6 @@ public sealed class DataDirectoryProbeTests
     }
 
     [TestMethod]
-    [TestCategory("Integration")]
     public void CanOpen_File_ReturnsFalse()
     {
         var file = Path.GetTempFileName();

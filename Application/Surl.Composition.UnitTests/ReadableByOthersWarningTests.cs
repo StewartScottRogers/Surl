@@ -142,7 +142,22 @@ public sealed class ReadableByOthersWarningTests
     }
 
     [TestMethod]
-    [TestCategory("Integration")]
+    public void ReadDiskMode_WindowsGivenOrNot_ReadsTheModeOnlyOffWindows()
+    {
+        var asked = new List<string>();
+        UnixFileMode? Reader(string file)
+        {
+            asked.Add(file);
+            return UnixFileMode.UserRead;
+        }
+
+        Assert.IsNull(ReadableByOthersWarning.ReadDiskMode("a", isWindows: true, Reader));
+        Assert.IsEmpty(asked);
+        Assert.AreEqual(UnixFileMode.UserRead, ReadableByOthersWarning.ReadDiskMode("b", isWindows: false, Reader));
+        CollectionAssert.AreEqual(new[] { "b" }, asked);
+    }
+
+    [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
     public void ReadDiskMode_OnWindows_ReportsNoMode()
     {
@@ -158,7 +173,6 @@ public sealed class ReadableByOthersWarningTests
     }
 
     [TestMethod]
-    [TestCategory("Integration")]
     [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public void ReadDiskMode_OffWindows_ReportsTheFilesModeAndNoneForAMissingFile()
