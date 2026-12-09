@@ -66,7 +66,7 @@ public sealed partial class ComposedStores
     public Task RestoreAsync(ComposedSnapshot snapshot, IReadOnlyCollection<StoreName> stores, CancellationToken cancellationToken)
     {
         ThrowIfNotTakenHere(snapshot);
-        var named = ControlsOf(stores).Select(control => control.Store).ToList();
+        var named = ControlsOf(stores).Select(control => control.Name).ToList();
         ThrowForTheFirstStoreMissing(named, snapshot.StoreNames, NotInSnapshot);
 
         return RestoreStoresAsync([.. snapshot.Taken.Where(taken => named.Contains(taken.Store))], cancellationToken);
@@ -101,7 +101,7 @@ public sealed partial class ComposedStores
     }
 
     // The named stores' controls, in RegisteredStoreOrder, refused before anything changes.
-    private IReadOnlyList<ComposedStoreRegistration> ControlsOf(IReadOnlyCollection<StoreName> stores)
+    private IReadOnlyList<ISurlStore> ControlsOf(IReadOnlyCollection<StoreName> stores)
     {
         ArgumentNullException.ThrowIfNull(stores);
         var named = stores.ToHashSet();
@@ -111,7 +111,7 @@ public sealed partial class ComposedStores
         }
 
         ThrowForTheFirstStoreMissing(named, RegisteredStoreOrder, NotHeld);
-        return [.. controls.Where(control => named.Contains(control.Store))];
+        return [.. controls.Where(control => named.Contains(control.Name))];
     }
 
     // Names the first missing store in declaration order of the built-in stores, then custom ones by name (ADR-0195, decision 2).
@@ -136,12 +136,12 @@ public sealed partial class ComposedStores
         }
     }
 
-    private async Task ResetStoresAsync(IReadOnlyList<ComposedStoreRegistration> reset, CancellationToken cancellationToken)
+    private async Task ResetStoresAsync(IReadOnlyList<ISurlStore> reset, CancellationToken cancellationToken)
     {
-        var separatesMailAndAccounts = HoldsExactlyOneOfMailAndAccounts(reset.Select(control => control.Store));
+        var separatesMailAndAccounts = HoldsExactlyOneOfMailAndAccounts(reset.Select(control => control.Name));
         foreach (var control in reset)
         {
-            await RunStoreStepAsync(control.Store, "reset", () => control.ResetAsync(cancellationToken), separatesMailAndAccounts);
+            await RunStoreStepAsync(control.Name, "reset", () => control.ResetAsync(cancellationToken), separatesMailAndAccounts);
         }
     }
 

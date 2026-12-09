@@ -68,7 +68,7 @@ public sealed partial class ComposedStores
     private readonly LdapProtocolServer? ldapServer;
     private readonly RedisKeyspace? redisKeyspace;
     private readonly DnsZoneSet? dnsZones;
-    private readonly List<ComposedStoreRegistration> controls;
+    private readonly List<ISurlStore> controls;
     private readonly AccountBook? proxyAccounts;
     private readonly ISurlEventPublisher events;
     private readonly MailOwnerAgreement mailOwnerAgreement;
@@ -80,7 +80,7 @@ public sealed partial class ComposedStores
         MessageBus.MessageBus bus,
         AccountBook accounts,
         long maxSnapshotBytes = DefaultMaxSnapshotBytes,
-        IReadOnlyList<ComposedStoreRegistration>? additionalRegistrations = null,
+        IReadOnlyList<ISurlStore>? additionalRegistrations = null,
         LdapProtocolServer? ldapServer = null,
         RedisKeyspace? redisKeyspace = null,
         DnsZoneSet? dnsZones = null,
@@ -121,7 +121,10 @@ public sealed partial class ComposedStores
     /// The order a whole instance is reset, snapshotted and restored in: <see cref="StoreOrder"/>, then
     /// any store registered after the four.
     /// </summary>
-    public IReadOnlyList<StoreName> RegisteredStoreOrder => [.. controls.Select(control => control.Store)];
+    public IReadOnlyList<StoreName> RegisteredStoreOrder => [.. controls.Select(control => control.Name)];
+
+    /// <summary>The stores this instance controls, as <see cref="ISurlStore"/>s in <see cref="RegisteredStoreOrder"/>, for the tests.</summary>
+    internal IReadOnlyList<ISurlStore> RegisteredStores => controls;
 
     /// <summary>
     /// The most bytes a snapshot may hold, every store's together; a snapshot past it is refused,
@@ -244,29 +247,29 @@ public sealed partial class ComposedStores
         }
     }
 
-    private ComposedStoreRegistration ControlOf(StoreName store) =>
-        controls.FirstOrDefault(control => control.Store == store)
+    private ISurlStore ControlOf(StoreName store) =>
+        controls.FirstOrDefault(control => control.Name == store)
         ?? throw new ArgumentOutOfRangeException(nameof(store), store.Text, "The store is not one an instance holds.");
 
-    private async Task<ComposedSnapshot> TakeSnapshotOfAsync(IReadOnlyList<ComposedStoreRegistration> taken, CancellationToken cancellationToken)
+    private async Task<ComposedSnapshot> TakeSnapshotOfAsync(IReadOnlyList<ISurlStore> taken, CancellationToken cancellationToken)
     {
         List<TakenSnapshot> snapshots = [];
         long byteCount = 0;
         foreach (var control in taken)
         {
-            TakenSnapshot? snapshot = null;
+            StoreSnapshot? snapshot = null;
             await RunNamingTheStoreAsync(
-                control.Store,
+                control.Name,
                 "snapshotted",
                 async () => snapshot = await control.TakeSnapshotAsync(MaxSnapshotBytes - byteCount, cancellationToken));
             byteCount += snapshot!.ByteCount;
             if (byteCount > MaxSnapshotBytes)
             {
                 throw new ComposedStoreException(
-                    control.Store, $"The snapshot would hold {byteCount} bytes, more than the {MaxSnapshotBytes} it may hold.");
+                    control.Name, $"The snapshot would hold {byteCount} bytes, more than the {MaxSnapshotBytes} it may hold.");
             }
 
-            snapshots.Add(snapshot);
+            snapshots.Add(new TakenSnapshot(control.Name, snapshot.ByteCount, snapshot.RestoreAsync));
         }
 
         return new ComposedSnapshot(this, snapshots);

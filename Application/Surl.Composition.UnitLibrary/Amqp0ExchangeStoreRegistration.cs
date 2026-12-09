@@ -49,5 +49,8 @@ internal static class Amqp0ExchangeStoreRegistration
                             events.Publish(new StoreChangedEvent(StoreKind.Exchanges, StoreChange.Restored, string.Empty, null, null));
                             return Task.CompletedTask;
                         }));
-                });
+                })
+                {
+                    LoadsAfter = [StoreName.Zones],
+                };
 }

@@ -35,5 +35,8 @@ internal static class LdapDirectoryStoreRegistration
                         ldapServer.RestoreDirectory(snapshot);
                         return Task.CompletedTask;
                     }));
-            });
+            })
+            {
+                LoadsAfter = [StoreName.Mail],
+            };
 }

@@ -17,13 +17,13 @@ internal static class SameKindStoreRegistrations
     /// </summary>
     /// <param name="kind">The combined entry's store name, which every registration is expected to
     /// have; this is not checked.</param>
-    /// <param name="registrations">The registrations; null ones, for a server not composed, are left out.</param>
+    /// <param name="registrations">The stores; null ones, for a server not composed, are left out.</param>
     /// <returns><see langword="null"/> when none is given; the only one given, unchanged; otherwise a
     /// new entry whose snapshot holds the sum of their bytes. Each is offered the same free bytes, and
     /// the sum is not bounded here.</returns>
-    public static ComposedStoreRegistration? Combine(StoreName kind, params ComposedStoreRegistration?[] registrations)
+    public static ISurlStore? Combine(StoreName kind, params ISurlStore?[] registrations)
     {
-        ComposedStoreRegistration[] present = [.. registrations.OfType<ComposedStoreRegistration>()];
+        ISurlStore[] present = [.. registrations.OfType<ISurlStore>()];
 
         return present.Length switch
         {
@@ -42,9 +42,9 @@ internal static class SameKindStoreRegistrations
         };
     }
 
-    private static async Task<TakenSnapshot> TakeAllAsync(StoreName kind, ComposedStoreRegistration[] present, long freeBytes, CancellationToken cancellationToken)
+    private static async Task<TakenSnapshot> TakeAllAsync(StoreName kind, ISurlStore[] present, long freeBytes, CancellationToken cancellationToken)
     {
-        List<TakenSnapshot> taken = [];
+        List<StoreSnapshot> taken = [];
         foreach (var registration in present)
         {
             taken.Add(await registration.TakeSnapshotAsync(freeBytes, cancellationToken));

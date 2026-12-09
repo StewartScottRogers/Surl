@@ -243,6 +243,15 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   the first flow and always gives it the live account lookup, so the PSK suites are offered while no account exists
   (every identity then ends in `decrypt_error`) and an account added later logs in. Tests: `CoapsCompositionTests`.
 
+- Every store `ComposedStores` controls is an `ISurlStore` (ADR-0200 decisions 2 and 3, BL-2469): `ComposedStoreRegistration`
+  is a class implementing it over its constructor delegates (a `TakenSnapshot` delegate is adapted to the `StoreSnapshot`;
+  `FolderName` is `null`, `LoadAsync` and `SaveAsync` do nothing until BL-2506 to BL-2510), `SameKindStoreRegistrations.Combine`
+  joins `ISurlStore`s, and `ComposedStores`' constructor takes `IReadOnlyList<ISurlStore>?` for the additional ones, so a
+  later store needs no edit to `ComposedStores.cs` or `SurlServerComposition.Start.cs`. The built-ins declare no
+  `Dependencies`; `LoadsAfter` is content after directory, mail after bus, directory after mail, zones after content,
+  exchanges after zones; the mail registration declares `StoreAgreement(accounts, ...)`, which `ComposedStores` does not
+  yet run (BL-2470 moves the rule). The order stays the list's until BL-2484. Tests: `BuiltInStoreDeclarationsTests`.
+
 The types are `public` because more than one host calls them, but they are not a supported
 programming interface and may change in any release.
 

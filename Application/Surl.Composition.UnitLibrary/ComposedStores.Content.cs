@@ -134,5 +134,8 @@ public sealed partial class ComposedStores
     }
 
     private ComposedStoreRegistration ContentRegistration() =>
-        new(StoreKind.Content, cancellationToken => content.ResetAsync(MetadataIndex, cancellationToken), TakeContentSnapshotAsync);
+        new(StoreKind.Content, cancellationToken => content.ResetAsync(MetadataIndex, cancellationToken), TakeContentSnapshotAsync)
+        {
+            LoadsAfter = [StoreName.Directory],
+        };
 }

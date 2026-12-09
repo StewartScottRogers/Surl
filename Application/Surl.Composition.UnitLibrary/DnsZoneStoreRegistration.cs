@@ -35,5 +35,8 @@ internal static class DnsZoneStoreRegistration
                         zones.Restore(snapshot);
                         return Task.CompletedTask;
                     }));
-            });
+            })
+            {
+                LoadsAfter = [StoreName.Content],
+            };
 }
