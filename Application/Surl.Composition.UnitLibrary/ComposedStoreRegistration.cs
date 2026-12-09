@@ -35,6 +35,9 @@ internal sealed class ComposedStoreRegistration(
     public IReadOnlyList<StoreAgreement> Agreements { get; init; } = [];
 
     /// <inheritdoc />
+    public IReadOnlyList<StoreOperation> Operations { get; init; } = [];
+
+    /// <inheritdoc />
     public string? FolderName => null;
 
     /// <inheritdoc />

@@ -12,19 +12,7 @@ public sealed partial class ComposedStores
     /// <returns><see cref="ComposedReadOutcome.Found"/> with the LDIF text;
     /// <see cref="ComposedReadOutcome.NotFound"/> when no <c>ldap</c> or <c>ldaps</c> listen URL is served;
     /// <see cref="ComposedReadOutcome.TooLarge"/> when the text is over <see cref="MaxReadBytes"/> bytes.</returns>
-    public ComposedReadResult<string> ReadDirectoryLdif()
-    {
-        if (ldapServer is null)
-        {
-            return ComposedReadResult<string>.Failed(ComposedReadOutcome.NotFound, "This instance holds no LDAP directory.");
-        }
-
-        var ldif = ldapServer.ExportDirectoryLdif();
-        var byteCount = System.Text.Encoding.UTF8.GetByteCount(ldif);
-        return byteCount > MaxReadBytes
-            ? ComposedReadResult<string>.Failed(ComposedReadOutcome.TooLarge, $"The directory holds {byteCount} bytes of LDIF, more than the {MaxReadBytes} a read returns.")
-            : ComposedReadResult<string>.Of(ldif);
-    }
+    public ComposedReadResult<string> ReadDirectoryLdif() => LdapDirectoryStoreRegistration.ReadLdif(ldapServer);
 
     /// <summary>
     /// Adds LDIF content records to the LDAP directory, all or none, as
@@ -55,11 +43,6 @@ public sealed partial class ComposedStores
     /// <exception cref="ArgumentNullException"><paramref name="ldif"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The text is not LDIF content the directory, or for a kept seed
     /// the directory a reset returns to, can add, or no <c>ldap</c> or <c>ldaps</c> listen URL is served.</exception>
-    public Task SeedEntriesAsync(string ldif, bool keepOnReset, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var server = ldapServer ?? throw new InvalidOperationException("This instance holds no LDAP directory.");
-        server.SeedDirectoryEntries(ldif, keepOnReset);
-        return Task.CompletedTask;
-    }
+    public Task SeedEntriesAsync(string ldif, bool keepOnReset, CancellationToken cancellationToken) =>
+        LdapDirectoryStoreRegistration.SeedEntries(ldapServer, ldif, keepOnReset, cancellationToken);
 }
