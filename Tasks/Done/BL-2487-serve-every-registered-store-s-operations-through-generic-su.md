@@ -8,7 +8,7 @@ depends-on: [BL-2465, BL-2486]
 touches: [Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2487 — Serve every registered store's operations through generic surl-mcp tools
 
@@ -50,3 +50,4 @@ Register the tools wherever the existing tools are listed.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): no longer depends on BL-2484. The tools call `SurlServer.DescribeStores` and `RunStoreOperationAsync` (BL-2486), which read `ComposedStores`' held stores whether or not `ComposedStores` is built from the registry yet; criterion 1 now compares with `DescribeStores` rather than a fixed list, so it does not wait for every store move. Touches unchanged (the `Surl.Mcp` projects); it serialises with BL-2465 and BL-2497 there.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Delivered: list_store_operations and run_store_operation tools; Measure-CodeQuality 0 failing for Surl.Mcp.UnitLibrary and Surl.Mcp.
+- 2026-12-09: Doing -> Done. surl-mcp lists and runs any store's operations through list_store_operations and run_store_operation
