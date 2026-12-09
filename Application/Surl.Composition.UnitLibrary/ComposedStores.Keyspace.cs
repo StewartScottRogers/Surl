@@ -16,23 +16,8 @@ public sealed partial class ComposedStores
     /// absent or expired key, or when no <c>redis</c> or <c>rediss</c> listen URL is served;
     /// <see cref="ComposedReadOutcome.TooLarge"/> for a string over <see cref="MaxReadBytes"/>;
     /// <see cref="ComposedReadOutcome.Refused"/> for a database outside 0 to 15.</returns>
-    public ComposedReadResult<RedisKeyContents> ReadKey(int database, ReadOnlyMemory<byte> key)
-    {
-        if (database is < 0 or >= 16)
-        {
-            return ComposedReadResult<RedisKeyContents>.Failed(ComposedReadOutcome.Refused, "The database must be 0 to 15.");
-        }
-
-        var read = redisKeyspace?.ReadKey(database, key);
-        if (read is null)
-        {
-            return ComposedReadResult<RedisKeyContents>.Failed(ComposedReadOutcome.NotFound, "No such key.");
-        }
-
-        return read.Info.ByteCount > MaxReadBytes
-            ? ComposedReadResult<RedisKeyContents>.Failed(ComposedReadOutcome.TooLarge, $"The value holds {read.Info.ByteCount} bytes, more than the {MaxReadBytes} a read returns.")
-            : ComposedReadResult<RedisKeyContents>.Of(read);
-    }
+    public ComposedReadResult<RedisKeyContents> ReadKey(int database, ReadOnlyMemory<byte> key) =>
+        RedisKeyspaceStoreRegistration.Read(redisKeyspace, database, key);
 
     /// <summary>
     /// Lists live Redis keys matching a <c>KEYS</c> glob in ordinal order of their bytes, one page at a time, as
@@ -46,17 +31,8 @@ public sealed partial class ComposedStores
     /// <returns>The page; <see cref="ComposedReadOutcome.Refused"/> for a limit outside 1 to 1000 or a database
     /// outside 0 to 15; an empty page when no <c>redis</c> or <c>rediss</c> listen URL is served.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pattern"/> is <see langword="null"/>.</exception>
-    public ComposedReadResult<ComposedKeyPage> ListKeys(int database, string pattern, ReadOnlyMemory<byte> after = default, int limit = 100)
-    {
-        ArgumentNullException.ThrowIfNull(pattern);
-        if (limit is < 1 or > 1000 || database is < 0 or >= 16)
-        {
-            return ComposedReadResult<ComposedKeyPage>.Failed(ComposedReadOutcome.Refused, "The limit must be 1 to 1000 and the database 0 to 15.");
-        }
-
-        var page = redisKeyspace?.ListKeys(database, pattern, after, limit);
-        return ComposedReadResult<ComposedKeyPage>.Of(page is null ? new([], false) : new(page.Keys, page.HasMore));
-    }
+    public ComposedReadResult<ComposedKeyPage> ListKeys(int database, string pattern, ReadOnlyMemory<byte> after = default, int limit = 100) =>
+        RedisKeyspaceStoreRegistration.List(redisKeyspace, database, pattern, after, limit);
 
     /// <summary>
     /// Writes one string key into the Redis keyspace as <see cref="RedisKeyspace.SeedKey"/> does: never consults the
@@ -93,11 +69,6 @@ public sealed partial class ComposedStores
     /// <exception cref="InvalidOperationException">The key and value are too large, the keyspace is full,
     /// <paramref name="keepOnReset"/> is set and the kept keys have reached the keyspace's bounds, or no
     /// <c>redis</c> or <c>rediss</c> listen URL is served.</exception>
-    public Task SeedKeyAsync(int database, ReadOnlyMemory<byte> key, ReadOnlyMemory<byte> value, TimeSpan? expiry, bool keepOnReset, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var keyspace = redisKeyspace ?? throw new InvalidOperationException("This instance holds no Redis keyspace.");
-        keyspace.SeedKey(database, key, value, expiry, keepOnReset);
-        return Task.CompletedTask;
-    }
+    public Task SeedKeyAsync(int database, ReadOnlyMemory<byte> key, ReadOnlyMemory<byte> value, TimeSpan? expiry, bool keepOnReset, CancellationToken cancellationToken) =>
+        RedisKeyspaceStoreRegistration.Seed(redisKeyspace, database, key, value, expiry, keepOnReset, cancellationToken);
 }
