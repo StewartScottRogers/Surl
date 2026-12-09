@@ -32,10 +32,10 @@ zones through `LoadAsync` is BL-2510's, which edits the same registration file a
 
 ## Acceptance criteria
 
-- [ ] `DnsZoneStoreRegistration.Operations` describes `add_zone`, `read_zone` and `list_zones` with ADR-0200's kinds and arguments, and each zone member in `ComposedStores.Zones.cs` is a one-line forward.
-- [ ] `DnsZoneStoreTests`, `ComposedStoresZoneReadTests` and `ServedStoresTests` pass unchanged.
-- [ ] `DnsZoneStoreOperationsTests` run each operation through `ComposedStores.RunOperationAsync` (BL-2478) and show the same result, `Seeded` event and refusals as the typed member, `keep_on_reset` surviving a reset included.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `DnsZoneStoreRegistration.Operations` describes `add_zone`, `read_zone` and `list_zones` with ADR-0200's kinds and arguments, and each zone member in `ComposedStores.Zones.cs` is a one-line forward.
+- [x] `DnsZoneStoreTests`, `ComposedStoresZoneReadTests` and `ServedStoresTests` pass unchanged.
+- [x] `DnsZoneStoreOperationsTests` run each operation through `ComposedStores.RunOperationAsync` (BL-2478) and show the same result, `Seeded` event and refusals as the typed member, `keep_on_reset` surviving a reset included.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 

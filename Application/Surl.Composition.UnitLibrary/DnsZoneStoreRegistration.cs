@@ -12,14 +12,6 @@ namespace Surl.Composition;
 internal static class DnsZoneStoreRegistration
 {
     /// <summary>
-    /// Builds the entry that controls <paramref name="zones"/>; the set itself publishes one
-    /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run.
-    /// </summary>
-    /// <param name="zones">The zones the composed <c>dns</c> server answers from.</param>
-    /// <returns>The entry, which also describes the zones' operations.</returns>
-    public static ISurlStore For(DnsZoneSet zones) => new DescribedDnsZoneStore(ControlOf(zones), Operations(zones));
-
-    /// <summary>
     /// Describes the operations of <paramref name="zones"/>: <c>add_zone</c> (seed), <c>read_zone</c> and
     /// <c>list_zones</c>.
     /// </summary>
@@ -118,7 +110,13 @@ internal static class DnsZoneStoreRegistration
         return Task.CompletedTask;
     }
 
-    private static ComposedStoreRegistration ControlOf(DnsZoneSet zones) =>
+    /// <summary>
+    /// Builds the entry that controls <paramref name="zones"/>; the set itself publishes one
+    /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run.
+    /// </summary>
+    /// <param name="zones">The zones the composed <c>dns</c> server answers from.</param>
+    /// <returns>The entry, which also describes the zones' operations.</returns>
+    public static ComposedStoreRegistration For(DnsZoneSet zones) =>
         new(
             StoreKind.Zones,
             _ =>
@@ -140,30 +138,6 @@ internal static class DnsZoneStoreRegistration
             })
         {
             LoadsAfter = [StoreName.Content],
+            Operations = Operations(zones),
         };
-
-    // The control entry with the operations added, so the shared registration type needs no member only the zones use.
-    private sealed class DescribedDnsZoneStore(ISurlStore control, IReadOnlyList<StoreOperation> operations) : ISurlStore
-    {
-        public StoreName Name => control.Name;
-
-        public IReadOnlyList<StoreName> Dependencies => control.Dependencies;
-
-        public IReadOnlyList<StoreName> LoadsAfter => control.LoadsAfter;
-
-        public IReadOnlyList<StoreAgreement> Agreements => control.Agreements;
-
-        public string? FolderName => control.FolderName;
-
-        public IReadOnlyList<StoreOperation> Operations => operations;
-
-        public Task ResetAsync(CancellationToken cancellationToken) => control.ResetAsync(cancellationToken);
-
-        public Task<StoreSnapshot> TakeSnapshotAsync(long remainingBytes, CancellationToken cancellationToken) =>
-            control.TakeSnapshotAsync(remainingBytes, cancellationToken);
-
-        public Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken) => control.LoadAsync(context, cancellationToken);
-
-        public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => control.SaveAsync(folder, cancellationToken);
-    }
 }
