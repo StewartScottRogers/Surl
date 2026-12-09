@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2460 — Decide how Surl's shared stores become an open extension point and record it in ADR-0200
 
@@ -117,3 +117,4 @@ The ADR decides, at least:
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. ADR-0200 decides how the shared stores become an open extension point, amends ADR-0100 and ADR-0124, files BL-2496 and BL-2497 and aligns BL-2461 to BL-2495
