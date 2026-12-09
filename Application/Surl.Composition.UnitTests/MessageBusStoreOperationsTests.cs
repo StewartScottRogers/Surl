@@ -185,7 +185,7 @@ public sealed class MessageBusStoreOperationsTests
     }
 
     [TestMethod]
-    public async Task TheRegistration_IsTheBusStore_WithNoFolderAndNoLoadOrSave()
+    public async Task TheRegistration_IsTheBusStore_WithNoFolderAndNoSave()
     {
         await using var serving = await ComposeAsync();
 
@@ -196,7 +196,6 @@ public sealed class MessageBusStoreOperationsTests
         Assert.IsEmpty(store.Dependencies);
         Assert.IsEmpty(store.LoadsAfter);
         Assert.IsEmpty(store.Agreements);
-        await store.LoadAsync(null!, TestContext.CancellationToken);
         await store.SaveAsync(null!, TestContext.CancellationToken);
     }
 

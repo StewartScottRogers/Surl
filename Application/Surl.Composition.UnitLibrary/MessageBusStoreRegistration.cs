@@ -1,3 +1,4 @@
+using Surl.Content;
 using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 
@@ -14,6 +15,8 @@ internal sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus) : I
 {
     private const int DefaultPageSize = 100;
     private const int FirstPosition = -1;
+    private const long MaxCopiedBytes = 1L << 40;
+    private const string OlderRetainedPath = "mqtt/retained-messages";
 
     private StoreOperation[]? operations;
 
@@ -54,7 +57,39 @@ internal sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus) : I
     }
 
     /// <inheritdoc />
-    public Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken) => Task.CompletedTask;
+    /// <remarks>
+    /// Loads the bus's own files from the context's folder (<c>.surl/bus</c>) and, when there is no <c>retained</c>
+    /// file there, the older <c>.surl/mqtt/retained-messages</c> read through the read-only state root (ADR-0100
+    /// decision 3.5, ADR-0200 decision 2). The files are read through the folder into an in-memory copy the bus is
+    /// loaded from, exactly as <see cref="MessageBusFiles"/> reads a disk, and what the load itself changed (the
+    /// migrated <c>retained</c> file, a retained topic's empty log) is written back through the folder; a failed
+    /// write ends nothing, as in the load from disk. Later saves are not yet made through the folder.
+    /// </remarks>
+    /// <exception cref="StoreLoadException">A file cannot be read or is malformed; its file is where the load from
+    /// disk names it and its reason is that load's.</exception>
+    public async Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var memory = new InMemoryContentFileSystem(TimeProvider.System, MaxCopiedBytes);
+        var virtualSurlPath = Path.Join(InMemoryContentFileSystem.RootPath, ".surl");
+        var virtualBusPath = Path.Join(virtualSurlPath, MessageBusFiles.StateFolderName);
+        var read = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        await CopyFolderAsync(context.Folder, string.Empty, memory, virtualBusPath, read, cancellationToken);
+        await CopyOlderRetainedFileAsync(context.StateRoot, memory, virtualSurlPath, cancellationToken);
+        try
+        {
+            await bus.LoadAsync(new MessageBusFiles(memory, virtualSurlPath), cancellationToken);
+        }
+        catch (MessageBusLoadException failure)
+        {
+            throw new StoreLoadException(RealPathOf(failure.FilePath, virtualSurlPath, context.StateRoot), failure.Message);
+        }
+
+        if (memory.GetEntryKind(virtualBusPath) == ContentEntryKind.Directory)
+        {
+            await WriteChangesBackAsync(context.Folder, memory, virtualBusPath, string.Empty, read, cancellationToken);
+        }
+    }
 
     /// <inheritdoc />
     public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => Task.CompletedTask;
@@ -257,6 +292,136 @@ internal sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus) : I
             throw new StoreOperationRefusedException($"the message bus refused the message: {outcome}");
         }
     }
+
+    private static async Task CopyFolderAsync(
+        IStoreFolder folder,
+        string folderPath,
+        InMemoryContentFileSystem memory,
+        string memoryPath,
+        Dictionary<string, byte[]> read,
+        CancellationToken cancellationToken)
+    {
+        foreach (var name in await ListFolderAsync(folder, folderPath, cancellationToken))
+        {
+            var relative = folderPath.Length == 0 ? name : $"{folderPath}/{name}";
+            var memoryEntryPath = Path.Join(memoryPath, name);
+            if (await ReadFileAsync(folder, relative, cancellationToken) is { } bytes)
+            {
+                read[relative] = bytes;
+                await WriteMemoryFileAsync(memory, memoryEntryPath, bytes, cancellationToken);
+            }
+            else
+            {
+                await CopyFolderAsync(folder, relative, memory, memoryEntryPath, read, cancellationToken);
+            }
+        }
+    }
+
+    private static async Task CopyOlderRetainedFileAsync(
+        IStoreFolder stateRoot, InMemoryContentFileSystem memory, string virtualSurlPath, CancellationToken cancellationToken)
+    {
+        if (await ReadFileAsync(stateRoot, OlderRetainedPath, cancellationToken) is { } bytes)
+        {
+            await WriteMemoryFileAsync(memory, Path.Join(virtualSurlPath, "mqtt", "retained-messages"), bytes, cancellationToken);
+        }
+    }
+
+    private static async Task WriteChangesBackAsync(
+        IStoreFolder folder,
+        InMemoryContentFileSystem memory,
+        string memoryPath,
+        string folderPath,
+        Dictionary<string, byte[]> read,
+        CancellationToken cancellationToken)
+    {
+        foreach (var name in memory.EnumerateDirectoryEntryNames(memoryPath).Order(StringComparer.Ordinal))
+        {
+            var memoryEntryPath = Path.Join(memoryPath, name);
+            var relative = folderPath.Length == 0 ? name : $"{folderPath}/{name}";
+            if (memory.GetEntryKind(memoryEntryPath) == ContentEntryKind.Directory)
+            {
+                await WriteChangesBackAsync(folder, memory, memoryEntryPath, relative, read, cancellationToken);
+                continue;
+            }
+
+            byte[] bytes;
+            await using (var stream = memory.OpenFileForAsyncRead(memoryEntryPath))
+            {
+                bytes = await ReadAllAsync(stream, cancellationToken);
+            }
+
+            // A file the load did not read is compared with nothing; the load writes no empty file.
+            if (!bytes.AsSpan().SequenceEqual(read.GetValueOrDefault(relative)))
+            {
+                await WriteBackAsync(folder, relative, bytes, cancellationToken);
+            }
+        }
+    }
+
+    // As the load from disk does, a failed write ends nothing: the bus keeps the change and its next save writes it.
+    private static async Task WriteBackAsync(IStoreFolder folder, string path, byte[] bytes, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await folder.WriteReplacingAsync(path, bytes, cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Nothing to do: see above.
+        }
+    }
+
+    private static async Task<IReadOnlyList<string>> ListFolderAsync(IStoreFolder folder, string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await folder.ListAsync(path, cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new StoreLoadException(PathIn(folder, path), exception.Message);
+        }
+    }
+
+    private static async Task<byte[]?> ReadFileAsync(IStoreFolder folder, string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadOpenedFileAsync(folder, path, cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new StoreLoadException(PathIn(folder, path), exception.Message);
+        }
+    }
+
+    private static async Task<byte[]?> ReadOpenedFileAsync(IStoreFolder folder, string path, CancellationToken cancellationToken)
+    {
+        await using var stream = await folder.OpenReadAsync(path, cancellationToken);
+        return stream is null ? null : await ReadAllAsync(stream, cancellationToken);
+    }
+
+    private static async Task<byte[]> ReadAllAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        var bytes = new MemoryStream();
+        await stream.CopyToAsync(bytes, cancellationToken);
+        return bytes.ToArray();
+    }
+
+    private static async Task WriteMemoryFileAsync(
+        InMemoryContentFileSystem memory, string path, byte[] bytes, CancellationToken cancellationToken)
+    {
+        memory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await using var stream = memory.CreateFileForAsyncWrite(path);
+        await stream.WriteAsync(bytes, cancellationToken);
+    }
+
+    private static string PathIn(IStoreFolder folder, string path) =>
+        path.Length == 0 ? folder.Description : Path.Join(folder.Description, path);
+
+    // A path under the in-memory copy is named as the same path under the real .surl folder.
+    private static string RealPathOf(string path, string virtualSurlPath, IStoreFolder stateRoot) =>
+        stateRoot.Description + path[virtualSurlPath.Length..];
 
     private async Task SaveBusAsync(CancellationToken cancellationToken)
     {
