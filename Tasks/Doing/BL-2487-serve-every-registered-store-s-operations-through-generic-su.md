@@ -31,12 +31,12 @@ Register the tools wherever the existing tools are listed.
 
 ## Acceptance criteria
 
-- [ ] Tests show the listing tool answering, as ADR-0200's JSON, exactly the stores and operations `SurlServer.DescribeStores` (BL-2486) gives for a running server, so it serves every built-in store's operations as they land.
-- [ ] A test seeds a mail message with the generic tool and reads it back with the existing `read_message` tool.
-- [ ] Tests show an unknown store, an unknown operation and a bad argument answered `isError: true` with ADR-0200's text.
-- [ ] Every existing tool test, the tool-list and schema tests included, passes with expected JSON unchanged apart from the added tools.
-- [ ] `dotnet build Application/Surl.Mcp.UnitLibrary -warnaserror` is clean.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] Tests show the listing tool answering, as ADR-0200's JSON, exactly the stores and operations `SurlServer.DescribeStores` (BL-2486) gives for a running server, so it serves every built-in store's operations as they land.
+- [x] A test seeds a mail message with the generic tool and reads it back with the existing `read_message` tool.
+- [x] Tests show an unknown store, an unknown operation and a bad argument answered `isError: true` with ADR-0200's text.
+- [x] Every existing tool test, the tool-list and schema tests included, passes with expected JSON unchanged apart from the added tools.
+- [x] `dotnet build Application/Surl.Mcp.UnitLibrary -warnaserror` is clean.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -49,3 +49,4 @@ Register the tools wherever the existing tools are listed.
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): tools `list_store_operations` (`server_id`; text is the JSON `GET /v1/stores` answers) and `run_store_operation` (`server_id`, `store`, `operation`, optional `arguments` object; text is the `200` body's JSON); a refusal is `isError: true` with the exception's message.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): no longer depends on BL-2484. The tools call `SurlServer.DescribeStores` and `RunStoreOperationAsync` (BL-2486), which read `ComposedStores`' held stores whether or not `ComposedStores` is built from the registry yet; criterion 1 now compares with `DescribeStores` rather than a fixed list, so it does not wait for every store move. Touches unchanged (the `Surl.Mcp` projects); it serialises with BL-2465 and BL-2497 there.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered: list_store_operations and run_store_operation tools; Measure-CodeQuality 0 failing for Surl.Mcp.UnitLibrary and Surl.Mcp.

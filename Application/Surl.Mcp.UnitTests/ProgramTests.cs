@@ -67,6 +67,7 @@ public sealed class ProgramTests
                 ListMailboxesTool.Name, ListMessagesTool.Name, ReadMessageTool.Name, ReadFileTool.Name, ListFilesTool.Name, BrowseQueueTool.Name, ReadRetainedMessageTool.Name, ReadLogTool.Name, ReadKeyTool.Name, ListKeysTool.Name, ReadDirectoryTool.Name, ReadZoneTool.Name,
                 PublishMessageTool.Name, AddAccountTool.Name, SetKeyTool.Name, AddLdapEntriesTool.Name, AddDnsZoneTool.Name, RemoveAccountTool.Name, AddProxyAccountTool.Name, RemoveProxyAccountTool.Name, AddTlsSrpAccountTool.Name, RemoveTlsSrpAccountTool.Name, SetAccountPasswordTool.Name, SetProxyAccountPasswordTool.Name, SetTlsSrpAccountPasswordTool.Name, ResetServerTool.Name,
                 SnapshotServerTool.Name, RestoreServerTool.Name, AddFaultTool.Name, ListFaultsTool.Name, RemoveFaultTool.Name,
+                ListStoreOperationsTool.Name, RunStoreOperationTool.Name,
             },
             names);
     }
@@ -107,6 +108,8 @@ public sealed class ProgramTests
     [DataRow(AddFaultTool.Name, AddFaultTool.Description, new[] { "server_id", "fault", "close" })]
     [DataRow(ListFaultsTool.Name, ListFaultsTool.Description, new[] { "server_id" })]
     [DataRow(RemoveFaultTool.Name, RemoveFaultTool.Description, new[] { "server_id", "fault_id" })]
+    [DataRow(ListStoreOperationsTool.Name, ListStoreOperationsTool.Description, new[] { "server_id" })]
+    [DataRow(RunStoreOperationTool.Name, RunStoreOperationTool.Description, new[] { "server_id", "store", "operation", "arguments" })]
     public async Task RunAsync_ToolsList_IncludesEachStoreAndFaultToolWithAnObjectInputSchemaAndADescription(string name, string description, string[] properties)
     {
         await using var host = new ProgramTestHost(TestContext.CancellationToken);

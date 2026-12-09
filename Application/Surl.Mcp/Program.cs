@@ -34,7 +34,8 @@ internal static class Program
         + "remove_proxy_account and set_proxy_account_password; for TLS-SRP accounts add_tls_srp_account, "
         + "remove_tls_srp_account and set_tls_srp_account_password. reset_server, snapshot_server and restore_server "
         + "control a server's stores between tests, and add_fault, list_faults and remove_fault make it misbehave on "
-        + "purpose. The servers listen on loopback addresses unless whoever started surl-mcp allowed others. "
+        + "purpose. list_store_operations and run_store_operation seed, read and list any store by name, including "
+        + "stores the other tools do not cover. The servers listen on loopback addresses unless whoever started surl-mcp allowed others. "
         + "The surl://aihelp resources explain the listen URLs and options start_server takes.";
 
     /// <summary>Runs <c>surl-mcp</c> on the process's standard streams until its input ends or a signal stops it.</summary>
@@ -189,6 +190,8 @@ internal static class Program
         registry.AddTool(AddFaultTool.Create(servers));
         registry.AddTool(ListFaultsTool.Create(servers));
         registry.AddTool(RemoveFaultTool.Create(servers));
+        registry.AddTool(ListStoreOperationsTool.Create(servers));
+        registry.AddTool(RunStoreOperationTool.Create(servers));
         registry.AddResources(new AiHelpResourceProvider());
         var options = new McpSessionOptions(new McpServerInfo(ServerName, ServerTitle, SurlMcpHelpText.Version), Instructions);
         await McpStreamSession.RunAsync(input, output, registry, options, cancellationToken);

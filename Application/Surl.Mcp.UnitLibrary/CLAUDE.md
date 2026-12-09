@@ -109,6 +109,8 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
       order, read from `SurlServer.Faults.List`; `remaining` is `null` for a rule without `times`.
     - `RemoveFaultTool` (`remove_fault`): `fault_id` -> `{fault_id}`; one the plan does not hold is
       `server <id> has no fault rule <f>`.
+    - `ListStoreOperationsTool` (`list_store_operations`, BL-2487, ADR-0200 decision 5): `server_id` -> `{stores: [{store, operations: [{name, kind, description, arguments: [{name, type, required, description}]}]}]}`, from `SurlServer.DescribeStores`.
+    - `RunStoreOperationTool` (`run_store_operation`): `store`, `operation`, optional `arguments` object (text as string, integer as whole number, flag as boolean, bytes as base64) -> `{store, operation, kind, result}` through `SurlServer.RunStoreOperationAsync`; an unknown store or operation, a bad argument or a store's refusal is `isError` with the reason.
   - `SeededContent` reads the content those tools take: exactly one of the text and the base64 property, at most
     16 MiB decoded; no local path is ever read.
   - `ServerSnapshots` - each `RunningSurlServer`'s snapshots, IDs `p1`, `p2` ... per server, never reused, the
