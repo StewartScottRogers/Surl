@@ -50,6 +50,31 @@ public interface IControlTarget
     /// </summary>
     IReadOnlyList<StoreName> StoreNames => StoreName.WellKnown;
 
+    /// <summary>
+    /// Describes the operations of each held store that has any (ADR-0200 decision 5, BL-2485). None unless a target
+    /// says otherwise, so a target written before the generic store routes is unchanged.
+    /// </summary>
+    /// <returns>One description per store with operations.</returns>
+    IReadOnlyList<ControlStoreDescription> DescribeStores() => [];
+
+    /// <summary>
+    /// Runs one operation of one held store, with arguments the endpoint has already checked against the operation
+    /// (ADR-0200 decision 5, BL-2485). A target that describes none refuses every call as not found.
+    /// </summary>
+    /// <param name="store">The store's name.</param>
+    /// <param name="operation">The operation's name.</param>
+    /// <param name="arguments">The typed argument values by name.</param>
+    /// <param name="writer">Receives the operation's result.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The run; refused <see cref="ControlRefusalKind.NotFound"/>, <see cref="ControlRefusalKind.BadRequest"/> or <see cref="ControlRefusalKind.Conflict"/> for an unknown store or operation, a bad argument or the store's own refusal.</returns>
+    Task RunStoreOperationAsync(
+        StoreName store,
+        string operation,
+        IReadOnlyDictionary<string, StoreArgumentValue> arguments,
+        IStoreResultWriter writer,
+        CancellationToken cancellationToken) =>
+        throw new ControlRefusalException(ControlRefusalKind.NotFound, $"no store named '{store.Text}' has operations");
+
     /// <summary>Delivers a message to a mail recipient as a seed.</summary>
     /// <param name="recipient">The recipient address.</param>
     /// <param name="message">The message, as RFC 5322 bytes.</param>

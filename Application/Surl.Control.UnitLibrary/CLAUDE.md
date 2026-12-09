@@ -41,6 +41,19 @@ Namespace `Surl.Control`.
   `400`, judged before the snapshot is looked up. `IControlTarget.ResetAsync`, `SnapshotAsync` and `RestoreAsync`
   take them as `StoreName`s in `selectedStores`, `null` when the key is absent; a store not held, or not in the snapshot, is the
   target's `409`.
+- Generic store routes (ADR-0200 decision 5, BL-2485; `ControlStoreOperationRequests`): `GET /v1/stores` lists every store
+  that describes operations, each with its operations' `name`, `kind` (`seed`, `read`, `list`), `description` and
+  `arguments` (`name`, `type` of `text`, `integer`, `flag` or `bytes`, `required`, `description`), and
+  `POST /v1/stores/{store}/operations/{operation}` runs one with an optional JSON body `{"arguments":{...}}` (`bytes` as
+  base64) and answers `200` `{"store","operation","kind","result":{...}}`, the result written by `Surl.Protocol.Abstractions`'
+  `JsonStoreResultWriter` (bytes as base64). `404 not_found` for an unknown or invalid store name or an unknown operation,
+  `400 bad_request` for a body that is not that JSON or an argument unknown, missing or of the wrong type (judged with
+  `StoreArgumentValues.Check`), `409 conflict` for the store's own refusal; nothing is done for the first two. A store
+  added later is served with no new route. `IControlTarget` gains `DescribeStores` (`ControlStoreDescription`) and
+  `RunStoreOperationAsync`, both with defaults (none described; not found), which `Surl.Composition`'s
+  `ComposedControlTarget` overrides over `ComposedStores.DescribeStores` and `RunOperationAsync`, mapping
+  `StoreNotFoundException` to `NotFound`, `StoreArgumentException` to `BadRequest` and `StoreOperationRefusedException`
+  to `Conflict`. Tests: `ControlStoreOperationRequestsTests`, which also pins that no route collides with another.
 - Events are read and written through their own members (ADR-0171, BL-1285): `ControlEventMemberWriter` builds the JSON, `ControlEventKinds.Known` is listed explicitly (AOT) and pinned by a test against the exported `SurlEvent` records.
 - `IControlSnapshot`, `ControlFault`, `ControlMessage` - the values that cross the interface.
 - `ControlToken` - the bearer token, 32 to 1024 visible ASCII bytes, held only as its SHA-256 and

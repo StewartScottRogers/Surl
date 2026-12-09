@@ -460,6 +460,36 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
         }
     }
 
+    /// <inheritdoc/>
+    public IReadOnlyList<ControlStoreDescription> DescribeStores() =>
+        [.. stores.DescribeStores().Select(description => new ControlStoreDescription(description.Store, description.Operations))];
+
+    /// <inheritdoc/>
+    public async Task RunStoreOperationAsync(
+        StoreName store,
+        string operation,
+        IReadOnlyDictionary<string, StoreArgumentValue> arguments,
+        IStoreResultWriter writer,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await stores.RunOperationAsync(store, operation, arguments, writer, cancellationToken);
+        }
+        catch (StoreNotFoundException refused)
+        {
+            throw new ControlRefusalException(ControlRefusalKind.NotFound, refused.Message);
+        }
+        catch (StoreArgumentException refused)
+        {
+            throw new ControlRefusalException(ControlRefusalKind.BadRequest, refused.Message);
+        }
+        catch (StoreOperationRefusedException refused)
+        {
+            throw new ControlRefusalException(ControlRefusalKind.Conflict, refused.Message);
+        }
+    }
+
     // A store on disk asked to reset, snapshot or restore, a snapshot past its bound, or a named store that the
     // instance or the snapshot does not hold, is 409 (ADR-0124 decision 7, ADR-0195 decision 8).
     private static async Task<T> RefusingAStoreConflict<T>(Func<Task<T>> control)

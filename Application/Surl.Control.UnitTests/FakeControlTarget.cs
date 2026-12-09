@@ -221,6 +221,36 @@ internal sealed class FakeControlTarget : IControlTarget
 
     public IReadOnlyList<StoreName> StoreNames => HeldStoreNames;
 
+    /// <summary>What <see cref="DescribeStores"/> answers.</summary>
+    public List<ControlStoreDescription> Described { get; } = [];
+
+    /// <summary>What <see cref="RunStoreOperationAsync"/> writes to the result writer.</summary>
+    public Action<IStoreResultWriter> StoreResult { get; set; } = _ => { };
+
+    public IReadOnlyList<ControlStoreDescription> DescribeStores() => Described;
+
+    public Task RunStoreOperationAsync(
+        StoreName store,
+        string operation,
+        IReadOnlyDictionary<string, StoreArgumentValue> arguments,
+        IStoreResultWriter writer,
+        CancellationToken cancellationToken)
+    {
+        var given = arguments.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={Show(pair.Value)}");
+        Record($"RunStoreOperation {store.Text} {operation} {string.Join(',', given)}");
+        StoreResult(writer);
+
+        return Task.CompletedTask;
+    }
+
+    private static string Show(StoreArgumentValue value) => value.Type switch
+    {
+        StoreArgumentType.Text => value.TextValue,
+        StoreArgumentType.Integer => value.IntegerValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        StoreArgumentType.Flag => value.FlagValue ? "true" : "false",
+        _ => Convert.ToBase64String(value.BytesValue.Span),
+    };
+
     /// <summary>What <see cref="ListMailboxesAsync"/> answers.</summary>
     public List<ControlMailbox> Mailboxes { get; } = [];
 

@@ -90,8 +90,9 @@ public sealed class ControlEndpoint
         return new Http1ConnectionServer(handler, bounded).ServeAsync(connection);
     }
 
-    private ControlRoute[] Routes(ControlAnswers answers, TimeProvider timeProvider)
+    internal ControlRoute[] Routes(ControlAnswers answers, TimeProvider timeProvider)
     {
+        var storeOperations = new ControlStoreOperationRequests(target, answers);
         var storeNames = new ControlStoreNames(target);
         var eventRequests = new ControlEventRequests(events, answers, timeProvider, storeNames);
         var storeRequests = new ControlStoreRequests(target, snapshots, answers, storeNames);
@@ -137,7 +138,9 @@ public sealed class ControlEndpoint
             new("POST", ["tls-srp-accounts"], [], storeRequests.AddTlsSrpAccountAsync),
             new("PUT", ["tls-srp-accounts", "{}"], [], storeRequests.SetTlsSrpAccountPasswordAsync),
             new("DELETE", ["tls-srp-accounts", "{}"], [], storeRequests.RemoveTlsSrpAccountAsync),
-            new("POST", ["reset"], ControlStoreRequests.StoreSelectionQueryKeys, storeRequests.ResetAsync),
+            new("GET", ["stores"], [], storeOperations.ListStoresAsync),
+            new("POST", ["stores", "{}", "operations", "{}"], [], storeOperations.RunOperationAsync),
+            new("POST", ["reset"],ControlStoreRequests.StoreSelectionQueryKeys, storeRequests.ResetAsync),
             new("POST", ["snapshots"], ControlStoreRequests.StoreSelectionQueryKeys, storeRequests.SnapshotAsync),
             new("POST", ["snapshots", "{}", "restore"], ControlStoreRequests.StoreSelectionQueryKeys, storeRequests.RestoreAsync),
         ];
