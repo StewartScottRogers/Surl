@@ -47,3 +47,4 @@ today) keeps working. The start still calls the old loader: BL-2473 switches it.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: Backlog -> Doing.
