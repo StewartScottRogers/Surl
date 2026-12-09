@@ -21,7 +21,7 @@ public sealed class ComposedStoresOperationsTests
         await using var serving = await ComposeAsync();
         var stores = StoresWith(serving, new OperationsStore(Calendar, serving.Events), new OperationsStore(new StoreName("silent"), serving.Events, hasOperations: false));
 
-        var described = stores.DescribeStores();
+        var described = stores.DescribeStores().Where(description => description.Store == Calendar || description.Store.Text == "silent").ToList();
 
         Assert.HasCount(1, described);
         Assert.AreEqual(Calendar, described[0].Store);

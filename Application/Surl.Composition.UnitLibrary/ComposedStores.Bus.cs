@@ -3,8 +3,13 @@ using Surl.Protocol.Abstractions;
 
 namespace Surl.Composition;
 
+// The message bus's typed members, each a forward to MessageBusStoreRegistration (ADR-0200 decision 5, BL-2481).
 public sealed partial class ComposedStores
 {
+    private MessageBusStoreRegistration? busStore;
+
+    private MessageBusStoreRegistration BusStore => busStore ??= new(bus);
+
     /// <summary>
     /// Publishes <paramref name="message"/> on the message bus as <see cref="MessageBus.MessageBus.SeedPublish"/>
     /// does, then saves the bus, so a bus on disk holds it too.
@@ -14,12 +19,8 @@ public sealed partial class ComposedStores
     /// <returns>The publish's outcome.</returns>
     /// <exception cref="IOException">The bus is on disk and a file cannot be written; the message
     /// stays in memory and the next save writes it.</exception>
-    public async Task<BusPublishResult> SeedPublishAsync(BusMessage message, CancellationToken cancellationToken)
-    {
-        var result = bus.SeedPublish(message);
-        await SaveBusAsync(cancellationToken);
-        return result;
-    }
+    public Task<BusPublishResult> SeedPublishAsync(BusMessage message, CancellationToken cancellationToken) =>
+        BusStore.SeedPublishAsync(message, cancellationToken);
 
     /// <summary>
     /// Puts <paramref name="message"/> into the named queue as <see cref="MessageBus.MessageBus.SeedEnqueue"/>
@@ -30,12 +31,8 @@ public sealed partial class ComposedStores
     /// <param name="cancellationToken">Cancels the save.</param>
     /// <returns>The outcome, such as <see cref="MessageBusOutcome.UnknownQueue"/>.</returns>
     /// <exception cref="IOException">The bus is on disk and a file cannot be written.</exception>
-    public async Task<MessageBusOutcome> SeedEnqueueAsync(string queueName, BusMessage message, CancellationToken cancellationToken)
-    {
-        var outcome = bus.SeedEnqueue(queueName, message);
-        await SaveBusAsync(cancellationToken);
-        return outcome;
-    }
+    public Task<MessageBusOutcome> SeedEnqueueAsync(string queueName, BusMessage message, CancellationToken cancellationToken) =>
+        BusStore.SeedEnqueueAsync(queueName, message, cancellationToken);
 
     /// <summary>
     /// Lists a queue's ready messages in delivery order, one page at a time, as
@@ -48,19 +45,8 @@ public sealed partial class ComposedStores
     /// <returns>The page; <see cref="ComposedReadOutcome.NotFound"/> for an unknown queue;
     /// <see cref="ComposedReadOutcome.Refused"/> for a limit outside 1 to 1000 or a position below -1.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="queueName"/> is <see langword="null"/>.</exception>
-    public ComposedReadResult<ComposedQueuePage> BrowseQueue(string queueName, int afterPosition = -1, int limit = 100)
-    {
-        ArgumentNullException.ThrowIfNull(queueName);
-        if (limit is < 1 or > 1000 || afterPosition < -1)
-        {
-            return ComposedReadResult<ComposedQueuePage>.Failed(ComposedReadOutcome.Refused, "The limit must be 1 to 1000 and the position at least -1.");
-        }
-
-        var browsed = bus.BrowseQueue(queueName, afterPosition, limit);
-        return browsed.Outcome == MessageBusOutcome.Succeeded
-            ? ComposedReadResult<ComposedQueuePage>.Of(new(browsed.Messages, browsed.ReadyCount, browsed.InFlightCount, browsed.HasMore))
-            : ComposedReadResult<ComposedQueuePage>.Failed(ComposedReadOutcome.NotFound, $"No queue {queueName}.");
-    }
+    public ComposedReadResult<ComposedQueuePage> BrowseQueue(string queueName, int afterPosition = -1, int limit = 100) =>
+        BusStore.BrowseQueue(queueName, afterPosition, limit);
 
     /// <summary>
     /// Reads a topic's retained message without dropping it, as <see cref="MessageBus.MessageBus.GetRetainedMessage"/>
@@ -69,14 +55,8 @@ public sealed partial class ComposedStores
     /// <param name="topic">The canonical topic name.</param>
     /// <returns>The message; <see cref="ComposedReadOutcome.NotFound"/> when the topic has none.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="topic"/> is <see langword="null"/>.</exception>
-    public ComposedReadResult<BusMessage> ReadRetainedMessage(string topic)
-    {
-        ArgumentNullException.ThrowIfNull(topic);
-        var retained = bus.GetRetainedMessage(topic);
-        return retained is null
-            ? ComposedReadResult<BusMessage>.Failed(ComposedReadOutcome.NotFound, $"No retained message on {topic}.")
-            : ComposedReadResult<BusMessage>.Of(retained);
-    }
+    public ComposedReadResult<BusMessage> ReadRetainedMessage(string topic) =>
+        BusStore.ReadRetainedMessage(topic);
 
     /// <summary>
     /// Reads a topic log's records from an offset, as <see cref="MessageBus.MessageBus.ReadLog"/> does.
@@ -88,48 +68,11 @@ public sealed partial class ComposedStores
     /// <returns>The page; <see cref="ComposedReadOutcome.NotFound"/> for a topic with no log;
     /// <see cref="ComposedReadOutcome.Refused"/> for a limit outside 1 to 1000 or an offset the log does not hold.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="topic"/> is <see langword="null"/>.</exception>
-    public ComposedReadResult<ComposedLogPage> ReadLog(string topic, long fromOffset = 0, int limit = 100)
-    {
-        ArgumentNullException.ThrowIfNull(topic);
-        if (limit is < 1 or > 1000)
-        {
-            return ComposedReadResult<ComposedLogPage>.Failed(ComposedReadOutcome.Refused, "The limit must be 1 to 1000.");
-        }
-
-        if (!bus.GetLogTopics().Contains(topic))
-        {
-            return ComposedReadResult<ComposedLogPage>.Failed(ComposedReadOutcome.NotFound, $"No log for topic {topic}.");
-        }
-
-        var read = bus.ReadLog(topic, fromOffset, MaxReadBytes);
-        if (read.Outcome != MessageBusOutcome.Succeeded)
-        {
-            return ComposedReadResult<ComposedLogPage>.Failed(ComposedReadOutcome.Refused, $"Offset {fromOffset} is outside the log, which holds {read.LogStartOffset} to {read.HighWatermark}.");
-        }
-
-        var records = read.Records.Take(limit).ToList();
-        var next = fromOffset + records.Count;
-        return ComposedReadResult<ComposedLogPage>.Of(new(records, next, read.HighWatermark, next < read.HighWatermark));
-    }
+    public ComposedReadResult<ComposedLogPage> ReadLog(string topic, long fromOffset = 0, int limit = 100) =>
+        BusStore.ReadLog(topic, fromOffset, limit);
 
     /// <summary>The message bus, for the tests.</summary>
     internal MessageBus.MessageBus Bus => bus;
 
-    private Task<TakenSnapshot> TakeBusSnapshotAsync(long maxBytes, CancellationToken cancellationToken)
-    {
-        var snapshot = bus.TakeSnapshot(maxBytes);
-        return Task.FromResult(new TakenSnapshot(StoreKind.Bus, snapshot.ByteCount, _ => Run(() => bus.Restore(snapshot))));
-    }
-
-    private async Task SaveBusAsync(CancellationToken cancellationToken)
-    {
-        var saved = await bus.SaveChangesAsync(cancellationToken);
-        if (saved.FailureMessage is { } failure)
-        {
-            throw new IOException(failure);
-        }
-    }
-
-    private ComposedStoreRegistration BusRegistration() =>
-        new(StoreKind.Bus, _ => Run(bus.Reset), TakeBusSnapshotAsync);
+    private MessageBusStoreRegistration BusRegistration() => BusStore;
 }
