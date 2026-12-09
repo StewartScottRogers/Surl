@@ -5,11 +5,13 @@ namespace Surl.Composition;
 
 public sealed partial class ComposedStores
 {
+    private MailStoreRegistration? mailStoreRegistration;
+
     /// <summary>
     /// Whether <c>--mail-delivered-to</c> is on: SMTP then writes a <c>Delivered-To:</c> line into each
     /// stored copy. Seeding never writes one; a host that seeds for the option reads this.
     /// </summary>
-    public bool MailDeliveredToEnabled => mail.DeliveredToEnabled;
+    public bool MailDeliveredToEnabled => MailRegistration().DeliveredToEnabled;
 
     /// <summary>
     /// Delivers <paramref name="message"/> to <paramref name="recipient"/> as SMTP would, through
@@ -22,12 +24,8 @@ public sealed partial class ComposedStores
     /// <returns>How the recipient resolved, and how the delivery went.</returns>
     /// <exception cref="IOException">The store is on disk and its index cannot be written; the
     /// message stays in memory and the next save writes it.</exception>
-    public async Task<MailSeedResult> SeedMailAsync(string recipient, ReadOnlyMemory<byte> message, CancellationToken cancellationToken)
-    {
-        var result = mail.Seed(recipient, message.Span);
-        await mail.SaveChangesAsync(cancellationToken);
-        return result;
-    }
+    public Task<MailSeedResult> SeedMailAsync(string recipient, ReadOnlyMemory<byte> message, CancellationToken cancellationToken) =>
+        MailRegistration().SeedAsync(recipient, message, cancellationToken);
 
     /// <summary>
     /// Lists an account's mailboxes with their message and unseen counts, as the IMAP server's
@@ -39,20 +37,7 @@ public sealed partial class ComposedStores
     /// <see cref="ComposedReadOutcome.NotFound"/> when the account owns no mailbox.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="owner"/> is <see langword="null"/>.</exception>
     public ComposedReadResult<IReadOnlyList<ComposedMailboxInfo>> ListMailboxes(string owner)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        var view = mail.ViewFor(owner);
-        List<ComposedMailboxInfo> boxes = [];
-        foreach (var name in mail.ListMailboxes(view))
-        {
-            _ = mail.ReadMailbox(view, name, out var snapshot);
-            boxes.Add(new(snapshot!.Name, snapshot.Messages.Count, snapshot.Messages.Count(message => !message.Flags.HasFlag(MailFlags.Seen)), snapshot.UidValidity, snapshot.Use));
-        }
-
-        return boxes.Count == 0
-            ? ComposedReadResult<IReadOnlyList<ComposedMailboxInfo>>.Failed(ComposedReadOutcome.NotFound, $"No mailboxes for {owner}.")
-            : ComposedReadResult<IReadOnlyList<ComposedMailboxInfo>>.Of(boxes);
-    }
+        => MailRegistration().ListMailboxes(owner);
 
     /// <summary>
     /// Lists one mailbox's messages (UID, size, flags, internal date) in UID order, one page at a time.
@@ -66,23 +51,7 @@ public sealed partial class ComposedStores
     /// <see cref="ComposedReadOutcome.Refused"/> for a limit outside 1 to 1000.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="owner"/> or <paramref name="mailbox"/> is <see langword="null"/>.</exception>
     public ComposedReadResult<ComposedMailMessagePage> ListMessages(string owner, string mailbox, uint afterUid = 0, int limit = 100)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(mailbox);
-        if (limit is < 1 or > 1000)
-        {
-            return ComposedReadResult<ComposedMailMessagePage>.Failed(ComposedReadOutcome.Refused, "The limit must be 1 to 1000.");
-        }
-
-        if (mail.ReadMailbox(mail.ViewFor(owner), mailbox, out var snapshot) != MailStoreOutcome.Succeeded)
-        {
-            return ComposedReadResult<ComposedMailMessagePage>.Failed(ComposedReadOutcome.NotFound, $"No mailbox {mailbox} for {owner}.");
-        }
-
-        var after = snapshot!.Messages.Where(message => message.Uid > afterUid).ToList();
-        var page = after.Take(limit).Select(Summarize).ToList();
-        return ComposedReadResult<ComposedMailMessagePage>.Of(new(page, after.Count > limit));
-    }
+        => MailRegistration().ListMessages(owner, mailbox, afterUid, limit);
 
     /// <summary>
     /// Reads one message's exact bytes with its summary. A message past <see cref="MaxReadBytes"/> is
@@ -97,48 +66,12 @@ public sealed partial class ComposedStores
     /// <exception cref="ArgumentNullException"><paramref name="owner"/> or <paramref name="mailbox"/> is <see langword="null"/>.</exception>
     /// <exception cref="IOException">A message file of a <c>--directory</c> store cannot be read.</exception>
     public ComposedReadResult<ComposedMailMessage> ReadMessage(string owner, string mailbox, uint uid)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(mailbox);
-        var view = mail.ViewFor(owner);
-        _ = mail.ReadMailbox(view, mailbox, out var snapshot);
-        var found = snapshot?.Messages.Cast<MailMessageSummary?>().FirstOrDefault(message => message!.Value.Uid == uid);
-        if (found is null)
-        {
-            return ComposedReadResult<ComposedMailMessage>.Failed(ComposedReadOutcome.NotFound, $"No message {uid} in {mailbox} for {owner}.");
-        }
-
-        var summary = Summarize(found.Value);
-        if (summary.Size > MaxReadBytes)
-        {
-            return ComposedReadResult<ComposedMailMessage>.Failed(ComposedReadOutcome.TooLarge, $"Message {uid} is {summary.Size} bytes; a read returns at most {MaxReadBytes}.");
-        }
-
-        _ = mail.FetchMessage(view, mailbox, uid, out var bytes);
-        return ComposedReadResult<ComposedMailMessage>.Of(new(summary, bytes.ToArray()));
-    }
-
-    private static ComposedMailMessageSummary Summarize(MailMessageSummary message) =>
-        new(message.Uid, message.Size, message.Flags, message.InternalDate);
+        => MailRegistration().ReadMessage(owner, mailbox, uid);
 
     /// <summary>The mail store, for the tests.</summary>
     internal MailboxStore Mail => mail;
 
-    private Task<TakenSnapshot> TakeMailSnapshotAsync(long maxBytes, CancellationToken cancellationToken)
-    {
-        var snapshot = mail.TakeSnapshot();
-        return Task.FromResult(new TakenSnapshot(StoreKind.Mail, snapshot.ByteCount, _ => Run(() => mail.Restore(snapshot))));
-    }
-
-    private ComposedStoreRegistration MailRegistration() =>
-        new(StoreKind.Mail, _ => Run(mail.Reset), TakeMailSnapshotAsync)
-        {
-            LoadsAfter = [StoreName.Bus],
-            Agreements = [new StoreAgreement(StoreName.Accounts, AgreeMailOwnersWithAccountsAsync)],
-        };
-
-    // The agreement as the mail registration declares it (ADR-0200, decision 3); ComposedStores runs it after a reset
-    // or restore that covered exactly one of the two stores. A failure is wrapped by Run as every store's is.
-    private Task AgreeMailOwnersWithAccountsAsync(CancellationToken cancellationToken) =>
-        Run(mailOwnerAgreement.MakeMailOwnersAgree);
+    // The one registration of the mail store, made on the first call, which the constructor makes.
+    private MailStoreRegistration MailRegistration() =>
+        mailStoreRegistration ??= new(mail, mailOwnerAgreement);
 }
