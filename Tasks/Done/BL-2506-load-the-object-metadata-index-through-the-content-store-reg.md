@@ -8,7 +8,7 @@ depends-on: [BL-2479, BL-2500]
 touches: [Application/Surl.Composition.UnitLibrary/ContentStoreRegistration.cs, Application/Surl.Composition.UnitTests/ContentStoreLoadTests.cs]
 requirement: FR-058
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2506 — Load the object metadata index through the content store registration's LoadAsync
 
@@ -50,3 +50,4 @@ after `Could not read <file>: `. Without `--directory` (`IsDurable` false) the i
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Added public ObjectMetadataIndex.LoadFromAsync(Stream?) in Surl.Content (the format is internal there) so the registration reads the bytes through the folder; ContentStoreRegistration.LoadAsync(context, fileSystem, servedRoot, events) builds the index. Measured: Composition and Content libraries 0 failing members.
+- 2026-12-09: Doing -> Done. ContentStoreRegistration.LoadAsync loads the object metadata index from .surl/objects through an IStoreFolder, same entries and failure text as the old loader
