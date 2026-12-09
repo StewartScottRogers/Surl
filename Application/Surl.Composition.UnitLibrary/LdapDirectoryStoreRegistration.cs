@@ -1,3 +1,5 @@
+using Surl.Authentication;
+using Surl.Content;
 using Surl.Protocol.Abstractions;
 using Surl.Protocol.Ldap;
 
@@ -43,6 +45,64 @@ internal static class LdapDirectoryStoreRegistration
             LoadsAfter = [StoreName.Mail],
             Operations = [AddEntriesOperation(ldapServer), ReadLdifOperation(ldapServer)],
         };
+
+    /// <summary>
+    /// Builds the LDAP server over the directory its <see cref="StoreLoadContext.Folder"/> holds
+    /// (<c>directory.ldif</c> in <c>&lt;data directory&gt;/.surl/ldap</c>, ADR-0200 decision 2): the same entries
+    /// <see cref="SurlServerComposition.LoadLdapServerAsync"/> loads, empty when the folder holds no file.
+    /// </summary>
+    /// <param name="context">The folders to read from.</param>
+    /// <param name="authenticationPolicy">Judges every bind.</param>
+    /// <param name="isTlsUpgradeAvailable">Whether the server offers <c>StartTLS</c>.</param>
+    /// <param name="timeProvider">The clock a search's time limit is measured by.</param>
+    /// <param name="events">Where the directory publishes its changes; nowhere when <see langword="null"/>.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The server.</returns>
+    /// <exception cref="StoreLoadException">The file cannot be read or cannot be the directory.</exception>
+    public static async Task<LdapProtocolServer> LoadAsync(
+        StoreLoadContext context,
+        AuthenticationPolicy authenticationPolicy,
+        bool isTlsUpgradeAvailable,
+        TimeProvider timeProvider,
+        ISurlEventPublisher? events,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var filePath = Path.Join(context.Folder.Description, LdapDirectoryFile.FileName);
+        try
+        {
+            var file = await CopyIntoMemoryAsync(context.Folder, timeProvider, cancellationToken);
+            return await LdapProtocolServer.LoadAsync(
+                file, authenticationPolicy, authenticationPolicy, timeProvider, isTlsUpgradeAvailable, cancellationToken, events);
+        }
+        catch (Exception failure) when (failure is LdapDirectoryLoadException or IOException or UnauthorizedAccessException)
+        {
+            throw new StoreLoadException(filePath, failure.Message);
+        }
+    }
+
+    private static async Task<LdapDirectoryFile> CopyIntoMemoryAsync(
+        IStoreFolder folder, TimeProvider timeProvider, CancellationToken cancellationToken)
+    {
+        using var bytes = new MemoryStream();
+        await using (var source = await folder.OpenReadAsync(LdapDirectoryFile.FileName, cancellationToken))
+        {
+            if (source is not null)
+            {
+                await source.CopyToAsync(bytes, cancellationToken);
+            }
+        }
+
+        var fileSystem = new InMemoryContentFileSystem(timeProvider, bytes.Length + InMemoryContentFileSystem.DefaultMaxTotalBytes);
+        var file = new LdapDirectoryFile(fileSystem, InMemoryContentFileSystem.RootPath);
+        if (bytes.Length > 0)
+        {
+            await using var target = fileSystem.CreateFileForAsyncWrite(file.FilePath);
+            await target.WriteAsync(bytes.ToArray(), cancellationToken);
+        }
+
+        return file;
+    }
 
     /// <summary>
     /// Reads the directory back as LDIF, every <c>userPassword</c> omitted.
