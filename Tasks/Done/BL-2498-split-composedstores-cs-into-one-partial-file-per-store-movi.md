@@ -8,7 +8,7 @@ depends-on: [BL-2460]
 touches: [Application/Surl.Composition.UnitLibrary/ComposedStores.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.AccountStores.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.Content.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.Mail.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.Bus.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.Accounts.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.ProxyAccounts.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.TlsSrpAccounts.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.Keyspace.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.Directory.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.Zones.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2498 — Split ComposedStores.cs into one partial file per store, moving code only
 
@@ -51,10 +51,10 @@ the proxy and TLS-SRP account members. Move code only, into these partial files 
 
 ## Acceptance criteria
 
-- [ ] The nine partial files above exist, each holding exactly the members listed for it, and `ComposedStores.AccountStores.cs` holds only `Publish` and `PublishPasswordChange`.
-- [ ] No member's signature, body or XML doc changes: apart from the four new `*Registration()` methods, `git diff --stat` shows lines moved between the `ComposedStores*.cs` files only, and no test file changes.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean and the whole solution builds.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Composition.UnitLibrary`, with no test needing `TestCategory=Integration`.
+- [x] The nine partial files above exist, each holding exactly the members listed for it, and `ComposedStores.AccountStores.cs` holds only `Publish` and `PublishPasswordChange`.
+- [x] No member's signature, body or XML doc changes: apart from the four new `*Registration()` methods, `git diff --stat` shows lines moved between the `ComposedStores*.cs` files only, and no test file changes.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean and the whole solution builds.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Composition.UnitLibrary`, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -67,3 +67,4 @@ the proxy and TLS-SRP account members. Move code only, into these partial files 
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. ComposedStores split into one partial file per store, code moved only
