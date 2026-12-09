@@ -264,10 +264,3 @@ and the protocols fan out after.
   `RedactStreamlessBytes(received, output)` and `RedactFramePayload(payload, output)`, which hold nothing back: the
   engine calls them for received `Decrypted` bytes with no stream ID and for `ReceivedFramePayload` pieces. `Surl.Http3`'s
   `Http3RequestBytesRedactor` implements all three.
-
-- The open store key (ADR-0200 decision 1; BL-2461): `StoreName`, a validated snake_case value type (1 to 32 ASCII
-  characters; `ArgumentNullException` for null, `ArgumentException` for any other violation; `TryCreate`; ordinal
-  equality, hash code and `CompareTo`; `default` has empty `Text` and is not a name). The 13 `StoreKind` members have
-  well-known names (`StoreName.Mail`, `StoreName.TlsSrpAccounts`, `WellKnown`), spelled as
-  `JsonNamingPolicy.SnakeCaseLower` spells the members, and a `StoreKind` converts implicitly (`TryGetStoreKind` goes
-  back). No consumer uses it yet; BL-2462 to BL-2466 move them.
