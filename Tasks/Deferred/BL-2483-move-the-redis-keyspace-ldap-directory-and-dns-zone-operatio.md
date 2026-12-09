@@ -47,3 +47,5 @@ The remaining stores (exchanges, producers, sessions, uploads) describe no opera
 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): operation names `set_key`, `read_key`, `list_keys` (keyspace), `add_entries`, `read_ldif` (directory), `add_zone`, `read_zone`, `list_zones` (zones); `keepOnReset` is the flag argument `keep_on_reset`.
+- 2026-12-09: Backlog -> Deferred. Split into BL-2501, BL-2502, BL-2503 so the keyspace, directory and zones move in parallel on disjoint files (coordinator request 2026-12-09); its operation-less-stores check moved to BL-2478 and its no-field check to BL-2484; close with close-split once all are Done
+- 2026-12-09: Split into BL-2501, BL-2502, BL-2503 (restated alone so close-split reads only the parts, since the line above names two tasks that are not parts).

@@ -4,8 +4,8 @@ title: Let a Surl.Api test register its own store through SurlServerOptions.Stor
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2464, BL-2474, BL-2475]
-touches: [Application/Surl.Api, Application/Surl.Api.UnitTests]
+depends-on: [BL-2464, BL-2475]
+touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlStoreRegistration.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CustomProtocolServers.cs, Application/Surl.Api/SurlProtocolServices.cs, Application/Surl.Api/SurlServer.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerTests.CustomStores.cs]
 requirement: FR-061
 created: 2026-12-09
 completed:
@@ -45,3 +45,4 @@ is refused for `ProtocolServers`. Update `Application/Surl.Api/CLAUDE.md` and th
 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 4 (BL-2460): `public sealed record SurlStoreRegistration(StoreName Name, Func<SurlProtocolServices, ISurlStore> Create)`; `StartAsync` maps each `StoreRegistrationException` to `ArgumentException` with parameter `options` and the same text.
+- 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): no longer depends on BL-2474; `SurlProtocolServices.GetStore<T>()` forwards to `ComposedProtocolServices.GetStore<T>()`, which BL-2473 adds (reached through BL-2475), and nothing here needs the typed properties gone. The two tasks both edit `SurlProtocolServices.cs`, so `touches` keeps them apart. Touches narrowed from the two `Surl.Api` projects to the files named in Context, the new `SurlStoreRegistration.cs` and the new test file `SurlServerTests.CustomStores.cs` (put every test there; test-only store and server types go in new files of their own).

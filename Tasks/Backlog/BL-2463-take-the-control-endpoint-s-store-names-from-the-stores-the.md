@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2462]
-touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
+touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Composition.UnitLibrary/ComposedControlTarget.cs, Application/Surl.Composition.UnitTests/ComposedControlTargetTests.cs, Application/Surl.Composition.UnitTests/ComposedControlTargetStoreNamesTests.cs]
 requirement: FR-061
 created: 2026-12-09
 completed:
@@ -52,3 +52,4 @@ event filter's refusal stay byte-identical for an instance holding only built-in
 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decisions 1 and 4 (BL-2460): the `IControlTarget` member is `IReadOnlyList<StoreName> StoreNames`, the stores the instance holds (registered and held); the allowed `store` and `stores` names are those, and the `StoreKind` bridge overloads go in BL-2466.
+- 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): the Composition part of touches narrowed to `ComposedControlTarget.cs`, `ComposedControlTargetTests.cs` and a new `ComposedControlTargetStoreNamesTests.cs` (put the new Composition test there), so this runs beside BL-2469 and the other Composition tasks. The dependency on BL-2462 stays: `ComposedControlTarget` passes the `StoreName` sets to the `StoreName` overloads BL-2462 adds and reads `RegisteredStoreOrder` as `StoreName`s; without them it would need a throwaway `StoreName` to `StoreKind` mapping. Leave `Application/Surl.Composition.UnitLibrary/CLAUDE.md` to BL-2495.

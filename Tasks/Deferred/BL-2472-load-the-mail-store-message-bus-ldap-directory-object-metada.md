@@ -50,3 +50,4 @@ names where they differ from the store name (for example `objects` for the index
 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 2 (BL-2460): `LoadAsync(StoreLoadContext, ...)` throws `StoreLoadException(filePath, reason)` for a malformed file and the composition maps it to `surl: (37) Could not read <file>: <reason>`; folder names are exactly today's paths (`bus` with the legacy `mqtt/retained-messages` read through `StateRoot`, `mail`, `ldap` for directory, `objects` for content, `dns` for zones).
+- 2026-12-09: Backlog -> Deferred. Split into BL-2500, BL-2506, BL-2507, BL-2508, BL-2509, BL-2510 so the folder and the five loads run in parallel (coordinator request 2026-12-09); close with close-split once all are Done

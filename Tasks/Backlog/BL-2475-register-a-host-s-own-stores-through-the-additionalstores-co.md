@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2473]
-touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
+touches: [Application/Surl.Composition.UnitLibrary/SurlServerCompositionSeams.cs, Application/Surl.Composition.UnitLibrary/AdditionalStore.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Composition.UnitTests/SurlServerCompositionTests.AdditionalStores.cs]
 requirement: FR-061
 created: 2026-12-09
 completed:
@@ -51,3 +51,4 @@ states for stores on disk.
 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 4 (BL-2460): `record AdditionalStore(StoreName Name, Func<ComposedProtocolServices, ISurlStore> Create)`; refusals are `StoreRegistrationException : InvalidOperationException` (`Store`) with the texts `The store name 'mail' is a built-in store's.`, `The store 'calendar' is registered twice.`, `The store 'calendar' depends on 'nope', which no store registers.` and `The store 'calendar' was created with the name 'notes'.`; the factories run in list order after the built-ins and before any additional protocol server.
+- 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the two Composition projects to the seam, the new `AdditionalStore.cs`, the two start files (the registry walk BL-2473 builds and `ComposeStores`, which hands the created stores to `ComposedStores` as additional registrations until BL-2484 builds it from the registry), the project's `CLAUDE.md`, and the new test file `SurlServerCompositionTests.AdditionalStores.cs` (put every test there; add test-only store and server types as new files of their own, not in shared seams). `StoreRegistrationException` is BL-2468's and `ComposedProtocolServices.GetStore<T>()` BL-2473's. The dependency stays BL-2473 alone.

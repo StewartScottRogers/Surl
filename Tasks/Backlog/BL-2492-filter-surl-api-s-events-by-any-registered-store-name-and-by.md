@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2464, BL-2491]
-touches: [Application/Surl.Api, Application/Surl.Api.UnitTests]
+touches: [Application/Surl.Api/SurlEventQuery.cs, Application/Surl.Api/SurlEventFacts.cs, Application/Surl.Api/ExchangeFacts.cs, Application/Surl.Api.UnitTests/SurlEventQueryChangeTests.cs]
 requirement: FR-060
 created: 2026-12-09
 completed:
@@ -45,3 +45,4 @@ tasks from this run rather than widening this one.
 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decisions 1 and 6 (BL-2460): the filter is `SurlEventQuery.Change` (`StoreChangeName?`) beside `Store` (`StoreKind?`, unchanged) and the new `StoreName` (`StoreName?`, BL-2464); the control endpoint and `surl-mcp` do gain the `change` filter, filed as BL-2496 and BL-2497, so this task does not widen.
+- 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the two `Surl.Api` projects to the three files Context names and the new test file `SurlEventQueryChangeTests.cs` (put every test there; a test-only `calendar` publisher needs no custom store, only a `StoreChangedEvent` naming `calendar`), so it runs beside BL-2476 and BL-2486. Do not edit `Application/Surl.Api/CLAUDE.md`; BL-2495 records the filter there. Dependencies unchanged: BL-2464 adds `SurlEventQuery.StoreName` and BL-2491 makes `Change` a `StoreChangeName`.

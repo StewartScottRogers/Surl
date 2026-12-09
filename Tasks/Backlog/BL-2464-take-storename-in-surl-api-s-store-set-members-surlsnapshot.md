@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2462]
-touches: [Application/Surl.Api, Application/Surl.Api.UnitTests]
+touches: [Application/Surl.Api/SurlServer.cs, Application/Surl.Api/SurlServer.StoreNames.cs, Application/Surl.Api/SurlSnapshot.cs, Application/Surl.Api/SurlEventQuery.cs, Application/Surl.Api/SurlSeedRefusedException.cs, Application/Surl.Api/ExchangeFacts.cs, Application/Surl.Api/SurlEventFacts.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerTests.StoreNames.cs]
 requirement: FR-061
 created: 2026-12-09
 completed:
@@ -51,3 +51,4 @@ through the `StoreName` members") and `Application/Surl.Api/CLAUDE.md` where the
 
 - 2026-12-09: Created.
 - 2026-12-09: Goal, Context and criteria rewritten for ADR-0200 (BL-2460): the StoreKind members stay and StoreName ones are added beside them.
+- 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the two `Surl.Api` projects to the files named in Context plus `SurlServer.StoreNames.cs` and the new test file `SurlServerTests.StoreNames.cs` (put every new test there). Make `SurlServer` a `partial` class and put the new `StoreName` overloads in `SurlServer.StoreNames.cs`, so BL-2486 can add its members in a partial file of its own without touching `SurlServer.cs`. `SurlSnapshot.StoreNames` reads `ComposedSnapshot.StoreNames` (BL-2462); `SurlSnapshot.Stores` keeps reading `ComposedSnapshot.Stores`, which BL-2462 keeps as the built-in stores. The dependency on BL-2462 stays: the new overloads call the `StoreName` overloads of `ComposedStores` that BL-2462 adds.

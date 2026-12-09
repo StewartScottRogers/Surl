@@ -4,8 +4,8 @@ title: Add store operation descriptors to the ISurlStore contract
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2467]
-touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests]
+depends-on: [BL-2467, BL-2499]
+touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/ISurlStore.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreOperationKind.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreArgumentType.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreArgument.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreOperation.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreArgumentValue.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreArgumentValues.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreArgumentException.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreNotFoundException.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreOperationRefusedException.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/CLAUDE.md, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreArgumentValuesTests.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreOperationContractTests.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/RecordingStoreResultWriter.cs]
 requirement: FR-061
 created: 2026-12-09
 completed:
@@ -46,3 +46,4 @@ ADR-0164 decision 3). These are written into the contract's XML docs as obligati
 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): the types are `StoreOperationKind`, `StoreArgumentType` (`Text`, `Integer`, `Flag`, `Bytes`), `StoreArgument`, `StoreOperation`, `StoreArgumentValue`, `StoreArgumentValues` (`Check`, `Parse`), `IStoreResultWriter`, `JsonStoreResultWriter`, `StoreArgumentException`, `StoreNotFoundException` and `StoreOperationRefusedException`; `Operations` is added to `ISurlStore` as a default member returning an empty list, so no implementation breaks.
+- 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): `IStoreResultWriter` and `JsonStoreResultWriter` split out to BL-2499, which this now depends on (`StoreOperation.RunAsync` takes an `IStoreResultWriter`); that keeps this task near one run's size and lets the writer start at once. Touches narrowed from the two `Surl.Protocol.Abstractions` projects to its new files (one public type per file), `ISurlStore.cs` (the `Operations` default member), the project's `CLAUDE.md` (document the BL-2499 writer there too) and its new test files; criterion 3's recording writer is the new test file `RecordingStoreResultWriter.cs`.

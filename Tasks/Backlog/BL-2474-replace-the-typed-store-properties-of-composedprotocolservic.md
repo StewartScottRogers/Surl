@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2473]
-touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Api/SurlProtocolServices.cs]
+touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Api/SurlProtocolServices.cs, Application/Surl.Console.UnitTests/CommandLineRunnerLdapTests.cs, Application/Surl.Console.UnitTests/CommandLineRunnerSmtpTests.cs]
 requirement: FR-061
 created: 2026-12-09
 completed:
@@ -49,3 +49,4 @@ are kept), and BL-2476 adds `GetStore<T>()` there.
 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 4 (BL-2460): `ObjectMetadataIndex`, `Mqtt5BrokerState`, `CoapObservations` and every non-store service stay typed (the index is loaded through the content registration); the six store properties become `GetStore<T>()`.
+- 2026-12-09: Reviewed for parallelism (coordinator request 2026-12-09): kept whole-project Composition touches, because removing `ServiceState`'s and `ComposedProtocolServices`' properties reaches every composition file and the tests that build a `ServiceState` (`CoapsCompositionTests`, `DnsOverQuicCompositionTests`, `ExtendedProtocolServersTests`, `SchemeAuthenticationPoliciesTests` and more); added the two `Surl.Console.UnitTests` files that use the loaders' results, which were under-declared. `ComposedProtocolServices.GetStore<T>()` now comes from BL-2473. No task waits on this one but BL-2495, so it runs whenever the Composition project is free.

@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2469]
-touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
+touches: [Application/Surl.Composition.UnitLibrary/ComposedStores.ChosenStores.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.Mail.cs, Application/Surl.Composition.UnitLibrary/MailOwnerAgreement.cs, Application/Surl.Composition.UnitTests/ComposedStoresAgreementTests.cs]
 requirement: FR-061
 created: 2026-12-09
 completed:
@@ -48,3 +48,4 @@ store, and `StoreChange.Created` is published for a mailbox the agreement makes.
 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 3 (BL-2460): the declared relationship is `StoreAgreement(accounts, MailOwnerAgreement over the mail store and the accounts)` on the mail registration, run once after the last store of a reset or restore that covered exactly one of the two.
+- 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the two Composition projects to the files it edits. After BL-2498 and BL-2469 the mail registration and its `StoreAgreement` are built by `MailRegistration()` in `ComposedStores.Mail.cs`; the checks to replace are in `ComposedStores.ChosenStores.cs` (`HoldsExactlyOneOfMailAndAccounts`, `RunStoreStepAsync`). Today `RunStoreStepAsync` reads whether the owners were mail-eligible before the step; carry that inside the agreement (`MailOwnerAgreement.cs`), not in `ComposedStores`. The new test with two test-only stores goes in `ComposedStoresAgreementTests.cs`; `ComposedStoresMailAgreementTests.cs` is not edited. Leave `ComposedStores.cs` and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` alone (BL-2495 updates the latter). Runs beside BL-2478; BL-2480 waits on it because it moves `MailRegistration()` with the agreement.
