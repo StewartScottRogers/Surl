@@ -5,6 +5,8 @@ namespace Surl.Composition;
 
 public sealed partial class ComposedStores
 {
+    private ProxyAccountStoreRegistration? proxyAccountStore;
+
     /// <summary>
     /// Whether any proxy account is held; <see langword="false"/> too when no proxy account store is composed. A proxy
     /// composed with proxy accounts still asks for a login when this turns <see langword="false"/>, so without
@@ -19,11 +21,7 @@ public sealed partial class ComposedStores
     /// <param name="account">The account.</param>
     /// <exception cref="ArgumentException">A proxy account of that user name exists.</exception>
     /// <exception cref="InvalidOperationException">No proxy account is configured, so the proxy is anonymous and stays so.</exception>
-    public void AddProxyAccount(Account account)
-    {
-        ProxyBook().Add(account);
-        Publish(StoreKind.ProxyAccounts, StoreChange.AccountAdded, account.UserName);
-    }
+    public void AddProxyAccount(Account account) => ProxyStore().Add(account);
 
     /// <summary>
     /// Gives a proxy account a new password while the server runs, publishing <see cref="StoreChange.AccountRemoved"/>
@@ -33,60 +31,19 @@ public sealed partial class ComposedStores
     /// <param name="password">The new password, never empty.</param>
     /// <returns>Whether a proxy account had that name; when none did, nothing changed or was published.</returns>
     /// <exception cref="InvalidOperationException">No proxy account is configured.</exception>
-    public bool SetProxyAccountPassword(string userName, string password)
-    {
-        var book = ProxyBook();
-        if (!book.UserNames.Contains(userName))
-        {
-            return false;
-        }
-
-        book.SetPassword(userName, password);
-        PublishPasswordChange(StoreKind.ProxyAccounts, userName);
-
-        return true;
-    }
+    public bool SetProxyAccountPassword(string userName, string password) => ProxyStore().SetPassword(userName, password);
 
     /// <summary>Removes a proxy account while the server runs.</summary>
     /// <param name="userName">The user name.</param>
     /// <returns>Whether a proxy account had that name.</returns>
     /// <exception cref="InvalidOperationException">No proxy account is configured.</exception>
-    public bool RemoveProxyAccount(string userName)
-    {
-        var isRemoved = ProxyBook().Remove(userName);
-        if (isRemoved)
-        {
-            Publish(StoreKind.ProxyAccounts, StoreChange.AccountRemoved, userName);
-        }
+    public bool RemoveProxyAccount(string userName) => ProxyStore().Remove(userName);
 
-        return isRemoved;
-    }
+    private IEnumerable<ISurlStore> ProxyAccountsRegistration() =>
+        proxyAccounts is null ? [] : [ProxyStore()];
 
-    private IEnumerable<ComposedStoreRegistration> ProxyAccountsRegistration()
-    {
-        if (proxyAccounts is not { } book)
-        {
-            yield break;
-        }
-
-        yield return new ComposedStoreRegistration(
-            StoreKind.ProxyAccounts,
-            _ => Run(() =>
-            {
-                book.Reset();
-                Publish(StoreKind.ProxyAccounts, StoreChange.Reset, string.Empty);
-            }),
-            (_, _) =>
-            {
-                var snapshot = book.TakeSnapshot();
-                return Task.FromResult(new TakenSnapshot(StoreKind.ProxyAccounts, 0, _ => Run(() =>
-                {
-                    book.Restore(snapshot);
-                    Publish(StoreKind.ProxyAccounts, StoreChange.Restored, string.Empty);
-                })));
-            });
-    }
-
-    private AccountBook ProxyBook() =>
-        proxyAccounts ?? throw new InvalidOperationException("This instance holds no proxy accounts.");
+    private ProxyAccountStoreRegistration ProxyStore() =>
+        proxyAccountStore ??= new ProxyAccountStoreRegistration(
+            proxyAccounts ?? throw new InvalidOperationException("This instance holds no proxy accounts."),
+            (change, name) => Publish(StoreKind.ProxyAccounts, change, name));
 }

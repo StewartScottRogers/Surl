@@ -5,6 +5,8 @@ namespace Surl.Composition;
 
 public sealed partial class ComposedStores
 {
+    private AccountStoreRegistration? accountStore;
+
     /// <summary>
     /// Adds an account while the server runs, as <see cref="AccountBook.Add"/> does: every scheme
     /// it may log in on judges logins with it from now on.
@@ -15,7 +17,7 @@ public sealed partial class ComposedStores
     /// empty <c>INBOX</c>, or has its retired owner reached again (ADR-0185).
     /// </remarks>
     /// <exception cref="ArgumentException">An account of that user name exists.</exception>
-    public void AddAccount(Account account) => mailOwnerAgreement.AddAccount(account);
+    public void AddAccount(Account account) => AccountStore.Add(account);
 
     /// <summary>
     /// Gives an account a new password while the server runs, as <see cref="AccountBook.SetPassword"/> does:
@@ -25,17 +27,7 @@ public sealed partial class ComposedStores
     /// <param name="userName">The user name.</param>
     /// <param name="password">The new password, never empty.</param>
     /// <returns>Whether an account had that name; when none did, nothing changed.</returns>
-    public bool SetAccountPassword(string userName, string password)
-    {
-        if (!accounts.UserNames.Contains(userName))
-        {
-            return false;
-        }
-
-        accounts.SetPassword(userName, password);
-
-        return true;
-    }
+    public bool SetAccountPassword(string userName, string password) => AccountStore.SetPassword(userName, password);
 
     /// <summary>
     /// Removes an account while the server runs, as <see cref="AccountBook.Remove"/> does.
@@ -49,24 +41,19 @@ public sealed partial class ComposedStores
     /// </remarks>
     /// <param name="userName">The user name.</param>
     /// <returns>Whether an account had that name.</returns>
-    public bool RemoveAccount(string userName) => mailOwnerAgreement.RemoveAccount(userName);
+    public bool RemoveAccount(string userName) => AccountStore.Remove(userName);
 
     /// <summary>
     /// Whether any account is held; <see langword="false"/> means no account is held. It does not say whether a login
     /// is asked for: removing the last account leaves the server asking for a login wherever it did (ADR-0132
     /// amendment 5).
     /// </summary>
-    public bool HasAccounts => accounts.HasAccounts;
+    public bool HasAccounts => AccountStore.HasAccounts;
 
     /// <summary>The account book, for the tests.</summary>
     internal AccountBook Accounts => accounts;
 
-    private Task<TakenSnapshot> TakeAccountSnapshotAsync(long maxBytes, CancellationToken cancellationToken)
-    {
-        var snapshot = accounts.TakeSnapshot();
-        return Task.FromResult(new TakenSnapshot(StoreKind.Accounts, 0, _ => Run(() => accounts.Restore(snapshot))));
-    }
+    private AccountStoreRegistration AccountStore => accountStore ??= new(accounts, mailOwnerAgreement);
 
-    private ComposedStoreRegistration AccountsRegistration() =>
-        new(StoreKind.Accounts, _ => Run(accounts.Reset), TakeAccountSnapshotAsync);
+    private AccountStoreRegistration AccountsRegistration() => AccountStore;
 }
