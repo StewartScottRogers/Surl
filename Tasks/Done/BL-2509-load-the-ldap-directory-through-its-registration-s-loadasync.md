@@ -8,7 +8,7 @@ depends-on: [BL-2502, BL-2500]
 touches: [Application/Surl.Composition.UnitLibrary/LdapDirectoryStoreRegistration.cs, Application/Surl.Composition.UnitTests/LdapDirectoryStoreLoadTests.cs]
 requirement: FR-058
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2509 — Load the LDAP directory through its registration's LoadAsync
 
@@ -33,10 +33,10 @@ file throws `StoreLoadException` whose `Reason` is exactly the old `(37)` text's
 
 ## Acceptance criteria
 
-- [ ] A test over an in-memory `IContentFileSystem` holding `.surl/ldap` shows `LoadAsync` reads the file the old loader reads and yields the same entries (compared as `read_ldif` or `ExportDirectoryLdif` text).
-- [ ] A test with a malformed directory file shows `StoreLoadException` with the old loader's `<file>` and `<reason>`.
-- [ ] `LdapDirectoryStoreTests` and `LdapDirectoryStoreOperationsTests` pass unchanged.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] A test over an in-memory `IContentFileSystem` holding `.surl/ldap` shows `LoadAsync` reads the file the old loader reads and yields the same entries (compared as `read_ldif` or `ExportDirectoryLdif` text).
+- [x] A test with a malformed directory file shows `StoreLoadException` with the old loader's `<file>` and `<reason>`.
+- [x] `LdapDirectoryStoreTests` and `LdapDirectoryStoreOperationsTests` pass unchanged.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -49,3 +49,4 @@ file throws `StoreLoadException` whose `Reason` is exactly the old `(37)` text's
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. LDAP directory loads through its registration's LoadAsync over IStoreFolder
