@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using Surl.Cli;
+using Surl.Content;
 using Surl.MailStore;
 using Surl.Protocol.Abstractions;
 
@@ -15,6 +17,7 @@ namespace Surl.Composition;
 internal sealed class MailStoreRegistration : ISurlStore
 {
     private const int DefaultPageLimit = 100;
+    private const long MaxCopiedBytes = 1L << 40;
     private readonly MailboxStore mail;
     private readonly MailOwnerAgreement ownerAgreement;
 
@@ -102,6 +105,100 @@ internal sealed class MailStoreRegistration : ISurlStore
             mail.Restore(snapshot);
             return Task.CompletedTask;
         }));
+    }
+
+    /// <summary>
+    /// Builds the mail store over the files its <see cref="StoreLoadContext.Folder"/> holds
+    /// (<c>index</c> and <c>messages/</c> in <c>&lt;data directory&gt;/.surl/mail</c>, ADR-0200 decision 2): the same
+    /// mailboxes and messages <see cref="SurlServerComposition.LoadMailStoreAsync(MailStoreFiles?, SurlCommandLine, IReadOnlyList{string}, TimeProvider, ISurlEventPublisher, IFaultPlan, CancellationToken, MailDomainConfiguration?)"/>
+    /// loads, empty when the folder holds none.
+    /// </summary>
+    /// <param name="context">The folders to read from.</param>
+    /// <param name="commandLine">The parsed command line.</param>
+    /// <param name="accountNames">Every configured account's user name.</param>
+    /// <param name="timeProvider">The clock for internal dates and <c>UIDVALIDITY</c>.</param>
+    /// <param name="events">The instance's event stream.</param>
+    /// <param name="faults">The instance's fault plan.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="mailDomains">The mail domains and mailboxes recipients are resolved against; none without <c>--mail-domain</c>.</param>
+    /// <returns>The store.</returns>
+    /// <exception cref="StoreLoadException">A file cannot be read or is not a mail store; the start answers it with exit 37.</exception>
+    /// <exception cref="MailRouteException">A mail route the store refuses; an option mistake, told apart from a file
+    /// failure by its type, and described by <see cref="MailboxComposition.DescribeRouteFailure"/> for exit 2.</exception>
+    public static async Task<MailboxStore> LoadAsync(
+        StoreLoadContext context,
+        SurlCommandLine commandLine,
+        IReadOnlyList<string> accountNames,
+        TimeProvider timeProvider,
+        ISurlEventPublisher events,
+        IFaultPlan faults,
+        CancellationToken cancellationToken,
+        MailDomainConfiguration? mailDomains = null)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(commandLine);
+        var memory = new InMemoryContentFileSystem(timeProvider, MaxCopiedBytes);
+        var virtualMailPath = Path.Join(InMemoryContentFileSystem.RootPath, ".surl", "mail");
+        await CopyFolderAsync(context.Folder, string.Empty, memory, virtualMailPath, cancellationToken);
+        try
+        {
+            return await MailboxStore.LoadAsync(
+                new MailStoreFiles(memory, virtualMailPath),
+                accountNames,
+                commandLine.AllowAnonymous,
+                timeProvider,
+                commandLine.Limits.MaxUploadBytes,
+                mailDomains: mailDomains,
+                events: events,
+                faults: faults,
+                deliveredToEnabled: commandLine.DeliveredTo,
+                cancellationToken: cancellationToken);
+        }
+        catch (MailStoreLoadException failure)
+        {
+            throw new StoreLoadException(context.Folder.Description + failure.FilePath[virtualMailPath.Length..], failure.Message);
+        }
+    }
+
+    private static async Task CopyFolderAsync(
+        IStoreFolder folder, string folderPath, InMemoryContentFileSystem memory, string memoryPath, CancellationToken cancellationToken)
+    {
+        memory.CreateDirectory(memoryPath);
+        foreach (var name in await folder.ListAsync(folderPath, cancellationToken))
+        {
+            var relative = folderPath.Length == 0 ? name : $"{folderPath}/{name}";
+            var memoryEntryPath = Path.Join(memoryPath, name);
+            if (await ReadFileAsync(folder, relative, cancellationToken) is { } bytes)
+            {
+                await using var target = memory.CreateFileForAsyncWrite(memoryEntryPath);
+                await target.WriteAsync(bytes, cancellationToken);
+            }
+            else
+            {
+                await CopyFolderAsync(folder, relative, memory, memoryEntryPath, cancellationToken);
+            }
+        }
+    }
+
+    private static async Task<byte[]?> ReadFileAsync(IStoreFolder folder, string relative, CancellationToken cancellationToken)
+    {
+        byte[]? content = null;
+        try
+        {
+            await using var source = await folder.OpenReadAsync(relative, cancellationToken);
+            if (source is not null)
+            {
+                using var bytes = new MemoryStream();
+                await source.CopyToAsync(bytes, cancellationToken);
+                content = bytes.ToArray();
+            }
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            throw new StoreLoadException(Path.Join(folder.Description, relative), failure.Message);
+        }
+
+        return content;
     }
 
     /// <inheritdoc />
