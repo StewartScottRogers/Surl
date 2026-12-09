@@ -27,10 +27,10 @@ the schema lists today (the well-known names in ordinal order), unless ADR-0200 
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "StoreKind" Application/Surl.Mcp.UnitLibrary --include=*.cs` finds nothing.
-- [ ] `StoreSetToolsTests`, `StoreEventFilterTests` and the tool-schema tests pass with their expected JSON unchanged.
-- [ ] `dotnet build Application/Surl.Mcp.UnitLibrary -warnaserror` is clean and the whole solution builds.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Mcp.UnitLibrary`, with no test needing `TestCategory=Integration`.
+- [x] `grep -rn "StoreKind" Application/Surl.Mcp.UnitLibrary --include=*.cs` finds nothing.
+- [x] `StoreSetToolsTests`, `StoreEventFilterTests` and the tool-schema tests pass with their expected JSON unchanged.
+- [x] `dotnet build Application/Surl.Mcp.UnitLibrary -warnaserror` is clean and the whole solution builds.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Mcp.UnitLibrary`, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
