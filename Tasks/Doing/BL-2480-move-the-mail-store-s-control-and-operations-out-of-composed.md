@@ -44,3 +44,4 @@ members keep their signatures and forward. Seeding still saves the mail store, s
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): operation names `deliver`, `list_mailboxes`, `list_messages`, `read_message`; arguments are the typed member's parameters in snake_case.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the two Composition projects to `ComposedStores.Mail.cs` (BL-2498's partial file), the new `MailStoreRegistration.cs` and the new test file `MailStoreOperationsTests.cs` (put the generic-call tests there), so it runs beside the other store moves. The dependency on BL-2470 stays: it moves the `MailRegistration()` that BL-2470 changes. Do not edit `ComposedStores.cs` or `MailOwnerAgreement.cs`; leave `Application/Surl.Composition.UnitLibrary/CLAUDE.md` to BL-2495. Loading the mail store through this class is BL-2507's.
+- 2026-12-09: Backlog -> Doing.
