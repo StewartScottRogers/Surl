@@ -56,6 +56,46 @@ internal sealed class ContentStoreRegistration(ContentStore content, ObjectMetad
     /// <inheritdoc />
     public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => Task.CompletedTask;
 
+    /// <summary>
+    /// Builds the object metadata index the content store holds from the <c>index</c> file its
+    /// <see cref="StoreLoadContext.Folder"/> holds (<c>&lt;data directory&gt;/.surl/objects</c>, ADR-0200 decision 2):
+    /// the same entries <see cref="SurlServerComposition.LoadObjectMetadataIndexAsync"/> loads. A folder that is not
+    /// durable gives an empty index held in memory only, and nothing is read from it.
+    /// </summary>
+    /// <param name="context">The folders to read from.</param>
+    /// <param name="fileSystem">The file system the content store serves, which the index stamps entries against.</param>
+    /// <param name="servedRoot">The full path of the directory being served.</param>
+    /// <param name="events">Where the index publishes each stored metadata; nowhere when <see langword="null"/>.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The index.</returns>
+    /// <exception cref="StoreLoadException">The file cannot be read or is not an object metadata index.</exception>
+    public static async Task<ObjectMetadataIndex> LoadAsync(
+        StoreLoadContext context,
+        IContentFileSystem fileSystem,
+        string servedRoot,
+        ISurlEventPublisher? events,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var index = new ObjectMetadataIndex(fileSystem, servedRoot, persists: context.Folder.IsDurable, events: events);
+        if (!context.Folder.IsDurable)
+        {
+            return index;
+        }
+
+        try
+        {
+            await using var source = await context.Folder.OpenReadAsync(ObjectMetadataIndex.IndexFileName, cancellationToken);
+            await index.LoadFromAsync(source, cancellationToken);
+        }
+        catch (Exception failure) when (failure is ObjectMetadataIndexLoadException or IOException or UnauthorizedAccessException)
+        {
+            throw new StoreLoadException(Path.Join(context.Folder.Description, ObjectMetadataIndex.IndexFileName), failure.Message);
+        }
+
+        return index;
+    }
+
     /// <summary>Writes a file as <see cref="ComposedStores.SeedFileAsync"/> does.</summary>
     /// <param name="requestPath">Where the file goes, as a request path.</param>
     /// <param name="contents">The file's bytes, read to its end.</param>

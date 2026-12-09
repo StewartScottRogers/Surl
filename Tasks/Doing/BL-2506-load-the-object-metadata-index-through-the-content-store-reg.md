@@ -33,10 +33,10 @@ after `Could not read <file>: `. Without `--directory` (`IsDurable` false) the i
 
 ## Acceptance criteria
 
-- [ ] A test over an in-memory `IContentFileSystem` holding `.surl/objects/index` shows `LoadAsync` reads the same file the old loader reads and yields an index equal to the old loader's.
-- [ ] A test with a malformed index file shows `StoreLoadException` with the old loader's `<file>` and `<reason>` text.
-- [ ] A test shows a non-durable folder gives an empty index and reads no file.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] A test over an in-memory `IContentFileSystem` holding `.surl/objects/index` shows `LoadAsync` reads the same file the old loader reads and yields an index equal to the old loader's.
+- [x] A test with a malformed index file shows `StoreLoadException` with the old loader's `<file>` and `<reason>` text.
+- [x] A test shows a non-durable folder gives an empty index and reads no file.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -49,3 +49,4 @@ after `Could not read <file>: `. Without `--directory` (`IsDurable` false) the i
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Added public ObjectMetadataIndex.LoadFromAsync(Stream?) in Surl.Content (the format is internal there) so the registration reads the bytes through the folder; ContentStoreRegistration.LoadAsync(context, fileSystem, servedRoot, events) builds the index. Measured: Composition and Content libraries 0 failing members.
