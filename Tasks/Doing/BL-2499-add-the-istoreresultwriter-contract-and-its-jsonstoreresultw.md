@@ -52,3 +52,4 @@ other new type.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: Backlog -> Doing.
