@@ -8,7 +8,7 @@ depends-on: [BL-2503, BL-2500]
 touches: [Application/Surl.Composition.UnitLibrary/DnsZoneStoreRegistration.cs, Application/Surl.Composition.UnitTests/DnsZoneStoreLoadTests.cs]
 requirement: FR-058
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2510 — Load the DNS zones through their registration's LoadAsync
 
@@ -32,10 +32,10 @@ throws `StoreLoadException` whose `Reason` is exactly the old `(37)` text's reas
 
 ## Acceptance criteria
 
-- [ ] A test over an in-memory `IContentFileSystem` holding two `.surl/dns/*.zone` files shows `LoadAsync` reads the files the old loader reads and yields the same zones (compared as `ReadZone` text), and a non-durable folder yields none.
-- [ ] A test with a malformed zone file shows `StoreLoadException` with the old loader's `<file>` and `<reason>`.
-- [ ] `DnsZoneStoreTests` and `DnsZoneStoreOperationsTests` pass unchanged.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] A test over an in-memory `IContentFileSystem` holding two `.surl/dns/*.zone` files shows `LoadAsync` reads the files the old loader reads and yields the same zones (compared as `ReadZone` text), and a non-durable folder yields none.
+- [x] A test with a malformed zone file shows `StoreLoadException` with the old loader's `<file>` and `<reason>`.
+- [x] `DnsZoneStoreTests` and `DnsZoneStoreOperationsTests` pass unchanged.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -48,3 +48,4 @@ throws `StoreLoadException` whose `Reason` is exactly the old `(37)` text's reas
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. DnsZoneStoreRegistration loads the DNS zones from its dns folder through LoadAsync over IStoreFolder
