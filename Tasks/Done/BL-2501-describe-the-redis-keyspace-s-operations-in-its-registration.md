@@ -8,7 +8,7 @@ depends-on: [BL-2478]
 touches: [Application/Surl.Composition.UnitLibrary/ComposedStores.Keyspace.cs, Application/Surl.Composition.UnitLibrary/RedisKeyspaceStoreRegistration.cs, Application/Surl.Composition.UnitTests/RedisKeyspaceStoreOperationsTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2501 — Describe the Redis keyspace's operations in its registration and forward ComposedStores' keyspace members to it
 
@@ -34,11 +34,11 @@ members keep their signatures, because `Surl.Api`, `ComposedControlTarget` and `
 
 ## Acceptance criteria
 
-- [ ] `RedisKeyspaceStoreRegistration.Operations` describes `set_key`, `read_key` and `list_keys` with ADR-0200's kinds and arguments, and each keyspace member in `ComposedStores.Keyspace.cs` is a one-line forward.
-- [ ] `RedisKeyspaceStoreTests`, `ComposedStoresKeyReadTests` and `ComposedControlTargetKeyReadTests` pass unchanged.
-- [ ] `RedisKeyspaceStoreOperationsTests` run each operation through `ComposedStores.RunOperationAsync` (BL-2478) and show the same result, `Seeded` event and refusals as the typed member, `keep_on_reset` surviving a reset included.
-- [ ] A test shows `RunOperationAsync` on `keyspace` with no `redis` listen URL refused with `no store named 'keyspace' is held by this instance`.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `RedisKeyspaceStoreRegistration.Operations` describes `set_key`, `read_key` and `list_keys` with ADR-0200's kinds and arguments, and each keyspace member in `ComposedStores.Keyspace.cs` is a one-line forward.
+- [x] `RedisKeyspaceStoreTests`, `ComposedStoresKeyReadTests` and `ComposedControlTargetKeyReadTests` pass unchanged.
+- [x] `RedisKeyspaceStoreOperationsTests` run each operation through `ComposedStores.RunOperationAsync` (BL-2478) and show the same result, `Seeded` event and refusals as the typed member, `keep_on_reset` surviving a reset included.
+- [x] A test shows `RunOperationAsync` on `keyspace` with no `redis` listen URL refused with `no store named 'keyspace' is held by this instance`.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -51,3 +51,4 @@ members keep their signatures, because `Surl.Api`, `ComposedControlTarget` and `
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. Redis keyspace set_key, read_key and list_keys are described in its registration; ComposedStores keyspace members forward to it
