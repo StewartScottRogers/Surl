@@ -8,7 +8,7 @@ depends-on: [BL-2478]
 touches: [Application/Surl.Composition.UnitLibrary/ComposedStores.Directory.cs, Application/Surl.Composition.UnitLibrary/LdapDirectoryStoreRegistration.cs, Application/Surl.Composition.UnitTests/LdapDirectoryStoreOperationsTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2502 — Describe the LDAP directory's operations in its registration and forward ComposedStores' directory members to it
 
@@ -32,10 +32,10 @@ directory through `LoadAsync` is BL-2509's, which edits the same registration fi
 
 ## Acceptance criteria
 
-- [ ] `LdapDirectoryStoreRegistration.Operations` describes `add_entries` and `read_ldif` with ADR-0200's kinds and arguments, and each directory member in `ComposedStores.Directory.cs` is a one-line forward.
-- [ ] `LdapDirectoryStoreTests`, `ComposedStoresDirectoryReadTests` and `ComposedControlTargetDirectoryReadTests` pass unchanged.
-- [ ] `LdapDirectoryStoreOperationsTests` run each operation through `ComposedStores.RunOperationAsync` (BL-2478) and show the same result, `Seeded` events and refusals as the typed member, `keep_on_reset` surviving a reset included, and no `userPassword` in a `read_ldif` result.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `LdapDirectoryStoreRegistration.Operations` describes `add_entries` and `read_ldif` with ADR-0200's kinds and arguments, and each directory member in `ComposedStores.Directory.cs` is a one-line forward.
+- [x] `LdapDirectoryStoreTests`, `ComposedStoresDirectoryReadTests` and `ComposedControlTargetDirectoryReadTests` pass unchanged.
+- [x] `LdapDirectoryStoreOperationsTests` run each operation through `ComposedStores.RunOperationAsync` (BL-2478) and show the same result, `Seeded` events and refusals as the typed member, `keep_on_reset` surviving a reset included, and no `userPassword` in a `read_ldif` result.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -48,3 +48,4 @@ directory through `LoadAsync` is BL-2509's, which edits the same registration fi
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. LDAP directory describes add_entries and read_ldif; ComposedStores directory members forward to it
