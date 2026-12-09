@@ -72,7 +72,13 @@ measures it by name.
   `ResetAsync`, `SnapshotAsync` (a `SurlSnapshot` wrapping `ComposedSnapshot` and its owning
   server, listing its `Stores`) and `RestoreAsync` (another server's snapshot is an `ArgumentException`), each
   with and without a set of `StoreKind`s (ADR-0195, decision 8, BL-2292; `SurlServerTests.ChosenStores.cs`), go
-  straight to the `ComposedStores` member of the same arguments, whose `ComposedStoreException` is the
+  straight to the `ComposedStores` member of the same arguments. The `StoreKind` forms are kept for compatibility
+  (the published package, ADR-0200 decision 1); `SurlServer.StoreNames.cs` adds `IReadOnlyCollection<StoreName>`
+  overloads beside them, `SurlSnapshot.StoreNames` lists every store taken (`Stores` only the built-in ones),
+  `SurlEventQuery.StoreName` sits beside `Store` (both given must both match) and `SurlSeedRefusedException.StoreName`
+  beside `Store` (BL-2464; `SurlServerTests.StoreNames.cs`). A collection expression of `StoreKind` members still
+  picks the `StoreKind` overload, as the identity element conversion is better than `StoreKind` to `StoreName`. The
+  `ComposedStoreException` is the
   `InvalidOperationException` a refused reset, snapshot or restore throws. `Files.DeleteAsync` (BL-954) is `ComposedStores.DeleteFileAsync` over `ContentStore.DeleteFileForTheTest`: no fault plan, publishes `Deleted`; no file there is `Absent`. `Files.SetReadOnlyAsync(path, isReadOnly)` (BL-2333, ADR-0198 decision 6) is `ComposedStores.SetFileReadOnlyAsync` over `ContentStore.SetFileReadOnlyForTheTest`: no fault plan, publishes `MadeReadOnly` or `MadeWritable`; no file there is `Absent`; `SurlFolderEntry.IsReadOnly` shows the mark (`SurlServerTests.ReadOnlyFiles.cs`). Tests bring clients in
   on one listener of several with `FakeListenerFactory.Accept(scheme, connection)`.
 - Start-time seeds (BL-2031, ADR-0158 decisions 3, 4 and 9): `SurlServerOptions.RedisKeys` (`SurlRedisKey`s),

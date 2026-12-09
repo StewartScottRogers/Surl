@@ -11,7 +11,7 @@ internal sealed class ExchangeFacts(ExchangeStartedEvent started)
 {
     private readonly HashSet<string> accounts = new(StringComparer.Ordinal);
     private readonly HashSet<SurlEventKind> kinds = [SurlEventKind.ExchangeStarted];
-    private readonly HashSet<StoreKind> stores = [];
+    private readonly HashSet<StoreName> stores = [];
     private readonly HashSet<string> names = new(StringComparer.Ordinal);
 
     /// <summary>The exchange's ID.</summary>
@@ -69,5 +69,6 @@ internal sealed class ExchangeFacts(ExchangeStartedEvent started)
 
     private bool HasKindAndStore(SurlEventQuery query) =>
         (query.Kind is not { } kind || kinds.Contains(kind))
-        && (query.Store is not { } store || stores.Contains(store));
+        && (query.Store is not { } store || stores.Contains(store))
+        && (query.StoreName is not { } storeName || stores.Contains(storeName));
 }

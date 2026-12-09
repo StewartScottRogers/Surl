@@ -44,6 +44,13 @@ public sealed class SurlSnapshot
     /// </summary>
     public IReadOnlyList<StoreKind> Stores => ComposedSnapshot.Stores;
 
+    /// <summary>
+    /// Every store the snapshot holds, built-in or not, in the order they were taken. <see cref="Stores"/> lists
+    /// only the built-in ones among them and is kept for compatibility; a store without a <see cref="StoreKind"/>
+    /// is reached through the <see cref="StoreName"/> members (ADR-0200, decision 1).
+    /// </summary>
+    public IReadOnlyList<StoreName> StoreNames => ComposedSnapshot.StoreNames;
+
     /// <summary>How many bytes of stored contents the snapshot holds.</summary>
     public long ByteCount => ComposedSnapshot.ByteCount;
 

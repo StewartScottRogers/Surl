@@ -18,7 +18,7 @@ namespace Surl.Api;
 /// // server.BoundUrl is http://127.0.0.1:&lt;port&gt;/
 /// </code>
 /// </example>
-public sealed class SurlServer : IAsyncDisposable
+public sealed partial class SurlServer : IAsyncDisposable
 {
     private const string McpStdioRefusal =
         "mcp+stdio: serves the standard input and output of a surl process and cannot be started in-process; listen on mcp://127.0.0.1:0/ instead";

@@ -43,6 +43,12 @@ public sealed record SurlEventQuery
     public StoreKind? Store { get; init; }
 
     /// <summary>
+    /// The store a <see cref="StoreChangedEvent"/> changed, named by any <see cref="Protocol.Abstractions.StoreName"/>;
+    /// <see cref="Store"/> is kept for compatibility. Given with <see cref="Store"/>, both must match.
+    /// </summary>
+    public StoreName? StoreName { get; init; }
+
+    /// <summary>
     /// The name a <see cref="StoreChangedEvent"/> changed (a path, mailbox, topic, queue, key or account), exactly or as a
     /// segment prefix: <c>/uploads</c> matches <c>/uploads</c> and <c>/uploads/a.txt</c> but not <c>/uploads2</c>.
     /// Or the name of a <see cref="CookieReceivedEvent"/>'s cookie, exactly (ADR-0189 decision 5). Case-sensitive. An

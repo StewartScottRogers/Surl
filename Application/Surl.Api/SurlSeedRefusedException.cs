@@ -23,6 +23,9 @@ public sealed class SurlSeedRefusedException : InvalidOperationException
     /// <summary>The store that refused.</summary>
     public StoreKind Store { get; }
 
+    /// <summary>The store that refused, by name; <see cref="Store"/> is kept for compatibility.</summary>
+    public StoreName StoreName => Store;
+
     /// <summary>
     /// The store's own name for the refusal, such as <c>NoSuchAccount</c>, <c>NotPermitted</c>,
     /// <c>TooLarge</c>, <c>UnknownQueue</c> or <c>StoreFull</c>.
