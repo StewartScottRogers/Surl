@@ -166,7 +166,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   `DeleteFileAsync` (BL-954; Done or Absent, never the fault plan), `SeedFolder`, `AddAccount`, `RemoveAccount`.
   Whole-instance reset, snapshot and restore (`ResetAsync`, `TakeSnapshotAsync`, `RestoreAsync`) cover every store
   in `ComposedStores.RegisteredStoreOrder`, in that order (a restore: the stores the snapshot holds, in the order
-  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreKind`, and all three also take a set of them
+  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreName`, and all three also take a set of them (BL-2462: registrations, `RegisteredStoreOrder`, `StoreOrder`, `ComposedSnapshot.StoreNames`, `TakenSnapshot.Store` and `ComposedStoreException.Store` are `StoreName`s; `ComposedSnapshot.Stores` lists only the built-in ones as `StoreKind`s, and `StoreKind` overloads forward until BL-2466 deletes them; a refusal names a built-in store by its `StoreKind` member name, a custom one by its text)
   (ADR-0195, BL-2291; below). `ComposedStores.StoreOrder` is only its
   first four (content, mail, bus, accounts); others can follow them, each only when composed or served, in this
   order: proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
@@ -182,13 +182,13 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   uploads refuse too); seeding content, mail and the bus is allowed, and accounts stay controllable. Tests:
   `ComposedStoresTests`.
 - A chosen set of stores (ADR-0195 decisions 2, 3, 4, 5 and 8, BL-2291; `ComposedStores.ChosenStores.cs`):
-  `ResetAsync`, `TakeSnapshotAsync` and `RestoreAsync` over an `IReadOnlyCollection<StoreKind>` change only the
+  `ResetAsync`, `TakeSnapshotAsync` and `RestoreAsync` over an `IReadOnlyCollection<StoreName>` change only the
   named stores, in `RegisteredStoreOrder` (a restore: the snapshot's order), a name given twice counting once.
   Before anything changes, a null set is an `ArgumentNullException`, an empty one an `ArgumentException`, a store
   not held `<Store>: This instance does not hold this store.` and, for a restore, one not in the snapshot
-  `<Store>: The snapshot does not hold this store.` (each a `ComposedStoreException` naming the first in `StoreKind`
-  declaration order). No store follows another, with one exception: a reset or restore of exactly one of `Mail` and
-  `Accounts` (a set, a single `StoreKind`, or a snapshot holding only one) is followed at once by
+  `<Store>: The snapshot does not hold this store.` (each a `ComposedStoreException` naming the first, built-in stores in `StoreKind`
+  declaration order, then custom ones by name). No store follows another, with one exception: a reset or restore of exactly one of `Mail` and
+  `Accounts` (a set, a single `StoreName`, or a snapshot holding only one) is followed at once by
   `MailOwnerAgreement`, which for each name ever held (the configured names and every `AddAccount` name, but the
   empty one and the shared folders' owner's) calls `MailboxStore.AddOwner` when the book holds it and it is
   mail-eligible or configured, else `RetireOwner` when the book does not hold it or it was mail-eligible before;

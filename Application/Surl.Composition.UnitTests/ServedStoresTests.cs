@@ -111,9 +111,9 @@ public sealed class ServedStoresTests
     {
         await using var serving = await StartAsync("http://127.0.0.1:0/");
 
-        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreKind.Keyspace);
-        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreKind.Directory);
-        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreKind.Zones);
+        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.Keyspace);
+        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.Directory);
+        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.Zones);
     }
 
     [TestMethod]
@@ -122,9 +122,9 @@ public sealed class ServedStoresTests
         await using var serving = await StartAsync("redis://127.0.0.1:6379/", "dns://127.0.0.1:5300/", "ldap://127.0.0.1:3389/");
 
         var order = serving.Stores.RegisteredStoreOrder.ToArray();
-        CollectionAssert.Contains(order, StoreKind.Keyspace);
-        CollectionAssert.Contains(order, StoreKind.Directory);
-        CollectionAssert.Contains(order, StoreKind.Zones);
+        CollectionAssert.Contains(order, StoreName.Keyspace);
+        CollectionAssert.Contains(order, StoreName.Directory);
+        CollectionAssert.Contains(order, StoreName.Zones);
     }
 
     private async Task<ComposedServing> StartAsync(params string[] listenUrls)

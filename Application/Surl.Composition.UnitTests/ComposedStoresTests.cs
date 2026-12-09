@@ -86,7 +86,7 @@ public sealed class ComposedStoresTests
         stores.AddAccount(new Account("carol", "c"));
         await stores.RestoreAsync(snapshot, TestContext.CancellationToken);
 
-        CollectionAssert.AreEqual((StoreKind[])[.. ComposedStores.StoreOrder], snapshot.Stores.ToArray());
+        CollectionAssert.AreEqual(ComposedStores.StoreOrder.ToArray(), snapshot.StoreNames.ToArray());
         Assert.AreEqual(1, stores.Mail.TakeSnapshot().MessageCount);
         Assert.AreEqual(ContentEntryKind.File, EntryKindOf(files, "before.txt"));
         Assert.AreEqual(ContentEntryKind.None, EntryKindOf(files, "after.txt"));
@@ -135,10 +135,10 @@ public sealed class ComposedStoresTests
         Assert.IsTrue(changes.Any(changed => changed.Store == StoreKind.Accounts && changed.Change == StoreChange.AccountRemoved && changed.Name == "bob"));
         Assert.AreEqual(1, changes.Count(changed => changed.Store == StoreKind.Content && changed.Change == StoreChange.Deleted));
         CollectionAssert.AreEqual(
-            (StoreKind[])[.. ComposedStores.StoreOrder],
+            BuiltInStoreOrder,
             changes.Where(changed => changed.Change == StoreChange.Reset).Select(changed => changed.Store).ToArray());
         CollectionAssert.AreEqual(
-            (StoreKind[])[.. ComposedStores.StoreOrder],
+            BuiltInStoreOrder,
             changes.Where(changed => changed.Change == StoreChange.Restored).Select(changed => changed.Store).ToArray());
     }
 
@@ -156,7 +156,7 @@ public sealed class ComposedStoresTests
         var afterReset = stores.Mail.TakeSnapshot().MessageCount;
         await stores.RestoreAsync(mailSnapshot, TestContext.CancellationToken);
 
-        CollectionAssert.AreEqual(new[] { StoreKind.Mail }, mailSnapshot.Stores.ToArray());
+        CollectionAssert.AreEqual(new[] { StoreName.Mail }, mailSnapshot.StoreNames.ToArray());
         Assert.AreEqual(0, afterReset);
         Assert.AreEqual(1, stores.Mail.TakeSnapshot().MessageCount);
         Assert.AreEqual(ContentEntryKind.File, EntryKindOf(files, "kept.txt"));
@@ -185,12 +185,12 @@ public sealed class ComposedStoresTests
         var afterReset = stores.Accounts.TakeSnapshot().UserNames.ToArray();
         await stores.RestoreAsync(accountSnapshot, TestContext.CancellationToken);
 
-        Assert.AreEqual(StoreKind.Content, wholeReset.Store);
+        Assert.AreEqual(StoreName.Content, wholeReset.Store);
         Assert.IsInstanceOfType<InvalidOperationException>(wholeReset.InnerException);
         StringAssert.StartsWith(wholeReset.Message, "Content: the store could not be reset. ");
-        Assert.AreEqual(StoreKind.Mail, mailReset.Store);
-        Assert.AreEqual(StoreKind.Bus, busReset.Store);
-        Assert.AreEqual(StoreKind.Content, wholeSnapshot.Store);
+        Assert.AreEqual(StoreName.Mail, mailReset.Store);
+        Assert.AreEqual(StoreName.Bus, busReset.Store);
+        Assert.AreEqual(StoreName.Content, wholeSnapshot.Store);
         Assert.AreEqual(ContentUploadResult.Written, seeded);
         CollectionAssert.AreEqual(new[] { "alice" }, afterReset);
         CollectionAssert.AreEqual(new[] { "alice", "bob" }, stores.Accounts.TakeSnapshot().UserNames.ToArray());
@@ -272,10 +272,10 @@ public sealed class ComposedStoresTests
         var bus = await Assert.ThrowsExactlyAsync<ComposedStoreException>(() => Bounded(stores, 10 + mailBytes).TakeSnapshotAsync(TestContext.CancellationToken));
 
         Assert.AreEqual(ComposedStores.DefaultMaxSnapshotBytes, stores.MaxSnapshotBytes);
-        Assert.AreEqual(StoreKind.Content, content.Store);
+        Assert.AreEqual(StoreName.Content, content.Store);
         Assert.AreEqual("Content: The snapshot would hold 10 bytes, more than the 9 it may hold.", content.Message);
-        Assert.AreEqual(StoreKind.Mail, mail.Store);
-        Assert.AreEqual(StoreKind.Bus, bus.Store);
+        Assert.AreEqual(StoreName.Mail, mail.Store);
+        Assert.AreEqual(StoreName.Bus, bus.Store);
         Assert.IsInstanceOfType<InvalidOperationException>(bus.InnerException);
     }
 
@@ -312,11 +312,11 @@ public sealed class ComposedStoresTests
         await stores.ResetAsync(TestContext.CancellationToken);
         var snapshot = await stores.TakeSnapshotAsync(TestContext.CancellationToken);
         await stores.RestoreAsync(snapshot, TestContext.CancellationToken);
-        var fifthAlone = await stores.TakeSnapshotAsync(FifthKind, TestContext.CancellationToken);
+        var fifthAlone = await stores.TakeSnapshotAsync(FifthStoreName, TestContext.CancellationToken);
 
         CollectionAssert.AreEqual(new[] { "reset", "snapshot", "restore", "snapshot" }, calls);
-        CollectionAssert.AreEqual(ComposedStores.StoreOrder.Append(FifthKind).ToArray(), stores.RegisteredStoreOrder.ToArray());
-        CollectionAssert.AreEqual(stores.RegisteredStoreOrder.ToArray(), snapshot.Stores.ToArray());
+        CollectionAssert.AreEqual(ComposedStores.StoreOrder.Append(FifthStoreName).ToArray(), stores.RegisteredStoreOrder.ToArray());
+        CollectionAssert.AreEqual(stores.RegisteredStoreOrder.ToArray(), snapshot.StoreNames.ToArray());
         Assert.AreEqual(7, snapshot.ByteCount);
         Assert.AreEqual(7, fifthAlone.ByteCount);
     }
@@ -333,16 +333,18 @@ public sealed class ComposedStoresTests
         var reset = await Assert.ThrowsExactlyAsync<ComposedStoreException>(() => refusing.ResetAsync(TestContext.CancellationToken));
         var snapshot = await Assert.ThrowsExactlyAsync<ComposedStoreException>(() => refusing.TakeSnapshotAsync(TestContext.CancellationToken));
 
-        Assert.AreEqual(FifthKind, past.Store);
-        Assert.AreEqual(FifthKind, reset.Store);
-        Assert.AreEqual(FifthKind, snapshot.Store);
+        Assert.AreEqual(FifthStoreName, past.Store);
+        Assert.AreEqual(FifthStoreName, reset.Store);
+        Assert.AreEqual(FifthStoreName, snapshot.Store);
     }
 
-    private static readonly StoreKind FifthKind = (StoreKind)100;
+    private static readonly StoreName FifthStoreName = new("fifth_store");
+
+    private static readonly StoreKind[] BuiltInStoreOrder = [StoreKind.Content, StoreKind.Mail, StoreKind.Bus, StoreKind.Accounts];
 
     private static ComposedStoreRegistration FifthStore(List<string> calls, long byteCount, bool refuses = false) =>
         new(
-            FifthKind,
+            FifthStoreName,
             _ => refuses ? throw new InvalidOperationException("no") : Record(calls, "reset"),
             (_, _) =>
             {
@@ -352,7 +354,7 @@ public sealed class ComposedStoresTests
                 }
 
                 calls.Add("snapshot");
-                return Task.FromResult(new TakenSnapshot(FifthKind, byteCount, _ => Record(calls, "restore")));
+                return Task.FromResult(new TakenSnapshot(FifthStoreName, byteCount, _ => Record(calls, "restore")));
             });
 
     private static Task Record(List<string> calls, string call)

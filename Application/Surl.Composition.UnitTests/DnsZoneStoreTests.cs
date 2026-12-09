@@ -66,7 +66,7 @@ public sealed class DnsZoneStoreTests
         Assert.AreEqual(0, afterRestore[5] & 0x0F);
         CollectionAssert.AreEqual(new byte[] { 192, 0, 2, 1 }, afterRestore[^4..]);
         CollectionAssert.AreEqual(
-            new[] { StoreKind.Content, StoreKind.Mail, StoreKind.Bus, StoreKind.Accounts, StoreKind.Exchanges, StoreKind.Producers, StoreKind.Sessions, StoreKind.Zones, StoreKind.Uploads },
+            new[] { StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts, StoreName.Exchanges, StoreName.Producers, StoreName.Sessions, StoreName.Zones, StoreName.Uploads },
             running.Stores.RegisteredStoreOrder.ToArray());
     }
 
@@ -149,7 +149,7 @@ public sealed class DnsZoneStoreTests
         Assert.IsNull(start.Failure);
         await using var running = start.Serving!;
 
-        CollectionAssert.DoesNotContain(running.Stores.RegisteredStoreOrder.ToArray(), StoreKind.Zones);
+        CollectionAssert.DoesNotContain(running.Stores.RegisteredStoreOrder.ToArray(), StoreName.Zones);
     }
 
     private async Task<(ComposedServing Serving, FakeListenerFactory Factory)> ComposeAsync()

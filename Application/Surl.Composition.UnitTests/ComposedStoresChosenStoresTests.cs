@@ -16,7 +16,7 @@ public sealed class ComposedStoresChosenStoresTests
 {
     private const string Message = "Subject: one\r\n\r\nbody\r\n";
 
-    private static readonly StoreKind[] ContentThenBus = [StoreKind.Content, StoreKind.Bus];
+    private static readonly StoreName[] ContentThenBus = [StoreName.Content, StoreName.Bus];
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -26,7 +26,7 @@ public sealed class ComposedStoresChosenStoresTests
         var files = new InMemoryContentFileSystem(TimeProvider.System);
         await using var serving = await ComposeAsync(files);
         var stores = serving.Stores;
-        StoreKind[] named = [StoreKind.Bus, StoreKind.Content, StoreKind.Bus];
+        StoreName[] named = [StoreName.Bus, StoreName.Content, StoreName.Bus];
         await SeedEveryStoreAsync(stores, "/before.txt");
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
 
@@ -39,7 +39,7 @@ public sealed class ComposedStoresChosenStoresTests
         await stores.RestoreAsync(snapshot, [StoreKind.Bus, StoreKind.Content, StoreKind.Content], TestContext.CancellationToken);
         var restored = Drain(subscription);
 
-        CollectionAssert.AreEqual(ContentThenBus, snapshot.Stores.ToArray());
+        CollectionAssert.AreEqual(ContentThenBus, snapshot.StoreNames.ToArray());
         Assert.IsEmpty(publishedBySnapshot);
         CollectionAssert.AreEqual(
             new[] { (StoreKind.Content, StoreChange.Reset), (StoreKind.Bus, StoreChange.Reset) }, ChangesOf(reset));
@@ -81,15 +81,15 @@ public sealed class ComposedStoresChosenStoresTests
         var snapshot = await stores.TakeSnapshotAsync(TestContext.CancellationToken);
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
 
-        await Assert.ThrowsExactlyAsync<ArgumentException>(() => stores.ResetAsync([], TestContext.CancellationToken));
-        await Assert.ThrowsExactlyAsync<ArgumentException>(() => stores.TakeSnapshotAsync([], TestContext.CancellationToken));
-        await Assert.ThrowsExactlyAsync<ArgumentException>(() => stores.RestoreAsync(snapshot, [], TestContext.CancellationToken));
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => stores.ResetAsync(Array.Empty<StoreName>(), TestContext.CancellationToken));
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => stores.TakeSnapshotAsync(Array.Empty<StoreName>(), TestContext.CancellationToken));
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => stores.RestoreAsync(snapshot, Array.Empty<StoreName>(), TestContext.CancellationToken));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(
-            () => stores.ResetAsync((IReadOnlyCollection<StoreKind>)null!, TestContext.CancellationToken));
+            () => stores.ResetAsync((IReadOnlyCollection<StoreName>)null!, TestContext.CancellationToken));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(
-            () => stores.TakeSnapshotAsync((IReadOnlyCollection<StoreKind>)null!, TestContext.CancellationToken));
+            () => stores.TakeSnapshotAsync((IReadOnlyCollection<StoreName>)null!, TestContext.CancellationToken));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(
-            () => stores.RestoreAsync(snapshot, null!, TestContext.CancellationToken));
+            () => stores.RestoreAsync(snapshot, (IReadOnlyCollection<StoreName>)null!, TestContext.CancellationToken));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(
             () => stores.RestoreAsync(null!, [StoreKind.Mail], TestContext.CancellationToken));
 
@@ -115,7 +115,7 @@ public sealed class ComposedStoresChosenStoresTests
         var stores = serving.Stores;
         await SeedEveryStoreAsync(stores, "/before.txt");
         var snapshot = await stores.TakeSnapshotAsync(TestContext.CancellationToken);
-        StoreKind[] named = [StoreKind.Zones, StoreKind.Mail, StoreKind.Keyspace];
+        StoreName[] named = [StoreName.Zones, StoreName.Mail, StoreName.Keyspace];
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
 
         var reset = await Assert.ThrowsExactlyAsync<ComposedStoreException>(() => stores.ResetAsync(named, TestContext.CancellationToken));
@@ -125,7 +125,7 @@ public sealed class ComposedStoresChosenStoresTests
 
         foreach (var refusal in new[] { reset, taken, restored })
         {
-            Assert.AreEqual(StoreKind.Keyspace, refusal.Store);
+            Assert.AreEqual(StoreName.Keyspace, refusal.Store);
             Assert.AreEqual("Keyspace: This instance does not hold this store.", refusal.Message);
         }
 
@@ -146,7 +146,7 @@ public sealed class ComposedStoresChosenStoresTests
         var refusal = await Assert.ThrowsExactlyAsync<ComposedStoreException>(() => stores.RestoreAsync(
             snapshot, [StoreKind.Bus, StoreKind.Content, StoreKind.Mail], TestContext.CancellationToken));
 
-        Assert.AreEqual(StoreKind.Mail, refusal.Store);
+        Assert.AreEqual(StoreName.Mail, refusal.Store);
         Assert.AreEqual("Mail: The snapshot does not hold this store.", refusal.Message);
         Assert.IsEmpty(Drain(subscription));
         Assert.AreEqual(ContentEntryKind.File, EntryKindOf(files, "after.txt"));
@@ -164,8 +164,8 @@ public sealed class ComposedStoresChosenStoresTests
         await using var serving = start.Serving!;
         var stores = serving.Stores;
         stores.AddAccount(new Account("bob", "builder"));
-        StoreKind[] named = [StoreKind.Sessions, StoreKind.Accounts];
-        StoreKind[] namingContent = [StoreKind.Accounts, StoreKind.Content];
+        StoreName[] named = [StoreName.Sessions, StoreName.Accounts];
+        StoreName[] namingContent = [StoreName.Accounts, StoreName.Content];
 
         var snapshot = await stores.TakeSnapshotAsync(named, TestContext.CancellationToken);
         await stores.ResetAsync(named, TestContext.CancellationToken);
@@ -179,14 +179,14 @@ public sealed class ComposedStoresChosenStoresTests
         var restoreRefusal = await Assert.ThrowsExactlyAsync<ComposedStoreException>(
             () => stores.RestoreAsync(snapshot, namingContent, TestContext.CancellationToken));
 
-        CollectionAssert.AreEqual(new[] { StoreKind.Accounts, StoreKind.Sessions }, snapshot.Stores.ToArray());
+        CollectionAssert.AreEqual(new[] { StoreName.Accounts, StoreName.Sessions }, snapshot.StoreNames.ToArray());
         CollectionAssert.AreEqual(new[] { "alice" }, afterReset);
         Assert.AreEqual(ComposedReadOutcome.NotFound, bobAfterReset);
         Assert.AreEqual(ComposedReadOutcome.Found, stores.ListMailboxes("bob").Outcome);
         CollectionAssert.AreEqual(new[] { "alice", "bob" }, stores.Accounts.UserNames.ToArray());
-        Assert.AreEqual(StoreKind.Content, resetRefusal.Store);
+        Assert.AreEqual(StoreName.Content, resetRefusal.Store);
         StringAssert.StartsWith(resetRefusal.Message, "Content: the store could not be reset. ");
-        Assert.AreEqual(StoreKind.Content, snapshotRefusal.Store);
+        Assert.AreEqual(StoreName.Content, snapshotRefusal.Store);
         Assert.AreEqual("Content: The snapshot does not hold this store.", restoreRefusal.Message);
     }
 

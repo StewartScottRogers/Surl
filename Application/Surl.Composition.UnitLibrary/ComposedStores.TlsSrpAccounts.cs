@@ -79,7 +79,7 @@ public sealed partial class ComposedStores
     {
         tlsSrpAccounts = accounts;
         tlsSrpSalts = salts;
-        var position = controls.FindLastIndex(control => control.Store is StoreKind.Accounts or StoreKind.ProxyAccounts) + 1;
+        var position = controls.FindLastIndex(control => control.Store == StoreName.Accounts || control.Store == StoreName.ProxyAccounts) + 1;
         controls.Insert(position, new ComposedStoreRegistration(
             StoreKind.TlsSrpAccounts,
             _ => Run(() =>

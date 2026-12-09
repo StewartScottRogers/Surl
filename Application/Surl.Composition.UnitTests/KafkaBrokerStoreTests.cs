@@ -71,7 +71,7 @@ public sealed class KafkaBrokerStoreTests
             new[] { (StoreKind.Producers, StoreChange.Reset), (StoreKind.Producers, StoreChange.Restored) },
             changes.Select(change => (change.Store, change.Change)).ToArray());
         CollectionAssert.AreEqual(
-            new[] { StoreKind.Content, StoreKind.Mail, StoreKind.Bus, StoreKind.Accounts, StoreKind.Producers },
+            new[] { StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts, StoreName.Producers },
             running.Stores.RegisteredStoreOrder.ToArray());
     }
 

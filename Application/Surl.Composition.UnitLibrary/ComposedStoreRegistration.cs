@@ -14,6 +14,6 @@ namespace Surl.Composition;
 /// <see cref="ComposedStores.MaxSnapshotBytes"/>; throws an <see cref="InvalidOperationException"/> to
 /// refuse.</param>
 internal sealed record ComposedStoreRegistration(
-    StoreKind Store,
+    StoreName Store,
     Func<CancellationToken, Task> ResetAsync,
     Func<long, CancellationToken, Task<TakenSnapshot>> TakeSnapshotAsync);

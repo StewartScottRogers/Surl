@@ -115,13 +115,13 @@ public sealed partial class ComposedStores
     /// content, mail, bus, then accounts (ADR-0124, decision 3). Other stores can follow them, so a
     /// whole-instance reset, snapshot or restore may cover more than these.
     /// </summary>
-    public static IReadOnlyList<StoreKind> StoreOrder { get; } = [StoreKind.Content, StoreKind.Mail, StoreKind.Bus, StoreKind.Accounts];
+    public static IReadOnlyList<StoreName> StoreOrder { get; } = [StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts];
 
     /// <summary>
     /// The order a whole instance is reset, snapshotted and restored in: <see cref="StoreOrder"/>, then
     /// any store registered after the four.
     /// </summary>
-    public IReadOnlyList<StoreKind> RegisteredStoreOrder => [.. controls.Select(control => control.Store)];
+    public IReadOnlyList<StoreName> RegisteredStoreOrder => [.. controls.Select(control => control.Store)];
 
     /// <summary>
     /// The most bytes a snapshot may hold, every store's together; a snapshot past it is refused,
@@ -161,8 +161,16 @@ public sealed partial class ComposedStores
     /// <returns>A task that completes once the store is reset.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="store"/> names no store this instance holds.</exception>
     /// <exception cref="ComposedStoreException">The store refused, such as one on disk.</exception>
-    public Task ResetAsync(StoreKind store, CancellationToken cancellationToken) =>
+    public Task ResetAsync(StoreName store, CancellationToken cancellationToken) =>
         ResetStoresAsync([ControlOf(store)], cancellationToken);
+
+    /// <summary>Returns one built-in store to its configured state, as <see cref="ResetAsync(StoreName, CancellationToken)"/> does.</summary>
+    /// <param name="store">The store.</param>
+    /// <param name="cancellationToken">Cancels the waits that overload describes.</param>
+    /// <returns>A task that completes once the store is reset.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="store"/> names no store this instance holds.</exception>
+    public Task ResetAsync(StoreKind store, CancellationToken cancellationToken) =>
+        ResetAsync((StoreName)store, cancellationToken);
 
     /// <summary>
     /// Takes a snapshot of every registered store, in <see cref="RegisteredStoreOrder"/>. Changes
@@ -184,8 +192,16 @@ public sealed partial class ComposedStores
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="store"/> names no store this instance holds.</exception>
     /// <exception cref="ComposedStoreException">The store refused, or the snapshot would pass
     /// <see cref="MaxSnapshotBytes"/>.</exception>
-    public Task<ComposedSnapshot> TakeSnapshotAsync(StoreKind store, CancellationToken cancellationToken) =>
+    public Task<ComposedSnapshot> TakeSnapshotAsync(StoreName store, CancellationToken cancellationToken) =>
         TakeSnapshotOfAsync([ControlOf(store)], cancellationToken);
+
+    /// <summary>Takes a snapshot of one built-in store, as <see cref="TakeSnapshotAsync(StoreName, CancellationToken)"/> does.</summary>
+    /// <param name="store">The store.</param>
+    /// <param name="cancellationToken">Cancels the wait that overload describes.</param>
+    /// <returns>The snapshot, holding that store alone.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="store"/> names no store this instance holds.</exception>
+    public Task<ComposedSnapshot> TakeSnapshotAsync(StoreKind store, CancellationToken cancellationToken) =>
+        TakeSnapshotAsync((StoreName)store, cancellationToken);
 
     /// <summary>
     /// Replaces the contents of each store <paramref name="snapshot"/> holds with the snapshot's,
@@ -216,7 +232,7 @@ public sealed partial class ComposedStores
         return Task.CompletedTask;
     }
 
-    private static async Task RunNamingTheStoreAsync(StoreKind store, string done, Func<Task> operation)
+    private static async Task RunNamingTheStoreAsync(StoreName store, string done, Func<Task> operation)
     {
         try
         {
@@ -228,9 +244,9 @@ public sealed partial class ComposedStores
         }
     }
 
-    private ComposedStoreRegistration ControlOf(StoreKind store) =>
+    private ComposedStoreRegistration ControlOf(StoreName store) =>
         controls.FirstOrDefault(control => control.Store == store)
-        ?? throw new ArgumentOutOfRangeException(nameof(store), store, "The store is not one an instance holds.");
+        ?? throw new ArgumentOutOfRangeException(nameof(store), store.Text, "The store is not one an instance holds.");
 
     private async Task<ComposedSnapshot> TakeSnapshotOfAsync(IReadOnlyList<ComposedStoreRegistration> taken, CancellationToken cancellationToken)
     {

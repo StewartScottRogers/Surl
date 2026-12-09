@@ -58,7 +58,7 @@ public sealed class LdapDirectoryStoreTests
         Assert.IsFalse(Contains(afterReset, ExampleDn));
         Assert.IsTrue(Contains(afterRestore, ExampleDn));
         CollectionAssert.AreEqual(
-            new[] { StoreKind.Content, StoreKind.Mail, StoreKind.Bus, StoreKind.Accounts, StoreKind.Directory },
+            new[] { StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts, StoreName.Directory },
             running.Stores.RegisteredStoreOrder.ToArray());
     }
 

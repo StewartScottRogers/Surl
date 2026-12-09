@@ -185,7 +185,7 @@ public sealed class ComposedStoresMailAgreementTests
         var failure = await Assert.ThrowsExactlyAsync<ComposedStoreException>(
             () => stores.ResetAsync(StoreKind.Mail, TestContext.CancellationToken));
 
-        Assert.AreEqual(StoreKind.Mail, failure.Store);
+        Assert.AreEqual(StoreName.Mail, failure.Store);
         StringAssert.StartsWith(failure.Message, "Mail: the store could not be reset. ");
         Assert.AreEqual(ComposedReadOutcome.Found, stores.ListMailboxes("alice").Outcome);
         Assert.AreEqual(ComposedReadOutcome.NotFound, stores.ListMailboxes("bob").Outcome);

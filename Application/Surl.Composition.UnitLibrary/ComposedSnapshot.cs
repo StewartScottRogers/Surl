@@ -6,7 +6,7 @@ namespace Surl.Composition;
 /// <summary>
 /// An opaque, in-memory snapshot of one composed instance's stores (ADR-0124, decision 3): one
 /// snapshot per store it holds, taken by <see cref="ComposedStores.TakeSnapshotAsync(CancellationToken)"/>,
-/// <see cref="ComposedStores.TakeSnapshotAsync(StoreKind, CancellationToken)"/> or
+/// <see cref="ComposedStores.TakeSnapshotAsync(StoreName, CancellationToken)"/> or
 /// <see cref="ComposedStores.TakeSnapshotAsync(IReadOnlyCollection{StoreKind}, CancellationToken)"/> and given
 /// back, whole by <see cref="ComposedStores.RestoreAsync(ComposedSnapshot, CancellationToken)"/> or some of its
 /// stores by
@@ -26,16 +26,33 @@ public sealed class ComposedSnapshot : IControlSnapshot
     }
 
     /// <summary>
-    /// The stores the snapshot holds, in the order they were taken, that of
+    /// Every store the snapshot holds, built in or not, in the order they were taken, that of
     /// <see cref="ComposedStores.RegisteredStoreOrder"/>.
     /// </summary>
-    public IReadOnlyList<StoreKind> Stores => [.. Taken.Select(snapshot => snapshot.Store)];
+    public IReadOnlyList<StoreName> StoreNames => [.. Taken.Select(snapshot => snapshot.Store)];
+
+    /// <summary>
+    /// The built-in stores the snapshot holds, in the order they were taken; a store with no
+    /// <see cref="StoreKind"/> is left out and is listed by <see cref="StoreNames"/>.
+    /// </summary>
+    public IReadOnlyList<StoreKind> Stores => [.. BuiltInStoresOf(StoreNames)];
 
     /// <summary>
     /// The bytes the snapshot holds, every store's together, as each store counts them; never more
     /// than <see cref="ComposedStores.MaxSnapshotBytes"/>.
     /// </summary>
     public long ByteCount => Taken.Sum(snapshot => snapshot.ByteCount);
+
+    private static IEnumerable<StoreKind> BuiltInStoresOf(IEnumerable<StoreName> names)
+    {
+        foreach (var name in names)
+        {
+            if (name.TryGetStoreKind(out var kind))
+            {
+                yield return kind;
+            }
+        }
+    }
 
     /// <summary>The instance whose stores were copied, the only one that restores it.</summary>
     internal ComposedStores Owner { get; }
