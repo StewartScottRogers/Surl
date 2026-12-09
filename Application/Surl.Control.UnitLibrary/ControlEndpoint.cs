@@ -92,8 +92,9 @@ public sealed class ControlEndpoint
 
     private ControlRoute[] Routes(ControlAnswers answers, TimeProvider timeProvider)
     {
-        var eventRequests = new ControlEventRequests(events, answers, timeProvider);
-        var storeRequests = new ControlStoreRequests(target, snapshots, answers);
+        var storeNames = new ControlStoreNames(target);
+        var eventRequests = new ControlEventRequests(events, answers, timeProvider, storeNames);
+        var storeRequests = new ControlStoreRequests(target, snapshots, answers, storeNames);
         var readRequests = new ControlReadRequests(target, answers);
 
         return
@@ -142,3 +143,4 @@ public sealed class ControlEndpoint
         ];
     }
 }
+

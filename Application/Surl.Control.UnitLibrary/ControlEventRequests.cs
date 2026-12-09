@@ -11,7 +11,8 @@ namespace Surl.Control;
 /// <param name="events">The endpoint's event log.</param>
 /// <param name="answers">Writes the answers.</param>
 /// <param name="timeProvider">The clock a wait's bound runs on.</param>
-internal sealed class ControlEventRequests(ControlEventLog events, ControlAnswers answers, TimeProvider timeProvider)
+/// <param name="storeNames">The store names the instance holds, which the <c>store</c> filter and the <c>stores</c> key accept.</param>
+internal sealed class ControlEventRequests(ControlEventLog events, ControlAnswers answers, TimeProvider timeProvider, ControlStoreNames storeNames)
 {
     /// <summary>The query keys <c>GET /v1/events</c> takes.</summary>
     public static readonly string[] EventsQueryKeys = ["after", "kind", "scheme", "listen_url", "account", "store", "name", "limit"];
@@ -91,7 +92,7 @@ internal sealed class ControlEventRequests(ControlEventLog events, ControlAnswer
         return Task.FromResult(answers.Json(request.Http, HttpStatus.Ok, answer, ControlJsonContext.Default.ControlExchangesJson));
     }
 
-    private static ControlEventQuery EventQuery(ControlQuery query)
+    private ControlEventQuery EventQuery(ControlQuery query)
     {
         var kind = query.Text("kind");
         if (kind is not null && !ControlEventKinds.Known.Contains(kind))
@@ -110,12 +111,13 @@ internal sealed class ControlEventRequests(ControlEventLog events, ControlAnswer
             query.Text("name"));
     }
 
-    private static StoreKind? StoreOf(string? store) =>
+    private StoreName? StoreOf(string? store) =>
         store is null
             ? null
-            : ControlStoreNames.Find(store) ?? throw new ControlErrorException(ControlError.BadRequest(
-                $"query key store must be one of {ControlStoreNames.AllInOrdinalOrder}"));
+            : storeNames.Find(store) ?? throw new ControlErrorException(ControlError.BadRequest(
+                $"query key store must be one of {storeNames.AllInOrdinalOrder}"));
 
     private HttpAnswer Wait(ControlRequest request, ControlEventWaitJson answer) =>
         answers.Json(request.Http, HttpStatus.Ok, answer, ControlJsonContext.Default.ControlEventWaitJson);
 }
+

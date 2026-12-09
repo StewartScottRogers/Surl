@@ -49,11 +49,11 @@ internal sealed class TargetWrittenBeforeDeliveredToControlTarget(FakeControlTar
 
     public Task<bool> RemoveTlsSrpAccountAsync(string user, CancellationToken cancellationToken) => inner.RemoveTlsSrpAccountAsync(user, cancellationToken);
 
-    public Task ResetAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) => inner.ResetAsync(selectedStores, cancellationToken);
+    public Task ResetAsync(IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken) => inner.ResetAsync(selectedStores, cancellationToken);
 
-    public Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) => inner.SnapshotAsync(selectedStores, cancellationToken);
+    public Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken) => inner.SnapshotAsync(selectedStores, cancellationToken);
 
-    public Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) => inner.RestoreAsync(snapshot, selectedStores, cancellationToken);
+    public Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken) => inner.RestoreAsync(snapshot, selectedStores, cancellationToken);
 
     public Task<IReadOnlyList<ControlMailbox>> ListMailboxesAsync(string owner, CancellationToken cancellationToken) => inner.ListMailboxesAsync(owner, cancellationToken);
 
@@ -81,3 +81,4 @@ internal sealed class TargetWrittenBeforeDeliveredToControlTarget(FakeControlTar
 
     public Task<ControlKeyPage> ListKeysAsync(int database, string pattern, ReadOnlyMemory<byte> afterKey, int limit, CancellationToken cancellationToken) => inner.ListKeysAsync(database, pattern, afterKey, limit, cancellationToken);
 }
+

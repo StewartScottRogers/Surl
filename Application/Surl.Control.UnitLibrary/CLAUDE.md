@@ -36,9 +36,10 @@ Namespace `Surl.Control`.
 - Reset, snapshot and restore (`POST /v1/reset`, `POST /v1/snapshots`, `POST /v1/snapshots/{id}/restore`) act on
   every store (a restore: every store the snapshot holds), or on those the query key `stores` names (ADR-0195
   decision 8, BL-2287): names separated by commas, spelled as the event `store` filter takes them
-  (`ControlStoreNames`), a name given twice counting once. An empty value, an empty element or an unknown name is
+  (`ControlStoreNames`, which reads `IControlTarget.StoreNames`, the stores the instance holds, custom ones included;
+  ADR-0200, BL-2463), a name given twice counting once. An empty value, an empty element or an unknown name is
   `400`, judged before the snapshot is looked up. `IControlTarget.ResetAsync`, `SnapshotAsync` and `RestoreAsync`
-  take them as `selectedStores`, `null` when the key is absent; a store not held, or not in the snapshot, is the
+  take them as `StoreName`s in `selectedStores`, `null` when the key is absent; a store not held, or not in the snapshot, is the
   target's `409`.
 - Events are read and written through their own members (ADR-0171, BL-1285): `ControlEventMemberWriter` builds the JSON, `ControlEventKinds.Known` is listed explicitly (AOT) and pinned by a test against the exported `SurlEvent` records.
 - `IControlSnapshot`, `ControlFault`, `ControlMessage` - the values that cross the interface.

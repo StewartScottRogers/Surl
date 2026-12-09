@@ -82,6 +82,9 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
     public bool WritesDeliveredTo => stores.MailDeliveredToEnabled;
 
     /// <inheritdoc/>
+    public IReadOnlyList<StoreName> StoreNames => stores.RegisteredStoreOrder;
+
+    /// <inheritdoc/>
     public async Task SeedMailAsync(string recipient, ReadOnlyMemory<byte> message, CancellationToken cancellationToken)
     {
         var result = await stores.SeedMailAsync(recipient, message, cancellationToken);
@@ -294,7 +297,7 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
     }
 
     /// <inheritdoc/>
-    public Task ResetAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) =>
+    public Task ResetAsync(IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken) =>
         RefusingAStoreConflict(async () =>
         {
             await (selectedStores is null
@@ -304,13 +307,13 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
         });
 
     /// <inheritdoc/>
-    public async Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) =>
+    public async Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken) =>
         await RefusingAStoreConflict(() => selectedStores is null
             ? stores.TakeSnapshotAsync(cancellationToken)
             : stores.TakeSnapshotAsync(selectedStores, cancellationToken));
 
     /// <inheritdoc/>
-    public Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) =>
+    public Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken) =>
         RefusingAStoreConflict(async () =>
         {
             var taken = (ComposedSnapshot)snapshot;
@@ -471,3 +474,4 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
         }
     }
 }
+
