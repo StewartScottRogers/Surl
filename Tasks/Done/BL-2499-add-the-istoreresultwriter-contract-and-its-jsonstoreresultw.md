@@ -8,7 +8,7 @@ depends-on: [BL-2460]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/IStoreResultWriter.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/JsonStoreResultWriter.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/JsonStoreResultWriterTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2499 — Add the IStoreResultWriter contract and its JsonStoreResultWriter
 
@@ -36,11 +36,11 @@ other new type.
 
 ## Acceptance criteria
 
-- [ ] `IStoreResultWriter.cs` and `JsonStoreResultWriter.cs` exist in `Foundation/Surl.Protocol.Abstractions.UnitLibrary` with ADR-0200's signatures and XML docs on every member.
-- [ ] `JsonStoreResultWriterTests` show each member kind written (text, a null text, number, flag, bytes as base64), and a list of two items, each an object, giving the exact JSON bytes expected.
-- [ ] `ProtocolIsolationTests` still pass: the library references nothing new.
-- [ ] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitLibrary -warnaserror` is clean and the whole solution builds.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `IStoreResultWriter.cs` and `JsonStoreResultWriter.cs` exist in `Foundation/Surl.Protocol.Abstractions.UnitLibrary` with ADR-0200's signatures and XML docs on every member.
+- [x] `JsonStoreResultWriterTests` show each member kind written (text, a null text, number, flag, bytes as base64), and a list of two items, each an object, giving the exact JSON bytes expected.
+- [x] `ProtocolIsolationTests` still pass: the library references nothing new.
+- [x] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitLibrary -warnaserror` is clean and the whole solution builds.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -53,3 +53,4 @@ other new type.
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. IStoreResultWriter and JsonStoreResultWriter added to Surl.Protocol.Abstractions, tested
