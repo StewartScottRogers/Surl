@@ -48,3 +48,4 @@ file throws `StoreLoadException` whose `Reason` is exactly the old `(37)` text's
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: Backlog -> Doing.
