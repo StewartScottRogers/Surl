@@ -8,7 +8,7 @@ depends-on: [BL-2460]
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2488 — Read store seeds from the command line and -K file
 
@@ -34,12 +34,12 @@ store and operation exist is only known at start (BL-2489).
 
 ## Acceptance criteria
 
-- [ ] Tests in `Surl.Cli.UnitTests` show two seed items on the command line and one in a `-K` file read into `SurlCommandLine` in the order given, with their store, operation and arguments.
-- [ ] Tests show each malformed item ADR-0200 lists (no store, an invalid store name, no operation, a broken argument) refused with ADR-0200's `surl: option ...` text and exit code 2 (`SurlExitCode` as ADR-0200 names).
-- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass with the option present in `--aihelp all` and in each of its categories' topics.
-- [ ] `--help` output tests pass, the option shown or hidden from the short list as ADR-0200 says.
-- [ ] `dotnet build Application/Surl.Cli.UnitLibrary -warnaserror` is clean.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] Tests in `Surl.Cli.UnitTests` show two seed items on the command line and one in a `-K` file read into `SurlCommandLine` in the order given, with their store, operation and arguments.
+- [x] Tests show each malformed item ADR-0200 lists (no store, an invalid store name, no operation, a broken argument) refused with ADR-0200's `surl: option ...` text and exit code 2 (`SurlExitCode` as ADR-0200 names).
+- [x] `AiHelpFactsTests` and `AiHelpTextTests` pass with the option present in `--aihelp all` and in each of its categories' topics.
+- [x] `--help` output tests pass, the option shown or hidden from the short list as ADR-0200 says.
+- [x] `dotnet build Application/Surl.Cli.UnitLibrary -warnaserror` is clean.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -51,3 +51,4 @@ store and operation exist is only known at start (BL-2489).
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): the option is `--seed <store>:<operation>[;<argument>=<value>]...`, repeatable and a `-K` line, ADR-0101 decision 3's grammar (head split at the first `:`), help category `testing` only, `IsInShortList: false`, not secret; parse refusals exit 2 (`FailedInit`) as `surl: option --seed: <reason>` (`the item must start with <store>:<operation>`, `'Mail' is not a store name (lower-case letters, digits and single underscores, starting with a letter)`, `the operation name is missing`, and ADR-0101's attribute texts).
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. --seed is read from the command line and -K files into SurlCommandLine.Seeds; malformed items exit 2
