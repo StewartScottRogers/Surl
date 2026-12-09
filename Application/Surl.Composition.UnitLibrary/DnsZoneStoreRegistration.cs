@@ -110,6 +110,11 @@ internal static class DnsZoneStoreRegistration
         return Task.CompletedTask;
     }
 
+    /// <summary>Builds the zones as a store that also loads <paramref name="zones"/> from its <c>dns</c> folder.</summary>
+    /// <param name="zones">The set the loaded zones are added to.</param>
+    /// <returns>The store, behaving as <see cref="For(DnsZoneSet)"/> does and loading from its folder.</returns>
+    public static ISurlStore ForFolder(DnsZoneSet zones) => new DnsZoneFolderStore(For(zones), zones);
+
     /// <summary>
     /// Builds the entry that controls <paramref name="zones"/>; the set itself publishes one
     /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run.
@@ -140,4 +145,85 @@ internal static class DnsZoneStoreRegistration
             LoadsAfter = [StoreName.Content],
             Operations = Operations(zones),
         };
+}
+
+/// <summary>
+/// The DNS zones as an <see cref="ISurlStore"/> that loads from its <c>dns</c> folder (ADR-0200 decision 2): it
+/// behaves as the entry <see cref="DnsZoneStoreRegistration.For(DnsZoneSet)"/> builds and also reads every
+/// <c>*.zone</c> file of the folder into the set once, in ordinal order of their names, and never writes one
+/// (ADR-0092 decision 6).
+/// </summary>
+/// <param name="entry">The entry that controls <paramref name="zones"/>.</param>
+/// <param name="zones">The set the files' zones are added to.</param>
+internal sealed class DnsZoneFolderStore(ComposedStoreRegistration entry, DnsZoneSet zones) : ISurlStore
+{
+    /// <summary>The name of the folder under <c>.surl</c> that holds the zone files: <c>dns</c>.</summary>
+    public const string ZoneFolderName = "dns";
+
+    /// <inheritdoc />
+    public StoreName Name => entry.Name;
+
+    /// <inheritdoc />
+    public IReadOnlyList<StoreName> Dependencies => entry.Dependencies;
+
+    /// <inheritdoc />
+    public IReadOnlyList<StoreName> LoadsAfter => entry.LoadsAfter;
+
+    /// <inheritdoc />
+    public IReadOnlyList<StoreAgreement> Agreements => entry.Agreements;
+
+    /// <inheritdoc />
+    public IReadOnlyList<StoreOperation> Operations => entry.Operations;
+
+    /// <inheritdoc />
+    public string? FolderName => ZoneFolderName;
+
+    /// <inheritdoc />
+    public Task ResetAsync(CancellationToken cancellationToken) => entry.ResetAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public Task<StoreSnapshot> TakeSnapshotAsync(long remainingBytes, CancellationToken cancellationToken) =>
+        entry.TakeSnapshotAsync(remainingBytes, cancellationToken);
+
+    /// <inheritdoc />
+    /// <exception cref="StoreLoadException">A file cannot be read, or cannot be a zone; the reason is the text of the old <c>(37)</c> message.</exception>
+    public async Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken)
+    {
+        var folder = context.Folder;
+        if (!folder.IsDurable)
+        {
+            return;
+        }
+
+        foreach (var name in await folder.ListAsync(string.Empty, cancellationToken))
+        {
+            if (name.EndsWith(DnsZoneSet.ZoneFileExtension, StringComparison.OrdinalIgnoreCase))
+            {
+                await LoadZoneFileAsync(folder, name, cancellationToken);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private async Task LoadZoneFileAsync(IStoreFolder folder, string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var stream = await folder.OpenReadAsync(name, cancellationToken);
+            if (stream is null)
+            {
+                return;
+            }
+
+            using var bytes = new MemoryStream();
+            await stream.CopyToAsync(bytes, cancellationToken);
+            zones.Add(name, bytes.ToArray());
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DnsZoneFileException)
+        {
+            throw new StoreLoadException(Path.Join(folder.Description, name), exception.Message);
+        }
+    }
 }
