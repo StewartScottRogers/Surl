@@ -8,7 +8,7 @@ depends-on: [BL-2460]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreName.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreNameTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2461 — Add the StoreName value type with the well-known name of each StoreKind member
 
@@ -30,11 +30,11 @@ consumers over.
 
 ## Acceptance criteria
 
-- [ ] `StoreNameTests` in `Foundation/Surl.Protocol.Abstractions.UnitTests` show a valid name accepted and each invalid shape ADR-0200 lists (empty, uppercase, leading digit, double underscore, trailing underscore, past the maximum length, non-ASCII) refused with the exception the ADR names.
-- [ ] A test enumerates `Enum.GetValues<StoreKind>()` and shows each member's well-known `StoreName` text equal to `JsonNamingPolicy.SnakeCaseLower.ConvertName(member.ToString())`.
-- [ ] Tests show equality, hash code and `ToString` are ordinal, and that the conversion from `StoreKind` ADR-0200 decides round-trips for all 13 members.
-- [ ] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitLibrary -warnaserror` is clean, and the whole solution builds.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Protocol.Abstractions.UnitLibrary`, with no test needing `TestCategory=Integration`.
+- [x] `StoreNameTests` in `Foundation/Surl.Protocol.Abstractions.UnitTests` show a valid name accepted and each invalid shape ADR-0200 lists (empty, uppercase, leading digit, double underscore, trailing underscore, past the maximum length, non-ASCII) refused with the exception the ADR names.
+- [x] A test enumerates `Enum.GetValues<StoreKind>()` and shows each member's well-known `StoreName` text equal to `JsonNamingPolicy.SnakeCaseLower.ConvertName(member.ToString())`.
+- [x] Tests show equality, hash code and `ToString` are ordinal, and that the conversion from `StoreKind` ADR-0200 decides round-trips for all 13 members.
+- [x] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitLibrary -warnaserror` is clean, and the whole solution builds.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Protocol.Abstractions.UnitLibrary`, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -46,3 +46,4 @@ consumers over.
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 1 (BL-2460): `public readonly struct StoreName(string text)`, snake_case, 1 to 32 characters, `ArgumentNullException` for null and `ArgumentException` (parameter `text`) otherwise, `TryCreate`, `Text`, `IsWellKnown`, `TryGetStoreKind`, `implicit operator StoreName(StoreKind)`, static properties for the 13 names (`StoreName.Mail`, `StoreName.TlsSrpAccounts`, ...) and `WellKnown`; `default(StoreName)` has empty `Text` and is refused by every API that takes a store.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. StoreName value type with the 13 well-known names, validated and ordinal, with 100% coverage
