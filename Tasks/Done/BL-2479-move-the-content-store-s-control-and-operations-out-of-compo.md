@@ -8,7 +8,7 @@ depends-on: [BL-2478]
 touches: [Application/Surl.Composition.UnitLibrary/ComposedStores.Content.cs, Application/Surl.Composition.UnitLibrary/ContentStoreRegistration.cs, Application/Surl.Composition.UnitTests/ContentStoreOperationsTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2479 — Move the content store's control and operations out of ComposedStores into its own registration
 
@@ -32,11 +32,11 @@ The typed `ComposedStores` members keep their signatures, because `Surl.Api`, `C
 
 ## Acceptance criteria
 
-- [ ] `ContentStoreRegistration` exists, and every member in `ComposedStores.Content.cs` is a one-line forward (`ContentRegistration()` returns the `ContentStoreRegistration`).
-- [ ] Every existing content test in `Surl.Composition.UnitTests` passes unchanged.
-- [ ] A test runs each content operation through BL-2478's generic call and shows the same result, events and refusals as the typed member, a hidden path and a read-only file included.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `ContentStoreRegistration` exists, and every member in `ComposedStores.Content.cs` is a one-line forward (`ContentRegistration()` returns the `ContentStoreRegistration`).
+- [x] Every existing content test in `Surl.Composition.UnitTests` passes unchanged.
+- [x] A test runs each content operation through BL-2478's generic call and shows the same result, events and refusals as the typed member, a hidden path and a read-only file included.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -49,3 +49,4 @@ The typed `ComposedStores` members keep their signatures, because `Surl.Api`, `C
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): operation names `put_file`, `read_file`, `list_folder`, `delete_file`, `set_read_only`, `create_folder`; arguments are the typed member's parameters in snake_case.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the two Composition projects to `ComposedStores.Content.cs` (BL-2498's partial file), the new `ContentStoreRegistration.cs` and the new test file `ContentStoreOperationsTests.cs` (put the generic-call tests there), so it runs beside the other store moves (BL-2480, BL-2481, BL-2501 to BL-2505). Do not edit `ComposedStores.cs`: the `content` field stays there until BL-2484, and the constructor already calls `ContentRegistration()`. Leave `Application/Surl.Composition.UnitLibrary/CLAUDE.md` to BL-2495. Loading the object metadata index through this class is BL-2506's.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. Content store's control and operations live in ContentStoreRegistration; ComposedStores.Content members forward
