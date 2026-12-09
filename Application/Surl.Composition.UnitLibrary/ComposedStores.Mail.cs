@@ -137,8 +137,8 @@ public sealed partial class ComposedStores
             Agreements = [new StoreAgreement(StoreName.Accounts, AgreeMailOwnersWithAccountsAsync)],
         };
 
-    // The agreement as the mail registration declares it (ADR-0200, decision 3). ComposedStores still runs the rule itself
-    // with what was mail-eligible before a reset or restore; BL-2470 moves that to this declaration.
+    // The agreement as the mail registration declares it (ADR-0200, decision 3); ComposedStores runs it after a reset
+    // or restore that covered exactly one of the two stores. A failure is wrapped by Run as every store's is.
     private Task AgreeMailOwnersWithAccountsAsync(CancellationToken cancellationToken) =>
-        Run(() => mailOwnerAgreement.MakeMailOwnersAgree(mailOwnerAgreement.ReadMailEligibleNames()));
+        Run(mailOwnerAgreement.MakeMailOwnersAgree);
 }

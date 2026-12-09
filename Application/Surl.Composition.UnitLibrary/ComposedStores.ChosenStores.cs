@@ -138,38 +138,52 @@ public sealed partial class ComposedStores
 
     private async Task ResetStoresAsync(IReadOnlyList<ISurlStore> reset, CancellationToken cancellationToken)
     {
-        var separatesMailAndAccounts = HoldsExactlyOneOfMailAndAccounts(reset.Select(control => control.Name));
+        var agreements = AgreementsSeparatedBy(reset.Select(control => control.Name));
         foreach (var control in reset)
         {
-            await RunStoreStepAsync(control.Name, "reset", () => control.ResetAsync(cancellationToken), separatesMailAndAccounts);
+            await RunStoreStepAsync(
+                control.Name, "reset", () => control.ResetAsync(cancellationToken), agreements, cancellationToken);
         }
     }
 
     private async Task RestoreStoresAsync(IReadOnlyList<TakenSnapshot> restored, CancellationToken cancellationToken)
     {
-        var separatesMailAndAccounts = HoldsExactlyOneOfMailAndAccounts(restored.Select(taken => taken.Store));
+        var agreements = AgreementsSeparatedBy(restored.Select(taken => taken.Store));
         foreach (var taken in restored)
         {
-            await RunStoreStepAsync(taken.Store, "restored", () => taken.RestoreAsync(cancellationToken), separatesMailAndAccounts);
+            await RunStoreStepAsync(
+                taken.Store, "restored", () => taken.RestoreAsync(cancellationToken), agreements, cancellationToken);
         }
     }
 
-    private static bool HoldsExactlyOneOfMailAndAccounts(IEnumerable<StoreName> stores) =>
-        stores.Count(store => store == StoreName.Mail || store == StoreName.Accounts) == 1;
-
-    // One store's reset or restore. When the operation separates the mail store from the accounts, the step of the
-    // one it holds is followed at once, before any later store, by making the mail owners agree with the accounts;
-    // a failure of that is the mail store's.
-    private async Task RunStoreStepAsync(StoreName store, string done, Func<Task> step, bool separatesMailAndAccounts)
+    // The agreements the registered stores declare (ADR-0200, decision 3) whose two stores the operation separates:
+    // exactly one of the declaring store and its partner is covered. Each is run after the step of the covered one.
+    private List<DeclaredAgreement> AgreementsSeparatedBy(IEnumerable<StoreName> covered)
     {
-        var mailEligibleBefore = separatesMailAndAccounts && (store == StoreName.Mail || store == StoreName.Accounts)
-            ? mailOwnerAgreement.ReadMailEligibleNames()
-            : null;
+        var coveredNames = covered.ToHashSet();
+        return
+        [
+            .. controls
+                .SelectMany(control => control.Agreements.Select(agreement => new DeclaredAgreement(control.Name, agreement)))
+                .Where(declared => coveredNames.Contains(declared.Declarer) != coveredNames.Contains(declared.Agreement.Partner)),
+        ];
+    }
+
+    // One store's reset or restore. Each separating agreement whose covered store this is follows at once, before any
+    // later store; a failure of it is the declaring store's.
+    private static async Task RunStoreStepAsync(
+        StoreName store, string done, Func<Task> step, List<DeclaredAgreement> agreements, CancellationToken cancellationToken)
+    {
         await RunNamingTheStoreAsync(store, done, step);
-        if (mailEligibleBefore is not null)
+        foreach (var declared in agreements.Where(declared => declared.IsCoveredBy(store)))
         {
-            await RunNamingTheStoreAsync(
-                StoreName.Mail, done, () => Run(() => mailOwnerAgreement.MakeMailOwnersAgree(mailEligibleBefore)));
+            await RunNamingTheStoreAsync(declared.Declarer, done, () => declared.Agreement.AgreeAsync(cancellationToken));
         }
+    }
+
+    private sealed record DeclaredAgreement(StoreName Declarer, StoreAgreement Agreement)
+    {
+        // The one of the two stores the operation covers is the one whose step the agreement follows.
+        public bool IsCoveredBy(StoreName store) => store == Declarer || store == Agreement.Partner;
     }
 }

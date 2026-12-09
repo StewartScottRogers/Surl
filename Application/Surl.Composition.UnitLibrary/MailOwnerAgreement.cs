@@ -22,6 +22,11 @@ internal sealed class MailOwnerAgreement
     private readonly SortedSet<string> everHeldNames;
     private readonly Lock changeLock = new();
 
+    // What ReadMailEligibleNames gave when the mail owners last agreed with the account book, or an account was last
+    // added or removed through this class: the "before" of the next agreement, which a bare agreement delegate cannot
+    // be handed. Read and written under changeLock.
+    private IReadOnlySet<string> mailEligibleWhenLastSettled;
+
     /// <summary>Takes the names the account book holds now as the configured ones.</summary>
     /// <param name="accounts">The instance's account book.</param>
     /// <param name="mail">The instance's mail store.</param>
@@ -31,6 +36,7 @@ internal sealed class MailOwnerAgreement
         this.mail = mail;
         configuredNames = accounts.UserNames.ToHashSet(StringComparer.Ordinal);
         everHeldNames = new(configuredNames, StringComparer.Ordinal);
+        mailEligibleWhenLastSettled = ReadMailEligibleNames();
     }
 
     /// <summary>
@@ -51,6 +57,8 @@ internal sealed class MailOwnerAgreement
             {
                 mail.AddOwner(account.UserName);
             }
+
+            mailEligibleWhenLastSettled = ReadMailEligibleNames();
         }
     }
 
@@ -67,6 +75,7 @@ internal sealed class MailOwnerAgreement
                 mail.RetireOwner(userName);
             }
 
+            mailEligibleWhenLastSettled = ReadMailEligibleNames();
             return removed;
         }
     }
@@ -82,12 +91,12 @@ internal sealed class MailOwnerAgreement
     /// For each name ever held, but the empty one (a Bearer token's account) and the shared folders' owner's,
     /// neither of which owns mail of its own: gets or reaches the mail owner of one the book holds that is
     /// mail-eligible or configured; retires the owner of one the book no longer holds, or that was mail-eligible
-    /// before and no longer qualifies; and leaves every other alone.
+    /// when the owners last agreed and no longer qualifies; and leaves every other alone. The mail-eligible names
+    /// are then taken as settled for the next agreement.
     /// </summary>
-    /// <param name="mailEligibleBefore">What <see cref="ReadMailEligibleNames"/> gave before the reset or restore.</param>
     /// <exception cref="InvalidOperationException">A new <c>INBOX</c> can get no <c>UIDVALIDITY</c>; the names
     /// before it in ordinal order are done.</exception>
-    public void MakeMailOwnersAgree(IReadOnlySet<string> mailEligibleBefore)
+    public void MakeMailOwnersAgree()
     {
         lock (changeLock)
         {
@@ -100,11 +109,13 @@ internal sealed class MailOwnerAgreement
                 {
                     mail.AddOwner(name);
                 }
-                else if (!isHeld || mailEligibleBefore.Contains(name))
+                else if (!isHeld || mailEligibleWhenLastSettled.Contains(name))
                 {
                     mail.RetireOwner(name);
                 }
             }
+
+            mailEligibleWhenLastSettled = mailEligible;
         }
     }
 
