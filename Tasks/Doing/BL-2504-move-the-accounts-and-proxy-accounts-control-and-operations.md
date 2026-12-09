@@ -51,3 +51,4 @@ returns a password or derived credential: a list returns names only (ADR-0200 de
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: Backlog -> Doing.

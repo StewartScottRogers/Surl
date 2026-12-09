@@ -44,3 +44,4 @@ keep their signatures and forward. Seeding still saves the bus.
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): operation names `publish`, `enqueue`, `browse_queue`, `read_retained`, `read_log`; arguments are the typed member's parameters in snake_case.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the two Composition projects to `ComposedStores.Bus.cs` (BL-2498's partial file), the new `MessageBusStoreRegistration.cs` and the new test file `MessageBusStoreOperationsTests.cs` (put the generic-call tests there), so it runs beside the other store moves. Do not edit `ComposedStores.cs` (the `bus` field stays until BL-2484); leave `Application/Surl.Composition.UnitLibrary/CLAUDE.md` to BL-2495. Loading the bus through this class is BL-2508's.
+- 2026-12-09: Backlog -> Doing.

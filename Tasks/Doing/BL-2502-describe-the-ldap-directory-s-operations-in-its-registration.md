@@ -47,3 +47,4 @@ directory through `LoadAsync` is BL-2509's, which edits the same registration fi
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: Backlog -> Doing.

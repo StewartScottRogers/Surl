@@ -47,3 +47,4 @@ zones through `LoadAsync` is BL-2510's, which edits the same registration file a
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: Backlog -> Doing.
