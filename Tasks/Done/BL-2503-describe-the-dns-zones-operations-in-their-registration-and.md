@@ -8,7 +8,7 @@ depends-on: [BL-2478]
 touches: [Application/Surl.Composition.UnitLibrary/ComposedStores.Zones.cs, Application/Surl.Composition.UnitLibrary/DnsZoneStoreRegistration.cs, Application/Surl.Composition.UnitTests/DnsZoneStoreOperationsTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2503 — Describe the DNS zones' operations in their registration and forward ComposedStores' zone members to it
 
@@ -48,3 +48,4 @@ zones through `LoadAsync` is BL-2510's, which edits the same registration file a
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. DNS zones describe add_zone, read_zone and list_zones in their registration; ComposedStores' zone members forward to it
