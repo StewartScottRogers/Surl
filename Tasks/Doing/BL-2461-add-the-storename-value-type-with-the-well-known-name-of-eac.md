@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2460]
-touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests]
+touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreName.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreNameTests.cs]
 requirement: FR-061
 created: 2026-12-09
 completed:

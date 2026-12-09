@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2460]
-touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests]
+touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreChangeName.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreChangeNameTests.cs]
 requirement: FR-060
 created: 2026-12-09
 completed:
@@ -41,4 +41,6 @@ on BL-2461's `StoreName`. Do not change `StoreChangedEvent` here: BL-2491 does.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: Touches narrowed to its two new files so it runs beside BL-2461 (coordinator); write the snake_case rule inside StoreChangeName, do not extract a helper shared with StoreName, and edit no other file in the project.
 - 2026-12-09: ADR-0200 decision 6 (BL-2460): `StoreChangeName` has the shape and rule of `StoreName` (snake_case, 1 to 32 characters, `TryCreate`, `Text`, `IsWellKnown`, `TryGetStoreChange`, implicit conversion from `StoreChange`, `WellKnown`, a static property per member such as `StoreChangeName.MadeReadOnly`).
+- 2026-12-09: Backlog -> Doing.
