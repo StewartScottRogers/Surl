@@ -48,3 +48,4 @@ says so.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decisions 3 and 4 (BL-2460): the static `ComposedStores.StoreOrder` is removed; `RegisteredStoreOrder` stays and returns the order derived by `StoreOrdering`; each store is registered with its `isHeld` as today's conditions say.

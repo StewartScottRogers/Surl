@@ -45,3 +45,4 @@ in any test project. That edit is in scope, and no production behaviour elsewher
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 6 (BL-2460): `WriteMembers` writes `change` with `ISurlEventMemberWriter.Name(string, string)` (added by BL-2466); `PreviousName` and `Account` keep their meaning.

@@ -14,8 +14,8 @@ completed:
 
 ## Goal
 
-`Surl.Api`'s public store members take and return `StoreName`, so a .NET test names any store, as ADR-0200's
-compatibility decision allows.
+`Surl.Api` gains `StoreName` members beside its `StoreKind` ones, so a .NET test names any store, and nothing the
+published `Surly.Surl.Api` package exposes is removed (ADR-0200 decision 1, "Compatibility").
 
 ## Context
 
@@ -25,15 +25,20 @@ taking `IReadOnlyCollection<StoreKind>` (`Application/Surl.Api/SurlServer.cs`), 
 (`SurlSeedRefusedException.cs`), and the internal `ExchangeFacts` (`HashSet<StoreKind>`) and `SurlEventFacts`
 store comparisons.
 
-ADR-0200 decides whether the `StoreKind` forms stay beside the new ones (published package `Surly.Surl.Api`,
-ADR-0187). Follow it. Existing tests written as `[StoreKind.Mail, StoreKind.Accounts]` must still compile and pass,
-or ADR-0200 must say why not. Update XML docs and `Application/Surl.Api/CLAUDE.md` where they name `StoreKind`.
+ADR-0200 decides the `StoreKind` forms stay (published package `Surly.Surl.Api`, ADR-0187). `SurlServer`'s three set
+members gain `IReadOnlyCollection<StoreName>` overloads beside the `StoreKind` ones, which forward. `SurlSnapshot.Stores`
+(`StoreKind`) stays and lists the built-in stores held; `SurlSnapshot.StoreNames` (`StoreName`) is new and lists every
+store in the order taken. `SurlEventQuery.Store` (`StoreKind?`) stays beside the new `SurlEventQuery.StoreName`
+(`StoreName?`); both given must both match. `SurlSeedRefusedException.Store` stays and gains `StoreName`. Existing
+tests written as `[StoreKind.Mail, StoreKind.Accounts]` compile and pass unchanged. The internal `ExchangeFacts` and
+`SurlEventFacts` move to `StoreName`. Update XML docs ("kept for compatibility; a store without a `StoreKind` is reached
+through the `StoreName` members") and `Application/Surl.Api/CLAUDE.md` where they name `StoreKind`.
 
 ## Acceptance criteria
 
-- [ ] `SurlServer`'s three set members, `SurlSnapshot.Stores`, `SurlEventQuery.Store` and `SurlSeedRefusedException.Store` use `StoreName`, as ADR-0200 states.
-- [ ] Every existing test in `Surl.Api.UnitTests` passes unchanged, or changed only as ADR-0200's compatibility decision states.
-- [ ] A new test shows `ResetAsync([new StoreName("calendar")])` (or ADR-0200's construction) on an instance without that store throws the exception ADR-0195 decision 8 names for a store not held.
+- [ ] `SurlServer`'s three set members have `StoreName` overloads, and `SurlSnapshot.StoreNames`, `SurlEventQuery.StoreName` and `SurlSeedRefusedException.StoreName` exist, each beside the unchanged `StoreKind` member (a public-signature test or reflection-free compile test shows both forms).
+- [ ] Every existing test in `Surl.Api.UnitTests` passes unchanged.
+- [ ] A new test shows `ResetAsync([new StoreName("calendar")])` on an instance without that store throws the exception ADR-0195 decision 8 names for a store not held, and that a `StoreName` and a `StoreKind` overload reach the same store.
 - [ ] `dotnet build Application/Surl.Api -warnaserror` is clean and the whole solution builds.
 - [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Api`, with no test needing `TestCategory=Integration`.
 
@@ -45,3 +50,4 @@ or ADR-0200 must say why not. Update XML docs and `Application/Surl.Api/CLAUDE.m
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: Goal, Context and criteria rewritten for ADR-0200 (BL-2460): the StoreKind members stay and StoreName ones are added beside them.

@@ -47,3 +47,4 @@ says whether that is allowed. Nothing here edits `Surl.Api`.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 5 (BL-2460): only `Seed` operations are accepted (`the operation 'read_file' of the store 'content' is a read, not a seed`); a refusal at start exits 2 (`FailedInit`, no new `SurlExitCode` member) with `surl: --seed <store>:<operation>: <reason>` and nothing bound; the option has no `keepOnReset` of its own, an operation with one names the argument `keep_on_reset`, and a reset returns each store to its configured state; `Surl.Api`'s `AdditionalArguments` may carry the option.

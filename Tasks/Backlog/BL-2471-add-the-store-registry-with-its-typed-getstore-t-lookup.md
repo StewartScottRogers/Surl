@@ -31,7 +31,7 @@ The typed properties stay until BL-2474.
 
 ## Acceptance criteria
 
-- [ ] Registry tests show adding stores in order, a duplicate name refused, `GetStore<T>()` finding one, refusing none and refusing two, and the by-name lookup finding and missing.
+- [ ] Registry tests show adding stores in order with `isHeld`, a duplicate name, a `default` name and a built-in name each refused with ADR-0200's `StoreRegistrationException` text, `GetStore<T>()` finding the one store whose `Instance` is a `T` (a custom store's `Instance` is itself), refusing none (`No registered store is of the requested type.`) and refusing two (`More than one registered store is of the requested type: <names>.`), and the by-name lookup finding and missing.
 - [ ] A test shows `ComposedProtocolServices.GetStore<T>()` of a started composition returns the same instance as the typed property it will replace, for the mail store and the message bus.
 - [ ] The registry's source file contains no `GetType()`, `typeof(...)` member lookup or `Activator` call.
 - [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, including the AOT analyzers.
@@ -45,3 +45,4 @@ The typed properties stay until BL-2474.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 4 (BL-2460): `StoreRegistry` is public with `Add(ISurlStore, bool isHeld = true)`, `Stores`, `Find(StoreName)`, `IsHeld(StoreName)` and `GetStore<T>() where T : class`, which matches a store's `Instance` (default `this`; a built-in registration returns its domain object such as `MailboxStore` or `MessageBus`) with an `is T` test, and its refusal texts use no `typeof`.

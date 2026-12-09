@@ -36,7 +36,7 @@ today's orders:
 - [ ] Tests show a chain and a diamond of dependencies ordered dependencies-first, and independent stores kept in registration order.
 - [ ] A test shows a cycle refused with the exception and message ADR-0200 names, the message listing the stores in the cycle.
 - [ ] A test shows a dependency on a name no store registers refused with the exception and message ADR-0200 names.
-- [ ] Two tests feed ADR-0200's built-in declarations in today's registration order and assert today's reset order and today's load order exactly as listed above.
+- [ ] Two tests feed ADR-0200's built-in declarations (its table) in registration order and assert the derived reset order (content, mail, bus, accounts, proxy_accounts, tls_srp_accounts, keyspace, directory, exchanges, producers, sessions, zones, uploads) and the derived load order (bus, mail, accounts, proxy_accounts, tls_srp_accounts, keyspace, directory, content, producers, sessions, zones, exchanges, uploads), the latter showing the six file-reading stores in today's relative order bus, mail, directory, content, zones, exchanges.
 - [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
 - [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
@@ -48,3 +48,4 @@ today's orders:
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 3 (BL-2460): the sort is the internal static class `StoreOrdering` (reset, snapshot and restore use `Dependencies`, load uses `Dependencies` and `LoadsAfter`); a cycle is `InvalidOperationException` `The stores depend on each other in a cycle: calendar, notes.` (stores in registration order) and an unknown dependency `The store 'calendar' depends on 'nope', which no store registers.`; the built-ins declare no `Dependencies`, so the reset order is registration order.

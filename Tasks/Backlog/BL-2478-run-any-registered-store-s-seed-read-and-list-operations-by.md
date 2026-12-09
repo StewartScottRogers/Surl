@@ -44,3 +44,4 @@ a quota, surfaces as the typed result or exception ADR-0200 names, never as a ho
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 5 (BL-2460): the members are `IReadOnlyList<StoreDescription> DescribeStores()` and `Task RunOperationAsync(StoreName, string operation, IReadOnlyDictionary<string, StoreArgumentValue>, IStoreResultWriter, CancellationToken)`; refusals are `StoreNotFoundException` (`no store named 'calendar' is held by this instance`, `the store 'calendar' has no operation 'nope'`), `StoreArgumentException` and `StoreOperationRefusedException`.

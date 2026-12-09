@@ -47,3 +47,4 @@ store, and `StoreChange.Created` is published for a mailbox the agreement makes.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 3 (BL-2460): the declared relationship is `StoreAgreement(accounts, MailOwnerAgreement over the mail store and the accounts)` on the mail registration, run once after the last store of a reset or restore that covered exactly one of the two.

@@ -41,3 +41,4 @@ on BL-2461's `StoreName`. Do not change `StoreChangedEvent` here: BL-2491 does.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 6 (BL-2460): `StoreChangeName` has the shape and rule of `StoreName` (snake_case, 1 to 32 characters, `TryCreate`, `Text`, `IsWellKnown`, `TryGetStoreChange`, implicit conversion from `StoreChange`, `WellKnown`, a static property per member such as `StoreChangeName.MadeReadOnly`).

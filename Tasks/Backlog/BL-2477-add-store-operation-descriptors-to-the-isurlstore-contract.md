@@ -45,3 +45,4 @@ ADR-0164 decision 3). These are written into the contract's XML docs as obligati
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 5 (BL-2460): the types are `StoreOperationKind`, `StoreArgumentType` (`Text`, `Integer`, `Flag`, `Bytes`), `StoreArgument`, `StoreOperation`, `StoreArgumentValue`, `StoreArgumentValues` (`Check`, `Parse`), `IStoreResultWriter`, `JsonStoreResultWriter`, `StoreArgumentException`, `StoreNotFoundException` and `StoreOperationRefusedException`; `Operations` is added to `ISurlStore` as a default member returning an empty list, so no implementation breaks.

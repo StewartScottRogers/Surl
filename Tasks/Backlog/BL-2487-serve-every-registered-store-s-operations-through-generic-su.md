@@ -46,3 +46,4 @@ Register the tools wherever the existing tools are listed.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 5 (BL-2460): tools `list_store_operations` (`server_id`; text is the JSON `GET /v1/stores` answers) and `run_store_operation` (`server_id`, `store`, `operation`, optional `arguments` object; text is the `200` body's JSON); a refusal is `isError: true` with the exception's message.

@@ -49,3 +49,4 @@ store and operation exist is only known at start (BL-2489).
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 5 (BL-2460): the option is `--seed <store>:<operation>[;<argument>=<value>]...`, repeatable and a `-K` line, ADR-0101 decision 3's grammar (head split at the first `:`), help category `testing` only, `IsInShortList: false`, not secret; parse refusals exit 2 (`FailedInit`) as `surl: option --seed: <reason>` (`the item must start with <store>:<operation>`, `'Mail' is not a store name (lower-case letters, digits and single underscores, starting with a letter)`, `the operation name is missing`, and ADR-0101's attribute texts).

@@ -54,3 +54,4 @@ no curl speaks `cal`.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 (BL-2460): `CalendarStore` declares `Dependencies = [accounts]`, so a whole-instance reset and snapshot place it after the accounts and, with no other custom store, last.

@@ -44,3 +44,4 @@ consumers over.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 1 (BL-2460): `public readonly struct StoreName(string text)`, snake_case, 1 to 32 characters, `ArgumentNullException` for null and `ArgumentException` (parameter `text`) otherwise, `TryCreate`, `Text`, `IsWellKnown`, `TryGetStoreKind`, `implicit operator StoreName(StoreKind)`, static properties for the 13 names (`StoreName.Mail`, `StoreName.TlsSrpAccounts`, ...) and `WellKnown`; `default(StoreName)` has empty `Text` and is refused by every API that takes a store.

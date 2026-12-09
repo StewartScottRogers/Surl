@@ -30,7 +30,7 @@ calls these members.
 
 - [ ] A test with a custom store registered through `SurlServerOptions.Stores` (BL-2476) lists its operations and runs its seed, read and list operations, asserting the results.
 - [ ] A test runs the built-in `mail` store's delivery operation through the generic member and reads the message back through `SurlServer`'s typed mail read, showing the two surfaces see one store.
-- [ ] Tests show an unknown store, an unknown operation, a bad argument and a store refusal each throw ADR-0200's exception.
+- [ ] Tests show an unknown store and an unknown operation throw `SurlNotFoundException`, a bad argument `ArgumentException` and a store refusal `SurlStoreOperationRefusedException`, each with ADR-0200's text.
 - [ ] `dotnet build Application/Surl.Api -warnaserror` is clean.
 - [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Api`, with no test needing `TestCategory=Integration`.
 
@@ -42,3 +42,4 @@ calls these members.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 5 (BL-2460): `IReadOnlyList<SurlStoreDescription> DescribeStores()` and `Task<SurlStoreResult> RunStoreOperationAsync(StoreName, string, IReadOnlyDictionary<string, StoreArgumentValue>?, CancellationToken)`; `SurlStoreResult.Json` is a `JsonElement`; unknown store or operation throws `SurlNotFoundException`, a bad argument `ArgumentException`, a store's refusal the new public `SurlStoreOperationRefusedException` (`Store`, `Operation`, `Refusal`); `SurlSeedRefusedException` is not reused by the generic member.

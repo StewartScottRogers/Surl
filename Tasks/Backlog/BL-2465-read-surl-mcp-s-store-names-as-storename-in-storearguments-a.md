@@ -40,3 +40,4 @@ the schema lists today (the well-known names in ordinal order), unless ADR-0200 
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 1 (BL-2460): no change to this task; `surl-mcp` lists the 13 well-known names in ordinal order and calls the `StoreName` overloads of BL-2464.

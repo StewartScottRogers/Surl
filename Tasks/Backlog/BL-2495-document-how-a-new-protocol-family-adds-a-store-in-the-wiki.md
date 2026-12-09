@@ -39,3 +39,4 @@ the exact names.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 (BL-2460): also state in the wiki that `StoreKind` and `StoreChange` stay frozen at 13 and 19 members, that `Surl.Api` keeps its `StoreKind` members beside the `StoreName` ones, and the `change` filters of BL-2496 and BL-2497.

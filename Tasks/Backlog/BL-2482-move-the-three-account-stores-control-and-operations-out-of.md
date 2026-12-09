@@ -46,3 +46,4 @@ names are as ADR-0200 gives them (for example `add_account`, `set_password`, `re
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 5 (BL-2460): each of the three stores names its operations `add_account`, `set_password`, `remove_account`, `list_accounts` (the store disambiguates); a list returns names only.

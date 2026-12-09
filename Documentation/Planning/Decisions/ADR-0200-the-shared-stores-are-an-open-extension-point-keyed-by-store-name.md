@@ -1,0 +1,489 @@
+# ADR-0200 — The shared stores are an open extension point, keyed by store name
+
+- **Status:** Accepted
+- **Date:** 2026-12-09
+- **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-09, in BL-2460.
+  The direction comes from Stewart's principles of 2026-11-05, "Open for extension" and "Composable" (root
+  `CLAUDE.md`, "Surl is a stand-in for tests"): a new protocol family (SQL, document, git, calendar, chat, time
+  series) adds its shared store by adding code, never by editing a central switch.
+- **Builds on:** [ADR-0100](ADR-0100-the-stores-synergetic-protocols-share-files-mail-the-message-bus-and-accounts.md)
+  (the stores, their load), [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) decisions 2 and 3 and its 2026-11-27
+  amendment (extension points; the thirteen-store order),
+  [ADR-0158](ADR-0158-how-the-redis-keyspace-the-ldap-directory-and-the-dns-zones-are-seeded-reset-snapshotted-restored-and-observed.md),
+  [ADR-0159](ADR-0159-which-broker-held-state-a-reset-snapshot-and-restore-of-the-message-bus-cover.md),
+  [ADR-0164](ADR-0164-how-a-test-reads-back-the-mail-store-the-content-store-and-the-message-bus-and-finds-a-store-change-by-name.md) (reads, the `store` filter spelling, bounded bytes),
+  [ADR-0167](ADR-0167-what-a-reset-snapshot-and-restore-do-with-in-progress-object-uploads-and-the-oci-and-mcp-servers-tokens.md),
+  [ADR-0170](ADR-0170-how-the-coaps-pre-shared-keys-the-proxy-accounts-and-the-tls-srp-accounts-are-judged-published-and-controlled.md),
+  [ADR-0171](ADR-0171-how-a-new-surlevent-kind-reaches-surl-api-surl-mcp-and-the-control-endpoint.md) (how event kinds
+  were opened without switches, the model followed here),
+  [ADR-0187](ADR-0187-surl-publishes-its-nuget-packages-as-surly-surl-api-and-surly-surl-mcp.md)
+  (the published `Surly.Surl.Api`), [ADR-0195](ADR-0195-the-hosts-reset-snapshot-and-restore-a-chosen-set-of-stores.md)
+  (chosen stores; mail agrees with the accounts) and ADR-0101 decision 3 (the item grammar).
+- **Amends:** ADR-0124 decision 2 (the "Stores are not replaceable" bullet: stores can be added, built-in ones
+  still not replaced; see Amendment 2026-12-09 there), ADR-0100 (the load order the code runs, which its text
+  states differently; see Amendment 2026-12-09 there) and ADR-0195 decision 4 (the mail store's agreement with the
+  accounts becomes a declared relationship, decision 3 below).
+- **Acted on by:** BL-2461 to BL-2495, and BL-2496 and BL-2497 (decision 6), as the Work table at the end maps.
+  None is built on 2026-12-09.
+
+## Context
+
+Read from source on 2026-12-09, not run:
+
+- `StoreKind` (13 members) and `StoreChange` (19) are enums. The hosts enumerate them: `ControlStoreNames`,
+  `StoreArguments` and `EventToolFilter`, and `Surl.Api`'s `SurlServer.ResetAsync`, `SnapshotAsync`, `RestoreAsync`,
+  `SurlSnapshot.Stores`, `SurlEventQuery.Store`, `SurlSeedRefusedException.Store` and `ExchangeFacts`.
+- `ComposedStores` (926 lines) takes one constructor parameter per store and has per-store seed, read and list
+  members. `ServiceState`, `ComposedProtocolServices` and `SurlProtocolServices` hold one typed property per store.
+  A test's own protocol server (`SurlServerOptions.ProtocolServers`, ADR-0124 decision 2) cannot bring its own store.
+- Load order and `.surl/<name>` persistence are hard-coded in `SurlServerComposition.LoadServiceStateAsync`.
+- The seed of the open design exists: `ComposedStoreRegistration(StoreKind, ResetAsync, TakeSnapshotAsync)` and its
+  registration classes, combined by `SameKindStoreRegistrations`.
+
+**The two orders as the code runs them today.**
+
+- *Reset, snapshot and restore* (ADR-0124's 2026-11-27 amendment): content, mail, bus, accounts, proxy accounts,
+  TLS-SRP accounts, keyspace, directory, exchanges, producers, sessions, zones, uploads, each only when the
+  instance holds it. A restore puts back the stores its snapshot holds in the order they were taken.
+- *Load at start* (`SurlServerComposition.LoadServiceStateAsync`, then `ComposeUnderTheLockAsync`): the message
+  bus, the mail store, the LDAP directory, the object metadata index (the content store's persisted part), the DNS
+  zones, and, after the servers are composed, the AMQP 0-9-1 exchanges. ADR-0100's text ("content first, then mail,
+  then the bus, then object metadata") does not match this. **Behaviour wins**: this ADR keeps the code's order, so
+  the first malformed file reported stays the same, and ADR-0100 gains an amendment that says so.
+
+The two orders differ (mail before bus when loading, bus before mail when resetting), so one dependency list cannot
+give both. Decision 3 declares two.
+
+## Decision
+
+### 1. `StoreName`, the open key; `StoreKind` stays
+
+`Surl.Protocol.Abstractions` gains
+
+```csharp
+public readonly struct StoreName : IEquatable<StoreName>, IComparable<StoreName>
+{
+    public StoreName(string text);                       // validates; see below
+    public static bool TryCreate(string? text, out StoreName name);
+    public string Text { get; }                          // "" for default(StoreName)
+    public bool IsWellKnown { get; }
+    public bool TryGetStoreKind(out StoreKind kind);     // true for the 13 well-known names
+    public static implicit operator StoreName(StoreKind kind);
+    public static IReadOnlyList<StoreName> WellKnown { get; }   // in StoreKind declaration order
+    public static StoreName Content { get; }  /* Mail, Bus, Accounts, Keyspace, Directory, Zones, Exchanges,
+                                                 Sessions, Producers, Uploads, ProxyAccounts, TlsSrpAccounts */
+    // ==, !=, Equals, GetHashCode, CompareTo, ToString() => Text
+}
+```
+
+- **Rule.** snake_case: ASCII `a`-`z`, `0`-`9` and `_` only; starts with a letter; an underscore is followed by a
+  letter or digit (no double, no trailing underscore); 1 to 32 characters. The constructor throws
+  `ArgumentNullException` for `null` and `ArgumentException` (parameter `text`) for any other violation: empty,
+  uppercase, leading digit, double or trailing underscore, over 32 characters, non-ASCII.
+- **Equality, hash code, `CompareTo` and `ToString` are ordinal** over `Text`. `default(StoreName)` is not a name:
+  `Text` is `""`, and every API that takes a store (registry, registration, set members) refuses it with
+  `ArgumentException`.
+- **Well-known names** are today's 13 spellings exactly, which `JsonNamingPolicy.SnakeCaseLower` gives the
+  `StoreKind` members: `content`, `mail`, `bus`, `accounts`, `keyspace`, `directory`, `zones`, `exchanges`,
+  `sessions`, `producers`, `uploads`, `proxy_accounts`, `tls_srp_accounts`. No host answer changes.
+- **`StoreKind` stays, frozen at its 13 members.** It is the set of built-in stores, no more. A new store never
+  gets a member. The implicit conversion keeps every `new StoreChangedEvent(StoreKind.Mail, ...)`,
+  `[StoreKind.Mail, StoreKind.Accounts]` and `Assert.AreEqual(StoreKind.Mail, change.Store)` compiling while
+  consumers move one project pair at a time (BL-2462 to BL-2466): each of those steps builds green because a
+  `StoreKind` converts wherever a `StoreName` is wanted.
+- **The `StoreKind` overloads on `ComposedStores` and `IControlTarget`** (internal plumbing, "not a supported
+  programming interface", ADR-0099 decision 1) exist only as that bridge. BL-2466, the solution-wide task, deletes
+  them. They are not published.
+- **Compatibility of the published `Surly.Surl.Api` package (ADR-0187): the `StoreKind` members stay.** Configuration
+  only grows, and removing a public signature is a source and binary break for every test suite that calls it.
+  `Surl.Api` therefore *adds* beside, and removes nothing:
+  - `SurlServer.ResetAsync`, `SnapshotAsync` and `RestoreAsync` gain overloads taking
+    `IReadOnlyCollection<StoreName>`; the `StoreKind` ones stay and forward. A collection expression of
+    `StoreKind` members picks the `StoreKind` overload (identity element conversion is better), one holding a
+    `StoreName` picks the other; an empty `[]` is ambiguous at compile time, as it was refused (`ArgumentException`,
+    ADR-0195 decision 8) at run time anyway.
+  - `SurlSnapshot.Stores` (`IReadOnlyList<StoreKind>`) stays and lists the built-in stores the snapshot holds;
+    `SurlSnapshot.StoreNames` (`IReadOnlyList<StoreName>`) is new and lists every store, in the order taken.
+  - `SurlEventQuery.Store` (`StoreKind?`) stays; `SurlEventQuery.StoreName` (`StoreName?`) is new. Every filter
+    given must match, so setting both to different stores matches nothing.
+  - `SurlSeedRefusedException.Store` (`StoreKind`) stays and is thrown only for built-in stores; its new
+    `StoreName` property holds the same store as a name.
+  - The members are documented "kept for compatibility; a store without a `StoreKind` is reached through the
+    `StoreName` members". They are not `[Obsolete]`: the `StoreKind` form is still the nicest way to name a built-in
+    store in a test.
+
+  The internal `ExchangeFacts`, `SurlEventFacts` and every non-published host library move to `StoreName` alone.
+
+### 2. `ISurlStore`
+
+`Surl.Protocol.Abstractions` gains the public contract. It references no horizontal library (so no `Surl.Content`).
+
+```csharp
+public interface ISurlStore
+{
+    StoreName Name { get; }
+    IReadOnlyList<StoreName> Dependencies { get; }          // decision 3
+    IReadOnlyList<StoreName> LoadsAfter { get; }            // decision 3; load order only
+    IReadOnlyList<StoreAgreement> Agreements { get; }       // decision 3
+    string? FolderName { get; }                             // null: never persisted; else .surl/<FolderName>
+    Task ResetAsync(CancellationToken cancellationToken);
+    Task<StoreSnapshot> TakeSnapshotAsync(long remainingBytes, CancellationToken cancellationToken);
+    Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken);
+    Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken);
+    object Instance => this;                                // decision 4 (default interface implementation)
+    IReadOnlyList<StoreOperation> Operations => [];         // decision 5 (default interface implementation; BL-2477)
+}
+
+public sealed record StoreSnapshot(long ByteCount, Func<CancellationToken, Task> RestoreAsync);
+public sealed record StoreLoadContext(IStoreFolder Folder, IStoreFolder StateRoot);
+public sealed class StoreLoadException(string filePath, string reason) : Exception   // FilePath, Reason
+```
+
+- **Reset.** Returns the store to the state it had at start (configured accounts, seeds that asked to be kept),
+  publishes what ADR-0124 decision 3 says for the store, never consults the fault plan.
+- **Snapshot and restore.** `TakeSnapshotAsync` receives the bytes still free under `MaxSnapshotBytes` and returns
+  the store's `StoreSnapshot`: the bytes it holds (`ByteCount`, which `ComposedStores` checks against
+  `remainingBytes` and refuses over with the `ComposedStoreException` it throws today) and its own restore, which
+  puts back exactly what was taken. The composition pairs the snapshot with the store's name; `ComposedStores`'
+  `TakenSnapshot` keeps that pairing and moves to `StoreName` (BL-2462).
+- **Refusals.** A store refuses with `InvalidOperationException` (as today); `ComposedStores` wraps it in the
+  `ComposedStoreException` that names the store.
+- **Load and save** run under `<data directory>/.surl/<FolderName>` through `IStoreFolder`:
+
+  ```csharp
+  public interface IStoreFolder
+  {
+      bool IsDurable { get; }      // false for the in-memory folder and when no --directory is given
+      string Description { get; }  // "<data directory>/.surl/<folder>", for refusal texts
+      Task<Stream?> OpenReadAsync(string path, CancellationToken cancellationToken);              // null when missing
+      Task WriteReplacingAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken); // temporary name, then replace
+      Task DeleteAsync(string path, CancellationToken cancellationToken);                        // missing is not an error
+      Task<IReadOnlyList<string>> ListAsync(string folder, CancellationToken cancellationToken); // names directly inside, ordinal order
+  }
+  ```
+
+  A `path` is relative, `/`-separated, with no empty, `.` or `..` segment and no root; any other throws
+  `ArgumentException`, so a store cannot leave its folder. `StateRoot` is the `.surl` folder itself, **read-only
+  and only for a store that still reads a path older versions used** (the bus reads `mqtt/retained-messages` there,
+  ADR-0100): `WriteReplacingAsync` and `DeleteAsync` on it throw `NotSupportedException`. `InMemoryStoreFolder`
+  (beside `InMemoryConnection`) is the test double, with `IsDurable` false. The composition's implementation over
+  `IContentFileSystem` is `Surl.Composition`'s (BL-2472).
+- **A malformed file** makes `LoadAsync` throw `StoreLoadException(filePath, reason)`; the composition turns it
+  into the refusal it gives today, `surl: (37) Could not read <file>: <reason>` (`SurlExitCode.CouldNotReadFile`),
+  and binds nothing. `<reason>` is the store's own text, as ADR-0031 decision 6 and ADR-0050 decision 7 have it.
+- **What a store on disk refuses** (ADR-0124 decision 3, unchanged): a store whose `FolderName` is not `null` and
+  that was loaded from a durable folder refuses `ResetAsync`, `TakeSnapshotAsync` and its restore with
+  `InvalidOperationException("The <name> store is on disk under <Description>, so it is never reset, snapshotted or restored.")`
+  (the text the bus gives today, `<name>` and `<Description>` filled). The built-in refusals keep their present
+  words (the content store's and the uploads' refusals for a share on disk included); this sentence is the shape a
+  new store follows. A store with a `null` `FolderName` is in memory with or without `--directory` and never refuses.
+- **Folder names** are exactly today's paths, so no state on disk moves: `bus` (`.surl/bus`), `mail`, `ldap` for
+  `directory`, `objects` for the content store's object metadata index, `dns` for `zones`; the AMQP 0-9-1 exchanges
+  keep the folder `Amqp0ExchangeFiles` uses. The other stores have none. A custom store defaults to its name:
+  `FolderName` is the store's choice, and `calendar` is conventionally `calendar`. A custom store lives in memory
+  until `--directory` is given (BL-2475).
+- **No static state:** the registry, the stores and every contract above are per instance.
+
+### 3. Dependencies, load order and reset order
+
+Each store declares:
+
+- `Dependencies`: stores that must come before it in **every** order: load, reset, snapshot and restore. A store
+  that refers to another store's data, such as a calendar that refers to accounts, names it here.
+- `LoadsAfter`: stores that must load before it, **for loading only**.
+- `Agreements`: `StoreAgreement(StoreName Partner, Func<CancellationToken, Task> AgreeAsync)`, the declared
+  relationship that replaces the hard-coded mail and accounts check.
+
+**The derivation.** A stable topological sort over registration order: repeatedly take the earliest-registered
+store not yet taken whose dependencies are all taken. Reset, snapshot and restore use `Dependencies`; load uses
+`Dependencies` and `LoadsAfter`. A chosen set (ADR-0195) runs in the derived order of the stores it names. Refused,
+before any listener binds and with the `StoreRegistrationException` of decision 4: a **cycle** (the message lists
+the stores in it, in registration order: `The stores depend on each other in a cycle: calendar, notes.`) and an
+**unknown dependency** (`The store 'calendar' depends on 'nope', which no store registers.`). `LoadsAfter` and an
+agreement's `Partner` are checked the same way. The sort is `StoreOrdering` (internal, `Surl.Composition`, BL-2468).
+
+**The built-in declarations and registration order** reproduce both of today's orders exactly:
+
+| # (registration) | Store | `Dependencies` | `LoadsAfter` | `Agreements` | Held when |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `content` | none | `directory` | none | always |
+| 2 | `mail` | none | `bus` | partner `accounts` | always |
+| 3 | `bus` | none | none | none | always |
+| 4 | `accounts` | none | none | none | always |
+| 5 | `proxy_accounts` | none | none | none | `-U` or `--proxy-user-file` composes them |
+| 6 | `tls_srp_accounts` | none | none | none | TLS-SRP is composed |
+| 7 | `keyspace` | none | none | none | a Redis server is composed and a `redis`/`rediss` URL is served |
+| 8 | `directory` | none | `mail` | none | an `ldap`/`ldaps` URL is served |
+| 9 | `exchanges` | none | `zones` | none | an AMQP 0-9-1 broker is composed |
+| 10 | `producers` | none | none | none | a Kafka broker is composed |
+| 11 | `sessions` | none | none | none | an MQTT 5, OCI or MCP server is composed |
+| 12 | `zones` | none | `content` | none | a DNS server is composed and a `dns` URL is served |
+| 13 | `uploads` | none | none | none | an S3, Azure, GCS or OCI server is composed |
+
+- **Reset, snapshot, restore order:** with no `Dependencies`, the derived order is registration order, so
+  content, mail, bus, accounts, proxy accounts, TLS-SRP accounts, keyspace, directory, exchanges, producers,
+  sessions, zones, uploads (ADR-0124's 2026-11-27 amendment, unchanged), each only when held. The built-ins declare
+  no `Dependencies` on purpose: ordering them would change today's order, and "mail follows the accounts" is an
+  agreement, not an ordering.
+- **Load order,** over all registered stores: bus, mail, accounts, proxy accounts, TLS-SRP accounts, keyspace,
+  directory, content, producers, sessions, zones, exchanges, uploads. The six stores that read files appear in
+  exactly today's relative order: **bus, mail, directory, content (the object metadata index), zones, exchanges**.
+  The `LoadsAfter` chain exists only to pin that order (the first malformed file reported is deterministic and
+  unchanged). The AMQP 0-9-1 `exchanges` store exists only once the servers are composed (its broker is built
+  then), so a second walk of the same derived order loads it after everything else, as `ComposeUnderTheLockAsync`
+  does today. A store that is registered but not held (the directory with no `ldap` URL, the
+  zones with no `dns` URL) still loads, as today; "held" decides only whether reset, snapshot and restore reach it.
+- **A custom store** declares what it needs. With no declaration it is registered after the built-ins and so
+  comes after them in every order, in the order its `Add` calls were made. `Dependencies = [accounts]` puts it
+  after the accounts and still after every store registered earlier that nothing orders.
+- **The mail agreement (ADR-0195 decision 4, ADR-0185).** The mail store's registration declares
+  `StoreAgreement(accounts, <MailOwnerAgreement over the mail store and the accounts>)`. After a reset or a restore
+  in which exactly one of the declaring store and its partner was reset or restored (alone, in a chosen set, or
+  held alone by a snapshot), `ComposedStores` runs the declaring store's `AgreeAsync` once, after the last store
+  of the operation. With both or neither, nothing extra runs. A failure is the `ComposedStoreException` that names
+  the declaring store (mail). `ComposedStores*.cs` names neither mail nor accounts for this rule (BL-2470).
+
+### 4. The registry, `GetStore<T>()`, `SurlServerOptions.Stores`, `AdditionalStores`
+
+- **`StoreRegistry`** (public, sealed, `Surl.Composition`, no reflection and no scanning): an ordered list with
+  explicit calls. `void Add(ISurlStore store, bool isHeld = true)`, `IReadOnlyList<ISurlStore> Stores` (registration
+  order), `ISurlStore? Find(StoreName name)`, `bool IsHeld(StoreName name)`, `T GetStore<T>() where T : class`.
+  `Add` throws `StoreRegistrationException` for a duplicate name, a `default` name and a name already used by a
+  built-in store.
+- **`GetStore<T>()`** finds the one registered store whose `Instance` is a `T` (an `is T` test, no `Type`
+  reflection, no `typeof`, `GetType` or `Activator`). A custom store's `Instance` is itself (the default), so
+  `GetStore<CalendarStore>()` returns it. A built-in registration returns the domain object its servers use:
+  `ContentStore`, `MailboxStore`, `MessageBus`, `LdapServer`, `DnsZones`, `RedisKeyspace`. None gives
+  `InvalidOperationException("No registered store is of the requested type.")`, several
+  `InvalidOperationException("More than one registered store is of the requested type: <names>.")`.
+  `ComposedProtocolServices.GetStore<T>()` and `SurlProtocolServices.GetStore<T>()` forward to it.
+- **What leaves the typed properties** (BL-2474): `ComposedProtocolServices.ContentStore`, `MailStore`,
+  `MessageBus`, `LdapServer`, `DnsZones` and `RedisKeyspace`, and `ServiceState`'s store properties, become
+  `GetStore<T>()`. **These stay typed**, because they are not stores: `ObjectMetadataIndex` (the content store's
+  part, which BL-2472 loads through the content registration), `Mqtt5BrokerState`, `CoapObservations` and every other
+  non-store service. `Surl.Api`'s public `SurlProtocolServices.ContentStore`, `MailStore` and `MessageBus` stay
+  (typed facades are kept) and forward.
+- **The composition seam** `SurlServerCompositionSeams.AdditionalStores` sits beside `AdditionalProtocolServers`:
+  `record AdditionalStore(StoreName Name, Func<ComposedProtocolServices, ISurlStore> Create)`. The factory runs once
+  per start, in list order, **after the built-in stores are built and before any additional protocol server is
+  created**, so `Create` may call `GetStore<T>()` for built-in and earlier custom stores and a custom protocol server
+  may call it for any. The created store's `Name` must equal `Name`.
+- **`SurlServerOptions.Stores`** is `IList<SurlStoreRegistration>`, beside `ProtocolServers`:
+  `public sealed record SurlStoreRegistration(StoreName Name, Func<SurlProtocolServices, ISurlStore> Create)`.
+  `options.Stores.Add(new SurlStoreRegistration(new StoreName("calendar"), services => new CalendarStore()))`.
+- **Refused at `StartAsync`, before anything binds.** The composition throws `StoreRegistrationException`
+  (public sealed, `Surl.Composition`, an `InvalidOperationException`; properties `Store`) with these texts:
+  `The store name 'mail' is a built-in store's.` (any of the 13 well-known names, held or not),
+  `The store 'calendar' is registered twice.`, `The store 'calendar' depends on 'nope', which no store registers.`,
+  the cycle text of decision 3, and `The store 'calendar' was created with the name 'notes'.`. `Surl.Api`
+  maps each to `ArgumentException` with parameter name `options` and the same text, and a `null` entry in
+  `Stores` to the `ArgumentException` that `SurlServerArguments.ThrowIfMisused` gives a `null` protocol server.
+  `surl` has no custom stores, so it never sees these.
+- **Amendment to ADR-0124 decision 2** ("Stores are not replaceable"): a test **may add** a store; it still may
+  **not replace** a built-in one, because the built-ins are the concrete classes several servers share with
+  invariants (paths, quotas, UIDs, ADR-0100's rules), and a built-in name is refused above. A test shapes a built-in
+  store by seeding, resetting and restoring it (decision 5 and ADR-0124 decision 3). A custom store joins whole-instance
+  and chosen-set reset, snapshot and restore, is named by `stores` in ADR-0195's three hosts, and publishes on the
+  event stream like any store.
+
+### 5. Operations as data
+
+Each store describes its seed, read and list operations; a host serves any store without knowing it. In
+`Surl.Protocol.Abstractions`:
+
+```csharp
+public enum StoreOperationKind { Seed, Read, List }
+public enum StoreArgumentType { Text, Integer, Flag, Bytes }
+public sealed record StoreArgument(string Name, StoreArgumentType Type, bool IsRequired, string Description);
+public sealed record StoreOperation(
+    string Name, StoreOperationKind Kind, string Description, IReadOnlyList<StoreArgument> Arguments,
+    Func<StoreArgumentValues, IStoreResultWriter, CancellationToken, Task> RunAsync);
+public readonly record struct StoreArgumentValue   // Text(string) / Integer(long) / Flag(bool) / Bytes(ReadOnlyMemory<byte>)
+public sealed class StoreArgumentValues            // Text(name), Integer(name), Flag(name), Bytes(name), IsGiven(name)
+{
+    public static StoreArgumentValues Check(StoreOperation operation, IReadOnlyDictionary<string, StoreArgumentValue> given);
+    public static StoreArgumentValues Parse(StoreOperation operation, IReadOnlyList<KeyValuePair<string, string>> text);
+}
+public interface IStoreResultWriter   // as ISurlEventMemberWriter: no reflection
+{
+    void Text(string name, string? value);  void Number(string name, long value);  void Flag(string name, bool value);
+    void Bytes(string name, ReadOnlyMemory<byte> value);
+    void BeginList(string name);  void BeginItem();  void EndItem();  void EndList();
+}
+public sealed class JsonStoreResultWriter(Utf8JsonWriter writer) : IStoreResultWriter   // the one JSON writer all hosts share
+```
+
+- **Names.** An operation name, an argument name and a member name follow the `StoreName` rule (snake_case).
+  Operation names are unique in a store. A `Seed` changes the store, never consults the fault plan and publishes
+  `Seeded` (ADR-0124 decision 3); a `Read` or `List` publishes nothing (ADR-0164 decision 3). These are written into
+  the XML docs as obligations of an implementation.
+- **Arguments** are the typed member's parameters in snake_case (`keepOnReset` is `keep_on_reset`, a `Flag`), a
+  stream or byte array is `Bytes`, an enum is `Text` of its snake_case name. `Check` (typed values from a JSON host)
+  and `Parse` (text pairs from the command line: `Integer` is a decimal `long`, `Flag` is `true` or `false` and a bare
+  key means `true`, `Bytes` is the UTF-8 of the text) refuse with `StoreArgumentException : ArgumentException`:
+  `missing required argument 'title'`, `argument 'count' must be an integer` (`a flag`, `text`, `bytes` likewise),
+  `unknown argument 'x'`. A JSON host reads a `Bytes` argument and writes a `Bytes` member as a base64 string, and
+  bounds a written `Bytes` member as ADR-0164 decision 2 bounds that host's reads.
+- **Results** are a JSON object of the members the operation writes, in order, snake_case, `BeginList` an array of
+  objects. A result never holds a password or derived credential: the three account stores' lists return names only.
+- **Running.** `ComposedStores` gains (BL-2478)
+  `IReadOnlyList<StoreDescription> DescribeStores()` (`record StoreDescription(StoreName Store, IReadOnlyList<StoreOperation> Operations)`,
+  held stores in registered order, those with at least one operation) and
+  `Task RunOperationAsync(StoreName store, string operation, IReadOnlyDictionary<string, StoreArgumentValue> arguments, IStoreResultWriter writer, CancellationToken cancellationToken)`.
+  The arguments are checked before the operation runs, so a refusal of the first three below changes nothing.
+  Refusals are three public types in `Surl.Protocol.Abstractions`:
+  `StoreNotFoundException` (`no store named 'calendar' is held by this instance`, and
+  `the store 'calendar' has no operation 'nope'`), `StoreArgumentException` (above) and
+  `StoreOperationRefusedException : InvalidOperationException` (the store's own refusal text, for example a quota).
+  `ComposedStores` throws these, never a host-specific error.
+- **The built-in operations** (BL-2479 to BL-2483), named per store (the store disambiguates, so the three account
+  stores share names): `content`: `put_file`, `read_file`, `list_folder`, `delete_file`, `set_read_only`,
+  `create_folder`; `mail`: `deliver`, `list_mailboxes`, `list_messages`, `read_message`; `bus`: `publish`, `enqueue`,
+  `browse_queue`, `read_retained`, `read_log`; `accounts`, `proxy_accounts`, `tls_srp_accounts`: `add_account`,
+  `set_password`, `remove_account`, `list_accounts`; `keyspace`: `set_key`, `read_key`, `list_keys`;
+  `directory`: `add_entries`, `read_ldif`; `zones`: `add_zone`, `read_zone`, `list_zones`. `exchanges`, `producers`,
+  `sessions` and `uploads` describe none (no host seeds them, FR-061). The typed members, routes, tools and facades
+  stay and forward.
+- **Control endpoint** (BL-2485), under the same bearer token, with two routes that clash with none in `/v1/`:
+  `GET /v1/stores` answers `200` `{"stores":[{"store":"mail","operations":[{"name":"deliver","kind":"seed","description":"...","arguments":[{"name":"recipient","type":"text","required":true,"description":"..."}]}]}]}`
+  (`kind` is `seed`, `read` or `list`; `type` is `text`, `integer`, `flag` or `bytes`);
+  `POST /v1/stores/{store}/operations/{operation}` with an optional body `{"arguments":{...}}` answers `200`
+  `{"store":"mail","operation":"deliver","kind":"seed","result":{...}}`. Refusals use the existing error body:
+  `404 not_found` for an unknown store or operation, `400 bad_request` for a bad argument or a body that is not that
+  JSON, `409 conflict` for a store's own refusal. A `{store}` that is not a valid name is `404 not_found`.
+- **`Surl.Api`** (BL-2486): `IReadOnlyList<SurlStoreDescription> DescribeStores()` and
+  `Task<SurlStoreResult> RunStoreOperationAsync(StoreName store, string operation, IReadOnlyDictionary<string, StoreArgumentValue>? arguments = null, CancellationToken cancellationToken = default)`;
+  `SurlStoreResult.Json` is a `JsonElement`. An unknown store or operation throws `SurlNotFoundException`, a bad
+  argument `ArgumentException` (the `StoreArgumentException`'s message), and a store's own refusal the new public
+  `SurlStoreOperationRefusedException : InvalidOperationException` (`Store`, `Operation`, `Refusal`). The typed
+  facades keep throwing `SurlSeedRefusedException`, which the generic member never does.
+- **`surl-mcp`** (BL-2487): tools `list_store_operations` (`server_id`; the text is the JSON of `GET /v1/stores`)
+  and `run_store_operation` (`server_id`, `store`, `operation`, optional `arguments` object; the text is the JSON of
+  the control route's `200` body). A refusal is `isError: true` with the exception's message; the input schema says
+  `arguments` is an object. `surl-mcp` serves the built-in stores' operations only.
+- **The seed option** (BL-2488, BL-2489): **`--seed <store>:<operation>[;<argument>=<value>]...`**, repeatable, also
+  a `-K` line. It follows ADR-0101 decision 3: head `<store>:<operation>` split at its first `:`, attributes split at
+  `;`, each at its first `=`, a bare key a `true` flag, percent-encoding for `%`, `;` and `=` in a key, unknown or
+  repeated keys refused only at start (the keys are the operation's, known then). `OptionArgumentType` is
+  `<store>:<operation>[;<argument>=<value>]...` (named by that shape); help category `testing` only; not in the
+  short `--help` list (`IsInShortList: false`); it widens nothing the operator could not already seed, so no
+  warning; secret: no. `Surl.Api`'s `AdditionalArguments` may carry it (it is the same reader). Items are applied
+  in the order given, after the stores load and before any listener binds, through `RunOperationAsync` with the
+  fault plan never consulted; only `Seed` operations are accepted (`the operation 'read_file' of the store
+  'content' is a read, not a seed`). `keepOnReset` is not an option of its own: an operation that has it names an
+  argument `keep_on_reset` (the keyspace, directory and zone operations do, ADR-0158), and a whole-instance reset
+  returns each store to its configured state, so a `--seed` without `keep_on_reset` is gone after a reset, as every
+  seed is.
+  - *Refused at parse*, exit **2** (`SurlExitCode.FailedInit`), stderr `surl: option --seed: <reason>` and the
+    usual `try 'surl --help'` line: `the item must start with <store>:<operation>` (no head or no `:`),
+    `'Mail' is not a store name (lower-case letters, digits and single underscores, starting with a letter)`,
+    `the operation name is missing`, and a broken attribute with ADR-0101's own texts (`an empty argument name`, a
+    flag given a value is not checked here, a bad percent-escape). Whether the store and operation exist is only
+    known at start.
+  - *Refused at start*, exit **2** (`FailedInit`, no new `SurlExitCode` member, so no new exit-code row),
+    nothing bound: `surl: --seed <store>:<operation>: <reason>` where `<reason>` is the exception's message above
+    (`no store named 'keyspace' is held by this instance` for a store the instance does not hold, ADR-0158
+    Amendment 1; `unknown argument 'x'`; or the store's own refusal, such as an unknown mail recipient).
+
+### 6. `StoreChangeName`, the open counterpart of `StoreChange`
+
+- **`StoreChangeName`** is a public readonly struct in `Surl.Protocol.Abstractions` shaped exactly as `StoreName`
+  (decision 1): the same snake_case rule and 32-character maximum, the same exceptions, ordinal equality,
+  `Text`, `IsWellKnown`, `TryGetStoreChange(out StoreChange)`, an implicit conversion from `StoreChange`,
+  `WellKnown`, and a static property for each of the 19 members (`Written`, `Deleted`, `Delivered`, `Published`,
+  `Enqueued`, `Acknowledged`, `AccountAdded`, `AccountRemoved`, `Seeded`, `Reset`, `Restored`, `Renamed`, `Created`,
+  `MetadataStored`, `Committed`, `Bound`, `Unbound`, `MadeReadOnly`, `MadeWritable`) whose text is the snake_case
+  of the member, as every host writes it today (`account_added`, `metadata_stored`, `made_read_only`). `StoreChange`
+  stays, frozen at 19 members; a custom store publishes `new StoreChangeName("event_moved")`.
+- **`StoreChangedEvent`** becomes `(StoreName Store, ..., StoreChangeName Change, ...)`. Publishers keep compiling
+  through the two implicit conversions. `PreviousName` keeps its meaning (set for `renamed`), and `Account` still
+  returns `Name` when the store is `accounts` and `null` otherwise.
+- **The event JSON stays byte-identical** for every built-in store and change. `ISurlEventMemberWriter` gains
+  `void Name(string name, string value)`: "a snake_case name of an open set, written as the string it is", which the
+  writers (`RecordedEventWriter` in `Surl.Mcp`, `ControlEventMemberWriter` in `Surl.Control` and any test double) implement
+  exactly as they write `Choice` of the same text. `StoreChangedEvent.WriteMembers` writes `store` and `change` with
+  it. `Choice` stays for the closed enums.
+- **Filters.** `SurlEventQuery` gains `Change` (`StoreChangeName?`) beside `Store` and the new `StoreName`, and
+  filters events and exchanges (an exchange matches when one of its store changes matches) by any store name and
+  change name; unset keeps today's behaviour. **The control endpoint** gains the `change` query filter on `GET /v1/events`
+  and `GET /v1/events/wait` and **`surl-mcp`'s event tools gain a `change` argument**, each accepting any valid
+  change name (an invalid one is `400 bad_request` / `isError`, the text `change must be a lower-case name of
+  letters, digits and single underscores`); an unknown but valid name matches nothing. They are filed as BL-2496
+  (control) and BL-2497 (`surl-mcp`) and are not part of BL-2492. The control endpoint's `store` filter and `stores`
+  key accept the well-known names and the names of the stores the instance holds (BL-2463), their refusal text
+  unchanged for an instance holding only built-in stores.
+
+### 7. What stays the same
+
+A well-known store name, an event's JSON, every existing route, tool, option and `--aihelp` text, every refusal text,
+every exit code and both orders (decision 3) stay as they are unless a named decision above says otherwise: the
+additions are `--seed`, two control routes, two tools, the `change` filters, the writer member `Name` and the public
+`Surl.Api` members of decision 1 and decision 5. No NuGet package is added and no threshold changes. The decision
+rests on the code and earlier ADRs; no upstream curl or Curl port measurement is cited, because no byte a protocol
+server sends changes.
+
+## Work
+
+| Decision | Built by | The ADR decides what the task body leaves open |
+| --- | --- | --- |
+| 1 `StoreName` | BL-2461 | Shape, rule (1 to 32 characters), exceptions (`ArgumentNullException`, `ArgumentException`), `TryCreate`, implicit conversion from `StoreKind`, static well-known properties, `WellKnown`. |
+| 1 keyed registrations | BL-2462 | The `StoreKind` overloads on `ComposedStores` are a bridge only; BL-2466 deletes them. |
+| 1, 4 control names | BL-2463 | `IControlTarget` gains `IReadOnlyList<StoreName> StoreNames`: the stores the instance **holds**. |
+| 1 `Surl.Api` | BL-2464 | (a): the `StoreKind` members stay and `StoreName` ones are added beside (`SurlSnapshot.StoreNames`, `SurlEventQuery.StoreName`, `SurlSeedRefusedException.StoreName`); no breaking change. The task's acceptance criteria are rewritten. |
+| 1 `surl-mcp` | BL-2465 | None beyond the task. |
+| 1, 6 event | BL-2466 | `ISurlEventMemberWriter.Name(string, string)`; deletes the `StoreKind` bridge overloads. |
+| 2 contract | BL-2467 | `ISurlStore` without `Operations`; adds `StoreSnapshot`, `StoreLoadContext`, `StoreLoadException`, `StoreAgreement`, `IStoreFolder` with the members of decision 2; `Instance` has its default. |
+| 3 derivation | BL-2468 | `StoreOrdering`; the full derived load and reset orders are pinned in the task; cycle and unknown-dependency texts. |
+| 2, 3 built-ins | BL-2469 | Declarations are the table of decision 3. |
+| 3 agreement | BL-2470 | The relationship is `StoreAgreement` on the mail registration. |
+| 4 registry | BL-2471 | `StoreRegistry.GetStore<T>()` matches a store's `Instance`; `isHeld`. |
+| 2 load | BL-2472 | `LoadAsync(StoreLoadContext, ...)`, `StoreLoadException`, the folder names. |
+| 3, 4 load walk | BL-2473 | Exchanges load in a second pass, last. |
+| 4 typed properties | BL-2474 | `ObjectMetadataIndex` and the non-store services stay typed. |
+| 4 seam | BL-2475 | `AdditionalStore(StoreName, Func<ComposedProtocolServices, ISurlStore>)`, `StoreRegistrationException` and its texts. |
+| 4 `Surl.Api` | BL-2476 | `SurlStoreRegistration`, the `ArgumentException` texts. |
+| 5 descriptors | BL-2477 | All the types of decision 5; adds `Operations` to `ISurlStore` as a default member. |
+| 5 run | BL-2478 | `DescribeStores`, `RunOperationAsync`, the three exceptions and their texts. |
+| 5 built-ins | BL-2479 to BL-2483 | Operation names per store (decision 5); arguments are the typed member's parameters in snake_case; `keepOnReset` is `keep_on_reset`. |
+| 4, 5 | BL-2484 | The static `ComposedStores.StoreOrder` is removed; `RegisteredStoreOrder` stays and returns the derived order. |
+| 5 control | BL-2485 | The two routes, the JSON shapes and `404`/`400`/`409`. |
+| 5 `Surl.Api` | BL-2486 | `DescribeStores`, `RunStoreOperationAsync`, `SurlStoreResult`, `SurlStoreOperationRefusedException`; `SurlSeedRefusedException` is not reused. |
+| 5 `surl-mcp` | BL-2487 | Tool names `list_store_operations` and `run_store_operation`, `server_id`, results as the control JSON. |
+| 5 option | BL-2488 | `--seed`, item grammar, `testing` category, not in the short list, parse refusals with exit 2. |
+| 5 apply | BL-2489 | Applies only `Seed` operations; exit 2 at start; no `keepOnReset` option, `keep_on_reset` argument; `AdditionalArguments` may carry it. |
+| 6 name | BL-2490 | Same shape and rule as `StoreName`. |
+| 6 event | BL-2491 | `Name` writer member; `PreviousName` and `Account` unchanged. |
+| 6 filters | BL-2492 | `SurlEventQuery.Change` and the new `StoreName`; control and `surl-mcp` filters are BL-2496 and BL-2497. |
+| 6 control filter | BL-2496 | `change` on `GET /v1/events` and `/v1/events/wait`. |
+| 6 MCP filter | BL-2497 | `change` on the event tools. |
+| 5 help | BL-2493 | The option's topic is `testing`; the routes' topic is `control`; no new topic. |
+| all | BL-2494, BL-2495 | None beyond the tasks. |
+
+## Alternatives considered
+
+- **Open `StoreKind` with an `Other(string)` member.** Rejected: an enum cannot hold a name, and every `switch`
+  and `Enum.GetValues` in the hosts would keep a case for it.
+- **A `string` key.** Rejected: nothing validates it, so a misspelt name would reach a route or a filter.
+- **One dependency list for both orders.** Rejected: it would reorder today's reset (bus before mail) or today's
+  load (mail before bus), and ADR-0124 and the code's first-malformed-file behaviour pin both.
+- **Replacing ADR-0100's load order with its text.** Rejected: behaviour wins, and the change would alter which
+  malformed file is reported first.
+- **Removing the `StoreKind` members from `Surl.Api`.** Rejected: a source and binary break of a published package
+  to gain nothing, since both forms can sit side by side.
+- **Reflection or assembly scanning to find stores.** Rejected: native AOT (root `CLAUDE.md`) and ADR-0124
+  decision 2 require explicit registration.
+- **Letting a test replace a built-in store.** Rejected for the reason ADR-0124 gave: the four-store invariants.
+
+## Consequences
+
+- A new protocol family adds a shared store by one `ISurlStore` class and one `options.Stores.Add` (or one
+  `AdditionalStore`), and gets reset, snapshot, restore, load, save, seed, read, list, the event stream, the control
+  endpoint and `surl-mcp` without an edit to `ComposedStores`, a host or an order list.
+- `ComposedStores` shrinks to a runner over the registry (BL-2484 aims at 400 lines) and each built-in store's
+  logic lives in its registration class.
+- `StoreKind` and `StoreChange` stay forever as the names of what Surl ships; the published `Surly.Surl.Api` gains
+  members only.
+- The `LoadsAfter` chain among the built-ins exists to preserve today's load order; a later ADR may drop it if the
+  first-reported malformed file is allowed to change.
+- Costs: two orders to declare, a fourth argument type to learn (`Bytes` as base64 in JSON and UTF-8 on the command
+  line), and a duplicated spelling (`Store` and `StoreName`) in `SurlEventQuery` until a major version.

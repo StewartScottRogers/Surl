@@ -42,3 +42,4 @@ members keep their signatures and forward. Seeding still saves the mail store, s
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 5 (BL-2460): operation names `deliver`, `list_mailboxes`, `list_messages`, `read_message`; arguments are the typed member's parameters in snake_case.

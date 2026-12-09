@@ -46,3 +46,4 @@ The remaining stores (exchanges, producers, sessions, uploads) describe no opera
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 5 (BL-2460): operation names `set_key`, `read_key`, `list_keys` (keyspace), `add_entries`, `read_ldif` (directory), `add_zone`, `read_zone`, `list_zones` (zones); `keepOnReset` is the flag argument `keep_on_reset`.

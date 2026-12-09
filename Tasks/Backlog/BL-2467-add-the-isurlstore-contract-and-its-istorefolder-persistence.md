@@ -50,3 +50,4 @@ lists, for example opening a file for read, writing one through a temporary name
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 2 (BL-2460): `ISurlStore` has `Name`, `Dependencies`, `LoadsAfter`, `Agreements`, `FolderName`, `ResetAsync`, `TakeSnapshotAsync(long remainingBytes, ...)` returning `StoreSnapshot(long ByteCount, Func<CancellationToken, Task> RestoreAsync)`, `LoadAsync(StoreLoadContext, ...)` and `SaveAsync(IStoreFolder, ...)`, with default members `Instance => this` (`Operations` comes with BL-2477); also adds `StoreAgreement(StoreName Partner, Func<CancellationToken, Task> AgreeAsync)`, `StoreLoadContext(IStoreFolder Folder, IStoreFolder StateRoot)` and `StoreLoadException(filePath, reason)`; `IStoreFolder` has `IsDurable`, `Description`, `OpenReadAsync`, `WriteReplacingAsync`, `DeleteAsync` and `ListAsync`, with relative `/`-separated paths and `ArgumentException` for a path that leaves it.

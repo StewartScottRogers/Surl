@@ -51,3 +51,4 @@ event filter's refusal stay byte-identical for an instance holding only built-in
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decisions 1 and 4 (BL-2460): the `IControlTarget` member is `IReadOnlyList<StoreName> StoreNames`, the stores the instance holds (registered and held); the allowed `store` and `stores` names are those, and the `StoreKind` bridge overloads go in BL-2466.

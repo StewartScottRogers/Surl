@@ -50,3 +50,4 @@ states for stores on disk.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 4 (BL-2460): `record AdditionalStore(StoreName Name, Func<ComposedProtocolServices, ISurlStore> Create)`; refusals are `StoreRegistrationException : InvalidOperationException` (`Store`) with the texts `The store name 'mail' is a built-in store's.`, `The store 'calendar' is registered twice.`, `The store 'calendar' depends on 'nope', which no store registers.` and `The store 'calendar' was created with the name 'notes'.`; the factories run in list order after the built-ins and before any additional protocol server.

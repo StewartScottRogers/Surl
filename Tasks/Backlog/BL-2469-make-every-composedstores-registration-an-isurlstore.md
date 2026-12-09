@@ -48,3 +48,4 @@ mail-follows-accounts agreement stays as it is: BL-2470 moves it.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 3 (BL-2460): the declarations are the table in the ADR: no built-in has `Dependencies`; `LoadsAfter` is mail after bus, directory after mail, content after directory, zones after content, exchanges after zones; the mail registration declares `StoreAgreement(accounts, ...)`.

@@ -46,3 +46,4 @@ Refusal texts stay byte-identical: a `ComposedStoreException` message names the 
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 1 (BL-2460): the `StoreKind` overloads kept on `ComposedStores` are a bridge only and BL-2466 deletes them; they are not published.

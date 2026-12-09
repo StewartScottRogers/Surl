@@ -44,3 +44,4 @@ is refused for `ProtocolServers`. Update `Application/Surl.Api/CLAUDE.md` and th
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 4 (BL-2460): `public sealed record SurlStoreRegistration(StoreName Name, Func<SurlProtocolServices, ISurlStore> Create)`; `StartAsync` maps each `StoreRegistrationException` to `ArgumentException` with parameter `options` and the same text.

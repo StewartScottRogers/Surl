@@ -48,3 +48,4 @@ are kept), and BL-2476 adds `GetStore<T>()` there.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 4 (BL-2460): `ObjectMetadataIndex`, `Mqtt5BrokerState`, `CoapObservations` and every non-store service stay typed (the index is loaded through the content registration); the six store properties become `GetStore<T>()`.

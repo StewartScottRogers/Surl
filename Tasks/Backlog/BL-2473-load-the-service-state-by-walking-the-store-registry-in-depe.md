@@ -47,3 +47,4 @@ starts in memory, as today.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 3 (BL-2460): load order over all registered stores is bus, mail, accounts, proxy accounts, TLS-SRP accounts, keyspace, directory, content, producers, sessions, zones, exchanges, uploads; the AMQP exchanges store exists only after the servers are composed, so a second walk of the same order loads it; a registered store that is not held still loads.

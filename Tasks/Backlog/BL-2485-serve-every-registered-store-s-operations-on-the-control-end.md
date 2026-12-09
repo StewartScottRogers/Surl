@@ -49,3 +49,4 @@ for a store's own refusal. `FakeControlTarget` gains the members. Update `Applic
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: ADR-0200 decision 5 (BL-2460): `GET /v1/stores` answers `{"stores":[{"store","operations":[{"name","kind","description","arguments":[{"name","type","required","description"}]}]}]}`; `POST /v1/stores/{store}/operations/{operation}` with an optional body `{"arguments":{...}}` answers `{"store","operation","kind","result":{...}}`; refusals `404 not_found` (unknown store or operation, or an invalid name), `400 bad_request` (bad argument or body), `409 conflict` (the store's own refusal). The result is written with `JsonStoreResultWriter`, a `bytes` value as base64.

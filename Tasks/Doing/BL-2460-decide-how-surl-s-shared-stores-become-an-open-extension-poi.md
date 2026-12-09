@@ -97,12 +97,12 @@ The ADR decides, at least:
 
 ## Acceptance criteria
 
-- [ ] `Documentation/Planning/Decisions/ADR-0200-*.md` exists, is marked "Decided by Claude under Stewart's delegation", and has one numbered decision for each of the six points above, naming the public types and members with their signatures.
-- [ ] The ADR states both of today's orders as above, the declarations that reproduce them, and that a well-known store name, an event's JSON and every existing route, tool, option and `--aihelp` text stay unchanged unless a named decision says otherwise.
-- [ ] The ADR has a "Work" table mapping its decisions onto BL-2461 to BL-2495 by ID. Where it decides something a task body does not say, it says so in that row, so the task's lane follows the ADR.
-- [ ] ADR-0124 gains an amendment section for decision 2's "Stores are not replaceable" bullet, and ADR-0100 gains one recording the load order the code runs, each pointing to ADR-0200.
-- [ ] `Documentation/Planning/Decisions/README.md`'s index has the ADR-0200 row, and the ADR-0100 and ADR-0124 rows name the amendments.
-- [ ] The ADR names no NuGet package and no threshold change. It rests on the code and earlier ADRs only, so no upstream curl or Curl port measurement is cited.
+- [x] `Documentation/Planning/Decisions/ADR-0200-*.md` exists, is marked "Decided by Claude under Stewart's delegation", and has one numbered decision for each of the six points above, naming the public types and members with their signatures.
+- [x] The ADR states both of today's orders as above, the declarations that reproduce them, and that a well-known store name, an event's JSON and every existing route, tool, option and `--aihelp` text stay unchanged unless a named decision says otherwise.
+- [x] The ADR has a "Work" table mapping its decisions onto BL-2461 to BL-2495 by ID. Where it decides something a task body does not say, it says so in that row, so the task's lane follows the ADR.
+- [x] ADR-0124 gains an amendment section for decision 2's "Stores are not replaceable" bullet, and ADR-0100 gains one recording the load order the code runs, each pointing to ADR-0200.
+- [x] `Documentation/Planning/Decisions/README.md`'s index has the ADR-0200 row, and the ADR-0100 and ADR-0124 rows name the amendments.
+- [x] The ADR names no NuGet package and no threshold change. It rests on the code and earlier ADRs only, so no upstream curl or Curl port measurement is cited.
 
 ## Notes
 
@@ -110,6 +110,8 @@ The ADR decides, at least:
   `CLAUDE.md`. A cross-protocol test with a custom store is proven by BL-2494.
 - If ADR-0200 is taken by the time this runs, use the next free number and correct the references in
   BL-2461 to BL-2495 with a Log line in each.
+
+- Filed BL-2496 and BL-2497 (the `change` filter on the control endpoint and `surl-mcp`, decided in ADR-0200 decision 6). Notes added to BL-2461 to BL-2495 as Log lines; BL-2464, BL-2468, BL-2471, BL-2486, BL-2492 and BL-2493 have acceptance criteria changed to match the ADR.
 
 ## Log
 
