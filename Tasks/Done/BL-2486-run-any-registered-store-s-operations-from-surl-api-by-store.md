@@ -8,7 +8,7 @@ depends-on: [BL-2464, BL-2478, BL-2479, BL-2480]
 touches: [Application/Surl.Api/SurlServer.StoreOperations.cs, Application/Surl.Api/SurlStoreDescription.cs, Application/Surl.Api/SurlStoreResult.cs, Application/Surl.Api/SurlStoreOperationRefusedException.cs, Application/Surl.Api.UnitTests/SurlServerTests.StoreOperations.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2486 — Run any registered store's operations from Surl.Api by store and operation name
 
@@ -49,3 +49,4 @@ calls these members.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): depends on BL-2464 (partial `SurlServer`, `StoreName` members), BL-2478, BL-2479 and BL-2480 instead of BL-2476, so it starts once the content and mail operations exist rather than after the whole start-up chain. Criterion 1 now uses the built-in `content` store; the custom-store case (a store added through `SurlServerOptions.Stores`, seeded through this member) is BL-2494's step 1, which already depends on this task and BL-2476. Touches narrowed from the two `Surl.Api` projects to the new partial file, the three new public types and the new test file `SurlServerTests.StoreOperations.cs`. Do not edit `Application/Surl.Api/CLAUDE.md`; BL-2495 records these members there.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Delivered. Measure-CodeQuality -Library Surl.Api: 0 failing members. Result type carries Store, Operation, Kind and Json; refusal message is '<store>: <operation> was refused: <refusal>'.
+- 2026-12-09: Doing -> Done. Surl.Api DescribeStores and RunStoreOperationAsync run any registered store's operations by name
