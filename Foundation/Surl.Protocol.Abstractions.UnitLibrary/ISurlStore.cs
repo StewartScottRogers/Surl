@@ -61,6 +61,15 @@ public interface ISurlStore
     Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gets the seed, read and list operations this store describes as data, so a host serves it without knowing it
+    /// (ADR-0200, decision 5); an empty list, the default, describes none. Names are unique in the store. An
+    /// implementation of a <see cref="StoreOperationKind.Seed"/> operation never consults the fault plan and
+    /// publishes <c>Seeded</c> (ADR-0124, decision 3); a <see cref="StoreOperationKind.Read"/> or
+    /// <see cref="StoreOperationKind.List"/> operation publishes nothing (ADR-0164, decision 3).
+    /// </summary>
+    IReadOnlyList<StoreOperation> Operations => [];
+
+    /// <summary>
     /// Gets the object <c>GetStore&lt;T&gt;()</c> matches against <c>T</c>: the store itself unless a registration
     /// wraps a domain object.
     /// </summary>
