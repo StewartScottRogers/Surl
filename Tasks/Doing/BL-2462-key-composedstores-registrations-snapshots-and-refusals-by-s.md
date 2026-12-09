@@ -58,3 +58,4 @@ sentences of `Application/Surl.Composition.UnitLibrary/CLAUDE.md` that say these
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 1 (BL-2460): the `StoreKind` overloads kept on `ComposedStores` are a bridge only and BL-2466 deletes them; they are not published.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): depends on BL-2498 (the per-store partial files); touches narrowed from the two Composition projects to the files it edits, among them the 13 test files that read `RegisteredStoreOrder` or `ComposedStoreException.Store`, so BL-2467, BL-2468, BL-2471, BL-2499 and BL-2500 can run beside it; `ComposedControlTarget.cs` and the registration classes left out, since the bridge overloads and the implicit conversion keep them compiling; `ComposedSnapshot.Stores` stays `StoreKind` beside the new `StoreNames` so `Surl.Api` is not edited here. New tests go in `ComposedStoresStoreNameTests.cs`.
+- 2026-12-09: Backlog -> Doing.
