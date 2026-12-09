@@ -355,6 +355,8 @@ internal static class CommandLineOptions
         WithArgument<ConfiguredFault>("fault", null, ConfiguredFaultReader.Reading, (c, v) => c with { Faults = [.. c.Faults, v] },
             new("<kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)", ["security", "testing"], IsInShortList: false, Default: "no faults",
                 FaultExplanation)),
+        WithArgument<ConfiguredSeed>("seed", null, ConfiguredSeedReader.Reading, (c, v) => c with { Seeds = [.. c.Seeds, v] },
+            new("<store>:<op>[;...]", "Seed a store before serving (repeatable)", ["testing"], IsInShortList: false, Default: "no seeds")),
         WithArgument<CookieDefinition>("set-cookie", null, ConfiguredCookieReader.Reading, (c, v) => c with { Cookies = [.. c.Cookies, v] },
             new("<cookie>", "Set a cookie on HTTP replies (repeatable)", ["http"], IsInShortList: false, Default: "no cookies set")),
         WithArgument<string>("control", null, OptionArgumentReader.ControlListenUrlText, (c, _) => c,

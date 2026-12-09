@@ -88,14 +88,14 @@ public sealed class AiHelpFactsTests
     }
 
     [TestMethod]
-    public void TestingOptionsLoosenNothing_AreExactlyRandomSeed()
+    public void TestingOptionsLoosenNothing_AreExactlyRandomSeedAndSeed()
     {
         var loosensNothing = CommandLineOptions.All
             .Where(option => option.Help.Categories.Contains("testing") && !option.Help.Categories.Contains("security"))
             .ToArray();
 
-        CollectionAssert.AreEqual(new[] { "random-seed" }, loosensNothing.Select(option => option.LongName).ToArray());
-        Assert.IsNull(loosensNothing[0].Help.Explanation);
+        CollectionAssert.AreEqual(new[] { "seed", "random-seed" }, loosensNothing.Select(option => option.LongName).ToArray());
+        Assert.IsTrue(loosensNothing.All(option => option.Help.Explanation is null));
         StringAssert.Contains(AiHelpText.Answer("testing").Output, "| no | testing |");
     }
 
