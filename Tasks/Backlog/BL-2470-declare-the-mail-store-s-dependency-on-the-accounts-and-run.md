@@ -1,0 +1,49 @@
+---
+id: BL-2470
+title: Declare the mail store's dependency on the accounts and run the owner agreement from it
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2469]
+touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
+requirement: FR-061
+created: 2026-12-09
+completed:
+---
+# BL-2470 — Declare the mail store's dependency on the accounts and run the owner agreement from it
+
+## Goal
+
+The rule "mail follows the accounts" (ADR-0195 decision 4) runs because the mail store declares its relationship to
+the accounts, not because `ComposedStores` checks for mail and accounts by name.
+
+## Context
+
+ADR-0200 decision 3, ADR-0195 decision 4, ADR-0185. Today `ComposedStores.ChosenStores.cs` and `ComposedStores.cs`
+check whether exactly one of `StoreKind.Mail` and `StoreKind.Accounts` was reset or restored, then call
+`MailOwnerAgreement` (`MailOwnerAgreement.cs`). Replace those checks with the declared relationship ADR-0200
+defines, for example a follow-up the dependent store declares on the store it depends on. `ComposedStores` then
+runs every declared follow-up generically, and no line of `ComposedStores*.cs` names mail or accounts for this
+rule.
+
+Behaviour is unchanged: with exactly one of the two named alone, in a set, or held alone by a snapshot, the
+agreement runs. With both or neither nothing extra happens. A failure is a `ComposedStoreException` naming the mail
+store, and `StoreChange.Created` is published for a mailbox the agreement makes.
+
+## Acceptance criteria
+
+- [ ] `ComposedStoresMailAgreementTests` passes unchanged.
+- [ ] `grep -nE "StoreKind\.(Mail|Accounts)|StoreName.*(mail|accounts)" Application/Surl.Composition.UnitLibrary/ComposedStores*.cs` finds no condition for the agreement. The relationship is declared on the mail store's registration.
+- [ ] A new test with two test-only `ISurlStore`s, one declaring a follow-up on the other, shows the follow-up runs after a reset of exactly one of them and not after a reset of both.
+- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
+- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+
+## Notes
+
+- No upstream curl measurement applies.
+- Stand-in: a custom store, such as a calendar that follows the accounts, declares the same kind of relationship
+  without a central edit.
+
+## Log
+
+- 2026-12-09: Created.

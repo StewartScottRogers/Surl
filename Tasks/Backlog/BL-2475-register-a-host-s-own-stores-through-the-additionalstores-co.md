@@ -1,0 +1,52 @@
+---
+id: BL-2475
+title: Register a host's own stores through the AdditionalStores composition seam
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2473]
+touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
+requirement: FR-061
+created: 2026-12-09
+completed:
+---
+# BL-2475 — Register a host's own stores through the AdditionalStores composition seam
+
+## Goal
+
+A host can hand the composition its own stores through a new `SurlServerCompositionSeams.AdditionalStores`
+input. Each joins the registry after the built-ins in its derived place, is loaded, reset, snapshotted and restored
+with them, and is reachable by the host's own protocol servers through `GetStore<T>()`.
+
+## Context
+
+ADR-0200 decision 4. The model is `SurlServerCompositionSeams.AdditionalProtocolServers`
+(`Application/Surl.Composition.UnitLibrary/SurlServerCompositionSeams.cs`, `AdditionalProtocolServer.cs`), which
+`Surl.Api` uses for a test's own protocol servers (ADR-0124 decision 2). Add `AdditionalStores` with the
+registration record ADR-0200 names (a `StoreName` and a factory over `ComposedProtocolServices`, or as decided).
+Build the additional stores before the additional protocol servers, so those servers' `Create` can call
+`GetStore<T>()`.
+
+Refuse, with the exception and text ADR-0200 names, a name a built-in store has (registered or not), a name given
+twice, and a dependency on a name no store registers. A custom store lives in memory unless `--directory` is given.
+With `--directory` it loads and saves under `.surl/<name>`, and refuses reset, snapshot and restore as ADR-0200
+states for stores on disk.
+
+## Acceptance criteria
+
+- [ ] A test starts a composition with a test-only store `calendar` and a test-only protocol server whose `Create` gets it through `GetStore<T>()`, and shows the server holds the same instance.
+- [ ] A test shows a whole-instance reset and snapshot include `calendar` in its derived place, after the built-in stores when it declares no dependency, and that a snapshot restore puts it back.
+- [ ] Tests show `mail`, a duplicate custom name, and a dependency on `nope` each refused at start with ADR-0200's exception and text, and nothing bound.
+- [ ] A test with an in-memory data directory shows `calendar` loaded from `.surl/calendar` at start.
+- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
+- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+
+## Notes
+
+- No upstream curl measurement applies.
+- Stand-in: what a custom store publishes is its own `StoreChangedEvent`s with its `StoreName` (BL-2466). Seeding by
+  operation comes in BL-2478.
+
+## Log
+
+- 2026-12-09: Created.

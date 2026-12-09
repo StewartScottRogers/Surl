@@ -1,0 +1,46 @@
+---
+id: BL-2476
+title: Let a Surl.Api test register its own store through SurlServerOptions.Stores
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2464, BL-2474, BL-2475]
+touches: [Application/Surl.Api, Application/Surl.Api.UnitTests]
+requirement: FR-061
+created: 2026-12-09
+completed:
+---
+# BL-2476 — Let a Surl.Api test register its own store through SurlServerOptions.Stores
+
+## Goal
+
+A .NET test calls `options.Stores.Add(...)` beside `options.ProtocolServers.Add(...)`, its own protocol server gets
+the store with `SurlProtocolServices.GetStore<T>()`, and `SurlServer`'s reset, snapshot and restore cover it by name.
+
+## Context
+
+ADR-0200 decision 4, ADR-0124 decision 2. Add `SurlServerOptions.Stores` (`Application/Surl.Api/SurlServerOptions.cs`)
+with the public registration record ADR-0200 names. Pass it to BL-2475's `AdditionalStores` from where
+`CustomProtocolServers.cs` passes `AdditionalProtocolServers`. Add `SurlProtocolServices.GetStore<T>()`. The typed
+`ContentStore`, `MailStore` and `MessageBus` properties stay.
+
+`SurlServerArguments.ThrowIfMisused` refuses a null entry, and `StartAsync` maps the composition's refusals (a
+built-in or duplicate name, a missing dependency) to the `ArgumentException` ADR-0200 names, as a built-in scheme
+is refused for `ProtocolServers`. Update `Application/Surl.Api/CLAUDE.md` and the XML docs.
+
+## Acceptance criteria
+
+- [ ] A test adds a store `calendar` and a protocol server that takes it with `GetStore<T>()`, starts the server, and shows the server and the test reach the same store instance.
+- [ ] A test shows `SurlServer.ResetAsync([calendar])` resets only it, and `SnapshotAsync`/`RestoreAsync` round-trip it beside `mail`.
+- [ ] Tests show a null entry, the name `mail`, a duplicate name and an unknown dependency each refused at `StartAsync` with ADR-0200's exception, the parameter name `options`, and nothing bound.
+- [ ] `dotnet build Application/Surl.Api -warnaserror` is clean.
+- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Api`, with no test needing `TestCategory=Integration`.
+
+## Notes
+
+- No upstream curl measurement applies.
+- Stand-in: a test brings a store for a protocol Surl does not have yet, and controls it like a built-in one.
+
+## Log
+
+- 2026-12-09: Created.

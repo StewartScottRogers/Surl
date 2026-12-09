@@ -1,0 +1,53 @@
+---
+id: BL-2463
+title: Take the control endpoint's store names from the stores the instance registers
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2462]
+touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
+requirement: FR-061
+created: 2026-12-09
+completed:
+---
+# BL-2463 — Take the control endpoint's store names from the stores the instance registers
+
+## Goal
+
+The control endpoint's `store` event filter and `stores` query key accept any name ADR-0200 says is allowed
+(the well-known names plus the stores the instance registers), read as `StoreName`, and `Surl.Control.UnitLibrary`
+no longer enumerates `StoreKind`.
+
+## Context
+
+ADR-0200 decisions 1 and 4, ADR-0164 decision 8, ADR-0195 decision 8. Today `ControlStoreNames`
+(`Application/Surl.Control.UnitLibrary/ControlStoreNames.cs`) builds its allowed list from
+`Enum.GetValues<StoreKind>()`. `ControlEventQuery.Store` is `StoreKind?`, `ControlEventRequests.StoreOf` reads it,
+and `IControlTarget.ResetAsync`, `SnapshotAsync` and `RestoreAsync` take `IReadOnlyCollection<StoreKind>?`.
+
+Give `IControlTarget` the member ADR-0200 names for the instance's known store names. Make `ControlStoreNames` read
+from it and change the three members to `IReadOnlyCollection<StoreName>?`. `ComposedControlTarget`
+(`Application/Surl.Composition.UnitLibrary/ComposedControlTarget.cs`) implements the interface, so the two
+Composition projects change with it, as BL-2287 did. `FakeControlTarget` in the tests changes too.
+
+The refusal text `query key stores must name one or more of <names in ordinal order>, separated by commas` and the
+event filter's refusal stay byte-identical for an instance holding only built-in stores. Update
+`Application/Surl.Control.UnitLibrary/CLAUDE.md` where it describes these names.
+
+## Acceptance criteria
+
+- [ ] `grep -rn "StoreKind" Application/Surl.Control.UnitLibrary --include=*.cs` finds nothing.
+- [ ] The existing `ControlStoreRequestsTests` and event-filter tests pass with their expected bytes unchanged.
+- [ ] A new test in `Surl.Control.UnitTests` shows a target holding a store named `calendar` accepts `stores=calendar` and `GET /v1/events?store=calendar`, and lists `calendar` among the allowed names in the `400` for `stores=nope`.
+- [ ] A test in `Surl.Composition.UnitTests` shows `ComposedControlTarget` reports exactly the instance's registered store names.
+- [ ] `dotnet build -warnaserror` is clean for both libraries and the whole solution builds.
+- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for both libraries, with no test needing `TestCategory=Integration`.
+
+## Notes
+
+- No upstream curl measurement applies: a test-control surface. No protocol server's bytes change.
+- Stand-in: a non-.NET suite can reset and filter events of a custom store by name.
+
+## Log
+
+- 2026-12-09: Created.

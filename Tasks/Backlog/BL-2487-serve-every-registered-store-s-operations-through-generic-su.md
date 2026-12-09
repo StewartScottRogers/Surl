@@ -1,0 +1,48 @@
+---
+id: BL-2487
+title: Serve every registered store's operations through generic surl-mcp tools
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2465, BL-2484, BL-2486]
+touches: [Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests]
+requirement: FR-061
+created: 2026-12-09
+completed:
+---
+# BL-2487 — Serve every registered store's operations through generic surl-mcp tools
+
+## Goal
+
+An AI agent lists a running server's stores and operations and runs any operation through the generic `surl-mcp`
+tools ADR-0200 names. Every existing tool's schema and answers are unchanged.
+
+## Context
+
+ADR-0200 decision 5, ADR-0103, ADR-0124 decision 8. Tools live in `Application/Surl.Mcp.UnitLibrary` as one
+`*Tool.cs` each (see `ReadKeyTool.cs`, `SeedMailTool.cs`, `RunningServerTool.cs`). Add the generic tools ADR-0200
+names, for example `list_store_operations` and `run_store_operation`. They take the server id as the other running-
+server tools do and call BL-2486's `SurlServer` members. Results are written as JSON through an MCP implementation
+of the result writer, as `ReadBackJson.cs` writes reads. A refusal is `isError: true` with ADR-0200's text, and a bad
+argument shape is refused by the input schema where JSON Schema can say it.
+
+`surl-mcp` runs built-in servers only, so the tools serve the built-in stores' operations (BL-2479 to BL-2483).
+Register the tools wherever the existing tools are listed.
+
+## Acceptance criteria
+
+- [ ] Tests show the listing tool answering every built-in store's operations for a running server, as ADR-0200's JSON.
+- [ ] A test seeds a mail message with the generic tool and reads it back with the existing `read_message` tool.
+- [ ] Tests show an unknown store, an unknown operation and a bad argument answered `isError: true` with ADR-0200's text.
+- [ ] Every existing tool test, the tool-list and schema tests included, passes with expected JSON unchanged apart from the added tools.
+- [ ] `dotnet build Application/Surl.Mcp.UnitLibrary -warnaserror` is clean.
+- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+
+## Notes
+
+- No upstream curl measurement applies.
+- Stand-in: an agent seeds a store `surl-mcp` gains later with no new tool.
+
+## Log
+
+- 2026-12-09: Created.

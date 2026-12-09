@@ -1,0 +1,47 @@
+---
+id: BL-2471
+title: Add the store registry with its typed GetStore<T> lookup
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2469]
+touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
+requirement: FR-061
+created: 2026-12-09
+completed:
+---
+# BL-2471 — Add the store registry with its typed GetStore<T> lookup
+
+## Goal
+
+`Surl.Composition` has an explicit, AOT-safe store registry: stores are added by name, a duplicate name is refused,
+and a typed `GetStore<T>()` and a by-name lookup find a registered store, exposed on `ComposedProtocolServices`.
+
+## Context
+
+ADR-0200 decision 4 gives the type name, members and refusals. The registry is a plain ordered list with explicit
+`Add` calls. No reflection, attribute or assembly scanning (root `CLAUDE.md`, native AOT; ADR-0124 decision 2).
+`GetStore<T>()` returns the one registered store that is a `T`. It refuses none or several with the exception
+ADR-0200 names, and finds it with an `is T` test, not `Type` reflection.
+
+Add `ComposedProtocolServices.GetStore<T>()` (`Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs`)
+over the registry the start builds. Registering the built-in stores into it at start, and loading through it, is
+BL-2473's work. Here the start registers the same `ISurlStore`s `ComposedStores` already holds, so the lookup works.
+The typed properties stay until BL-2474.
+
+## Acceptance criteria
+
+- [ ] Registry tests show adding stores in order, a duplicate name refused, `GetStore<T>()` finding one, refusing none and refusing two, and the by-name lookup finding and missing.
+- [ ] A test shows `ComposedProtocolServices.GetStore<T>()` of a started composition returns the same instance as the typed property it will replace, for the mail store and the message bus.
+- [ ] The registry's source file contains no `GetType()`, `typeof(...)` member lookup or `Activator` call.
+- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, including the AOT analyzers.
+- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+
+## Notes
+
+- No upstream curl measurement applies.
+- Stand-in: "Embeddable": one registry per instance, never static, so many instances run side by side.
+
+## Log
+
+- 2026-12-09: Created.

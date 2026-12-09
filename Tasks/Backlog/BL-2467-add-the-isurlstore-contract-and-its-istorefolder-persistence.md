@@ -1,0 +1,52 @@
+---
+id: BL-2467
+title: Add the ISurlStore contract and its IStoreFolder persistence seam
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2461]
+touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests]
+requirement: FR-061
+created: 2026-12-09
+completed:
+---
+# BL-2467 — Add the ISurlStore contract and its IStoreFolder persistence seam
+
+## Goal
+
+`Surl.Protocol.Abstractions` exposes the public `ISurlStore` contract (name, declared dependencies, reset, snapshot
+with its restore and byte count, load and save) and the `IStoreFolder` seam a store persists through, with an
+in-memory `IStoreFolder` for tests.
+
+## Context
+
+ADR-0200 decision 2 gives every member's signature. This task adds the contract and its test double only. No
+store implements it yet (BL-2469, BL-2472). The shape to generalise is `ComposedStoreRegistration`
+(`Application/Surl.Composition.UnitLibrary/ComposedStoreRegistration.cs`): a reset delegate, and a snapshot
+delegate given the bytes still free under `MaxSnapshotBytes` that returns a `TakenSnapshot` carrying its own
+restore. A refusal is an `InvalidOperationException`.
+
+`IStoreFolder` is rooted at `<data directory>/.surl/<name>` by the composition and must not reference
+`Surl.Content` (`Surl.Protocol.Abstractions` references no horizontal library). It has the operations ADR-0200
+lists, for example opening a file for read, writing one through a temporary name, and listing. Add an
+`InMemoryStoreFolder` beside `InMemoryConnection` for tests. Store operation descriptors come later
+(BL-2477).
+
+## Acceptance criteria
+
+- [ ] `ISurlStore`, `IStoreFolder` and their result types exist in `Foundation/Surl.Protocol.Abstractions.UnitLibrary` with the signatures ADR-0200 decision 2 gives, each with XML docs.
+- [ ] `InMemoryStoreFolderTests` cover every `InMemoryStoreFolder` member, including a read of a missing file and a write that replaces an existing one.
+- [ ] A contract test with a small test-only `ISurlStore` shows a snapshot taken, the store changed, and the restore returning the store to the snapshot's content.
+- [ ] `Surl.Protocol.Abstractions.UnitTests`' `ProtocolIsolationTests` still pass: the library references nothing new.
+- [ ] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitLibrary -warnaserror` is clean and the whole solution builds.
+- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+
+## Notes
+
+- No upstream curl measurement applies.
+- Stand-in: the contract a SQL, document, git, calendar, chat or time-series store implements to be seeded,
+  reset, snapshotted, restored and persisted like the built-ins.
+
+## Log
+
+- 2026-12-09: Created.

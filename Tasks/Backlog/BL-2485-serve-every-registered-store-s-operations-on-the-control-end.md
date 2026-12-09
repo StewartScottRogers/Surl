@@ -1,0 +1,51 @@
+---
+id: BL-2485
+title: Serve every registered store's operations on the control endpoint
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2463, BL-2478]
+touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
+requirement: FR-065
+created: 2026-12-09
+completed:
+---
+# BL-2485 — Serve every registered store's operations on the control endpoint
+
+## Goal
+
+A test suite not written in .NET lists the instance's stores and their operations, and runs any operation on any
+registered store, through the generic control routes ADR-0200 names. Every existing route answers byte for byte as
+before.
+
+## Context
+
+ADR-0200 decision 5, ADR-0124 decision 7, ADR-0164 decision 7. Routes live in
+`Application/Surl.Control.UnitLibrary/ControlEndpoint.cs`, `ControlStoreRequests.cs` and `ControlReadRequests.cs`.
+Errors go through `ControlError`, `ControlRefusalKind` and `ControlRefusalException`. Add `IControlTarget` members
+for describing and running operations. `ComposedControlTarget` (`Application/Surl.Composition.UnitLibrary`)
+implements them over BL-2478's `ComposedStores` members, so both library pairs change, as BL-2287 did.
+
+The operation result is written as JSON through a control implementation of the result writer, with snake_case names
+and bytes bounded as `ControlShownBytes` does today. ADR-0200 gives the map from refusals to status codes, for
+example `400 bad_request` for a bad argument, `404 not_found` for an unknown store or operation, and `409 conflict`
+for a store's own refusal. `FakeControlTarget` gains the members. Update `Application/Surl.Control.UnitLibrary/CLAUDE.md`.
+
+## Acceptance criteria
+
+- [ ] Tests in `Surl.Control.UnitTests` show the listing route answering every store and operation the target describes, in the JSON ADR-0200 gives.
+- [ ] Tests show running a seed, a read and a list operation through the generic route passes the arguments to the target and writes its result as ADR-0200's JSON.
+- [ ] Tests show an unknown store, an unknown operation, a bad argument and a store refusal each answered with ADR-0200's status and error body, with nothing done for the first three.
+- [ ] A test in `Surl.Composition.UnitTests` shows `ComposedControlTarget` running a test-only store's operation and mapping a `ComposedStores` refusal to the refusal kind ADR-0200 names.
+- [ ] Every existing control route test passes with expected bytes unchanged.
+- [ ] `dotnet build -warnaserror` is clean for both libraries, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for both, with no test needing `TestCategory=Integration`.
+
+## Notes
+
+- No upstream curl measurement applies to the routes. The control endpoint's own use of upstream curl is proven by
+  `StandInControlEndpointRecipeTests` and is unchanged.
+- Stand-in: a Python or Java suite seeds a store Surl added later without a new route.
+
+## Log
+
+- 2026-12-09: Created.
