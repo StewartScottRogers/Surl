@@ -8,7 +8,7 @@ depends-on: [BL-2464]
 touches: [Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2465 — Read surl-mcp's store names as StoreName in StoreArguments and EventToolFilter
 
@@ -42,3 +42,4 @@ the schema lists today (the well-known names in ordinal order), unless ADR-0200 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 1 (BL-2460): no change to this task; `surl-mcp` lists the 13 well-known names in ordinal order and calls the `StoreName` overloads of BL-2464.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. surl-mcp reads store names as StoreName in StoreArguments and EventToolFilter; answers unchanged
