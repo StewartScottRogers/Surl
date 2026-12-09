@@ -114,3 +114,4 @@ The ADR decides, at least:
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: Backlog -> Doing.
