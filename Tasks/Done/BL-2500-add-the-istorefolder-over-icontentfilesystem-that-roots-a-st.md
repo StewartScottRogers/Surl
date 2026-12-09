@@ -8,7 +8,7 @@ depends-on: [BL-2467]
 touches: [Application/Surl.Composition.UnitLibrary/ContentFileSystemStoreFolder.cs, Application/Surl.Composition.UnitTests/ContentFileSystemStoreFolderTests.cs]
 requirement: FR-058
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2500 — Add the IStoreFolder over IContentFileSystem that roots a store at .surl/<folder>
 
@@ -39,11 +39,11 @@ How today's loaders reach `.surl` is in `Application/Surl.Composition.UnitLibrar
 
 ## Acceptance criteria
 
-- [ ] `ContentFileSystemStoreFolderTests` over an `InMemoryContentFileSystem` show a write, a read back, a replacing write, a delete, a delete of a missing file, a read of a missing file (`null`) and a listing in ordinal order, all under `.surl/<folder>`.
-- [ ] Tests show an absolute path, an empty segment, `.` and `..` each refused with `ArgumentException`, and nothing written.
-- [ ] Tests show the `StateRoot` form reads under `.surl` and refuses `WriteReplacingAsync` and `DeleteAsync` with `NotSupportedException`.
-- [ ] Tests show `IsDurable` and `Description` for the in-memory and the disk case (the disk case without touching a real disk, through the seam the composition already uses, or by the file system's own durability answer).
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `ContentFileSystemStoreFolderTests` over an `InMemoryContentFileSystem` show a write, a read back, a replacing write, a delete, a delete of a missing file, a read of a missing file (`null`) and a listing in ordinal order, all under `.surl/<folder>`.
+- [x] Tests show an absolute path, an empty segment, `.` and `..` each refused with `ArgumentException`, and nothing written.
+- [x] Tests show the `StateRoot` form reads under `.surl` and refuses `WriteReplacingAsync` and `DeleteAsync` with `NotSupportedException`.
+- [x] Tests show `IsDurable` and `Description` for the in-memory and the disk case (the disk case without touching a real disk, through the seam the composition already uses, or by the file system's own durability answer).
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -56,3 +56,4 @@ How today's loaders reach `.surl` is in `Application/Surl.Composition.UnitLibrar
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. ContentFileSystemStoreFolder, the IStoreFolder over IContentFileSystem rooted at .surl/<folder>, with a read-only StateRoot form
