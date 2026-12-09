@@ -48,3 +48,4 @@ Register the tools wherever the existing tools are listed.
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): tools `list_store_operations` (`server_id`; text is the JSON `GET /v1/stores` answers) and `run_store_operation` (`server_id`, `store`, `operation`, optional `arguments` object; text is the `200` body's JSON); a refusal is `isError: true` with the exception's message.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): no longer depends on BL-2484. The tools call `SurlServer.DescribeStores` and `RunStoreOperationAsync` (BL-2486), which read `ComposedStores`' held stores whether or not `ComposedStores` is built from the registry yet; criterion 1 now compares with `DescribeStores` rather than a fixed list, so it does not wait for every store move. Touches unchanged (the `Surl.Mcp` projects); it serialises with BL-2465 and BL-2497 there.
+- 2026-12-09: Backlog -> Doing.
