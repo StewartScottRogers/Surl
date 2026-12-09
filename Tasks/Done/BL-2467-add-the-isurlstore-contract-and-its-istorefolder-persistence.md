@@ -8,7 +8,7 @@ depends-on: [BL-2461]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/ISurlStore.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/IStoreFolder.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreSnapshot.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreLoadContext.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreLoadException.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreAgreement.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/InMemoryStoreFolder.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/CLAUDE.md, Foundation/Surl.Protocol.Abstractions.UnitTests/InMemoryStoreFolderTests.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/SurlStoreContractTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2467 — Add the ISurlStore contract and its IStoreFolder persistence seam
 
@@ -34,12 +34,12 @@ lists, for example opening a file for read, writing one through a temporary name
 
 ## Acceptance criteria
 
-- [ ] `ISurlStore`, `IStoreFolder` and their result types exist in `Foundation/Surl.Protocol.Abstractions.UnitLibrary` with the signatures ADR-0200 decision 2 gives, each with XML docs.
-- [ ] `InMemoryStoreFolderTests` cover every `InMemoryStoreFolder` member, including a read of a missing file and a write that replaces an existing one.
-- [ ] A contract test with a small test-only `ISurlStore` shows a snapshot taken, the store changed, and the restore returning the store to the snapshot's content.
-- [ ] `Surl.Protocol.Abstractions.UnitTests`' `ProtocolIsolationTests` still pass: the library references nothing new.
-- [ ] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitLibrary -warnaserror` is clean and the whole solution builds.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `ISurlStore`, `IStoreFolder` and their result types exist in `Foundation/Surl.Protocol.Abstractions.UnitLibrary` with the signatures ADR-0200 decision 2 gives, each with XML docs.
+- [x] `InMemoryStoreFolderTests` cover every `InMemoryStoreFolder` member, including a read of a missing file and a write that replaces an existing one.
+- [x] A contract test with a small test-only `ISurlStore` shows a snapshot taken, the store changed, and the restore returning the store to the snapshot's content.
+- [x] `Surl.Protocol.Abstractions.UnitTests`' `ProtocolIsolationTests` still pass: the library references nothing new.
+- [x] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitLibrary -warnaserror` is clean and the whole solution builds.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -53,3 +53,4 @@ lists, for example opening a file for read, writing one through a temporary name
 - 2026-12-09: ADR-0200 decision 2 (BL-2460): `ISurlStore` has `Name`, `Dependencies`, `LoadsAfter`, `Agreements`, `FolderName`, `ResetAsync`, `TakeSnapshotAsync(long remainingBytes, ...)` returning `StoreSnapshot(long ByteCount, Func<CancellationToken, Task> RestoreAsync)`, `LoadAsync(StoreLoadContext, ...)` and `SaveAsync(IStoreFolder, ...)`, with default members `Instance => this` (`Operations` comes with BL-2477); also adds `StoreAgreement(StoreName Partner, Func<CancellationToken, Task> AgreeAsync)`, `StoreLoadContext(IStoreFolder Folder, IStoreFolder StateRoot)` and `StoreLoadException(filePath, reason)`; `IStoreFolder` has `IsDurable`, `Description`, `OpenReadAsync`, `WriteReplacingAsync`, `DeleteAsync` and `ListAsync`, with relative `/`-separated paths and `ArgumentException` for a path that leaves it.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the two `Surl.Protocol.Abstractions` projects to its new files (one public type per file), the project's `CLAUDE.md` and two new test files, so it runs beside BL-2490 and BL-2499 in the same project. The contract test goes in `SurlStoreContractTests.cs`. Depends on BL-2461 only: `ISurlStore.Name` is a `StoreName`.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. ISurlStore, IStoreFolder, StoreSnapshot, StoreLoadContext, StoreAgreement, StoreLoadException and InMemoryStoreFolder exist in Surl.Protocol.Abstractions with tests
