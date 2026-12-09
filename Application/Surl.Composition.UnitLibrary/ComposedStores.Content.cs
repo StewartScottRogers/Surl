@@ -13,7 +13,7 @@ public sealed partial class ComposedStores
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>Whether the file was written, not permitted, or too large.</returns>
     public Task<ContentUploadResult> SeedFileAsync(string requestPath, Stream contents, CancellationToken cancellationToken) =>
-        content.SeedFileAsync(requestPath, contents, cancellationToken);
+        contentRegistration.SeedFileAsync(requestPath, contents, cancellationToken);
 
     /// <summary>
     /// Reads one file's exact bytes with its size, modification time and content type. A file past
@@ -27,30 +27,8 @@ public sealed partial class ComposedStores
     /// <see cref="ComposedReadOutcome.Refused"/> for a path a request may not name, such as one with <c>..</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="requestPath"/> is <see langword="null"/>.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    public async Task<ComposedReadResult<ComposedFileContents>> ReadFileAsync(string requestPath, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(requestPath);
-        var mapping = content.MapRequestPathForTheTest(requestPath);
-        if (!mapping.IsMapped)
-        {
-            return ComposedReadResult<ComposedFileContents>.Failed(ComposedReadOutcome.Refused, $"The path is not one a request may name ({mapping.Refusal}).");
-        }
-
-        var status = content.GetFileStatus(mapping);
-        if (status is null)
-        {
-            return ComposedReadResult<ComposedFileContents>.Failed(ComposedReadOutcome.NotFound, $"No file at {requestPath}.");
-        }
-
-        if (status.Length > MaxReadBytes)
-        {
-            return ComposedReadResult<ComposedFileContents>.Failed(ComposedReadOutcome.TooLarge, $"The file is {status.Length} bytes; a read returns at most {MaxReadBytes}.");
-        }
-
-        using var buffer = new MemoryStream();
-        _ = await content.CopyFileBytesAsync(mapping, ContentByteRange.WholeFile(status.Length), buffer, cancellationToken);
-        return ComposedReadResult<ComposedFileContents>.Of(new(buffer.ToArray(), status.Length, status.LastModifiedUtc, ContentMediaTypes.Of(requestPath)));
-    }
+    public Task<ComposedReadResult<ComposedFileContents>> ReadFileAsync(string requestPath, CancellationToken cancellationToken) =>
+        ContentStoreRegistration.ReadFileAsync(content, requestPath, cancellationToken);
 
     /// <summary>
     /// Lists a folder's children in ordinal order of name, whatever the listing switch says. Publishes nothing and
@@ -64,35 +42,8 @@ public sealed partial class ComposedStores
     /// <c>/.surl</c>; <see cref="ComposedReadOutcome.Refused"/> for a limit outside 1 to 1000 or a path a request
     /// may not name.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="requestPath"/> is <see langword="null"/>.</exception>
-    public ComposedReadResult<ComposedFolderPage> ListFolder(string requestPath, string? afterName, int limit, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(requestPath);
-        if (limit is < 1 or > 1000)
-        {
-            return ComposedReadResult<ComposedFolderPage>.Failed(ComposedReadOutcome.Refused, "The limit must be 1 to 1000.");
-        }
-
-        var mapping = content.MapRequestPathForTheTest(requestPath);
-        if (!mapping.IsMapped)
-        {
-            return ComposedReadResult<ComposedFolderPage>.Failed(ComposedReadOutcome.Refused, $"The path is not one a request may name ({mapping.Refusal}).");
-        }
-
-        var listing = content.ListDirectoryWhateverTheListingSwitchSays(mapping, cancellationToken);
-        if (!listing.IsListed)
-        {
-            return ComposedReadResult<ComposedFolderPage>.Failed(ComposedReadOutcome.NotFound, $"No folder at {requestPath}.");
-        }
-
-        var after = listing.Entries
-            .Where(entry => afterName is null || string.CompareOrdinal(entry.Name, afterName) > 0)
-            .OrderBy(entry => entry.Name, StringComparer.Ordinal)
-            .ToList();
-        var page = after.Take(limit)
-            .Select(entry => new ComposedFolderEntry(entry.Name, entry.Kind == ContentEntryKind.Directory, entry.Length) { IsReadOnly = entry.IsReadOnly })
-            .ToList();
-        return ComposedReadResult<ComposedFolderPage>.Of(new(page, after.Count > limit));
-    }
+    public ComposedReadResult<ComposedFolderPage> ListFolder(string requestPath, string? afterName, int limit, CancellationToken cancellationToken) =>
+        ContentStoreRegistration.ListFolder(content, requestPath, afterName, limit, cancellationToken);
 
     /// <summary>
     /// Deletes a file from the content store as <see cref="ContentStore.DeleteFileForTheTest"/> does:
@@ -127,15 +78,7 @@ public sealed partial class ComposedStores
     /// <summary>The content store's object metadata index, reset, snapshotted and restored with it.</summary>
     internal ObjectMetadataIndex MetadataIndex { get; }
 
-    private async Task<TakenSnapshot> TakeContentSnapshotAsync(long maxBytes, CancellationToken cancellationToken)
-    {
-        var snapshot = await content.TakeSnapshotAsync(MetadataIndex, cancellationToken);
-        return new(StoreKind.Content, snapshot.ByteCount, restoreCancellation => content.RestoreAsync(snapshot, restoreCancellation));
-    }
+    private ContentStoreRegistration contentRegistration = null!;
 
-    private ComposedStoreRegistration ContentRegistration() =>
-        new(StoreKind.Content, cancellationToken => content.ResetAsync(MetadataIndex, cancellationToken), TakeContentSnapshotAsync)
-        {
-            LoadsAfter = [StoreName.Directory],
-        };
+    private ContentStoreRegistration ContentRegistration() => contentRegistration = new(content, MetadataIndex);
 }
