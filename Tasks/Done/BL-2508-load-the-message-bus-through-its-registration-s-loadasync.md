@@ -8,7 +8,7 @@ depends-on: [BL-2481, BL-2500]
 touches: [Application/Surl.Composition.UnitLibrary/MessageBusStoreRegistration.cs, Application/Surl.Composition.UnitTests/MessageBusStoreLoadTests.cs]
 requirement: FR-058
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2508 — Load the message bus through its registration's LoadAsync
 
@@ -32,10 +32,10 @@ today) keeps working. The start still calls the old loader: BL-2473 switches it.
 
 ## Acceptance criteria
 
-- [ ] A test over an in-memory `IContentFileSystem` holding `.surl/bus` files shows `LoadAsync` reads the files the old loader reads and yields queues, logs and retained messages equal to the old loader's.
-- [ ] A test holding only the older `.surl/mqtt/retained-messages` shows those retained messages loaded through `StateRoot`, and nothing written there.
-- [ ] A test with a malformed bus file shows `StoreLoadException` with the old loader's `<file>` and `<reason>`.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] A test over an in-memory `IContentFileSystem` holding `.surl/bus` files shows `LoadAsync` reads the files the old loader reads and yields queues, logs and retained messages equal to the old loader's.
+- [x] A test holding only the older `.surl/mqtt/retained-messages` shows those retained messages loaded through `StateRoot`, and nothing written there.
+- [x] A test with a malformed bus file shows `StoreLoadException` with the old loader's `<file>` and `<reason>`.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -48,3 +48,4 @@ today) keeps working. The start still calls the old loader: BL-2473 switches it.
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. MessageBusStoreRegistration.LoadAsync loads the bus through IStoreFolder; tests added
