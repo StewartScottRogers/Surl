@@ -8,7 +8,7 @@ depends-on: [BL-2467, BL-2468]
 touches: [Application/Surl.Composition.UnitLibrary/StoreRegistry.cs, Application/Surl.Composition.UnitTests/StoreRegistryTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2471 — Add the store registry with its typed GetStore<T> lookup
 
@@ -32,10 +32,10 @@ properties stay until BL-2474.
 
 ## Acceptance criteria
 
-- [ ] Registry tests show adding stores in order with `isHeld`, a duplicate name, a `default` name and a built-in name each refused with ADR-0200's `StoreRegistrationException` text, `GetStore<T>()` finding the one store whose `Instance` is a `T` (a custom store's `Instance` is itself), refusing none (`No registered store is of the requested type.`) and refusing two (`More than one registered store is of the requested type: <names>.`), and the by-name lookup finding and missing.
-- [ ] The registry's source file contains no `GetType()`, `typeof(...)` member lookup or `Activator` call.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, including the AOT analyzers.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] Registry tests show adding stores in order with `isHeld`, a duplicate name, a `default` name and a built-in name each refused with ADR-0200's `StoreRegistrationException` text, `GetStore<T>()` finding the one store whose `Instance` is a `T` (a custom store's `Instance` is itself), refusing none (`No registered store is of the requested type.`) and refusing two (`More than one registered store is of the requested type: <names>.`), and the by-name lookup finding and missing.
+- [x] The registry's source file contains no `GetType()`, `typeof(...)` member lookup or `Activator` call.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, including the AOT analyzers.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -48,3 +48,4 @@ properties stay until BL-2474.
 - 2026-12-09: ADR-0200 decision 4 (BL-2460): `StoreRegistry` is public with `Add(ISurlStore, bool isHeld = true)`, `Stores`, `Find(StoreName)`, `IsHeld(StoreName)` and `GetStore<T>() where T : class`, which matches a store's `Instance` (default `this`; a built-in registration returns its domain object such as `MailboxStore` or `MessageBus`) with an `is T` test, and its refusal texts use no `typeof`.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): the registry alone, in two new files, depending on BL-2467 (`ISurlStore`) and BL-2468 (`StoreRegistrationException`) instead of BL-2469, so it runs early beside other work. The criterion "`ComposedProtocolServices.GetStore<T>()` of a started composition returns the same instance as the typed property it will replace, for the mail store and the message bus" moved to BL-2473, which builds the start's registry; it needs the built-in registrations as `ISurlStore`s, which this task no longer waits for. Leave `Application/Surl.Composition.UnitLibrary/CLAUDE.md` to BL-2495.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. StoreRegistry with typed GetStore<T> lookup, explicit and AOT-safe
