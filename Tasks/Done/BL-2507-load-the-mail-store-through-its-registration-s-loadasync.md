@@ -8,7 +8,7 @@ depends-on: [BL-2480, BL-2500]
 touches: [Application/Surl.Composition.UnitLibrary/MailStoreRegistration.cs, Application/Surl.Composition.UnitTests/MailStoreLoadTests.cs]
 requirement: FR-058
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2507 — Load the mail store through its registration's LoadAsync
 
@@ -34,10 +34,10 @@ tells them apart today.
 
 ## Acceptance criteria
 
-- [ ] A test over an in-memory `IContentFileSystem` holding a `.surl/mail` tree shows `LoadAsync` reads the files the old loader reads and yields mailboxes and messages equal to the old loader's.
-- [ ] A test with a malformed mail index shows `StoreLoadException` with the old loader's `<file>` and `<reason>`.
-- [ ] A test with a mail route the store refuses shows the old `(2)` text, told apart from a file failure.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] A test over an in-memory `IContentFileSystem` holding a `.surl/mail` tree shows `LoadAsync` reads the files the old loader reads and yields mailboxes and messages equal to the old loader's.
+- [x] A test with a malformed mail index shows `StoreLoadException` with the old loader's `<file>` and `<reason>`.
+- [x] A test with a mail route the store refuses shows the old `(2)` text, told apart from a file failure.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -50,3 +50,4 @@ tells them apart today.
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. MailStoreRegistration.LoadAsync loads the mail store from the .surl/mail IStoreFolder as the old loader does; route refusals stay MailRouteException (exit 2) apart from StoreLoadException (37)
