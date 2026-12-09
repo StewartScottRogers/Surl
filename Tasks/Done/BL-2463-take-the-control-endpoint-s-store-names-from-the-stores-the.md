@@ -8,7 +8,7 @@ depends-on: [BL-2462]
 touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Composition.UnitLibrary/ComposedControlTarget.cs, Application/Surl.Composition.UnitTests/ComposedControlTargetTests.cs, Application/Surl.Composition.UnitTests/ComposedControlTargetStoreNamesTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2463 — Take the control endpoint's store names from the stores the instance registers
 
@@ -36,12 +36,12 @@ event filter's refusal stay byte-identical for an instance holding only built-in
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "StoreKind" Application/Surl.Control.UnitLibrary --include=*.cs` finds nothing.
-- [ ] The existing `ControlStoreRequestsTests` and event-filter tests pass with their expected bytes unchanged.
-- [ ] A new test in `Surl.Control.UnitTests` shows a target holding a store named `calendar` accepts `stores=calendar` and `GET /v1/events?store=calendar`, and lists `calendar` among the allowed names in the `400` for `stores=nope`.
-- [ ] A test in `Surl.Composition.UnitTests` shows `ComposedControlTarget` reports exactly the instance's registered store names.
-- [ ] `dotnet build -warnaserror` is clean for both libraries and the whole solution builds.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for both libraries, with no test needing `TestCategory=Integration`.
+- [x] `grep -rn "StoreKind" Application/Surl.Control.UnitLibrary --include=*.cs` finds nothing.
+- [x] The existing `ControlStoreRequestsTests` and event-filter tests pass with their expected bytes unchanged.
+- [x] A new test in `Surl.Control.UnitTests` shows a target holding a store named `calendar` accepts `stores=calendar` and `GET /v1/events?store=calendar`, and lists `calendar` among the allowed names in the `400` for `stores=nope`.
+- [x] A test in `Surl.Composition.UnitTests` shows `ComposedControlTarget` reports exactly the instance's registered store names.
+- [x] `dotnet build -warnaserror` is clean for both libraries and the whole solution builds.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for both libraries, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -54,3 +54,4 @@ event filter's refusal stay byte-identical for an instance holding only built-in
 - 2026-12-09: ADR-0200 decisions 1 and 4 (BL-2460): the `IControlTarget` member is `IReadOnlyList<StoreName> StoreNames`, the stores the instance holds (registered and held); the allowed `store` and `stores` names are those, and the `StoreKind` bridge overloads go in BL-2466.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): the Composition part of touches narrowed to `ComposedControlTarget.cs`, `ComposedControlTargetTests.cs` and a new `ComposedControlTargetStoreNamesTests.cs` (put the new Composition test there), so this runs beside BL-2469 and the other Composition tasks. The dependency on BL-2462 stays: `ComposedControlTarget` passes the `StoreName` sets to the `StoreName` overloads BL-2462 adds and reads `RegisteredStoreOrder` as `StoreName`s; without them it would need a throwaway `StoreName` to `StoreKind` mapping. Leave `Application/Surl.Composition.UnitLibrary/CLAUDE.md` to BL-2495.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. Control endpoint store names come from IControlTarget.StoreNames (StoreName), custom stores accepted; StoreKind gone from Surl.Control.UnitLibrary
