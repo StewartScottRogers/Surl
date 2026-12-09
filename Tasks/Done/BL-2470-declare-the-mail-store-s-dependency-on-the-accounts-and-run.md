@@ -8,7 +8,7 @@ depends-on: [BL-2469]
 touches: [Application/Surl.Composition.UnitLibrary/ComposedStores.ChosenStores.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.Mail.cs, Application/Surl.Composition.UnitLibrary/MailOwnerAgreement.cs, Application/Surl.Composition.UnitTests/ComposedStoresAgreementTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2470 — Declare the mail store's dependency on the accounts and run the owner agreement from it
 
@@ -32,11 +32,11 @@ store, and `StoreChange.Created` is published for a mailbox the agreement makes.
 
 ## Acceptance criteria
 
-- [ ] `ComposedStoresMailAgreementTests` passes unchanged.
-- [ ] `grep -nE "StoreKind\.(Mail|Accounts)|StoreName.*(mail|accounts)" Application/Surl.Composition.UnitLibrary/ComposedStores*.cs` finds no condition for the agreement. The relationship is declared on the mail store's registration.
-- [ ] A new test with two test-only `ISurlStore`s, one declaring a follow-up on the other, shows the follow-up runs after a reset of exactly one of them and not after a reset of both.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `ComposedStoresMailAgreementTests` passes unchanged.
+- [x] `grep -nE "StoreKind\.(Mail|Accounts)|StoreName.*(mail|accounts)" Application/Surl.Composition.UnitLibrary/ComposedStores*.cs` finds no condition for the agreement. The relationship is declared on the mail store's registration.
+- [x] A new test with two test-only `ISurlStore`s, one declaring a follow-up on the other, shows the follow-up runs after a reset of exactly one of them and not after a reset of both.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -51,3 +51,4 @@ store, and `StoreChange.Created` is published for a mailbox the agreement makes.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the two Composition projects to the files it edits. After BL-2498 and BL-2469 the mail registration and its `StoreAgreement` are built by `MailRegistration()` in `ComposedStores.Mail.cs`; the checks to replace are in `ComposedStores.ChosenStores.cs` (`HoldsExactlyOneOfMailAndAccounts`, `RunStoreStepAsync`). Today `RunStoreStepAsync` reads whether the owners were mail-eligible before the step; carry that inside the agreement (`MailOwnerAgreement.cs`), not in `ComposedStores`. The new test with two test-only stores goes in `ComposedStoresAgreementTests.cs`; `ComposedStoresMailAgreementTests.cs` is not edited. Leave `ComposedStores.cs` and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` alone (BL-2495 updates the latter). Runs beside BL-2478; BL-2480 waits on it because it moves `MailRegistration()` with the agreement.
 - 2026-12-09: Coordinator note from BL-2469: the mail registration already declares StoreAgreement(accounts, ...), but ComposedStores does not run it yet; the hard-coded rule still does. Its delegate reads the mail-eligible set at agree time, because the 'before' set is not available to a bare delegate. This task must supply that set when it runs the agreement from the declaration.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. Mail follows accounts runs from the mail store's declared StoreAgreement; ComposedStores runs every declared agreement generically
