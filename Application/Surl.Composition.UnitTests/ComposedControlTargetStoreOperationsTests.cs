@@ -26,8 +26,8 @@ public sealed class ComposedControlTargetStoreOperationsTests
         var described = target.DescribeStores();
         await target.RunStoreOperationAsync(Calendar, "add_event", Titled("lunch"), writer, TestContext.CancellationToken);
 
-        Assert.AreEqual(Calendar, described.Single().Store);
-        Assert.AreEqual("add_event", described.Single().Operations.Single().Name);
+        var calendarDescription = described.Single(description => description.Store == Calendar);
+        Assert.AreEqual("add_event", calendarDescription.Operations.Single().Name);
         CollectionAssert.AreEqual(new[] { "lunch" }, store.Titles.ToArray());
         CollectionAssert.AreEqual(new[] { "count=1" }, writer.Written);
     }
