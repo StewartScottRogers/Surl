@@ -8,7 +8,7 @@ depends-on: [BL-2478]
 touches: [Application/Surl.Composition.UnitLibrary/ComposedStores.TlsSrpAccounts.cs, Application/Surl.Composition.UnitLibrary/ComposedTlsSrpAccounts.cs, Application/Surl.Composition.UnitLibrary/TlsSrpAccountStoreRegistration.cs, Application/Surl.Composition.UnitTests/TlsSrpAccountStoreOperationsTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2505 — Move the TLS-SRP accounts' control and operations out of ComposedStores into their own registration
 
@@ -31,11 +31,11 @@ place in the order: after the accounts and the proxy accounts.
 
 ## Acceptance criteria
 
-- [ ] `TlsSrpAccountStoreRegistration` exists, and every member in `ComposedStores.TlsSrpAccounts.cs` is a one-line forward.
-- [ ] `AccountStoresTests` and every existing TLS-SRP test in `Surl.Composition.UnitTests` pass unchanged.
-- [ ] `TlsSrpAccountStoreOperationsTests` run each operation through `ComposedStores.RunOperationAsync` (BL-2478) and show the same result and events as the typed member.
-- [ ] A test shows a `list_accounts` result holds names only: no password, verifier or salt bytes.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `TlsSrpAccountStoreRegistration` exists, and every member in `ComposedStores.TlsSrpAccounts.cs` is a one-line forward.
+- [x] `AccountStoresTests` and every existing TLS-SRP test in `Surl.Composition.UnitTests` pass unchanged.
+- [x] `TlsSrpAccountStoreOperationsTests` run each operation through `ComposedStores.RunOperationAsync` (BL-2478) and show the same result and events as the typed member.
+- [x] A test shows a `list_accounts` result holds names only: no password, verifier or salt bytes.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -48,3 +48,4 @@ place in the order: after the accounts and the proxy accounts.
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. TLS-SRP accounts are their own ISurlStore registration with add_account, set_password, remove_account and list_accounts operations
