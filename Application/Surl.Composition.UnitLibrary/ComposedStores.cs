@@ -229,12 +229,6 @@ public sealed partial class ComposedStores
         await RestoreStoresAsync(snapshot.Taken, cancellationToken);
     }
 
-    private static Task Run(Action action)
-    {
-        action();
-        return Task.CompletedTask;
-    }
-
     private static async Task RunNamingTheStoreAsync(StoreName store, string done, Func<Task> operation)
     {
         try
