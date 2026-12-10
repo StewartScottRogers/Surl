@@ -35,3 +35,4 @@ presence. XMPP is an extended server (ADR-0083): judge it by RFC 6120/6121.
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G5).
+- 2026-12-10: Backlog -> Doing.
