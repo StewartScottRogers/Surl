@@ -44,3 +44,4 @@ A host's or test's own store (BL-2475, BL-2476) may declare a dependency on any 
 ## Log
 
 - 2026-12-09: Created by the coordinator from BL-2494's report.
+- 2026-12-09: Backlog -> Doing.
