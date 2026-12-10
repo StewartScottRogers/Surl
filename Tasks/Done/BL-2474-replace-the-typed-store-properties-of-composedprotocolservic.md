@@ -8,7 +8,7 @@ depends-on: [BL-2473]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Api/SurlProtocolServices.cs, Application/Surl.Console.UnitTests/CommandLineRunnerLdapTests.cs, Application/Surl.Console.UnitTests/CommandLineRunnerSmtpTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2474 — Replace the typed store properties of ComposedProtocolServices and ServiceState with GetStore<T>
 
@@ -52,3 +52,4 @@ are kept), and BL-2476 adds `GetStore<T>()` there.
 - 2026-12-09: Reviewed for parallelism (coordinator request 2026-12-09): kept whole-project Composition touches, because removing `ServiceState`'s and `ComposedProtocolServices`' properties reaches every composition file and the tests that build a `ServiceState` (`CoapsCompositionTests`, `DnsOverQuicCompositionTests`, `ExtendedProtocolServersTests`, `SchemeAuthenticationPoliciesTests` and more); added the two `Surl.Console.UnitTests` files that use the loaders' results, which were under-declared. `ComposedProtocolServices.GetStore<T>()` now comes from BL-2473. No task waits on this one but BL-2495, so it runs whenever the Composition project is free.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Done. ServiceState is now (StoreRegistry Stores, ObjectMetadataIndex) with ServiceState.Of for already-made stores; ComposedProtocolServices registers the served ContentStore in that registry and RegisterKeyspace() registers the keyspace; all readers use GetStore<T>(). Measure-CodeQuality.ps1 run per library: Surl.Composition.UnitLibrary and Surl.Api each 0 failing members.
+- 2026-12-09: Doing -> Done. ComposedProtocolServices and ServiceState reach every store through GetStore<T>
