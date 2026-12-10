@@ -51,3 +51,4 @@ says so.
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decisions 3 and 4 (BL-2460): the static `ComposedStores.StoreOrder` is removed; `RegisteredStoreOrder` stays and returns the order derived by `StoreOrdering`; each store is registered with its `isHeld` as today's conditions say.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): depends on the parts BL-2482 and BL-2483 were split into (BL-2501 to BL-2505) instead of the two parents. Kept whole-project Composition touches: changing the constructor reaches the nine test files that build `ComposedStores` directly. Criterion 4 gains the partial files, since after BL-2498 `ComposedStores.cs` alone is already short; the `redisKeyspace`, `dnsZones` and `ldapServer` fields that BL-2483 was to remove go here under criterion 1. No task but BL-2495 waits on this one now: BL-2487 and BL-2489 no longer do.
+- 2026-12-09: Backlog -> Doing.
