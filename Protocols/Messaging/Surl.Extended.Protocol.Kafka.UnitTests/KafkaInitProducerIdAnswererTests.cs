@@ -49,6 +49,30 @@ public sealed class KafkaInitProducerIdAnswererTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ANullTransactionalId_PublishesACreatedChangeOfTheProducersStoreNamedByTheProducerIdCarryingTheExchangeId()
+    {
+        var events = new RecordingSurlEventPublisher();
+
+        await ServeAsync(new ScriptedFaultPlan(), events, new FixedBytesIdentifierRandom(IdentifierBytes), InitProducerId(0, null));
+
+        var change = events.Events.OfType<StoreChangedEvent>().Single();
+        Assert.AreEqual(StoreKind.Producers, change.Store);
+        Assert.AreEqual(StoreChange.Created, change.Change);
+        Assert.AreEqual(FirstProducerId.ToString(System.Globalization.CultureInfo.InvariantCulture), change.Name);
+        Assert.AreEqual(1, change.ExchangeId);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ATransactionalId_PublishesNoStoreChange()
+    {
+        var events = new RecordingSurlEventPublisher();
+
+        await ServeAsync(new ScriptedFaultPlan(), events, new FixedBytesIdentifierRandom(IdentifierBytes), InitProducerId(1, "tx"));
+
+        Assert.IsEmpty(events.Events.OfType<StoreChangedEvent>().ToList());
+    }
+
+    [TestMethod]
     [DataRow("tx")]
     [DataRow("")]
     public async Task ServeAsync_ATransactionalIdEvenEmpty_IsInvalidRequestWithMinusOneIdAndEpoch(string transactionalId)

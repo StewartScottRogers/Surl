@@ -39,7 +39,7 @@ public sealed class McpRequestFaultsTests
         Assert.AreEqual(
             EventStreamAnswer("data: {\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32000,\"message\":\"try later\"}}\n\n"),
             response);
-        Assert.AreEqual(new FaultAppliedEvent("f1", FaultKind.Error, FaultStage.Command, 1, "/mcp"), harness.Events.Events.Single());
+        Assert.AreEqual(new FaultAppliedEvent("f1", FaultKind.Error, FaultStage.Command, 1, "/mcp"), harness.Events.Events.OfType<FaultAppliedEvent>().Single());
         Assert.AreEqual(
             new FaultPoint(FaultStage.Command) { ExchangeId = 1, ListenUrl = "mcp://127.0.0.1:8080/", Scheme = "mcp", Account = "alice", Path = "/mcp", Command = "echo" },
             faults.Points.Single());
@@ -52,7 +52,7 @@ public sealed class McpRequestFaultsTests
         (McpHttpHarness harness, _, string response) = await CallAsync(ErrorRule(command: "ping", reply: "7 nope"), """{"jsonrpc":"2.0","id":"a","method":"ping"}""");
 
         Assert.AreEqual(BodyAnswer("200 OK", "application/json", "{\"jsonrpc\":\"2.0\",\"id\":\"a\",\"error\":{\"code\":7,\"message\":\"nope\"}}"), response);
-        Assert.HasCount(1, harness.Events.Events);
+        Assert.HasCount(1, harness.Events.Events.OfType<FaultAppliedEvent>().ToList());
     }
 
     [TestMethod]
@@ -63,7 +63,7 @@ public sealed class McpRequestFaultsTests
         Assert.AreEqual(
             EventStreamAnswer("data: {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"hi\"}],\"isError\":false}}\n\n"),
             response);
-        Assert.IsEmpty(harness.Events.Events);
+        Assert.IsEmpty(harness.Events.Events.OfType<FaultAppliedEvent>().ToList());
         Assert.IsNull(faults.Points.Single().Account);
     }
 
@@ -73,7 +73,7 @@ public sealed class McpRequestFaultsTests
         (McpHttpHarness harness, _, string response) = await CallAsync(ErrorRule(reply: "busy"), EchoCall);
 
         StringAssert.Contains(response, "\"result\"");
-        Assert.IsEmpty(harness.Events.Events);
+        Assert.IsEmpty(harness.Events.Events.OfType<FaultAppliedEvent>().ToList());
         Assert.Contains("Fault rule f1 not applied to the request: its reply does not fit the mcp error shape.", harness.Log.Notes);
     }
 
@@ -85,7 +85,7 @@ public sealed class McpRequestFaultsTests
         (McpHttpHarness harness, _, string response) = await CallAsync(rule, EchoCall);
 
         StringAssert.Contains(response, "\"result\"");
-        Assert.IsEmpty(harness.Events.Events);
+        Assert.IsEmpty(harness.Events.Events.OfType<FaultAppliedEvent>().ToList());
         Assert.Contains("Fault rule f1 not applied to the request: a RefuseLogin rule is not applied at a request.", harness.Log.Notes);
     }
 
@@ -122,7 +122,7 @@ public sealed class McpRequestFaultsTests
         Assert.IsFalse(completedEarly);
         StringAssert.Contains(response, $"\"{expected}\"");
         Assert.IsFalse(idleClock.IsPaused);
-        Assert.AreEqual(new FaultAppliedEvent("f1", FaultKind.Delay, FaultStage.Command, 1, "/mcp"), harness.Events.Events.Single());
+        Assert.AreEqual(new FaultAppliedEvent("f1", FaultKind.Delay, FaultStage.Command, 1, "/mcp"), harness.Events.Events.OfType<FaultAppliedEvent>().Single());
     }
 
     [TestMethod]
@@ -136,7 +136,7 @@ public sealed class McpRequestFaultsTests
 
         Assert.AreEqual(string.Empty, response);
         Assert.IsTrue(harness.LastConnection!.Aborted);
-        Assert.AreEqual(new FaultAppliedEvent("f1", FaultKind.Drop, FaultStage.Command, 1, "/mcp"), harness.Events.Events.Single());
+        Assert.AreEqual(new FaultAppliedEvent("f1", FaultKind.Drop, FaultStage.Command, 1, "/mcp"), harness.Events.Events.OfType<FaultAppliedEvent>().Single());
     }
 
     [TestMethod]

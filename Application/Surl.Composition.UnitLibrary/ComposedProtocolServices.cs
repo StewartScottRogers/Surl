@@ -100,7 +100,7 @@ public sealed class ComposedProtocolServices(
     /// and <c>mqtt5s</c> and the broker behind <c>mqtt5+ws</c> share, so connected clients, sessions and pending Wills
     /// are one set across the three schemes (ADR-0093 decision 0); built on first use.
     /// </summary>
-    internal Mqtt5BrokerState Mqtt5BrokerState => field ??= new Mqtt5BrokerState(GetStore<MessageBus.MessageBus>());
+    internal Mqtt5BrokerState Mqtt5BrokerState => field ??= new Mqtt5BrokerState(GetStore<MessageBus.MessageBus>()) { Events = Events };
 
     /// <summary>
     /// Gets the codec of the record batches the Kafka broker serves to a fetch, from

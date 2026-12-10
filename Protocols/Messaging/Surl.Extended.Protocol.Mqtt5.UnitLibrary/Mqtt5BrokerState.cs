@@ -68,6 +68,14 @@ public sealed class Mqtt5BrokerState
     internal Surl.MessageBus.MessageBus Bus { get; }
 
     /// <summary>
+    /// Where the state publishes a session's creation and end as a <see cref="StoreChangedEvent"/> on the
+    /// <c>sessions</c> store (ADR-0200 Amendment 2026-12-10, BL-2536): <see cref="StoreChange.Created"/> when a new
+    /// session starts and <see cref="StoreChange.Deleted"/> when one ends, each named by the client identifier.
+    /// Defaults to publishing nothing.
+    /// </summary>
+    public ISurlEventPublisher Events { get; init; } = DiscardingSurlEventPublisher.Instance;
+
+    /// <summary>
     /// The most sessions kept with no connection holding them (ADR-0093 decision 3); a new
     /// session past it is refused <c>CONNACK</c> <c>0x97</c>.
     /// </summary>
@@ -93,8 +101,9 @@ public sealed class Mqtt5BrokerState
     /// <param name="expiry">The Session Expiry Interval in force.</param>
     /// <param name="scheme">The connection's scheme.</param>
     /// <param name="resumed">Set when a kept session was resumed: <c>CONNACK</c>'s Session Present.</param>
+    /// <param name="exchangeId">The exchange that opens the session, carried by the events it publishes.</param>
     /// <returns>The session, or <see langword="null"/> when a new one would pass <see cref="MaxKeptSessions"/>.</returns>
-    internal Mqtt5Session? OpenSession(string clientIdentifier, string? account, bool cleanStart, TimeSpan expiry, string scheme, out bool resumed)
+    internal Mqtt5Session? OpenSession(string clientIdentifier, string? account, bool cleanStart, TimeSpan expiry, string scheme, out bool resumed, long? exchangeId = null)
     {
         Mqtt5Session? ended;
         Mqtt5Session? opened = null;
@@ -115,8 +124,21 @@ public sealed class Mqtt5BrokerState
         }
 
         ended?.Dispose();
+        if (ended is not null)
+        {
+            PublishSession(StoreChange.Deleted, ended.ClientIdentifier, exchangeId);
+        }
+
+        if (opened is not null)
+        {
+            PublishSession(StoreChange.Created, opened.ClientIdentifier, exchangeId);
+        }
+
         return opened;
     }
+
+    private void PublishSession(StoreChange change, string clientIdentifier, long? exchangeId) =>
+        Events.Publish(new StoreChangedEvent(StoreKind.Sessions, change, clientIdentifier, null, exchangeId));
 
     // Under sessionsGate: the kept session for the identifier, stopped from expiring, and either
     // resumed (held again) or taken out of the sessions to be ended; null when none is kept.
@@ -146,8 +168,10 @@ public sealed class Mqtt5BrokerState
     /// </summary>
     /// <param name="session">The session.</param>
     /// <param name="timeProvider">The clock its expiry is measured on.</param>
-    internal void CloseSession(Mqtt5Session session, TimeProvider timeProvider)
+    /// <param name="exchangeId">The exchange whose connection closed, carried by the event published when the session ends.</param>
+    internal void CloseSession(Mqtt5Session session, TimeProvider timeProvider, long? exchangeId = null)
     {
+        var ended = false;
         lock (sessionsGate)
         {
             session.IsConnected = false;
@@ -161,10 +185,15 @@ public sealed class Mqtt5BrokerState
                 }
 
                 sessions.Remove(session.ClientIdentifier);
+                ended = true;
             }
         }
 
         session.Dispose();
+        if (ended)
+        {
+            PublishSession(StoreChange.Deleted, session.ClientIdentifier, exchangeId);
+        }
     }
 
     /// <summary>
@@ -183,6 +212,7 @@ public sealed class Mqtt5BrokerState
         }
 
         session.Dispose();
+        PublishSession(StoreChange.Deleted, session.ClientIdentifier, null);
     }
 
     /// <summary>

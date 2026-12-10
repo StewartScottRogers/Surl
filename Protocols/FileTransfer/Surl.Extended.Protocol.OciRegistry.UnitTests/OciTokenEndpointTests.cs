@@ -37,6 +37,30 @@ public sealed class OciTokenEndpointTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_GoodCredentials_PublishesACreatedChangeOfTheSessionsStoreNamedByTheAccountAndNeverByTheToken()
+    {
+        var harness = H.AllowingUploads();
+
+        await harness.SendAsync("GET", $"/token?service=surl&{AppPullAndPush}", P.BasicAuthorization);
+
+        var change = harness.Events.Events.OfType<Surl.Protocol.Abstractions.StoreChangedEvent>().Single();
+        Assert.AreEqual(Surl.Protocol.Abstractions.StoreKind.Sessions, change.Store);
+        Assert.AreEqual(Surl.Protocol.Abstractions.StoreChange.Created, change.Change);
+        Assert.AreEqual("tester", change.Name);
+        Assert.AreEqual(1, change.ExchangeId);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_BadCredentials_PublishesNoStoreChange()
+    {
+        var harness = H.AllowingUploads();
+
+        await harness.SendAsync("GET", "/token?service=surl", "Authorization: Basic dGVzdGVyOndyb25n");
+
+        Assert.IsEmpty(harness.Events.Events.OfType<Surl.Protocol.Abstractions.StoreChangedEvent>().ToList());
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_TwoServersWithTheSameSeededIdentifiers_IssueDifferentTokens()
     {
         var first = H.DrawingTokens(new SeededIdentifierRandom(7));

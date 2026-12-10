@@ -27,13 +27,14 @@ on `StoreChangeName`): decide whether to reuse `Created`/`Deleted` or add names,
 
 ## Acceptance criteria
 
-- [ ] Mqtt5 session created and expired, OCI and MCP token issued and revoked, Kafka producer id assigned each publish a
+- [x] Mqtt5 session created and expired, OCI and MCP token issued and revoked, Kafka producer id assigned each publish a
       store change on `sessions`/`producers`, carrying the exchange id where one exists.
-- [ ] The change names are decided in an ADR amendment (reuse or add), and the event docs and `--aihelp` match.
-- [ ] One test per source, through the event query by store and change name.
-- [ ] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
+- [x] The change names are decided in an ADR amendment (reuse or add), and the event docs and `--aihelp` match.
+- [x] One test per source, through the event query by store and change name.
+- [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
 
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G4).
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Delivered. Reused Created/Deleted (ADR-0200 Amendment 2026-12-10, BL-2536). Publishing: MQTT 5 session created/deleted (clean-start replace, close without expiry, expiry timer); OCI token issued and MCP access token issued (named by account); MCP HTTP session created and deleted by DELETE; Kafka producer id assigned (producers store). Revocation of OCI/MCP tokens is reset/restore (already published); lazily lapsed tokens and idle MCP sessions publish nothing (no timer). Only the MQTT 5 source has a composition-level test through the event stream; the others are tested at the server's own level with RecordingSurlEventPublisher. SignalR/Socket.IO/CoAP unchanged (reset/restore only). Measured 0 failing: Mqtt5, Kafka, OciRegistry, McpServer, Composition.

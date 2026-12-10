@@ -11,7 +11,7 @@ public enum StoreChange
     Written,
 
     /// <summary>
-    /// A file, folder, object, message or mailbox was deleted.
+    /// A file, folder, object, message or mailbox was deleted, or a session ended (ADR-0200 Amendment 2026-12-10).
     /// </summary>
     Deleted,
 
@@ -67,7 +67,7 @@ public enum StoreChange
     Renamed,
 
     /// <summary>
-    /// A folder or mailbox was created.
+    /// A folder or mailbox was created, or a session, token or producer id came into being (ADR-0200 Amendment 2026-12-10).
     /// </summary>
     Created,
 

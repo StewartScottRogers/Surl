@@ -114,6 +114,28 @@ public sealed class Mqtt5SessionStoreTests
     }
 
     [TestMethod]
+    [Timeout(30000)]
+    public async Task Events_AClientConnectingAndItsSessionEnding_PublishCreatedThenDeletedOnTheSessionsStoreNamingTheClient()
+    {
+        var (serving, factory) = await ComposeAsync();
+        await using var running = serving;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var serve = running.ServeAsync(StartTestSeams.Outputs(TextWriter.Null), stop.Token);
+        await using var subscription = running.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        await ClientSendingAsync(factory, PublisherConnect, Disconnect);
+        var createdChange = await StoreChangeAsync(subscription, StoreChange.Created);
+        var deleted = await StoreChangeAsync(subscription, StoreChange.Deleted);
+        await stop.CancelAsync();
+        await serve;
+
+        Assert.AreEqual("p", createdChange.Name);
+        Assert.IsNotNull(createdChange.ExchangeId);
+        Assert.AreEqual("p", deleted.Name);
+        Assert.IsNotNull(deleted.ExchangeId);
+    }
+
+    [TestMethod]
     public async Task ComposeAsync_WithoutAnMqtt5ListenUrl_RegistersNoSessionsStore()
     {
         var start = await SurlServerComposition.ComposeAsync(
@@ -147,6 +169,19 @@ public sealed class Mqtt5SessionStoreTests
         await factory.ConnectionsFor(ListenUrl).WriteAsync(connection, TestContext.CancellationToken);
         await connection.Disposed.Task.WaitAsync(TestContext.CancellationToken);
         return connection;
+    }
+
+    private async Task<StoreChangedEvent> StoreChangeAsync(SurlEventSubscription subscription, StoreChangeName change)
+    {
+        await foreach (var surlEvent in subscription.ReadAllAsync(TestContext.CancellationToken))
+        {
+            if (surlEvent is StoreChangedEvent { Store.Text: "sessions" } stored && stored.Change == change)
+            {
+                return stored;
+            }
+        }
+
+        throw new InvalidOperationException("The event stream ended.");
     }
 
     private static bool Contains(byte[] written, byte[] frame) => written.AsSpan().IndexOf(frame) >= 0;

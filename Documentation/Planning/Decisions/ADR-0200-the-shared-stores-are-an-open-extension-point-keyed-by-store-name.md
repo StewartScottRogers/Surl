@@ -663,3 +663,26 @@ Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 20
 5. **The control endpoint.** A control engine that fails while serving is written to the log as `surl: warning: the control
    endpoint failed: <line>`; it never replaces the main outcome. (A faulted event feed could not be reproduced and is unchanged.)
 6. **Help.** The `CouldNotWriteFile` row of `surl --aihelp exit-codes` also names a store that cannot be saved at stop.
+
+## Amendment 2026-12-10 (BL-2536): sessions and producers publish when one starts or ends
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-10.
+
+1. **Reuse `Created` and `Deleted`; add no name.** `StoreChange` is frozen at 19 members (decision 6) and `StoreChangeName` is
+   open, but a new name would make every test learn two words for "a thing came to exist" and every host's filter list grow for
+   nothing. `Created` (the doc of which said "a folder or mailbox was created") now also says a session, token or producer id came
+   into being, and `Deleted` that a session ended. Reset and restore stay `Reset` and `Restored`, so a test tells "the client
+   connected" from "the test cleared the store" by the change name.
+2. **What publishes, on `sessions` unless stated.** The MQTT 5 broker: `Created` for a new session (named by the client identifier),
+   `Deleted` for one that ends (a clean-start replacement, a close with no expiry interval, or its expiry on the clock; the expiry's
+   event has no exchange id). A resumed session publishes nothing. The OCI registry: `Created` when `/token` issues a token, named by
+   the account (empty for an anonymous token). The MCP server: `Created` when `initialize` opens an HTTP session and `Deleted` when
+   a `DELETE` ends it, named by the login (empty when anonymous); `Created` when the authorization server issues an access token,
+   named by its account. The Kafka broker, on `producers`: `Created` when InitProducerId assigns a producer id, named by the id
+   in decimal. Each carries the exchange id of the request that made it.
+3. **Never the secret.** An event carries no token or session id (ADR-0124 decision 5), so the name is the owner, never the token.
+4. **Revocation.** Revoking every OCI or MCP token is reset or restore, published as `Reset` or `Restored` (BL-1232, BL-1233). An OCI
+   token or an idle MCP session that lapses is dropped the next time it is looked up, so nothing publishes at that moment: no
+   timer runs for it. The MQTT 5 session's expiry has a timer and does publish.
+5. **Wiring.** `Mqtt5BrokerState.Events` (public, default discarding) is set by `Surl.Composition`; the other three publish through
+   `ExchangeContext.Events`. The other `sessions` entries (SignalR, Socket.IO, CoAP, BL-2535) publish only reset and restore for now.

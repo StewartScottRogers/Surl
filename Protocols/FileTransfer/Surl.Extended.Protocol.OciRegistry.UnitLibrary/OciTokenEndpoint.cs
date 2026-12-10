@@ -83,9 +83,15 @@ internal sealed class OciTokenEndpoint(IAuthenticationPolicy policy, OciTokenBoo
 
         var granted = accountName is null ? OciActions.Pull : AccountActions();
 
-        return tokens.Issue(accountName, Grants(query, granted)) is { } token
-            ? reply.Bytes(HttpStatus.Ok, "application/json", [], TokenBody(token))
-            : reply.Error(OciError.TooManyRequests);
+        if (tokens.Issue(accountName, Grants(query, granted)) is not { } token)
+        {
+            return reply.Error(OciError.TooManyRequests);
+        }
+
+        // A Created change of the sessions store named by the account (empty for an anonymous token), never by
+        // the token (BL-2536; ADR-0200 Amendment 2026-12-10).
+        context.Events.Publish(new StoreChangedEvent(StoreKind.Sessions, StoreChange.Created, accountName ?? string.Empty, null, context.ExchangeId));
+        return reply.Bytes(HttpStatus.Ok, "application/json", [], TokenBody(token));
     }
 
     private OciActions AccountActions() =>
