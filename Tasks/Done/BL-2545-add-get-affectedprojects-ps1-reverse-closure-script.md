@@ -8,7 +8,7 @@ depends-on: []
 touches: [Get-AffectedProjects.ps1]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2545 — Add Get-AffectedProjects.ps1 reverse-closure script
 
@@ -49,3 +49,4 @@ Verified ranges (real commits of factory/phase-1; the sixth is the solution-wide
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
 - 2026-12-10: Deferred -> Backlog. Stewart gave the go on 2026-12-10: Phase A starts after PR #200 merged
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. Get-AffectedProjects.ps1 prints the reverse ProjectReference closure of a git range and says when the full suite is required
