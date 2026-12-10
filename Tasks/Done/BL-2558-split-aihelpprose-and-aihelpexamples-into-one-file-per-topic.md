@@ -8,7 +8,7 @@ depends-on: [BL-2551]
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2558 — Split AiHelpProse and AiHelpExamples into one file per topic
 
@@ -42,3 +42,4 @@ Freeze area: `Application/Surl.Cli.*`, `Application/Surl.Console*`, `Application
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Worker started 16:31:45 -07:00; oracle byte-identical; ready to integrate.
+- 2026-12-10: Doing -> Done. AiHelpProse and AiHelpExamples are one partial file per topic; help, aihelp, manual, version and MCP aihelp output byte-identical (57 files)
