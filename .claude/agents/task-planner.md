@@ -56,7 +56,13 @@ You turn intent into tasks. You write files under `Tasks/` and nothing else.
    it in `depends-on`.
 5. **File each task** with `$TB new -Title "…" -Pipeline … -Priority … -DependsOn … -Touches …`,
    `-Touches` naming every project folder or shared file it will change (see the
-   `touches` rules in the skill; leaving it empty makes the task run alone),
+   `touches` rules in the skill; leaving it empty makes the task run alone). Name files, not
+   whole projects: a doc or comment task names the files it edits; a task changing named
+   production files names their `<Class>Tests.cs`, not the test project; never name
+   `Documentation/Planning/Decisions` or `Conformance` as a folder, and never a whole hot
+   project (`Surl.Composition.*`, `Surl.Cli.*`, `Surl.Conformance.UnitTests`). For a decision
+   record run `$TB next-adr` and name `Documentation/Planning/Decisions/ADR-NNNN-<slug>.md`.
+   `new` warns about the whole-project and folder cases,
    then fill `Goal`, `Context` and `Acceptance criteria` with an edit. Replace every
    template comment; no `<!-- -->` survives in a filed task. File in dependency order
    so every `-DependsOn` ID already exists.

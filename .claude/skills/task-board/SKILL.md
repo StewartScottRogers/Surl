@@ -62,6 +62,14 @@ appends to it, so hand-written entries go there too, never above it.
   by path when the task edits it. A task that changes a shared contract
   (`Surl.Protocol.Abstractions.UnitLibrary`) touches it and so runs apart from every
   protocol task, which is the intent: contracts land first, then the protocols fan out.
+  Three rules keep it small (`new` warns about the first and third, and still files the task):
+  1. A doc or comment task names the files it edits, not the project folder.
+  2. A task that changes named production files names their `<Class>Tests.cs` (one test
+     class per production class makes them predictable), not the whole test project.
+  3. Never name `Documentation/Planning/Decisions` or `Conformance` as a folder, and never a
+     whole `Surl.Composition.*`, `Surl.Cli.*` or `Surl.Conformance.UnitTests` project. For a
+     decision record, run `next-adr` and name
+     `Documentation/Planning/Decisions/ADR-NNNN-<slug>.md` exactly.
 - **Decisions are Claude's, with three exceptions.** Design and behaviour questions are
   delegated to Claude (root `CLAUDE.md`, "Decisions"): file one as a `docs` task assigned
   to `Claude` that decides and records an ADR. Only a new package, a threshold change or a
@@ -98,7 +106,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/task-board/ta
 | `next` | `-Skip BL-001,BL-002` | The task `/task-run` takes next: highest priority, then the one the most unfinished tasks wait on, then lowest ID, skipping any whose `touches` overlap a task in `Doing`. Prints `No task is ready.`, or `No task can start yet: …` when every ready task overlaps work in progress. |
 | `capacity` | | How many tasks the board could have running at once right now, as one line parseable with `^Capacity (\d+):`: the tasks in `Doing`, plus the ready tasks that could start beside them, picked greedily in `next` order so no two overlap in `touches`. E.g. `Capacity 7: 3 in Doing, 4 more can start (BL-099, BL-103, BL-104, BL-106).` The dark factory's `-Lanes Auto` caps its lane count with it. |
 | `next-id` | | The next free ID. |
-| `new` | `-Title` (required), `-Priority`, `-Assignee`, `-Pipeline`, `-DependsOn BL-001,BL-002`, `-Requirement` | Creates the task in `Backlog` from `TASK-TEMPLATE.md` and prints its path. Fill in the body with an edit afterwards. |
+| `next-adr` | | The next ADR number, as `ADR-NNNN`: one above the highest used by a file in `Documentation/Planning/Decisions` or named in the `touches` of any live task. Planners use it to name the ADR file in `touches`. || `new` | `-Title` (required), `-Priority`, `-Assignee`, `-Pipeline`, `-DependsOn BL-001,BL-002`, `-Touches path,path`, `-Requirement` | Warns when `-Touches` names a whole hot project (`Surl.Composition.*`, `Surl.Cli.*`, `Surl.Conformance.UnitTests`) or the `Documentation/Planning/Decisions` or `Conformance` folder, and still creates the task in `Backlog` from `TASK-TEMPLATE.md` and prints its path. Fill in the body with an edit afterwards. |
 | `move` | `-Id`, `-To`, `-Reason` | Validates the transition, appends the `Log` line, and moves the file. `-Reason` is required for every destination except `Doing`. |
 | `close-split` | `-Id`, `-Parts BL-a,BL-b` (optional) | Moves a `Deferred` parent straight to `Done` once every part is in `Done` or its archive: ticks its boxes, sets `completed`, appends the Log line. The parts are the IDs on the parent's last `Split into` Log line, or `-Parts`. Refuses when the task is not Deferred, no parts are found, a part is not on the board, is the parent itself, or is not yet Done. |
 | `dedupe` | `-Since <git ref>` | Renumbers tasks that share an ID: a task live at the ref (even if it has since changed state folder) keeps it, the rest get the next free IDs (when none is at the ref, the first keeps it), and the old ID is rewritten throughout each renumbered task's own file and in the Markdown changed since the ref, except in archived tasks, in the other files that shared the ID, and on "Renumbered from" Log lines. When an archived task holds the ID, it keeps it and is never edited: every live task with that ID takes the next free ID, even one already at the ref; in its own file only the `id` field and the heading change, and a "Renumbered from" Log line names the old ID (its other mentions may mean the archived task). For one already at the ref, no other file's mentions are rewritten, only the `depends-on` entries of open tasks (they cannot be told from the archived task's). A task ID range with a rewritten end (`BL-<a> to BL-<b>`, also `through`, `thru`, `..`, an ellipsis, a hyphen or another dash) is rewritten like any other mention and not corrected: it may now be backwards or take in other tasks, so `dedupe` writes one `WARNING:` line for it naming the file, the line and what the range now reads, and whoever ran it checks it by hand (the dark factory puts that line in its renumbering commit message and trace). Parallel lanes number tasks from their own copy of the board, so each lane runs this after rebasing, before it pushes. |
@@ -112,8 +120,17 @@ The script refuses:
 - touching an archived task
 - acting on an ID that names more than one live task (run `dedupe` first)
 
-## Waiting on a workflow run
+## Freezing paths — `Tasks/Freeze.md`
 
+`Tasks/Freeze.md` lets the coordinator freeze an area for a refactor (Documentation/Planning/Project-Split-Plan.md,
+section 5). It has two Markdown lists: `## Frozen paths` (one path per item, relative to the repository root, e.g.
+`Application/Surl.Composition.UnitLibrary`) and `## Allowed tasks` (task IDs let through, one per item). `next` and
+`capacity` skip every ready task whose `touches` overlap a frozen path (a task with empty or `*` touches
+overlaps everything) unless its ID is listed as allowed; `status` marks it `frozen by <path>`. Tasks already in
+`Doing` are not stopped. The file is inert when it is absent, empty or lists no frozen path, which is how it is
+committed. The last task of a chain removes its lines to thaw the area. Edit the file with an edit tool and commit it.
+
+## Waiting on a workflow run
 A task that needs a CI result a lane cannot produce on Windows dispatches it itself and
 never blocks for Stewart. `dispatch-workflow.ps1 -Id <ID> -Workflow <name> -Ref <shift branch>
 [-WorkflowInput name=value] [-DryRun]` (beside this file) dispatches the workflow on a

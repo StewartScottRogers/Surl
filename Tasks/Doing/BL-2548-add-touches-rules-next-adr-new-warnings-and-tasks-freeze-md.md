@@ -22,15 +22,21 @@ Plan A4 (section 3) and N3 (section 2.1). Evidence (section 1.2): 2,208 tasks si
 
 ## Acceptance criteria
 
-- [ ] SKILL.md and `.claude/agents/task-planner.md` state the three touches rules, and SKILL.md's command table lists `next-adr` and the freeze file.
-- [ ] `new` prints a warning for a hot whole project and for the Decisions folder, and still creates the task.
-- [ ] `next-adr` prints the next ADR number not used by a file or any live task's touches.
-- [ ] With a path frozen in `Tasks/Freeze.md`, `next` and `capacity` skip an overlapping task not named as allowed, and behave as before when no path is frozen.
-- [ ] All four behaviours are verified on a scratch board and the commands and outputs are recorded in Notes.
+- [x] SKILL.md and `.claude/agents/task-planner.md` state the three touches rules, and SKILL.md's command table lists `next-adr` and the freeze file.
+- [x] `new` prints a warning for a hot whole project and for the Decisions folder, and still creates the task.
+- [x] `next-adr` prints the next ADR number not used by a file or any live task's touches.
+- [x] With a path frozen in `Tasks/Freeze.md`, `next` and `capacity` skip an overlapping task not named as allowed, and behave as before when no path is frozen.
+- [x] All four behaviours are verified on a scratch board and the commands and outputs are recorded in Notes.
 
 ## Notes
 
 Phase A, no freeze. Changes the board script, so keep the existing refusals unchanged.
+
+Scratch board check (a temporary copy of Tasks, the skill folder and the Decisions folder under `%TEMP%\scratchboard`, run with Windows PowerShell 5.1: `powershell -NoProfile -ExecutionPolicy Bypass -File <copy>\task-board.ps1 <command>`):
+- `next-adr` -> `ADR-0202` (files end at ADR-0201). After `new -Title "Scratch fine" -Touches "Application/Surl.Composition.UnitLibrary/Foo.cs,Documentation/Planning/Decisions/ADR-0300-x.md"` (no warning: files only), `next-adr` -> `ADR-0301`.
+- `new -Touches "Application/Surl.Composition.UnitLibrary,Application/Surl.Cli.UnitTests,Conformance/Surl.Conformance.UnitTests,Documentation/Planning/Decisions,Conformance"` printed five WARNING lines (three whole hot projects, the Decisions folder, the Conformance folder) and still created BL-2565.
+- Freeze: with the committed `Tasks/Freeze.md` (no items) `next` offered BL-2543 and `capacity` said `Capacity 5: 3 in Doing, 2 more can start (BL-2543, BL-2565).`. With `- Protocols/FileTransfer` under Frozen paths (BL-2543 touches it) `next` offered BL-2565 and `capacity` said `Capacity 4: ... 1 more can start (BL-2565).`; `status` showed `frozen by Protocols/FileTransfer`. With `- BL-2543` under Allowed tasks both were back to the unfrozen answers, and with Freeze.md deleted they were the same again.
+- `status`, `next`, `capacity`, `next-id`, `move` and `archive` still work unchanged; `dedupe` still refuses without `-Since`.
 
 ## Log
 
