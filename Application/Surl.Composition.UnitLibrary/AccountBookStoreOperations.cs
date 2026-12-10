@@ -31,13 +31,21 @@ internal static class AccountBookStoreOperations
                 Password("The account's password, never empty."),
                 new StoreArgument("schemes", StoreArgumentType.Text, false, "The schemes it may log in on, comma-separated; every scheme when left out."),
             ],
-            (values, writer, _) => Done(() => Refusing(() => add(NewAccount(values))))),
+            (values, writer, _) => Done(() =>
+            {
+                AccountOperationArguments.RequireValidNewAccount(values.Text("user_name")!, values.Text("password")!);
+                Refusing(() => add(NewAccount(values)));
+            })),
         new StoreOperation(
             "set_password",
             StoreOperationKind.Seed,
             "Gives an account a new password; writes whether an account had the name.",
             [UserName("The account's user name."), Password("The new password, never empty.")],
-            (values, writer, _) => Done(() => writer.Flag("changed", Refusing(() => setPassword(values.Text("user_name")!, values.Text("password")!))))),
+            (values, writer, _) => Done(() =>
+            {
+                AccountOperationArguments.RequireNonEmptyPassword(values.Text("password")!);
+                writer.Flag("changed", Refusing(() => setPassword(values.Text("user_name")!, values.Text("password")!)));
+            })),
         new StoreOperation(
             "remove_account",
             StoreOperationKind.Seed,

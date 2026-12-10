@@ -150,6 +150,35 @@ public sealed class AccountStoreOperationsTests
         Assert.AreSame(serving.Stores.Accounts, accounts.Book);
     }
 
+    [TestMethod]
+    [DataRow("accounts", "add_account", "bob", "", "A password may not be empty.")]
+    [DataRow("accounts", "add_account", "b:ob", "pw", "A user name may not hold ':'.")]
+    [DataRow("accounts", "set_password", "alice", "", "A password may not be empty.")]
+    [DataRow("proxy-accounts", "add_account", "carl", "", "A password may not be empty.")]
+    [DataRow("proxy-accounts", "add_account", "c:arl", "pw", "A user name may not hold ':'.")]
+    [DataRow("proxy-accounts", "set_password", "bob", "", "A password may not be empty.")]
+    public async Task AccountOperations_AnEmptyPasswordOrAColonInTheName_IsRefusedAndChangesNothing(
+        string store, string operation, string userName, string password, string reason)
+    {
+        await using var serving = await ComposeAsync("-u", "alice:pw", "-U", "bob:pw", "http://127.0.0.1:0");
+        var name = store == "accounts" ? StoreName.Accounts : StoreName.ProxyAccounts;
+        var before = await ListAsync(serving, name);
+
+        var refusal = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
+            () => RunAsync(serving.Stores, name, operation, new RecordingWriter(), ("user_name", userName), ("password", password)));
+
+        Assert.AreEqual(reason, refusal.Message);
+        CollectionAssert.AreEqual(before, await ListAsync(serving, name));
+    }
+
+    private async Task<string[]> ListAsync(ComposedServing serving, StoreName store)
+    {
+        var writer = new RecordingWriter();
+        await RunAsync(serving.Stores, store, "list_accounts", writer);
+
+        return [.. writer.Lines];
+    }
+
     private static Task RunAsync(ComposedStores stores, StoreName store, string operation, RecordingWriter writer, params (string Name, string? Value)[] arguments)
     {
         var values = new Dictionary<string, StoreArgumentValue>();

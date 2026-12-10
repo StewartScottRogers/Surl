@@ -149,6 +149,24 @@ public sealed class TlsSrpAccountStoreOperationsTests
         Assert.IsNull(serving.Stores.TlsSrpAccounts);
     }
 
+    [TestMethod]
+    [DataRow("add_account", "carol", "", "A password may not be empty.")]
+    [DataRow("add_account", "ca:rol", "pw", "A user name may not hold ':'.")]
+    [DataRow("set_password", "jsmith", "", "A password may not be empty.")]
+    public async Task Operations_AnEmptyPasswordOrAColonInTheName_IsRefusedAndChangesNothing(
+        string operation, string userName, string password, string reason)
+    {
+        await using var serving = await ComposeAsync(SeededRunOptions);
+        var before = EntryOf(serving, "jsmith");
+
+        var refusal = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
+            () => RunAsync(serving, operation, Arguments(userName, password), new RecordingWriter()));
+
+        Assert.AreEqual(reason, refusal.Message);
+        Assert.AreEqual(before, EntryOf(serving, "jsmith"));
+        Assert.HasCount(1, serving.Stores.TlsSrpAccounts!.TakeSnapshot().Entries);
+    }
+
     private static Dictionary<string, StoreArgumentValue> Arguments(string userName, string password) =>
         new() { ["user_name"] = StoreArgumentValue.Text(userName), ["password"] = StoreArgumentValue.Text(password) };
 
