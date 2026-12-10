@@ -41,3 +41,4 @@ Check every other upload path on the content store (FTP, SCP, TFTP, WebDAV-like 
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G2).
+- 2026-12-10: Backlog -> Doing.
