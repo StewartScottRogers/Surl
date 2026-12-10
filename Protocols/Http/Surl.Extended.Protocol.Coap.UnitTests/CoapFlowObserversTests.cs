@@ -1,3 +1,4 @@
+using Surl.Content;
 using System.Text;
 using Surl.Protocol.Abstractions;
 
@@ -69,6 +70,48 @@ public sealed class CoapFlowObserversTests
         observer.Flow.DeliverFromClient(new byte[] { 0x60, 0x00, 0xFF, 0xFF });
         await observer.WaitForNoteAsync("The client's Acknowledgement with Message ID 65535 ends its retransmission.");
         Assert.AreEqual(1, harness.Observations.Count);
+    }
+
+    [TestMethod]
+    public async Task StopObserversAndDiscardUploadsAsync_ThenAPutFromAnotherFlow_NotifiesNoObserverOfBefore()
+    {
+        await using var harness = new Harness(new CoapTestStore(CoapTestStore.Uploads).WithFile("a.txt", "one"));
+        var observer = harness.Open(Registration);
+        await observer.ReceiveAsync(1);
+
+        await harness.Observations.StopObserversAndDiscardUploadsAsync();
+        await WaitUntilAsync(() => harness.Observations.Count == 0, "the observation to be removed");
+        var writer = harness.Open(Request(CoapCode.Put, 7, 0x77, "a.txt", "two"));
+        Assert.AreEqual(CoapCode.Changed, (await writer.ReceiveAsync(1)).Code);
+
+        Assert.HasCount(1, observer.Flow.SentDatagrams);
+    }
+
+    [TestMethod]
+    public async Task StopObserversAndDiscardUploadsAsync_AfterBlock0_AnswersTheNextBlockIncompleteAndWritesNothing()
+    {
+        var store = new CoapTestStore(CoapTestStore.Uploads);
+        await using var harness = new Harness(store);
+        var uploader = harness.Open(Request(CoapCode.Put, 1, 0x01, "f", "0123456789abcdef", block1: "0/1/16"));
+        Assert.AreEqual(CoapCode.Continue, (await uploader.ReceiveAsync(1)).Code);
+
+        await harness.Observations.StopObserversAndDiscardUploadsAsync();
+        uploader.Flow.DeliverFromClient(Request(CoapCode.Put, 2, 0x02, "f", "end", block1: "1/0/16"));
+
+        Assert.AreEqual(CoapCode.RequestEntityIncomplete, (await uploader.ReceiveAsync(2)).Code);
+        Assert.IsFalse(store.FileSystem.EnumerateDirectoryEntryNames(InMemoryContentFileSystem.RootPath).Any());
+    }
+
+    [TestMethod]
+    public void Stop_AfterDispose_DoesNothing()
+    {
+        var request = new CoapMessage(CoapMessageType.Confirmable, CoapCode.Get, 1, new byte[] { 0x4A }, [], default);
+        var observation = new CoapObservation("a.txt", request, 1);
+        observation.Dispose();
+
+        observation.Stop();
+
+        Assert.IsFalse(observation.Stopping.IsCancellationRequested);
     }
 
     [TestMethod]

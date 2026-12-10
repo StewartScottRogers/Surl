@@ -194,7 +194,12 @@ public sealed class SurlEventStreamTests
         stream.Publish(Ended(1));
 
         Assert.IsInstanceOfType<ExchangeStartedEvent>(Drain(startsOnly).Single());
-        Assert.IsEmpty(Drain(throwing));
+        var reported = Drain(throwing);
+        var failure = (HookFailedEvent)reported.Single();
+        Assert.AreEqual(SurlEventSubscription.FilterHookId, failure.HookId);
+        Assert.AreEqual(HookFailure.Threw, failure.Failure);
+        Assert.AreEqual("filter broke", failure.Message);
+        Assert.AreEqual(1, failure.Sequence);
     }
 
     [TestMethod]

@@ -44,6 +44,28 @@ public sealed class SignalRHubRoutingProtocolServerTests
         Assert.ThrowsExactly<ArgumentNullException>(() => SignalRHubRoutingProtocolServer.HubPathFor(null!));
         Assert.ThrowsExactly<ArgumentNullException>(() => router.ServeAsync(null!, null!));
     }
+
+    [TestMethod]
+    public void EndAllConnections_HubsBuiltForTwoPaths_ForgetsTheNegotiatedConnectionsOfBoth()
+    {
+        List<SignalRHubConnections> hubs = [];
+        var router = new SignalRHubRoutingProtocolServer(hubPath =>
+        {
+            var connections = new SignalRHubConnections(TimeProvider.System);
+            hubs.Add(connections);
+            return new SignalRProtocolServer(hubPath, connections, new Surl.Protocol.Abstractions.AnonymousAuthenticationPolicy());
+        });
+        var chat = new Surl.Protocol.Abstractions.ListenUrl("signalr", "127.0.0.1", 0) { Path = "/chat" };
+        _ = router.ServerFor(chat);
+        _ = router.ServerFor(chat with { Path = "/other" });
+        var identifiers = Surl.Core.CryptographicIdentifierRandom.Instance;
+        hubs.ForEach(hub => hub.Negotiate(null, false, TimeSpan.FromSeconds(30), identifiers));
+
+        router.EndAllConnections();
+
+        Assert.IsTrue(hubs.All(hub => hub.Count == 0));
+        Assert.HasCount(2, hubs);
+    }
 }
 
 [TestClass]

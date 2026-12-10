@@ -124,6 +124,28 @@ public sealed partial class ContentStoreTests
     }
 
     [TestMethod]
+    public async Task WasRefusedAsOutOfSpace_ByCommitUnderAFaultRuleButNotByTheUploadLimitOrAWrite_IsTrueOnlyForTheFault()
+    {
+        var faults = new UnitTestPathPrefixFaultPlan(new FaultRule("f2", FaultKind.OutOfSpace) { Path = "/uploads" });
+        var store = new ContentStore(MemoryRoot, new InMemoryContentFileSystem(TimeProvider.System), UploadsOn, [], [], new RecordingSurlEventPublisher(), faults);
+        var limited = new ContentStore(MemoryRoot, new InMemoryContentFileSystem(TimeProvider.System), UploadsOn with { MaxUploadBytes = 2 });
+        store.CreateDirectory(store.MapRequestPath("/uploads"));
+
+        await using ContentUploadSession refused = (await store.OpenUploadAsync(store.MapRequestPath("/uploads/a.txt"), CreateOrTruncate, CancellationToken.None)).Session!;
+        await using ContentUploadSession written = (await store.OpenUploadAsync(store.MapRequestPath("/b.txt"), CreateOrTruncate, CancellationToken.None)).Session!;
+        await using ContentUploadSession overLimit = (await limited.OpenUploadAsync(limited.MapRequestPath("/c.txt"), CreateOrTruncate, CancellationToken.None)).Session!;
+        await overLimit.WriteAtAsync(0, "abcd"u8.ToArray(), CancellationToken.None);
+        ContentUploadResult overLimitResult = await overLimit.CommitAsync(CancellationToken.None);
+        await refused.CommitAsync(CancellationToken.None);
+        await written.CommitAsync(CancellationToken.None);
+
+        Assert.AreEqual(ContentUploadResult.TooLarge, overLimitResult);
+        Assert.IsTrue(refused.WasRefusedAsOutOfSpace);
+        Assert.IsFalse(written.WasRefusedAsOutOfSpace);
+        Assert.IsFalse(overLimit.WasRefusedAsOutOfSpace);
+    }
+
+    [TestMethod]
     public async Task WriteUploadAsync_RuleOfAnotherKindAtTheStoreWrite_IsNotAppliedAndAsksWithTheCallersSchemeAndAccount()
     {
         var events = new RecordingSurlEventPublisher();

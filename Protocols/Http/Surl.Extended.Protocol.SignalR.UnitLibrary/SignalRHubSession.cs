@@ -277,6 +277,9 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
         EndAsSlowConsumer($"a broadcast would have left more than {MaxUnsentBytes} bytes unsent");
     }
 
+    /// <inheritdoc/>
+    public void EndForReset() => Decide(SignalRSessionEnd.Farewell("the hub's connections were reset"));
+
     // The protocol-error Close and, over WebSockets, 1008 (ADR-0119, decision 7).
     private void EndAsSlowConsumer(string why) =>
         Decide(SignalRSessionEnd.HubClose(SignalRSessionEnd.ProtocolErrorText, SignalRSessionEnd.PolicyViolation, why).AtLimit());

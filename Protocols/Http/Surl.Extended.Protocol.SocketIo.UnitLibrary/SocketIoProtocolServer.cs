@@ -58,6 +58,11 @@ public sealed class SocketIoProtocolServer : IConnectionProtocolServer, IExchang
     /// <returns>A redactor for that exchange alone.</returns>
     public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) => HttpExchangeRedaction.CreateRedactor();
 
+    /// <summary>
+    /// Ends every live session of the listener, so a broadcast afterwards reaches none of them.
+    /// </summary>
+    public void EndAllSessions() => listener.Sessions.EndAll();
+
     /// <inheritdoc/>
     public Task ServeAsync(IConnection connection, ExchangeContext context)
     {

@@ -37,7 +37,10 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
   - `ListServersTool` (`list_servers`): `{servers: [{server_id, listen_urls, bound_urls, started_at,
     exchange_count, dropped_exchange_count}]}`; never an error.
   - `StopServerTool` (`stop_server`): `{server_id, exit_code, exit_code_name}`; an unknown ID is `isError`
-    `no running server has ID <id>`.
+    `no running server has ID <id>`, and a stop that was not clean (serving crashed, or a store could not be saved) is
+    `isError` with `SurlServer.StopFailure`'s text, such as `(23) Could not write <store folder>: <reason>` (BL-2529). The
+    server is stopped and forgotten either way; a stop is finished before the server is forgotten, and a request cancelled
+    before it begins leaves the server listed.
   - `GetExchangesTool` (`get_exchanges`): `server_id`, `after_exchange_id` (only larger IDs),
     `max_exchanges` (1 to 100, default 20), and the `scheme` and `listen_url` filters (ADR-0124 decision 8),
     found with `SurlServer.FindExchanges`. Result `{server_id, exchanges: [{exchange_id, listen_url, scheme,

@@ -83,6 +83,9 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
 
   With all three empty, nothing names a listen URL and the start is an `ArgumentException`. If the
   files and arguments then name none either, `surl`'s own refusal is a `SurlServerStartException`.
+- A config file that cannot be read (missing, a directory, access denied) is `surl`'s `(37) Could not read config
+  file <file>` as a `SurlServerStartException`, and unlike `surl` its line ends with why, as the file reader
+  said it: `(37) Could not read config file surl.conf: Could not find file '...'`.
 - With `SelfSigned`, `SurlServer.SelfSignedCertificatePem` is the public certificate the server made (PEM, never
   its key; `null` otherwise), so a test pins it and keeps verification on. Each server has its own:
 
@@ -276,7 +279,9 @@ The bounds - nothing a hook does can loosen a secure default, hang the server or
   30 seconds) on the server's `TimeProvider`, and runs off the serving thread. Past the limit its
   token is cancelled, the request is served as if no override were there, and a `HookFailedEvent`
   with `TimedOut` is published.
-- **A hook that throws is caught.** A `HookFailedEvent` with `Threw` and the exception's message is
+- **A hook that throws is caught, on purpose** (ADR-0124 decision 5): a throwing override never fails the
+  client's request or the server, and the real answer is served. The cause is not lost: it is in the
+  event. A `HookFailedEvent` with `Threw` and the exception's message is
   published, naming the override's rule ID (`f1`) or the callback's (`h1`, `h2` ...); the request is
   served as if no override were there, or the callback goes on to the next event. The hook stays
   registered. A callback that throws on its own `HookFailedEvent` is not published again.

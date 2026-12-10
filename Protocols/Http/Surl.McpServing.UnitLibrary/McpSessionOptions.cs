@@ -14,12 +14,14 @@ public sealed class McpSessionOptions
     /// <param name="instructions">The <c>instructions</c> the <c>initialize</c> result carries, or <see langword="null" /> for none.</param>
     /// <param name="maximumMessageBytes">The longest message accepted, in bytes; at least 1.</param>
     /// <param name="listPageSize">The most entries one page of a list holds; at least 1.</param>
+    /// <param name="reportHandlerFailure">Told one line for each tool or resource handler that throws, or <see langword="null" /> for none; the wire answer is still <c>-32603 Internal error</c> without the exception text.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximumMessageBytes" /> or <paramref name="listPageSize" /> is less than 1.</exception>
     public McpSessionOptions(
         McpServerInfo serverInfo,
         string? instructions = null,
         int maximumMessageBytes = DefaultMaximumMessageBytes,
-        int listPageSize = DefaultListPageSize)
+        int listPageSize = DefaultListPageSize,
+        Action<string>? reportHandlerFailure = null)
     {
         ArgumentNullException.ThrowIfNull(serverInfo);
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumMessageBytes, 1);
@@ -28,6 +30,7 @@ public sealed class McpSessionOptions
         Instructions = instructions;
         MaximumMessageBytes = maximumMessageBytes;
         ListPageSize = listPageSize;
+        HandlerFailureReporter = reportHandlerFailure;
     }
 
     /// <summary>Gets the <c>serverInfo</c> the <c>initialize</c> result carries.</summary>
@@ -44,4 +47,14 @@ public sealed class McpSessionOptions
 
     /// <summary>Gets the most entries one page of a list holds.</summary>
     public int ListPageSize { get; }
+
+    /// <summary>
+    /// Gets what is told one line for each tool or resource handler that throws, or <see langword="null" /> for none
+    /// (BL-2531). The line names the method, the tool or resource and the exception's type and message; none of it
+    /// reaches the client, which gets <c>-32603 Internal error</c>.
+    /// </summary>
+    public Action<string>? HandlerFailureReporter { get; }
+
+    internal void ReportHandlerFailure(string method, string name, Exception failure) =>
+        HandlerFailureReporter?.Invoke($"{method} {name} failed: {failure.GetType().FullName}: {failure.Message}");
 }

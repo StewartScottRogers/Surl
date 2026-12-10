@@ -66,6 +66,14 @@ public sealed class ContentUploadSession : IAsyncDisposable
     public long Length { get; private set; }
 
     /// <summary>
+    /// <see langword="true"/> when <see cref="CommitAsync(CancellationToken)"/> answered
+    /// <see cref="ContentUploadResult.TooLarge"/> because an out-of-space fault rule matched, not
+    /// because the upload passed <see cref="ContentExposureOptions.MaxUploadBytes"/>; a protocol
+    /// answers that with its own no-space reply.
+    /// </summary>
+    public bool WasRefusedAsOutOfSpace { get; private set; }
+
+    /// <summary>
     /// Writes <paramref name="bytes"/> at <paramref name="offset"/>, filling any gap between the
     /// upload's end and <paramref name="offset"/> with zero bytes.
     /// </summary>
@@ -240,9 +248,8 @@ public sealed class ContentUploadSession : IAsyncDisposable
             return ContentUploadResult.NotPermitted;
         }
 
-        return await eventsAndFaults.RunsOutOfSpaceAsync(target.PublishedName, target.Caller, cancellationToken)
-            ? ContentUploadResult.TooLarge
-            : ContentUploadResult.Written;
+        WasRefusedAsOutOfSpace = await eventsAndFaults.RunsOutOfSpaceAsync(target.PublishedName, target.Caller, cancellationToken);
+        return WasRefusedAsOutOfSpace ? ContentUploadResult.TooLarge : ContentUploadResult.Written;
     }
 
     private ContentUploadResult RenameOverTarget()

@@ -781,10 +781,13 @@ an operator configures. The terms are defined in the [glossary](../Wiki/Glossary
 - **Authentication:** issuing the challenge and verifying the answer for every scheme
   upstream curl sends, secure by default
   ([ADR-0032](../Planning/Decisions/ADR-0032-secure-by-default-authentication-accounts-and-self-signed.md)):
-  with no account configured every login is refused, a password or token sent in clear
-  over an unencrypted connection is refused unchecked, and each of the five loosening
-  options (`--allow-anonymous`, `--allow-plaintext-auth`, `--auth`, `--self-signed`,
-  `--throwaway-hostkey`) warns on every start it takes effect in. Accounts come from
+  with no account configured every login checked against the accounts is refused (HTTP
+  `GET` and `HEAD`, WebSocket upgrades and RTSP reads on a scheme that has never had an
+  account need no login), a password or token sent in clear
+  over an unencrypted connection is refused unchecked, and each loosening
+  option (`surl --aihelp security` lists them; the first five are `--allow-anonymous`,
+  `--allow-plaintext-auth`, `--auth`, `--self-signed` and `--throwaway-hostkey`)
+  warns on every start it takes effect in. Accounts come from
   `-u`/`--user` and `--user-file`. Built today:
   HTTP Basic, Bearer, Digest (MD5, SHA-256 and SHA-512-256), NTLM (NTLMv2), Negotiate
   carrying NTLM (bare or in SPNEGO) and AWS Signature Version 4; the MQTT `CONNECT`
@@ -828,8 +831,8 @@ an operator configures. The terms are defined in the [glossary](../Wiki/Glossary
   `--manual`
   ([ADR-0034](../Planning/Decisions/ADR-0034-curl-style-help-categories-and-the-manual.md)).
   Beside it, `--aihelp [topic]`: Markdown help for an AI agent learning to call surl - an
-  overview, one page per topic (every help category, plus `exit-codes` and
-  `listen-urls`) or `all` - generated from the same option table and categories as
+  overview, one page per topic (every help category, plus `control`, `exit-codes`,
+  `extended` and `listen-urls`) or `all` - generated from the same option table and categories as
   `--help`. It is a deliberate addition with no upstream curl equivalent: curl 8.21.0
   refuses `--aihelp` as an unknown option
   ([ADR-0046](../Planning/Decisions/ADR-0046-surl-aihelp-markdown-help-for-ai-agents.md)).

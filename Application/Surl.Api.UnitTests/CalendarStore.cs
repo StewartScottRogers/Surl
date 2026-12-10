@@ -53,7 +53,11 @@ internal sealed class CalendarStore(StoreName name, params StoreName[] dependenc
 
     public Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => Task.CompletedTask;
+    /// <summary>Thrown by <see cref="SaveAsync"/> when set.</summary>
+    public Exception? SaveFailure { get; init; }
+
+    public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) =>
+        SaveFailure is null ? Task.CompletedTask : Task.FromException(SaveFailure);
 
     private StoreOperation AddEventOperation() => new(
         "add_event",

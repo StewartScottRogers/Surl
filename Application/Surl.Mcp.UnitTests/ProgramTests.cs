@@ -509,6 +509,16 @@ public sealed class ProgramTests
         Assert.IsTrue(stop.IsCancellationRequested);
     }
 
+    [TestMethod]
+    public void CreateHandlerFailureReporter_ALine_IsWrittenToStandardErrorAsSurlMcpsOwn()
+    {
+        using var error = new StringWriter { NewLine = "\n" };
+
+        Program.CreateHandlerFailureReporter(error)("tools/call t failed: System.IO.IOException: gone");
+
+        Assert.AreEqual("surl-mcp: tools/call t failed: System.IO.IOException: gone\n", error.ToString());
+    }
+
     private static string StartServerCall(string listenUrlsJson, string argumentsJson) =>
         """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"start_server","arguments":{"listen_urls":"""
         + listenUrlsJson + ""","arguments":""" + argumentsJson + "}}}";

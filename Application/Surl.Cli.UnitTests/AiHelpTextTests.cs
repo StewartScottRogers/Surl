@@ -1012,7 +1012,7 @@ public sealed partial class AiHelpTextTests
             "| 6 | `CouldNotResolveHost` | A listen URL names a host that resolves to nothing "
                 + "| Use an IP address such as 127.0.0.1, or a host name that resolves |",
             "| 23 | `CouldNotWriteFile` | The .surl folder or its lock file cannot be created, a log or trace file cannot be opened, "
-                + "or the trace file is the --log-file file "
+                + "or the trace file is the --log-file file, or a store could not be saved to the data directory when surl stopped "
                 + "| Make the data directory writable by the user surl runs as, or give a log or trace file that can be opened "
                 + "and is not the --log-file file |",
             "| 37 | `CouldNotReadFile` | The data directory cannot be opened, or the --user-file, a --mailbox-file, an --authorized-keys, --keytab, --hostkey or --hostcert file, a message bus file or the mail store "
@@ -1304,4 +1304,22 @@ public sealed partial class AiHelpTextTests
 
     [GeneratedRegex("`(surl: [^`]*)`")]
     private static partial Regex QuotedSurlLine();
+
+    [TestMethod]
+    public void Answer_Extended_NamesTheMcpServerAndStatesNoCount()
+    {
+        var page = AiHelpText.Answer("extended").Output;
+
+        StringAssert.Contains(page, "the MCP server for `mcp`, `mcps` and `mcp+stdio` (see the mcp topic)");
+        Assert.DoesNotContain("eighteen", page);
+    }
+
+    [TestMethod]
+    public void Answer_Dns_SaysZonesAreSeededInMemoryToo()
+    {
+        var page = AiHelpText.Answer("dns").Output;
+
+        StringAssert.Contains(page, "Zones are also seeded in memory, with no `--directory`, by the `zones` store's `add_zone` operation");
+        StringAssert.Contains(page, "`PUT /v1/zones/<apex>`");
+    }
 }

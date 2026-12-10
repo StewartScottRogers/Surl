@@ -19,6 +19,7 @@ internal sealed class WriteOutPrinter : IAsyncDisposable
     private readonly Dictionary<long, ExchangeStartedEvent> started = [];
     private readonly SurlEventSubscription subscription;
     private readonly Task pump;
+    private bool isOutputBroken;
 
     /// <summary>Subscribes to <paramref name="events"/> and starts printing.</summary>
     /// <param name="events">The instance's event stream.</param>
@@ -55,6 +56,11 @@ internal sealed class WriteOutPrinter : IAsyncDisposable
 
     private void Apply(SurlEvent surlEvent)
     {
+        if (isOutputBroken)
+        {
+            return;
+        }
+
         if (surlEvent is ExchangeStartedEvent begun && begun.ExchangeId is { } id)
         {
             started[id] = begun;
@@ -74,11 +80,34 @@ internal sealed class WriteOutPrinter : IAsyncDisposable
         var result = WriteOutFormat.Expand(
             format,
             new WriteOutValues(id, start.Scheme!, start.ListenUrl, address, port, ended.SentByteCount, ended.ReceivedByteCount, ended.At - start.At));
-        output.Write(result.Text);
-        output.Flush();
-        foreach (var name in result.UnknownVariables)
+        try
         {
-            error.WriteLine($"surl: unknown --write-out variable: '{name}'");
+            output.Write(result.Text);
+            output.Flush();
+            foreach (var name in result.UnknownVariables)
+            {
+                error.WriteLine($"surl: unknown --write-out variable: '{name}'");
+            }
+        }
+        catch (IOException exception)
+        {
+            StopPrinting(exception);
+        }
+    }
+
+    // A closed pipe (surl -w ... | head) must not end the run or lose its exit code: warn once, print no more.
+    private void StopPrinting(IOException failure)
+    {
+        isOutputBroken = true;
+        started.Clear();
+
+        try
+        {
+            error.WriteLine($"surl: warning: --write-out stopped printing: {failure.Message}");
+        }
+        catch (IOException)
+        {
+            // The error stream is closed too; there is nowhere left to say so.
         }
     }
 }

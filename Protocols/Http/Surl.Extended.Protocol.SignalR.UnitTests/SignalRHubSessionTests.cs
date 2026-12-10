@@ -562,6 +562,25 @@ public sealed partial class SignalRHubSessionTests
     }
 
     [TestMethod]
+    public async Task EndAllConnections_ThenABroadcastFromANewClient_ReachesNoConnectionOfBeforeAndTheyAreClosedGoingAway()
+    {
+        var harness = new SignalRServerHarness();
+        var before = await SignalRHubClient.ConnectAsync(harness);
+        var negotiated = harness.Connections.Negotiate(null, false, Timeout.InfiniteTimeSpan, new UnitTestIdentifierRandom(1));
+
+        harness.Server.EndAllConnections();
+
+        Assert.AreEqual(1001, await before.WaitForCloseCodeAsync());
+        Assert.AreEqual(SignalRUpgradeOutcome.NotFound, harness.Connections.TakeUp(negotiated!.UpgradeId, null, out _));
+        var after = await SignalRHubClient.ConnectAsync(harness);
+        after.SendRecords("{\"type\":1,\"invocationId\":\"1\",\"target\":\"Broadcast\",\"arguments\":[\"hi\"]}");
+        await after.WaitForRecordsAsync(3);
+        CollectionAssert.AreEqual(new[] { SignalRHubClient.HandshakeResponse, FarewellClose }, before.Records());
+        await after.EndAsync();
+        await before.EndAsync();
+    }
+
+    [TestMethod]
     public async Task RunAsync_NonBlockingBroadcast_BroadcastsWithoutACompletion()
     {
         var harness = new SignalRServerHarness();

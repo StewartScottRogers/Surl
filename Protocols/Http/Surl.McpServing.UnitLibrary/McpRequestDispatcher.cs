@@ -98,9 +98,9 @@ public sealed class McpRequestDispatcher
         return request.Method switch
         {
             McpToolMethods.ListMethod => Task.FromResult<byte[]?>(McpToolMethods.AnswerList(request, _registry, _options.ListPageSize, version)),
-            McpToolMethods.CallMethod => McpToolMethods.AnswerCallAsync(request, _registry, version, cancellationToken),
+            McpToolMethods.CallMethod => McpToolMethods.AnswerCallAsync(request, _registry, version, _options, cancellationToken),
             McpResourceMethods.ListMethod when ServesResources => Task.FromResult<byte[]?>(McpResourceMethods.AnswerList(request, _registry, _options.ListPageSize, version)),
-            McpResourceMethods.ReadMethod when ServesResources => McpResourceMethods.AnswerReadAsync(request, _registry, version, cancellationToken),
+            McpResourceMethods.ReadMethod when ServesResources => McpResourceMethods.AnswerReadAsync(request, _registry, version, _options, cancellationToken),
             _ => Task.FromResult<byte[]?>(JsonRpcResponseWriter.WriteError(request.Id, JsonRpcError.MethodNotFound)),
         };
     }

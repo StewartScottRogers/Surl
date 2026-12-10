@@ -121,25 +121,30 @@ public sealed class RunningSurlServers : IAsyncDisposable
         }
     }
 
-    /// <summary>Stops the server <paramref name="serverId"/> names and forgets it, or returns <see langword="null"/> when none is running under that ID.</summary>
+    /// <summary>
+    /// Stops the server <paramref name="serverId"/> names and then forgets it, or returns <see langword="null"/> when none is
+    /// running under that ID.
+    /// </summary>
     /// <param name="serverId">The server's ID.</param>
-    /// <param name="cancellationToken">Cancels the wait, not the stop.</param>
-    /// <returns>The exit code <c>surl</c> would have exited with, or <see langword="null"/>.</returns>
-    public async Task<SurlExitCode?> StopAsync(string serverId, CancellationToken cancellationToken)
+    /// <param name="cancellationToken">Cancels the request before the stop begins; a stop that has begun runs to completion and the server is forgotten only then (BL-2529).</param>
+    /// <returns>How the server ended, or <see langword="null"/>.</returns>
+    /// <exception cref="OperationCanceledException">The request was cancelled before the stop began; the server is still listed.</exception>
+    public async Task<StoppedSurlServer?> StopAsync(string serverId, CancellationToken cancellationToken)
     {
-        RunningSurlServer? running;
+        cancellationToken.ThrowIfCancellationRequested();
+        var running = Find(serverId);
+        if (running is null)
+        {
+            return null;
+        }
+
+        var exitCode = await running.Server.StopAsync();
         lock (gate)
         {
-            running = servers.Find(server => server.ServerId == serverId);
-            if (running is null)
-            {
-                return null;
-            }
-
             servers.Remove(running);
         }
 
-        return await running.Server.StopAsync(cancellationToken);
+        return new StoppedSurlServer(exitCode, running.Server.StopFailure);
     }
 
     /// <summary>Stops every server still running, all at once, and forgets them.</summary>

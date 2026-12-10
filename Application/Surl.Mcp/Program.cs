@@ -112,6 +112,15 @@ internal static class Program
             stop.Cancel();
         };
 
+    /// <summary>
+    /// Creates what tells standard error one line for each tool or resource handler that throws (BL-2531): the
+    /// client is answered <c>-32603 Internal error</c> without the exception text, so this is where the cause stays.
+    /// </summary>
+    /// <param name="error">Standard error.</param>
+    /// <returns>The reporter.</returns>
+    internal static Action<string> CreateHandlerFailureReporter(TextWriter error) =>
+        line => error.WriteLine($"surl-mcp: {line}");
+
     private static async Task<int> RunUntilSignalledAsync(string[] args)
     {
         using var stop = new CancellationTokenSource();
@@ -193,7 +202,7 @@ internal static class Program
         registry.AddTool(ListStoreOperationsTool.Create(servers));
         registry.AddTool(RunStoreOperationTool.Create(servers));
         registry.AddResources(new AiHelpResourceProvider());
-        var options = new McpSessionOptions(new McpServerInfo(ServerName, ServerTitle, SurlMcpHelpText.Version), Instructions);
+        var options = new McpSessionOptions(new McpServerInfo(ServerName, ServerTitle, SurlMcpHelpText.Version), Instructions, reportHandlerFailure: CreateHandlerFailureReporter(error));
         await McpStreamSession.RunAsync(input, output, registry, options, cancellationToken);
         return (int)SurlExitCode.Ok;
     }

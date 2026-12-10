@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Threading.Channels;
 using Surl.Protocol.Abstractions;
 
@@ -124,8 +123,9 @@ internal sealed class DatagramDemultiplexer
         {
             // The sockets were closed under the receive: reading has ended.
         }
-        catch (SocketException exception)
+        catch (Exception exception)
         {
+            // Any other failure ends the flows too: left unobserved it would leave AcceptFlowAsync waiting for ever.
             pendingFlows.Writer.TryComplete(new IOException(exception.Message, exception));
         }
     }

@@ -16,6 +16,7 @@ public sealed class CoapObservations
 
     private readonly Lock gate = new();
     private readonly HashSet<CoapObservation> observations = [];
+    private readonly HashSet<CoapBlock1Uploads> flowUploads = [];
     private readonly int capacity;
 
     /// <summary>Creates an empty list of observers that holds at most <see cref="DefaultCapacity"/>.</summary>
@@ -34,6 +35,54 @@ public sealed class CoapObservations
             lock (gate)
             {
                 return observations.Count;
+            }
+        }
+    }
+
+    /// <summary>Stops every observation and discards every open Block1 upload.</summary>
+    /// <returns>A task that completes when the uploads' temporary files are deleted.</returns>
+    public async Task StopObserversAndDiscardUploadsAsync()
+    {
+        CoapObservation[] observing;
+        CoapBlock1Uploads[] open;
+
+        lock (gate)
+        {
+            observing = [.. observations];
+            open = [.. flowUploads];
+        }
+
+        foreach (var observation in observing)
+        {
+            observation.Stop();
+        }
+
+        foreach (var uploads in open)
+        {
+            await uploads.DiscardAllAsync();
+        }
+    }
+
+    /// <summary>Keeps <paramref name="uploads"/>, one flow's, where <see cref="StopObserversAndDiscardUploadsAsync"/> reaches them.</summary>
+    /// <param name="uploads">The flow's uploads.</param>
+    /// <returns>What stops keeping them, when the flow has ended.</returns>
+    internal IDisposable TrackUploads(CoapBlock1Uploads uploads)
+    {
+        lock (gate)
+        {
+            flowUploads.Add(uploads);
+        }
+
+        return new UploadsTracking(this, uploads);
+    }
+
+    private sealed class UploadsTracking(CoapObservations owner, CoapBlock1Uploads uploads) : IDisposable
+    {
+        public void Dispose()
+        {
+            lock (owner.gate)
+            {
+                owner.flowUploads.Remove(uploads);
             }
         }
     }

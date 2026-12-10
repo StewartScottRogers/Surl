@@ -50,6 +50,7 @@ internal static class CoapFlowServing
         string? account)
     {
         await using var uploads = new CoapBlock1Uploads(contentStore, context.TimeProvider, answerer.PreferredSizeExponent);
+        using var tracking = observations.TrackUploads(uploads);
         CoapFlowSession? session = null;
         await using var observers = new CoapFlowObservers(
             observations,

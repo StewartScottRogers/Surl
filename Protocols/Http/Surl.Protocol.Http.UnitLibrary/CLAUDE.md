@@ -49,7 +49,8 @@ answered by `HttpRequestAnswerer.Uploads.cs` (ADR-0133 decision 2), mapped for t
 body is copied through `HttpUploadStream` into a content-store upload session, hashed when a login
 binds the body, and committed only once all of it arrived and the body check accepted it - `201` new,
 `204` replaced, `403` not permitted (a read-only file included, refused when the session is opened or,
-marked since, at commit; ADR-0198), `409` a directory or no such directory, `413` past the limit.
+marked since, at commit; ADR-0198), `409` a directory or no such directory, `413` past the limit, `507 Insufficient Storage` when an out-of-space
+fault rule refused the commit (`ContentUploadSession.WasRefusedAsOutOfSpace`; BL-2534).
 Without `--allow-uploads` a `PUT` is the `405` every unserved method is.
 
 A fault rule's chosen error (ADR-0134 decision 1) is answered by `HttpRequestAnswerer.Faults.cs`: the

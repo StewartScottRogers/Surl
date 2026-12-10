@@ -26,7 +26,7 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
-    public async Task AnswerAsync_PutRefusedByOutOfSpaceRule_Answers413AndNamesTheRuleInTheNote()
+    public async Task AnswerAsync_PutRefusedByOutOfSpaceRule_Answers507AndNamesTheRuleInTheNote()
     {
         var log = new RecordingExchangeLog();
         var faults = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "http://127.0.0.1:18050/" });
@@ -34,9 +34,9 @@ public sealed partial class HttpRequestAnswererTests
 
         var answer = await UploadAnswerer(store, log: log).AnswerAsync(Request("PUT", "/up.bin", new UnitTestCopyingRequestBody(Encoding.ASCII.GetBytes("abc"))), TestContext.CancellationToken);
 
-        Assert.AreEqual(413, answer.Status.Code);
-        Assert.IsTrue(answer.AsksForWriteDeadline, "An out-of-space fault is answered as the full store is.");
-        Assert.Contains("PUT /up.bin: the upload was refused by the fault rule f1 (out-of-space); answered 413 and closed.", log.Notes);
+        Assert.AreEqual(507, answer.Status.Code);
+        Assert.AreEqual("Insufficient Storage", answer.Status.ReasonPhrase);
+        Assert.Contains("PUT /up.bin: the upload was refused by the fault rule f1 (out-of-space); answered 507 and closed.", log.Notes);
     }
 
     [TestMethod]

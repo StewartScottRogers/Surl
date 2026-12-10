@@ -28,7 +28,7 @@ public sealed class FtpStoreExchangeTests
 
         var written = await ServeUploadAsync(events, plan);
 
-        Assert.AreEqual(isRefused, written.Contains("552 Upload exceeds the size limit", StringComparison.Ordinal), written);
+        Assert.AreEqual(isRefused, written.Contains("552 Insufficient storage space", StringComparison.Ordinal), written);
         Assert.AreEqual(isRefused ? 1 : 0, events.Events.OfType<FaultAppliedEvent>().Count());
     }
 

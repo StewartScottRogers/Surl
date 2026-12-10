@@ -289,8 +289,30 @@ public sealed class SignalRHubConnectionsTests
         CollectionAssert.AreEqual(new[] { "first", "second" }, received);
     }
 
+    [TestMethod]
+    public void EndAll_ConnectionsInEveryState_ForgetsThemAllAndEndsOnlyTheJoinedOnes()
+    {
+        var connections = new SignalRHubConnections(new SteppingTimeProvider(Now));
+        var identifiers = new UnitTestIdentifierRandom(1);
+        _ = connections.Negotiate(null, false, TimeSpan.FromSeconds(30), identifiers);
+        var upgradedId = connections.Negotiate(null, false, TimeSpan.FromSeconds(30), identifiers)!.UpgradeId;
+        connections.TakeUp(upgradedId, null, out _);
+        var suspended = connections.Negotiate(null, false, TimeSpan.FromSeconds(30), identifiers, isStateful: true)!;
+        connections.TakeUp(suspended.UpgradeId, null, out var taken);
+        connections.Suspend(taken!);
+        List<string> received = [];
+        connections.Join(new UnitTestBroadcastReceiver("joined", received));
+
+        connections.EndAll();
+
+        Assert.AreEqual(0, connections.Count);
+        CollectionAssert.AreEqual(new[] { "joined ended" }, received);
+    }
+
     private sealed class UnitTestBroadcastReceiver(string name, List<string> received) : ISignalRBroadcastReceiver
     {
         public void ReceiveBroadcast(HubInvocation invocation) => received.Add(name);
+
+        public void EndForReset() => received.Add(name + " ended");
     }
 }

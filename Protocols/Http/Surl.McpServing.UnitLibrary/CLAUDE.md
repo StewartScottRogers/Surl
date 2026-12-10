@@ -27,7 +27,9 @@ What it holds, all in namespace `Surl.McpServing`, every type `public`:
   the handler's `McpToolResult` is written as `content`/`structuredContent`/`isError` - its text blocks,
   then its `McpEmbeddedResource` blocks (`{"type":"resource","resource":{"uri","mimeType","blob"}}`, the
   bytes base64) - an
-  `McpToolFailureException` becomes `isError: true`, any other exception `-32603 Internal error`, and a
+  `McpToolFailureException` becomes `isError: true`, any other exception `-32603 Internal error` (its method, tool
+  name, exception type and message go to `McpSessionOptions.HandlerFailureReporter` when the host gave one, never
+  to the client; `Surl.Mcp` writes each to standard error as `surl-mcp: ...`, BL-2531), and a
   handler cancelled through its token gets no response.
 - Resources: `McpServerRegistry.AddResources` adds every `McpResource` (uri, name, title, description,
   mimeType) one `IMcpResourceProvider` lists, reading its list once; a URI already registered or listed
@@ -36,7 +38,7 @@ What it holds, all in namespace `Surl.McpServing`, every type `public`:
   `McpResourceMethods` answers `resources/list` paged exactly as `tools/list` is, and `resources/read`
   with one `contents` entry (`uri`, `name`, `title`, `mimeType`, `text`; `title` only for `2025-06-18`).
   Missing `uri` is `-32602 Invalid params: uri`; an unregistered URI, or a provider answering null, is
-  `-32002 Resource not found` with `data.uri` (only once a resource is added: with none, `resources/list` and `resources/read` are `-32601` unknown methods, as no `resources` capability is advertised); a provider that throws is `-32603`, and one cancelled
+  `-32002 Resource not found` with `data.uri` (only once a resource is added: with none, `resources/list` and `resources/read` are `-32601` unknown methods, as no `resources` capability is advertised); a provider that throws is `-32603` (reported with its URI as a tool failure is), and one cancelled
   through its token gets no response. Resource templates and subscriptions are not served.
 - The stdio session: `McpStreamSession.RunAsync(input, output, registry, options, token)` serves one
   session over a stream pair. `McpInputLineReader` reads newline-delimited messages (a trailing `\r` is

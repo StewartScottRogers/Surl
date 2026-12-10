@@ -9,15 +9,21 @@ namespace Surl.Core;
 /// full, so a slow reader loses events and never slows a server (ADR-0124, decision 1).
 /// </summary>
 /// <remarks>
+/// A filter that throws refuses the event, and the first such failure is delivered to this subscription alone
+/// as one <see cref="HookFailedEvent"/> whose hook ID is <see cref="FilterHookId"/> (later failures stay silent).
 /// Disposing it stops delivery: nothing published afterwards reaches it, and
 /// <see cref="ReadAllAsync"/> ends once the events already buffered have been read.
 /// </remarks>
 public sealed class SurlEventSubscription : IAsyncDisposable
 {
+    /// <summary>The <see cref="HookFailedEvent.HookId"/> of a subscription's throwing filter.</summary>
+    public const string FilterHookId = "subscription-filter";
+
     private readonly Channel<SurlEvent> events;
     private readonly Action<SurlEventSubscription> unsubscribe;
     private readonly Func<SurlEvent, bool>? filter;
     private long droppedEventCount;
+    private bool isFilterFailureReported;
 
     internal SurlEventSubscription(SurlEventSubscriptionOptions options, Action<SurlEventSubscription> unsubscribe)
     {
@@ -81,16 +87,32 @@ public sealed class SurlEventSubscription : IAsyncDisposable
         }
     }
 
-    // A filter that throws refuses the event rather than throwing into the publisher.
+    // A filter that throws refuses the event rather than throwing into the publisher. The first failure is
+    // reported once, into this subscription's own buffer, as a HookFailedEvent stamped like the event it refused.
     private bool Accepts(SurlEvent surlEvent)
     {
         try
         {
             return filter?.Invoke(surlEvent) ?? true;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            ReportFilterFailureOnce(surlEvent, exception);
+
             return false;
+        }
+    }
+
+    private void ReportFilterFailureOnce(SurlEvent refused, Exception exception)
+    {
+        if (!isFilterFailureReported)
+        {
+            isFilterFailureReported = true;
+            events.Writer.TryWrite(new HookFailedEvent(FilterHookId, HookFailure.Threw, exception.Message)
+            {
+                Sequence = refused.Sequence,
+                At = refused.At,
+            });
         }
     }
 }

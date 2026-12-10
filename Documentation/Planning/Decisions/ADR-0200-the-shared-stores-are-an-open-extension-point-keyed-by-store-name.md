@@ -641,3 +641,25 @@ Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 20
    composes the servers, registers the AMQP 0-9-1 exchanges, and only then walks the registry once, so a store that depends on
    `exchanges` loads after them. Before, a first walk before the servers skipped the optional dependency. A load failure of an
    additional store is now reported after the servers are composed, still before anything binds.
+
+## Amendment 2026-12-10 (BL-2529): a store that cannot be saved at stop makes the stop a failure
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-10; the coordinator's decision, recorded here.
+
+1. **Exit 23.** Amendment 2026-12-09 decision 2 made a failed save a log warning only, so `surl` exited 0 and `Surl.Api` and
+   `surl-mcp` reported a clean stop. Now `ComposedStores.SaveAsync` returns one `(23) Could not write <store folder>: <reason>` line
+   for each store that failed (the others still save), and `ComposedServing.ServeAsync` ends with `SurlExitCode.CouldNotWriteFile`
+   and a `SurlStartFailure` of those lines, which `surl` writes after `surl: `. The `surl: warning: Could not save ...` log line
+   is gone.
+2. **Serving that already failed stands.** When serving ended with a non-`Ok` code (`(45)`, `(6)`, `(125)`), that outcome is
+   returned unchanged and each save failure is written to the log as `surl: warning: (23) Could not write ...` instead.
+3. **`Surl.Api`.** `SurlServer.StopAsync` returns `CouldNotWriteFile` (or `InternalError` when serving crashed), and the new
+   `SurlServer.StopFailure` holds the lines, one per line, `null` when the stop was clean. It is a property, not an exception, so a
+   test's `await using` never masks the test's own failure. `StopAsync` and `DisposeAsync` release the callbacks, the serving and the
+   data-directory lock even when the recording's pump faulted; that fault is then rethrown.
+4. **`surl-mcp`.** `stop_server` answers `isError` with `StopFailure` as its text; the server is stopped and forgotten either way.
+   `RunningSurlServers.StopAsync` finishes the stop before forgetting the server; a request cancelled before it begins leaves the
+   server listed and running.
+5. **The control endpoint.** A control engine that fails while serving is written to the log as `surl: warning: the control
+   endpoint failed: <line>`; it never replaces the main outcome. (A faulted event feed could not be reproduced and is unchanged.)
+6. **Help.** The `CouldNotWriteFile` row of `surl --aihelp exit-codes` also names a store that cannot be saved at stop.

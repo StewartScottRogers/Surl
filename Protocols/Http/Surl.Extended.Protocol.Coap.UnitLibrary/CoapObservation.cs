@@ -16,6 +16,7 @@ internal sealed class CoapObservation(string location, CoapMessage notificationR
     private const int SequenceNumberMask = 0xFF_FFFF;
 
     private readonly Lock gate = new();
+    private bool isDisposed;
     private int nextSequenceNumber = firstSequenceNumber;
     private TaskCompletionSource changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -77,6 +78,25 @@ internal sealed class CoapObservation(string location, CoapMessage notificationR
         }
     }
 
+    /// <summary>Ends the observation's notifying, unless it is already released.</summary>
+    public void Stop()
+    {
+        lock (gate)
+        {
+            if (!isDisposed)
+            {
+                Stopping.Cancel();
+            }
+        }
+    }
+
     /// <summary>Releases <see cref="Stopping"/>.</summary>
-    public void Dispose() => Stopping.Dispose();
+    public void Dispose()
+    {
+        lock (gate)
+        {
+            isDisposed = true;
+            Stopping.Dispose();
+        }
+    }
 }

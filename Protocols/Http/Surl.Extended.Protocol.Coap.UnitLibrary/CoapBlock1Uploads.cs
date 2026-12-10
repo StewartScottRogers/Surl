@@ -94,7 +94,11 @@ internal sealed class CoapBlock1Uploads(ContentStore store, TimeProvider clock, 
 
     /// <summary>Discards every upload still open: the flow has ended.</summary>
     /// <returns>A task that completes when every temporary file is deleted.</returns>
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync() => DiscardAllAsync();
+
+    /// <summary>Discards every upload still open, so the flow's next block finds none; the flow goes on.</summary>
+    /// <returns>A task that completes when every temporary file is deleted.</returns>
+    public async ValueTask DiscardAllAsync()
     {
         Upload[] open;
 

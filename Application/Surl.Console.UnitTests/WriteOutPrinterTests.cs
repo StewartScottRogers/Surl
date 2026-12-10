@@ -79,6 +79,56 @@ public sealed class WriteOutPrinterTests
         Assert.AreEqual("2;1;", output.ToString());
     }
 
+    [TestMethod]
+    public async Task Dispose_OutputThrowsIOException_WarnsOnceStopsPrintingAndDoesNotRethrow()
+    {
+        var events = new SurlEventStream(TimeProvider.System);
+        var output = new ThrowingWriter();
+        var error = new StringWriter();
+        var printer = new WriteOutPrinter(events, "x", output, error);
+
+        PublishExchange(events, 1);
+        PublishExchange(events, 2);
+        await printer.DisposeAsync();
+
+        Assert.AreEqual(1, output.Attempts);
+        Assert.AreEqual("surl: warning: --write-out stopped printing: pipe closed" + Environment.NewLine, error.ToString());
+    }
+
+    [TestMethod]
+    public async Task Dispose_OutputAndErrorBothThrowIOException_DoesNotRethrow()
+    {
+        var events = new SurlEventStream(TimeProvider.System);
+        var output = new ThrowingWriter();
+        var error = new ThrowingWriter();
+        var printer = new WriteOutPrinter(events, "x", output, error);
+
+        PublishExchange(events, 1);
+        await printer.DisposeAsync();
+
+        Assert.AreEqual(1, output.Attempts);
+        Assert.AreEqual(1, error.Attempts);
+    }
+
+    private static void PublishExchange(SurlEventStream events, long id)
+    {
+        events.Publish(new ExchangeStartedEvent(id, "http://a/", "http", Client));
+        events.Publish(new ExchangeEndedEvent(id, 0, 0));
+    }
+
+    private sealed class ThrowingWriter : TextWriter
+    {
+        public int Attempts { get; private set; }
+
+        public override System.Text.Encoding Encoding => System.Text.Encoding.UTF8;
+
+        public override void Write(char value)
+        {
+            Attempts++;
+            throw new IOException("pipe closed");
+        }
+    }
+
     private sealed record UnrelatedEvent : SurlEvent;
 
     private sealed class MovableTimeProvider : TimeProvider

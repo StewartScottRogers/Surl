@@ -68,6 +68,9 @@ internal sealed class FakeListenerFactory : IListenerFactory
     /// <summary>Whether every start throws an address-in-use <see cref="ListenerBindException"/>.</summary>
     public bool BindFails { get; init; }
 
+    /// <summary>Thrown by every connection accept instead of waiting, when set.</summary>
+    public Exception? AcceptFailure { get; init; }
+
     /// <summary>Whether every start waits until it is cancelled instead of binding.</summary>
     public bool StartWaitsUntilCancelled { get; init; }
 
@@ -120,6 +123,11 @@ internal sealed class FakeListenerFactory : IListenerFactory
 
         public async ValueTask<IConnection> AcceptAsync(CancellationToken cancellationToken)
         {
+            if (factory.AcceptFailure is not null)
+            {
+                throw factory.AcceptFailure;
+            }
+
             if (factory.connectionsToAcceptByScheme.TryRemove(ListenUrl.Scheme, out var schemeConnection))
             {
                 return schemeConnection;

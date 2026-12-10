@@ -107,12 +107,14 @@ internal sealed partial class HttpRequestAnswerer
         }
 
         var committed = isTooLarge ? ContentUploadResult.TooLarge : await session.CommitAsync(cancellationToken);
+        if (committed == ContentUploadResult.TooLarge && session.WasRefusedAsOutOfSpace)
+        {
+            return Refuse(request, InsufficientStorage, null, challenges, $"{request.Method} {request.Target}: the upload was refused by the fault rule {target.Caller.RefusedByFaultRuleId} (out-of-space)");
+        }
+
         if (committed == ContentUploadResult.TooLarge)
         {
-            var refusalNote = target.Caller.RefusedByFaultRuleId is { } faultRuleId
-                ? $"the upload was refused by the fault rule {faultRuleId} (out-of-space)"
-                : $"the body went past the upload limit of {contentStore.ExposureOptions.MaxUploadBytes} bytes";
-            return RefuseTooLarge(request, challenges, refusalNote);
+            return RefuseTooLarge(request, challenges, $"the body went past the upload limit of {contentStore.ExposureOptions.MaxUploadBytes} bytes");
         }
 
         if (committed != ContentUploadResult.Written)

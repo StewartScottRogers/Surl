@@ -13,8 +13,8 @@ namespace Surl.Api;
 /// </summary>
 public sealed class SurlSeedRefusedException : InvalidOperationException
 {
-    internal SurlSeedRefusedException(StoreKind store, string refusal, string what)
-        : base($"{store}: {what} was refused: {refusal}.")
+    internal SurlSeedRefusedException(StoreKind store, string refusal, string what, Exception? cause = null)
+        : base($"{store}: {what} was refused: {refusal}.", cause)
     {
         Store = store;
         Refusal = refusal;
