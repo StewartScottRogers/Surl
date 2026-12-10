@@ -227,3 +227,5 @@ reads each by `Surl.Cookies.CookieDefinitionReader` into `SurlCommandLine.Cookie
 `Surl.Composition` hands the list to `HttpProtocolServer`, which sets the cookies over HTTP/1.x and HTTP/2, and
 to `Http3ProtocolServer`, which sets them over HTTP/3. The `http` paragraph in `AiHelpProse` says so and changes
 with it.
+
+`--seed <store>:<operation>[;<argument>=<value>]...` (category `testing` only, not in the short list, ADR-0200 decision 5, BL-2488): `ConfiguredSeedReader` reads each into `SurlCommandLine.Seeds` as a `ConfiguredSeed` (store name, operation name and the argument name/text pairs in the order written, a bare name meaning `true`, a repeated name kept). It checks only the item shape and the store name syntax (the `StoreName` rule); whether the store, the operation and its arguments exist, and that the operation is a seed, are checked at start (BL-2489). A refusal is `option --seed: <reason>`, exit 2.

@@ -54,6 +54,10 @@
   [ADR-0146](ADR-0146-how-the-amqp-1-0-container-serves-transactions-durable-subscriptions-and-source-filters.md)
   Amendment 6 (2026-11-27, BL-2012): a queue carrying a subscription description takes no direct send
   from a client, which is answered `UnknownQueue`.
+- **Amended:** the "Loaded in one order" bullet of decision 2 by
+  [ADR-0200](ADR-0200-the-shared-stores-are-an-open-extension-point-keyed-by-store-name.md) (2026-12-09, BL-2460):
+  the code loads the message bus, the mail store, the LDAP directory, the object metadata index, the DNS zones and
+  then the AMQP 0-9-1 exchanges, not content, mail, bus, metadata; see the amendment before "Alternatives considered".
 - **Builds on:** [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md) (upstream curl is the
   only oracle), ADR-0006 (every store a peer can fill is bounded), ADR-0014 (the MQTT 3.1.1
   server), ADR-0031 decisions 5 to 7 (`.surl` is never served, persistence, the lock), ADR-0032
@@ -794,6 +798,21 @@ started with every listener the test needs, both with `--directory` and in memor
 The Curl port's output is never an expected value and never ADR evidence (ADR-0083 decision 1);
 every expected byte on an original end comes from pinned upstream curl, and on an extended end from
 its specification.
+
+## Amendment 2026-12-09: the order the code loads the stores in (BL-2460)
+
+Decided by Claude under Stewart's delegation, 2026-12-09, in BL-2460; see
+[ADR-0200](ADR-0200-the-shared-stores-are-an-open-extension-point-keyed-by-store-name.md) decision 3.
+
+Decision 2's bullet "**Loaded in one order:** ... content first, then mail, then the bus, then object metadata" does
+not describe the code. `SurlServerComposition.LoadServiceStateAsync` loads the message bus, then the mail store, then
+the LDAP directory, then the object metadata index (the content store's persisted part), then the DNS zones, and
+`ComposeUnderTheLockAsync` loads the AMQP 0-9-1 exchanges after the servers are composed. **The code's order is the
+decision**: the first malformed file reported stays the same, and the rest of the bullet stands (after the
+data-directory lock and before any listener binds; each malformed file refuses the start with `CouldNotReadFile`
+(37) and the store's own `<reason>`; the order is fixed so the first malformed file reported is deterministic).
+From BL-2473 the order is derived from each store's declared `LoadsAfter` and `Dependencies` and reproduces this
+one exactly.
 
 ## Alternatives considered
 

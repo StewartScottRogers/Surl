@@ -17,6 +17,8 @@ internal sealed class RecordingSurlEventMemberWriter : ISurlEventMemberWriter
 
     public void Choice(string name, Enum value) => Members.Add((name, value.ToString()));
 
+    public void Name(string name, string value) => Members.Add((name, value));
+
     public void Bytes(string name, ReadOnlyMemory<byte> value) => Members.Add((name, Convert.ToHexString(value.Span)));
 
     public string? ValueOf(string name) => Members.Single(member => member.Name == name).Value;

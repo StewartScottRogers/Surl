@@ -1,0 +1,62 @@
+using Surl.Protocol.Abstractions;
+
+namespace Surl.Composition;
+
+/// <summary>
+/// A built-in store the start loads before any listener binds (ADR-0200, decisions 3 and 4), registered in the
+/// instance's <see cref="StoreRegistry"/> so the load order is derived from what each store declares. Its
+/// <see cref="LoadAsync"/> loads the store through the loader the start has always used, over the data directory's own
+/// files, so the loaded store keeps saving to them; it holds what that made as its <see cref="ISurlStore.Instance"/>.
+/// It is never reset, snapshotted or saved: <see cref="ComposedStores"/> registers the store's controlling entry for that.
+/// </summary>
+/// <typeparam name="T">The domain object the load makes.</typeparam>
+/// <param name="name">The store's name.</param>
+/// <param name="loadsAfter">The stores loaded before this one.</param>
+/// <param name="loadAsync">Makes the object, or says why it cannot be made.</param>
+internal sealed class LoadedServiceStore<T>(
+    StoreName name,
+    IReadOnlyList<StoreName> loadsAfter,
+    Func<CancellationToken, Task<(T? Value, string? FailureMessage)>> loadAsync) : ISurlStore
+    where T : class
+{
+    private T? loaded;
+
+    /// <inheritdoc />
+    public StoreName Name => name;
+
+    /// <inheritdoc />
+    public IReadOnlyList<StoreName> Dependencies => [];
+
+    /// <inheritdoc />
+    public IReadOnlyList<StoreName> LoadsAfter => loadsAfter;
+
+    /// <inheritdoc />
+    public IReadOnlyList<StoreAgreement> Agreements => [];
+
+    /// <inheritdoc />
+    public string? FolderName => null;
+
+    /// <summary>Gets what the load made once it has run; the store itself before then, so it matches no requested type.</summary>
+    object ISurlStore.Instance => loaded ?? (object)this;
+
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always: the controlling entry resets this store.</exception>
+    public Task ResetAsync(CancellationToken cancellationToken) =>
+        throw new NotSupportedException($"The {name.Text} store is reset through its controlling entry.");
+
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always: the controlling entry snapshots this store.</exception>
+    public Task<StoreSnapshot> TakeSnapshotAsync(long remainingBytes, CancellationToken cancellationToken) =>
+        throw new NotSupportedException($"The {name.Text} store is snapshotted through its controlling entry.");
+
+    /// <inheritdoc />
+    /// <exception cref="ServiceStateLoadException">The store cannot be loaded; its message is the start's refusal text.</exception>
+    public async Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken)
+    {
+        var (value, failureMessage) = await loadAsync(cancellationToken);
+        loaded = value ?? throw new ServiceStateLoadException(failureMessage!);
+    }
+
+    /// <inheritdoc />
+    public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => Task.CompletedTask;
+}

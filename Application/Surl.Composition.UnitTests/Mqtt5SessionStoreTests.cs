@@ -106,10 +106,10 @@ public sealed class Mqtt5SessionStoreTests
         }
 
         CollectionAssert.AreEqual(
-            new[] { (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Restored), (StoreKind.Sessions, StoreChange.Restored), (StoreKind.Sessions, StoreChange.Restored) },
+            new (StoreName, StoreChangeName)[] { (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Restored), (StoreKind.Sessions, StoreChange.Restored), (StoreKind.Sessions, StoreChange.Restored) },
             changes.Select(change => (change.Store, change.Change)).ToArray());
         CollectionAssert.AreEqual(
-            new[] { StoreKind.Content, StoreKind.Mail, StoreKind.Bus, StoreKind.Accounts, StoreKind.Exchanges, StoreKind.Producers, StoreKind.Sessions, StoreKind.Uploads },
+            new[] { StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts, StoreName.Exchanges, StoreName.Producers, StoreName.Sessions, StoreName.Uploads },
             running.Stores.RegisteredStoreOrder.ToArray());
     }
 
@@ -120,7 +120,7 @@ public sealed class Mqtt5SessionStoreTests
             StartTestSeams.Parse("--allow-anonymous", "http://127.0.0.1:0/"), new StartTestSeams().Seams, TestContext.CancellationToken);
         await using var serving = start.Serving!;
 
-        CollectionAssert.AreEqual((StoreKind[])[.. ComposedStores.StoreOrder], serving.Stores.RegisteredStoreOrder.ToArray());
+        CollectionAssert.AreEqual(ComposedStores.StoreOrder.ToArray(), serving.Stores.RegisteredStoreOrder.ToArray());
     }
 
     [TestMethod]

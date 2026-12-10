@@ -82,6 +82,9 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
     public bool WritesDeliveredTo => stores.MailDeliveredToEnabled;
 
     /// <inheritdoc/>
+    public IReadOnlyList<StoreName> StoreNames => stores.RegisteredStoreOrder;
+
+    /// <inheritdoc/>
     public async Task SeedMailAsync(string recipient, ReadOnlyMemory<byte> message, CancellationToken cancellationToken)
     {
         var result = await stores.SeedMailAsync(recipient, message, cancellationToken);
@@ -294,7 +297,7 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
     }
 
     /// <inheritdoc/>
-    public Task ResetAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) =>
+    public Task ResetAsync(IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken) =>
         RefusingAStoreConflict(async () =>
         {
             await (selectedStores is null
@@ -304,13 +307,13 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
         });
 
     /// <inheritdoc/>
-    public async Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) =>
+    public async Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken) =>
         await RefusingAStoreConflict(() => selectedStores is null
             ? stores.TakeSnapshotAsync(cancellationToken)
             : stores.TakeSnapshotAsync(selectedStores, cancellationToken));
 
     /// <inheritdoc/>
-    public Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken) =>
+    public Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken) =>
         RefusingAStoreConflict(async () =>
         {
             var taken = (ComposedSnapshot)snapshot;
@@ -457,6 +460,36 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
         }
     }
 
+    /// <inheritdoc/>
+    public IReadOnlyList<ControlStoreDescription> DescribeStores() =>
+        [.. stores.DescribeStores().Select(description => new ControlStoreDescription(description.Store, description.Operations))];
+
+    /// <inheritdoc/>
+    public async Task RunStoreOperationAsync(
+        StoreName store,
+        string operation,
+        IReadOnlyDictionary<string, StoreArgumentValue> arguments,
+        IStoreResultWriter writer,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await stores.RunOperationAsync(store, operation, arguments, writer, cancellationToken);
+        }
+        catch (StoreNotFoundException refused)
+        {
+            throw new ControlRefusalException(ControlRefusalKind.NotFound, refused.Message);
+        }
+        catch (StoreArgumentException refused)
+        {
+            throw new ControlRefusalException(ControlRefusalKind.BadRequest, refused.Message);
+        }
+        catch (StoreOperationRefusedException refused)
+        {
+            throw new ControlRefusalException(ControlRefusalKind.Conflict, refused.Message);
+        }
+    }
+
     // A store on disk asked to reset, snapshot or restore, a snapshot past its bound, or a named store that the
     // instance or the snapshot does not hold, is 409 (ADR-0124 decision 7, ADR-0195 decision 8).
     private static async Task<T> RefusingAStoreConflict<T>(Func<Task<T>> control)
@@ -471,3 +504,4 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
         }
     }
 }
+

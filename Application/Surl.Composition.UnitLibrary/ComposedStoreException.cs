@@ -14,8 +14,8 @@ public sealed class ComposedStoreException : InvalidOperationException
     /// <summary>Creates the exception with a message of its own.</summary>
     /// <param name="store">The store that refused.</param>
     /// <param name="message">Why, as a sentence.</param>
-    internal ComposedStoreException(StoreKind store, string message)
-        : base($"{store}: {message}")
+    internal ComposedStoreException(StoreName store, string message)
+        : base($"{WordsFor(store)}: {message}")
     {
         Store = store;
     }
@@ -24,12 +24,16 @@ public sealed class ComposedStoreException : InvalidOperationException
     /// <param name="store">The store that refused.</param>
     /// <param name="done">What it was not, such as <c>reset</c>.</param>
     /// <param name="refusal">The store's refusal.</param>
-    internal ComposedStoreException(StoreKind store, string done, InvalidOperationException refusal)
-        : base($"{store}: the store could not be {done}. {refusal.Message}", refusal)
+    internal ComposedStoreException(StoreName store, string done, InvalidOperationException refusal)
+        : base($"{WordsFor(store)}: the store could not be {done}. {refusal.Message}", refusal)
     {
         Store = store;
     }
 
     /// <summary>The store that refused.</summary>
-    public StoreKind Store { get; }
+    public StoreName Store { get; }
+
+    // A built-in store keeps the words it has always had in a refusal (its StoreKind member name); a custom one its own.
+    private static string WordsFor(StoreName store) =>
+        store.TryGetStoreKind(out var kind) ? kind.ToString() : store.Text;
 }

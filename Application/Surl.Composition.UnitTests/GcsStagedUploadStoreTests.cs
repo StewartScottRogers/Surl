@@ -28,7 +28,7 @@ public sealed class GcsStagedUploadStoreTests
         await serving.Stores.ResetAsync(StoreKind.Uploads, TestContext.CancellationToken);
         await serving.Stores.RestoreAsync(snapshot, TestContext.CancellationToken);
 
-        List<(StoreChange, string?)> changes = [];
+        List<(StoreChangeName, string?)> changes = [];
         while (subscription.TryRead(out var surlEvent))
         {
             var change = (StoreChangedEvent)surlEvent!;
@@ -39,7 +39,7 @@ public sealed class GcsStagedUploadStoreTests
         }
 
         Assert.AreEqual(0, snapshot.ByteCount);
-        CollectionAssert.AreEqual(new[] { (StoreChange.Reset, (string?)"gcs"), (StoreChange.Restored, "gcs") }, changes);
+        CollectionAssert.AreEqual(new (StoreChangeName, string?)[] { (StoreChange.Reset, "gcs"), (StoreChange.Restored, "gcs") }, changes);
     }
 
     [TestMethod]

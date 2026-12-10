@@ -237,17 +237,56 @@ public sealed class ObjectMetadataIndex
         await gate.WaitAsync(cancellationToken);
         try
         {
-            var bytes = await ReadIndexBytesAsync(IndexPath, cancellationToken);
-            var loaded = bytes is null ? [] : DecodeIndex(IndexPath, bytes);
-            entries.Clear();
-            foreach (var (key, entry) in loaded)
-            {
-                entries.Add(key, entry);
-            }
+            ReplaceEntriesWithDecoded(IndexPath, await ReadIndexBytesAsync(IndexPath, cancellationToken));
         }
         finally
         {
             gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Loads the index from <paramref name="source"/>, the bytes of the index file read by some other
+    /// means (a store folder, ADR-0200 decision 2), replacing what is held in memory; does nothing, and
+    /// reads nothing, when the index is held in memory only. A <see langword="null"/> source is no index file yet.
+    /// </summary>
+    /// <param name="source">The index file's bytes, or <see langword="null"/> when there is no file; read to its end.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <exception cref="ObjectMetadataIndexLoadException">The source does not parse or passes a bound (its message is
+    /// <see cref="MalformedIndexReason"/>).</exception>
+    public async Task LoadFromAsync(Stream? source, CancellationToken cancellationToken)
+    {
+        if (IndexPath is null)
+        {
+            return;
+        }
+
+        byte[]? bytes = null;
+        if (source is not null)
+        {
+            using var buffer = new MemoryStream();
+            await source.CopyToAsync(buffer, cancellationToken);
+            bytes = buffer.ToArray();
+        }
+
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            ReplaceEntriesWithDecoded(IndexPath, bytes);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private void ReplaceEntriesWithDecoded(string indexPath, byte[]? bytes)
+    {
+        var loaded = bytes is null ? [] : DecodeIndex(indexPath, bytes);
+        entries.Clear();
+        foreach (var (key, entry) in loaded)
+        {
+            entries.Add(key, entry);
         }
     }
 

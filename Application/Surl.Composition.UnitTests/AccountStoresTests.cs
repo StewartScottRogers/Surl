@@ -20,7 +20,7 @@ public sealed class AccountStoresTests
     {
         await using var serving = await ComposeAsync("--allow-anonymous", "http://127.0.0.1:0");
 
-        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreKind.ProxyAccounts);
+        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.ProxyAccounts);
         Assert.ThrowsExactly<InvalidOperationException>(() => serving.Stores.AddProxyAccount(new Account("eve", "pw")));
         Assert.ThrowsExactly<InvalidOperationException>(() => serving.Stores.RemoveProxyAccount("eve"));
     }
@@ -41,11 +41,11 @@ public sealed class AccountStoresTests
 
         var changes = Drain(subscription).OfType<StoreChangedEvent>().ToList();
         CollectionAssert.AreEqual(
-            new[] { StoreChange.AccountAdded, StoreChange.AccountRemoved, StoreChange.Restored, StoreChange.Reset },
+            new StoreChangeName[] { StoreChange.AccountAdded, StoreChange.AccountRemoved, StoreChange.Restored, StoreChange.Reset },
             changes.Select(change => change.Change).ToArray());
         Assert.IsTrue(changes.All(change => change.Store == StoreKind.ProxyAccounts));
         CollectionAssert.AreEqual(
-            new[] { StoreKind.Content, StoreKind.Mail, StoreKind.Bus, StoreKind.Accounts, StoreKind.ProxyAccounts },
+            new[] { StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts, StoreName.ProxyAccounts },
             stores.RegisteredStoreOrder.Take(5).ToArray());
     }
 
@@ -64,7 +64,7 @@ public sealed class AccountStoresTests
     {
         await using var serving = await ComposeAsync("--allow-anonymous", "http://127.0.0.1:0");
 
-        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreKind.TlsSrpAccounts);
+        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.TlsSrpAccounts);
         Assert.ThrowsExactly<InvalidOperationException>(() => serving.Stores.AddTlsSrpAccount("eve", "pw"));
         Assert.ThrowsExactly<InvalidOperationException>(() => serving.Stores.RemoveTlsSrpAccount("eve"));
     }
@@ -85,10 +85,10 @@ public sealed class AccountStoresTests
 
         var changes = Drain(subscription).OfType<StoreChangedEvent>().ToList();
         CollectionAssert.AreEqual(
-            new[] { StoreChange.AccountAdded, StoreChange.AccountRemoved, StoreChange.Restored, StoreChange.Reset },
+            new StoreChangeName[] { StoreChange.AccountAdded, StoreChange.AccountRemoved, StoreChange.Restored, StoreChange.Reset },
             changes.Select(change => change.Change).ToArray());
         Assert.IsTrue(changes.All(change => change.Store == StoreKind.TlsSrpAccounts));
-        Assert.AreEqual(StoreKind.TlsSrpAccounts, stores.RegisteredStoreOrder[4]);
+        Assert.AreEqual(StoreName.TlsSrpAccounts, stores.RegisteredStoreOrder[4]);
     }
 
     [TestMethod]

@@ -50,7 +50,16 @@ internal static class SurlEventFacts
 
     private static bool IsOfKindAndStore(SurlEvent surlEvent, SurlEventQuery query) =>
         (query.Kind is null || KindOf(surlEvent) == query.Kind)
-        && (query.Store is null || (surlEvent is StoreChangedEvent change && change.Store == query.Store));
+        && IsOfStore(surlEvent, query);
+
+    private static bool IsOfStore(SurlEvent surlEvent, SurlEventQuery query) =>
+        surlEvent is StoreChangedEvent change
+            ? IsStore(change.Store, query)
+            : query.Store is null && query.StoreName is null;
+
+    private static bool IsStore(StoreName changed, SurlEventQuery query) =>
+        (query.Store is not { } kind || changed == kind)
+        && (query.StoreName is not { } name || changed == name);
 
     private static bool IsNamed(SurlEvent surlEvent, SurlEventQuery query) =>
         query.Name is not { } name

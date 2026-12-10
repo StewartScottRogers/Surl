@@ -73,6 +73,8 @@ internal sealed class McpTestHost : IAsyncDisposable
         AddFault = AddFaultTool.Create(Servers);
         ListFaults = ListFaultsTool.Create(Servers);
         RemoveFault = RemoveFaultTool.Create(Servers);
+        ListStoreOperations = ListStoreOperationsTool.Create(Servers);
+        RunStoreOperation = RunStoreOperationTool.Create(Servers);
     }
 
     public ApiTestSeams Seams { get; }
@@ -155,6 +157,10 @@ internal sealed class McpTestHost : IAsyncDisposable
     public McpTool ListFaults { get; }
 
     public McpTool RemoveFault { get; }
+
+    public McpTool ListStoreOperations { get; }
+
+    public McpTool RunStoreOperation { get; }
 
     /// <summary>Parses <paramref name="json"/> as a tool's arguments.</summary>
     public static JsonElement Arguments(string json)

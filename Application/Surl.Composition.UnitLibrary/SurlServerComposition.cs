@@ -261,44 +261,95 @@ public static partial class SurlServerComposition
         MailDomainConfiguration? mailDomains = null,
         MessageBusConfiguration? busConfiguration = null)
     {
-        var (messageBus, messageBusFailure) = await LoadMessageBusAsync(
-            ComposeMessageBusFiles(commandLine, fileSystem), commandLine, timeProvider, events, faults, cancellationToken, busConfiguration);
-        if (messageBus is null)
-        {
-            return (null, messageBusFailure);
-        }
-
-        var (mailStore, mailStoreFailure) = await LoadMailStoreAsync(
-            ComposeMailStoreFiles(commandLine, fileSystem), commandLine, accountNames, timeProvider, events, faults, cancellationToken, mailDomains);
-        if (mailStore is null)
-        {
-            return (null, mailStoreFailure);
-        }
-
-        var (ldapServer, ldapFailure) = await LoadLdapServerAsync(
-            ComposeLdapDirectoryFile(commandLine, fileSystem),
+        var registry = new StoreRegistry();
+        return await LoadServiceStateAsync(
+            registry,
+            new StoreLoadWalk(registry, fileSystem, commandLine.DataDirectory),
+            commandLine,
+            fileSystem,
             authenticationPolicy,
+            accountNames,
             isTlsUpgradeAvailable,
             timeProvider,
+            events,
+            faults,
             cancellationToken,
-            events);
-        if (ldapServer is null)
-        {
-            return (null, ldapFailure);
-        }
-
-        var (index, indexFailure) = await LoadObjectMetadataIndexAsync(
-            ComposeObjectMetadataIndex(commandLine, fileSystem, events), cancellationToken);
-        if (index is null)
-        {
-            return (null, indexFailure);
-        }
-
-        var (zones, zoneFailure) = await LoadDnsZonesAsync(ComposeDnsZoneFolder(commandLine, fileSystem), cancellationToken, events);
-        return zones is null
-            ? (null, zoneFailure)
-            : (new ServiceState(messageBus, mailStore, ldapServer, index) { DnsZones = zones }, null);
+            mailDomains,
+            busConfiguration);
     }
+
+    // Registers the built-in stores the start loads in <paramref name="registry"/>, then walks the registry in the
+    // order the stores' declarations derive (ADR-0200 decisions 3 and 4); the typed state is read back from it.
+    internal static async Task<(ServiceState? State, string? FailureMessage)> LoadServiceStateAsync(
+        StoreRegistry registry,
+        StoreLoadWalk walk,
+        SurlCommandLine commandLine,
+        IContentFileSystem fileSystem,
+        AuthenticationPolicy authenticationPolicy,
+        IReadOnlyList<string> accountNames,
+        bool isTlsUpgradeAvailable,
+        TimeProvider timeProvider,
+        ISurlEventPublisher events,
+        IFaultPlan faults,
+        CancellationToken cancellationToken,
+        MailDomainConfiguration? mailDomains,
+        MessageBusConfiguration? busConfiguration)
+    {
+        registry.AddBuiltIn(new LoadedServiceStore<MessageBus.MessageBus>(
+            StoreName.Bus,
+            [],
+            token => LoadMessageBusAsync(
+                ComposeMessageBusFiles(commandLine, fileSystem), commandLine, timeProvider, events, faults, token, busConfiguration)));
+        registry.AddBuiltIn(new LoadedServiceStore<MailboxStore>(
+            StoreName.Mail,
+            [StoreName.Bus],
+            token => LoadMailStoreAsync(
+                ComposeMailStoreFiles(commandLine, fileSystem), commandLine, accountNames, timeProvider, events, faults, token, mailDomains)));
+        registry.AddBuiltIn(new LoadedServiceStore<LdapProtocolServer>(
+            StoreName.Directory,
+            [StoreName.Mail],
+            token => LoadLdapServerAsync(
+                ComposeLdapDirectoryFile(commandLine, fileSystem), authenticationPolicy, isTlsUpgradeAvailable, timeProvider, token, events)));
+        registry.AddBuiltIn(new LoadedServiceStore<ObjectMetadataIndex>(
+            StoreName.Content,
+            [StoreName.Directory],
+            token => LoadObjectMetadataIndexAsync(ComposeObjectMetadataIndex(commandLine, fileSystem, events), token)));
+        registry.AddBuiltIn(new LoadedServiceStore<DnsZoneSet>(
+            StoreName.Zones,
+            [StoreName.Content],
+            token => LoadDnsZonesAsync(ComposeDnsZoneFolder(commandLine, fileSystem), token, events)));
+        if (await walk.RunAsync(cancellationToken) is { } failure)
+        {
+            return (null, failure);
+        }
+
+        return (
+            new ServiceState(
+                registry.GetStore<MessageBus.MessageBus>(),
+                registry.GetStore<MailboxStore>(),
+                registry.GetStore<LdapProtocolServer>(),
+                registry.GetStore<ObjectMetadataIndex>())
+            {
+                DnsZones = registry.GetStore<DnsZoneSet>(),
+            },
+            null);
+    }
+
+    // Registers the AMQP 0-9-1 exchanges, which exist only once the servers are composed, so a second walk loads them
+    // after the zones (ADR-0200 decision 3). Without --directory loading them does nothing.
+    internal static void RegisterAmqp0Exchanges(
+        StoreRegistry registry,
+        IReadOnlyList<IProtocolServer> servers,
+        SurlCommandLine commandLine,
+        IContentFileSystem fileSystem) =>
+        registry.AddBuiltIn(new LoadedServiceStore<IReadOnlyList<IProtocolServer>>(
+            StoreName.Exchanges,
+            [StoreName.Zones],
+            async token =>
+            {
+                var failure = await LoadAmqp0ExchangesAsync(servers, commandLine, fileSystem, token);
+                return (failure is null ? servers : null, failure);
+            }));
 
     /// <summary>
     /// Chooses the folder the DNS server's zones are read from (ADR-0092 decision 1):

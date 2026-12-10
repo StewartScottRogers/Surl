@@ -18,7 +18,7 @@ namespace Surl.Control;
 /// The name a store change touched, matched exactly or as a segment prefix (<c>/uploads</c> matches <c>/uploads/a.csv</c>
 /// and not <c>/uploads2</c>), case-sensitive; no other kind of event matches when set.
 /// </param>
-internal sealed record ControlEventQuery(long After, string? Kind, string? Scheme, string? ListenUrl, string? Account, StoreKind? Store = null, string? Name = null)
+internal sealed record ControlEventQuery(long After, string? Kind, string? Scheme, string? ListenUrl, string? Account, StoreName? Store = null, string? Name = null)
 {
     /// <summary>Whether <paramref name="surlEvent"/> is one this query asks for.</summary>
     /// <param name="surlEvent">An event.</param>
@@ -44,7 +44,7 @@ internal sealed record ControlEventQuery(long After, string? Kind, string? Schem
     private bool MatchesAccount(SurlEvent surlEvent) => Account is null || Account == ControlEventKinds.AccountOf(surlEvent);
 
     private bool MatchesStore(SurlEvent surlEvent) =>
-        Store is null || surlEvent is StoreChangedEvent change && change.Store == Store;
+        Store is null || surlEvent is StoreChangedEvent change && Store.Value == change.Store;
 
     private bool MatchesName(SurlEvent surlEvent) =>
         Name is null || surlEvent is StoreChangedEvent change && IsNameOrInsideIt(change.Name, Name);
@@ -59,3 +59,4 @@ internal sealed record ControlEventQuery(long After, string? Kind, string? Schem
     private static ExchangeStartedEvent? ExchangeOf(SurlEvent surlEvent, IReadOnlyDictionary<long, ExchangeStartedEvent> exchanges) =>
         ControlEventKinds.ExchangeIdOf(surlEvent) is { } exchangeId ? exchanges.GetValueOrDefault(exchangeId) : null;
 }
+

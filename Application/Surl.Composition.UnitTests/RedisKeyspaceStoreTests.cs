@@ -63,7 +63,7 @@ public sealed class RedisKeyspaceStoreTests
         StringAssert.Contains(afterReset, "$-1\r\n");
         StringAssert.Contains(afterRestore, "$1\r\nv\r\n");
         CollectionAssert.AreEqual(
-            new[] { StoreKind.Content, StoreKind.Mail, StoreKind.Bus, StoreKind.Accounts, StoreKind.Keyspace, StoreKind.Exchanges, StoreKind.Producers, StoreKind.Sessions, StoreKind.Uploads },
+            new[] { StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts, StoreName.Keyspace, StoreName.Exchanges, StoreName.Producers, StoreName.Sessions, StoreName.Uploads },
             running.Stores.RegisteredStoreOrder.ToArray());
     }
 
@@ -100,7 +100,7 @@ public sealed class RedisKeyspaceStoreTests
         var refusal = await Assert.ThrowsExactlyAsync<ComposedStoreException>(() => bounded.TakeSnapshotAsync(TestContext.CancellationToken));
 
         Assert.AreEqual(103, snapshot.ByteCount);
-        Assert.AreEqual(StoreKind.Keyspace, refusal.Store);
+        Assert.AreEqual(StoreName.Keyspace, refusal.Store);
     }
 
     [TestMethod]
@@ -115,13 +115,13 @@ public sealed class RedisKeyspaceStoreTests
         await running.Stores.ResetAsync(StoreKind.Keyspace, TestContext.CancellationToken);
         await running.Stores.RestoreAsync(snapshot, TestContext.CancellationToken);
 
-        List<StoreChange> changes = [];
+        List<StoreChangeName> changes = [];
         while (subscription.TryRead(out var surlEvent))
         {
             changes.Add(((StoreChangedEvent)surlEvent!).Change);
         }
 
-        CollectionAssert.AreEqual(new[] { StoreChange.Seeded, StoreChange.Reset, StoreChange.Restored }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.Seeded, StoreChange.Reset, StoreChange.Restored }, changes);
     }
 
     [TestMethod]
@@ -150,7 +150,7 @@ public sealed class RedisKeyspaceStoreTests
         Assert.IsNull(start.Failure);
         await using var running = start.Serving!;
 
-        CollectionAssert.DoesNotContain(running.Stores.RegisteredStoreOrder.ToArray(), StoreKind.Keyspace);
+        CollectionAssert.DoesNotContain(running.Stores.RegisteredStoreOrder.ToArray(), StoreName.Keyspace);
     }
 
     private static RedisKeyspace KeyspaceWith(int valueBytes)

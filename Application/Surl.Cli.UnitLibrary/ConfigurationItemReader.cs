@@ -246,7 +246,7 @@ internal static class ConfigurationItemReader
     }
 
     /// <summary>A name, key, list member or access word: non-empty, decoded, no control character.</summary>
-    private static string? ReadName(string raw, out string name)
+    internal static string? ReadName(string raw, out string name)
     {
         var failure = ReadField(raw, out name);
         if (failure is not null)
@@ -258,7 +258,7 @@ internal static class ConfigurationItemReader
     }
 
     /// <summary>A password or path: non-empty, decoded, no U+0000.</summary>
-    private static string? ReadText(string raw, out string text)
+    internal static string? ReadText(string raw, out string text)
     {
         var failure = ReadField(raw, out text);
         if (failure is not null)

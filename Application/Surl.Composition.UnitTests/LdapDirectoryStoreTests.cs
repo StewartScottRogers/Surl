@@ -58,7 +58,7 @@ public sealed class LdapDirectoryStoreTests
         Assert.IsFalse(Contains(afterReset, ExampleDn));
         Assert.IsTrue(Contains(afterRestore, ExampleDn));
         CollectionAssert.AreEqual(
-            new[] { StoreKind.Content, StoreKind.Mail, StoreKind.Bus, StoreKind.Accounts, StoreKind.Directory },
+            new[] { StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts, StoreName.Directory },
             running.Stores.RegisteredStoreOrder.ToArray());
     }
 
@@ -90,13 +90,13 @@ public sealed class LdapDirectoryStoreTests
         await running.Stores.ResetAsync(StoreKind.Directory, TestContext.CancellationToken);
         await running.Stores.RestoreAsync(snapshot, TestContext.CancellationToken);
 
-        List<StoreChange> changes = [];
+        List<StoreChangeName> changes = [];
         while (subscription.TryRead(out var surlEvent))
         {
             changes.Add(((StoreChangedEvent)surlEvent!).Change);
         }
 
-        CollectionAssert.AreEqual(new[] { StoreChange.Seeded, StoreChange.Reset, StoreChange.Restored }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.Seeded, StoreChange.Reset, StoreChange.Restored }, changes);
     }
 
     [TestMethod]

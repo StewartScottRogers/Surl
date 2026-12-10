@@ -166,6 +166,13 @@ public static partial class SurlServerComposition
     private static SurlServerStart Refuse(SurlExitCode exitCode, params string[] lines) =>
         new(new SurlStartFailure(exitCode, lines), null);
 
+    // A route the mail store refuses, or a store registered wrongly, is a mistake in the options (2); a file a store
+    // could not read is (37).
+    private static SurlServerStart RefuseLoad(string failureMessage) =>
+        Refuse(
+            failureMessage.StartsWith("(2)", StringComparison.Ordinal) ? SurlExitCode.FailedInit : SurlExitCode.CouldNotReadFile,
+            failureMessage);
+
     // --auth gssapi without --keytab (ADR-0057, decision 1), then an --ssh-ciphers or --ssh-macs
     // name surl cannot offer (ADR-0066): the first refusal of the options' consistency.
     private static string? FindOptionRefusal(SurlCommandLine commandLine) =>
@@ -428,10 +435,14 @@ public static partial class SurlServerComposition
         CancellationToken cancellationToken)
     {
         var isTlsUpgradeAvailable = ServerTlsComposition.IsTlsUpgradeAvailable(commandLine);
+        var registry = new StoreRegistry();
+        var walk = new StoreLoadWalk(registry, fileSystem, commandLine.DataDirectory);
         (ServiceState? State, string? FailureMessage) loaded;
         try
         {
             loaded = await LoadServiceStateAsync(
+                registry,
+                walk,
                 commandLine,
                 fileSystem,
                 authentication.SchemePolicies.For("ldap"),
@@ -452,10 +463,7 @@ public static partial class SurlServerComposition
 
         if (loaded.State is null)
         {
-            // A route the mail store refuses is a mistake in the options (2), not a file it could not read (37).
-            return Refuse(
-                loaded.FailureMessage!.StartsWith("(2)", StringComparison.Ordinal) ? SurlExitCode.FailedInit : SurlExitCode.CouldNotReadFile,
-                loaded.FailureMessage);
+            return RefuseLoad(loaded.FailureMessage!);
         }
 
         var boundProxyEndPoints = new BoundProxyEndPoints();
@@ -479,6 +487,7 @@ public static partial class SurlServerComposition
             MqttHoldSubscriptionCount = commandLine.MqttHoldSubscriptionCount,
             Mqtt5DisconnectsAfterRetained = commandLine.Mqtt5DisconnectAfterRetained,
             Cookies = commandLine.Cookies,
+            Stores = registry,
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,
@@ -498,9 +507,10 @@ public static partial class SurlServerComposition
                 new ExtendedProtocolServerServices(services)),
             .. ComposeProtocolServers([.. seams.AdditionalProtocolServers.Select(additional => additional.Registration)], services),
         ];
-        if (await LoadAmqp0ExchangesAsync(servers, commandLine, fileSystem, cancellationToken) is { } exchangeFailure)
+        RegisterAmqp0Exchanges(registry, servers, commandLine, fileSystem);
+        if (await walk.RunAsync(cancellationToken) is { } exchangeFailure)
         {
-            return Refuse(SurlExitCode.CouldNotReadFile, exchangeFailure);
+            return RefuseLoad(exchangeFailure);
         }
 
         var served = commandLine with
@@ -508,7 +518,23 @@ public static partial class SurlServerComposition
             ListenUrls = [.. commandLine.ListenUrls, .. seams.AdditionalProtocolServers.SelectMany(additional => additional.ListenUrls)],
         };
         var stores = ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments);
-        return ComposeServing(served, seams, servers, stores, authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints);
+        var serving = ComposeServing(served, seams, servers, stores, authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints);
+        return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
+    }
+
+    // The --seed items, in order, once every store is composed and before any listener binds (ADR-0200 decision 5, BL-2489);
+    // a refused one ends the start and releases the lock the serving holds.
+    private static async Task<SurlServerStart> SeedThenReturnAsync(
+        SurlServerStart start, SurlCommandLine commandLine, CancellationToken cancellationToken)
+    {
+        var refusal = await CommandLineStoreSeeds.ApplyAsync(start.Serving!.Stores, commandLine.Seeds, cancellationToken);
+        if (refusal is null)
+        {
+            return start;
+        }
+
+        await start.Serving.DisposeAsync();
+        return Refuse(SurlExitCode.FailedInit, refusal);
     }
 
 
@@ -532,7 +558,7 @@ public static partial class SurlServerComposition
             state.MailStore,
             state.MessageBus,
             authentication.Policy.Settings.Accounts,
-            additionalRegistrations: [.. redis, .. (ldap is null ? new List<ComposedStoreRegistration>() : [LdapDirectoryStoreRegistration.For(ldap)]), .. ControlledBrokerAndSessionStores(servers, instruments.Events), .. dns, .. ControlledUploads(servers, contentStore, instruments.Events)],
+            additionalRegistrations: [.. redis, .. (ldap is null ? new List<ISurlStore>() : [LdapDirectoryStoreRegistration.For(ldap)]), .. ControlledBrokerAndSessionStores(servers, instruments.Events), .. dns, .. ControlledUploads(servers, contentStore, instruments.Events)],
             ldapServer: ldap,
             redisKeyspace: redis.Count > 0 ? services.RedisKeyspace : null,
             dnsZones: dns.Count > 0 ? state.DnsZones : null,
@@ -541,15 +567,15 @@ public static partial class SurlServerComposition
     }
     // The Redis keyspace joins the order after the accounts when a redis server is composed and a redis or rediss
     // listen URL is served (ADR-0158 decision 5); with SURL_EXTENSIONS=0 there is no server and so no store.
-    private static List<ComposedStoreRegistration> ControlledRedisKeyspace(IProtocolServer[] servers, bool isServed, ComposedProtocolServices services) =>
+    private static List<ISurlStore> ControlledRedisKeyspace(IProtocolServer[] servers, bool isServed, ComposedProtocolServices services) =>
         isServed && servers.OfType<RedisServer>().Any() ? [RedisKeyspaceStoreRegistration.For(services.RedisKeyspace)] : [];
 
     // The DNS zones join the order after the broker and session stores (BL-1165: the exchanges already follow the directory) and before the uploads, when a dns server is composed and a dns listen URL is served (ADR-0158 decision 5).
-    private static List<ComposedStoreRegistration> ControlledDnsZones(IProtocolServer[] servers, bool isServed, DnsZoneSet zones) =>
+    private static List<ISurlStore> ControlledDnsZones(IProtocolServer[] servers, bool isServed, DnsZoneSet zones) =>
         isServed && IsDnsComposed(servers) ? [DnsZoneStoreRegistration.For(zones)] : [];
 
     // The open uploads the composed object servers hold (ADR-0167 decision 3), after the content their temporary files live in.
-    private static List<ComposedStoreRegistration> ControlledUploads(IProtocolServer[] servers, ContentStore content, SurlEventStream events) =>
+    private static List<ISurlStore> ControlledUploads(IProtocolServer[] servers, ContentStore content, SurlEventStream events) =>
         [.. new[]
         {
             SameKindStoreRegistrations.Combine(
@@ -558,7 +584,7 @@ public static partial class SurlServerComposition
                 AzureStagedUploadStoreRegistration.For([.. servers.OfType<AzureStorageProtocolServer>()], content, events),
                 GcsStagedUploadStoreRegistration.For([.. servers.OfType<GoogleCloudStorageProtocolServer>()], content, events),
                 OciUploadStoreRegistration.For([.. servers.OfType<OciRegistryProtocolServer>()], content, events)),
-        }.OfType<ComposedStoreRegistration>()];
+        }.OfType<ISurlStore>()];
 
     private static bool ServesScheme(SurlCommandLine commandLine, params string[] schemes) =>
         commandLine.ListenUrls.Any(url => schemes.Contains(url.Scheme));
@@ -571,7 +597,7 @@ public static partial class SurlServerComposition
     // The broker and session stores the composed servers hold beside the bus (ADR-0159 decision 3, ADR-0167), each only when
     // its server is composed: the AMQP 0-9-1 exchanges, the Kafka producers, then the one sessions entry (MQTT 5 sessions,
     // OCI tokens, MCP OAuth state and sessions, in that order).
-    private static List<ComposedStoreRegistration> ControlledBrokerAndSessionStores(IProtocolServer[] servers, SurlEventStream events) =>
+    private static List<ISurlStore> ControlledBrokerAndSessionStores(IProtocolServer[] servers, SurlEventStream events) =>
         [.. new[]
         {
             Amqp0ExchangeStoreRegistration.For([.. servers.OfType<Amqp0Broker>()], events),
@@ -581,7 +607,7 @@ public static partial class SurlServerComposition
                 Mqtt5SessionStoreRegistration.For([.. servers.OfType<Mqtt5Broker>()], events),
                 OciTokenStoreRegistration.For([.. servers.OfType<OciRegistryProtocolServer>()], events),
                 McpSessionStoreRegistration.For([.. servers.OfType<McpProtocolServer>()], events)),
-        }.OfType<ComposedStoreRegistration>()];
+        }.OfType<ISurlStore>()];
 
     // How the proxies reach origins, over the rule --proxy-allow-origin and the proxy listen URLs make
     // (ADR-0088 decision 2); the host's seam when it gives one.

@@ -61,7 +61,7 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
             Scheme = StringOrNull(arguments, "scheme"),
             ListenUrl = listenUrl,
             Account = StringOrNull(arguments, "account"),
-            Store = ReadStore(arguments),
+            StoreName = ReadStore(arguments),
             Name = StringOrNull(arguments, "name"),
             AfterSequence = arguments.TryGetProperty("after_sequence", out var after) ? after.GetWholeInt64() : 0,
         };
@@ -100,15 +100,15 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
 
     private static string KindEnumList() => string.Join(", ", AllKinds.Select(kind => "\"" + kind + "\""));
 
-    private static StoreKind? ReadStore(JsonElement arguments)
+    private static StoreName? ReadStore(JsonElement arguments)
     {
         if (!arguments.TryGetProperty("store", out var store))
         {
             return null;
         }
 
-        // The schema has already restricted the value to the snake_case names of StoreKind.
-        return Enum.GetValues<StoreKind>().Single(kind => JsonNamingPolicy.SnakeCaseLower.ConvertName(kind.ToString()) == store.GetString());
+        // The schema has already restricted the value to the snake_case names of the 13 well-known stores.
+        return new StoreName(store.GetString()!);
     }
 
     private static string? StringOrNull(JsonElement arguments, string name) =>

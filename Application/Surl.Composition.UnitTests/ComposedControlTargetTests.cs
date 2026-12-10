@@ -426,7 +426,7 @@ public sealed class ComposedControlTargetTests
         var target = TargetOf(serving);
         var snapshot = await target.SnapshotAsync(null, TestContext.CancellationToken);
         await target.AddAccountAsync("bob", "builder", TestContext.CancellationToken);
-        StoreKind[] named = [StoreKind.Accounts, StoreKind.Keyspace];
+        StoreName[] named = [StoreKind.Accounts, StoreKind.Keyspace];
 
         var refusals = new[]
         {

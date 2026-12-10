@@ -19,11 +19,8 @@ internal static class StoreArguments
     /// <summary>Reads <c>stores</c>.</summary>
     /// <param name="arguments">The tool's arguments, which the input schema has already checked.</param>
     /// <returns>The stores named, or <see langword="null"/> when the argument is absent.</returns>
-    internal static IReadOnlyCollection<StoreKind>? Read(JsonElement arguments) =>
+    internal static IReadOnlyCollection<StoreName>? Read(JsonElement arguments) =>
         arguments.TryGetProperty("stores", out var stores)
-            ? [.. stores.EnumerateArray().Select(store => ReadStore(store.GetString()!))]
+            ? [.. stores.EnumerateArray().Select(store => new StoreName(store.GetString()!))]
             : null;
-
-    private static StoreKind ReadStore(string name) =>
-        Enum.GetValues<StoreKind>().Single(kind => JsonNamingPolicy.SnakeCaseLower.ConvertName(kind.ToString()) == name);
 }

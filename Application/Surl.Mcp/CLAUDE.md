@@ -28,7 +28,7 @@ standard output, and they serve no session.
   `set_key`, `add_ldap_entries`, `add_dns_zone`, `remove_account`, `add_proxy_account`, `remove_proxy_account`,
   `add_tls_srp_account`, `remove_tls_srp_account`, `set_account_password`, `set_proxy_account_password`,
   `set_tls_srp_account_password`, `reset_server`, `snapshot_server`, `restore_server`, `add_fault`,
-  `list_faults` and `remove_fault`. The decisions behind them:
+  `list_faults`, `remove_fault`, `list_store_operations` and `run_store_operation`. The decisions behind them:
 
   | Tools | Decided in |
   | --- | --- |
@@ -41,6 +41,7 @@ standard output, and they serve no session.
   | `read_key`, `list_keys`, `read_directory`, `read_zone` | ADR-0164 decision 9 |
   | `add_proxy_account`, `remove_proxy_account`, `add_tls_srp_account`, `remove_tls_srp_account` | ADR-0170 decision 4 |
   | `set_account_password`, `set_proxy_account_password`, `set_tls_srp_account_password` | ADR-0132 amendment 1 |
+  | `list_store_operations`, `run_store_operation` | ADR-0200 decision 5 |
 
   After the tools it adds the `surl://aihelp` resources with one `AddResources(new AiHelpResourceProvider())`
   line (ADR-0103 decision 6) and serves one session through `McpStreamSession`, with `serverInfo`

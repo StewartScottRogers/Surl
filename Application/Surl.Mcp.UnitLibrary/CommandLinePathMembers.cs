@@ -95,6 +95,7 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.TopicMaps),
         nameof(SurlCommandLine.TopicAccess),
         nameof(SurlCommandLine.Faults),
+        nameof(SurlCommandLine.Seeds),
         nameof(SurlCommandLine.ControlListenUrl),
         nameof(SurlCommandLine.RandomSeed),
         nameof(SurlCommandLine.AllowAnonymous),

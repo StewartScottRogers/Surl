@@ -71,6 +71,25 @@ public sealed class ControlEventWriterTests
             json);
     }
 
+    [TestMethod]
+    public void ToJson_StoreChangeOfACustomStore_WritesItsName()
+    {
+        var surlEvent = new StoreChangedEvent(new StoreName("calendar"), StoreChange.Created, "meeting", null, 4) { Sequence = 2, At = At };
+
+        StringAssert.Contains(Written(surlEvent), "\"store\":\"calendar\"");
+    }
+
+    [TestMethod]
+    public void ToJson_StoreChangeOfACustomName_WritesItsNameAndStore()
+    {
+        var surlEvent = new StoreChangedEvent(new StoreName("calendar"), new StoreChangeName("event_moved"), "meeting", null, 4) { Sequence = 2, At = At };
+
+        string json = Written(surlEvent);
+
+        StringAssert.Contains(json, "\"store\":\"calendar\"");
+        StringAssert.Contains(json, "\"change\":\"event_moved\"");
+    }
+
     private static readonly DateTimeOffset At = new(2026, 11, 6, 10, 0, 0, TimeSpan.Zero);
 
     private static string Written(SurlEvent surlEvent) =>

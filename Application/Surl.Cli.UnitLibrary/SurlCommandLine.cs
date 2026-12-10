@@ -365,6 +365,12 @@ public sealed record SurlCommandLine
     public IReadOnlyList<ConfiguredFault> Faults { get; init; } = [];
 
     /// <summary>
+    /// The store seeds from every <c>--seed</c>, in command-line order (ADR-0200 decision 5). None by default.
+    /// Applying them is done at start, after the stores load and before any listener binds.
+    /// </summary>
+    public IReadOnlyList<ConfiguredSeed> Seeds { get; init; } = [];
+
+    /// <summary>
     /// The cookies from every <c>--set-cookie</c>, in command-line order, at most 64 (ADR-0189 decision 1). None by
     /// default. <c>Surl.Composition</c> hands them to the HTTP server.
     /// </summary>

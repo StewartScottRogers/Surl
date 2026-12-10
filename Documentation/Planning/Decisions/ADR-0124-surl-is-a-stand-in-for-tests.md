@@ -41,6 +41,7 @@
 - **Acted on by:** BL-785 to BL-821 and BL-823, and the extended-server follow-ups listed under
   Consequences.
 - **Amended by (continued):** [ADR-0195](ADR-0195-the-hosts-reset-snapshot-and-restore-a-chosen-set-of-stores.md) (2026-11-29, BL-2076; decisions 3, 7 and 8: `Surl.Api`, the control endpoint and `Surl.Mcp` reset, snapshot and restore an optional set of stores; not built on that day, BL-2291, BL-2292, BL-2293, BL-2287, BL-2288, BL-2289 and BL-2290).
+- **Amended (2026-12-09, BL-2460):** [ADR-0200](ADR-0200-the-shared-stores-are-an-open-extension-point-keyed-by-store-name.md) decision 4: decision 2's "Stores are not replaceable" bullet now allows adding a store and still refuses replacing a built-in one; decision 3's order is the order derived from the stores' declared dependencies (the same order). See the amendment before "Alternatives considered".
 
 ## Context
 
@@ -680,6 +681,26 @@ that is enough, whichever listen URLs are given.
 A restore puts back the stores the snapshot holds, in the order they were taken. The first failure still stops
 the operation and is reported naming the store. This supersedes decision 3's "Order across stores", including
 "accounts last": the accounts are fourth, and every store added since follows them.
+
+## Amendment 2026-12-09: stores can be added, built-in ones not replaced (BL-2460)
+
+Decided by Claude under Stewart's delegation, 2026-12-09, in BL-2460; see
+[ADR-0200](ADR-0200-the-shared-stores-are-an-open-extension-point-keyed-by-store-name.md) decisions 2 to 4.
+
+Decision 2's bullet "**Stores are not replaceable.** A test may not supply its own content store, mail store, bus or
+account book" is amended to: **a test may add a store, and may not replace a built-in one.** The reasons the bullet
+gave for the four built-ins stand: they are concrete classes several servers share with invariants (paths, quotas,
+UIDs, ADR-0100's rules), and a replacement would need an interface across every server that reads them. What the
+bullet's last sentence ("A later ADR may open this if a real use appears") allowed is now decided for new stores:
+the real use is a protocol family (SQL, document, calendar, chat, time series) that needs a shared store of its own.
+A test adds one with `SurlServerOptions.Stores.Add` beside `ProtocolServers.Add`; the composition takes it through
+`AdditionalStores`; it implements `ISurlStore`, joins whole-instance and chosen-set reset, snapshot and restore, and
+its own protocol server reaches it with `GetStore<T>()`. Any of the 13 well-known store names is refused at
+`StartAsync`, held or not, with an `ArgumentException` whose parameter is `options`.
+
+Decision 3's order across stores (the 2026-11-27 amendment's thirteen stores) is unchanged. It is now the order
+derived from each store's declared dependencies, ties broken by registration order, which reproduces it exactly
+(ADR-0200 decision 3). A custom store follows the built-ins unless it declares a dependency.
 
 ## Alternatives considered
 

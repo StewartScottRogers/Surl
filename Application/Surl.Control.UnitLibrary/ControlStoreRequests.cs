@@ -16,7 +16,8 @@ namespace Surl.Control;
 /// <param name="target">What the endpoint drives.</param>
 /// <param name="snapshots">The snapshots the endpoint keeps.</param>
 /// <param name="answers">Writes the answers.</param>
-internal sealed class ControlStoreRequests(IControlTarget target, ControlSnapshotShelf snapshots, ControlAnswers answers)
+/// <param name="storeNames">The store names the instance holds, which the <c>store</c> filter and the <c>stores</c> key accept.</param>
+internal sealed class ControlStoreRequests(IControlTarget target, ControlSnapshotShelf snapshots, ControlAnswers answers, ControlStoreNames storeNames)
 {
     /// <summary>The query keys the reset, snapshot and restore requests take.</summary>
     public static readonly string[] StoreSelectionQueryKeys = ["stores"];
@@ -322,8 +323,8 @@ internal sealed class ControlStoreRequests(IControlTarget target, ControlSnapsho
         return answers.NoContent(request.Http);
     }
 
-    private static IReadOnlyCollection<StoreKind>? SelectedStores(ControlRequest request) =>
-        ControlStoreNames.ReadSelection(request.Query.Text("stores"));
+    private IReadOnlyCollection<StoreName>? SelectedStores(ControlRequest request) =>
+        storeNames.ReadSelection(request.Query.Text("stores"));
 
     private static async Task<string> ReadTextAsync(ControlRequest request)
     {
@@ -352,3 +353,4 @@ internal sealed class ControlStoreRequests(IControlTarget target, ControlSnapsho
         }
     }
 }
+

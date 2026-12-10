@@ -264,3 +264,14 @@ and the protocols fan out after.
   `RedactStreamlessBytes(received, output)` and `RedactFramePayload(payload, output)`, which hold nothing back: the
   engine calls them for received `Decrypted` bytes with no stream ID and for `ReceivedFramePayload` pieces. `Surl.Http3`'s
   `Http3RequestBytesRedactor` implements all three.
+- The shared-store contract (ADR-0200, decision 2; BL-2467): `ISurlStore` (name, `Dependencies`, `LoadsAfter`, `Agreements`,
+  `FolderName`, reset, snapshot, load, save, and `Instance`, which defaults to the store itself), `StoreSnapshot` (the bytes
+  held and its own restore), `StoreLoadContext` (the store's `IStoreFolder` and the read-only `.surl` root), `StoreAgreement`
+  and `StoreLoadException`. `IStoreFolder` is the seam a store persists through (relative `/`-separated paths that cannot
+  leave the folder, `ArgumentException` otherwise); `InMemoryStoreFolder` is its test double. `Operations` (BL-2477, default: none)
+  describes the store's seed, read and list operations as data: `StoreOperation` (name, `StoreOperationKind`, description,
+  `StoreArgument`s of a `StoreArgumentType`, and `RunAsync`, which writes its result through an `IStoreResultWriter`;
+  `JsonStoreResultWriter` is the one JSON writer, BL-2499). A host checks the arguments it was given with
+  `StoreArgumentValues.Check` (typed `StoreArgumentValue`s) or `.Parse` (command-line text), which refuse with
+  `StoreArgumentException`; `StoreNotFoundException` and `StoreOperationRefusedException` are the other two refusals a
+  host raises, so every host refuses alike.

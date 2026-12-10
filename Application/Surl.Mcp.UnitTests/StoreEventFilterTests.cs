@@ -58,14 +58,14 @@ public sealed class StoreEventFilterTests
     }
 
     [TestMethod]
-    public void Schema_StoreEnum_ListsEveryStoreKindInSnakeCase()
+    public void Schema_StoreEnum_ListsEveryWellKnownStoreName()
     {
         using var schema = JsonDocument.Parse(GetEventsTool.InputSchema);
         var listed = schema.RootElement.GetProperty("properties").GetProperty("store").GetProperty("enum")
             .EnumerateArray().Select(item => item.GetString()).ToArray();
 
         CollectionAssert.AreEqual(
-            Enum.GetValues<StoreKind>().Select(kind => JsonNamingPolicy.SnakeCaseLower.ConvertName(kind.ToString())).ToArray(), listed);
+            StoreName.WellKnown.Select(name => name.Text).ToArray(), listed);
     }
 
     private async Task<McpTestHost> SeededHostAsync(TimeProvider? clock = null)

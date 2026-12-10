@@ -42,6 +42,39 @@ public interface IControlTarget
     /// message it seeds. False unless a target says otherwise, so a target written before the option is unchanged.
     /// </summary>
     bool WritesDeliveredTo => false;
+
+    /// <summary>
+    /// The names of the stores the instance holds, in the order it resets them (ADR-0200 decisions 1 and 4): the names the
+    /// <c>store</c> event filter and the <c>stores</c> query key accept. The thirteen built-in stores unless a target says
+    /// otherwise, so a target written before custom stores existed is unchanged.
+    /// </summary>
+    IReadOnlyList<StoreName> StoreNames => StoreName.WellKnown;
+
+    /// <summary>
+    /// Describes the operations of each held store that has any (ADR-0200 decision 5, BL-2485). None unless a target
+    /// says otherwise, so a target written before the generic store routes is unchanged.
+    /// </summary>
+    /// <returns>One description per store with operations.</returns>
+    IReadOnlyList<ControlStoreDescription> DescribeStores() => [];
+
+    /// <summary>
+    /// Runs one operation of one held store, with arguments the endpoint has already checked against the operation
+    /// (ADR-0200 decision 5, BL-2485). A target that describes none refuses every call as not found.
+    /// </summary>
+    /// <param name="store">The store's name.</param>
+    /// <param name="operation">The operation's name.</param>
+    /// <param name="arguments">The typed argument values by name.</param>
+    /// <param name="writer">Receives the operation's result.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The run; refused <see cref="ControlRefusalKind.NotFound"/>, <see cref="ControlRefusalKind.BadRequest"/> or <see cref="ControlRefusalKind.Conflict"/> for an unknown store or operation, a bad argument or the store's own refusal.</returns>
+    Task RunStoreOperationAsync(
+        StoreName store,
+        string operation,
+        IReadOnlyDictionary<string, StoreArgumentValue> arguments,
+        IStoreResultWriter writer,
+        CancellationToken cancellationToken) =>
+        throw new ControlRefusalException(ControlRefusalKind.NotFound, $"no store named '{store.Text}' has operations");
+
     /// <summary>Delivers a message to a mail recipient as a seed.</summary>
     /// <param name="recipient">The recipient address.</param>
     /// <param name="message">The message, as RFC 5322 bytes.</param>
@@ -172,7 +205,7 @@ public interface IControlTarget
     /// The reset; refused <see cref="ControlRefusalKind.Conflict"/> for a named store the instance does not hold, and
     /// then nothing is changed, or when a store refuses.
     /// </returns>
-    Task ResetAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken);
+    Task ResetAsync(IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken);
 
     /// <summary>Takes a snapshot of stores (ADR-0124 decision 3, ADR-0195).</summary>
     /// <param name="selectedStores">
@@ -183,7 +216,7 @@ public interface IControlTarget
     /// The snapshot; refused <see cref="ControlRefusalKind.Conflict"/> for a named store the instance does not hold,
     /// or when a store refuses or the snapshot would pass its size bound.
     /// </returns>
-    Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken);
+    Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken);
 
     /// <summary>Restores stores from a snapshot this target took (ADR-0124 decision 3, ADR-0195).</summary>
     /// <param name="snapshot">The snapshot.</param>
@@ -195,7 +228,7 @@ public interface IControlTarget
     /// The restore; refused <see cref="ControlRefusalKind.Conflict"/> for a named store the instance does not hold or
     /// the snapshot does not, and then nothing is changed, or when a store refuses.
     /// </returns>
-    Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreKind>? selectedStores, CancellationToken cancellationToken);
+    Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken);
 
     // The read-back members (ADR-0164 decisions 1 to 4). None publishes an event or consults the fault plan; each
     // refuses by throwing ControlRefusalException: NotFound for an absent item, TooLarge for one past 16 MiB and
@@ -292,3 +325,5 @@ public interface IControlTarget
     /// <returns>The page.</returns>
     Task<ControlKeyPage> ListKeysAsync(int database, string pattern, ReadOnlyMemory<byte> afterKey, int limit, CancellationToken cancellationToken);
 }
+
+

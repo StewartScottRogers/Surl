@@ -127,7 +127,14 @@ horizontal library may reference it (ADR-0099 decision 11, held by
 - `ComposeContentFileSystem` and `ComposeContentStore` build the one content store
   (`DiskContentFileSystem` with `--directory`, a new `InMemoryContentFileSystem` without it,
   ADR-0031); `ComposeConnectionLimits` the serving engine's limits (ADR-0006).
-- `LoadServiceStateAsync` loads the `ServiceState` after the data-directory lock: the one
+- BL-2473: `LoadServiceStateAsync` has no per-store sequence. It registers the five stores it loads in the start's
+  `StoreRegistry` as `LoadedServiceStore<T>`s (bus; mail after bus; directory after mail; content after directory; zones
+  after content) and `StoreLoadWalk` loads them in `StoreOrdering.DeriveLoadOrder`'s order, stopping at the first failure
+  (`StoreRegistrationException` is `(2)`, `StoreLoadException` `(37)`). Each `LoadAsync` still calls the loader below over the
+  `--directory` files, so the mail store and the bus keep saving to disk (the static `MailStoreRegistration.LoadAsync` and the
+  bus registration's `LoadAsync` load an in-memory copy and are not used by the start). `AMQP 0-9-1` exchanges are registered after
+  the servers are composed (`RegisterAmqp0Exchanges`) and a second walk loads only them. `ComposedProtocolServices.GetStore<T>()`
+  reads the same registry (`Stores`). It loads the `ServiceState` after the data-directory lock: the one
   `MessageBus` (`ComposeMessageBusFiles` over `<path>/.surl`, `LoadMessageBusAsync`, one message
   bounded by `--max-filesize`), which the MQTT server for `mqtt` and `mqtts` keeps its retained
   messages on (BL-635), the one mail store
@@ -166,7 +173,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   `DeleteFileAsync` (BL-954; Done or Absent, never the fault plan), `SeedFolder`, `AddAccount`, `RemoveAccount`.
   Whole-instance reset, snapshot and restore (`ResetAsync`, `TakeSnapshotAsync`, `RestoreAsync`) cover every store
   in `ComposedStores.RegisteredStoreOrder`, in that order (a restore: the stores the snapshot holds, in the order
-  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreKind`, and all three also take a set of them
+  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreName`, and all three also take a set of them (BL-2462: registrations, `RegisteredStoreOrder`, `StoreOrder`, `ComposedSnapshot.StoreNames`, `TakenSnapshot.Store` and `ComposedStoreException.Store` are `StoreName`s; `ComposedSnapshot.Stores` lists only the built-in ones as `StoreKind`s, and `StoreKind` overloads forward until BL-2466 deletes them; a refusal names a built-in store by its `StoreKind` member name, a custom one by its text)
   (ADR-0195, BL-2291; below). `ComposedStores.StoreOrder` is only its
   first four (content, mail, bus, accounts); others can follow them, each only when composed or served, in this
   order: proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
@@ -182,13 +189,13 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   uploads refuse too); seeding content, mail and the bus is allowed, and accounts stay controllable. Tests:
   `ComposedStoresTests`.
 - A chosen set of stores (ADR-0195 decisions 2, 3, 4, 5 and 8, BL-2291; `ComposedStores.ChosenStores.cs`):
-  `ResetAsync`, `TakeSnapshotAsync` and `RestoreAsync` over an `IReadOnlyCollection<StoreKind>` change only the
+  `ResetAsync`, `TakeSnapshotAsync` and `RestoreAsync` over an `IReadOnlyCollection<StoreName>` change only the
   named stores, in `RegisteredStoreOrder` (a restore: the snapshot's order), a name given twice counting once.
   Before anything changes, a null set is an `ArgumentNullException`, an empty one an `ArgumentException`, a store
   not held `<Store>: This instance does not hold this store.` and, for a restore, one not in the snapshot
-  `<Store>: The snapshot does not hold this store.` (each a `ComposedStoreException` naming the first in `StoreKind`
-  declaration order). No store follows another, with one exception: a reset or restore of exactly one of `Mail` and
-  `Accounts` (a set, a single `StoreKind`, or a snapshot holding only one) is followed at once by
+  `<Store>: The snapshot does not hold this store.` (each a `ComposedStoreException` naming the first, built-in stores in `StoreKind`
+  declaration order, then custom ones by name). No store follows another, with one exception: a reset or restore of exactly one of `Mail` and
+  `Accounts` (a set, a single `StoreName`, or a snapshot holding only one) is followed at once by
   `MailOwnerAgreement`, which for each name ever held (the configured names and every `AddAccount` name, but the
   empty one and the shared folders' owner's) calls `MailboxStore.AddOwner` when the book holds it and it is
   mail-eligible or configured, else `RetireOwner` when the book does not hold it or it was mail-eligible before;
@@ -242,6 +249,15 @@ horizontal library may reference it (ADR-0099 decision 11, held by
 - `coaps` pre-shared keys (ADR-0170 and its amendment 1, BL-1688): `DeferredCoapsProtocolServer` builds the server at
   the first flow and always gives it the live account lookup, so the PSK suites are offered while no account exists
   (every identity then ends in `decrypt_error`) and an account added later logs in. Tests: `CoapsCompositionTests`.
+
+- Every store `ComposedStores` controls is an `ISurlStore` (ADR-0200 decisions 2 and 3, BL-2469): `ComposedStoreRegistration`
+  is a class implementing it over its constructor delegates (a `TakenSnapshot` delegate is adapted to the `StoreSnapshot`;
+  `FolderName` is `null`, `LoadAsync` and `SaveAsync` do nothing until BL-2506 to BL-2510), `SameKindStoreRegistrations.Combine`
+  joins `ISurlStore`s, and `ComposedStores`' constructor takes `IReadOnlyList<ISurlStore>?` for the additional ones, so a
+  later store needs no edit to `ComposedStores.cs` or `SurlServerComposition.Start.cs`. The built-ins declare no
+  `Dependencies`; `LoadsAfter` is content after directory, mail after bus, directory after mail, zones after content,
+  exchanges after zones; the mail registration declares `StoreAgreement(accounts, ...)`, which `ComposedStores` does not
+  yet run (BL-2470 moves the rule). The order stays the list's until BL-2484. Tests: `BuiltInStoreDeclarationsTests`.
 
 The types are `public` because more than one host calls them, but they are not a supported
 programming interface and may change in any release.
@@ -388,3 +404,12 @@ the start compositions are also exercised through `CommandLineRunner` in
 - Reading the DNS zones back (ADR-0164 decision 9, BL-1220): `ComposedStores.ListZoneApexes` (each apex with its final dot, in the order added; an empty list when no `dns` listen URL serves the zones, as with `SURL_EXTENSIONS=0`) and `ReadZone(apex)` (`DnsZoneSet.ExportZone`: master-file text, a record a line with absolute names, a TTL and class `IN`, RDATA as `DnsZoneFileWriter` writes it; over 16 MiB `TooLarge`, `NotFound` for no such zone or when no `dns` listen URL serves the zones). Nothing is published or fault-checked. Tests: `ComposedStoresZoneReadTests`, `DnsZoneSetExportZoneTests`.
 
 - Seeded mail and `DeliveredFor` (BL-1515): `ComposedStores.SeedMailAsync` goes through `MailboxStore.Seed`, so each `Seeded` event carries `DeliveredFor` holding the seeded recipient address (brackets removed). `ComposedStores.MailDeliveredToEnabled` reports whether `--mail-delivered-to` is on (the mail store's `DeliveredToEnabled`), so a host reads it instead of copying the option. Tests: `ComposedStoresMailOwnerTests`.
+
+- `--seed` at start (ADR-0200 decision 5, BL-2489): `ComposeUnderTheLockAsync` hands `SurlCommandLine.Seeds` to the internal
+  `CommandLineStoreSeeds.ApplyAsync` once `ComposeServing` has joined every store (TLS-SRP accounts included) and before
+  `ServeAsync` binds anything. Each item runs, in order, through `ComposedStores.RunOperationAsync` (text typed by
+  `StoreArgumentValues.Parse`, a repeated argument refused, only `Seed` operations accepted, the fault plan never asked), and a
+  seed whose result reports `recipient` other than `deliverable`, `delivery` other than `succeeded` or `outcome` other than
+  `written` or `done` is refused too. The first refusal disposes the serving (releasing the lock) and the start returns exit 2
+  (`FailedInit`) with `--seed <store>:<operation>: <reason>`. There is no `keepOnReset`: a whole-instance reset drops what a seed made
+  unless the operation's own `keep_on_reset` argument was given. Tests: `SurlServerCompositionTests.Seeds.cs`.

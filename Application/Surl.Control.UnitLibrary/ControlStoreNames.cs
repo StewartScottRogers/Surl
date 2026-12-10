@@ -3,30 +3,21 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Control;
 
 /// <summary>
-/// The names a query gives the stores (ADR-0195 decision 8): each <see cref="StoreKind"/> in snake case, as an event's
-/// <c>store</c> member is written.
+/// The names a query gives the stores (ADR-0195 decision 8, ADR-0200 decisions 1 and 4): those the target's
+/// <see cref="IControlTarget.StoreNames"/> lists, as an event's <c>store</c> member is written.
 /// </summary>
-internal static class ControlStoreNames
+/// <param name="target">The instance's control target, asked for its store names on every use.</param>
+internal sealed class ControlStoreNames(IControlTarget target)
 {
     /// <summary>Every store name, in ordinal order, separated by a comma and a space, for a refusal's message.</summary>
-    public static string AllInOrdinalOrder =>
-        string.Join(", ", Enum.GetValues<StoreKind>().Select(ControlEventKinds.SnakeCase).Order(StringComparer.Ordinal));
+    public string AllInOrdinalOrder =>
+        string.Join(", ", target.StoreNames.Select(name => name.Text).Order(StringComparer.Ordinal));
 
     /// <summary>The store a name names.</summary>
     /// <param name="name">The name, compared ordinally.</param>
-    /// <returns>The store, or <see langword="null"/> when no store has that name.</returns>
-    public static StoreKind? Find(string name)
-    {
-        foreach (var kind in Enum.GetValues<StoreKind>())
-        {
-            if (ControlEventKinds.SnakeCase(kind) == name)
-            {
-                return kind;
-            }
-        }
-
-        return null;
-    }
+    /// <returns>The store's name, or <see langword="null"/> when the instance holds no store with that name.</returns>
+    public StoreName? Find(string name) =>
+        target.StoreNames.Cast<StoreName?>().FirstOrDefault(held => held!.Value.Text == name);
 
     /// <summary>Reads the value of the <c>stores</c> query key: store names separated by commas.</summary>
     /// <param name="stores">The value, or <see langword="null"/> when the key is absent.</param>
@@ -34,7 +25,7 @@ internal static class ControlStoreNames
     /// <exception cref="ControlErrorException">
     /// <c>400 bad_request</c>: the value or one of its elements is empty, or an element names no store.
     /// </exception>
-    public static IReadOnlyCollection<StoreKind>? ReadSelection(string? stores)
+    public IReadOnlyCollection<StoreName>? ReadSelection(string? stores)
     {
         if (stores is null)
         {
@@ -43,8 +34,8 @@ internal static class ControlStoreNames
 
         var named = stores.Split(',').Select(Find).ToArray();
 
-        return named.All(kind => kind is not null)
-            ? [.. named.Select(kind => kind!.Value).Distinct()]
+        return named.All(name => name is not null)
+            ? [.. named.Select(name => name!.Value).Distinct()]
             : throw new ControlErrorException(ControlError.BadRequest(
                 $"query key stores must name one or more of {AllInOrdinalOrder}, separated by commas"));
     }
