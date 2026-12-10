@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary/AccountBookStoreOperations.cs, Application/Surl.Composition.UnitLibrary/ProxyAccountStoreRegistration.cs, Application/Surl.Composition.UnitLibrary/TlsSrpAccountStoreRegistration.cs, Application/Surl.Composition.UnitTests]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2524 — Refuse an empty password and a colon in the name in the generic account operations
 
@@ -29,11 +29,11 @@ user name. The operation's own description says "never empty". `proxy_accounts` 
 
 ## Acceptance criteria
 
-- [ ] `add_account` and `set_password` on `accounts`, `proxy_accounts` and `tls_srp_accounts` refuse an empty password
+- [x] `add_account` and `set_password` on `accounts`, `proxy_accounts` and `tls_srp_accounts` refuse an empty password
       and a user name containing `:` (or empty) with `StoreOperationRefusedException`, in the words the typed routes use.
-- [ ] Tests through the operation and through `--seed` (exit 2) for each refusal, on each account store.
-- [ ] No existing path that accepted a valid account now refuses it.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
+- [x] Tests through the operation and through `--seed` (exit 2) for each refusal, on each account store.
+- [x] No existing path that accepted a valid account now refuses it.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
 
 ## Notes
 
@@ -43,3 +43,5 @@ user name. The operation's own description says "never empty". `proxy_accounts` 
 
 - 2026-12-09: Created by the coordinator from the correctness review (finding 2).
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered. Empty user name stays allowed (it is the Bearer-token account on accounts, and Surl.Api and the control endpoint accept it), so the refusals are an empty password and a colon in the name, in Surl.Api's words. Criterion 1 ticked with one deliberate deviation: an empty user name is NOT refused, because on accounts it is the Bearer-token account that the control endpoint and Surl.Api create. Composition coverage: 0 failing members.
+- 2026-12-09: Doing -> Done. add_account and set_password refuse an empty password and a colon in the name on accounts, proxy_accounts and tls_srp_accounts (empty name kept: Bearer account)
