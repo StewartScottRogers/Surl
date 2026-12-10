@@ -8,7 +8,7 @@ depends-on: [BL-2478, BL-2479, BL-2480, BL-2488]
 touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/CommandLineStoreSeeds.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Composition.UnitTests/SurlServerCompositionTests.Seeds.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2489 — Apply the command line's store seeds at start before any listener binds
 
@@ -53,3 +53,4 @@ says whether that is allowed. Nothing here edits `Surl.Api`.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): depends on BL-2478 (the generic call), BL-2479 and BL-2480 (the `content` and `mail` operations its tests seed) and BL-2488 instead of BL-2484, since applying seeds needs `RunOperationAsync`, not a `ComposedStores` built from the registry; "a store not held" is the keyspace with no `redis` URL, which `RunOperationAsync` refuses whoever builds the list. Touches narrowed to `SurlServerComposition.Start.cs`, the new `CommandLineStoreSeeds.cs`, the project's `CLAUDE.md` and the new test file `SurlServerCompositionTests.Seeds.cs` (put every test there). It can now run while the loads (BL-2506 to BL-2510) run, as none of them touches `SurlServerComposition.Start.cs`.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Delivered: CommandLineStoreSeeds applies --seed at start after ComposeServing; StoreArgumentValues.Given added; Composition and Abstractions measured 100% line and branch, 0 failing.
+- 2026-12-09: Doing -> Done. --seed items are applied at start through RunOperationAsync before any listener binds; a refusal exits 2 with nothing bound; Composition and Abstractions libraries measured 100% line and branch.
