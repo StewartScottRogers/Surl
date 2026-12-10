@@ -42,3 +42,4 @@ never by the text of the message.
 ## Log
 
 - 2026-12-09: Created by the coordinator from BL-2476's report.
+- 2026-12-09: Backlog -> Doing.
