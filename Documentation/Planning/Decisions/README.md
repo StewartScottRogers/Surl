@@ -17,6 +17,21 @@ made, a Surl ADR says so and gives its own reasons.
 
 ## Index
 
+`.gitattributes` sets `merge=union` on this file, so when two branches each append a row,
+a rebase or merge keeps both rows with no conflict (BL-2549). Rules and limits:
+- Append a new row at the end of the table; union keeps the order ours-then-theirs and never
+  sorts, so after a merge check that the numbers still run in order and fix the order by hand.
+- Union resolves a conflict by keeping both sides' lines. When two branches edit the *same
+  existing row* (an amendment to its Status), the merged file holds both versions of the row:
+  delete the stale one. Prefer to amend a row in a commit that no other lane is editing.
+- It never touches the table header or the intro text in a way that conflicts silently:
+  a change to those lines on both sides is kept twice, so look at the top of the table after
+  a merge that reports an automatic resolution.
+- Two lanes that pick the same ADR number get two rows with one number; take numbers from
+  `task-board.ps1 next-adr` where it exists, and renumber one by hand.
+- The rule applies to this file only. `Requirements.md` and the Glossary are edited in place
+  and have no union rule.
+
 | ADR | Title | Status | Date |
 | --- | --- | --- | --- |
 | [0001](ADR-0001-adopt-slnx-and-shared-projects.md) | Adopt the `.slnx` solution format and shared projects for documentation, the task board and the Claude configuration | Accepted | 2026-09-28 |

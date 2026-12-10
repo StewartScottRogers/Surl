@@ -13,6 +13,10 @@ Conformance/Surl.Conformance.UnitTests/UpstreamTestCases/certs/** -text
 Conformance/Surl.Conformance.UnitTests/UpstreamTestCases/COPYING -text
 Conformance/Surl.Conformance.UnitTests/UpstreamTestCases/SHA256SUMS -text
 
+# The ADR index is append-only: two lanes each adding a row keep both rows on rebase instead of
+# conflicting (BL-2549). Limits are written in Decisions/README.md under "Index".
+Documentation/Planning/Decisions/README.md merge=union
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #
