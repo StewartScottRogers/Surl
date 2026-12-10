@@ -4,20 +4,22 @@ namespace Surl.Control;
 
 /// <summary>
 /// The names a query gives the stores (ADR-0195 decision 8, ADR-0200 decisions 1 and 4): those the target's
-/// <see cref="IControlTarget.StoreNames"/> lists, as an event's <c>store</c> member is written.
+/// <see cref="StoreName.WellKnown"/> lists plus each additional store the target's <see cref="IControlTarget.StoreNames"/> lists, as an event's <c>store</c> member is written. A well-known store the instance does not hold is still a name, which the target refuses with a conflict (ADR-0195 decision 4).
 /// </summary>
 /// <param name="target">The instance's control target, asked for its store names on every use.</param>
 internal sealed class ControlStoreNames(IControlTarget target)
 {
     /// <summary>Every store name, in ordinal order, separated by a comma and a space, for a refusal's message.</summary>
     public string AllInOrdinalOrder =>
-        string.Join(", ", target.StoreNames.Select(name => name.Text).Order(StringComparer.Ordinal));
+        string.Join(", ", KnownNames.Select(name => name.Text).Order(StringComparer.Ordinal));
 
     /// <summary>The store a name names.</summary>
     /// <param name="name">The name, compared ordinally.</param>
-    /// <returns>The store's name, or <see langword="null"/> when the instance holds no store with that name.</returns>
+    /// <returns>The store's name, or <see langword="null"/> when the name is neither well known nor held by the instance.</returns>
     public StoreName? Find(string name) =>
-        target.StoreNames.Cast<StoreName?>().FirstOrDefault(held => held!.Value.Text == name);
+        KnownNames.Cast<StoreName?>().FirstOrDefault(known => known!.Value.Text == name);
+
+    private IEnumerable<StoreName> KnownNames => StoreName.WellKnown.Union(target.StoreNames);
 
     /// <summary>Reads the value of the <c>stores</c> query key: store names separated by commas.</summary>
     /// <param name="stores">The value, or <see langword="null"/> when the key is absent.</param>

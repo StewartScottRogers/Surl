@@ -27,7 +27,7 @@ public sealed partial class ComposedStores
     /// or a store refused, such as one on disk, and the named stores before it are reset; or the mail owners could
     /// not be made to agree, which names <see cref="StoreName.Mail"/> and leaves the store just reset so.</exception>
     public Task ResetAsync(IReadOnlyCollection<StoreName> stores, CancellationToken cancellationToken) =>
-        ResetStoresAsync(ControlsOf(stores), cancellationToken);
+        ResetStoresAsync(HeldStoresNamed(stores), cancellationToken);
 
     /// <summary>
     /// Takes a snapshot of the named stores alone, in <see cref="RegisteredStoreOrder"/>, whatever order they are
@@ -41,7 +41,7 @@ public sealed partial class ComposedStores
     /// <exception cref="ComposedStoreException">The instance does not hold a named store; or a store refused, such
     /// as one on disk, or the snapshot would pass <see cref="MaxSnapshotBytes"/> at that store.</exception>
     public Task<ComposedSnapshot> TakeSnapshotAsync(IReadOnlyCollection<StoreName> stores, CancellationToken cancellationToken) =>
-        TakeSnapshotOfAsync(ControlsOf(stores), cancellationToken);
+        TakeSnapshotOfAsync(HeldStoresNamed(stores), cancellationToken);
 
     /// <summary>
     /// Restores the named stores alone from <paramref name="snapshot"/>, one at a time in the order the snapshot
@@ -66,14 +66,14 @@ public sealed partial class ComposedStores
     public Task RestoreAsync(ComposedSnapshot snapshot, IReadOnlyCollection<StoreName> stores, CancellationToken cancellationToken)
     {
         ThrowIfNotTakenHere(snapshot);
-        var named = ControlsOf(stores).Select(control => control.Name).ToList();
+        var named = HeldStoresNamed(stores).Select(held => held.Name).ToList();
         ThrowForTheFirstStoreMissing(named, snapshot.StoreNames, NotInSnapshot);
 
         return RestoreStoresAsync([.. snapshot.Taken.Where(taken => named.Contains(taken.Store))], cancellationToken);
     }
 
-    // The named stores' controls, in RegisteredStoreOrder, refused before anything changes.
-    private IReadOnlyList<ISurlStore> ControlsOf(IReadOnlyCollection<StoreName> stores)
+    // The named held stores, in RegisteredStoreOrder, refused before anything changes.
+    private IReadOnlyList<ISurlStore> HeldStoresNamed(IReadOnlyCollection<StoreName> stores)
     {
         ArgumentNullException.ThrowIfNull(stores);
         var named = stores.ToHashSet();
@@ -83,7 +83,7 @@ public sealed partial class ComposedStores
         }
 
         ThrowForTheFirstStoreMissing(named, RegisteredStoreOrder, NotHeld);
-        return [.. controls.Where(control => named.Contains(control.Name))];
+        return [.. heldStores.Where(held => named.Contains(held.Name))];
     }
 
     // Names the first missing store in declaration order of the built-in stores, then custom ones by name (ADR-0195, decision 2).
@@ -110,11 +110,11 @@ public sealed partial class ComposedStores
 
     private async Task ResetStoresAsync(IReadOnlyList<ISurlStore> reset, CancellationToken cancellationToken)
     {
-        var agreements = AgreementsSeparatedBy(reset.Select(control => control.Name));
-        foreach (var control in reset)
+        var agreements = AgreementsSeparatedBy(reset.Select(held => held.Name));
+        foreach (var held in reset)
         {
             await RunStoreStepAsync(
-                control.Name, "reset", () => control.ResetAsync(cancellationToken), agreements, cancellationToken);
+                held.Name, "reset", () => held.ResetAsync(cancellationToken), agreements, cancellationToken);
         }
     }
 
@@ -135,8 +135,8 @@ public sealed partial class ComposedStores
         var coveredNames = covered.ToHashSet();
         return
         [
-            .. controls
-                .SelectMany(control => control.Agreements.Select(agreement => new DeclaredAgreement(control.Name, agreement)))
+            .. heldStores
+                .SelectMany(held => held.Agreements.Select(agreement => new DeclaredAgreement(held.Name, agreement)))
                 .Where(declared => coveredNames.Contains(declared.Declarer) != coveredNames.Contains(declared.Agreement.Partner)),
         ];
     }

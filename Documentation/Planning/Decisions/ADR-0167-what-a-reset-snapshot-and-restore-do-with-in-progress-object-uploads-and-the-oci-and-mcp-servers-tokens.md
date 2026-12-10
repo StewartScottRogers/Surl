@@ -161,14 +161,14 @@ the code has; no code changes. The seam is described in
 
 This supersedes the `IControllableStore` text of "Builds on" and decision 3: no such interface exists. In
 `Surl.Composition`, each state decision 3 lists has a `*StoreRegistration` class that builds a
-`ComposedStoreRegistration` over the composed servers, or none when there is no such server:
+`DelegateStoreAdapter` over the composed servers, or none when there is no such server:
 
 | `StoreKind` | Classes, in the order they run | Listed by (`SurlServerComposition.Start.cs`) |
 | --- | --- | --- |
 | `Sessions` | `Mqtt5SessionStoreRegistration` (ADR-0159), `OciTokenStoreRegistration`, `McpSessionStoreRegistration` | `ControlledBrokerAndSessionStores` |
 | `Uploads` | `S3UploadStoreRegistration`, `AzureStagedUploadStoreRegistration`, `GcsStagedUploadStoreRegistration`, `OciUploadStoreRegistration` | `ControlledUploads` |
 
-`SameKindStoreRegistrations.Combine` joins each row into the one entry `ComposedStores` has for that kind. Decision
+`SameNameStores.Combine` joins each row into the one entry `ComposedStores` has for that kind. Decision
 3's other rules stand: no server learns of a reset by watching events, each class publishes its own
 `StoreChangedEvent`, and the snapshots of this ADR's own classes (all but the MQTT 5 one) hold nothing
 (`ByteCount` 0).

@@ -342,7 +342,7 @@ public sealed class ComposedStoresTests
 
     private static readonly StoreName[] BuiltInStoreOrder = [StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts];
 
-    private static ComposedStoreRegistration FifthStore(List<string> calls, long byteCount, bool refuses = false) =>
+    private static DelegateStoreAdapter FifthStore(List<string> calls, long byteCount, bool refuses = false) =>
         new(
             FifthStoreName,
             _ => refuses ? throw new InvalidOperationException("no") : Record(calls, "reset"),
@@ -363,7 +363,7 @@ public sealed class ComposedStoresTests
         return Task.CompletedTask;
     }
 
-    private static ComposedStores WithFifthStore(ComposedStores stores, ComposedStoreRegistration fifth, long maxSnapshotBytes) =>
+    private static ComposedStores WithFifthStore(ComposedStores stores, DelegateStoreAdapter fifth, long maxSnapshotBytes) =>
         TestComposedStores.Create(stores.Content, stores.MetadataIndex, stores.Mail, stores.Bus, stores.Accounts, maxSnapshotBytes, [fifth]);
 
     private static ComposedStores Bounded(ComposedStores stores, long maxSnapshotBytes) =>

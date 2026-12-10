@@ -398,7 +398,7 @@ Decision 8's seam is superseded. `Surl.Protocol.Abstractions` declares no `ICont
 
 A store joins `ComposedStores` in `Surl.Composition`, as follows:
 
-1. **The entry** is an internal record, `ComposedStoreRegistration(Store, ResetAsync, TakeSnapshotAsync)`: the
+1. **The entry** is an internal record, `DelegateStoreAdapter(Store, ResetAsync, TakeSnapshotAsync)`: the
    `StoreKind`, a reset, and a snapshot that is given the bytes still free under `MaxSnapshotBytes`. A snapshot is
    a `TakenSnapshot(Store, ByteCount, RestoreAsync)`, which carries its own restore. There is no on-disk flag: a
    store refuses by throwing `InvalidOperationException`, which `ComposedStores` reports as a
@@ -411,7 +411,7 @@ A store joins `ComposedStores` in `Surl.Composition`, as follows:
    `ControlledBrokerAndSessionStores`, the DNS zones, then `ControlledUploads`. Which entries are present is decided
    there, from the types of the composed servers and from the schemes served (Amendment 1, A2).
 4. **One entry per `StoreKind`**, since `ComposedStores` finds a store's control by kind.
-   `SameKindStoreRegistrations.Combine` joins several of one kind into one.
+   `SameNameStores.Combine` joins several of one kind into one.
 5. **The other stores** join inside `ComposedStores`: content, mail, bus and accounts in its constructor, then the
    proxy accounts when it is given them, and the TLS-SRP accounts through `JoinTlsSrpAccounts` once server TLS is
    composed.

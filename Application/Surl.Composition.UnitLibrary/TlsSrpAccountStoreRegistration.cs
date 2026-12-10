@@ -131,6 +131,7 @@ internal sealed class TlsSrpAccountStoreRegistration(
         [UserNameText("The new account's user name."), PasswordText("The password the verifier is derived from.")],
         (values, _, _) =>
         {
+            AccountOperationArguments.RequireValidNewAccount(values.Text(UserNameArgument)!, values.Text(PasswordArgument)!);
             try
             {
                 Add(values.Text(UserNameArgument)!, values.Text(PasswordArgument)!);
@@ -150,6 +151,7 @@ internal sealed class TlsSrpAccountStoreRegistration(
         [UserNameText("The account's user name."), PasswordText("The new password.")],
         (values, writer, _) =>
         {
+            AccountOperationArguments.RequireNonEmptyPassword(values.Text(PasswordArgument)!);
             writer.Flag("changed", SetPassword(values.Text(UserNameArgument)!, values.Text(PasswordArgument)!));
 
             return Task.CompletedTask;

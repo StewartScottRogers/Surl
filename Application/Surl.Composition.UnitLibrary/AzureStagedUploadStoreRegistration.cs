@@ -16,7 +16,7 @@ internal static class AzureStagedUploadStoreRegistration
         "The content store is on disk (--directory): the Azure Storage server's staged blocks are not discarded, so a test never deletes a file in a real directory.";
 
     /// <summary>
-    /// Builds the entry that controls every Azure Storage server's staged blocks, publishing one
+    /// Builds the store that resets, snapshots and restores every Azure Storage server's staged blocks, publishing one
     /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run named
     /// <c>azure</c>.
     /// </summary>
@@ -24,10 +24,10 @@ internal static class AzureStagedUploadStoreRegistration
     /// <param name="content">The content store the uploads' temporary files live in.</param>
     /// <param name="events">The instance's event stream.</param>
     /// <returns>The entry, or <see langword="null"/> when no Azure Storage server is composed.</returns>
-    public static ComposedStoreRegistration? For(IReadOnlyList<AzureStorageProtocolServer> servers, ContentStore content, ISurlEventPublisher events) =>
+    public static DelegateStoreAdapter? For(IReadOnlyList<AzureStorageProtocolServer> servers, ContentStore content, ISurlEventPublisher events) =>
         servers.Count == 0
             ? null
-            : new ComposedStoreRegistration(
+            : new DelegateStoreAdapter(
                 StoreKind.Uploads,
                 cancellationToken => DiscardAsync(servers, content, events, StoreChange.Reset, cancellationToken),
                 (_, _) =>

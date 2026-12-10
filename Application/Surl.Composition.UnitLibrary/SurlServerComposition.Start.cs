@@ -505,13 +505,12 @@ public static partial class SurlServerComposition
                 : _ => CryptographicIdentifierRandom.Instance,
         };
         // The account book is held by every instance but is not loaded by the walk; registering it here lets an additional
-        // store depend on `accounts` (ADR-0200 decision 4). The registry ComposedStores builds holds the controlling entry.
+        // store depend on `accounts` (ADR-0200 decision 4). The registry ComposedStores builds holds the store that resets and snapshots it.
         registry.AddBuiltIn(new LoadedServiceStore<Surl.Authentication.AccountBook>(Surl.Protocol.Abstractions.StoreName.Accounts, [], authentication.Policy.Settings.Accounts));
-        var (additionalStores, additionalStoreFailure, isRegistrationRefusal) =
-            await AddAdditionalStoresAsync(seams, registry, walk, services, cancellationToken);
-        if (additionalStoreFailure is not null)
+        var (addedStores, registrationRefusal) = AddAdditionalStores(seams, registry, services);
+        if (registrationRefusal is not null)
         {
-            return RefuseLoad(additionalStoreFailure, isRegistrationRefusal);
+            return RefuseLoad(registrationRefusal, isStoreRegistrationRefusal: true);
         }
 
         IProtocolServer[] servers =
@@ -525,10 +524,13 @@ public static partial class SurlServerComposition
             .. ComposeProtocolServers([.. seams.AdditionalProtocolServers.Select(additional => additional.Registration)], services),
         ];
         RegisterAmqp0Exchanges(registry, servers, commandLine, fileSystem);
-        if (await walk.RunAsync(cancellationToken) is { } exchangeFailure)
+        // One walk loads the additional stores and the exchanges together, so a store that depends on `exchanges` loads after them.
+        if (await walk.RunAsync(cancellationToken) is { } loadFailure)
         {
-            return RefuseLoad(exchangeFailure);
+            return RefuseLoad(loadFailure);
         }
+
+        var additionalStores = StoreOrdering.DeriveResetOrder(registry.Stores).Where(addedStores.Contains).ToList();
 
         var served = commandLine with
         {
@@ -547,12 +549,10 @@ public static partial class SurlServerComposition
     // The host's own stores (ADR-0200 decision 4): created in list order after the built-ins, loaded by a walk of the
     // registry, and returned in the order a reset visits them (what each declares it depends on, then list order). A
     // refusal is the "(2) ..." text the load walk uses; IsRegistrationRefusal says the registration (not a load) was refused.
-    private static async Task<(IReadOnlyList<ISurlStore> Stores, string? FailureMessage, bool IsRegistrationRefusal)> AddAdditionalStoresAsync(
+    private static (IReadOnlyList<ISurlStore> Stores, string? RefusalMessage) AddAdditionalStores(
         SurlServerCompositionSeams seams,
         StoreRegistry registry,
-        StoreLoadWalk walk,
-        ComposedProtocolServices services,
-        CancellationToken cancellationToken)
+        ComposedProtocolServices services)
     {
         List<ISurlStore> added = [];
         try
@@ -563,15 +563,10 @@ public static partial class SurlServerComposition
         }
         catch (StoreRegistrationException failure)
         {
-            return ([], $"(2) {failure.Message}", true);
+            return ([], $"(2) {failure.Message}");
         }
 
-        if (await walk.RunAsync(cancellationToken) is { } loadFailure)
-        {
-            return ([], loadFailure, false);
-        }
-
-        return ([.. StoreOrdering.DeriveResetOrder(registry.Stores).Where(added.Contains)], null, false);
+        return (added, null);
     }
 
     // The --seed items, in order, once every store is composed and before any listener binds (ADR-0200 decision 5, BL-2489);
@@ -579,13 +574,15 @@ public static partial class SurlServerComposition
     private static async Task<SurlServerStart> SeedThenReturnAsync(
         SurlServerStart start, SurlCommandLine commandLine, CancellationToken cancellationToken)
     {
+        // Whatever ends the seeds - a refusal or a crash - the serving's lock, certificates and keys are released.
+        await using var release = new ServingReleasedUnlessKept(start.Serving!);
         var refusal = await CommandLineStoreSeeds.ApplyAsync(start.Serving!.Stores, commandLine.Seeds, cancellationToken);
         if (refusal is null)
         {
+            release.Keep();
             return start;
         }
 
-        await start.Serving.DisposeAsync();
         return Refuse(SurlExitCode.FailedInit, refusal);
     }
 
@@ -641,7 +638,7 @@ public static partial class SurlServerComposition
     private static List<ISurlStore> ControlledUploads(IProtocolServer[] servers, ContentStore content, SurlEventStream events) =>
         [.. new[]
         {
-            SameKindStoreRegistrations.Combine(
+            SameNameStores.Combine(
                 StoreKind.Uploads,
                 S3UploadStoreRegistration.For([.. servers.OfType<S3ProtocolServer>()], content, events),
                 AzureStagedUploadStoreRegistration.For([.. servers.OfType<AzureStorageProtocolServer>()], content, events),
@@ -665,7 +662,7 @@ public static partial class SurlServerComposition
         {
             Amqp0ExchangeStoreRegistration.For([.. servers.OfType<Amqp0Broker>()], events),
             KafkaBrokerStoreRegistration.For([.. servers.OfType<KafkaBroker>()], events),
-            SameKindStoreRegistrations.Combine(
+            SameNameStores.Combine(
                 StoreKind.Sessions,
                 Mqtt5SessionStoreRegistration.For([.. servers.OfType<Mqtt5Broker>()], events),
                 OciTokenStoreRegistration.For([.. servers.OfType<OciRegistryProtocolServer>()], events),

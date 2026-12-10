@@ -32,6 +32,14 @@ public sealed record AdditionalStore(StoreName Name, Func<ComposedProtocolServic
         }
 
         registry.Add(store);
+        // served_content is registered for the servers alone; the registry the stores are reset from does not hold it, so a
+        // dependency on it would pass this registry and fail there.
+        if (store.Dependencies.Concat(store.LoadsAfter).Contains(StoreRegistry.ServedContentName))
+        {
+            throw new StoreRegistrationException(
+                Name, $"The store '{Name.Text}' depends on '{StoreRegistry.ServedContentName.Text}', which no store registers.");
+        }
+
         return store;
     }
 }

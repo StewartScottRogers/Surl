@@ -47,8 +47,6 @@ public sealed class ComposedProtocolServices(
 {
     private readonly Dictionary<string, IProtocolServer> composedServers = new(StringComparer.Ordinal);
 
-    private static readonly StoreName ServedContentName = new("served_content");
-
     /// <summary>
     /// Gets the one object metadata index of the content store's served root, which the
     /// object-store servers (the S3 server) keep each object's metadata and ETag in (ADR-0100, decision 2.3).
@@ -77,9 +75,9 @@ public sealed class ComposedProtocolServices(
 
     private static StoreRegistry AddServedContent(StoreRegistry stores, ContentStore contentStore)
     {
-        if (stores.Find(ServedContentName) is null)
+        if (stores.Find(StoreRegistry.ServedContentName) is null)
         {
-            stores.AddBuiltIn(new LoadedServiceStore<ContentStore>(ServedContentName, [], contentStore));
+            stores.AddBuiltIn(new LoadedServiceStore<ContentStore>(StoreRegistry.ServedContentName, [], contentStore));
         }
 
         return stores;

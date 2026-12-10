@@ -22,8 +22,8 @@ public sealed partial class ComposedStores
 
     /// <summary>
     /// Saves every held store through its own <see cref="ISurlStore.SaveAsync"/> over the folder it loaded from, one at a
-    /// time in <see cref="RegisteredStoreOrder"/> (ADR-0200, Amendment 2026-12-09, BL-2519). A store whose save fails with
-    /// an I/O or access error does not stop the others.
+    /// time in <see cref="RegisteredStoreOrder"/> (ADR-0200, Amendment 2026-12-09, BL-2519). A store whose save fails, with
+    /// any exception, does not stop the others (BL-2527).
     /// </summary>
     /// <param name="cancellationToken">Cancels the writes.</param>
     /// <returns>One message for each store that could not be saved; empty when all were, or without <c>--directory</c>.</returns>
@@ -35,15 +35,16 @@ public sealed partial class ComposedStores
         }
 
         List<string> failures = [];
-        foreach (var store in controls)
+        foreach (var store in heldStores)
         {
             var folder = ContentFileSystemStoreFolder.ForStore(target.FileSystem, target.Root, store.FolderName ?? store.Name.Text, isDurable: true);
             try
             {
                 await store.SaveAsync(folder, cancellationToken);
             }
-            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            catch (Exception failure)
             {
+                // Any failure, not only a file error: a host's own store may throw anything, and the others must still save.
                 failures.Add($"Could not save the {store.Name.Text} store in {folder.Description}: {failure.Message}");
             }
         }

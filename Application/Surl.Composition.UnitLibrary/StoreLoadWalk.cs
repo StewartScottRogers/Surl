@@ -49,6 +49,11 @@ internal sealed class StoreLoadWalk(StoreRegistry registry, IContentFileSystem f
             {
                 return $"(37) {failure.Message}";
             }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
+                // A store's own load that lets a file error out: no file is known, so the store's folder is named.
+                return $"(37) Could not read {ContextFor(store).Folder.Description}: {failure.Message}";
+            }
 
             loaded.Add(store.Name);
         }

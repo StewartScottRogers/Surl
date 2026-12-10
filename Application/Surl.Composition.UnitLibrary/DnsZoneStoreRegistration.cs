@@ -28,7 +28,7 @@ internal static class DnsZoneStoreRegistration
                 new StoreArgument("zone_file_text", StoreArgumentType.Text, true, "The zone file's text."),
                 new StoreArgument("keep_on_reset", StoreArgumentType.Flag, false, "Whether a reset returns to a set holding this zone too."),
             ],
-            (values, _, cancellationToken) => SeedZoneAsync(zones, values.Text("apex")!, values.Text("zone_file_text")!, values.Flag("keep_on_reset"), cancellationToken)),
+            (values, _, cancellationToken) => SeedZoneOrRefuseAsync(zones, values, cancellationToken)),
         new(
             "read_zone",
             StoreOperationKind.Read,
@@ -42,6 +42,19 @@ internal static class DnsZoneStoreRegistration
             [],
             (_, writer, _) => WriteApexes(ListZoneApexes(zones), writer)),
     ];
+
+    // A malformed zone, a second zone for an apex and a zone past the bounds are the store's own refusal, in the zone loader's text.
+    private static async Task SeedZoneOrRefuseAsync(DnsZoneSet zones, StoreArgumentValues values, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SeedZoneAsync(zones, values.Text("apex")!, values.Text("zone_file_text")!, values.Flag("keep_on_reset"), cancellationToken);
+        }
+        catch (DnsZoneFileException refusal)
+        {
+            throw new StoreOperationRefusedException(refusal.Message);
+        }
+    }
 
     /// <summary>Adds one zone, as <see cref="ComposedStores.SeedZoneAsync(string, string, bool, CancellationToken)"/> does.</summary>
     /// <param name="zones">The zones, or <see langword="null"/> when no <c>dns</c> listen URL is served.</param>
@@ -116,12 +129,12 @@ internal static class DnsZoneStoreRegistration
     public static ISurlStore ForFolder(DnsZoneSet zones) => new DnsZoneFolderStore(For(zones), zones);
 
     /// <summary>
-    /// Builds the entry that controls <paramref name="zones"/>; the set itself publishes one
+    /// Builds the store that resets, snapshots and restores <paramref name="zones"/>; the set itself publishes one
     /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run.
     /// </summary>
     /// <param name="zones">The zones the composed <c>dns</c> server answers from.</param>
-    /// <returns>The entry, which also describes the zones' operations.</returns>
-    public static ComposedStoreRegistration For(DnsZoneSet zones) =>
+    /// <returns>The store, which also describes the zones' operations.</returns>
+    public static DelegateStoreAdapter For(DnsZoneSet zones) =>
         new(
             StoreKind.Zones,
             _ =>
@@ -150,41 +163,41 @@ internal static class DnsZoneStoreRegistration
 
 /// <summary>
 /// The DNS zones as an <see cref="ISurlStore"/> that loads from its <c>dns</c> folder (ADR-0200 decision 2): it
-/// behaves as the entry <see cref="DnsZoneStoreRegistration.For(DnsZoneSet)"/> builds and also reads every
+/// behaves as the adapter <see cref="DnsZoneStoreRegistration.For(DnsZoneSet)"/> builds and also reads every
 /// <c>*.zone</c> file of the folder into the set once, in ordinal order of their names, and never writes one
 /// (ADR-0092 decision 6).
 /// </summary>
-/// <param name="entry">The entry that controls <paramref name="zones"/>.</param>
+/// <param name="adapter">The store that resets and snapshots <paramref name="zones"/>.</param>
 /// <param name="zones">The set the files' zones are added to.</param>
-internal sealed class DnsZoneFolderStore(ComposedStoreRegistration entry, DnsZoneSet zones) : ISurlStore
+internal sealed class DnsZoneFolderStore(DelegateStoreAdapter adapter, DnsZoneSet zones) : ISurlStore
 {
     /// <summary>The name of the folder under <c>.surl</c> that holds the zone files: <c>dns</c>.</summary>
     public const string ZoneFolderName = "dns";
 
     /// <inheritdoc />
-    public StoreName Name => entry.Name;
+    public StoreName Name => adapter.Name;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies => entry.Dependencies;
+    public IReadOnlyList<StoreName> Dependencies => adapter.Dependencies;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> LoadsAfter => entry.LoadsAfter;
+    public IReadOnlyList<StoreName> LoadsAfter => adapter.LoadsAfter;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreAgreement> Agreements => entry.Agreements;
+    public IReadOnlyList<StoreAgreement> Agreements => adapter.Agreements;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreOperation> Operations => entry.Operations;
+    public IReadOnlyList<StoreOperation> Operations => adapter.Operations;
 
     /// <inheritdoc />
     public string? FolderName => ZoneFolderName;
 
     /// <inheritdoc />
-    public Task ResetAsync(CancellationToken cancellationToken) => entry.ResetAsync(cancellationToken);
+    public Task ResetAsync(CancellationToken cancellationToken) => adapter.ResetAsync(cancellationToken);
 
     /// <inheritdoc />
     public Task<StoreSnapshot> TakeSnapshotAsync(long remainingBytes, CancellationToken cancellationToken) =>
-        entry.TakeSnapshotAsync(remainingBytes, cancellationToken);
+        adapter.TakeSnapshotAsync(remainingBytes, cancellationToken);
 
     /// <inheritdoc />
     /// <exception cref="StoreLoadException">A file cannot be read, or cannot be a zone; the reason is the text of the old <c>(37)</c> message.</exception>

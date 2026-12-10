@@ -11,7 +11,8 @@ namespace Surl.Composition;
 internal static class CommandLineStoreSeeds
 {
     /// <summary>
-    /// Applies each seed in order; the first refusal stops it.
+    /// Checks every seed first, then applies each in order; the first refusal stops it. Nothing is applied when any
+    /// seed fails the check, so a start never leaves half its seeds behind.
     /// </summary>
     /// <param name="stores">The composed instance's stores.</param>
     /// <param name="seeds">The seeds from the command line.</param>
@@ -20,47 +21,58 @@ internal static class CommandLineStoreSeeds
     public static async Task<string?> ApplyAsync(
         ComposedStores stores, IReadOnlyList<ConfiguredSeed> seeds, CancellationToken cancellationToken)
     {
+        var descriptions = stores.DescribeStores();
+        var checkedSeeds = new List<(ConfiguredSeed Seed, IReadOnlyDictionary<string, StoreArgumentValue> Arguments)>();
         foreach (var seed in seeds)
         {
             try
             {
-                await ApplyOneAsync(stores, seed, cancellationToken);
+                checkedSeeds.Add((seed, CheckedArguments(descriptions, seed)));
             }
             catch (Exception refusal) when (refusal is StoreNotFoundException or StoreArgumentException or StoreOperationRefusedException)
             {
-                return $"--seed {seed.Store}:{seed.Operation}: {refusal.Message}";
+                return RefusalLine(seed, refusal);
+            }
+        }
+
+        foreach (var (seed, arguments) in checkedSeeds)
+        {
+            try
+            {
+                var outcome = new SeedOutcomeWriter();
+                await stores.RunOperationAsync(new StoreName(seed.Store), seed.Operation, arguments, outcome, cancellationToken);
+                outcome.ThrowIfTheStoreReportedARefusal();
+            }
+            catch (StoreOperationRefusedException refusal)
+            {
+                return RefusalLine(seed, refusal);
             }
         }
 
         return null;
     }
 
-    private static async Task ApplyOneAsync(ComposedStores stores, ConfiguredSeed seed, CancellationToken cancellationToken)
+    private static string RefusalLine(ConfiguredSeed seed, Exception refusal) => $"--seed {seed.Store}:{seed.Operation}: {refusal.Message}";
+
+    // Resolves the seed's store and operation in the stores' own words, requires a seed, and types its arguments.
+    private static IReadOnlyDictionary<string, StoreArgumentValue> CheckedArguments(IReadOnlyList<StoreDescription> descriptions, ConfiguredSeed seed)
     {
         var store = new StoreName(seed.Store);
-        var operation = stores.DescribeStores()
-            .FirstOrDefault(description => description.Store == store)
-            ?.Operations.FirstOrDefault(candidate => candidate.Name == seed.Operation);
-        if (operation is { Kind: not StoreOperationKind.Seed })
+        var held = descriptions.FirstOrDefault(description => description.Store == store)
+            ?? throw new StoreNotFoundException($"no store named '{seed.Store}' is held by this instance");
+        var operation = held.Operations.FirstOrDefault(candidate => candidate.Name == seed.Operation)
+            ?? throw new StoreNotFoundException($"the store '{seed.Store}' has no operation '{seed.Operation}'");
+        if (operation.Kind != StoreOperationKind.Seed)
         {
             var kind = operation.Kind.ToString().ToLowerInvariant();
             throw new StoreOperationRefusedException($"the operation '{seed.Operation}' of the store '{seed.Store}' is a {kind}, not a seed");
         }
 
-        // An unknown store or operation is refused, in the stores' own words, by RunOperationAsync itself.
-        IReadOnlyDictionary<string, StoreArgumentValue> arguments = operation is null ? new Dictionary<string, StoreArgumentValue>() : TypedArguments(operation, seed.Arguments);
-        var outcome = new SeedOutcomeWriter();
-        await stores.RunOperationAsync(store, seed.Operation, arguments, outcome, cancellationToken);
-        outcome.ThrowIfTheStoreReportedARefusal();
-    }
-
-    private static IReadOnlyDictionary<string, StoreArgumentValue> TypedArguments(
-        StoreOperation operation, IReadOnlyList<KeyValuePair<string, string>> arguments)
-    {
-        var repeated = arguments.GroupBy(argument => argument.Key, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1);
-        return repeated is null
-            ? StoreArgumentValues.Parse(operation, arguments).Given
+        var repeated = seed.Arguments.GroupBy(argument => argument.Key, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1);
+        var given = repeated is null
+            ? StoreArgumentValues.Parse(operation, seed.Arguments).Given
             : throw new StoreArgumentException($"argument '{repeated.Key}' is given twice");
+        return given;
     }
 
     // Some seeds report a refusal in their result instead of throwing (a mail recipient that is unknown, a file the
@@ -73,7 +85,7 @@ internal static class CommandLineStoreSeeds
         {
             Refuse("recipient", "deliverable");
             Refuse("delivery", "succeeded");
-            Refuse("outcome", "written", "done");
+            Refuse("outcome", "written", "done", "exists");
         }
 
         public void Text(string name, string? value) => texts[name] = value;

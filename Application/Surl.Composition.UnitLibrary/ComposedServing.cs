@@ -140,15 +140,9 @@ public sealed class ComposedServing : IAsyncDisposable
     public async Task<SurlServingOutcome> ServeAsync(SurlServingOutputs outputs, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(outputs);
-        var outcome = await ServeUntilStoppedAsync(outputs, cancellationToken);
-
-        // The stop is a save point (ADR-0200, Amendment 2026-12-09, BL-2519): the token is cancelled by now, so the writes ignore it.
-        foreach (var failure in await Stores.SaveAsync(CancellationToken.None))
-        {
-            outputs.Log.WriteLine(MessagePrefix + "warning: " + failure);
-        }
-
-        return outcome;
+        // The stop is a save point (ADR-0200, Amendment 2026-12-09, BL-2519), failed or not (BL-2527).
+        await using var saved = new StoresSavedWhenDisposed(Stores, outputs.Log);
+        return await ServeUntilStoppedAsync(outputs, cancellationToken);
     }
 
     private async Task<SurlServingOutcome> ServeUntilStoppedAsync(SurlServingOutputs outputs, CancellationToken cancellationToken)

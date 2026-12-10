@@ -78,6 +78,35 @@ public sealed partial class SurlServerCompositionTests
             "keyspace:set_key");
 
     [TestMethod]
+    [DataRow("accounts:add_account;user_name=bob;password=", "A password may not be empty.")]
+    [DataRow("accounts:add_account;user_name=b:ob;password=pw", "A user name may not hold ':'.")]
+    [DataRow("accounts:set_password;user_name=alice;password=", "A password may not be empty.")]
+    public async Task ComposeAsync_AnAccountSeedWithAnEmptyPasswordOrAColonInTheName_IsRefused(string seed, string reason)
+    {
+        var operation = seed[..seed.IndexOf(';')];
+        await AssertRefusedAsync($"--seed {operation}: {reason}", seed);
+    }
+
+    [TestMethod]
+    [DataRow("proxy_accounts:add_account;user_name=carl;password=", "A password may not be empty.")]
+    [DataRow("proxy_accounts:add_account;user_name=c:arl;password=pw", "A user name may not hold ':'.")]
+    [DataRow("proxy_accounts:set_password;user_name=bob;password=", "A password may not be empty.")]
+    [DataRow("tls_srp_accounts:add_account;user_name=carol;password=", "A password may not be empty.")]
+    [DataRow("tls_srp_accounts:add_account;user_name=ca:rol;password=pw", "A user name may not hold ':'.")]
+    [DataRow("tls_srp_accounts:set_password;user_name=jsmith;password=", "A password may not be empty.")]
+    public async Task ComposeAsync_AProxyOrTlsSrpAccountSeedWithAnEmptyPasswordOrAColonInTheName_IsRefused(string seed, string reason)
+    {
+        var start = await SurlServerComposition.ComposeAsync(
+            StartTestSeams.Parse(["--seed", seed, "-u", "alice:secret", "-U", "bob:pw", "--tlsuser", "jsmith", "--tlspassword", "abc", "https://127.0.0.1:0/"]),
+            new StartTestSeams().Seams with { ContentWithoutDataDirectory = new InMemoryContentFileSystem(TimeProvider.System) },
+            TestContext.CancellationToken);
+
+        Assert.IsNull(start.Serving);
+        Assert.AreEqual(SurlExitCode.FailedInit, start.Failure!.ExitCode);
+        CollectionAssert.AreEqual(new[] { $"--seed {seed[..seed.IndexOf(';')]}: {reason}" }, start.Failure.Lines.ToArray());
+    }
+
+    [TestMethod]
     public async Task ComposeAsync_AnUnknownOperation_IsRefused() =>
         await AssertRefusedAsync(
             "--seed content:nothing: the store 'content' has no operation 'nothing'",

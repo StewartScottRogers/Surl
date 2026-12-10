@@ -19,10 +19,10 @@ internal static class McpSessionStoreRegistration
     /// <param name="servers">The composed MCP servers.</param>
     /// <param name="events">The instance's event stream.</param>
     /// <returns>The entry, or <see langword="null"/> when no MCP server is composed.</returns>
-    public static ComposedStoreRegistration? For(IReadOnlyList<McpProtocolServer> servers, ISurlEventPublisher events) =>
+    public static DelegateStoreAdapter? For(IReadOnlyList<McpProtocolServer> servers, ISurlEventPublisher events) =>
         servers.Count == 0
             ? null
-            : new ComposedStoreRegistration(
+            : new DelegateStoreAdapter(
                 StoreKind.Sessions,
                 _ => Clear(servers, events, StoreChange.Reset),
                 (_, _) => Task.FromResult(new TakenSnapshot(StoreKind.Sessions, 0, _ => Clear(servers, events, StoreChange.Restored))));

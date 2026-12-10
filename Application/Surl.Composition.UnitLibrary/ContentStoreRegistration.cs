@@ -104,7 +104,7 @@ internal sealed class ContentStoreRegistration(ContentStore content, ObjectMetad
     public Task<ContentUploadResult> SeedFileAsync(string requestPath, Stream contents, CancellationToken cancellationToken) =>
         content.SeedFileAsync(requestPath, contents, cancellationToken);
 
-    /// <summary>The content store this registration controls.</summary>
+    /// <summary>The content store this store resets and snapshots.</summary>
     internal ContentStore Content => content;
 
     /// <summary>The object metadata index reset, snapshotted and restored with the content store.</summary>

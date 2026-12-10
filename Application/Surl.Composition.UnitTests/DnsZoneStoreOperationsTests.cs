@@ -1,6 +1,7 @@
 using System.Text;
 using Surl.Cli;
 using Surl.Core;
+using Surl.Extended.Protocol.DnsQuery;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Composition;
@@ -61,16 +62,18 @@ public sealed class DnsZoneStoreOperationsTests
     }
 
     [TestMethod]
-    public async Task RunOperationAsync_AddZoneWithBadTextOrADuplicate_RefusesAsTheTypedMemberDoes()
+    [DataRow("example.com", Zone)]
+    [DataRow("bad.test", "this is not a zone file")]
+    public async Task RunOperationAsync_AddZoneWithBadTextOrADuplicate_IsTheStoresRefusalInTheZoneLoadersText(string apex, string zoneFileText)
     {
         await using var running = await ComposeAsync();
         await running.Stores.SeedZoneAsync("example.com", Zone, TestContext.CancellationToken);
 
-        var typed = await Assert.ThrowsAsync<Exception>(() => running.Stores.SeedZoneAsync("example.com", Zone, TestContext.CancellationToken));
-        var generic = await Assert.ThrowsAsync<Exception>(() => RunAsync(running, "add_zone", Arguments("example.com", Zone), new RecordingWriter()));
+        var typed = await Assert.ThrowsAsync<DnsZoneFileException>(() => running.Stores.SeedZoneAsync(apex, zoneFileText, TestContext.CancellationToken));
+        var generic = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(() => RunAsync(running, "add_zone", Arguments(apex, zoneFileText), new RecordingWriter()));
 
-        Assert.AreEqual(typed.GetType(), generic.GetType());
         Assert.AreEqual(typed.Message, generic.Message);
+        CollectionAssert.AreEqual(new[] { "example.com." }, running.Stores.ListZoneApexes().ToArray());
     }
 
     [TestMethod]

@@ -95,6 +95,21 @@ public sealed class StoreOperationToolsTests
     }
 
     [TestMethod]
+    public async Task RunStoreOperation_AMalformedZone_IsAnErrorResultNotAProtocolError()
+    {
+        await using var host = new McpTestHost(areExtensionsTurnedOn: true);
+        var started = await CallAsync(host.StartServer, """{"listen_urls": ["dns://127.0.0.1:0"], "arguments": ["--allow-anonymous"]}""");
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+
+        var result = await CallAsync(
+            host.RunStoreOperation,
+            """{"server_id": "s1", "store": "zones", "operation": "add_zone", "arguments": {"apex": "bad.test", "zone_file_text": "this is not a zone file"}}""");
+
+        Assert.IsTrue(result.IsError);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(Assert.ContainsSingle(result.TextContent)));
+    }
+
+    [TestMethod]
     public async Task RunStoreOperation_AMissingRequiredArgument_IsAnErrorNamingIt()
     {
         await using var host = await StartHostAsync();

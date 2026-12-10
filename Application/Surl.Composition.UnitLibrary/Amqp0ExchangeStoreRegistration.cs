@@ -12,16 +12,16 @@ namespace Surl.Composition;
 internal static class Amqp0ExchangeStoreRegistration
 {
     /// <summary>
-    /// Builds the entry that controls every broker's exchange table, publishing one
+    /// Builds the store that resets, snapshots and restores every broker's exchange table, publishing one
     /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run.
     /// </summary>
     /// <param name="brokers">The composed AMQP 0-9-1 brokers.</param>
     /// <param name="events">The instance's event stream.</param>
     /// <returns>The entry, or <see langword="null"/> when no broker is composed.</returns>
-    public static ComposedStoreRegistration? For(IReadOnlyList<Amqp0Broker> brokers, ISurlEventPublisher events) =>
+    public static DelegateStoreAdapter? For(IReadOnlyList<Amqp0Broker> brokers, ISurlEventPublisher events) =>
         brokers.Count == 0
             ? null
-            : new ComposedStoreRegistration(
+            : new DelegateStoreAdapter(
                 StoreKind.Exchanges,
                 _ =>
                 {
