@@ -120,6 +120,9 @@ measures it by name.
 - Cookies (BL-1675, ADR-0189): `SurlServerOptions.Cookies` is an `IList<string>`, each item a `--set-cookie`
   value composed once per item after `--topic-access`; a null item is an `ArgumentException`, every other refusal
   is `surl`'s. Cookies received over HTTP/1.x, HTTP/2 and HTTP/3 are `SurlEventKind.CookieReceived` events.
+- A test's own stores (BL-2476, ADR-0200 decision 4): SurlServerOptions.Stores holds SurlStoreRegistration(Name, Create) records;$nl  Create takes SurlProtocolServices, whose GetStore<T>() forwards to ComposedProtocolServices.GetStore<T>(). CustomProtocolServers$nl  hands them to the composition as AdditionalStores; a null entry is an ArgumentException from ThrowIfMisused, and the
+  composition's registration refusals ((2) The store ..., one line) are rethrown by ThrowIfStoreRegistrationRefused as
+  ArgumentException (parameter options) with the same text. The store then resets, snapshots and restores by name.
 - A test's own protocol servers (BL-813, ADR-0124 decision 2): `SurlServerOptions.ProtocolServers` holds
   `SurlProtocolServer(Scheme, Create)` records; `Create` takes `SurlProtocolServices` (the content store, mail
   store, message bus, `AuthenticationPolicy` and `TimeProvider` of `ComposedProtocolServices`). `CustomProtocolServers.Of`

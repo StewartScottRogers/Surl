@@ -95,9 +95,9 @@ internal static class SurlServerArguments
     private static void ThrowIfHoldsNull(SurlServerOptions options)
     {
         if (options.ListenUrls.Contains(null!) || options.AdditionalArguments.Contains(null!) || options.Faults.Contains(null!)
-            || options.ProtocolServers.Contains(null!))
+            || options.ProtocolServers.Contains(null!) || options.Stores.Contains(null!))
         {
-            throw new ArgumentException("ListenUrls, AdditionalArguments, Faults and ProtocolServers may not hold null.", nameof(options));
+            throw new ArgumentException("ListenUrls, AdditionalArguments, Faults, ProtocolServers and Stores may not hold null.", nameof(options));
         }
 
         if (ItemLists(options).Any(items => items.Contains(null!)))

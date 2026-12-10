@@ -12,8 +12,11 @@ namespace Surl.Api;
 /// </summary>
 public sealed class SurlProtocolServices
 {
+    private readonly ComposedProtocolServices services;
+
     internal SurlProtocolServices(ComposedProtocolServices services)
     {
+        this.services = services;
         ContentStore = services.ContentStore;
         MailStore = services.MailStore;
         MessageBus = services.MessageBus;
@@ -32,6 +35,13 @@ public sealed class SurlProtocolServices
 
     /// <summary>Gets the policy logins are judged by: every account, as <see cref="SurlServerOptions.Accounts"/> and the rest give them.</summary>
     public AuthenticationPolicy AuthenticationPolicy { get; }
+
+    /// <summary>Finds the one store of the instance that is a <typeparamref name="T"/> (ADR-0200, decision 4): a test's own store, or the domain object of a built-in one.</summary>
+    /// <typeparam name="T">The type of the store.</typeparam>
+    /// <returns>The matching store.</returns>
+    /// <exception cref="InvalidOperationException">No store is a <typeparamref name="T"/>, or several are.</exception>
+    public T GetStore<T>()
+        where T : class => services.GetStore<T>();
 
     /// <summary>Gets the one clock, <see cref="SurlServerOptions.TimeProvider"/>.</summary>
     public TimeProvider TimeProvider { get; }

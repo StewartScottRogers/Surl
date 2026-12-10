@@ -32,6 +32,14 @@ public sealed class SurlServerOptions
     public IList<SurlProtocolServer> ProtocolServers { get; } = [];
 
     /// <summary>
+    /// The test's own stores (ADR-0200, decision 4), added beside the built-in ones and reset, snapshotted and restored
+    /// with them by name; none by default. Add only: a built-in store's name, a name given twice, a store that depends on
+    /// one no store registers or a store made with another name than its registration's is an
+    /// <see cref="ArgumentException"/> at start, before anything binds. May not hold null.
+    /// </summary>
+    public IList<SurlStoreRegistration> Stores { get; } = [];
+
+    /// <summary>
     /// The data directory served and its service state kept in (<c>--directory</c>, ADR-0031), or
     /// <see langword="null"/> to serve <see cref="Files"/> in memory. Not set together with
     /// <see cref="Files"/>.

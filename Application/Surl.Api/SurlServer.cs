@@ -475,6 +475,7 @@ public sealed partial class SurlServer : IAsyncDisposable
             ShareFileSystem = host.DataDirectoryFileSystem,
             ContentWithoutDataDirectory = await InMemoryFiles.ComposeAsync(options.Files, timeProvider, cancellationToken),
             AdditionalProtocolServers = custom.AdditionalProtocolServers,
+            AdditionalStores = custom.AdditionalStores,
         };
 
         var start = await SurlServerComposition.ComposeAsync(commandLine, seams, cancellationToken);
@@ -482,6 +483,7 @@ public sealed partial class SurlServer : IAsyncDisposable
         {
             // A start cancelled while loading the service state is refused with Ok and no lines.
             cancellationToken.ThrowIfCancellationRequested();
+            CustomProtocolServers.ThrowIfStoreRegistrationRefused(options, failure);
             throw new SurlServerStartException(failure);
         }
 
