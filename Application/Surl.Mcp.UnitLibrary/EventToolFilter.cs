@@ -41,7 +41,7 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
             "name": { "type": "string", "minLength": 1,
               "description": "Only changes to this name (a path, mailbox, topic, queue, key or account), exactly or as a segment prefix: /uploads matches /uploads and /uploads/a.txt but not /uploads2; case-sensitive; no other kind of event matches" },
             "change": { "type": "string",
-              "description": "Only store changes of this name, e.g. seeded, written or deleted, or a custom store's own; a lower-case name of letters, digits and single underscores; no other kind of event matches" }
+              "description": "Only store changes of this name, e.g. seeded, written or deleted, or an additional store's own; a lower-case name of letters, digits and single underscores; no other kind of event matches" }
         """;
 
     /// <summary>Reads the filters <paramref name="arguments"/> give.</summary>

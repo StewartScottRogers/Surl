@@ -14,7 +14,7 @@ internal static class S3UploadStoreRegistration
         "The content store is on disk (--directory): the S3 server's open uploads are not aborted, so a test never deletes a file in a real directory.";
 
     /// <summary>
-    /// Builds the entry that controls every S3 server's open uploads, publishing one
+    /// Builds the store that resets, snapshots and restores every S3 server's open uploads, publishing one
     /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run named
     /// <see cref="S3ProtocolServer.Scheme"/>.
     /// </summary>
@@ -22,10 +22,10 @@ internal static class S3UploadStoreRegistration
     /// <param name="content">The content store the uploads' temporary files live in.</param>
     /// <param name="events">The instance's event stream.</param>
     /// <returns>The entry, or <see langword="null"/> when no S3 server is composed.</returns>
-    public static ComposedStoreRegistration? For(IReadOnlyList<S3ProtocolServer> servers, ContentStore content, ISurlEventPublisher events) =>
+    public static DelegateStoreAdapter? For(IReadOnlyList<S3ProtocolServer> servers, ContentStore content, ISurlEventPublisher events) =>
         servers.Count == 0
             ? null
-            : new ComposedStoreRegistration(
+            : new DelegateStoreAdapter(
                 StoreKind.Uploads,
                 cancellationToken => AbortAsync(servers, content, events, StoreChange.Reset, cancellationToken),
                 (_, _) =>

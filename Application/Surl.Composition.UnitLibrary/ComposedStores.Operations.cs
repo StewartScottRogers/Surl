@@ -12,9 +12,9 @@ public sealed partial class ComposedStores
     /// <returns>One description per store with operations.</returns>
     public IReadOnlyList<StoreDescription> DescribeStores() =>
     [
-        .. controls
-            .Where(control => control.Operations.Count > 0)
-            .Select(control => new StoreDescription(control.Name, control.Operations)),
+        .. heldStores
+            .Where(held => held.Operations.Count > 0)
+            .Select(held => new StoreDescription(held.Name, held.Operations)),
     ];
 
     /// <summary>
@@ -41,7 +41,7 @@ public sealed partial class ComposedStores
         ArgumentNullException.ThrowIfNull(operation);
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(writer);
-        var held = controls.FirstOrDefault(control => control.Name == store)
+        var held = heldStores.FirstOrDefault(candidate => candidate.Name == store)
             ?? throw new StoreNotFoundException($"no store named '{store.Text}' is held by this instance");
         var chosen = held.Operations.FirstOrDefault(candidate => candidate.Name == operation)
             ?? throw new StoreNotFoundException($"the store '{store.Text}' has no operation '{operation}'");

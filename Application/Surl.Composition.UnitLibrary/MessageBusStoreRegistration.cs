@@ -21,7 +21,7 @@ internal sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus) : I
     private StoreOperation[]? operations;
 
     /// <inheritdoc />
-    /// <summary>The message bus this registration controls.</summary>
+    /// <summary>The message bus this store resets and snapshots.</summary>
     internal MessageBus.MessageBus Bus => bus;
 
     public StoreName Name => StoreName.Bus;

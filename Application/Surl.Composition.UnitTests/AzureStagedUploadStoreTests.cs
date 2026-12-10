@@ -79,15 +79,15 @@ public sealed class AzureStagedUploadStoreTests
     [TestMethod]
     public void Combine_NoRegistrations_IsNull()
     {
-        Assert.IsNull(SameKindStoreRegistrations.Combine(StoreKind.Uploads, null, null));
+        Assert.IsNull(SameNameStores.Combine(StoreKind.Uploads, null, null));
     }
 
     [TestMethod]
     public void Combine_OneRegistration_IsThatRegistration()
     {
-        var only = new ComposedStoreRegistration(StoreKind.Uploads, _ => Task.CompletedTask, (_, _) => Task.FromResult(new TakenSnapshot(StoreKind.Uploads, 0, _ => Task.CompletedTask)));
+        var only = new DelegateStoreAdapter(StoreKind.Uploads, _ => Task.CompletedTask, (_, _) => Task.FromResult(new TakenSnapshot(StoreKind.Uploads, 0, _ => Task.CompletedTask)));
 
-        Assert.AreSame(only, SameKindStoreRegistrations.Combine(StoreKind.Uploads, null, only));
+        Assert.AreSame(only, SameNameStores.Combine(StoreKind.Uploads, null, only));
     }
 
     [TestMethod]

@@ -4,7 +4,7 @@ namespace Surl.Control;
 
 /// <summary>
 /// The names a query gives the stores (ADR-0195 decision 8, ADR-0200 decisions 1 and 4): those the target's
-/// <see cref="StoreName.WellKnown"/> lists plus each custom store the target's <see cref="IControlTarget.StoreNames"/> lists, as an event's <c>store</c> member is written. A well-known store the instance does not hold is still a name, which the target refuses with a conflict (ADR-0195 decision 4).
+/// <see cref="StoreName.WellKnown"/> lists plus each additional store the target's <see cref="IControlTarget.StoreNames"/> lists, as an event's <c>store</c> member is written. A well-known store the instance does not hold is still a name, which the target refuses with a conflict (ADR-0195 decision 4).
 /// </summary>
 /// <param name="target">The instance's control target, asked for its store names on every use.</param>
 internal sealed class ControlStoreNames(IControlTarget target)

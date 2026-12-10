@@ -35,7 +35,7 @@ public sealed partial class ComposedStores
         }
 
         List<string> failures = [];
-        foreach (var store in controls)
+        foreach (var store in heldStores)
         {
             var folder = ContentFileSystemStoreFolder.ForStore(target.FileSystem, target.Root, store.FolderName ?? store.Name.Text, isDurable: true);
             try

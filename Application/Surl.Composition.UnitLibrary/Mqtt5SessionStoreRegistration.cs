@@ -10,16 +10,16 @@ namespace Surl.Composition;
 internal static class Mqtt5SessionStoreRegistration
 {
     /// <summary>
-    /// Builds the entry that controls every broker's sessions, publishing one
+    /// Builds the store that resets, snapshots and restores every broker's sessions, publishing one
     /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run.
     /// </summary>
     /// <param name="brokers">The composed MQTT 5 brokers.</param>
     /// <param name="events">The instance's event stream.</param>
     /// <returns>The entry, or <see langword="null"/> when no broker is composed.</returns>
-    public static ComposedStoreRegistration? For(IReadOnlyList<Mqtt5Broker> brokers, ISurlEventPublisher events) =>
+    public static DelegateStoreAdapter? For(IReadOnlyList<Mqtt5Broker> brokers, ISurlEventPublisher events) =>
         brokers.Count == 0
             ? null
-            : new ComposedStoreRegistration(
+            : new DelegateStoreAdapter(
                 StoreKind.Sessions,
                 _ =>
                 {

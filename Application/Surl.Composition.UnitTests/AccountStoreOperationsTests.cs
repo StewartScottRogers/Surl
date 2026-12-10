@@ -133,7 +133,7 @@ public sealed class AccountStoreOperationsTests
         await using var serving = await ComposeAsync("-u", "alice:pw", "-U", "bob:pw", "http://127.0.0.1:0");
         var accounts = serving.Stores.RegisteredStores.OfType<AccountStoreRegistration>().Single();
         var proxy = serving.Stores.RegisteredStores.OfType<ProxyAccountStoreRegistration>().Single();
-        var plain = new ComposedStoreRegistration(StoreName.Content, _ => Task.CompletedTask, (_, _) => throw new NotSupportedException());
+        var plain = new DelegateStoreAdapter(StoreName.Content, _ => Task.CompletedTask, (_, _) => throw new NotSupportedException());
 
         foreach (ISurlStore store in new ISurlStore[] { accounts, proxy, plain })
         {

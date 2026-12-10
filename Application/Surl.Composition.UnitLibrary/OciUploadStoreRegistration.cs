@@ -16,17 +16,17 @@ internal static class OciUploadStoreRegistration
         "The content store is on disk (--directory): the OCI registry's open uploads are not aborted, so a test never deletes a file in a real directory.";
 
     /// <summary>
-    /// Builds the entry that controls every OCI registry's open uploads, publishing one
+    /// Builds the store that resets, snapshots and restores every OCI registry's open uploads, publishing one
     /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run named <c>oci</c>.
     /// </summary>
     /// <param name="servers">The composed OCI registries.</param>
     /// <param name="content">The content store the sessions' staged files live in.</param>
     /// <param name="events">The instance's event stream.</param>
     /// <returns>The entry, or <see langword="null"/> when no OCI registry is composed.</returns>
-    public static ComposedStoreRegistration? For(IReadOnlyList<OciRegistryProtocolServer> servers, ContentStore content, ISurlEventPublisher events) =>
+    public static DelegateStoreAdapter? For(IReadOnlyList<OciRegistryProtocolServer> servers, ContentStore content, ISurlEventPublisher events) =>
         servers.Count == 0
             ? null
-            : new ComposedStoreRegistration(
+            : new DelegateStoreAdapter(
                 StoreKind.Uploads,
                 _ => AbortAsync(servers, content, events, StoreChange.Reset),
                 (_, _) =>

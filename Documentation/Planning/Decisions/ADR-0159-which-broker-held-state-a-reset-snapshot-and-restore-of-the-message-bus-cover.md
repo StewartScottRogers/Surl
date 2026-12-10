@@ -130,10 +130,10 @@ the code has; no code changes. The seam is described in
 
 This supersedes the `IControllableStore` text of "Builds on" and decision 3: no such interface exists, and no
 broker registers from `ExtendedProtocolServers`. In `Surl.Composition`, `Amqp0ExchangeStoreRegistration`,
-`KafkaBrokerStoreRegistration` and `Mqtt5SessionStoreRegistration` each build a `ComposedStoreRegistration` over the
+`KafkaBrokerStoreRegistration` and `Mqtt5SessionStoreRegistration` each build a `DelegateStoreAdapter` over the
 composed brokers, or none when there is no such broker. `ControlledBrokerAndSessionStores`
 (`SurlServerComposition.Start.cs`) lists them for `ComposedStores`, the MQTT 5 one inside the `StoreKind.Sessions`
-entry that `SameKindStoreRegistrations.Combine` builds. Decision 3's other rules stand: no broker watches the bus's
+entry that `SameNameStores.Combine` builds. Decision 3's other rules stand: no broker watches the bus's
 events, and each registration's reset or restore publishes its own `StoreChangedEvent`.
 
 ## Amendment 3 (2026-12-02, BL-2261): a reset frees the Receive Maximum room of the publishes it drops

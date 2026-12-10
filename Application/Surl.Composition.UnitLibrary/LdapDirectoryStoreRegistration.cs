@@ -16,12 +16,12 @@ internal static class LdapDirectoryStoreRegistration
     private const string NoDirectoryReason = "This instance holds no LDAP directory.";
 
     /// <summary>
-    /// Builds the entry that controls <paramref name="ldapServer"/>'s directory; the directory itself
+    /// Builds the store that resets, snapshots and restores <paramref name="ldapServer"/>'s directory; the directory itself
     /// publishes one <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run.
     /// </summary>
     /// <param name="ldapServer">The composed LDAP server.</param>
     /// <returns>The entry.</returns>
-    public static ComposedStoreRegistration For(LdapProtocolServer ldapServer) =>
+    public static DelegateStoreAdapter For(LdapProtocolServer ldapServer) =>
         new(
             StoreKind.Directory,
             _ =>

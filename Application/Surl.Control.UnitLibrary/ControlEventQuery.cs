@@ -18,7 +18,7 @@ namespace Surl.Control;
 /// The name a store change touched, matched exactly or as a segment prefix (<c>/uploads</c> matches <c>/uploads/a.csv</c>
 /// and not <c>/uploads2</c>), case-sensitive; no other kind of event matches when set.
 /// </param>
-/// <param name="Change">The change name (<see cref="StoreChangeName.Text"/>) a store change made, checked as a valid name by the request, such as <c>seeded</c> or a custom store's <c>event_moved</c>, or <see langword="null"/>; no other kind of event matches when set.</param>
+/// <param name="Change">The change name (<see cref="StoreChangeName.Text"/>) a store change made, checked as a valid name by the request, such as <c>seeded</c> or an additional store's <c>event_moved</c>, or <see langword="null"/>; no other kind of event matches when set.</param>
 internal sealed record ControlEventQuery(long After, string? Kind, string? Scheme, string? ListenUrl, string? Account, StoreName? Store = null, string? Name = null, string? Change = null)
 {
     /// <summary>Whether <paramref name="surlEvent"/> is one this query asks for.</summary>

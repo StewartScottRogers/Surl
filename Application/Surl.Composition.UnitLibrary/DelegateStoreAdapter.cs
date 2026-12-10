@@ -3,21 +3,21 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Composition;
 
 /// <summary>
-/// One store's entry in a <see cref="ComposedStores"/> registration list (ADR-0124, decision 3): how
-/// to reset it and how to take its snapshot, which carries its own restore. A whole-instance reset,
-/// snapshot and restore walk the list in order, so a new store joins all three by one entry. The entry
-/// is an <see cref="ISurlStore"/> (ADR-0200, decisions 2 and 3): the built-in stores are registered
-/// through the same contract a test's own store is, and declare their <see cref="LoadsAfter"/> and
-/// <see cref="Agreements"/> on it. A built-in is never persisted yet, so it has no
-/// <see cref="FolderName"/> and its load and save do nothing.
+/// Adapts a store's reset and snapshot delegates to an <see cref="ISurlStore"/> (ADR-0124, decision 3; ADR-0200,
+/// decisions 2 and 3). The small built-in stores with no class of their own use it: the AMQP 0-9-1 exchanges, the
+/// Kafka producers, the sessions (MQTT 5, OCI tokens, MCP), the uploads (S3, Azure Storage, Google Cloud Storage, OCI)
+/// and, through <see cref="SameNameStores"/>, the one store several of those join into. The larger built-ins (content,
+/// mail, bus, accounts, the LDAP directory, the Redis keyspace, the DNS zones) are <see cref="ISurlStore"/> classes of
+/// their own. The adapter has no <see cref="FolderName"/>, and its load and save do nothing, since these stores are
+/// never persisted.
 /// </summary>
-/// <param name="store">The store this entry controls.</param>
+/// <param name="store">The name of the store the adapter stands for.</param>
 /// <param name="resetAsync">Returns the store to its configured state; throws an
 /// <see cref="InvalidOperationException"/> to refuse, such as a store on disk.</param>
 /// <param name="takeSnapshotAsync">Takes the store's snapshot, given the bytes still free under
 /// <see cref="ComposedStores.MaxSnapshotBytes"/>; throws an <see cref="InvalidOperationException"/> to
 /// refuse.</param>
-internal sealed class ComposedStoreRegistration(
+internal sealed class DelegateStoreAdapter(
     StoreName store,
     Func<CancellationToken, Task> resetAsync,
     Func<long, CancellationToken, Task<TakenSnapshot>> takeSnapshotAsync) : ISurlStore
@@ -25,7 +25,10 @@ internal sealed class ComposedStoreRegistration(
     /// <inheritdoc />
     public StoreName Name => store;
 
-    /// <inheritdoc />
+    /// <summary>
+    /// The stores that come before this one in every order. Unless a caller sets it, every built-in store before
+    /// <c>store</c> in <see cref="BuiltInStoreOrder"/> (none for a name that is not a built-in's).
+    /// </summary>
     public IReadOnlyList<StoreName> Dependencies { get; init; } = BuiltInStoreOrder.Before(store);
 
     /// <inheritdoc />
@@ -37,7 +40,7 @@ internal sealed class ComposedStoreRegistration(
     /// <inheritdoc />
     public IReadOnlyList<StoreOperation> Operations { get; init; } = [];
 
-    /// <summary>The store this registration controls, when a typed member finds it through the registry; the registration itself when none.</summary>
+    /// <summary>The domain object a typed member finds through the registry (<see cref="StoreRegistry.GetStore{T}"/>); the adapter itself when none.</summary>
     public object? Subject { get; init; }
 
     object ISurlStore.Instance => Subject ?? this;

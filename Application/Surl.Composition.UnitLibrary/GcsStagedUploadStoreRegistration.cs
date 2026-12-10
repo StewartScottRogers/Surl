@@ -17,7 +17,7 @@ internal static class GcsStagedUploadStoreRegistration
         "The content store is on disk (--directory): the Google Cloud Storage server's open uploads are not aborted, so a test never deletes a file in a real directory.";
 
     /// <summary>
-    /// Builds the entry that controls every Google Cloud Storage server's open uploads, publishing one
+    /// Builds the store that resets, snapshots and restores every Google Cloud Storage server's open uploads, publishing one
     /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run named
     /// <c>gcs</c>.
     /// </summary>
@@ -25,10 +25,10 @@ internal static class GcsStagedUploadStoreRegistration
     /// <param name="content">The content store the uploads' temporary files live in.</param>
     /// <param name="events">The instance's event stream.</param>
     /// <returns>The entry, or <see langword="null"/> when no Google Cloud Storage server is composed.</returns>
-    public static ComposedStoreRegistration? For(IReadOnlyList<GoogleCloudStorageProtocolServer> servers, ContentStore content, ISurlEventPublisher events) =>
+    public static DelegateStoreAdapter? For(IReadOnlyList<GoogleCloudStorageProtocolServer> servers, ContentStore content, ISurlEventPublisher events) =>
         servers.Count == 0
             ? null
-            : new ComposedStoreRegistration(
+            : new DelegateStoreAdapter(
                 StoreKind.Uploads,
                 cancellationToken => AbortAsync(servers, content, events, StoreChange.Reset, cancellationToken),
                 (_, _) =>

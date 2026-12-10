@@ -62,24 +62,24 @@ public sealed partial class ComposedStores
     public const long DefaultMaxSnapshotBytes = 268_435_456;
 
     private readonly StoreRegistry registry;
-    private readonly List<ISurlStore> controls;
+    private readonly List<ISurlStore> heldStores;
 
     internal ComposedStores(StoreRegistry registry, long maxSnapshotBytes = DefaultMaxSnapshotBytes)
     {
         ArgumentNullException.ThrowIfNull(registry);
         this.registry = registry;
         MaxSnapshotBytes = maxSnapshotBytes;
-        controls = [.. StoreOrdering.DeriveResetOrder(registry.Stores).Where(store => registry.IsHeld(store.Name))];
+        heldStores = [.. StoreOrdering.DeriveResetOrder(registry.Stores).Where(store => registry.IsHeld(store.Name))];
     }
 
     /// <summary>
     /// The order a whole instance is reset, snapshotted and restored in: each held store after the stores it
     /// declares it depends on, otherwise in the order the stores were registered (ADR-0200, decisions 3 and 4).
     /// </summary>
-    public IReadOnlyList<StoreName> RegisteredStoreOrder => [.. controls.Select(control => control.Name)];
+    public IReadOnlyList<StoreName> RegisteredStoreOrder => [.. heldStores.Select(held => held.Name)];
 
-    /// <summary>The stores this instance controls, as <see cref="ISurlStore"/>s in <see cref="RegisteredStoreOrder"/>, for the tests.</summary>
-    internal IReadOnlyList<ISurlStore> RegisteredStores => controls;
+    /// <summary>The stores this instance holds, as <see cref="ISurlStore"/>s in <see cref="RegisteredStoreOrder"/>, for the tests.</summary>
+    internal IReadOnlyList<ISurlStore> RegisteredStores => heldStores;
 
     /// <summary>
     /// The most bytes a snapshot may hold, every store's together; a snapshot past it is refused,
@@ -104,7 +104,7 @@ public sealed partial class ComposedStores
     /// <exception cref="ComposedStoreException">A store refused, such as one on disk; it names the
     /// store, and the stores before it are reset.</exception>
     public Task ResetAsync(CancellationToken cancellationToken) =>
-        ResetStoresAsync(controls, cancellationToken);
+        ResetStoresAsync(heldStores, cancellationToken);
 
     /// <summary>
     /// Returns one store to its configured state, publishing <see cref="StoreChange.Reset"/> as the
@@ -120,7 +120,7 @@ public sealed partial class ComposedStores
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="store"/> names no store this instance holds.</exception>
     /// <exception cref="ComposedStoreException">The store refused, such as one on disk.</exception>
     public Task ResetAsync(StoreName store, CancellationToken cancellationToken) =>
-        ResetStoresAsync([ControlOf(store)], cancellationToken);
+        ResetStoresAsync([HeldStoreNamed(store)], cancellationToken);
 
     /// <summary>
     /// Takes a snapshot of every registered store, in <see cref="RegisteredStoreOrder"/>. Changes
@@ -131,7 +131,7 @@ public sealed partial class ComposedStores
     /// <exception cref="ComposedStoreException">A store refused, such as one on disk, or the
     /// snapshot would pass <see cref="MaxSnapshotBytes"/> at that store.</exception>
     public Task<ComposedSnapshot> TakeSnapshotAsync(CancellationToken cancellationToken) =>
-        TakeSnapshotOfAsync(controls, cancellationToken);
+        TakeSnapshotOfAsync(heldStores, cancellationToken);
 
     /// <summary>
     /// Takes a snapshot of one store. Changes nothing and publishes nothing.
@@ -143,7 +143,7 @@ public sealed partial class ComposedStores
     /// <exception cref="ComposedStoreException">The store refused, or the snapshot would pass
     /// <see cref="MaxSnapshotBytes"/>.</exception>
     public Task<ComposedSnapshot> TakeSnapshotAsync(StoreName store, CancellationToken cancellationToken) =>
-        TakeSnapshotOfAsync([ControlOf(store)], cancellationToken);
+        TakeSnapshotOfAsync([HeldStoreNamed(store)], cancellationToken);
 
     /// <summary>
     /// Replaces the contents of each store <paramref name="snapshot"/> holds with the snapshot's,
@@ -180,29 +180,29 @@ public sealed partial class ComposedStores
         }
     }
 
-    private ISurlStore ControlOf(StoreName store) =>
-        controls.FirstOrDefault(control => control.Name == store)
+    private ISurlStore HeldStoreNamed(StoreName store) =>
+        heldStores.FirstOrDefault(held => held.Name == store)
         ?? throw new ArgumentOutOfRangeException(nameof(store), store.Text, "The store is not one an instance holds.");
 
     private async Task<ComposedSnapshot> TakeSnapshotOfAsync(IReadOnlyList<ISurlStore> taken, CancellationToken cancellationToken)
     {
         List<TakenSnapshot> snapshots = [];
         long byteCount = 0;
-        foreach (var control in taken)
+        foreach (var held in taken)
         {
             StoreSnapshot? snapshot = null;
             await RunNamingTheStoreAsync(
-                control.Name,
+                held.Name,
                 "snapshotted",
-                async () => snapshot = await control.TakeSnapshotAsync(MaxSnapshotBytes - byteCount, cancellationToken));
+                async () => snapshot = await held.TakeSnapshotAsync(MaxSnapshotBytes - byteCount, cancellationToken));
             byteCount += snapshot!.ByteCount;
             if (byteCount > MaxSnapshotBytes)
             {
                 throw new ComposedStoreException(
-                    control.Name, $"The snapshot would hold {byteCount} bytes, more than the {MaxSnapshotBytes} it may hold.");
+                    held.Name, $"The snapshot would hold {byteCount} bytes, more than the {MaxSnapshotBytes} it may hold.");
             }
 
-            snapshots.Add(new TakenSnapshot(control.Name, snapshot.ByteCount, snapshot.RestoreAsync));
+            snapshots.Add(new TakenSnapshot(held.Name, snapshot.ByteCount, snapshot.RestoreAsync));
         }
 
         return new ComposedSnapshot(this, snapshots);

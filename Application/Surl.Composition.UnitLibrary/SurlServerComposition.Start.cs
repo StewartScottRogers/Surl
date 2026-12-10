@@ -505,7 +505,7 @@ public static partial class SurlServerComposition
                 : _ => CryptographicIdentifierRandom.Instance,
         };
         // The account book is held by every instance but is not loaded by the walk; registering it here lets an additional
-        // store depend on `accounts` (ADR-0200 decision 4). The registry ComposedStores builds holds the controlling entry.
+        // store depend on `accounts` (ADR-0200 decision 4). The registry ComposedStores builds holds the store that resets and snapshots it.
         registry.AddBuiltIn(new LoadedServiceStore<Surl.Authentication.AccountBook>(Surl.Protocol.Abstractions.StoreName.Accounts, [], authentication.Policy.Settings.Accounts));
         var (addedStores, registrationRefusal) = AddAdditionalStores(seams, registry, services);
         if (registrationRefusal is not null)
@@ -638,7 +638,7 @@ public static partial class SurlServerComposition
     private static List<ISurlStore> ControlledUploads(IProtocolServer[] servers, ContentStore content, SurlEventStream events) =>
         [.. new[]
         {
-            SameKindStoreRegistrations.Combine(
+            SameNameStores.Combine(
                 StoreKind.Uploads,
                 S3UploadStoreRegistration.For([.. servers.OfType<S3ProtocolServer>()], content, events),
                 AzureStagedUploadStoreRegistration.For([.. servers.OfType<AzureStorageProtocolServer>()], content, events),
@@ -662,7 +662,7 @@ public static partial class SurlServerComposition
         {
             Amqp0ExchangeStoreRegistration.For([.. servers.OfType<Amqp0Broker>()], events),
             KafkaBrokerStoreRegistration.For([.. servers.OfType<KafkaBroker>()], events),
-            SameKindStoreRegistrations.Combine(
+            SameNameStores.Combine(
                 StoreKind.Sessions,
                 Mqtt5SessionStoreRegistration.For([.. servers.OfType<Mqtt5Broker>()], events),
                 OciTokenStoreRegistration.For([.. servers.OfType<OciRegistryProtocolServer>()], events),

@@ -18,10 +18,10 @@ internal static class OciTokenStoreRegistration
     /// <param name="servers">The composed OCI registries.</param>
     /// <param name="events">The instance's event stream.</param>
     /// <returns>The entry, or <see langword="null"/> when no OCI registry is composed.</returns>
-    public static ComposedStoreRegistration? For(IReadOnlyList<OciRegistryProtocolServer> servers, ISurlEventPublisher events) =>
+    public static DelegateStoreAdapter? For(IReadOnlyList<OciRegistryProtocolServer> servers, ISurlEventPublisher events) =>
         servers.Count == 0
             ? null
-            : new ComposedStoreRegistration(
+            : new DelegateStoreAdapter(
                 StoreKind.Sessions,
                 _ => Revoke(servers, events, StoreChange.Reset),
                 (_, _) => Task.FromResult(new TakenSnapshot(StoreKind.Sessions, 0, _ => Revoke(servers, events, StoreChange.Restored))));

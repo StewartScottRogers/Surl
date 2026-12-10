@@ -42,8 +42,8 @@ Read from source on 2026-12-09, not run:
   members. `ServiceState`, `ComposedProtocolServices` and `SurlProtocolServices` hold one typed property per store.
   A test's own protocol server (`SurlServerOptions.ProtocolServers`, ADR-0124 decision 2) cannot bring its own store.
 - Load order and `.surl/<name>` persistence are hard-coded in `SurlServerComposition.LoadServiceStateAsync`.
-- The seed of the open design exists: `ComposedStoreRegistration(StoreKind, ResetAsync, TakeSnapshotAsync)` and its
-  registration classes, combined by `SameKindStoreRegistrations`.
+- The seed of the open design exists: `DelegateStoreAdapter(StoreKind, ResetAsync, TakeSnapshotAsync)` and its
+  registration classes, combined by `SameNameStores`.
 
 **The two orders as the code runs them today.**
 

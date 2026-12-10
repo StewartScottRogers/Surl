@@ -57,12 +57,12 @@ internal static class RedisKeyspaceStoreRegistration
     ];
 
     /// <summary>
-    /// Builds the entry that controls <paramref name="keyspace"/>; the keyspace itself publishes one
+    /// Builds the store that resets, snapshots and restores <paramref name="keyspace"/>; the keyspace itself publishes one
     /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run.
     /// </summary>
     /// <param name="keyspace">The keyspace the composed <c>redis</c> and <c>rediss</c> server holds.</param>
     /// <returns>The entry, which describes <see cref="Operations"/>.</returns>
-    public static ComposedStoreRegistration For(RedisKeyspace keyspace) =>
+    public static DelegateStoreAdapter For(RedisKeyspace keyspace) =>
         new(
             StoreKind.Keyspace,
             _ =>

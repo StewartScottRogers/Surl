@@ -46,7 +46,7 @@ public interface IControlTarget
     /// <summary>
     /// The names of the stores the instance holds, in the order it resets them (ADR-0200 decisions 1 and 4): the names the
     /// <c>store</c> event filter and the <c>stores</c> query key accept. The thirteen built-in stores unless a target says
-    /// otherwise, so a target written before custom stores existed is unchanged.
+    /// otherwise, so a target written before additional stores existed is unchanged.
     /// </summary>
     IReadOnlyList<StoreName> StoreNames => StoreName.WellKnown;
 

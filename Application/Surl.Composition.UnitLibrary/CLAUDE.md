@@ -138,28 +138,30 @@ horizontal library may reference it (ADR-0099 decision 11, held by
 - `ComposeContentFileSystem` and `ComposeContentStore` build the one content store
   (`DiskContentFileSystem` with `--directory`, a new `InMemoryContentFileSystem` without it,
   ADR-0031); `ComposeConnectionLimits` the serving engine's limits (ADR-0006).
-- BL-2473, BL-2512: `LoadServiceStateAsync` has no per-store sequence. It registers the five stores it loads in the start's
-  `StoreRegistry` as `LoadedServiceStore<T>`s (bus; mail after bus; directory after mail; content after directory; zones
-  after content) and `StoreLoadWalk` loads them in `StoreOrdering.DeriveLoadOrder`'s order, stopping at the first failure
-  (`StoreRegistrationException` is `(2)`, `StoreLoadException` `(37)`, a `MailRouteException` `(2)`). The walk names no store
-  and calls only each store's `LoadAsync`; each `LoadedServiceStore`'s load calls its registration's own load over the store's
-  `IStoreFolder` (`<data directory>/.surl/<bus|mail|ldap|objects|dns>`): `MessageBusStoreRegistration.LoadAsync`,
-  `MailStoreRegistration.LoadAsync`, `LdapDirectoryStoreRegistration.LoadAsync`, `ContentStoreRegistration.LoadAsync` (the object
-  metadata index) and `DnsZoneStoreRegistration.ForFolder`'s `LoadAsync`. The mail store and the bus load over a
-  `ContentFileSystemStoreFolder`'s own file system and path (its internal `FileSystem` and `RootPath`), so they keep saving to
-  `--directory` after the start, and read nothing when the folder is not durable; any other `IStoreFolder` is copied into
-  memory first. `AMQP 0-9-1` exchanges are registered after the servers are composed (`RegisterAmqp0Exchanges`) and a second
-  walk loads them together with the additional stores (BL-2527). `ComposedProtocolServices.GetStore<T>()` reads the same registry (`Stores`). It loads the
-  `ServiceState` after the data-directory lock: the one `MessageBus` (one message bounded by `--max-filesize`), which the
-  MQTT server for `mqtt` and `mqtts` keeps its retained messages on (BL-635), the one mail store, the LDAP server over its
-  directory, then the one `ObjectMetadataIndex` of the served root (kept in `<path>/.surl/objects/index` with `--directory`),
-  then the DNS zones (`<path>/.surl/dns/*.zone` with `--directory`, none without it; held in `ServiceState.Stores`); the first
-  that cannot be loaded returns its `(37)` message, which the host writes after `surl: `.
-
-- AMQP 0-9-1 exchanges on disk (BL-966): after the extended servers are composed and before any listener binds,
-  `ComposeUnderTheLockAsync` calls `LoadAmqp0ExchangesAsync`, which with `--directory` hands each `Amqp0Broker` an
-  `Amqp0ExchangeFiles` over `<path>/.surl` (`.surl/amqp0/exchanges`); a malformed file is `(37) Could not read <file>: <reason>`.
-  Without `--directory` nothing is loaded. Tests: `SurlServerCompositionTests.Amqp0Exchanges.cs`.
+- BL-2473, BL-2512, BL-2527: loading is two walks of the start's `StoreRegistry`, and `StoreLoadWalk` names no store: it
+  calls only each store's `LoadAsync`, in `StoreOrdering.DeriveLoadOrder`'s order, stopping at the first failure
+  (`StoreRegistrationException` is `(2)`, `StoreLoadException` `(37)`, a `MailRouteException` `(2)`). The first walk is
+  `LoadServiceStateAsync`, after the data-directory lock: it registers the five stores it loads as `LoadedServiceStore<T>`s
+  (bus; mail after bus; directory after mail; content after directory; zones after content) and returns a `ServiceState`,
+  the registry plus the one `ObjectMetadataIndex` of the served root. Each `LoadedServiceStore`'s load calls its registration's
+  own load over the store's `IStoreFolder` (`<data directory>/.surl/<bus|mail|ldap|objects|dns>`):
+  `MessageBusStoreRegistration.LoadAsync`, `MailStoreRegistration.LoadAsync`, `LdapDirectoryStoreRegistration.LoadAsync`,
+  `ContentStoreRegistration.LoadAsync` (the object metadata index) and `DnsZoneStoreRegistration.ForFolder`'s `LoadAsync`.
+  The loaded stores are the one `MessageBus` (one message bounded by `--max-filesize`), which the MQTT server for `mqtt` and
+  `mqtts` keeps its retained messages on (BL-635), the one mail store, the LDAP server over its directory, the object metadata
+  index (kept in `<path>/.surl/objects/index` with `--directory`) and the DNS zones (`<path>/.surl/dns/*.zone` with
+  `--directory`, none without it). The mail store and the bus load over a `ContentFileSystemStoreFolder`'s own file system and
+  path (its internal `FileSystem` and `RootPath`), so they keep saving to `--directory` after the start, and read nothing when
+  the folder is not durable; any other `IStoreFolder` is copied into memory first. The first load that fails returns its
+  `(37)` message, which the host writes after `surl: `. `ComposedProtocolServices.GetStore<T>()` reads the same registry
+  (`Stores`).
+- AMQP 0-9-1 exchanges on disk (BL-966, BL-2527): the exchanges exist only once the servers are composed, so they load in the
+  second walk, not the first. `RegisterAmqp0Exchanges` registers a `LoadedServiceStore` named `exchanges` (loading after
+  `zones`) after the servers are composed, and the one walk `ComposeUnderTheLockAsync` runs before any listener binds loads it
+  together with the additional stores, so a store depending on `exchanges` loads after it. Its load calls
+  `LoadAmqp0ExchangesAsync`, which with `--directory` hands each `Amqp0Broker` an `Amqp0ExchangeFiles` over `<path>/.surl`
+  (`.surl/amqp0/exchanges`); a malformed file is `(37) Could not read <file>: <reason>`. Without `--directory` nothing is
+  loaded. Tests: `SurlServerCompositionTests.Amqp0Exchanges.cs`.
 
 - One event stream and one fault plan per start (ADR-0124 decisions 1 and 4, BL-803):
   `ComposeAsync` creates a `SurlEventStream` and, through `FaultPlanComposition.Compose`, a
@@ -184,7 +186,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   `DeleteFileAsync` (BL-954; Done or Absent, never the fault plan), `SeedFolder`, `AddAccount`, `RemoveAccount`.
   Whole-instance reset, snapshot and restore (`ResetAsync`, `TakeSnapshotAsync`, `RestoreAsync`) cover every store
   in `ComposedStores.RegisteredStoreOrder`, in that order (a restore: the stores the snapshot holds, in the order
-  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreName`, and all three also take a set of them (BL-2462: registrations, `RegisteredStoreOrder`, `ComposedSnapshot.StoreNames`, `TakenSnapshot.Store` and `ComposedStoreException.Store` are `StoreName`s; `ComposedSnapshot.Stores` lists only the built-in ones as `StoreKind`s, and `ComposedStores` has no `StoreKind` overload; a refusal names a built-in store by its `StoreKind` member name, a custom one by its text)
+  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreName`, and all three also take a set of them (BL-2462: registrations, `RegisteredStoreOrder`, `ComposedSnapshot.StoreNames`, `TakenSnapshot.Store` and `ComposedStoreException.Store` are `StoreName`s; `ComposedSnapshot.Stores` lists only the built-in ones as `StoreKind`s, and `ComposedStores` has no `StoreKind` overload; a refusal names a built-in store by its `StoreKind` member name, an additional one by its text)
   (ADR-0195, BL-2291; below). The built-in stores come first four always (content, mail, bus, accounts) and the others
   follow them, each only when composed or served, in the order `BuiltInStoreOrder` declares (BL-2515; derived from
   each one's `Dependencies`, never from registration order): proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
@@ -205,7 +207,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   Before anything changes, a null set is an `ArgumentNullException`, an empty one an `ArgumentException`, a store
   not held `<Store>: This instance does not hold this store.` and, for a restore, one not in the snapshot
   `<Store>: The snapshot does not hold this store.` (each a `ComposedStoreException` naming the first, built-in stores in `StoreKind`
-  declaration order, then custom ones by name). No store follows another, with one exception: a reset or restore of exactly one of `Mail` and
+  declaration order, then additional ones by name). No store follows another, with one exception: a reset or restore of exactly one of `Mail` and
   `Accounts` (a set, a single `StoreName`, or a snapshot holding only one) is followed at once by
   `MailOwnerAgreement`, which for each name ever held (the configured names and every `AddAccount` name, but the
   empty one and the shared folders' owner's) calls `MailboxStore.AddOwner` when the book holds it and it is
@@ -261,7 +263,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   (every identity then ends in `decrypt_error`) and an account added later logs in. Tests: `CoapsCompositionTests`.
 
 - Adding a store (ADR-0200, BL-2469 to BL-2484; the wiki's "Adding a store" walks a test through it). Every store
-  `ComposedStores` controls is an `ISurlStore` held in a `StoreRegistry`, and `ComposedStores`' constructor takes the
+  `ComposedStores` holds is an `ISurlStore` in a `StoreRegistry`, and `ComposedStores`' constructor takes the
   registry and the snapshot limit: it has no per-store constructor parameter, and the order it resets, snapshots and restores in is
   `StoreOrdering.DeriveResetOrder` over the held stores. The `ComposedStores.<Store>.cs` partials (`.Mail`, `.Accounts`,
   `.Bus`, `.Content`, `.Directory`, `.Keyspace`, `.Zones`, `.ProxyAccounts`, `.TlsSrpAccounts`) are typed facades over the
@@ -272,10 +274,10 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   `ContentStoreRegistration`, `MailStoreRegistration`, `MessageBusStoreRegistration`, `AccountStoreRegistration`,
   `ProxyAccountStoreRegistration`, `TlsSrpAccountStoreRegistration`, `RedisKeyspaceStoreRegistration`,
   `LdapDirectoryStoreRegistration`, `Amqp0ExchangeStoreRegistration`, `KafkaBrokerStoreRegistration`, `DnsZoneStoreRegistration`
-  and the uploads and sessions entries, which `SameKindStoreRegistrations.Combine` joins from `S3UploadStoreRegistration`,
+  and the uploads and sessions entries, which `SameNameStores.Combine` joins from `S3UploadStoreRegistration`,
   `AzureStagedUploadStoreRegistration`, `GcsStagedUploadStoreRegistration`, `OciUploadStoreRegistration` and
-  `Mqtt5SessionStoreRegistration`, `OciTokenStoreRegistration`, `McpSessionStoreRegistration`. `ComposedStoreRegistration`
-  is the class those over delegates share (a `TakenSnapshot` delegate is adapted to the `StoreSnapshot`; its `FolderName`
+  `Mqtt5SessionStoreRegistration`, `OciTokenStoreRegistration`, `McpSessionStoreRegistration`. `DelegateStoreAdapter`
+  is the adapter the small stores built from reset and snapshot delegates share (a `TakenSnapshot` delegate is adapted to the `StoreSnapshot`; its `FolderName`
   is `null`, and its `LoadAsync` and `SaveAsync` do nothing). `ContentFileSystemStoreFolder` is the `IStoreFolder` a store
   loads through: `<data directory>/.surl/<folder>` on the content file system, the `.surl` root read-only as its
   `StateRoot`, refusing a path that leaves the folder. Each built-in declares every built-in before it in `BuiltInStoreOrder` as its `Dependencies` (a dependency on an optional built-in the instance does not hold is skipped, so an additional store may depend on `exchanges` with no AMQP server); `LoadsAfter` is content
@@ -418,11 +420,11 @@ the start compositions are also exercised through `CommandLineRunner` in
 
 - The S3 server's open multipart uploads (ADR-0167, BL-1229): when an `s3` server is composed (never with `SURL_EXTENSIONS=0`) `S3UploadStoreRegistration` registers the `uploads` store (`StoreName.Uploads`), which `BuiltInStoreOrder` puts last. Reset and restore abort every open upload through `S3ProtocolServer.AbortOpenUploadsAsync` (temporary files deleted, slots freed) and publish one `StoreChangedEvent` named `s3`; snapshot holds 0 bytes. A disk-backed content store (`ContentStore.IsControllable` false) refuses with `InvalidOperationException`. Tests: `S3UploadStoreTests`.
 
-- The Azure Storage server's staged blocks (ADR-0167, BL-1230): `AzureStagedUploadStoreRegistration` is the S3 entry's twin. Reset and restore discard every staging (uncommitted blocks and their temporary files, Data Lake appends, remembered committed block lists) through `AzureStorageProtocolServer.DiscardStagedUploadsAsync` and publish one `StoreChangedEvent` named `azure`; snapshot holds 0 bytes; a disk-backed content store refuses. `SameKindStoreRegistrations.Combine` joins the S3 and Azure entries into the one `uploads` registration (events in order: `s3`, then `azure`), because `ComposedStores` finds a store's control by kind. Every extended server is composed whichever listen URLs are given, so both entries exist whenever the extended servers are on. Tests: `AzureStagedUploadStoreTests`.
+- The Azure Storage server's staged blocks (ADR-0167, BL-1230): `AzureStagedUploadStoreRegistration` is the S3 entry's twin. Reset and restore discard every staging (uncommitted blocks and their temporary files, Data Lake appends, remembered committed block lists) through `AzureStorageProtocolServer.DiscardStagedUploadsAsync` and publish one `StoreChangedEvent` named `azure`; snapshot holds 0 bytes; a disk-backed content store refuses. `SameNameStores.Combine` joins the S3 and Azure entries into the one `uploads` registration (events in order: `s3`, then `azure`), because `ComposedStores` finds a store by its `StoreName`. Every extended server is composed whichever listen URLs are given, so both entries exist whenever the extended servers are on. Tests: `AzureStagedUploadStoreTests`.
 
-- The Google Cloud Storage server's open uploads (ADR-0167, BL-1231): `GcsStagedUploadStoreRegistration` is the S3 and Azure entries' twin. Reset and restore abort every open resumable and XML multipart upload through `GoogleCloudStorageProtocolServer.AbortOpenUploadsAsync` (temporary files deleted, slots freed) and publish one `StoreChangedEvent` named `gcs`; snapshot holds 0 bytes; a disk-backed content store refuses. `SameKindStoreRegistrations.Combine` joins it after `s3` and `azure`. Tests: `GcsStagedUploadStoreTests`.
+- The Google Cloud Storage server's open uploads (ADR-0167, BL-1231): `GcsStagedUploadStoreRegistration` is the S3 and Azure entries' twin. Reset and restore abort every open resumable and XML multipart upload through `GoogleCloudStorageProtocolServer.AbortOpenUploadsAsync` (temporary files deleted, slots freed) and publish one `StoreChangedEvent` named `gcs`; snapshot holds 0 bytes; a disk-backed content store refuses. `SameNameStores.Combine` joins it after `s3` and `azure`. Tests: `GcsStagedUploadStoreTests`.
 
-- The OCI registry's open uploads and tokens (ADR-0167, BL-1232): `OciUploadStoreRegistration` is the S3 entry's twin: reset and restore abort every open blob upload session through `OciRegistryProtocolServer.AbortOpenUploadsAsync` and publish one `StoreChangedEvent` named `oci` on the `uploads` store (joined after `gcs`); snapshot holds 0 bytes; a disk-backed content store refuses. `OciTokenStoreRegistration` joins the `sessions` store (after the MQTT 5 sessions, through `SameKindStoreRegistrations.Combine`): reset and restore revoke every token (`RevokeTokens`) and publish one event named `oci`; snapshot holds 0 bytes; it never refuses, tokens being memory only. Tests: `OciStoreTests`.
+- The OCI registry's open uploads and tokens (ADR-0167, BL-1232): `OciUploadStoreRegistration` is the S3 entry's twin: reset and restore abort every open blob upload session through `OciRegistryProtocolServer.AbortOpenUploadsAsync` and publish one `StoreChangedEvent` named `oci` on the `uploads` store (joined after `gcs`); snapshot holds 0 bytes; a disk-backed content store refuses. `OciTokenStoreRegistration` joins the `sessions` store (after the MQTT 5 sessions, through `SameNameStores.Combine`): reset and restore revoke every token (`RevokeTokens`) and publish one event named `oci`; snapshot holds 0 bytes; it never refuses, tokens being memory only. Tests: `OciStoreTests`.
 
 - The MCP server's OAuth state and HTTP sessions (ADR-0167, BL-1233): `McpSessionStoreRegistration` joins the `sessions` store after the OCI tokens: reset and restore call `McpProtocolServer.ResetOAuthAndSessions` and publish one event named `mcp`; snapshot holds 0 bytes; it never refuses. Tests: `McpSessionStoreTests`.
 

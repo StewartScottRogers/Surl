@@ -123,7 +123,7 @@ public sealed class ComposedStoresStoreNameTests
             ComposedStores.DefaultMaxSnapshotBytes,
             [CalendarRegistration(calls, refuses)]);
 
-    private static ComposedStoreRegistration CalendarRegistration(List<string> calls, bool refuses) =>
+    private static DelegateStoreAdapter CalendarRegistration(List<string> calls, bool refuses) =>
         new(
             Calendar,
             _ => Step(calls, "reset", refuses),

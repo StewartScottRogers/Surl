@@ -10,16 +10,16 @@ namespace Surl.Composition;
 internal static class KafkaBrokerStoreRegistration
 {
     /// <summary>
-    /// Builds the entry that controls every broker's state, publishing one
+    /// Builds the store that resets, snapshots and restores every broker's state, publishing one
     /// <see cref="StoreChange.Reset"/> or <see cref="StoreChange.Restored"/> per run.
     /// </summary>
     /// <param name="brokers">The composed Kafka brokers.</param>
     /// <param name="events">The instance's event stream.</param>
     /// <returns>The entry, or <see langword="null"/> when no broker is composed.</returns>
-    public static ComposedStoreRegistration? For(IReadOnlyList<KafkaBroker> brokers, ISurlEventPublisher events) =>
+    public static DelegateStoreAdapter? For(IReadOnlyList<KafkaBroker> brokers, ISurlEventPublisher events) =>
         brokers.Count == 0
             ? null
-            : new ComposedStoreRegistration(
+            : new DelegateStoreAdapter(
                 StoreKind.Producers,
                 _ =>
                 {

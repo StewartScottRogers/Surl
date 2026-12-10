@@ -7,7 +7,7 @@ namespace Surl.Composition;
 /// instance's <see cref="StoreRegistry"/> so the load order is derived from what each store declares. Its
 /// <see cref="LoadAsync"/> loads the store through its registration's own load over the store's folder, which for the mail store and the bus is the data directory's own
 /// files, so the loaded store keeps saving to them; it holds what that made as its <see cref="ISurlStore.Instance"/>.
-/// It is never reset, snapshotted or saved: <see cref="ComposedStores"/> registers the store's controlling entry for that.
+/// It is never reset, snapshotted or saved: the registry <see cref="ComposedStores"/> is built from holds a separate store of the same name for that.
 /// </summary>
 /// <typeparam name="T">The domain object the load makes.</typeparam>
 /// <param name="name">The store's name.</param>
@@ -49,14 +49,14 @@ internal sealed class LoadedServiceStore<T>(
     object ISurlStore.Instance => loaded ?? (object)this;
 
     /// <inheritdoc />
-    /// <exception cref="NotSupportedException">Always: the controlling entry resets this store.</exception>
+    /// <exception cref="NotSupportedException">Always: a separate store of the same name resets it.</exception>
     public Task ResetAsync(CancellationToken cancellationToken) =>
-        throw new NotSupportedException($"The {name.Text} store is reset through its controlling entry.");
+        throw new NotSupportedException($"The {name.Text} store is reset by the separate store of the same name in the registry ComposedStores is built from.");
 
     /// <inheritdoc />
-    /// <exception cref="NotSupportedException">Always: the controlling entry snapshots this store.</exception>
+    /// <exception cref="NotSupportedException">Always: a separate store of the same name snapshots it.</exception>
     public Task<StoreSnapshot> TakeSnapshotAsync(long remainingBytes, CancellationToken cancellationToken) =>
-        throw new NotSupportedException($"The {name.Text} store is snapshotted through its controlling entry.");
+        throw new NotSupportedException($"The {name.Text} store is snapshotted by the separate store of the same name in the registry ComposedStores is built from.");
 
     /// <inheritdoc />
     /// <exception cref="ServiceStateLoadException">The store cannot be loaded; its message is the start's refusal text.</exception>
