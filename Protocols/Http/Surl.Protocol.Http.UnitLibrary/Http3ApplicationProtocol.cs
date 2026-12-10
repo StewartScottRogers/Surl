@@ -20,8 +20,9 @@ namespace Surl.Protocol.Http;
 /// <param name="authenticationPolicy">The policy every request is judged by.</param>
 /// <param name="cookies">The cookies to set, in the order written.</param>
 /// <param name="context">The exchange.</param>
+/// <param name="scriptedResponses">The scripted answers (ADR-0201); null for none.</param>
 internal sealed class Http3ApplicationProtocol(
-    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context)
+    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null)
     : IQuicApplicationProtocol
 {
     private volatile bool hasStarted;
@@ -44,7 +45,7 @@ internal sealed class Http3ApplicationProtocol(
         // Surl.Tls13 numbers its cipher suites by their IANA values, as TlsCipherSuite does.
         var tlsSession = new TlsSession(
             SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, clientCertificate);
-        var answerer = new HttpRequestAnswerer(context, contentStore, authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context)));
+        var answerer = new HttpRequestAnswerer(context, contentStore, authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context)), scriptedResponses: scriptedResponses);
         var options = new Http3ServerOptions { ServerFieldValue = HttpResponseHead.ServerName };
         var streamAnswers = new Http3StreamAnswerWriter(new CookieHandler(answerer, cookies, context), context);
         await new Http3ConnectionServer(streamAnswers, options, context).ServeAsync(connection, cancellationToken);

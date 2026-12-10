@@ -142,7 +142,7 @@ public sealed class Mqtt5SessionStoreTests
             StartTestSeams.Parse("--allow-anonymous", "http://127.0.0.1:0/"), new StartTestSeams().Seams, TestContext.CancellationToken);
         await using var serving = start.Serving!;
 
-        CollectionAssert.AreEqual(TestComposedStores.CoreStoreOrder.ToArray(), serving.Stores.RegisteredStoreOrder.ToArray());
+        CollectionAssert.AreEqual(TestComposedStores.CoreStoreOrder.Append(new StoreName("routes")).ToArray(), serving.Stores.RegisteredStoreOrder.ToArray());
     }
 
     [TestMethod]

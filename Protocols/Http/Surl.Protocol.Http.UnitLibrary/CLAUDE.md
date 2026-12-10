@@ -175,3 +175,5 @@ it with request bytes measured from pinned upstream curl, with no network.
 
 Expected bytes come from a build pinned in `UpstreamCurlBuilds.json`, measured with
 `Record-CurlExchange.ps1`, and never from the Curl port (ADR-0003).
+
+Scripted answers (ADR-0201, BL-2539): `HttpProtocolServer.ScriptedResponses` and `Http3ProtocolServer.ScriptedResponses` (init-only, null for none) hold the instance's one `ScriptedHttpResponses`, which `HttpRequestAnswerer.ScriptedResponses.cs` asks once a request is let in, after a fault rule's chosen error and the upload limit and before the content store and method dispatch: the first route that matches (a method or `*`; a path pattern in which `*` matches any run) answers its status, fields and body, and the request, its body read through a 1 MiB cap, is kept for the test to read back. With no route nothing changes. Routes are added through `Surl.Composition`'s `routes` store.
