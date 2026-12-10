@@ -54,7 +54,9 @@
     assembly - anything named *.UnitLibrary, plus Surl.Console, Surl.Api and Surl.Mcp (assembly surl-mcp, reported as Surl.Mcp). Surl.Console's
     assembly is named surl, and is reported and matched here as Surl.Console.
     With -Library, only the test projects that reference a named library, directly or
-    transitively, are run (the closure comes from Get-AffectedProjects.ps1 -Project), and the
+    transitively, are run (the closure comes from Get-AffectedProjects.ps1 -Project), all in one
+    parallel `dotnet test` of a temporary solution filter (ScopedTests.slnf in ResultsDirectory,
+    removed afterwards), and the
     CA1502 probe builds only the named libraries; the figures for a library equal a full
     run's, because only those test projects can cover it.
 
@@ -192,10 +194,29 @@ if (-not $SkipTestRun) {
     $previousPostProcessing = $env:VSTEST_DISABLE_ARTIFACTS_POSTPROCESSING
     $env:VSTEST_DISABLE_ARTIFACTS_POSTPROCESSING = '1'
     try {
-        foreach ($target in $testTargets) {
-            & dotnet test $target @testArguments | Write-Host
-            if ($LASTEXITCODE -ne 0) { break }
+        if ($Library) {
+            # One parallel run: a temporary solution filter naming the scoped test projects, so
+            # MSBuild builds and tests them side by side like the whole-solution run does.
+            $solutionFilter = Join-Path $ResultsDirectory 'ScopedTests.slnf'
+            $solutionPath = Join-Path $repositoryRoot 'Surl.slnx'
+            $filterJson = [ordered]@{
+                solution = [ordered]@{
+                    path     = $solutionPath.Replace('\', '/')
+                    projects = @($testTargets | ForEach-Object { $_.Substring($repositoryRoot.Length).TrimStart('\', '/').Replace('\', '/') })
+                }
+            } | ConvertTo-Json -Depth 4
+            Set-Content -Path $solutionFilter -Value $filterJson -Encoding utf8
+            try {
+                & dotnet test $solutionFilter @testArguments | Write-Host
+            }
+            finally {
+                Remove-Item $solutionFilter -Force -ErrorAction SilentlyContinue
+            }
         }
+        else {
+            & dotnet test $testTargets[0] @testArguments | Write-Host
+        }
+
     }
     finally {
         $env:VSTEST_DISABLE_ARTIFACTS_POSTPROCESSING = $previousPostProcessing
