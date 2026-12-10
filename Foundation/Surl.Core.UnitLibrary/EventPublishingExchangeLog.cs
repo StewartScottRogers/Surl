@@ -15,7 +15,7 @@ namespace Surl.Core;
 /// <param name="events">The instance's event stream.</param>
 /// <param name="exchangeId">The exchange the bytes belong to.</param>
 /// <param name="payloadLog">The log data connections' bytes go to: the level's unredacted log.</param>
-internal sealed class EventPublishingExchangeLog(
+public sealed class EventPublishingExchangeLog(
     IExchangeLog log, ISurlEventPublisher events, long exchangeId, IExchangeLog payloadLog) : IExchangeLog
 {
     private long receivedByteCount;

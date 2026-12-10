@@ -50,3 +50,34 @@ used neither.
 - **Publish the session as one exchange on a composed stream.** It would need a serving engine around a
   transport that has no listener, and its only reader would be the process that already holds the pipe.
 - **Accept and ignore the options.** Silent, so a fault test passes without the fault ever being applied.
+
+## Amendment 1 (2026-12-10, BL-2538): the session is published when a host gives an event publisher; faults stay refused
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-10, in BL-2538.
+
+Decision 1 said there is no second observer for a session on standard input and output. That holds for the `surl`
+program, but not for a test that serves the session itself over in-memory streams through
+`McpStdioComposition.ServeAsync`: it is a stand-in a test wants to observe (ADR-0124; the stand-in rule of the root
+`CLAUDE.md`). Decision 1 is amended:
+
+- `ServeAsync` takes an optional `ISurlEventPublisher` (none publishes nothing, as before). Given one, the session is
+  one exchange, as a connection to a network `mcp` listener is: an `ExchangeStartedEvent` (listen URL `mcp+stdio:`,
+  scheme `mcp+stdio`, client `standard streams`), an `ExchangeBytesEvent` for each chunk read (`Received`) or written
+  (`Sent`), the `StoreChangedEvent`s its tools make carrying the exchange's ID, and an `ExchangeEndedEvent` with the byte
+  counts. The bytes go through the engine's own `EventPublishingExchangeLog`, so a chunk is published exactly as it is
+  for a connection, and the content store is composed over the same publisher.
+- The `surl` program passes none: nobody can subscribe to a process's own pipe, so decision 1's reasoning stands there.
+- `Surl.Api` and `Surl.Mcp` still do not start `mcp+stdio:`; a test that wants it over `Surl.Api` uses `mcp:`.
+
+Decisions 2 and 3 stand: faults are not applied to `mcp+stdio:`, and `--fault` and `--control` stay refused with
+`FailedInit` (2). A fault is scoped to a listener, account or path the serving engine owns, and `mcp+stdio:` has none;
+accepting the option would let a fault test pass without the fault applying. The refusal texts now say "outside the
+serving engine" instead of "outside the event stream". A test that wants a faulty MCP peer over standard streams writes
+the broken bytes itself, or uses `mcp:` with `--fault`.
+
+The seven stand-in properties of `mcp+stdio:` after this amendment: embeddable (yes, over in-memory streams, no static
+state); composable (no: it is the sole listen URL, ADR-0111 decision 5, and shares only the content store);
+observable (yes, with a publisher); controllable (no store control: the store is the session's own); fault-injectable
+(no, decided above); deterministic (yes: the `TimeProvider` is injected and the session draws no randomness); open for
+extension and configuration as data (its tools come from the McpServer's registry and its options from the one command
+line, the `-K` file and `Surl.Api`'s options model).

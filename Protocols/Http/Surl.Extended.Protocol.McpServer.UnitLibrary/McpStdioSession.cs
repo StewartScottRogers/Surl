@@ -25,12 +25,22 @@ public static class McpStdioSession
     /// <param name="surlVersion">surl's informational version, given by the host.</param>
     /// <param name="maximumMessageBytes">The longest message accepted, in bytes: <c>--max-message</c>.</param>
     /// <param name="cancellationToken">Ends the session.</param>
+    /// <param name="exchangeId">The exchange the session is on the event stream, so the store changes its tools make name it; <see langword="null" /> when the session is not published.</param>
     /// <returns>A task that completes when the session has ended.</returns>
     public static Task RunAsync(
-        Stream input, Stream output, ContentStore store, string surlVersion, int maximumMessageBytes, CancellationToken cancellationToken)
+        Stream input,
+        Stream output,
+        ContentStore store,
+        string surlVersion,
+        int maximumMessageBytes,
+        CancellationToken cancellationToken,
+        long? exchangeId = null)
     {
-        McpServerRegistry registry = McpServerTools.CreateRegistry(store, ContentCaller.Anonymous(Scheme), maximumMessageBytes);
+        McpServerRegistry registry = McpServerTools.CreateRegistry(store, CallerFor(exchangeId), maximumMessageBytes);
         McpSessionOptions options = McpServerSession.CreateOptions(surlVersion, maximumMessageBytes);
         return McpStreamSession.RunAsync(input, output, registry, options, cancellationToken);
     }
+
+    private static ContentCaller CallerFor(long? exchangeId) =>
+        exchangeId is { } id ? ContentCaller.Anonymous(Scheme).WithExchange(id) : ContentCaller.Anonymous(Scheme);
 }
