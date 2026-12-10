@@ -771,3 +771,5 @@ success answer (`POST /orders` giving `201 {"id":1}`) or the request body it sen
 [ADR-0201](ADR-0201-a-test-scripts-http-answers-through-the-routes-store.md); a fault rule still wins over a route.
 ## Amendment 2026-12-10: XMPP rosters and offline messages are the `xmpp` store (BL-2541)
 A test that needs an XMPP account to have contacts, or a message to wait for an account that is away, uses the `xmpp` store of [ADR-0204](ADR-0204-a-test-seeds-xmpp-rosters-and-offline-messages-through-the-xmpp-store.md), reached like every store through the generic store operations.
+## Amendment 2026-12-10: the TELNET conversation is the `telnet` store (BL-2542)
+A test that needs the TELNET server to send a banner and a prompt and to answer chosen lines uses the `telnet` store of [ADR-0205](ADR-0205-a-test-scripts-the-telnet-conversation-through-the-telnet-store.md), reached like every store through the generic store operations.

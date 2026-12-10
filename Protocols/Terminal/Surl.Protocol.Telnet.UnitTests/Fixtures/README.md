@@ -69,3 +69,13 @@ curl had sent `quit` before the reply came (it sends each line of standard input
 with an empty `stderr.txt`, and printed the banner and `try later`. Surl never reads `quit`: the session is
 over once line 1 is answered. `replies.bin` is `$open` and the second reply, joined; `TelnetLineFaultsTests`
 pins it.
+
+## Scripted conversation (BL-2542)
+
+Recorded on 2026-12-10 from the repository root, in PowerShell, with the same pinned build, for ADR-0205: the opening with the banner `Welcome to router` and the prompt `router> ` in place of the default banner, then the negotiation answers, `version 1.2` CRLF, the prompt and `bye`.
+
+| Folder | Standard input | Arguments | Opening | Second reply |
+| --- | --- | --- | --- | --- |
+| `scripted-conversation` | `'show version\nquit\n'` | `'-sS','telnet://127.0.0.1:18631'` | the negotiation, `Welcome to router\r\nrouter> ` | `'\xFF\xFD\x00\xFF\xFB\x00\xFF\xFD\x03version 1.2\r\nrouter> bye\r\n'` |
+
+curl exited 0 with an empty `stderr.txt` and printed `Welcome to router\r\nrouter> version 1.2\r\nrouter> bye\r\n` (53 bytes): scripted text reaches its output unchanged. `replies.bin` is the opening and the second reply joined; `TelnetScriptTests` replays `request.bin` and asserts the bytes Surl writes equal it, and `UpstreamCurlTalksToSurlOverTelnetTests` runs the pinned build against a live `surl` seeded with the three operations.

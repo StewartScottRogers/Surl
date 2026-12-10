@@ -638,6 +638,9 @@ public static partial class SurlServerComposition
         registry.AddBuiltIn(
             XmppAccountStoreRegistration.For(services.RegisterXmppAccountBook(), instruments.Events),
             ServesScheme(served, "xmpp", "xmpps"));
+        registry.AddBuiltIn(
+            TelnetScriptStoreRegistration.For(services.RegisterTelnetScript(), instruments.Events),
+            ServesScheme(served, "telnet"));
         ControlledUploads(servers, contentStore, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
         additionalStores.ToList().ForEach(store => registry.AddBuiltIn(store));
         return new ComposedStores(registry);

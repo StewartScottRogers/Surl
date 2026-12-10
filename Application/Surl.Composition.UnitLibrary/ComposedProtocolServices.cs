@@ -12,6 +12,7 @@ using Surl.Protocol.Abstractions;
 using Surl.Protocol.Http;
 using Surl.Protocol.Ldap;
 using Surl.Protocol.Ssh;
+using Surl.Protocol.Telnet;
 
 namespace Surl.Composition;
 
@@ -155,6 +156,23 @@ public sealed class ComposedProtocolServices(
         var book = new XmppAccountBook(TimeProvider) { Events = Events, StoreName = XmppAccountStoreRegistration.Name };
         Stores.AddBuiltIn(new LoadedServiceStore<XmppAccountBook>(XmppAccountStoreRegistration.Name, [], book));
         return book;
+    }
+
+    /// <summary>
+    /// The instance's one scripted TELNET conversation (ADR-0205), made over <see cref="Events"/> on first use and
+    /// registered in <see cref="Stores"/>, which the composed <c>telnet</c> server answers from.
+    /// </summary>
+    /// <returns>The script.</returns>
+    internal TelnetScript RegisterTelnetScript()
+    {
+        if (Stores.FindHeld<TelnetScript>() is { } registered)
+        {
+            return registered;
+        }
+
+        var script = new TelnetScript { Events = Events, StoreName = TelnetScriptStoreRegistration.Name };
+        Stores.AddBuiltIn(new LoadedServiceStore<TelnetScript>(TelnetScriptStoreRegistration.Name, [], script));
+        return script;
     }
 
     /// <summary>

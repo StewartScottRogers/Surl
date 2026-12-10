@@ -26,13 +26,14 @@ scripted banner and replies reach curl's output unchanged.
 
 ## Acceptance criteria
 
-- [ ] An ADR decides where the script lives (content store file or a `telnet_scripts` store) and its format.
-- [ ] Banner, prompt and line-to-reply rules are seedable, resettable and observable; the default is today's echo.
-- [ ] Byte-script tests, and a conformance test with pinned upstream curl showing a scripted reply in its output.
-- [ ] `--aihelp` telnet topic and example match.
-- [ ] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
+- [x] An ADR decides where the script lives (content store file or a `telnet_scripts` store) and its format.
+- [x] Banner, prompt and line-to-reply rules are seedable, resettable and observable; the default is today's echo.
+- [x] Byte-script tests, and a conformance test with pinned upstream curl showing a scripted reply in its output.
+- [x] `--aihelp` telnet topic and example match.
+- [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
 
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G6).
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Delivered by a Sonnet lane, started 20:02 UTC. ADR-0205 (telnet store: set_banner, set_prompt, add_reply, list_script, read_lines). Measured with pinned curl 8.21.0: scripted banner, prompt and reply reach stdout unchanged (fixture scripted-conversation); a live pinned-curl test against seeded surl passes. Coverage: Telnet, Composition and Cli each 100/100 with 0 failing members.

@@ -20,6 +20,7 @@ internal sealed class TelnetSession
     private static readonly byte[] Bye = "bye\r\n"u8.ToArray();
     private static readonly byte[] LineTooLong = "line too long\r\n"u8.ToArray();
 
+    private readonly TelnetScript? script;
     private readonly IExchangeLog log;
     private readonly long maxLineBytes;
     private const byte LineFeed = 0x0A;
@@ -44,17 +45,19 @@ internal sealed class TelnetSession
     /// is echoed as it comes, with no line handling and no <c>quit</c>, except that an LF is held back
     /// until more data follows it, so a final LF is never echoed.
     /// </param>
-    public TelnetSession(IExchangeLog log, long maxLineBytes, bool echoesVerbatim = false)
+    /// <param name="script">The scripted conversation (ADR-0205), or <see langword="null"/> for the default banner and echo.</param>
+    public TelnetSession(IExchangeLog log, long maxLineBytes, bool echoesVerbatim = false, TelnetScript? script = null)
     {
         this.log = log;
         this.maxLineBytes = maxLineBytes;
         this.echoesVerbatim = echoesVerbatim;
+        this.script = script;
         parser = new TelnetInboundParser(maxLineBytes);
         lines = new TelnetLineAssembler(maxLineBytes);
         negotiator.WriteOpening(outbound);
         if (!echoesVerbatim)
         {
-            outbound.Write(Banner);
+            WriteOpeningBanner();
         }
     }
 
@@ -215,8 +218,57 @@ internal sealed class TelnetSession
             return;
         }
 
-        WriteEscapedData(line);
-        outbound.Write(LineEnding);
+        if (script?.Answer(line) is { } rule)
+        {
+            log.Note($"The script's rule {rule.Id} answered the line.");
+            WriteScriptedLines(rule.Reply);
+        }
+        else
+        {
+            WriteEscapedData(line);
+            outbound.Write(LineEnding);
+        }
+
+        WritePrompt();
+    }
+
+    // The scripted banner replaces the default one; the prompt follows either (ADR-0205).
+    private void WriteOpeningBanner()
+    {
+        if (script?.Banner is { } scripted)
+        {
+            WriteScriptedLines(scripted);
+        }
+        else
+        {
+            outbound.Write(Banner);
+        }
+
+        WritePrompt();
+    }
+
+    private void WritePrompt()
+    {
+        if (script is not null)
+        {
+            WriteEscapedData(Encoding.UTF8.GetBytes(script.Prompt));
+        }
+    }
+
+    // Each line of the text ends CRLF, however the text ended its lines; no text sends nothing.
+    private void WriteScriptedLines(string text)
+    {
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        var crlf = text.ReplaceLineEndings("\r\n");
+        WriteEscapedData(Encoding.UTF8.GetBytes(crlf));
+        if (!crlf.EndsWith("\r\n", StringComparison.Ordinal))
+        {
+            outbound.Write(LineEnding);
+        }
     }
 
     private void AnswerNegotiation(byte verb, byte option)

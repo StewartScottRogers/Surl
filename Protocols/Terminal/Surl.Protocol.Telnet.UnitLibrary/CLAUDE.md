@@ -40,3 +40,5 @@ paused (the hold ends early if the client closes or resets the connection), and 
 nothing written for the line (`TelnetSession.EndWithoutAnswer`), each through `CommandStageFaults.FindAndApplyAsync`
 with one `FaultAppliedEvent`. Only an `error` rule whose reply does not fit, or a rule of a kind other than `error`,
 `delay` or `drop`, is noted and not applied.
+
+**Scripted conversation** (ADR-0205, BL-2542): `new TelnetProtocolServer(TelnetScript)` - a test's banner (in place of the default one), prompt (after the banner and each answer), exact or prefix line rules (first match answers; an unmatched line is echoed; `quit` is never scripted) and the record of the lines received. `Surl.Composition` registers it as the `telnet` store; with nothing scripted the bytes are as before. Tests: `TelnetScriptTests` (fixture `scripted-conversation`, recorded from pinned upstream curl).

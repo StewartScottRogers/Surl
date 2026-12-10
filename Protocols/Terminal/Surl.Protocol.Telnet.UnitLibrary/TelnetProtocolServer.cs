@@ -45,6 +45,11 @@ namespace Surl.Protocol.Telnet;
 /// section 6).
 /// </para>
 /// <para>
+/// <b>Scripted conversation.</b> Built with a <see cref="TelnetScript"/> (ADR-0205), the server sends the script's
+/// banner in place of the default one, writes its prompt after the banner and after each answer, answers a line a rule
+/// matches with the rule's reply instead of the echo, and records the lines it was sent. <c>quit</c> is never scripted.
+/// </para>
+/// <para>
 /// <b>Fault rules.</b> Each completed line, <c>quit</c> included, first asks the exchange's
 /// fault plan (<see cref="TelnetLineFaults"/>; ADR-0124 decision 4, ADR-0138, ADR-0141). A
 /// <c>delay</c> rule holds the completed line's answer for its <c>ms</c>, or until the client
@@ -74,12 +79,25 @@ public sealed class TelnetProtocolServer : IConnectionProtocolServer
     private const int ReadBufferBytes = 4096;
 
     private readonly TelnetUpstreamTestCaseReplies? upstreamTestCaseReplies;
+    private readonly TelnetScript? script;
 
     /// <summary>
     /// Creates the server as <c>Surl.Composition</c> composes it: banner, CRLF echo and <c>quit</c>.
     /// </summary>
     public TelnetProtocolServer()
     {
+    }
+
+    /// <summary>
+    /// Creates the server with a test's scripted conversation (ADR-0205): its banner, prompt and line rules. With
+    /// nothing scripted it answers exactly as the parameterless one does.
+    /// </summary>
+    /// <param name="script">The scripted conversation, which a test seeds while the server runs.</param>
+    public TelnetProtocolServer(TelnetScript script)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+
+        this.script = script;
     }
 
     /// <summary>
@@ -112,7 +130,7 @@ public sealed class TelnetProtocolServer : IConnectionProtocolServer
         ArgumentNullException.ThrowIfNull(context);
 
         var cancellationToken = context.CancellationToken;
-        var session = new TelnetSession(context.Log, context.Limits.MaxLineBytes, upstreamTestCaseReplies is not null);
+        var session = new TelnetSession(context.Log, context.Limits.MaxLineBytes, upstreamTestCaseReplies is not null, script);
         var buffer = new byte[ReadBufferBytes];
 
         await WriteOutboundAsync(connection, session, cancellationToken);

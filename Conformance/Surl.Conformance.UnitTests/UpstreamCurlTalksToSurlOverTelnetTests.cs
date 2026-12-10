@@ -36,8 +36,24 @@ public sealed class UpstreamCurlTalksToSurlOverTelnetTests
         await AssertSessionMatchesRecordingAsync("iac-in-data", [0xFF, .. "ab\nquit\n"u8]);
     }
 
-    private async Task AssertSessionMatchesRecordingAsync(
-        string fixtureFolder, byte[] standardInput, params string[] telnetOptions)
+    [TestMethod]
+    public async Task Session_ScriptedBannerPromptAndReply_PrintsThemUnchanged()
+    {
+        await AssertSeededSessionMatchesRecordingAsync(
+            "scripted-conversation",
+            "show version\nquit\n"u8.ToArray(),
+            [
+                "--seed", "telnet:set_banner;text=Welcome to router",
+                "--seed", "telnet:set_prompt;text=router> ",
+                "--seed", "telnet:add_reply;line=show version;reply=version 1.2",
+            ]);
+    }
+
+    private Task AssertSessionMatchesRecordingAsync(string fixtureFolder, byte[] standardInput, params string[] telnetOptions) =>
+        AssertSeededSessionMatchesRecordingAsync(fixtureFolder, standardInput, [], telnetOptions);
+
+    private async Task AssertSeededSessionMatchesRecordingAsync(
+        string fixtureFolder, byte[] standardInput, string[] surlOptions, params string[] telnetOptions)
     {
         var fixture = Path.Combine(
             PinnedUpstreamCurl.RepositoryRoot(), "Protocols", "Terminal", "Surl.Protocol.Telnet.UnitTests", "Fixtures", fixtureFolder);
@@ -46,7 +62,7 @@ public sealed class UpstreamCurlTalksToSurlOverTelnetTests
             System.Globalization.CultureInfo.InvariantCulture);
         var expectedOutput = await File.ReadAllBytesAsync(Path.Combine(fixture, "stdout.bin"), TestContext.CancellationToken);
         await using var surl = await SurlOnLoopback.StartAsync(
-            "telnet", new Dictionary<string, byte[]>(), [], [], TestContext.CancellationToken);
+            "telnet", new Dictionary<string, byte[]>(), [], surlOptions, TestContext.CancellationToken);
 
         var result = await PinnedUpstreamCurl.RunWithStandardInputAsync(
             TestContext,
