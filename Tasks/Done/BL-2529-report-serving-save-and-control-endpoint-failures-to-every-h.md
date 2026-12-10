@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary/ComposedServing.cs, Application/Surl.Composition.UnitLibrary/StoresSavedWhenDisposed.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.cs, Application/Surl.Api/SurlServer.cs, Application/Surl.Mcp.UnitLibrary/StopServerTool.cs, Application/Surl.Mcp.UnitLibrary/RunningSurlServers.cs, Application/Surl.Composition.UnitTests, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitTests, Application/Surl.Console.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2529 — Report serving, save and control endpoint failures to every host at stop
 
@@ -39,19 +39,28 @@ outcome stands; record it as an ADR-0200 amendment and in the `--aihelp` exit-co
 
 ## Acceptance criteria
 
-- [ ] `Surl.Api` exposes the stop's failure text (a `SurlServer` member and/or an exception from `StopAsync`; choose and
+- [x] `Surl.Api` exposes the stop's failure text (a `SurlServer` member and/or an exception from `StopAsync`; choose and
       document), and surl-mcp's `stop_server` answers `isError` with the text when the stop failed. Tests for a serving crash.
-- [ ] A store save failure at stop gives exit 23 with the reason on `surl`, the same failure through `Surl.Api` and
+- [x] A store save failure at stop gives exit 23 with the reason on `surl`, the same failure through `Surl.Api` and
       surl-mcp; the other stores still save. Tests on each host.
-- [ ] A control endpoint failure is written to the log with its reason and does not replace the main outcome; a faulted
+- [x] A control endpoint failure is written to the log with its reason and does not replace the main outcome; a faulted
       event feed cannot replace it either. Tests.
-- [ ] `RunningSurlServers` stops a server to completion before forgetting it, even when the request is cancelled. Test.
-- [ ] `SurlServer`'s stop and dispose release the serving, callbacks and lock even when the recorder pump faulted. Test.
-- [ ] ADR-0200 amendment and any doc, README or `--aihelp` text naming the stop outcome match the code.
-- [ ] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each of Surl.Composition.UnitLibrary, Surl.Api and
+- [x] `RunningSurlServers` stops a server to completion before forgetting it, even when the request is cancelled. Test.
+- [x] `SurlServer`'s stop and dispose release the serving, callbacks and lock even when the recorder pump faulted. Test.
+- [x] ADR-0200 amendment and any doc, README or `--aihelp` text naming the stop outcome match the code.
+- [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each of Surl.Composition.UnitLibrary, Surl.Api and
       Surl.Mcp.UnitLibrary.
 
 ## Log
 
 - 2026-12-10: Created by the coordinator from the silent-failure audit (findings 1, 2, 5, 7, 8).
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Delivered. Findings 1, 2, 5 (control engine failure), 7 and 8 are covered by new tests and fixed (the tests were written
+  alongside the fixes, not run red first). Finding 5's second half (a faulted event feed replacing the outcome) did not reproduce:
+  no event or target fault can make `FeedEventsAsync` throw through the seams, so that code is unchanged. `Surl.Api` surface: new
+  `SurlServer.StopFailure` (null when clean, `surl`'s lines otherwise); `StopAsync` returns 125 or 23. surl-mcp `stop_server` is
+  `isError` with that text. `surl` itself cannot fail a save from its command line (built-in saves are no-ops), so exit 23 there is
+  covered at `ComposedServing` and the generic `CommandLineRunner` failure writer. ADR-0200 amendment 2026-12-10 written; `--aihelp
+  exit-codes` row 23 updated. Coverage measured after the final rebase: Surl.Composition.UnitLibrary, Surl.Api and
+  Surl.Mcp.UnitLibrary each 0 failing members. Fast tests: 83 test projects, all passed.
+- 2026-12-10: Doing -> Done. Stop failures (serving crash, store save, control endpoint) reach every host; a stop finishes before a server is forgotten

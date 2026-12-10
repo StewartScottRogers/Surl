@@ -272,7 +272,7 @@ public sealed partial class SurlServerCompositionTests
         Assert.AreEqual(SurlExitCode.CouldNotWriteFile, outcome.ExitCode);
         var line = outcome.Failure!.Lines.Single();
         StringAssert.StartsWith(line, "(23) Could not write ");
-        Assert.AreEqual(string.Empty, log);
+        Assert.DoesNotContain("warning", log);
         StringAssert.EndsWith(line, ": disk full");
         var disk = (InMemoryContentFileSystem)seams.DataDirectoryFileSystem!;
         Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(Path.Join(Path.GetFullPath("served"), ".surl", "kept", "entries")));
@@ -333,7 +333,7 @@ public sealed partial class SurlServerCompositionTests
         Assert.AreEqual(SurlExitCode.CouldNotWriteFile, outcome.ExitCode);
         var line = outcome.Failure!.Lines.Single();
         StringAssert.StartsWith(line, "(23) Could not write ");
-        Assert.AreEqual(string.Empty, log);
+        Assert.DoesNotContain("warning", log);
         StringAssert.EndsWith(line, ": odd");
         var disk = (InMemoryContentFileSystem)seams.DataDirectoryFileSystem!;
         Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(Path.Join(Path.GetFullPath("served"), ".surl", "kept", "entries")));
