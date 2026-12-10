@@ -26,11 +26,11 @@ BL-2470 also left out-of-date doc comments in `ComposedStores.cs` (around the ol
 
 ## Acceptance criteria
 
-- [ ] A test resets or restores both `mail` and `accounts` with a changed account set, then resets `accounts` alone, and shows the mail owners agree exactly with the account book, including a held but unconfigured name whose eligibility changed.
-- [ ] The "before" set is refreshed after any reset or restore step of the accounts store, whether or not an agreement runs.
-- [ ] `ComposedStoresMailAgreementTests` and `ComposedStoresAgreementTests` still pass unchanged.
-- [ ] `ComposedStores.cs`' doc comments no longer describe a hard-coded mail/accounts rule.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members, and the whole solution builds with green fast tests.
+- [x] A test resets or restores both `mail` and `accounts` with a changed account set, then resets `accounts` alone, and shows the mail owners agree exactly with the account book, including a held but unconfigured name whose eligibility changed.
+- [x] The "before" set is refreshed after any reset or restore step of the accounts store, whether or not an agreement runs.
+- [x] `ComposedStoresMailAgreementTests` and `ComposedStoresAgreementTests` still pass unchanged.
+- [x] `ComposedStores.cs`' doc comments no longer describe a hard-coded mail/accounts rule.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members, and the whole solution builds with green fast tests.
 
 ## Notes
 
@@ -42,3 +42,4 @@ BL-2470 also left out-of-date doc comments in `ComposedStores.cs` (around the ol
 - 2026-12-09: Created.
 - 2026-12-09: Filed by the coordinator from BL-2470's report.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered. The before set is taken from the book as it is now at the start of every mail and accounts reset or restore step (not after the accounts step, which would erase the before an accounts-alone agreement needs), so it is exact for the next agreement. ComposedStores.cs doc comments updated.

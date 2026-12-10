@@ -76,6 +76,7 @@ internal sealed class AccountStoreRegistration : ISurlStore
     /// <inheritdoc />
     public Task ResetAsync(CancellationToken cancellationToken)
     {
+        mailOwnerAgreement.TakeTheBookAsItIsNowAsTheBefore();
         book.Reset();
         return Task.CompletedTask;
     }
@@ -86,6 +87,7 @@ internal sealed class AccountStoreRegistration : ISurlStore
         var snapshot = book.TakeSnapshot();
         return Task.FromResult(new StoreSnapshot(0, _ =>
         {
+            mailOwnerAgreement.TakeTheBookAsItIsNowAsTheBefore();
             book.Restore(snapshot);
             return Task.CompletedTask;
         }));

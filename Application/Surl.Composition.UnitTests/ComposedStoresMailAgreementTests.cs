@@ -161,6 +161,41 @@ public sealed class ComposedStoresMailAgreementTests
     }
 
     [TestMethod]
+    public async Task AnAccountsAloneRestore_AfterARestoreOfBothStores_RetiresAHeldNameThatNoLongerQualifies()
+    {
+        await using var serving = await ComposeAsync("-u", "alice:secret");
+        var stores = serving.Stores;
+        stores.AddAccount(new Account("bob", "builder"));
+        var bobOnMail = await stores.TakeSnapshotAsync([StoreKind.Mail, StoreKind.Accounts], TestContext.CancellationToken);
+        stores.RemoveAccount("bob");
+        stores.AddAccount(WebAccount("bob"));
+        var bobOnTheWebAlone = await stores.TakeSnapshotAsync(StoreKind.Accounts, TestContext.CancellationToken);
+        await stores.RestoreAsync(bobOnMail, TestContext.CancellationToken);
+        Assert.AreEqual(ComposedReadOutcome.Found, stores.ListMailboxes("bob").Outcome);
+
+        await stores.RestoreAsync(bobOnTheWebAlone, TestContext.CancellationToken);
+
+        Assert.AreEqual(ComposedReadOutcome.NotFound, stores.ListMailboxes("bob").Outcome);
+    }
+
+    [TestMethod]
+    public async Task AMailAloneReset_AfterAnAccountsResetOfBothStores_LeavesAHeldNameThatStoppedQualifyingWithoutAMailbox()
+    {
+        await using var serving = await ComposeAsync("-u", "alice:secret");
+        var stores = serving.Stores;
+        stores.AddAccount(WebAccount("bob"));
+        var bobOnTheWeb = await stores.TakeSnapshotAsync([StoreKind.Mail, StoreKind.Accounts], TestContext.CancellationToken);
+        stores.RemoveAccount("bob");
+        stores.AddAccount(new Account("bob", "builder"));
+        await stores.RestoreAsync(bobOnTheWeb, TestContext.CancellationToken);
+
+        await stores.ResetAsync(StoreKind.Mail, TestContext.CancellationToken);
+
+        Assert.AreEqual(ComposedReadOutcome.NotFound, stores.ListMailboxes("bob").Outcome);
+        Assert.AreEqual(ComposedReadOutcome.Found, stores.ListMailboxes("alice").Outcome);
+    }
+
+    [TestMethod]
     public async Task AnAccountsAloneReset_ReachesARemovedConfiguredMailboxOnNoMailScheme()
     {
         await using var serving = await ComposeAsync("--mail-domain", "example.com", "--mailbox", "ann@example.com:s;protocols=http");

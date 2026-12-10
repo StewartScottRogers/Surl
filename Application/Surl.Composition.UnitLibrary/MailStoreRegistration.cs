@@ -95,6 +95,7 @@ internal sealed class MailStoreRegistration : ISurlStore
     /// <inheritdoc />
     public Task ResetAsync(CancellationToken cancellationToken)
     {
+        ownerAgreement.TakeTheBookAsItIsNowAsTheBefore();
         mail.Reset();
         return Task.CompletedTask;
     }
@@ -105,6 +106,7 @@ internal sealed class MailStoreRegistration : ISurlStore
         var snapshot = mail.TakeSnapshot();
         return Task.FromResult(new StoreSnapshot(snapshot.ByteCount, _ =>
         {
+            ownerAgreement.TakeTheBookAsItIsNowAsTheBefore();
             mail.Restore(snapshot);
             return Task.CompletedTask;
         }));

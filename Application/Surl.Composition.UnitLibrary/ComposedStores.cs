@@ -35,8 +35,9 @@ namespace Surl.Composition;
 /// </para>
 /// <para>
 /// A reset or restore of exactly one of the mail store and the accounts, named alone, in a set or by
-/// a snapshot that holds only one of them, then makes the mail store's owners agree with the account
-/// book (ADR-0195, decision 4): an account the book no longer holds has no mail view, one it holds
+/// a snapshot that holds only one of them, then runs the agreement the mail store declares with the accounts
+/// (<see cref="StoreAgreement"/>; ADR-0195, decision 4; ADR-0200, decision 3), which makes the mail store's owners agree with the account
+/// book: an account the book no longer holds has no mail view, one it holds
 /// that may log in on a mail scheme, or was configured at start, reaches its mail, and a mailbox that
 /// has to be made publishes <see cref="StoreChange.Created"/>. With both, or neither, nothing extra
 /// happens.
@@ -109,8 +110,8 @@ public sealed partial class ComposedStores
     /// <summary>
     /// Returns one store to its configured state, publishing <see cref="StoreChange.Reset"/> as the
     /// whole-instance reset does for that store. A reset of <see cref="StoreKind.Mail"/> or
-    /// <see cref="StoreKind.Accounts"/> then makes the mail store's owners agree with the accounts
-    /// (ADR-0195, decision 4).
+    /// <see cref="StoreKind.Accounts"/> then runs the agreement the mail store declares with the accounts
+    /// (ADR-0195, decision 4; ADR-0200, decision 3).
     /// </summary>
     /// <param name="store">The store.</param>
     /// <param name="cancellationToken">Cancels a wait for the content store's index lock, or, for
@@ -152,7 +153,7 @@ public sealed partial class ComposedStores
     /// <see cref="StoreKind.Uploads"/>, which publish one for each kind of server whose state they
     /// hold; a restored mail store gives every mailbox a new <c>UIDVALIDITY</c>. A snapshot holding
     /// exactly one of <see cref="StoreKind.Mail"/> and <see cref="StoreKind.Accounts"/> is followed by
-    /// making the mail store's owners agree with the accounts (ADR-0195, decision 4).
+    /// the agreement the mail store declares with the accounts (ADR-0195, decision 4; ADR-0200, decision 3).
     /// </summary>
     /// <param name="snapshot">A snapshot this instance took.</param>
     /// <param name="cancellationToken">Cancels a wait for the content store's index lock, or for the uploads of the
