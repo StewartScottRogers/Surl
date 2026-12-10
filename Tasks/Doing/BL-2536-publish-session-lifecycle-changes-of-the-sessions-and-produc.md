@@ -36,3 +36,4 @@ on `StoreChangeName`): decide whether to reuse `Created`/`Deleted` or add names,
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G4).
+- 2026-12-10: Backlog -> Doing.
