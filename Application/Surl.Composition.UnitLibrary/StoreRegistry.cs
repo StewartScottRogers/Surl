@@ -25,15 +25,28 @@ public sealed class StoreRegistry
     public void Add(ISurlStore store, bool isHeld = true)
     {
         ArgumentNullException.ThrowIfNull(store);
+        if (store.Name.IsWellKnown)
+        {
+            throw new StoreRegistrationException(store.Name, $"The store name '{store.Name.Text}' is a built-in store's.");
+        }
+
+        AddBuiltIn(store, isHeld);
+    }
+
+    /// <summary>
+    /// Registers a store the composition itself provides, which may carry a built-in store's name; a host uses
+    /// <see cref="Add"/>, which refuses those names.
+    /// </summary>
+    /// <param name="store">The store to add.</param>
+    /// <param name="isHeld">Whether the instance holds the store.</param>
+    /// <exception cref="StoreRegistrationException">The store's name is <c>default</c> or already registered.</exception>
+    internal void AddBuiltIn(ISurlStore store, bool isHeld = true)
+    {
+        ArgumentNullException.ThrowIfNull(store);
         var name = store.Name;
         if (name.Text.Length == 0)
         {
             throw new StoreRegistrationException(name, "A store needs a name; default(StoreName) is not one.");
-        }
-
-        if (name.IsWellKnown)
-        {
-            throw new StoreRegistrationException(name, $"The store name '{name.Text}' is a built-in store's.");
         }
 
         if (Find(name) is not null)

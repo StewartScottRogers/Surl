@@ -166,6 +166,13 @@ public static partial class SurlServerComposition
     private static SurlServerStart Refuse(SurlExitCode exitCode, params string[] lines) =>
         new(new SurlStartFailure(exitCode, lines), null);
 
+    // A route the mail store refuses, or a store registered wrongly, is a mistake in the options (2); a file a store
+    // could not read is (37).
+    private static SurlServerStart RefuseLoad(string failureMessage) =>
+        Refuse(
+            failureMessage.StartsWith("(2)", StringComparison.Ordinal) ? SurlExitCode.FailedInit : SurlExitCode.CouldNotReadFile,
+            failureMessage);
+
     // --auth gssapi without --keytab (ADR-0057, decision 1), then an --ssh-ciphers or --ssh-macs
     // name surl cannot offer (ADR-0066): the first refusal of the options' consistency.
     private static string? FindOptionRefusal(SurlCommandLine commandLine) =>
@@ -428,10 +435,14 @@ public static partial class SurlServerComposition
         CancellationToken cancellationToken)
     {
         var isTlsUpgradeAvailable = ServerTlsComposition.IsTlsUpgradeAvailable(commandLine);
+        var registry = new StoreRegistry();
+        var walk = new StoreLoadWalk(registry, fileSystem, commandLine.DataDirectory);
         (ServiceState? State, string? FailureMessage) loaded;
         try
         {
             loaded = await LoadServiceStateAsync(
+                registry,
+                walk,
                 commandLine,
                 fileSystem,
                 authentication.SchemePolicies.For("ldap"),
@@ -452,10 +463,7 @@ public static partial class SurlServerComposition
 
         if (loaded.State is null)
         {
-            // A route the mail store refuses is a mistake in the options (2), not a file it could not read (37).
-            return Refuse(
-                loaded.FailureMessage!.StartsWith("(2)", StringComparison.Ordinal) ? SurlExitCode.FailedInit : SurlExitCode.CouldNotReadFile,
-                loaded.FailureMessage);
+            return RefuseLoad(loaded.FailureMessage!);
         }
 
         var boundProxyEndPoints = new BoundProxyEndPoints();
@@ -479,6 +487,7 @@ public static partial class SurlServerComposition
             MqttHoldSubscriptionCount = commandLine.MqttHoldSubscriptionCount,
             Mqtt5DisconnectsAfterRetained = commandLine.Mqtt5DisconnectAfterRetained,
             Cookies = commandLine.Cookies,
+            Stores = registry,
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,
@@ -498,9 +507,10 @@ public static partial class SurlServerComposition
                 new ExtendedProtocolServerServices(services)),
             .. ComposeProtocolServers([.. seams.AdditionalProtocolServers.Select(additional => additional.Registration)], services),
         ];
-        if (await LoadAmqp0ExchangesAsync(servers, commandLine, fileSystem, cancellationToken) is { } exchangeFailure)
+        RegisterAmqp0Exchanges(registry, servers, commandLine, fileSystem);
+        if (await walk.RunAsync(cancellationToken) is { } exchangeFailure)
         {
-            return Refuse(SurlExitCode.CouldNotReadFile, exchangeFailure);
+            return RefuseLoad(exchangeFailure);
         }
 
         var served = commandLine with

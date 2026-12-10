@@ -127,7 +127,14 @@ horizontal library may reference it (ADR-0099 decision 11, held by
 - `ComposeContentFileSystem` and `ComposeContentStore` build the one content store
   (`DiskContentFileSystem` with `--directory`, a new `InMemoryContentFileSystem` without it,
   ADR-0031); `ComposeConnectionLimits` the serving engine's limits (ADR-0006).
-- `LoadServiceStateAsync` loads the `ServiceState` after the data-directory lock: the one
+- BL-2473: `LoadServiceStateAsync` has no per-store sequence. It registers the five stores it loads in the start's
+  `StoreRegistry` as `LoadedServiceStore<T>`s (bus; mail after bus; directory after mail; content after directory; zones
+  after content) and `StoreLoadWalk` loads them in `StoreOrdering.DeriveLoadOrder`'s order, stopping at the first failure
+  (`StoreRegistrationException` is `(2)`, `StoreLoadException` `(37)`). Each `LoadAsync` still calls the loader below over the
+  `--directory` files, so the mail store and the bus keep saving to disk (the static `MailStoreRegistration.LoadAsync` and the
+  bus registration's `LoadAsync` load an in-memory copy and are not used by the start). `AMQP 0-9-1` exchanges are registered after
+  the servers are composed (`RegisterAmqp0Exchanges`) and a second walk loads only them. `ComposedProtocolServices.GetStore<T>()`
+  reads the same registry (`Stores`). It loads the `ServiceState` after the data-directory lock: the one
   `MessageBus` (`ComposeMessageBusFiles` over `<path>/.surl`, `LoadMessageBusAsync`, one message
   bounded by `--max-filesize`), which the MQTT server for `mqtt` and `mqtts` keeps its retained
   messages on (BL-635), the one mail store

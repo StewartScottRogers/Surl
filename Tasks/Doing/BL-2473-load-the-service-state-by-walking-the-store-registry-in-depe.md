@@ -40,12 +40,12 @@ starts in memory, as today.
 
 ## Acceptance criteria
 
-- [ ] `LoadServiceStateAsync`, or its replacement as ADR-0200 names it, contains no per-store call sequence: it walks the registry's derived order.
-- [ ] A test with malformed files for both the bus and the mail store shows the bus's failure reported, as today. A test with malformed mail and LDAP files shows the mail failure reported.
-- [ ] The existing start and loader tests in `Surl.Composition.UnitTests` (`SurlServerCompositionTests` and the data-directory tests) and `Surl.Console.UnitTests` pass with expected messages and exit codes unchanged.
-- [ ] A test shows `ComposedProtocolServices.GetStore<T>()` of a started composition returns the same instance as the typed property it will replace, for the mail store and the message bus.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean and the whole solution builds.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `LoadServiceStateAsync`, or its replacement as ADR-0200 names it, contains no per-store call sequence: it walks the registry's derived order.
+- [x] A test with malformed files for both the bus and the mail store shows the bus's failure reported, as today. A test with malformed mail and LDAP files shows the mail failure reported.
+- [x] The existing start and loader tests in `Surl.Composition.UnitTests` (`SurlServerCompositionTests` and the data-directory tests) and `Surl.Console.UnitTests` pass with expected messages and exit codes unchanged.
+- [x] A test shows `ComposedProtocolServices.GetStore<T>()` of a started composition returns the same instance as the typed property it will replace, for the mail store and the message bus.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean and the whole solution builds.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 

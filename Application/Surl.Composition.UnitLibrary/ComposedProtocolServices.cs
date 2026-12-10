@@ -74,6 +74,16 @@ public sealed class ComposedProtocolServices(
     /// </summary>
     public bool AllowsZoneTransfer { get; init; }
 
+    /// <summary>Gets the instance's store registry, which the start fills with the stores it loads; empty unless the start sets it.</summary>
+    public StoreRegistry Stores { get; init; } = new();
+
+    /// <summary>Finds the one registered store whose instance is a <typeparamref name="T"/> (ADR-0200, decision 4).</summary>
+    /// <typeparam name="T">The type of the store, or of the domain object a built-in registration returns.</typeparam>
+    /// <returns>The matching store.</returns>
+    /// <exception cref="InvalidOperationException">No registered store is a <typeparamref name="T"/>, or several are.</exception>
+    public T GetStore<T>()
+        where T : class => Stores.GetStore<T>();
+
     /// <summary>
     /// Gets <c>--mqtt-hold-subscription</c>'s count, which the MQTT server for <c>mqtt</c> and <c>mqtts</c> holds each
     /// subscription open to (ADR-0014 Amendment 1); <see langword="null"/>, holding none, unless set.
