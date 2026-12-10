@@ -33,6 +33,24 @@ public sealed class ComposedControlTargetStoreOperationsTests
     }
 
     [TestMethod]
+    public async Task RunStoreOperation_APutFileOfAPathTheStoreRejects_IsRefusedConflict()
+    {
+        await using var serving = await ComposeAsync();
+        var target = new ComposedControlTarget(serving.Events, serving.Faults, serving.Stores);
+        var arguments = new Dictionary<string, StoreArgumentValue>
+        {
+            ["request_path"] = StoreArgumentValue.Text("/../x.txt"),
+            ["contents"] = StoreArgumentValue.Bytes("a"u8.ToArray()),
+        };
+
+        var refusal = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
+            () => target.RunStoreOperationAsync(StoreName.Content, "put_file", arguments, new RecordingWriter(), TestContext.CancellationToken));
+
+        Assert.AreEqual(ControlRefusalKind.Conflict, refusal.Kind);
+        StringAssert.EndsWith(refusal.Message, "(DotSegment).");
+    }
+
+    [TestMethod]
     public async Task RunStoreOperation_AMalformedZone_IsRefusedConflictAsEveryStoresOwnRefusalIs()
     {
         var start = await SurlServerComposition.ComposeAsync(

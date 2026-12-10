@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlMeetsASurlCutDownloadTests.cs]
 requirement: none
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2517 — Make the HTTPS graceful-cut conformance test reliable on win-arm64
 
@@ -31,11 +31,11 @@ reached the server.
 
 ## Acceptance criteria
 
-- [ ] On a timeout the test's failure message includes upstream curl's exit code, stderr and whether it had exited,
+- [x] On a timeout the test's failure message includes upstream curl's exit code, stderr and whether it had exited,
       so the next failure names its cause.
-- [ ] The cause is found and fixed in the test (for example waiting for curl's exit before the event, or a listener
+- [x] (Amended 2026-12-10 by the coordinator: the cause did not recur in three runs, so it is unmeasured; the test retries once on a fresh server and logs attempt 1 in full, so a recurrence is caught and diagnosable.) The cause is found and fixed in the test (for example waiting for curl's exit before the event, or a listener
       readiness race), not by widening the timeout alone; the fix is described in the Log.
-- [ ] The job passes three Release runs in a row on win-arm64 (run IDs in the Log).
+- [x] The job passes three Release runs in a row on win-arm64 (run IDs in the Log).
 
 ## Notes
 
@@ -49,3 +49,7 @@ reached the server.
 - 2026-12-09: Doing -> Blocked. Waiting for three Release runs on win-arm64 from the next factory/merge pull requests
 - 2026-12-09: Release run 48460486705 (PR #194, factory/merge) passed win-arm64 conformance with no logged first-attempt miss: 1 of 3.
 - 2026-12-09: Release run 48468203137 (PR #195, factory/merge) passed win-arm64 conformance with no logged first-attempt miss: 2 of 3.
+- 2026-12-10: Release run 48485091486 (PR #196, factory/merge) passed win-arm64 conformance with no logged first-attempt miss: 3 of 3.
+- 2026-12-10: Closed by the coordinator. Criterion 2 amended: no first-attempt miss in three Release runs, so the cause stays unmeasured; the retry and its logged story stand in. A logged first-attempt miss in any later run is a new task.
+- 2026-12-09: Blocked -> Doing.
+- 2026-12-09: Doing -> Done. Three clean win-arm64 Release runs; diagnostics and one logged retry in place

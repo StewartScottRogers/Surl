@@ -272,7 +272,8 @@ and the protocols fan out after.
   leave the folder, `ArgumentException` otherwise); `InMemoryStoreFolder` is its test double. `Operations` (BL-2477, default: none)
   describes the store's seed, read and list operations as data: `StoreOperation` (name, `StoreOperationKind`, description,
   `StoreArgument`s of a `StoreArgumentType`, and `RunAsync`, which writes its result through an `IStoreResultWriter`;
-  `JsonStoreResultWriter` is the one JSON writer, BL-2499). A host checks the arguments it was given with
+  `JsonStoreResultWriter` is the one JSON writer, BL-2499; the optional init-only `CheckArguments`, BL-2528, refuses
+  arguments that can be judged without running, so `--seed` refuses before any seed runs). A host checks the arguments it was given with
   `StoreArgumentValues.Check` (typed `StoreArgumentValue`s) or `.Parse` (command-line text), which refuse with
   `StoreArgumentException`; `StoreNotFoundException` and `StoreOperationRefusedException` are the other two refusals a
   host raises, so every host refuses alike. A store is keyed by a `StoreName` (snake_case ASCII, 1 to 32 characters; the

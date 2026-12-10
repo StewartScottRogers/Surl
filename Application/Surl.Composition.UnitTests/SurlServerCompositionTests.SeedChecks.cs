@@ -19,6 +19,62 @@ public sealed partial class SurlServerCompositionTests
             TestContext.CancellationToken);
 
     [TestMethod]
+    [DataRow("/../x.txt", "DotSegment")]
+    [DataRow("/a/../b", "DotSegment")]
+    [DataRow("", "NotRooted")]
+    [DataRow("/a:b?c", "ColonInSegment")]
+    public async Task ComposeAsync_APutFileSeedWhosePathTheStoreRejects_IsRefusedAsExitTwo(string requestPath, string why) =>
+        await AssertRefusedAsync(
+            $"--seed content:put_file: The path is not one a request may name ({why}).",
+            $"content:put_file;request_path={requestPath};contents=a");
+
+    [TestMethod]
+    [DataRow("delete_file", "/../x.txt", "DotSegment")]
+    [DataRow("create_folder", "/a/../b", "DotSegment")]
+    [DataRow("create_folder", "", "NotRooted")]
+    public async Task ComposeAsync_AFolderOrDeleteSeedWhosePathTheStoreRejects_IsRefusedAsExitTwo(string operation, string requestPath, string why) =>
+        await AssertRefusedAsync(
+            $"--seed content:{operation}: The path is not one a request may name ({why}).",
+            $"content:{operation};request_path={requestPath}");
+
+    [TestMethod]
+    public async Task ComposeAsync_ASetReadOnlySeedWhosePathTheStoreRejects_IsRefusedAsExitTwo() =>
+        await AssertRefusedAsync(
+            "--seed content:set_read_only: The path is not one a request may name (DotSegment).",
+            "content:set_read_only;request_path=/../x;is_read_only=true");
+
+    [TestMethod]
+    public async Task ComposeAsync_ABadPathInALaterSeed_IsRefusedBeforeAnyEarlierSeedRuns()
+    {
+        var disk = new InMemoryContentFileSystem(TimeProvider.System);
+        disk.CreateDirectory(Path.GetFullPath("served"));
+        var withDisk = new StartTestSeams().Seams with { DataDirectoryFileSystem = disk };
+
+        var start = await SurlServerComposition.ComposeAsync(
+            StartTestSeams.Parse("--directory", "served", "--seed", "content:put_file;request_path=/first.txt;contents=a", "--seed", "content:put_file;request_path=/../x;contents=b", "http://127.0.0.1:0/"),
+            withDisk,
+            TestContext.CancellationToken);
+        var retry = await SurlServerComposition.ComposeAsync(StartTestSeams.Parse("--directory", "served", "http://127.0.0.1:0/"), withDisk, TestContext.CancellationToken);
+        await using var serving = retry.Serving!;
+
+        Assert.AreEqual(SurlExitCode.FailedInit, start.Failure!.ExitCode);
+        Assert.AreEqual(ComposedReadOutcome.NotFound, (await serving.Stores.ReadFileAsync("/first.txt", TestContext.CancellationToken)).Outcome);
+    }
+
+    [TestMethod]
+    public async Task ComposeAsync_AKeyspaceSeedWithAnOutOfRangeDatabase_IsRefusedAsExitTwoNotACrash()
+    {
+        var start = await SurlServerComposition.ComposeAsync(
+            CommandLineParser.Parse(["--seed", "keyspace:set_key;database=99;key=a;value=b", "redis://127.0.0.1:0"], ["redis"]).CommandLine!,
+            new StartTestSeams().Seams with { ContentWithoutDataDirectory = new InMemoryContentFileSystem(TimeProvider.System), AreExtensionsTurnedOn = true },
+            TestContext.CancellationToken);
+
+        Assert.IsNull(start.Serving);
+        Assert.AreEqual(SurlExitCode.FailedInit, start.Failure!.ExitCode);
+        StringAssert.StartsWith(Assert.ContainsSingle(start.Failure.Lines), "--seed keyspace:set_key: ");
+    }
+
+    [TestMethod]
     public async Task ComposeAsync_AMalformedZoneSeed_IsRefusedAsExitTwoNotACrash()
     {
         var start = await StartAsync(new StartTestSeams(), "--seed", BadZone.Replace("dns:", "zones:", StringComparison.Ordinal), "--allow-anonymous", "dns://127.0.0.1:5300");

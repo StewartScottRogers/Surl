@@ -95,6 +95,18 @@ public sealed class StoreOperationToolsTests
     }
 
     [TestMethod]
+    public async Task RunStoreOperation_APutFileOfAPathTheStoreRejects_IsAnErrorResultWithTheReason()
+    {
+        await using var host = await StartHostAsync();
+
+        var result = await CallAsync(
+            host.RunStoreOperation,
+            """{"server_id": "s1", "store": "content", "operation": "put_file", "arguments": {"request_path": "/../x.txt", "contents": "YQ=="}}""");
+
+        StoreToolsTests.AssertFailure(result, "content: put_file was refused: The path is not one a request may name (DotSegment).");
+    }
+
+    [TestMethod]
     public async Task RunStoreOperation_AMalformedZone_IsAnErrorResultNotAProtocolError()
     {
         await using var host = new McpTestHost(areExtensionsTurnedOn: true);

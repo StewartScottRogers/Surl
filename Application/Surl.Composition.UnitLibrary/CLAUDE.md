@@ -437,7 +437,7 @@ the start compositions are also exercised through `CommandLineRunner` in
 - `--seed` at start (ADR-0200 decision 5, BL-2489): `ComposeUnderTheLockAsync` hands `SurlCommandLine.Seeds` to the internal
   `CommandLineStoreSeeds.ApplyAsync` once `ComposeServing` has joined every store (TLS-SRP accounts included) and before
   `ServeAsync` binds anything. Every item is first checked (store and operation held, a `Seed`, arguments typed) and none runs if any fails (BL-2523); then each runs, in order, through `ComposedStores.RunOperationAsync` (text typed by
-  `StoreArgumentValues.Parse`, a repeated argument refused, only `Seed` operations accepted, the fault plan never asked), and a
+  `StoreArgumentValues.Parse`, a repeated argument refused, then the operation's own `StoreOperation.CheckArguments` when it has one (BL-2528: the content store's four path operations refuse a `request_path` the store will not map, in `The path is not one a request may name (<reason>).`), only `Seed` operations accepted, the fault plan never asked), and a
   seed whose result reports `recipient` other than `deliverable`, `delivery` other than `succeeded` or `outcome` other than
   `written`, `done` or `exists` is refused too; an `IOException` or `UnauthorizedAccessException` from any operation, and a
   `DnsZoneFileException` from `add_zone`, is a `StoreOperationRefusedException`, and any other exception disposes the serving and

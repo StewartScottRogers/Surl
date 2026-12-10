@@ -137,10 +137,10 @@ public sealed class ContentStoreOperationsTests
         Assert.AreEqual(ContentChangeResult.Absent, await serving.Stores.DeleteFileAsync("/f.txt"));
         Assert.IsTrue(subscription.TryRead(out var published));
         Assert.AreEqual(StoreChange.Deleted, ((StoreChangedEvent)published!).Change);
-        var typedRefusal = await Assert.ThrowsExactlyAsync<ArgumentException>(() => serving.Stores.DeleteFileAsync("/a/../f.txt"));
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => serving.Stores.DeleteFileAsync("/a/../f.txt"));
         var refusal = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
             () => RunAsync(serving, "delete_file", Args(("request_path", Text("/a/../f.txt")))));
-        Assert.AreEqual(typedRefusal.Message, refusal.Message);
+        Assert.AreEqual("The path is not one a request may name (DotSegment).", refusal.Message);
     }
 
     [TestMethod]
