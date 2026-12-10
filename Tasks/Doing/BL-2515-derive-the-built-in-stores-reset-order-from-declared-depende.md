@@ -48,3 +48,4 @@ depends on a store the start does not hold is handled.
 ## Log
 
 - 2026-12-09: Created by the coordinator from BL-2484's report.
+- 2026-12-09: Backlog -> Doing.
