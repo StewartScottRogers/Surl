@@ -8,7 +8,7 @@ depends-on: [BL-2558]
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2559 — Split ManualText into one file per manual section
 
@@ -38,3 +38,4 @@ Freeze area: `Application/Surl.Cli.*`, `Application/Surl.Console*`, `Application
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Delivery started 16:47 (local) in a worktree. Oracle (Z:\repos\Surl.lanes\split-oracle, --no-incremental Release build of surl and surl-mcp): after-b2\ has 57 files (help, aihelp overview, every topic and all, manual, version, MCP resources); all 57 SHA-256 identical to before\. ManualText is 37 partial files in ManualText\ (one per manual section, expression-bodied properties spread in order by ManualText.cs); ManualTextTests is 37 matching partial files. Surl.Cli.UnitTests 2148 passed; Measure-CodeQuality -Library Surl.Cli.UnitLibrary: 0 failing members.
+- 2026-12-10: Doing -> Done. ManualText is 37 partial files, one per manual section; output byte-identical on 57 oracle files
