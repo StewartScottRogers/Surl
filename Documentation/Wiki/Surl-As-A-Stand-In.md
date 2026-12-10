@@ -132,7 +132,7 @@ var mailOnly = await server.SnapshotAsync([StoreKind.Mail]);
 await server.RestoreAsync(mailOnly, [StoreKind.Mail]);
 ```
 
-The built-in names, which are all `surl-mcp` accepts and the first ones the control endpoint does (it also takes a store of your own that the instance holds), are `content`, `mail`, `bus`, `accounts`, `keyspace`, `directory`,
+The built-in names are `content`, `mail`, `bus`, `accounts`, `keyspace`, `directory`,
 `zones`, `exchanges`, `sessions`, `producers`, `uploads`, `proxy_accounts` and `tls_srp_accounts`. A name given
 twice counts once, and the order named does not matter. An empty set, an unknown name or the key given twice is
 refused (`400 bad_request` on the endpoint). A store the instance does not hold, or on a restore one the snapshot
@@ -358,8 +358,8 @@ the folder `LoadAsync` was given and writes through it itself. The built-in stor
 `StoreChange` at its nineteen: a store of your own never gets a member, `StoreName` converts from a `StoreKind` wherever a
 name is wanted, and `Surl.Api` keeps its `StoreKind` overloads, `SurlSnapshot.Stores` and `SurlEventQuery.Store` beside the
 `StoreName` ones for the published package. The control endpoint's `stores` query key takes any held store's name;
-`surl-mcp`'s `stores` array and `store` filter list only the thirteen built-in names in their schemas, so a test reaches a
-store of its own there through `Surl.Api` or the control endpoint.
+`surl-mcp`'s `stores` array and `store` filter take any valid store name, so a test reaches a
+store of its own there as it does through `Surl.Api` or the control endpoint.
 
 **Where the built-in stores sit.** Each is its own registration class in `Surl.Composition`: `ContentStoreRegistration`,
 `MailStoreRegistration`, `MessageBusStoreRegistration`, `AccountStoreRegistration`, `ProxyAccountStoreRegistration`,

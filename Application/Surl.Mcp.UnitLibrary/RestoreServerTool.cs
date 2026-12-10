@@ -92,7 +92,12 @@ public static class RestoreServerTool
                 : SnapshotOfAnotherServer(running.ServerId, snapshotId, keeper.ServerId));
         }
 
-        await (StoreArguments.Read(arguments) is { } stores
+        if (StoreArguments.TryRead(arguments, out var stores) is { } refusal)
+        {
+            return McpToolResult.FromFailure(refusal);
+        }
+
+        await (stores is not null
             ? running.Server.RestoreAsync(snapshot, stores, cancellationToken)
             : running.Server.RestoreAsync(snapshot, cancellationToken));
         return ToolResults.FromObject(writer =>

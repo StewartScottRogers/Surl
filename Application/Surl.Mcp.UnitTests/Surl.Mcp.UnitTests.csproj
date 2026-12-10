@@ -19,6 +19,7 @@
   -->
   <ItemGroup>
     <Compile Include="..\Surl.Api.UnitTests\ApiTestSeams.cs" Link="ApiSeams\ApiTestSeams.cs" />
+    <Compile Include="..\Surl.Api.UnitTests\CalendarStore.cs" Link="ApiSeams\CalendarStore.cs" />
     <Compile Include="..\Surl.Api.UnitTests\FakeConnection.cs" Link="ApiSeams\FakeConnection.cs" />
     <Compile Include="..\Surl.Api.UnitTests\FakeEnvironmentVariableReader.cs" Link="ApiSeams\FakeEnvironmentVariableReader.cs" />
     <Compile Include="..\Surl.Api.UnitTests\FakeListenerFactory.cs" Link="ApiSeams\FakeListenerFactory.cs" />

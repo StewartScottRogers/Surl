@@ -87,7 +87,8 @@ public static class GetEventsTool
             return McpToolResult.FromFailure(StopServerTool.NoRunningServer(serverId));
         }
 
-        return EventToolFilter.TryRead(arguments, out var filter) is { } refusal
+        var refusal = EventToolFilter.TryRead(arguments, out var filter) ?? EventToolFilter.RefuseUnheldStore(filter!.Query, running.Server);
+        return refusal is not null
             ? McpToolResult.FromFailure(refusal)
             : Answer(running.Server.FindEvents(filter!.Query), filter, running.Server.DroppedEventCount, arguments);
     }

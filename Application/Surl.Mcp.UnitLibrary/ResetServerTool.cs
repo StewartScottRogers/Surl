@@ -49,7 +49,12 @@ public static class ResetServerTool
         RunningServerTool.Create(servers, Name, "Reset a Surl server", Description, InputSchema,
             async (running, arguments, cancellationToken) =>
             {
-                await (StoreArguments.Read(arguments) is { } stores
+                if (StoreArguments.TryRead(arguments, out var stores) is { } refusal)
+                {
+                    return McpToolResult.FromFailure(refusal);
+                }
+
+                await (stores is not null
                     ? running.Server.ResetAsync(stores, cancellationToken)
                     : running.Server.ResetAsync(cancellationToken));
                 return ToolResults.FromObject(writer => writer.WriteString("server_id", running.ServerId));

@@ -200,30 +200,10 @@ public sealed class ProgramTests
     }
 
     [TestMethod]
-    [DataRow("get_events")]
-    [DataRow("wait_for_event")]
-    public async Task RunAsync_EventToolWithAnUnknownStore_IsRefusedBySchemaCheck(string toolName)
-    {
-        await using var host = new ProgramTestHost(TestContext.CancellationToken);
-        await host.CallAsync(InitializeRequest);
-
-        var response = await host.CallForResponseAsync(
-            """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":""" + $"\"{toolName}\""
-            + ""","arguments":{"server_id":"s1","store":"no_such_store"}}}""");
-
-        var error = response.GetProperty("error");
-        Assert.AreEqual(-32602, error.GetProperty("code").GetInt32());
-        StringAssert.Contains(error.GetProperty("message").GetString(), "store");
-    }
-
-    [TestMethod]
-    [DataRow("reset_server", """{"server_id":"s1","stores":["no_such_store"]}""")]
     [DataRow("reset_server", """{"server_id":"s1","stores":[]}""")]
-    [DataRow("snapshot_server", """{"server_id":"s1","stores":["no_such_store"]}""")]
     [DataRow("snapshot_server", """{"server_id":"s1","stores":[]}""")]
-    [DataRow("restore_server", """{"server_id":"s1","snapshot_id":"p1","stores":["no_such_store"]}""")]
     [DataRow("restore_server", """{"server_id":"s1","snapshot_id":"p1","stores":[]}""")]
-    public async Task RunAsync_StoreSetToolWithAnUnknownNameOrAnEmptyArray_IsRefusedBySchemaCheck(string toolName, string arguments)
+    public async Task RunAsync_StoreSetToolWithAnEmptyArray_IsRefusedBySchemaCheck(string toolName, string arguments)
     {
         await using var host = new ProgramTestHost(TestContext.CancellationToken);
         await host.CallAsync(InitializeRequest);

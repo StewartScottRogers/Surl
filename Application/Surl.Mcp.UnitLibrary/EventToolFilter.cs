@@ -36,8 +36,8 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
         ,
             "account": { "type": "string", "minLength": 1,
               "description": "Only events that name this account, or belong to an exchange that judged a login for it; case-sensitive" },
-            "store": { "type": "string", "enum": ["content", "mail", "bus", "accounts", "keyspace", "directory", "zones", "exchanges", "sessions", "producers", "uploads", "proxy_accounts", "tls_srp_accounts"],
-              "description": "Only changes to this store; no other kind of event matches" },
+            "store": { "type": "string", "minLength": 1,
+              "description": "Only changes to this store: a lower-case name of letters, digits and single underscores that the server holds, e.g. content, mail, bus, accounts, keyspace, directory, zones, exchanges, sessions, producers, uploads, proxy_accounts, tls_srp_accounts, or a store of the test's own such as calendar; no other kind of event matches" },
             "name": { "type": "string", "minLength": 1,
               "description": "Only changes to this name (a path, mailbox, topic, queue, key or account), exactly or as a segment prefix: /uploads matches /uploads and /uploads/a.txt but not /uploads2; case-sensitive; no other kind of event matches" },
             "change": { "type": "string",
@@ -69,12 +69,23 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
             change = validChange;
         }
 
+        StoreName? store = null;
+        if (arguments.TryGetProperty("store", out var storeText))
+        {
+            if (!StoreName.TryCreate(storeText.GetString(), out var validStore))
+            {
+                return StoreArguments.InvalidNameMessage("store");
+            }
+
+            store = validStore;
+        }
+
         var query = new SurlEventQuery
         {
             Scheme = StringOrNull(arguments, "scheme"),
             ListenUrl = listenUrl,
             Account = StringOrNull(arguments, "account"),
-            StoreName = ReadStore(arguments),
+            StoreName = store,
             Name = StringOrNull(arguments, "name"),
             Change = change,
             AfterSequence = arguments.TryGetProperty("after_sequence", out var after) ? after.GetWholeInt64() : 0,
@@ -120,16 +131,14 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
 
     private static string KindEnumList() => string.Join(", ", AllKinds.Select(kind => "\"" + kind + "\""));
 
-    private static StoreName? ReadStore(JsonElement arguments)
-    {
-        if (!arguments.TryGetProperty("store", out var store))
-        {
-            return null;
-        }
-
-        // The schema has already restricted the value to the snake_case names of the 13 well-known stores.
-        return new StoreName(store.GetString()!);
-    }
+    /// <summary>The refusal of a <c>store</c> filter no store of <paramref name="server"/> holds.</summary>
+    /// <param name="query">The query the filter built.</param>
+    /// <param name="server">The server the events come from.</param>
+    /// <returns><see langword="null"/> when no store is named or the server holds it; otherwise why not.</returns>
+    public static string? RefuseUnheldStore(SurlEventQuery query, SurlServer server) =>
+        query.StoreName is { } store && !server.GetHeldStoreNames().Contains(store)
+            ? StoreArguments.NotHeldMessage(store)
+            : null;
 
     private static string? StringOrNull(JsonElement arguments, string name) =>
         arguments.TryGetProperty(name, out var value) ? value.GetString() : null;

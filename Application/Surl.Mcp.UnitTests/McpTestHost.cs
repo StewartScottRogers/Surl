@@ -19,7 +19,8 @@ internal sealed class McpTestHost : IAsyncDisposable
         StartServerSafetyCheck? safetyCheck = null,
         FakeListenerFactory? listenerFactory = null,
         TimeProvider? timeProvider = null,
-        bool areExtensionsTurnedOn = false)
+        bool areExtensionsTurnedOn = false,
+        Action<SurlServerOptions>? configureOptions = null)
     {
         Seams = new ApiTestSeams(listenerFactory);
         var hostSettings = settings ?? new SurlMcpHostSettings();
@@ -30,6 +31,7 @@ internal sealed class McpTestHost : IAsyncDisposable
             (options, token) =>
             {
                 options.AreExtensionsTurnedOn = areExtensionsTurnedOn ? true : options.AreExtensionsTurnedOn;
+                configureOptions?.Invoke(options);
                 return SurlServer.StartAsync(options, Seams.Host, token);
             });
         StartServer = safetyCheck is null ? StartServerTool.Create(Servers) : StartServerTool.Create(Servers, safetyCheck);

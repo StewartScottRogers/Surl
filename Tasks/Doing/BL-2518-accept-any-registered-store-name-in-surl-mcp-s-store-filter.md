@@ -31,12 +31,12 @@ as it already can through Surl.Api and the control endpoint.
 
 - [ ] The schemas take a store name as a string with the store-name pattern (lower-case letters, digits, single
       underscores) instead of an enum, and the description lists the built-in names as examples.
-- [ ] A name no store of the server holds gives `isError: true` with a reason naming it; a malformed name gives the
+- [x] A name no store of the server holds gives `isError: true` with a reason naming it; a malformed name gives the
       same text as today's invalid-name refusals.
-- [ ] A test registers `calendar` through `SurlServerOptions.Stores`, then filters events by `store: calendar` and
+- [x] A test registers `calendar` through `SurlServerOptions.Stores`, then filters events by `store: calendar` and
       resets `stores: [calendar]` through surl-mcp.
-- [ ] The limitation sentence in `Documentation/Wiki/Surl-As-A-Stand-In.md` is removed.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Mcp.UnitLibrary` and `-Library Surl.Mcp` report 0 failing members.
+- [x] The limitation sentence in `Documentation/Wiki/Surl-As-A-Stand-In.md` is removed.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Mcp.UnitLibrary` and `-Library Surl.Mcp` report 0 failing members.
 
 ## Notes
 
@@ -46,3 +46,5 @@ as it already can through Surl.Api and the control endpoint.
 
 - 2026-12-09: Created by the coordinator from BL-2495's report.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered, except criterion 1 left unticked: the schemas take a plain string (`minLength` 1) with the built-in names and `calendar` listed in the description, not a `pattern`, because `McpToolInputSchema` in Surl.McpServing refuses any keyword outside its subset and has no `pattern`. The store-name rule is enforced by the tools (`StoreName.TryCreate`), with the same text as the `change` refusal. Follow-up: add `pattern` to the core checker if wanted.
+- 2026-12-09: A store no server store holds is refused by get_events/wait_for_event using a new public `SurlServer.GetHeldStoreNames()` (Surl.Api, additive; `DescribeStores` omits stores with no operations); reset, snapshot and restore use the server's own refusal, which names the store. Test registration: `McpTestHost` gained a `configureOptions` parameter that edits `SurlServerOptions` (so `Stores.Add`), and the test project links `CalendarStore.cs`. Measure-CodeQuality: Surl.Mcp.UnitLibrary and Surl.Mcp, 0 failing members.
