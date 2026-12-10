@@ -8,7 +8,7 @@ depends-on: [BL-2535]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Protocols/Messaging, Protocols/Http, Foundation/Surl.Protocol.Abstractions.UnitLibrary, Documentation/Planning/Decisions]
 requirement: FR-061
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2536 — Publish session lifecycle changes of the sessions and producers stores on the event stream
 
@@ -38,3 +38,4 @@ on `StoreChangeName`): decide whether to reuse `Created`/`Deleted` or add names,
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G4).
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Delivered. Reused Created/Deleted (ADR-0200 Amendment 2026-12-10, BL-2536). Publishing: MQTT 5 session created/deleted (clean-start replace, close without expiry, expiry timer); OCI token issued and MCP access token issued (named by account); MCP HTTP session created and deleted by DELETE; Kafka producer id assigned (producers store). Revocation of OCI/MCP tokens is reset/restore (already published); lazily lapsed tokens and idle MCP sessions publish nothing (no timer). Only the MQTT 5 source has a composition-level test through the event stream; the others are tested at the server's own level with RecordingSurlEventPublisher. SignalR/Socket.IO/CoAP unchanged (reset/restore only). Measured 0 failing: Mqtt5, Kafka, OciRegistry, McpServer, Composition.
+- 2026-12-10: Doing -> Done. sessions and producers stores now publish Created/Deleted as sessions, tokens and producer ids come and go
