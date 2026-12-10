@@ -36,3 +36,4 @@ find the real ones.
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G3).
+- 2026-12-10: Backlog -> Doing.

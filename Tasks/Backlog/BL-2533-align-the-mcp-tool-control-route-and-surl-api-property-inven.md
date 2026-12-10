@@ -48,3 +48,4 @@ From the 2026-12-10 alignment audit (outside the store system):
 ## Log
 
 - 2026-12-10: Created by the coordinator from the alignment audit (findings 5, 6, 7, 8, 9, 11).
+- 2026-12-10: Coordinator: BL-2529 added `SurlServer.StopFailure` and exit 23 for a store save failure at stop but left the Surl.Api README alone (BL-2531's file); document both in the README here.
