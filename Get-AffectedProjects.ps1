@@ -25,6 +25,12 @@
     check out -To (or work on it) before running. The script is plain PowerShell and runs
     under Windows PowerShell 5.1 and pwsh.
 
+.PARAMETER Project
+    Closure mode (Measure-CodeQuality.ps1 -Library): instead of reading a git diff, treat
+    the projects whose name (csproj file name without extension) matches any of these
+    wildcard patterns as the changed ones and print them plus every project that references
+    them, directly or transitively. The full-suite rules do not apply in this mode.
+
 .PARAMETER From
     The base git ref (the commit already verified).
 
@@ -34,10 +40,11 @@
 .EXAMPLE
     powershell -NoProfile -File Get-AffectedProjects.ps1 -From origin/factory/phase-1 -To HEAD
 #>
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Diff')]
 param(
-    [Parameter(Mandatory = $true)][string]$From,
-    [string]$To = 'HEAD'
+    [Parameter(Mandatory = $true, ParameterSetName = 'Diff')][string]$From,
+    [Parameter(ParameterSetName = 'Diff')][string]$To = 'HEAD',
+    [Parameter(Mandatory = $true, ParameterSetName = 'Closure')][string[]]$Project
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,9 +59,12 @@ function ConvertTo-RelativePath([string]$fullPath) {
     return $relative.Replace('\', '/')
 }
 
-$changedPaths = @(& git -C $repositoryRoot diff --name-only --no-renames "$From" "$To" 2>&1)
-if ($LASTEXITCODE -ne 0) { throw "git diff failed: $($changedPaths -join ' ')" }
-$changedPaths = @($changedPaths | Where-Object { $_ -ne '' })
+$changedPaths = @()
+if ($PSCmdlet.ParameterSetName -eq 'Diff') {
+    $changedPaths = @(& git -C $repositoryRoot diff --name-only --no-renames "$From" "$To" 2>&1)
+    if ($LASTEXITCODE -ne 0) { throw "git diff failed: $($changedPaths -join ' ')" }
+    $changedPaths = @($changedPaths | Where-Object { $_ -ne '' })
+}
 
 # Every project in the repository (skip build output and worktree copies).
 $projectFiles = @(Get-ChildItem -LiteralPath $repositoryRoot -Recurse -Filter '*.csproj' -File |
@@ -89,6 +99,13 @@ $solutionWideNames = @('Directory.Build.props', 'Directory.Build.targets', 'Dire
 
 $fullSuiteReasons = New-Object System.Collections.Generic.List[string]
 $changedProjects = New-Object System.Collections.Generic.HashSet[string]
+
+if ($PSCmdlet.ParameterSetName -eq 'Closure') {
+    foreach ($relative in $allProjects) {
+        $projectName = [System.IO.Path]::GetFileNameWithoutExtension($relative)
+        if (@($Project | Where-Object { $projectName -like $_ }).Count -gt 0) { [void]$changedProjects.Add($relative) }
+    }
+}
 
 foreach ($path in $changedPaths) {
     $leaf = [System.IO.Path]::GetFileName($path)
