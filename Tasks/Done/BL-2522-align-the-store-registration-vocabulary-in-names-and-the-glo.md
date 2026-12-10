@@ -8,7 +8,7 @@ depends-on: [BL-2520]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Console.UnitTests, Documentation/Wiki/Glossary.md]
 requirement: none
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2522 — Align the store registration vocabulary in names and the glossary
 
@@ -34,15 +34,15 @@ Findings from the 2026-12-09 alignment audit:
 
 ## Acceptance criteria
 
-- [ ] `ComposedStoreRegistration` is renamed to a name that says it adapts delegates to `ISurlStore` (for example
+- [x] `ComposedStoreRegistration` is renamed to a name that says it adapts delegates to `ISurlStore` (for example
       `DelegateStoreAdapter`), its summary says which stores use it, and its `Dependencies` default is documented.
-- [ ] `SameKindStoreRegistrations` and its parameter are renamed for lookup by name.
-- [ ] `ComposedStores`' `controls` field and related wording use one term chosen with the glossary.
-- [ ] `ServiceState`/`LoadServiceStateAsync` are renamed if their names no longer say what they hold, or their docs say it.
-- [ ] `Documentation/Wiki/Glossary.md` has rows for store (`ISurlStore`), store agreement, store folder and additional
+- [x] `SameKindStoreRegistrations` and its parameter are renamed for lookup by name.
+- [x] `ComposedStores`' `controls` field and related wording use one term chosen with the glossary.
+- [x] `ServiceState`/`LoadServiceStateAsync` are renamed if their names no longer say what they hold, or their docs say it.
+- [x] `Documentation/Wiki/Glossary.md` has rows for store (`ISurlStore`), store agreement, store folder and additional
       store, and names one term for a store added by a host or test.
-- [ ] The Composition `CLAUDE.md` matches the new names and says once how the AMQP 0-9-1 exchanges load.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
+- [x] The Composition `CLAUDE.md` matches the new names and says once how the AMQP 0-9-1 exchanges load.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
 
 ## Notes
 
@@ -53,3 +53,5 @@ Findings from the 2026-12-09 alignment audit:
 
 - 2026-12-09: Created by the coordinator from the align-and-document audit of the store refactor.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Renamed ComposedStoreRegistration -> DelegateStoreAdapter, SameKindStoreRegistrations -> SameNameStores (kind -> name), ComposedStores.controls -> heldStores (ControlOf -> HeldStoreNamed). Term for a host/test store: additional store (AdditionalStore, ADR-0200). ServiceState kept: its doc says what it holds. Composition CLAUDE.md says once how loading works. Fast tests 83 projects Passed, 0 Failed; Measure-CodeQuality Surl.Composition.UnitLibrary 0 failing members.
+- 2026-12-09: Doing -> Done. Store vocabulary aligned: DelegateStoreAdapter, SameNameStores, held stores, glossary rows, additional store
