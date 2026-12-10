@@ -66,13 +66,20 @@ internal sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus) : I
     /// decision 3.5, ADR-0200 decision 2). The files are read through the folder into an in-memory copy the bus is
     /// loaded from, exactly as <see cref="MessageBusFiles"/> reads a disk, and what the load itself changed (the
     /// migrated <c>retained</c> file, a retained topic's empty log) is written back through the folder; a failed
-    /// write ends nothing, as in the load from disk. Later saves are not yet made through the folder.
+    /// write ends nothing, as in the load from disk. When the state root is on the content file system the bus is
+    /// loaded over its files in place instead, so its later saves reach them (nothing is read when it is not durable).
     /// </remarks>
     /// <exception cref="StoreLoadException">A file cannot be read or is malformed; its file is where the load from
     /// disk names it and its reason is that load's.</exception>
     public async Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (context.StateRoot is ContentFileSystemStoreFolder stateRoot)
+        {
+            await LoadInPlaceAsync(stateRoot, cancellationToken);
+            return;
+        }
+
         var memory = new InMemoryContentFileSystem(TimeProvider.System, MaxCopiedBytes);
         var virtualSurlPath = Path.Join(InMemoryContentFileSystem.RootPath, ".surl");
         var virtualBusPath = Path.Join(virtualSurlPath, MessageBusFiles.StateFolderName);
@@ -91,6 +98,24 @@ internal sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus) : I
         if (memory.GetEntryKind(virtualBusPath) == ContentEntryKind.Directory)
         {
             await WriteChangesBackAsync(context.Folder, memory, virtualBusPath, string.Empty, read, cancellationToken);
+        }
+    }
+
+    // The bus's own files are the state root's, so every later save reaches --directory; nothing is read without one.
+    private async Task LoadInPlaceAsync(ContentFileSystemStoreFolder stateRoot, CancellationToken cancellationToken)
+    {
+        if (!stateRoot.IsDurable)
+        {
+            return;
+        }
+
+        try
+        {
+            await bus.LoadAsync(new MessageBusFiles(stateRoot.FileSystem, stateRoot.RootPath), cancellationToken);
+        }
+        catch (MessageBusLoadException failure)
+        {
+            throw new StoreLoadException(failure.FilePath, failure.Message);
         }
     }
 

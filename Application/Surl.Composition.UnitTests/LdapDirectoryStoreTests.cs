@@ -136,11 +136,13 @@ public sealed class LdapDirectoryStoreTests
         }
 
         var policy = SurlServerComposition.ComposePolicyWithoutAccounts(TimeProvider.System);
-        var (server, failure) = await SurlServerComposition.LoadLdapServerAsync(
-            new LdapDirectoryFile(fileSystem, folder), policy, false, TimeProvider.System, TestContext.CancellationToken);
-        Assert.IsNull(failure);
-        var registration = LdapDirectoryStoreRegistration.For(server!);
-        server!.SeedDirectoryEntries("dn: ou=extra,dc=example,dc=com\nobjectClass: organizationalUnit\nou: extra\n");
+        var context = new StoreLoadContext(
+            ContentFileSystemStoreFolder.ForStore(fileSystem, InMemoryContentFileSystem.RootPath, "ldap", isDurable: true),
+            ContentFileSystemStoreFolder.ForStateRoot(fileSystem, InMemoryContentFileSystem.RootPath, isDurable: true));
+        var server = await LdapDirectoryStoreRegistration.LoadAsync(
+            context, policy, false, TimeProvider.System, null, TestContext.CancellationToken);
+        var registration = LdapDirectoryStoreRegistration.For(server);
+        server.SeedDirectoryEntries("dn: ou=extra,dc=example,dc=com\nobjectClass: organizationalUnit\nou: extra\n");
         var seededBytes = (await registration.TakeSnapshotAsync(long.MaxValue, TestContext.CancellationToken)).ByteCount;
 
         await registration.ResetAsync(TestContext.CancellationToken);

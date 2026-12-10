@@ -298,26 +298,58 @@ public static partial class SurlServerComposition
         registry.AddBuiltIn(new LoadedServiceStore<MessageBus.MessageBus>(
             StoreName.Bus,
             [],
-            token => LoadMessageBusAsync(
-                ComposeMessageBusFiles(commandLine, fileSystem), commandLine, timeProvider, events, faults, token, busConfiguration)));
+            async (context, token) =>
+            {
+                var maxUploadBytes = commandLine.Limits.MaxUploadBytes;
+                var bus = new MessageBus.MessageBus(
+                    timeProvider,
+                    maxMessageBytes: maxUploadBytes > 0 ? maxUploadBytes : long.MaxValue,
+                    configuration: busConfiguration,
+                    events: events,
+                    faults: faults);
+                await new MessageBusStoreRegistration(bus).LoadAsync(context, token);
+                return (bus, null);
+            },
+            "bus"));
         registry.AddBuiltIn(new LoadedServiceStore<MailboxStore>(
             StoreName.Mail,
             [StoreName.Bus],
-            token => LoadMailStoreAsync(
-                ComposeMailStoreFiles(commandLine, fileSystem), commandLine, accountNames, timeProvider, events, faults, token, mailDomains)));
+            async (context, token) =>
+            {
+                try
+                {
+                    return (await MailStoreRegistration.LoadAsync(
+                        context, commandLine, accountNames, timeProvider, events, faults, token, mailDomains), null);
+                }
+                catch (MailRouteException failure)
+                {
+                    return (null, MailboxComposition.DescribeRouteFailure(failure));
+                }
+            },
+            "mail"));
         registry.AddBuiltIn(new LoadedServiceStore<LdapProtocolServer>(
             StoreName.Directory,
             [StoreName.Mail],
-            token => LoadLdapServerAsync(
-                ComposeLdapDirectoryFile(commandLine, fileSystem), authenticationPolicy, isTlsUpgradeAvailable, timeProvider, token, events)));
+            async (context, token) =>
+                (await LdapDirectoryStoreRegistration.LoadAsync(
+                    context, authenticationPolicy, isTlsUpgradeAvailable, timeProvider, events, token), null),
+            "ldap"));
         registry.AddBuiltIn(new LoadedServiceStore<ObjectMetadataIndex>(
             StoreName.Content,
             [StoreName.Directory],
-            token => LoadObjectMetadataIndexAsync(ComposeObjectMetadataIndex(commandLine, fileSystem, events), token)));
+            async (context, token) =>
+                (await ContentStoreRegistration.LoadAsync(context, fileSystem, ComposeServedRoot(commandLine), events, token), null),
+            "objects"));
         registry.AddBuiltIn(new LoadedServiceStore<DnsZoneSet>(
             StoreName.Zones,
             [StoreName.Content],
-            token => LoadDnsZonesAsync(ComposeDnsZoneFolder(commandLine, fileSystem), token, events)));
+            async (context, token) =>
+            {
+                var zones = new DnsZoneSet(events: events);
+                await DnsZoneStoreRegistration.ForFolder(zones).LoadAsync(context, token);
+                return (zones, null);
+            },
+            DnsZoneFolderStore.ZoneFolderName));
         if (await walk.RunAsync(cancellationToken) is { } failure)
         {
             return (null, failure);
@@ -336,159 +368,11 @@ public static partial class SurlServerComposition
         registry.AddBuiltIn(new LoadedServiceStore<IReadOnlyList<IProtocolServer>>(
             StoreName.Exchanges,
             [StoreName.Zones],
-            async token =>
+            async (_, token) =>
             {
                 var failure = await LoadAmqp0ExchangesAsync(servers, commandLine, fileSystem, token);
                 return (failure is null ? servers : null, failure);
             }));
-
-    /// <summary>
-    /// Chooses the folder the DNS server's zones are read from (ADR-0092 decision 1):
-    /// <c>&lt;data directory's full path&gt;/.surl/dns</c>, read through <paramref name="fileSystem"/>,
-    /// with <c>--directory</c>; none without it, so no zone is served.
-    /// </summary>
-    /// <param name="commandLine">The parsed command line.</param>
-    /// <param name="fileSystem">The file system the content store serves.</param>
-    /// <returns>The folder, or <see langword="null"/> without a data directory.</returns>
-    public static DnsZoneFolder? ComposeDnsZoneFolder(SurlCommandLine commandLine, IContentFileSystem fileSystem)
-    {
-        ArgumentNullException.ThrowIfNull(commandLine);
-        return commandLine.DataDirectory is { } dataDirectory
-            ? new DnsZoneFolder(fileSystem, Path.Join(Path.GetFullPath(dataDirectory), ".surl", "dns"))
-            : null;
-    }
-
-    /// <summary>
-    /// Loads the DNS server's zones from <paramref name="folder"/>, or none when there is no folder;
-    /// a zone file that cannot be loaded gives ADR-0092 decision 1's <c>(37)</c> message instead.
-    /// </summary>
-    /// <param name="folder">The zones' folder, or <see langword="null"/> for none.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <param name="events">The instance's event stream, which the zones publish seed, reset and restore on; none by default.</param>
-    /// <returns>The zones, or the message after the <c>surl: </c> prefix when a file cannot be loaded.</returns>
-    public static async Task<(DnsZoneSet? Zones, string? FailureMessage)> LoadDnsZonesAsync(
-        DnsZoneFolder? folder, CancellationToken cancellationToken, ISurlEventPublisher? events = null)
-    {
-        if (folder is null)
-        {
-            return (new DnsZoneSet(events: events), null);
-        }
-
-        try
-        {
-            return (await folder.LoadAsync(new DnsZoneSet(events: events), cancellationToken), null);
-        }
-        catch (DnsZoneLoadException failure)
-        {
-            return (null, $"(37) Could not read {failure.FilePath}: {failure.Message}");
-        }
-    }
-
-    /// <summary>
-    /// Builds the one object metadata index of the content store's served root (ADR-0100, decision
-    /// 2.3): kept in <c>&lt;data directory's full path&gt;/.surl/objects/index</c>, read and written
-    /// through <paramref name="fileSystem"/>, with <c>--directory</c>; held in memory only without it.
-    /// </summary>
-    /// <param name="commandLine">The parsed command line.</param>
-    /// <param name="fileSystem">The file system the content store serves.</param>
-    /// <returns>The index, not yet loaded.</returns>
-    /// <param name="events">The instance's event stream, which the index publishes each stored metadata on; none when <see langword="null"/>.</param>
-    public static ObjectMetadataIndex ComposeObjectMetadataIndex(
-        SurlCommandLine commandLine, IContentFileSystem fileSystem, ISurlEventPublisher? events = null)
-    {
-        ArgumentNullException.ThrowIfNull(commandLine);
-        return new ObjectMetadataIndex(
-            fileSystem, ComposeServedRoot(commandLine), persists: commandLine.DataDirectory is not null, events: events);
-    }
-
-    /// <summary>
-    /// Loads <paramref name="index"/> from its file, when it has one. A file that cannot be read or
-    /// does not parse gives <c>(37) Could not read &lt;file&gt;: &lt;reason&gt;</c> instead, as the
-    /// other service state does.
-    /// </summary>
-    /// <param name="index">The index <see cref="ComposeObjectMetadataIndex"/> built.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The index, or the message after the <c>surl: </c> prefix when it cannot be loaded.</returns>
-    public static async Task<(ObjectMetadataIndex? Index, string? FailureMessage)> LoadObjectMetadataIndexAsync(
-        ObjectMetadataIndex index, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(index);
-        try
-        {
-            await index.LoadAsync(cancellationToken);
-            return (index, null);
-        }
-        catch (ObjectMetadataIndexLoadException failure)
-        {
-            return (null, $"(37) Could not read {failure.FilePath}: {failure.Message}");
-        }
-    }
-
-    /// <summary>
-    /// Chooses where the one message bus persists: its <see cref="MessageBusFiles"/> over
-    /// <c>&lt;data directory's full path&gt;/.surl</c> (the bus's own files in <c>.surl/bus</c>, and
-    /// an old MQTT 3.1.1 <c>.surl/mqtt/retained-messages</c> read once), read and written through
-    /// <paramref name="fileSystem"/>, with <c>--directory</c>; none without it, so the bus lives in
-    /// memory only (ADR-0100, decision 3.7).
-    /// </summary>
-    /// <param name="commandLine">The parsed command line.</param>
-    /// <param name="fileSystem">The file system the content store serves.</param>
-    /// <returns>The files, or <see langword="null"/> without <c>--directory</c>.</returns>
-    public static MessageBusFiles? ComposeMessageBusFiles(SurlCommandLine commandLine, IContentFileSystem fileSystem) =>
-        commandLine.DataDirectory is { } dataDirectory
-            ? new MessageBusFiles(fileSystem, Path.Join(Path.GetFullPath(dataDirectory), ".surl"))
-            : null;
-
-    /// <summary>
-    /// Builds the one message bus the messaging servers share - the MQTT server keeps its retained
-    /// messages on it - with one message bounded by <c>--max-filesize</c> (no bound when it is 0):
-    /// loaded from <paramref name="files"/> when there are some, empty and in memory only when not.
-    /// Files that cannot be loaded give <c>(37) Could not read &lt;file&gt;: &lt;reason&gt;</c>
-    /// instead (ADR-0100, decision 3.7). A failure to write what the load changed (an old MQTT
-    /// file's messages copied into <c>.surl/bus/retained</c>) ends nothing: the bus keeps the
-    /// change and its next save writes it.
-    /// </summary>
-    /// <param name="files">The bus's files, or <see langword="null"/> for none.</param>
-    /// <param name="commandLine">The parsed command line.</param>
-    /// <param name="timeProvider">The clock the bus stamps and expires messages by.</param>
-    /// <param name="events">The instance's event stream, which the bus publishes its changes on.</param>
-    /// <param name="faults">The instance's fault plan, whose out-of-space rules the bus applies.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <param name="configuration">The topics, queues, topic maps and access grants the bus is made with
-    /// (ADR-0102 decision 3); none when <see langword="null"/>.</param>
-    /// <returns>The bus, or the message after the <c>surl: </c> prefix when it cannot be loaded.</returns>
-    public static async Task<(MessageBus.MessageBus? MessageBus, string? FailureMessage)> LoadMessageBusAsync(
-        MessageBusFiles? files,
-        SurlCommandLine commandLine,
-        TimeProvider timeProvider,
-        ISurlEventPublisher events,
-        IFaultPlan faults,
-        CancellationToken cancellationToken,
-        MessageBusConfiguration? configuration = null)
-    {
-        ArgumentNullException.ThrowIfNull(commandLine);
-        var maxUploadBytes = commandLine.Limits.MaxUploadBytes;
-        var bus = new MessageBus.MessageBus(
-            timeProvider,
-            maxMessageBytes: maxUploadBytes > 0 ? maxUploadBytes : long.MaxValue,
-            configuration: configuration,
-            events: events,
-            faults: faults);
-        if (files is null)
-        {
-            return (bus, null);
-        }
-
-        try
-        {
-            await bus.LoadAsync(files, cancellationToken);
-            return (bus, null);
-        }
-        catch (MessageBusLoadException failure)
-        {
-            return (null, $"(37) Could not read {failure.FilePath}: {failure.Message}");
-        }
-    }
 
     /// <summary>
     /// Hands each AMQP 0-9-1 broker among <paramref name="servers"/> its <see cref="Amqp0ExchangeFiles"/>
@@ -527,156 +411,6 @@ public static partial class SurlServerComposition
         catch (Amqp0ExchangeLoadException failure)
         {
             return $"(37) Could not read {failure.FilePath}: {failure.Message}";
-        }
-    }
-
-    /// <summary>
-    /// Chooses where the mail store the SMTP server delivers into persists: its
-    /// <see cref="MailStoreFiles"/> in <c>&lt;data directory's full path&gt;/.surl/mail</c>, read and
-    /// written through <paramref name="fileSystem"/>, with <c>--directory</c>; none without it, so
-    /// the mail lives in memory only (ADR-0050, decision 7).
-    /// </summary>
-    /// <param name="commandLine">The parsed command line.</param>
-    /// <param name="fileSystem">The file system the content store serves.</param>
-    /// <returns>The files, or <see langword="null"/> without <c>--directory</c>.</returns>
-    public static MailStoreFiles? ComposeMailStoreFiles(SurlCommandLine commandLine, IContentFileSystem fileSystem) =>
-        commandLine.DataDirectory is { } dataDirectory
-            ? new MailStoreFiles(fileSystem, Path.Join(Path.GetFullPath(dataDirectory), ".surl", "mail"))
-            : null;
-
-    /// <summary>
-    /// Builds the one mail store the mail servers share: loaded from <paramref name="files"/> when
-    /// there are some, empty and in memory only when not. Its owners are
-    /// <paramref name="accountNames"/>, or the anonymous owner alone under <c>--allow-anonymous</c>,
-    /// and one message is bounded by <c>--max-filesize</c> (ADR-0050, decisions 2, 6 and 7). A
-    /// store that cannot be loaded gives ADR-0050 decision 7's <c>(37)</c> message instead.
-    /// </summary>
-    /// <param name="files">The mail store's files, or <see langword="null"/> for none.</param>
-    /// <param name="commandLine">The parsed command line.</param>
-    /// <param name="accountNames">Every configured account's user name.</param>
-    /// <param name="timeProvider">The clock for internal dates and <c>UIDVALIDITY</c>.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The store, or the message after the <c>surl: </c> prefix when it cannot be loaded.</returns>
-    public static Task<(MailboxStore? MailStore, string? FailureMessage)> LoadMailStoreAsync(
-        MailStoreFiles? files,
-        SurlCommandLine commandLine,
-        IReadOnlyList<string> accountNames,
-        TimeProvider timeProvider,
-        CancellationToken cancellationToken) =>
-        LoadMailStoreAsync(
-            files, commandLine, accountNames, timeProvider, DiscardingSurlEventPublisher.Instance, EmptyFaultPlan.Instance, cancellationToken);
-
-    /// <summary>
-    /// Builds the one mail store the mail servers share, as
-    /// <see cref="LoadMailStoreAsync(MailStoreFiles?, SurlCommandLine, IReadOnlyList{string}, TimeProvider, CancellationToken)"/>
-    /// does, publishing each change on <paramref name="events"/> and applying
-    /// <paramref name="faults"/>' out-of-space rules (ADR-0124, decisions 1 and 4).
-    /// </summary>
-    /// <param name="files">The mail store's files, or <see langword="null"/> for none.</param>
-    /// <param name="commandLine">The parsed command line.</param>
-    /// <param name="accountNames">Every configured account's user name.</param>
-    /// <param name="timeProvider">The clock for internal dates and <c>UIDVALIDITY</c>.</param>
-    /// <param name="events">The instance's event stream.</param>
-    /// <param name="faults">The instance's fault plan.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <param name="mailDomains">The mail domains and mailboxes recipients are resolved against (ADR-0102, decision 1); none without <c>--mail-domain</c>.</param>
-    /// <returns>The store, or the message after the <c>surl: </c> prefix when it cannot be loaded.</returns>
-    public static async Task<(MailboxStore? MailStore, string? FailureMessage)> LoadMailStoreAsync(
-        MailStoreFiles? files,
-        SurlCommandLine commandLine,
-        IReadOnlyList<string> accountNames,
-        TimeProvider timeProvider,
-        ISurlEventPublisher events,
-        IFaultPlan faults,
-        CancellationToken cancellationToken,
-        MailDomainConfiguration? mailDomains = null)
-    {
-        ArgumentNullException.ThrowIfNull(commandLine);
-        var maxMessageBytes = commandLine.Limits.MaxUploadBytes;
-        try
-        {
-            if (files is null)
-            {
-                return (new MailboxStore(
-                    accountNames, commandLine.AllowAnonymous, timeProvider, maxMessageBytes, mailDomains: mailDomains, events: events, faults: faults)
-                {
-                    DeliveredToEnabled = commandLine.DeliveredTo,
-                }, null);
-            }
-
-            return (await MailboxStore.LoadAsync(
-                files,
-                accountNames,
-                commandLine.AllowAnonymous,
-                timeProvider,
-                maxMessageBytes,
-                mailDomains: mailDomains,
-                events: events,
-                faults: faults,
-                deliveredToEnabled: commandLine.DeliveredTo,
-                cancellationToken: cancellationToken), null);
-        }
-        catch (MailStoreLoadException failure)
-        {
-            return (null, $"(37) Could not read {failure.FilePath}: {failure.Message}");
-        }
-        catch (MailRouteException failure)
-        {
-            return (null, MailboxComposition.DescribeRouteFailure(failure));
-        }
-    }
-
-    /// <summary>
-    /// Chooses where the LDAP server's directory is read from: its <see cref="LdapDirectoryFile"/>
-    /// in <c>&lt;data directory's full path&gt;/.surl/ldap</c>, read through
-    /// <paramref name="fileSystem"/>, with <c>--directory</c>; none without it, so no entry comes
-    /// from a file (ADR-0072, decision 1), and the directory is empty only while the host has seeded
-    /// none (ADR-0158, decision 3).
-    /// </summary>
-    /// <param name="commandLine">The parsed command line.</param>
-    /// <param name="fileSystem">The file system the content store serves.</param>
-    /// <returns>The file, or <see langword="null"/> without <c>--directory</c>.</returns>
-    public static LdapDirectoryFile? ComposeLdapDirectoryFile(SurlCommandLine commandLine, IContentFileSystem fileSystem) =>
-        commandLine.DataDirectory is { } dataDirectory
-            ? new LdapDirectoryFile(fileSystem, Path.Join(Path.GetFullPath(dataDirectory), ".surl", "ldap"))
-            : null;
-
-    /// <summary>
-    /// Builds the LDAP server over its directory: loaded from <paramref name="file"/> when there is
-    /// one, empty when not, its binds judged by <paramref name="authenticationPolicy"/> and
-    /// <c>StartTLS</c> offered when <paramref name="isTlsUpgradeAvailable"/>, which a start sets when a
-    /// certificate is configured or TLS-SRP is served (ADR-0072, decisions 1 and 5; ADR-0122,
-    /// decision 5). A directory that cannot be loaded gives ADR-0072 decision 1's <c>(37)</c> message
-    /// instead.
-    /// </summary>
-    /// <param name="file">The directory's file, or <see langword="null"/> for none.</param>
-    /// <param name="authenticationPolicy">Judges every bind.</param>
-    /// <param name="isTlsUpgradeAvailable">Whether a certificate is configured or TLS-SRP is served, so the server offers <c>StartTLS</c>.</param>
-    /// <param name="timeProvider">The clock a search's time limit is measured by.</param>
-    /// <param name="events">Where the directory publishes its seeds, resets and restores; nowhere when <see langword="null"/>.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The server, or the message after the <c>surl: </c> prefix when its directory cannot be loaded.</returns>
-    public static async Task<(LdapProtocolServer? LdapServer, string? FailureMessage)> LoadLdapServerAsync(
-        LdapDirectoryFile? file,
-        AuthenticationPolicy authenticationPolicy,
-        bool isTlsUpgradeAvailable,
-        TimeProvider timeProvider,
-        CancellationToken cancellationToken,
-        ISurlEventPublisher? events = null)
-    {
-        if (file is null)
-        {
-            return (new LdapProtocolServer(authenticationPolicy, authenticationPolicy, timeProvider, isTlsUpgradeAvailable, events), null);
-        }
-
-        try
-        {
-            return (await LdapProtocolServer.LoadAsync(
-                file, authenticationPolicy, authenticationPolicy, timeProvider, isTlsUpgradeAvailable, cancellationToken, events), null);
-        }
-        catch (LdapDirectoryLoadException failure)
-        {
-            return (null, $"(37) Could not read {failure.FilePath}: {failure.Message}");
         }
     }
 

@@ -8,7 +8,7 @@ namespace Surl.Composition;
 
 /// <summary>
 /// The LDAP directory loaded through its registration's <c>LoadAsync</c> over an <see cref="IStoreFolder"/>
-/// (ADR-0200 decision 2, BL-2509): the same entries and failure text as <c>SurlServerComposition.LoadLdapServerAsync</c>.
+/// (ADR-0200 decision 2, BL-2509): what the start loads the LDAP directory through (BL-2512).
 /// </summary>
 [TestClass]
 public sealed class LdapDirectoryStoreLoadTests
@@ -43,19 +43,14 @@ public sealed class LdapDirectoryStoreLoadTests
         LdapDirectoryStoreRegistration.LoadAsync(context, Policy(), false, TimeProvider.System, null, TestContext.CancellationToken);
 
     [TestMethod]
-    public async Task LoadAsync_TheFileTheOldLoaderReads_YieldsTheSameEntries()
+    public async Task LoadAsync_TheDirectoryFile_YieldsItsEntries()
     {
         var fileSystem = await FileSystemHoldingAsync(Ldif);
-        var (oldServer, failure) = await SurlServerComposition.LoadLdapServerAsync(
-            new LdapDirectoryFile(fileSystem, DirectoryFolderPath), Policy(), false, TimeProvider.System, TestContext.CancellationToken);
-        Assert.IsNull(failure);
 
         var server = await LoadAsync(ContextOver(fileSystem));
 
-        Assert.AreEqual(oldServer!.ExportDirectoryLdif(), server.ExportDirectoryLdif());
         StringAssert.Contains(server.ExportDirectoryLdif(), "dn: ou=staff,dc=example,dc=com");
-        Assert.AreEqual(
-            LdapDirectoryStoreRegistration.ReadLdif(oldServer).Value, LdapDirectoryStoreRegistration.ReadLdif(server).Value);
+        Assert.AreEqual(server.ExportDirectoryLdif(), LdapDirectoryStoreRegistration.ReadLdif(server).Value);
     }
 
     [TestMethod]
@@ -69,15 +64,12 @@ public sealed class LdapDirectoryStoreLoadTests
     }
 
     [TestMethod]
-    public async Task LoadAsync_AMalformedFile_ThrowsStoreLoadExceptionWithTheOldLoadersFileAndReason()
+    public async Task LoadAsync_AMalformedFile_ThrowsStoreLoadExceptionNamingTheFileAndReason()
     {
         var fileSystem = await FileSystemHoldingAsync("dn: o=a\no:< file:///etc/passwd\n");
-        var (_, oldFailure) = await SurlServerComposition.LoadLdapServerAsync(
-            new LdapDirectoryFile(fileSystem, DirectoryFolderPath), Policy(), false, TimeProvider.System, TestContext.CancellationToken);
 
         var exception = await Assert.ThrowsExactlyAsync<StoreLoadException>(() => LoadAsync(ContextOver(fileSystem)));
 
-        Assert.AreEqual($"(37) {exception.Message}", oldFailure);
         Assert.AreEqual(Path.Join(DirectoryFolderPath, LdapDirectoryFile.FileName), exception.FilePath);
         Assert.AreEqual("line 2: a URL value", exception.Reason);
     }

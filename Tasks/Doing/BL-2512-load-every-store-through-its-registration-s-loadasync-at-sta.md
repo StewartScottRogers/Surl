@@ -29,18 +29,28 @@ registered later (BL-2475) loads at start with no edit to the walk, and the old 
 
 ## Acceptance criteria
 
-- [ ] `StoreLoadWalk` calls each registered store's `LoadAsync`; it names no store type and calls no `Load*Async` loader.
-- [ ] Mail and the message bus load over the disk file system under `--directory` (or write back), and
+- [x] `StoreLoadWalk` calls each registered store's `LoadAsync`; it names no store type and calls no `Load*Async` loader.
+- [x] Mail and the message bus load over the disk file system under `--directory` (or write back), and
       `ServiceStateWalkTests`' test that mail delivered after start lands in `.surl/mail/index` still passes, with a
       matching test for a bus message.
-- [ ] A file that cannot be read still ends the start with exit 37 and the same text, and a refused mail route with exit 2.
-- [ ] The `Load*Async` loaders the walk no longer calls, and any member left without a caller, are deleted.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
+- [x] A file that cannot be read still ends the start with exit 37 and the same text, and a refused mail route with exit 2.
+- [x] The `Load*Async` loaders the walk no longer calls, and any member left without a caller, are deleted.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
 
 ## Notes
 
 - No upstream curl measurement applies: no wire byte or message changes.
 - Stand-in: a custom store's own `LoadAsync` runs at start in its derived place, so a test suite's store persists like a built-in one.
+
+- Design: the walk was already calling only `LoadAsync` (on `LoadedServiceStore` entries); the change is what those loads call.
+  Each entry's load now calls its registration's own load over the store's `IStoreFolder` (folder names `bus`, `mail`, `ldap`,
+  `objects`, `dns`). The mail registration's static load and the bus registration's `LoadAsync` load in place over a
+  `ContentFileSystemStoreFolder`'s own file system and path (new internal `FileSystem` and `RootPath`), so they keep saving
+  to `--directory`; a non-durable folder reads nothing; any other `IStoreFolder` still goes through the in-memory copy.
+  Deleted: `LoadMessageBusAsync`, both `LoadMailStoreAsync`, `LoadLdapServerAsync`, `LoadObjectMetadataIndexAsync`,
+  `LoadDnsZonesAsync` and `ComposeMessageBusFiles`, `ComposeMailStoreFiles`, `ComposeLdapDirectoryFile`,
+  `ComposeObjectMetadataIndex`, `ComposeDnsZoneFolder`. Their tests moved to `LoadServiceStateAsync` or the registrations' loads.
+- Measured: `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
 
 ## Log
 

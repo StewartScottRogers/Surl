@@ -1,6 +1,7 @@
 using System.Text;
 using Surl.Cli;
 using Surl.Composition;
+using Surl.Content;
 using Surl.MailStore;
 using Surl.Networking;
 using Surl.Protocol.Abstractions;
@@ -105,63 +106,57 @@ public sealed class CommandLineRunnerSmtpTests
     }
 
     [TestMethod]
-    public void ComposeMailStoreFiles_DataDirectory_KeepsThemInTheDotSurlMailFolderOfTheFullPath()
+    public async Task LoadServiceStateAsync_NoDirectory_GivesAnInMemoryMailStoreBoundedByMaxFilesize()
     {
-        var files = SurlServerComposition.ComposeMailStoreFiles(
-            ParseServing("--directory", "served", "smtp://127.0.0.1:0/"), new UnitTestReadOnlyContentFileSystem());
+        var (state, failureMessage) = await LoadStateAsync(
+            ParseServing("--max-filesize", "1000", "smtp://127.0.0.1:0/"), new UnitTestReadOnlyContentFileSystem(), ["alice"]);
 
-        Assert.IsNotNull(files);
-        Assert.AreEqual(MailFolderPath, files.StateFolderPath);
-        Assert.AreEqual(IndexPath, files.IndexPath);
-    }
-
-    [TestMethod]
-    public void ComposeMailStoreFiles_NoDirectory_ComposesNone()
-    {
-        Assert.IsNull(SurlServerComposition.ComposeMailStoreFiles(ParseServing("smtp://127.0.0.1:0/"), new UnitTestReadOnlyContentFileSystem()));
-    }
-
-    [TestMethod]
-    public async Task LoadMailStoreAsync_NoFiles_GivesAnInMemoryStoreBoundedByMaxFilesize()
-    {
-        var (mailStore, failureMessage) = await SurlServerComposition.LoadMailStoreAsync(
-            null, ParseServing("--max-filesize", "1000", "smtp://127.0.0.1:0/"), ["alice"], TimeProvider.System, TestContext.CancellationToken);
-
-        Assert.IsNotNull(mailStore);
         Assert.IsNull(failureMessage);
+        var mailStore = state!.GetStore<MailboxStore>();
         Assert.AreEqual(1000, mailStore.MaxMessageBytes);
         Assert.AreEqual(MailboxStore.DefaultMaxMessages, mailStore.MaxMessages);
         Assert.AreEqual(MailRecipientLookup.Deliverable, mailStore.LookUpRecipient("<alice@example.com>", out _));
     }
 
     [TestMethod]
-    public async Task LoadMailStoreAsync_Index_ReadsItAndGivesAStoreWithoutFailure()
+    public async Task LoadServiceStateAsync_MailIndex_ReadsItAndGivesAStoreWithoutFailure()
     {
         var fileSystem = new UnitTestReadOnlyContentFileSystem();
         fileSystem.Files[IndexPath] = EmptyIndex;
         var commandLine = ParseServing("--directory", "served", "--allow-anonymous", "smtp://127.0.0.1:0/");
 
-        var (mailStore, failureMessage) = await SurlServerComposition.LoadMailStoreAsync(
-            SurlServerComposition.ComposeMailStoreFiles(commandLine, fileSystem), commandLine, [], TimeProvider.System, TestContext.CancellationToken);
+        var (state, failureMessage) = await LoadStateAsync(commandLine, fileSystem, []);
 
-        Assert.IsNotNull(mailStore);
+        Assert.IsNotNull(state);
         Assert.IsNull(failureMessage);
         CollectionAssert.Contains(fileSystem.AccessedPaths, IndexPath);
     }
 
     [TestMethod]
-    public async Task LoadMailStoreAsync_MalformedIndex_GivesCouldNotReadNotAMailStoreIndex()
+    public async Task LoadServiceStateAsync_MalformedMailIndex_GivesCouldNotReadNotAMailStoreIndex()
     {
         var fileSystem = new UnitTestReadOnlyContentFileSystem();
         fileSystem.Files[IndexPath] = "not the header"u8.ToArray();
         var commandLine = ParseServing("--directory", "served", "smtp://127.0.0.1:0/");
 
-        var (mailStore, failureMessage) = await SurlServerComposition.LoadMailStoreAsync(
-            SurlServerComposition.ComposeMailStoreFiles(commandLine, fileSystem), commandLine, [], TimeProvider.System, TestContext.CancellationToken);
+        var (state, failureMessage) = await LoadStateAsync(commandLine, fileSystem, []);
 
-        Assert.IsNull(mailStore);
+        Assert.IsNull(state);
         Assert.AreEqual($"(37) Could not read {IndexPath}: {MailStoreFiles.MalformedIndexReason}", failureMessage);
     }
+
+    private Task<(ServiceState? State, string? FailureMessage)> LoadStateAsync(
+        SurlCommandLine commandLine, IContentFileSystem fileSystem, IReadOnlyList<string> accountNames) =>
+        SurlServerComposition.LoadServiceStateAsync(
+            commandLine,
+            fileSystem,
+            AuthenticationComposition.ComposeWithoutAccounts(TimeProvider.System),
+            accountNames,
+            isTlsUpgradeAvailable: false,
+            TimeProvider.System,
+            DiscardingSurlEventPublisher.Instance,
+            EmptyFaultPlan.Instance,
+            TestContext.CancellationToken);
 
     [TestMethod]
     public async Task RunAsync_DataDirectoryWithAMalformedMailStore_WritesCouldNotReadAndReturnsCouldNotReadFileWithoutStartingAListener()

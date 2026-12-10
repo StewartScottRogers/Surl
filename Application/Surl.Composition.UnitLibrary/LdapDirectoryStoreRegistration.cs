@@ -49,8 +49,8 @@ internal static class LdapDirectoryStoreRegistration
 
     /// <summary>
     /// Builds the LDAP server over the directory its <see cref="StoreLoadContext.Folder"/> holds
-    /// (<c>directory.ldif</c> in <c>&lt;data directory&gt;/.surl/ldap</c>, ADR-0200 decision 2): the same entries
-    /// <see cref="SurlServerComposition.LoadLdapServerAsync"/> loads, empty when the folder holds no file.
+    /// (<c>directory.ldif</c> in <c>&lt;data directory&gt;/.surl/ldap</c>, ADR-0200 decision 2): the entries the start loads,
+    /// empty when the folder holds no file.
     /// </summary>
     /// <param name="context">The folders to read from.</param>
     /// <param name="authenticationPolicy">Judges every bind.</param>

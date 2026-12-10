@@ -41,6 +41,12 @@ public sealed class ContentFileSystemStoreFolder : IStoreFolder
     /// <inheritdoc/>
     public string Description { get; }
 
+    /// <summary>The file system the folder is on, so a store whose domain object writes its own files can keep writing to them.</summary>
+    internal IContentFileSystem FileSystem => fileSystem;
+
+    /// <summary>The full path of the folder on <see cref="FileSystem"/>.</summary>
+    internal string RootPath => rootPath;
+
     /// <summary>
     /// Creates the folder a store named <paramref name="folderName"/> persists in:
     /// <c>&lt;data directory&gt;/.surl/&lt;folderName&gt;</c>, readable and writable.

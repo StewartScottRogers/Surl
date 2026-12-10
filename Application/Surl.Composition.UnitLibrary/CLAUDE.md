@@ -134,23 +134,23 @@ horizontal library may reference it (ADR-0099 decision 11, held by
 - `ComposeContentFileSystem` and `ComposeContentStore` build the one content store
   (`DiskContentFileSystem` with `--directory`, a new `InMemoryContentFileSystem` without it,
   ADR-0031); `ComposeConnectionLimits` the serving engine's limits (ADR-0006).
-- BL-2473: `LoadServiceStateAsync` has no per-store sequence. It registers the five stores it loads in the start's
+- BL-2473, BL-2512: `LoadServiceStateAsync` has no per-store sequence. It registers the five stores it loads in the start's
   `StoreRegistry` as `LoadedServiceStore<T>`s (bus; mail after bus; directory after mail; content after directory; zones
   after content) and `StoreLoadWalk` loads them in `StoreOrdering.DeriveLoadOrder`'s order, stopping at the first failure
-  (`StoreRegistrationException` is `(2)`, `StoreLoadException` `(37)`). Each `LoadAsync` still calls the loader below over the
-  `--directory` files, so the mail store and the bus keep saving to disk (the static `MailStoreRegistration.LoadAsync` and the
-  bus registration's `LoadAsync` load an in-memory copy and are not used by the start). `AMQP 0-9-1` exchanges are registered after
-  the servers are composed (`RegisterAmqp0Exchanges`) and a second walk loads only them. `ComposedProtocolServices.GetStore<T>()`
-  reads the same registry (`Stores`). It loads the `ServiceState` after the data-directory lock: the one
-  `MessageBus` (`ComposeMessageBusFiles` over `<path>/.surl`, `LoadMessageBusAsync`, one message
-  bounded by `--max-filesize`), which the MQTT server for `mqtt` and `mqtts` keeps its retained
-  messages on (BL-635), the one mail store
-  (`ComposeMailStoreFiles`, `LoadMailStoreAsync`) and the LDAP server over its directory
-  (`ComposeLdapDirectoryFile`, `LoadLdapServerAsync`), then the one `ObjectMetadataIndex` of the served
-  root (`ComposeObjectMetadataIndex`, kept in `<path>/.surl/objects/index` with `--directory`,
-  `LoadObjectMetadataIndexAsync`), then the DNS zones (`ComposeDnsZoneFolder`, `<path>/.surl/dns/*.zone` with
-  `--directory`, none without it; `LoadDnsZonesAsync`, held in `ServiceState.Stores`); the first that cannot be loaded returns its
-  `(37)` message, which the host writes after `surl: `.
+  (`StoreRegistrationException` is `(2)`, `StoreLoadException` `(37)`, a `MailRouteException` `(2)`). The walk names no store
+  and calls only each store's `LoadAsync`; each `LoadedServiceStore`'s load calls its registration's own load over the store's
+  `IStoreFolder` (`<data directory>/.surl/<bus|mail|ldap|objects|dns>`): `MessageBusStoreRegistration.LoadAsync`,
+  `MailStoreRegistration.LoadAsync`, `LdapDirectoryStoreRegistration.LoadAsync`, `ContentStoreRegistration.LoadAsync` (the object
+  metadata index) and `DnsZoneStoreRegistration.ForFolder`'s `LoadAsync`. The mail store and the bus load over a
+  `ContentFileSystemStoreFolder`'s own file system and path (its internal `FileSystem` and `RootPath`), so they keep saving to
+  `--directory` after the start, and read nothing when the folder is not durable; any other `IStoreFolder` is copied into
+  memory first. `AMQP 0-9-1` exchanges are registered after the servers are composed (`RegisterAmqp0Exchanges`) and a second
+  walk loads only them. `ComposedProtocolServices.GetStore<T>()` reads the same registry (`Stores`). It loads the
+  `ServiceState` after the data-directory lock: the one `MessageBus` (one message bounded by `--max-filesize`), which the
+  MQTT server for `mqtt` and `mqtts` keeps its retained messages on (BL-635), the one mail store, the LDAP server over its
+  directory, then the one `ObjectMetadataIndex` of the served root (kept in `<path>/.surl/objects/index` with `--directory`),
+  then the DNS zones (`<path>/.surl/dns/*.zone` with `--directory`, none without it; held in `ServiceState.Stores`); the first
+  that cannot be loaded returns its `(37)` message, which the host writes after `surl: `.
 
 - AMQP 0-9-1 exchanges on disk (BL-966): after the extended servers are composed and before any listener binds,
   `ComposeUnderTheLockAsync` calls `LoadAmqp0ExchangesAsync`, which with `--directory` hands each `Amqp0Broker` an
@@ -276,7 +276,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   after directory, mail after bus, directory after mail, zones after content, exchanges after zones; the mail
   registration declares `StoreAgreement(accounts, ...)`, which `ComposedStores` runs after a reset or restore that reached
   exactly one of the two. The built-ins' reset order is still the sequence `ComposeStores` registers them in, until
-  BL-2515; `StoreLoadWalk` still calls the older loaders and not each store's own `LoadAsync` until BL-2512; and an
+  BL-2515; `StoreLoadWalk` calls each store's own `LoadAsync` (BL-2512); and an
   additional store's dependency on `accounts` is refused until BL-2516. Tests: `BuiltInStoreDeclarationsTests`,
   `StoreRegistryTests`, `StoreOrderingTests`, `ComposedStoresAgreementTests`.
 
@@ -319,7 +319,7 @@ rather than writing it, and the warning writers take the log `TextWriter` they w
   `ReadStartFile` with `Surl.Cli`'s `MailboxFileReader`; unreadable `(37) Could not read mailbox
   file <file>`, malformed `(2) Mailbox file <file>, line <n>: ...`), each an `Account` named by its
   address and restricted to its `protocols=` (the mail schemes when absent), and the
-  `MailDomainConfiguration` handed to `LoadServiceStateAsync`/`LoadMailStoreAsync`. It is composed
+  `MailDomainConfiguration` handed to `LoadServiceStateAsync`. It is composed
   before `AuthenticationComposition.Compose`, which adds its accounts after the `--user-file` ones
   and refuses one named like a `--user-file` account `(2)`; it rides on `ComposedAuthentication.Mailboxes`,
   and `WriteStartLines` writes the `-v` notes after the groups'. With no `MailDomains` it composes
@@ -327,7 +327,7 @@ rather than writing it, and the warning writers take the log `TextWriter` they w
   `MailCatchAlls` and each mailbox's `QuotaBytes`/`Folders`; `ComposeSharedFolders` adds the
   `--shared-folder`s after the groups are expanded (`@group` members become account names, `@everyone`
   is `(2)`); `WriteWarnings` writes the `--mail-catch-all` warning from info up; `DescribeRouteFailure`
-  gives a `MailRouteException`'s `(2)` text, which `LoadMailStoreAsync` returns and the start maps to exit 2.
+  gives a `MailRouteException`'s `(2)` text, which the mail load's entry returns and the start maps to exit 2.
 - `LdapAccountSourceComposition` - `--user-ldap` (ADR-0149 decisions 7 and 9, BL-673): `Compose` checks the URL's
   structure with `Surl.Authentication`'s `LdapDirectoryUrl` (`(2) --user-ldap: <what is wrong>`, never echoing the
   URL), `plaintext` against `--allow-plaintext-auth`, reads the `bind-password-file` (first line, 64 KiB; `(37)`, `(2)`)
@@ -364,7 +364,7 @@ rather than writing it, and the warning writers take the log `TextWriter` they w
   name not valid on its scheme or aliased twice on one scheme family (a scheme and its TLS twin), and a member
   naming nothing, each `(2)`. Groups expand to account names, `@everyone` becomes `TopicAccessGrant.Everyone`,
   and a member reached twice in a row keeps the union of its rights. `ComposeAsync` hands the configuration
-  through `LoadServiceStateAsync` to `LoadMessageBusAsync`, both taking it as an optional last parameter
+  to `LoadServiceStateAsync`, which takes it as an optional last parameter
   (`None` without one). `ComposedServing` writes `WriteWarnings`' `@everyone` warning after the share one and
   `WriteStartLines`' `-v` notes after the shares', both read from `Stores.Bus.Configuration`.
 - `KeytabComposition` - the `--keytab` file and its `KerberosAcceptor` (ADR-0057 decision 1),

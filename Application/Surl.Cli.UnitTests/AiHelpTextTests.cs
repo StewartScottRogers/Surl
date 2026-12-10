@@ -1193,7 +1193,7 @@ public sealed partial class AiHelpTextTests
             // Written by Surl.Composition when it reads a --mailbox-file, whose tests pin each (BL-653).
             "surl: (37) Could not read mailbox file <file>",
             "surl: (2) Mailbox file <file>, line <n>: <reason>",
-            // Written by Surl.Composition's LoadDnsZonesAsync, whose tests pin it (BL-1032).
+            // Written by Surl.Composition's DNS zone load, whose tests pin it (BL-1032).
             "surl: (37) Could not read <file>: <reason>",
             // Written by Surl.Composition's CommandLineStoreSeeds, whose tests pin it, and by the parser for a malformed item (BL-2489, BL-2488).
             "surl: --seed <store>:<operation>: <reason>",

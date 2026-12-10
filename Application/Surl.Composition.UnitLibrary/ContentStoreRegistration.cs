@@ -59,7 +59,7 @@ internal sealed class ContentStoreRegistration(ContentStore content, ObjectMetad
     /// <summary>
     /// Builds the object metadata index the content store holds from the <c>index</c> file its
     /// <see cref="StoreLoadContext.Folder"/> holds (<c>&lt;data directory&gt;/.surl/objects</c>, ADR-0200 decision 2):
-    /// the same entries <see cref="SurlServerComposition.LoadObjectMetadataIndexAsync"/> loads. A folder that is not
+    /// the entries the start loads. A folder that is not
     /// durable gives an empty index held in memory only, and nothing is read from it.
     /// </summary>
     /// <param name="context">The folders to read from.</param>

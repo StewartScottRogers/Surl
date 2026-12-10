@@ -7,7 +7,7 @@ namespace Surl.Composition;
 
 /// <summary>
 /// The DNS zones' <see cref="ISurlStore.LoadAsync"/> over an <see cref="IStoreFolder"/> (ADR-0200 decision 2,
-/// BL-2510), compared with <see cref="SurlServerComposition.LoadDnsZonesAsync"/>.
+/// BL-2510), which the start loads the zones through (BL-2512).
 /// </summary>
 [TestClass]
 public sealed class DnsZoneStoreLoadTests
@@ -40,23 +40,18 @@ public sealed class DnsZoneStoreLoadTests
     }
 
     [TestMethod]
-    public async Task LoadAsync_TwoZoneFiles_YieldsTheZonesTheOldLoaderYields()
+    public async Task LoadAsync_TwoZoneFiles_YieldsTheirZonesInOrdinalOrderOfFileName()
     {
         var fileSystem = await FileSystemWithAsync(("example.com.zone", FirstZone), ("example.org.zone", SecondZone), ("notes.txt", "not a zone"));
         fileSystem.CreateDirectory(Path.Join(OldFolderPath, "folder.zone"));
-        var (oldZones, oldFailure) = await SurlServerComposition.LoadDnsZonesAsync(new DnsZoneFolder(fileSystem, OldFolderPath), Token);
         var zones = new DnsZoneSet();
         var store = DnsZoneStoreRegistration.ForFolder(zones);
 
         await store.LoadAsync(ContextOver(NewFolder(fileSystem, isDurable: true)), Token);
 
-        Assert.IsNull(oldFailure);
-        Assert.HasCount(2, zones.Apexes);
-        CollectionAssert.AreEqual(oldZones!.Apexes.Select(apex => apex.ToString()).ToArray(), zones.Apexes.Select(apex => apex.ToString()).ToArray());
-        foreach (var apex in zones.Apexes)
-        {
-            Assert.AreEqual(oldZones.ExportZone(apex.ToString()), DnsZoneStoreRegistration.ReadZone(zones, apex.ToString(), 1 << 20).Value);
-        }
+        CollectionAssert.AreEqual(
+            new[] { "example.com.", "example.org." }, zones.Apexes.Select(apex => apex.ToString()).ToArray());
+        StringAssert.Contains(DnsZoneStoreRegistration.ReadZone(zones, "example.com.", 1 << 20).Value!, "www");
     }
 
     [TestMethod]
@@ -74,14 +69,12 @@ public sealed class DnsZoneStoreLoadTests
     public async Task LoadAsync_AMalformedZoneFile_ThrowsWithTheOldLoadersFileAndReason()
     {
         var fileSystem = await FileSystemWithAsync(("example.com.zone", "not a zone\n"));
-        var (oldZones, oldFailure) = await SurlServerComposition.LoadDnsZonesAsync(new DnsZoneFolder(fileSystem, OldFolderPath), Token);
 
         var thrown = await Assert.ThrowsExactlyAsync<StoreLoadException>(
             () => DnsZoneStoreRegistration.ForFolder(new DnsZoneSet()).LoadAsync(ContextOver(NewFolder(fileSystem, isDurable: true)), Token));
 
-        Assert.IsNull(oldZones);
         Assert.AreEqual(Path.Join(OldFolderPath, "example.com.zone"), thrown.FilePath);
-        Assert.AreEqual(oldFailure, $"(37) {thrown.Message}");
+        StringAssert.StartsWith(thrown.Message, $"Could not read {thrown.FilePath}: ");
     }
 
     [TestMethod]

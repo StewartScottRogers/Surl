@@ -25,9 +25,16 @@ public sealed class MessageBusStoreLoadTests
 
     private static MessageBusFiles FilesOver(InMemoryContentFileSystem fileSystem) => new(fileSystem, SurlPath);
 
-    private static StoreLoadContext ContextOver(InMemoryContentFileSystem fileSystem) => new(
-        ContentFileSystemStoreFolder.ForStore(fileSystem, InMemoryContentFileSystem.RootPath, "bus", isDurable: false),
-        ContentFileSystemStoreFolder.ForStateRoot(fileSystem, InMemoryContentFileSystem.RootPath, isDurable: false));
+    private static StoreLoadContext ContextOver(InMemoryContentFileSystem fileSystem, bool isDurable = true) => new(
+        ContentFileSystemStoreFolder.ForStore(fileSystem, InMemoryContentFileSystem.RootPath, "bus", isDurable),
+        ContentFileSystemStoreFolder.ForStateRoot(fileSystem, InMemoryContentFileSystem.RootPath, isDurable));
+
+    // Folders that are not the content file system's own, which the bus is copied out of and written back through.
+    private static StoreLoadContext ForeignContextOver(InMemoryContentFileSystem fileSystem)
+    {
+        var context = ContextOver(fileSystem);
+        return new(new ForwardingStoreFolder(context.Folder), new ForwardingStoreFolder(context.StateRoot));
+    }
 
     private static async Task WriteAsync(InMemoryContentFileSystem fileSystem, string path, byte[] bytes, CancellationToken token)
     {
@@ -74,7 +81,7 @@ public sealed class MessageBusStoreLoadTests
         await oldBus.LoadAsync(FilesOver(fileSystem), Token);
         var newBus = NewBus(DurableOrders);
 
-        await new MessageBusStoreRegistration(newBus).LoadAsync(ContextOver(fileSystem), Token);
+        await new MessageBusStoreRegistration(newBus).LoadAsync(ForeignContextOver(fileSystem), Token);
 
         var expected = Describe(oldBus);
         CollectionAssert.AreEqual(expected, Describe(newBus));
@@ -96,7 +103,7 @@ public sealed class MessageBusStoreLoadTests
         await WriteAsync(newFileSystem, olderPath, older, Token);
         var newBus = NewBus();
 
-        await new MessageBusStoreRegistration(newBus).LoadAsync(ContextOver(newFileSystem), Token);
+        await new MessageBusStoreRegistration(newBus).LoadAsync(ForeignContextOver(newFileSystem), Token);
 
         Assert.AreEqual("hi", Text(newBus.GetRetainedMessage("t")!.Payload));
         CollectionAssert.AreEqual(Describe(oldBus), Describe(newBus));
@@ -106,6 +113,30 @@ public sealed class MessageBusStoreLoadTests
         Assert.AreEqual(
             ContentEntryKind.None,
             newFileSystem.GetEntryKind(Path.Join(SurlPath, "mqtt", "retained")));
+    }
+
+    [TestMethod]
+    public async Task LoadAsync_AStateRootThatIsNotDurable_ReadsNothing()
+    {
+        var fileSystem = await FileSystemHoldingASavedBusAsync();
+        var bus = NewBus(DurableOrders);
+
+        await new MessageBusStoreRegistration(bus).LoadAsync(ContextOver(fileSystem, isDurable: false), Token);
+
+        Assert.AreEqual(0, bus.GetLogTopics().Count);
+    }
+
+    [TestMethod]
+    public async Task LoadAsync_AFolderOnTheContentFileSystem_SavesLaterPublishesToItsFiles()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var bus = NewBus();
+        await new MessageBusStoreRegistration(bus).LoadAsync(ContextOver(fileSystem), Token);
+
+        _ = bus.SeedPublish(new BusMessage("a/b", "kept"u8.ToArray()) { Retain = true });
+        _ = await bus.SaveChangesAsync(Token);
+
+        Assert.AreEqual(ContentEntryKind.File, fileSystem.GetEntryKind(Path.Join(SurlPath, "bus", "retained")));
     }
 
     [TestMethod]
@@ -129,10 +160,23 @@ public sealed class MessageBusStoreLoadTests
             async () => await NewBus().LoadAsync(FilesOver(fileSystem), Token));
 
         var failure = await Assert.ThrowsExactlyAsync<StoreLoadException>(
-            async () => await new MessageBusStoreRegistration(NewBus()).LoadAsync(ContextOver(fileSystem), Token));
+            async () => await new MessageBusStoreRegistration(NewBus()).LoadAsync(ForeignContextOver(fileSystem), Token));
 
         Assert.AreEqual(oldFailure.FilePath, failure.FilePath);
         Assert.AreEqual(oldFailure.Message, failure.Reason);
+        Assert.AreEqual(MessageBusFiles.MalformedFileReason, failure.Reason);
+    }
+
+    [TestMethod]
+    public async Task LoadAsync_AMalformedBusFileInAFolderOnTheContentFileSystem_ThrowsStoreLoadExceptionNamingTheFile()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        await WriteAsync(fileSystem, Path.Join(SurlPath, "bus", "retained"), "garbage"u8.ToArray(), Token);
+
+        var failure = await Assert.ThrowsExactlyAsync<StoreLoadException>(
+            async () => await new MessageBusStoreRegistration(NewBus()).LoadAsync(ContextOver(fileSystem), Token));
+
+        Assert.AreEqual(Path.Join(SurlPath, "bus", "retained"), failure.FilePath);
         Assert.AreEqual(MessageBusFiles.MalformedFileReason, failure.Reason);
     }
 
@@ -149,7 +193,7 @@ public sealed class MessageBusStoreLoadTests
         var oldFailure = await Assert.ThrowsExactlyAsync<MessageBusLoadException>(
             async () => await NewBus(DurableOrders).LoadAsync(FilesOver(fileSystem), Token));
         var failure = await Assert.ThrowsExactlyAsync<StoreLoadException>(
-            async () => await new MessageBusStoreRegistration(NewBus(DurableOrders)).LoadAsync(ContextOver(fileSystem), Token));
+            async () => await new MessageBusStoreRegistration(NewBus(DurableOrders)).LoadAsync(ForeignContextOver(fileSystem), Token));
 
         Assert.AreEqual(oldFailure.FilePath, failure.FilePath);
         Assert.AreEqual(MessageBusFiles.MissingQueueMessageFileReason, failure.Reason);
