@@ -20,4 +20,12 @@ public sealed record StoreOperation(
     StoreOperationKind Kind,
     string Description,
     IReadOnlyList<StoreArgument> Arguments,
-    Func<StoreArgumentValues, IStoreResultWriter, CancellationToken, Task> RunAsync);
+    Func<StoreArgumentValues, IStoreResultWriter, CancellationToken, Task> RunAsync)
+{
+    /// <summary>
+    /// Refuses arguments that can be judged without running the operation, so a host that must refuse before any
+    /// seed runs (<c>--seed</c>) can. It throws <see cref="StoreOperationRefusedException"/> and changes nothing;
+    /// <see langword="null"/>, the default, judges nothing. <see cref="RunAsync"/> still refuses the same arguments.
+    /// </summary>
+    public Action<StoreArgumentValues>? CheckArguments { get; init; }
+}

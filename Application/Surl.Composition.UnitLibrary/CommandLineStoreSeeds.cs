@@ -43,8 +43,9 @@ internal static class CommandLineStoreSeeds
                 await stores.RunOperationAsync(new StoreName(seed.Store), seed.Operation, arguments, outcome, cancellationToken);
                 outcome.ThrowIfTheStoreReportedARefusal();
             }
-            catch (StoreOperationRefusedException refusal)
+            catch (Exception refusal) when (refusal is StoreArgumentException or StoreOperationRefusedException)
             {
+                // An operation judges some arguments only as it runs (the Redis set_key's database and expiry).
                 return RefusalLine(seed, refusal);
             }
         }
@@ -72,6 +73,7 @@ internal static class CommandLineStoreSeeds
         var given = repeated is null
             ? StoreArgumentValues.Parse(operation, seed.Arguments).Given
             : throw new StoreArgumentException($"argument '{repeated.Key}' is given twice");
+        operation.CheckArguments?.Invoke(StoreArgumentValues.Check(operation, given));
         return given;
     }
 

@@ -223,8 +223,11 @@ internal sealed class ContentStoreRegistration(ContentStore content, ObjectMetad
             async (arguments, writer, cancellationToken) =>
             {
                 using var source = new MemoryStream(arguments.Bytes("contents").ToArray());
-                writer.Text("outcome", SnakeCase(await content.SeedFileAsync(arguments.Text(RequestPathArgument)!, source, cancellationToken)));
-            }),
+                writer.Text("outcome", SnakeCase(await content.SeedFileAsync(NamableRequestPath(content, arguments), source, cancellationToken)));
+            })
+        {
+            CheckArguments = arguments => NamableRequestPath(content, arguments),
+        },
         new(
             "read_file",
             StoreOperationKind.Read,
@@ -252,35 +255,47 @@ internal sealed class ContentStoreRegistration(ContentStore content, ObjectMetad
             StoreOperationKind.Seed,
             "Deletes a file, never consulting the fault plan; publishes Deleted.",
             [PathArgument("The file's path, as a request path.")],
-            (arguments, writer, _) => ChangeCompleted(writer, () => content.DeleteFileForTheTest(arguments.Text(RequestPathArgument)!))),
+            (arguments, writer, _) => ChangeCompleted(writer, () => content.DeleteFileForTheTest(NamableRequestPath(content, arguments))))
+        {
+            CheckArguments = arguments => NamableRequestPath(content, arguments),
+        },
         new(
             "set_read_only",
             StoreOperationKind.Seed,
             "Marks a stored file read-only, or writable again.",
             [PathArgument("The file's path, as a request path."), new("is_read_only", StoreArgumentType.Flag, true, "True to mark the file read-only, false to make it writable.")],
-            (arguments, writer, _) => ChangeCompleted(writer, () => content.SetFileReadOnlyForTheTest(arguments.Text(RequestPathArgument)!, arguments.Flag("is_read_only")))),
+            (arguments, writer, _) => ChangeCompleted(writer, () => content.SetFileReadOnlyForTheTest(NamableRequestPath(content, arguments), arguments.Flag("is_read_only"))))
+        {
+            CheckArguments = arguments => NamableRequestPath(content, arguments),
+        },
         new(
             "create_folder",
             StoreOperationKind.Seed,
             "Creates a folder, never consulting the fault plan.",
             [PathArgument("Where the folder goes, as a request path.")],
-            (arguments, writer, _) => ChangeCompleted(writer, () => content.SeedFolder(arguments.Text(RequestPathArgument)!))),
+            (arguments, writer, _) => ChangeCompleted(writer, () => content.SeedFolder(NamableRequestPath(content, arguments))))
+        {
+            CheckArguments = arguments => NamableRequestPath(content, arguments),
+        },
     ];
 
     private static StoreArgument PathArgument(string description) => new(RequestPathArgument, StoreArgumentType.Text, true, description);
 
     private static Task ChangeCompleted(IStoreResultWriter writer, Func<ContentChangeResult> change)
     {
-        try
-        {
-            writer.Text("outcome", SnakeCase(change()));
-        }
-        catch (ArgumentException refusal)
-        {
-            throw new StoreOperationRefusedException(refusal.Message);
-        }
-
+        writer.Text("outcome", SnakeCase(change()));
         return Task.CompletedTask;
+    }
+
+    // The request path as given when the store will map it; else the refusal every content operation answers
+    // for a path a request may not name, so no operation lets the store's ArgumentException reach a host.
+    private static string NamableRequestPath(ContentStore content, StoreArgumentValues arguments)
+    {
+        var requestPath = arguments.Text(RequestPathArgument)!;
+        var mapping = content.MapRequestPathForTheTest(requestPath);
+        return mapping.IsMapped
+            ? requestPath
+            : throw new StoreOperationRefusedException($"The path is not one a request may name ({mapping.Refusal}).");
     }
 
     private static void WriteFile(IStoreResultWriter writer, ComposedReadResult<ComposedFileContents> read)
