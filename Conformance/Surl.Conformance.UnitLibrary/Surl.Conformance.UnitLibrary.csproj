@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Surl.Conformance.UnitTests" />
+    <InternalsVisibleTo Include="Surl.Conformance.UpstreamTestCases.UnitLibrary" />
+    <InternalsVisibleTo Include="Surl.Conformance.UpstreamTestCases.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

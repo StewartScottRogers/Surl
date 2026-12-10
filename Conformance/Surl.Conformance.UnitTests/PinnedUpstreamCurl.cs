@@ -9,6 +9,12 @@ internal static class PinnedUpstreamCurl
 {
     private static readonly IReadOnlyDictionary<string, string> NoEnvironmentChanges = new Dictionary<string, string>();
 
+    /// <summary>Reads the pinned reference builds of upstream curl, one per platform.</summary>
+    public static List<PinnedUpstreamCurlBuild> ReferencePins() =>
+        UpstreamCurlBuildPins.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), UpstreamCurlBuildPins.FileName)))
+            .Where(pin => pin.Role == UpstreamCurlBuildRole.Reference && pin.Kind == UpstreamCurlBuildKind.Curl)
+            .ToList();
+
     /// <summary>
     /// Runs the pinned build with <paramref name="arguments"/>, writing the result to the test's log.
     /// </summary>

@@ -1,7 +1,7 @@
 # Upstream curl's test cases
 
 Upstream curl's `tests/data` and part of `tests/certs`, copied byte for byte so that
-`Surl.Conformance.UnitTests` can play the server half of each case (ADR-0080 decision 1).
+`Surl.Conformance.UpstreamTestCases.UnitTests` (which copies this folder beside its assembly) can play the server half of each case (ADR-0080 decision 1).
 
 - **Source:** https://github.com/curl/curl
 - **Tag:** `curl-8_21_0`

@@ -57,6 +57,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Surl.Console.UnitTests" />
     <InternalsVisibleTo Include="Surl.Conformance.UnitTests" />
+    <InternalsVisibleTo Include="Surl.Conformance.UpstreamTestCases.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

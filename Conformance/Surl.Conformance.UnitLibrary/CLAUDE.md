@@ -11,6 +11,14 @@ decides whether Surl answers correctly. It holds no server half:
 pinned upstream curl builds. The last paragraph of "Upstream test cases (ADR-0080)" below says
 where the server halves come from.
 
+Since BL-2562 the interpreter of upstream curl's test cases (every `UpstreamTestCase*` type except
+`UpstreamTestCaseOutcome`, `UpstreamTestCaseResult`, `UpstreamTestCaseClientRun` and the three `UpstreamTestCasePort*` types, plus
+`UpstreamCurlTestCaseClient`, `UpstreamLibtestTestCaseClient` and `UpstreamTestCertificate*`) lives in
+`Surl.Conformance.UpstreamTestCases.UnitLibrary`, in namespace `Surl.Conformance.UpstreamTestCases`, and its tests
+(`UpstreamTestCaseServerHalves`, `UpstreamTestCasesAgainstSurlTests` and the rest) in
+`Surl.Conformance.UpstreamTestCases.UnitTests`. This library keeps the harness. The sections below still describe the
+interpreter in full; read its type names and "the tests'" in them accordingly.
+
 Only builds pinned in `UpstreamCurlBuilds.json` run here as the oracle; the Curl port is never
 the oracle, a test client of Surl or an expected value (ADR-0003). It runs here only as the thing
 measured: in the extended servers' `Integration` tests (ADR-0083) and in Phase 7, beside pinned

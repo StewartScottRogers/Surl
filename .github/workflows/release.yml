@@ -342,6 +342,9 @@ jobs:
           SURL_EXECUTABLE: ${{ github.workspace }}/published/${{ matrix.executable || 'surl' }}
         run: dotnet test Conformance/Surl.Conformance.UnitTests -c Release --filter "FullyQualifiedName~Surl.Conformance"
 
+      - name: Upstream test-case tests (BL-2562)
+        run: dotnet test Conformance/Surl.Conformance.UpstreamTestCases.UnitTests -c Release --filter "FullyQualifiedName~Surl.Conformance"
+
   # Packs Surl.Api (ADR-0099 decision 10), Surl.Mcp (ADR-0103 decision 7) and Surl.Console
   # (ADR-0191) as NuGet packages with the version surl gets, and keeps them as the nuget-packages
   # artifact - on a tag as on a dry run. On a tag the release job attaches all three to the GitHub

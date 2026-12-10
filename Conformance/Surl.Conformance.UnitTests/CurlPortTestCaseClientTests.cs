@@ -1,5 +1,5 @@
 using System.Text;
-using static Surl.Conformance.UpstreamTestCaseText;
+using static Surl.Conformance.UpstreamTestCases.UpstreamTestCaseText;
 
 namespace Surl.Conformance;
 
@@ -73,7 +73,7 @@ public sealed class CurlPortTestCaseClientTests
     [TestMethod]
     public void RequirePinned_PortsBinary_UpstreamLocatorStillRefusesIt()
     {
-        var upstreamPins = UpstreamTestCaseSelectorTests.ReferencePins();
+        var upstreamPins = PinnedUpstreamCurl.ReferencePins();
         var locator = new UpstreamCurlLocator(new FakeUpstreamCurlFileAccess().WithFile(PortPath, PortBytes));
 
         var exception = Assert.ThrowsExactly<UnpinnedUpstreamCurlException>(() => locator.RequirePinned(upstreamPins, PortPath));
@@ -100,7 +100,7 @@ public sealed class CurlPortTestCaseClientTests
         ["HTTPPORT"] = "8990",
         ["TESTNUMBER"] = "5",
         ["CURL"] = client.ExecutablePath,
-        ["VERSION"] = CurlVersionReport.Parse(CurlVersionReportTests.PortVersionOutput).Version,
+        ["VERSION"] = CurlVersionReport.Parse(CurlVersionSamples.PortVersionOutput).Version,
     };
 
     private static CurlPortClientRunner Runner() =>

@@ -26,7 +26,7 @@ public sealed class UpstreamCurlBuildFeaturesTests
     [TestMethod]
     public void For_PortVersionReport_DerivesThePortsOwnFeatures()
     {
-        var features = UpstreamCurlBuildFeatures.For(CurlVersionReport.Parse(CurlVersionReportTests.PortVersionOutput));
+        var features = UpstreamCurlBuildFeatures.For(CurlVersionReport.Parse(CurlVersionSamples.PortVersionOutput));
 
         foreach (var expected in new[] { "win32", "Schannel", "SSL", "brotli", "zstd", "threaded-resolver", "mqtt", "imap-ipv6", "proxy" })
         {
@@ -127,7 +127,7 @@ public sealed class UpstreamCurlBuildFeaturesTests
     [TestMethod]
     public void ReleaseBuildOptions_ProbedOnTheWindowsReferencePin_AreAllPresentOnEveryReferencePin()
     {
-        foreach (var pin in UpstreamTestCaseSelectorTests.ReferencePins())
+        foreach (var pin in PinnedUpstreamCurl.ReferencePins())
         {
             var features = UpstreamCurlBuildFeatures.For(pin);
 
@@ -139,7 +139,7 @@ public sealed class UpstreamCurlBuildFeaturesTests
     }
 
     private static PinnedUpstreamCurlBuild Reference(string platform) =>
-        UpstreamTestCaseSelectorTests.ReferencePins().Single(pin => pin.Platform == platform);
+        PinnedUpstreamCurl.ReferencePins().Single(pin => pin.Platform == platform);
 
     private static PinnedUpstreamCurlBuild Pin(string version, string features, params string[] protocols) =>
         new("linux-x64", "/curl", new string('A', 64), version, protocols, UpstreamCurlBuildRole.Reference)

@@ -6,7 +6,7 @@ public sealed class UpstreamTestCaseClientRunTests
     [TestMethod]
     public void From_UpstreamRun_CarriesItsExitCodeOutputAndError()
     {
-        var run = UpstreamCurlRunResult.Exited(UpstreamTestCaseSelectorTests.ReferencePins()[0], 7, [1, 2], "e");
+        var run = UpstreamCurlRunResult.Exited(PinnedUpstreamCurl.ReferencePins()[0], 7, [1, 2], "e");
 
         var clientRun = UpstreamTestCaseClientRun.From(run);
 

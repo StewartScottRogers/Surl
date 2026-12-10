@@ -2,7 +2,7 @@ namespace Surl.Conformance;
 
 /// <summary>
 /// The client that runs an upstream test case's command line against Surl's server halves: a pinned
-/// upstream curl build (<see cref="UpstreamCurlTestCaseClient"/>), the oracle, or the pinned Curl port
+/// upstream curl build (<c>UpstreamCurlTestCaseClient</c>, in <c>Surl.Conformance.UpstreamTestCases</c>), the oracle, or the pinned Curl port
 /// (<see cref="CurlPortTestCaseClient"/>), the thing Phase 7 measures beside it (ADR-0089 decision
 /// 1(b)). Each implementation takes only its own verified location, so an upstream run never starts the
 /// port's binary and a port run never starts an upstream build (ADR-0083 decision 2).

@@ -15,6 +15,9 @@ namespace Surl.Conformance;
 /// <param name="fileAccess">How the locator checks for and reads a build's file.</param>
 public sealed class UpstreamCurlLocator(IUpstreamCurlFileAccess fileAccess)
 {
+    /// <summary>The file name of the one multi-program binary curl 8.21.0 links every libtest into.</summary>
+    public const string LibtestProgramFileName = "libtests";
+
     /// <summary>
     /// Gets the portable runtime identifier of the running platform, such as <c>win-x64</c>,
     /// <c>linux-x64</c> or <c>osx-arm64</c>, in the form
@@ -156,8 +159,8 @@ public sealed class UpstreamCurlLocator(IUpstreamCurlFileAccess fileAccess)
 
         var program = entry with
         {
-            DefaultPath = entry.DefaultPath.TrimEnd('/') + "/" + UpstreamTestCaseLibtests.ProgramFileName,
-            Sha256 = entry.Programs.GetValueOrDefault(UpstreamTestCaseLibtests.ProgramFileName, string.Empty),
+            DefaultPath = entry.DefaultPath.TrimEnd('/') + "/" + LibtestProgramFileName,
+            Sha256 = entry.Programs.GetValueOrDefault(LibtestProgramFileName, string.Empty),
             Kind = UpstreamCurlBuildKind.Curl,
         };
 

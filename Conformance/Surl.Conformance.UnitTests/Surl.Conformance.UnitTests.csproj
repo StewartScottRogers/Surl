@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="Surl.Conformance.UpstreamTestCases" />
   </ItemGroup>
 
   <ItemGroup>
@@ -19,6 +20,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Surl.Conformance.UnitLibrary\Surl.Conformance.UnitLibrary.csproj" />
+    <!-- The Curl-port checks still play upstream test cases through the runner's helpers (BL-2562; they move in BL-2563). -->
+    <ProjectReference Include="..\Surl.Conformance.UpstreamTestCases.UnitLibrary\Surl.Conformance.UpstreamTestCases.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Conformance.UpstreamTestCases.UnitTests\Surl.Conformance.UpstreamTestCases.UnitTests.csproj" />
     <ProjectReference Include="..\..\Application\Surl.Api\Surl.Api.csproj" />
     <ProjectReference Include="..\..\Application\Surl.Console\Surl.Console.csproj" />
     <ProjectReference Include="..\..\Application\Surl.Mcp\Surl.Mcp.csproj" />
