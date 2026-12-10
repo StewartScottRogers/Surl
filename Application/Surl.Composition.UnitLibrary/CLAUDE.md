@@ -72,7 +72,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   `StoreOrdering.DeriveResetOrder`'s order, so a store with no dependency follows every built-in. Whether a store on disk refuses
   reset, snapshot and restore is the store's own. Tests: `SurlServerCompositionTests.AdditionalStores.cs`.
 - Saving (ADR-0200 Amendments 2026-12-09, BL-2519, BL-2527): when `ComposedServing.ServeAsync` ends, even by an exception, `ComposedStores.SaveAsync` calls each
-  held store's `SaveAsync` over `<data directory>/.surl/<FolderName ?? name>`, only with `--directory`; any exception is a `surl: warning: Could not save ...` log line and the rest still save. Built-ins' saves do nothing.
+  held store's `SaveAsync` over `<data directory>/.surl/<FolderName ?? name>`, only with `--directory`; any exception is one `(23) Could not write <store folder>: <reason>` line (BL-2529, ADR-0200 Amendment 2026-12-10) and the rest still save. `ServeAsync` then ends `CouldNotWriteFile` with those lines, unless serving already failed: that outcome stands and the lines go to the log as `surl: warning: ` ones. A control engine that failed while serving is logged as `surl: warning: the control endpoint failed: ...`, never the outcome. Built-ins' saves do nothing.
   Tests: `SurlServerCompositionTests.AdditionalStores.cs`.
 - `--http3` (ADR-0082 decision 6, BL-384): `ServerTlsComposition.QuicCertificate` is the served
   certificate as a `QuicServerCertificate` (DER chain and private key), and the start adds an

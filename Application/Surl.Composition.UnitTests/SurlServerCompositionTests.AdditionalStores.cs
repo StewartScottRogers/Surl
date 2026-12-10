@@ -212,14 +212,14 @@ public sealed partial class SurlServerCompositionTests
         CollectionAssert.AreEqual(new[] { "lunch", "dinner" }, calendar.Entries);
     }
 
-    private async Task<string> ServeAndStopAsync(ComposedServing serving)
+    private async Task<(string Log, SurlServingOutcome Outcome)> ServeAndStopAsync(ComposedServing serving)
     {
         var log = new StringWriter();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         var serve = serving.ServeAsync(StartTestSeams.Outputs(log), stop.Token);
         await stop.CancelAsync();
-        await serve;
-        return log.ToString();
+        var outcome = await serve;
+        return (log.ToString(), outcome);
     }
 
     private Task<SurlServerStart> StartOverDirectoryAsync(SurlServerCompositionSeams seams, params AdditionalStore[] stores) =>
@@ -236,7 +236,7 @@ public sealed partial class SurlServerCompositionTests
         var startedFirst = await StartOverDirectoryAsync(seams, Calendar(first));
         await using (var serving = startedFirst.Serving!)
         {
-            Assert.DoesNotContain("Could not save", await ServeAndStopAsync(serving));
+            Assert.AreEqual(SurlExitCode.Ok, (await ServeAndStopAsync(serving)).Outcome.ExitCode);
         }
 
         var second = new CalendarTestStore("calendar");
@@ -260,17 +260,20 @@ public sealed partial class SurlServerCompositionTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_AStoreThatCannotBeSaved_IsWarnedAboutAndTheOthersAreStillSaved()
+    public async Task ServeAsync_AStoreThatCannotBeSaved_ReportsExit23AndTheOthersAreStillSaved()
     {
         var seams = new StartTestSeams().Seams;
         var broken = new CalendarTestStore("broken") { SaveFailure = new IOException("disk full") };
         var kept = new CalendarTestStore("kept", "broken") { Entries = ["lunch"] };
         await using var serving = (await StartOverDirectoryAsync(seams, Calendar(broken), Calendar(kept))).Serving!;
 
-        var log = await ServeAndStopAsync(serving);
+        var (log, outcome) = await ServeAndStopAsync(serving);
 
-        StringAssert.Contains(log, "warning: Could not save the broken store in ");
-        StringAssert.Contains(log, "disk full");
+        Assert.AreEqual(SurlExitCode.CouldNotWriteFile, outcome.ExitCode);
+        var line = outcome.Failure!.Lines.Single();
+        StringAssert.StartsWith(line, "(23) Could not write ");
+        Assert.AreEqual(string.Empty, log);
+        StringAssert.EndsWith(line, ": disk full");
         var disk = (InMemoryContentFileSystem)seams.DataDirectoryFileSystem!;
         Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(Path.Join(Path.GetFullPath("served"), ".surl", "kept", "entries")));
     }
@@ -318,19 +321,37 @@ public sealed partial class SurlServerCompositionTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_AStoreWhoseSaveThrowsAnythingButAFileError_IsWarnedAboutAndTheOthersAreStillSaved()
+    public async Task ServeAsync_AStoreWhoseSaveThrowsAnythingButAFileError_ReportsExit23AndTheOthersAreStillSaved()
     {
         var seams = new StartTestSeams().Seams;
         var broken = new CalendarTestStore("broken") { SaveFailure = new InvalidOperationException("odd") };
         var kept = new CalendarTestStore("kept", "broken") { Entries = ["lunch"] };
         await using var serving = (await StartOverDirectoryAsync(seams, Calendar(broken), Calendar(kept))).Serving!;
 
-        var log = await ServeAndStopAsync(serving);
+        var (log, outcome) = await ServeAndStopAsync(serving);
 
-        StringAssert.Contains(log, "warning: Could not save the broken store in ");
-        StringAssert.Contains(log, "odd");
+        Assert.AreEqual(SurlExitCode.CouldNotWriteFile, outcome.ExitCode);
+        var line = outcome.Failure!.Lines.Single();
+        StringAssert.StartsWith(line, "(23) Could not write ");
+        Assert.AreEqual(string.Empty, log);
+        StringAssert.EndsWith(line, ": odd");
         var disk = (InMemoryContentFileSystem)seams.DataDirectoryFileSystem!;
         Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(Path.Join(Path.GetFullPath("served"), ".surl", "kept", "entries")));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ServingFailedAndAStoreCannotBeSaved_TheServingOutcomeStandsAndTheSaveFailureIsWarnedAbout()
+    {
+        var seams = new StartTestSeams(new FakeListenerFactory { AcceptFailure = new InvalidOperationException("accept broke") }).Seams;
+        var broken = new CalendarTestStore("broken") { SaveFailure = new IOException("disk full") };
+        await using var serving = (await StartOverDirectoryAsync(seams, Calendar(broken))).Serving!;
+
+        var (log, outcome) = await ServeAndStopAsync(serving);
+
+        Assert.AreEqual(SurlExitCode.InternalError, outcome.ExitCode);
+        Assert.AreEqual("(125) Internal error: accept broke", outcome.Failure!.Lines.Single());
+        StringAssert.Contains(log, "surl: warning: (23) Could not write ");
+        StringAssert.Contains(log, "disk full");
     }
 
     [TestMethod]
@@ -355,7 +376,7 @@ public sealed partial class SurlServerCompositionTests
         var start = await StartWithAdditionalStoresAsync(seams, [], Calendar(new CalendarTestStore("calendar") { Entries = ["lunch"] }));
         await using var serving = start.Serving!;
 
-        Assert.DoesNotContain("Could not save", await ServeAndStopAsync(serving));
+        Assert.AreEqual(SurlExitCode.Ok, (await ServeAndStopAsync(serving)).Outcome.ExitCode);
     }
 
     private static void AssertRefused(SurlServerStart start, string line)

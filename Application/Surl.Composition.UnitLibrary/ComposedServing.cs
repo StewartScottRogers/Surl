@@ -141,8 +141,37 @@ public sealed class ComposedServing : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(outputs);
         // The stop is a save point (ADR-0200, Amendment 2026-12-09, BL-2519), failed or not (BL-2527).
-        await using var saved = new StoresSavedWhenDisposed(Stores, outputs.Log);
-        return await ServeUntilStoppedAsync(outputs, cancellationToken);
+        var saved = new StoresSavedWhenDisposed(Stores);
+        SurlServingOutcome outcome;
+        await using (saved)
+        {
+            outcome = await ServeUntilStoppedAsync(outputs, cancellationToken);
+        }
+
+        return WithStoreSaveFailures(outcome, saved.Failures, outputs.Log);
+    }
+
+    // A store that could not be saved makes the stop (23), unless serving already failed: that outcome stands and the
+    // save failures are written to the log instead (ADR-0200, Amendment 2026-12-10, BL-2529).
+    private static SurlServingOutcome WithStoreSaveFailures(
+        SurlServingOutcome outcome, IReadOnlyList<string> saveFailures, TextWriter log)
+    {
+        if (saveFailures.Count == 0)
+        {
+            return outcome;
+        }
+
+        if (outcome.ExitCode != SurlExitCode.Ok)
+        {
+            foreach (var failure in saveFailures)
+            {
+                log.WriteLine(MessagePrefix + "warning: " + failure);
+            }
+
+            return outcome;
+        }
+
+        return new SurlServingOutcome(SurlExitCode.CouldNotWriteFile, new SurlStartFailure(SurlExitCode.CouldNotWriteFile, saveFailures));
     }
 
     private async Task<SurlServingOutcome> ServeUntilStoppedAsync(SurlServingOutputs outputs, CancellationToken cancellationToken)
@@ -234,7 +263,17 @@ public sealed class ComposedServing : IAsyncDisposable
             stopControl.Cancel();
         }
 
-        await Task.WhenAll(controlServing, feed);
+        // The control engine's own failure is logged, never the serve's outcome (BL-2529); the feed is awaited as before.
+        var controlOutcome = await controlServing;
+        if (controlOutcome.Failure is { } controlFailure && !ReferenceEquals(controlOutcome, outcome))
+        {
+            foreach (var line in controlFailure.Lines)
+            {
+                outputs.Log.WriteLine(MessagePrefix + "warning: the control endpoint failed: " + line);
+            }
+        }
+
+        await feed;
         return outcome;
     }
 

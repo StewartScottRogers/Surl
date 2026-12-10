@@ -20,7 +20,10 @@ measures it by name.
   in-process host can reach (ADR-0162 decision 1); a test listens on `mcp://127.0.0.1:0/`.
 - It returns once every listener has bound; `BoundUrls` lists each listen URL in order with
   its bound port, as the status line writes it. `StopAsync` and `DisposeAsync` stop serving and
-  release the data directory's lock.
+  release the data directory's lock, the serving and the callbacks even when the recording's pump faulted (BL-2529).
+  `StopAsync` returns the exit code `surl` would have exited with (`InternalError` when serving crashed,
+  `CouldNotWriteFile` when a store could not be saved under `--directory`), and `StopFailure` holds the `surl` lines
+  saying why (null when clean); it never throws for them (ADR-0200 Amendment 2026-12-10).
 - Content is a data directory (`DataDirectory`, `--directory`) or files supplied in memory
   (`Files`, written by `InMemoryFiles` into the `InMemoryContentFileSystem` handed to the
   composition as `ContentWithoutDataDirectory`).

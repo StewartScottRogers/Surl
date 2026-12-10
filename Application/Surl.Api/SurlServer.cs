@@ -439,9 +439,18 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// the data directory's lock. Stopping again returns the same exit code.
     /// </summary>
     /// <param name="cancellationToken">Cancels the wait, not the stop.</param>
-    /// <returns>The exit code <c>surl</c> would have exited with: <see cref="SurlExitCode.Ok"/>, or <see cref="SurlExitCode.InternalError"/> when serving failed.</returns>
+    /// <returns>The exit code <c>surl</c> would have exited with: <see cref="SurlExitCode.Ok"/>; <see cref="SurlExitCode.InternalError"/> when serving failed; or <see cref="SurlExitCode.CouldNotWriteFile"/> when a store could not be saved. <see cref="StopFailure"/> says why.</returns>
     public Task<SurlExitCode> StopAsync(CancellationToken cancellationToken = default) =>
         stopping.Value.WaitAsync(cancellationToken);
+
+    /// <summary>
+    /// Why the stop was not clean, once <see cref="StopAsync"/> or <see cref="DisposeAsync"/> has completed: the lines
+    /// <c>surl</c> would have written after <c>surl: </c>, one per line, such as <c>(125) Internal error: ...</c> when
+    /// serving crashed, or <c>(23) Could not write &lt;store folder&gt;: &lt;reason&gt;</c> for each store that could not be
+    /// saved under <see cref="SurlServerOptions.DataDirectory"/> (the stop then returns <see cref="SurlExitCode.CouldNotWriteFile"/>
+    /// unless serving had already failed). <see langword="null"/> when the stop was clean, and before any stop.
+    /// </summary>
+    public string? StopFailure { get; private set; }
 
     /// <summary>Stops the server as <see cref="StopAsync"/> does, discarding its exit code; disposing again does nothing more.</summary>
     /// <returns>A task that completes once the server has stopped.</returns>
@@ -595,14 +604,19 @@ public sealed partial class SurlServer : IAsyncDisposable
     private sealed record ServerInstruments(
         ExchangeRecordSubscriber? Record, CustomProtocolServers Custom, TimeProvider TimeProvider, TimeSpan HookTimeLimit, TextWriter Log);
 
+    // Releases the callbacks, the serving and the data directory's lock even when the recording's pump faulted, then
+    // throws that fault (BL-2529). Not try/finally: an await in a finally block compiles to a branch no test can reach.
     private async Task<SurlExitCode> StopServingAsync()
     {
         await stop.CancelAsync();
         var outcome = await serving;
-        await StopRecordingAsync(record);
+        var recording = StopRecordingAsync(record).AsTask();
+        await recording.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         StopCallbacks();
         await composedServing.DisposeAsync();
         stop.Dispose();
+        await recording;
+        StopFailure = outcome.Failure is { } failure ? string.Join(Environment.NewLine, failure.Lines) : null;
         return outcome.ExitCode;
     }
 

@@ -186,6 +186,19 @@ public sealed partial class SurlServerCompositionTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_TheControlEngineFailsWhileServing_WritesItsFailureToTheLogAndTheMainOutcomeStands()
+    {
+        var factory = new FakeListenerFactory { AcceptFailure = new InvalidOperationException("accept broke") };
+        await using var serving = await ComposeWithControlAsync(factory);
+        using var log = new StringWriter();
+
+        var outcome = await serving.ServeAsync(StartTestSeams.Outputs(log), TestContext.CancellationToken);
+
+        Assert.AreEqual(SurlExitCode.InternalError, outcome.ExitCode);
+        StringAssert.Contains(log.ToString(), "surl: warning: the control endpoint failed: (125) Internal error: accept broke");
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ControlBoundThenTheLogFails_StopsTheControlEngineAndRethrows()
     {
         var factory = new FakeListenerFactory();

@@ -26,7 +26,10 @@ public sealed partial class ComposedStores
     /// any exception, does not stop the others (BL-2527).
     /// </summary>
     /// <param name="cancellationToken">Cancels the writes.</param>
-    /// <returns>One message for each store that could not be saved; empty when all were, or without <c>--directory</c>.</returns>
+    /// <returns>
+    /// One <c>(23) Could not write &lt;store folder&gt;: &lt;reason&gt;</c> line for each store that could not be saved
+    /// (BL-2529); empty when all were, or without <c>--directory</c>.
+    /// </returns>
     internal async Task<IReadOnlyList<string>> SaveAsync(CancellationToken cancellationToken)
     {
         if (saveTarget is not { } target)
@@ -45,7 +48,7 @@ public sealed partial class ComposedStores
             catch (Exception failure)
             {
                 // Any failure, not only a file error: a host's own store may throw anything, and the others must still save.
-                failures.Add($"Could not save the {store.Name.Text} store in {folder.Description}: {failure.Message}");
+                failures.Add($"({(int)SurlExitCode.CouldNotWriteFile}) Could not write {folder.Description}: {failure.Message}");
             }
         }
 

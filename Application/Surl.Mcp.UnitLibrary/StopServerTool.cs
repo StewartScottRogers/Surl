@@ -6,7 +6,8 @@ namespace Surl.Mcp;
 /// <summary>
 /// The <c>stop_server</c> tool (ADR-0103 decision 3): stops the server an ID names, releases its ports and
 /// forgets it and its exchanges, answering the exit code <c>surl</c> would have exited with. An ID that names no
-/// running server is an <c>isError</c> result.
+/// running server is an <c>isError</c> result, and so is a stop that was not clean (serving crashed, or a store could not
+/// be saved): its text is the <c>surl</c> line, such as <c>(23) Could not write ...</c> (BL-2529).
 /// </summary>
 public static class StopServerTool
 {
@@ -47,13 +48,19 @@ public static class StopServerTool
     private static async Task<McpToolResult> StopAsync(RunningSurlServers servers, JsonElement arguments, CancellationToken cancellationToken)
     {
         var serverId = arguments.GetProperty("server_id").GetString()!;
-        var exitCode = await servers.StopAsync(serverId, cancellationToken);
-        return exitCode is not { } stopped
-            ? McpToolResult.FromFailure(NoRunningServer(serverId))
+        var stopped = await servers.StopAsync(serverId, cancellationToken);
+        if (stopped is null)
+        {
+            return McpToolResult.FromFailure(NoRunningServer(serverId));
+        }
+
+        // The server is stopped and forgotten either way; a failed stop says why (BL-2529).
+        return stopped.Failure is { } failure
+            ? McpToolResult.FromFailure(failure)
             : ToolResults.FromObject(writer =>
             {
                 writer.WriteString("server_id", serverId);
-                ToolResults.WriteExitCode(writer, stopped);
+                ToolResults.WriteExitCode(writer, stopped.ExitCode);
             });
     }
 }

@@ -43,7 +43,7 @@ internal static class ExitCodeGuidanceTable
         new(
             SurlExitCode.CouldNotWriteFile,
             "The .surl folder or its lock file cannot be created, a log or trace file cannot be opened, "
-            + "or the trace file is the --log-file file",
+            + "or the trace file is the --log-file file, or a store could not be saved to the data directory when surl stopped",
             "Make the data directory writable by the user surl runs as, or give a log or trace file that can be opened "
             + "and is not the --log-file file",
             ["content", "logging"]),
