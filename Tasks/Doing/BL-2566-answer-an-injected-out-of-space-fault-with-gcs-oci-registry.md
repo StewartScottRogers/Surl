@@ -39,3 +39,4 @@ original protocol, judged by pinned upstream curl). Extended servers are judged 
 ## Log
 
 - 2026-12-10: Created, split from BL-2543.
+- 2026-12-10: Backlog -> Doing.
