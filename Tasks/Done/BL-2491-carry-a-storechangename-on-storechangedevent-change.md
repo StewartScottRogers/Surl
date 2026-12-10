@@ -8,7 +8,7 @@ depends-on: [BL-2466, BL-2490]
 touches: []
 requirement: FR-060
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2491 — Carry a StoreChangeName on StoreChangedEvent.Change
 
@@ -47,3 +47,4 @@ in any test project. That edit is in scope, and no production behaviour elsewher
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 6 (BL-2460): `WriteMembers` writes `change` with `ISurlEventMemberWriter.Name(string, string)` (added by BL-2466); `PreviousName` and `Account` keep their meaning.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. StoreChangedEvent.Change is a StoreChangeName, written with Name; wire output unchanged; tests mechanically updated; Abstractions 0 failing members.
