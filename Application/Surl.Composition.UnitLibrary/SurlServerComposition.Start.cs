@@ -499,6 +499,9 @@ public static partial class SurlServerComposition
                 ? new SeededIdentifierRandom(seed).ForServer
                 : _ => CryptographicIdentifierRandom.Instance,
         };
+        // The account book is held by every instance but is not loaded by the walk; registering it here lets an additional
+        // store depend on `accounts` (ADR-0200 decision 4). The registry ComposedStores builds holds the controlling entry.
+        registry.AddBuiltIn(new LoadedServiceStore<AccountBook>(StoreName.Accounts, [], authentication.Policy.Settings.Accounts));
         var (additionalStores, additionalStoreFailure) = await AddAdditionalStoresAsync(seams, registry, walk, services, cancellationToken);
         if (additionalStoreFailure is not null)
         {

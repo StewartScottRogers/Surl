@@ -100,6 +100,21 @@ public sealed partial class SurlServerCompositionTests
     }
 
     [TestMethod]
+    [DataRow("accounts")]
+    [DataRow("content")]
+    [DataRow("mail")]
+    [DataRow("bus")]
+    public async Task ComposeAsync_AnAdditionalStoreDependingOnAnAlwaysHeldBuiltIn_StartsAfterIt(string builtIn)
+    {
+        var calendar = new CalendarTestStore("calendar", builtIn);
+        var start = await StartWithAdditionalStoresAsync(new StartTestSeams(), [], Calendar(calendar));
+
+        await using var serving = start.Serving!;
+        var order = serving.Stores.RegisteredStoreOrder;
+        Assert.IsTrue(order.ToList().IndexOf(new StoreName(builtIn)) < order.ToList().IndexOf(new StoreName("calendar")));
+    }
+
+    [TestMethod]
     public async Task ComposeAsync_AnAdditionalStoreDependingOnAnUnregisteredName_IsRefused()
     {
         var start = await StartWithAdditionalStoresAsync(new StartTestSeams(), [], Calendar(new CalendarTestStore("calendar", "nope")));
