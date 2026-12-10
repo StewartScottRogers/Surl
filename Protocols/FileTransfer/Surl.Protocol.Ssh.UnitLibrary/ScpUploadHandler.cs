@@ -192,6 +192,14 @@ internal sealed partial class ScpUploadHandler(ContentStore store, ContentCaller
             return (null, ($"{target.Rendered}: File too large", "past --max-filesize"));
         }
 
+        // BL-2544: libssh2 acts on a refusal that comes before the data, not on one at the commit.
+        if (await opening.Session.RefuseIfOutOfSpaceAsync(cancellationToken))
+        {
+            await opening.Session.DisposeAsync();
+
+            return (null, ($"{target.Rendered}: No space left on device", "refused by an out-of-space fault rule"));
+        }
+
         return (opening.Session, null);
     }
     private static string Refusal(ContentUploadOpeningResult result) => result switch
@@ -234,9 +242,7 @@ internal sealed partial class ScpUploadHandler(ContentStore store, ContentCaller
     {
         if (await session.CommitAsync(cancellationToken) != ContentUploadResult.Written)
         {
-            return session.WasRefusedAsOutOfSpace
-                ? await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: No space left on device", "refused by an out-of-space fault rule", cancellationToken)
-                : await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: write error", "the target can no longer take a file", cancellationToken);
+            return await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: write error", "the target can no longer take a file", cancellationToken);
         }
 
         FinishCommittedFile(header, lastWriteTime, target);

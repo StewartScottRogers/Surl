@@ -30,16 +30,19 @@ write, or at open, whether the fault rule refuses this upload.
 
 ## Acceptance criteria
 
-- [ ] The out-of-space fault can refuse an upload before or during its first write (design recorded in the Log, and in an
+- [x] The out-of-space fault can refuse an upload before or during its first write (design recorded in the Log, and in an
       ADR amendment if the fault model's text says "at commit").
-- [ ] SFTP answers the refused WRITE (or OPEN) with `SSH_FX_FAILURE` "No space left on device"; SCP answers the copy with
+- [x] SFTP answers the refused WRITE (or OPEN) with `SSH_FX_FAILURE` "No space left on device"; SCP answers the copy with
       its no-space error; SMB answers the WRITE (or CREATE) with `STATUS_DISK_FULL`; byte-script tests for each.
-- [ ] Pinned upstream curl, against a live surl with the fault, now exits non-zero for SFTP, SCP and SMB; the three
+- [x] Pinned upstream curl, against a live surl with the fault, now exits non-zero for SFTP, SCP and SMB; the three
       `Upload_OutOfSpaceFault_*` conformance tests are updated to pin the new exit code and stderr, measured, not guessed.
-- [ ] FTP, HTTP, TFTP and every `--max-filesize` answer are unchanged.
-- [ ] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
+- [x] FTP, HTTP, TFTP and every `--max-filesize` answer are unchanged.
+- [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
 
 ## Log
 
 - 2026-12-10: Created by the coordinator from BL-2534's curl measurements.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Design (ADR-0129 Amendment 2): `ContentUploadSession.RefuseIfOutOfSpaceAsync` asks the fault plan once per session (same StoreWrite point and FaultAppliedEvent) and ends the session TooLarge with WasRefusedAsOutOfSpace; the commit no longer asks again once asked. SFTP asks before each WRITE, SMB before each write, SCP at open (before the header ack). `WriteAtAsync` never asks, so FTP, TFTP, HTTP and the extended servers (GCS and Azure tests failed when it did) keep commit-time refusal. SCP's commit-time no-space branch was deleted (no caller). Replies unchanged from BL-2534: SFTP SSH_FX_FAILURE "No space left on device", SCP "scp: <path>: No space left on device", SMB STATUS_DISK_FULL (the close after a refused write also answers DISK_FULL).
+- 2026-12-10: Curl measured after the change, pinned builds, live surl with --fault out-of-space: SFTP (8.21.0) exit 79 `curl: (79) Error in the SSH layer`; SCP (8.21.0) exit 25 `curl: (25) failed to send file`; SMB (static-curl 8.21.0) exit 25 `curl: (25) Upload failed (at start/before it took off)`; all nothing stored. Conformance tests renamed Upload_OutOfSpaceFault_Exits79/25/25AndStoresNothing and pin exit code and stderr. FTP (exit 70), HTTP, TFTP and --max-filesize conformance tests unchanged and green (299 passed, 11 skipped in the conformance project).
+- 2026-12-10: Coverage measured (-Library <name>.UnitLibrary, one per run), 0 failing members each: Surl.Content.UnitLibrary, Surl.Protocol.Ssh.UnitLibrary, Surl.Protocol.Smb.UnitLibrary.

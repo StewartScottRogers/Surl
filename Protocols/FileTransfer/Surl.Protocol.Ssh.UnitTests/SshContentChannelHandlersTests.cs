@@ -123,9 +123,26 @@ public sealed class SshContentChannelHandlersTests
         var upload = await RunScpAsync("bob", Sink("/team/new.txt"), events, faults, Ascii("C0644 5 new.txt\n"), Ascii("hello"));
 
         Assert.AreEqual(1u, upload.Exit);
-        Assert.AreEqual("\0\0\u0001scp: /team/new.txt: No space left on device\n", upload.Text);
+        // BL-2544: refused before the header is acknowledged, so the client never sends the data.
+        Assert.AreEqual("\0\u0001scp: /team/new.txt: No space left on device\n", upload.Text);
         CollectionAssert.AreEqual(new[] { "doc.txt" }, ShareNames());
         Assert.AreEqual(1L, events.Events.OfType<FaultAppliedEvent>().Single().ExchangeId);
+    }
+
+    [TestMethod]
+    public async Task ForSftp_OutOfSpaceRuleForThisListenerAndNothingWritten_AnswersTheCloseFailureNoSpaceLeftOnDevice()
+    {
+        var faults = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "sftp://127.0.0.1:47301/" });
+
+        var run = await RunSftpAsync(
+            "bob",
+            new RecordingSurlEventPublisher(),
+            faults,
+            Request(3, 1, Text("/team/new.txt"), UInt32(CurlUpload), UInt32(0)),
+            Request(4, 2, Handle(0)));
+
+        CollectionAssert.AreEqual(Status(2, 4, "No space left on device"), run[1]);
+        CollectionAssert.AreEqual(new[] { "doc.txt" }, ShareNames());
     }
 
     [TestMethod]
@@ -141,6 +158,8 @@ public sealed class SshContentChannelHandlersTests
             Request(6, 2, Handle(0), UInt64(0), Text("hello")),
             Request(4, 3, Handle(0)));
 
+        // BL-2544: the WRITE itself is refused, which is what upstream curl acts on.
+        CollectionAssert.AreEqual(Status(2, 4, "No space left on device"), run[1]);
         CollectionAssert.AreEqual(Status(3, 4, "No space left on device"), run[2]);
         CollectionAssert.AreEqual(new[] { "doc.txt" }, ShareNames());
     }

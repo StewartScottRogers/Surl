@@ -96,3 +96,24 @@ servers, so:
    note differs. ADR-0129 decision 3's answer of `TooLarge`, rather than HTTP `507`, stands.
 4. **Stand-in.** Tests keep observing the fault through `FaultAppliedEvent`; the note is for a person
    reading the log.
+
+## Amendment 2 (2026-12-10, BL-2544): an SFTP, SCP or SMB upload asks the fault rules before its first write
+
+**Decided by Claude under Stewart's delegation.** Decision 3 asks the plan when a session commits.
+Measured with the pinned upstream curl (BL-2534, BL-2544), a refusal at the commit is invisible to
+SFTP, SCP and SMB clients: curl exits 0 with nothing stored. A refusal of the WRITE is seen: SFTP
+exit 79 `curl: (79) Error in the SSH layer`, SMB (static-curl 8.21.0) exit 25 `curl: (25) Upload
+failed (at start/before it took off)`, and SCP, refused before the data, exit 25 `curl: (25) failed
+to send file`.
+
+1. **One new question.** `ContentUploadSession.RefuseIfOutOfSpaceAsync` asks the plan, at the same
+   `StoreWrite` point and with the same event, and ends the session as `TooLarge` with
+   `WasRefusedAsOutOfSpace` true when an `OutOfSpace` rule matches. The plan is asked once per
+   session: the commit does not ask again after this has.
+2. **Who asks.** SFTP before each WRITE's bytes land (the first asks, the rest read the answer),
+   SMB before each write, SCP when it opens the upload, before it acknowledges the file header.
+   Every other server still meets the refusal at the commit, and `WriteAtAsync` never asks, so FTP,
+   TFTP, HTTP and the extended servers answer as before.
+3. **The replies** are BL-2534's: SFTP `SSH_FX_FAILURE` "No space left on device", SCP
+   `scp: <path>: No space left on device`, SMB `STATUS_DISK_FULL` (the close after a refused SMB
+   write answers `STATUS_DISK_FULL` again).

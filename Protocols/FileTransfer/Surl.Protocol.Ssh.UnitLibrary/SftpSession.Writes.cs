@@ -146,7 +146,7 @@ internal sealed partial class SftpSession
         var at = handle.Appends ? (ulong)handle.Upload!.Length : offset;
         var failure = at > (ulong)(long.MaxValue - data.Length)
             ? TooLarge
-            : await UploadFailureAsync(() => handle.Upload!.WriteAtAsync((long)at, data, cancellationToken));
+            : await UploadFailureAsync(handle.Upload!, () => WriteUnlessOutOfSpaceAsync(handle.Upload!, (long)at, data, cancellationToken));
         if (failure is not null)
         {
             return await DiscardAsync(request, handle, failure.Value);
@@ -156,6 +156,13 @@ internal sealed partial class SftpSession
 
         return SftpReply.Status(request.Id, SftpStatusCode.Ok, "Success");
     }
+
+    // BL-2544: upstream curl acts on a refusal of the WRITE, not on one at the CLOSE, so the
+    // out-of-space fault rules are asked before the first byte is written.
+    private static async Task<ContentUploadResult> WriteUnlessOutOfSpaceAsync(ContentUploadSession upload, long at, ReadOnlyMemory<byte> data, CancellationToken cancellationToken) =>
+        await upload.RefuseIfOutOfSpaceAsync(cancellationToken)
+            ? ContentUploadResult.TooLarge
+            : await upload.WriteAtAsync(at, data, cancellationToken);
 
     // A handle a WRITE or an FSETSTAT SIZE may act on: open, an upload, not discarded.
     private SftpHandle? WritableHandle(SftpRequest request, ReadOnlyMemory<byte> handleBytes) =>
@@ -174,12 +181,12 @@ internal sealed partial class SftpSession
             : Refuse(request, RenderPath(handle.Path), SftpStatusCode.Failure, "Handle not open for writing");
     }
 
-    // A write or resize that went past --max-filesize, or that the store failed; null when it was made.
-    private static async Task<(string Message, string Reason)?> UploadFailureAsync(Func<Task<ContentUploadResult>> change)
+    // A write or resize that went past --max-filesize, that an out-of-space fault rule refused, or that the store failed; null when it was made.
+    private static async Task<(string Message, string Reason)?> UploadFailureAsync(ContentUploadSession upload, Func<Task<ContentUploadResult>> change)
     {
         try
         {
-            return await change() == ContentUploadResult.Written ? null : TooLarge;
+            return await change() == ContentUploadResult.Written ? null : upload.WasRefusedAsOutOfSpace ? NoSpace : TooLarge;
         }
         catch (Exception failure) when (IsStoreFailure(failure))
         {
@@ -338,7 +345,7 @@ internal sealed partial class SftpSession
             return TooLarge;
         }
 
-        return await UploadFailureAsync(() => upload.SetLengthAsync((long)length));
+        return await UploadFailureAsync(upload, () => upload.SetLengthAsync((long)length));
     }
 
     // BL-2363: a chmod that takes the owner's write bit away marks the file read-only; any other mode changes nothing.

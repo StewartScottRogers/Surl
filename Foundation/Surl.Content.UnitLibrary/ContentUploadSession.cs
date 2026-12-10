@@ -38,6 +38,7 @@ public sealed class ContentUploadSession : IAsyncDisposable
     private readonly long maxUploadBytes;
     private readonly Stream temporaryFile;
     private SessionState state = SessionState.Open;
+    private bool outOfSpaceAsked;
 
     internal ContentUploadSession(IContentFileSystem fileSystem, string temporaryLocation, ContentUploadTarget target, Stream temporaryFile, long maxUploadBytes, ContentStoreEventsAndFaults eventsAndFaults, HiddenShareNamesFolderWatch? hiddenFolderWatch = null)
     {
@@ -248,8 +249,51 @@ public sealed class ContentUploadSession : IAsyncDisposable
             return ContentUploadResult.NotPermitted;
         }
 
-        WasRefusedAsOutOfSpace = await eventsAndFaults.RunsOutOfSpaceAsync(target.PublishedName, target.Caller, cancellationToken);
-        return WasRefusedAsOutOfSpace ? ContentUploadResult.TooLarge : ContentUploadResult.Written;
+        return await AskOutOfSpaceAsync(cancellationToken) ? ContentUploadResult.TooLarge : ContentUploadResult.Written;
+    }
+
+    // The fault rules are asked once per session: by RefuseIfOutOfSpaceAsync, or at the commit
+    // when nothing asked before (BL-2544).
+    private async Task<bool> AskOutOfSpaceAsync(CancellationToken cancellationToken)
+    {
+        if (!outOfSpaceAsked)
+        {
+            outOfSpaceAsked = true;
+            WasRefusedAsOutOfSpace = await eventsAndFaults.RunsOutOfSpaceAsync(target.PublishedName, target.Caller, cancellationToken);
+        }
+
+        return WasRefusedAsOutOfSpace;
+    }
+
+    /// <summary>
+    /// Asks whether an out-of-space fault rule refuses this upload, and ends the session as
+    /// <see cref="ContentUploadResult.TooLarge"/> when one does (the temporary file is deleted and
+    /// <see cref="WasRefusedAsOutOfSpace"/> is <see langword="true"/>). The rules are asked once per
+    /// session, however many times this or <see cref="CommitAsync(CancellationToken)"/> is called. A
+    /// protocol whose client acts only on a refusal that arrives before or during the data (SFTP,
+    /// SCP and SMB) asks before its first write; one that does not ask keeps the refusal at the
+    /// commit, and <see cref="WriteAtAsync(long, ReadOnlyMemory{byte}, CancellationToken)"/> never asks.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the question.</param>
+    /// <returns><see langword="true"/> when the upload is refused as out of space.</returns>
+    /// <exception cref="InvalidOperationException">The upload was committed or its session ended
+    /// by an exception.</exception>
+    /// <exception cref="ObjectDisposedException">The session was disposed.</exception>
+    public async Task<bool> RefuseIfOutOfSpaceAsync(CancellationToken cancellationToken)
+    {
+        if (state == SessionState.TooLarge)
+        {
+            return WasRefusedAsOutOfSpace;
+        }
+
+        RequireOpen();
+        if (!await AskOutOfSpaceAsync(cancellationToken))
+        {
+            return false;
+        }
+
+        await DiscardAsync(SessionState.TooLarge);
+        return true;
     }
 
     private ContentUploadResult RenameOverTarget()

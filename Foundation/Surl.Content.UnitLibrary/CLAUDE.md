@@ -119,7 +119,7 @@ path, `/`-separated, a share's name first, never a host path; a refused or faile
 publishes nothing. Before an upload writes and before a session commits it asks the plan at a
 `StoreWrite` point (`Path` the name, `Scheme`, `ListenUrl`, `Account` and `ExchangeId` from the `ContentCaller`; `ContentCaller.ForExchange(exchange, account)` fills ExchangeId, ListenUrl and Scheme, ADR-0168); an
 `OutOfSpace` rule answers `ContentUploadResult.TooLarge` without reading a byte and publishes
-`FaultAppliedEvent`; a session whose commit it refused has `WasRefusedAsOutOfSpace` true, so a protocol
+`FaultAppliedEvent`; a session whose commit it refused, or that `RefuseIfOutOfSpaceAsync` refused before the first write (SFTP, SCP and SMB, ADR-0129 Amendment 2, BL-2544), has `WasRefusedAsOutOfSpace` true, so a protocol
 answers its own no-space reply (SMB `STATUS_DISK_FULL`, SFTP and SCP "No space left on device", HTTP 507,
 BL-2534) and a limit's `TooLarge` keeps its own (BL-2534). `ObjectMetadataIndex` takes an optional publisher too and publishes
 `MetadataStored` (`/` and the key, without the hidden share names' prefix) for each `Stored` outcome.

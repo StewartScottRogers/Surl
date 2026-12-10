@@ -370,15 +370,16 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     }
 
     [TestMethod]
-    // Measured with the pinned 8.21.0 (BL-2534): the no-space refusal arrives only when the upload closes, and upstream curl does not read that status, so it exits 0 with nothing stored.
-    public async Task Upload_OutOfSpaceFault_Exits0AndStoresNothing()
+    // Measured with the pinned 8.21.0 (BL-2544): surl refuses the WRITE, which curl acts on: exit 79, "curl: (79) Error in the SSH layer", nothing stored (BL-2534 measured exit 0 when the refusal came at the close).
+    public async Task Upload_OutOfSpaceFault_Exits79AndStoresNothing()
     {
         await using var surl = await StartSurlAsync("--allow-uploads", "--fault", "out-of-space;scheme=sftp;path=/new.txt");
         var upload = await WriteUploadAsync();
 
         var result = await RunCurlAsync(surl, "-T", upload, surl.UrlOf("new.txt"));
 
-        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        Assert.AreEqual(79, result.ExitCode, result.StandardError);
+        Assert.AreEqual("curl: (79) Error in the SSH layer", result.StandardError.Trim());
         Assert.IsFalse(File.Exists(ServedPath(surl, "new.txt")));
     }
     private static string ServedPath(SurlOnLoopback surl, string relativePath) =>
