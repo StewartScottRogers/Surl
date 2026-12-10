@@ -33,10 +33,10 @@ Findings from the 2026-12-09 alignment audit:
 
 ## Acceptance criteria
 
-- [ ] The header says which tasks built the decision, and the Work table's BL-2462 and BL-2466 rows match those tasks' titles.
-- [ ] Decision 3's table and bullet match the BL-2515 amendment, or are marked superseded by it.
-- [ ] One dated amendment each for BL-2512, BL-2514, BL-2516 and BL-2518, in the style of the BL-2515 amendment, each checked against the code.
-- [ ] Decision 1 no longer presents removed `StoreKind` overloads as live, and Consequences notes `ComposedStores`' size today.
+- [x] The header says which tasks built the decision, and the Work table's BL-2462 and BL-2466 rows match those tasks' titles.
+- [x] Decision 3's table and bullet match the BL-2515 amendment, or are marked superseded by it.
+- [x] One dated amendment each for BL-2512, BL-2514, BL-2516 and BL-2518, in the style of the BL-2515 amendment, each checked against the code.
+- [x] Decision 1 no longer presents removed `StoreKind` overloads as live, and Consequences notes `ComposedStores`' size today.
 
 ## Notes
 
@@ -46,3 +46,4 @@ Findings from the 2026-12-09 alignment audit:
 
 - 2026-12-09: Created by the coordinator from the align-and-document audit of the store refactor.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered. Header, decision 1 bullet, decision 3 table and bullet, decision 5 surl-mcp sentence marked superseded or corrected; Work table rows BL-2462 and BL-2466 aligned; Consequences notes ComposedStores at 211 lines (1,028 with its 12 partials); amendments for BL-2512, BL-2514, BL-2516, BL-2518, each checked against the code. README row already says Accepted, unchanged. All criteria met.
