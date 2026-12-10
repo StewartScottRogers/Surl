@@ -260,11 +260,12 @@ internal static class SurlServerArguments
     public static SurlCommandLine Parse(
         SurlServerOptions options, IReadOnlyCollection<string> extendedSchemes, Func<string, byte[]>? readFile, CustomProtocolServers custom)
     {
-        var parsed = CommandLineParser.Parse(Compose(options, custom), extendedSchemes, new ApiConfigFileSource(readFile));
+        var configFiles = new ApiConfigFileSource(readFile);
+        var parsed = CommandLineParser.Parse(Compose(options, custom), extendedSchemes, configFiles);
         return parsed.Outcome switch
         {
             CommandLineOutcome.Serve => WithCustomScopes(RefuseHostOwnedFiles(parsed.CommandLine!), options, custom),
-            CommandLineOutcome.Refused => throw new SurlServerStartException(ToStartFailure(parsed.Failure!)),
+            CommandLineOutcome.Refused => throw new SurlServerStartException(ToStartFailure(configFiles.WithReadFailureReason(parsed.Failure!))),
             _ => throw new ArgumentException(
                 "--help, --aihelp, --manual and --version start no server.", nameof(options)),
         };

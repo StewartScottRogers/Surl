@@ -1,4 +1,5 @@
 using Surl.Composition;
+using Surl.Extended.Protocol.DnsQuery;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Api;
@@ -53,9 +54,9 @@ public sealed class SurlServerZones
         {
             await stores.SeedZoneAsync(apex, zoneFileText, keepOnReset, cancellationToken);
         }
-        catch (Exception refused) when (refused is not OperationCanceledException)
+        catch (Exception refused) when (refused is DnsZoneFileException or InvalidOperationException)
         {
-            throw new SurlSeedRefusedException(StoreKind.Zones, refused.Message.TrimEnd('.'), $"The zone {apex}");
+            throw new SurlSeedRefusedException(StoreKind.Zones, refused.Message.TrimEnd('.'), $"The zone {apex}", refused);
         }
     }
 

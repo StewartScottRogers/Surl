@@ -53,10 +53,11 @@ internal static class McpResourceMethods
     /// <param name="request">The request.</param>
     /// <param name="registry">The resources served.</param>
     /// <param name="version">The protocol revision negotiated; <c>title</c> is written only for <c>2025-06-18</c>.</param>
+    /// <param name="options">The session options; a provider failure is told to its <see cref="McpSessionOptions.HandlerFailureReporter"/>.</param>
     /// <param name="cancellationToken">The request's cancellation token, given to the provider.</param>
     /// <returns>The response, or <see langword="null" /> when the read was cancelled through its token.</returns>
     internal static async Task<byte[]?> AnswerReadAsync(
-        JsonRpcRequest request, McpServerRegistry registry, string version, CancellationToken cancellationToken)
+        JsonRpcRequest request, McpServerRegistry registry, string version, McpSessionOptions options, CancellationToken cancellationToken)
     {
         if (!TryReadUri(request.Params, out string uri))
         {
@@ -78,9 +79,10 @@ internal static class McpResourceMethods
             return null;
         }
 #pragma warning disable CA1031 // A provider's own failure must become -32603, never end the session (ADR-0103 decision 1).
-        catch (Exception)
+        catch (Exception failure)
 #pragma warning restore CA1031
         {
+            options.ReportHandlerFailure(ReadMethod, uri, failure);
             return JsonRpcResponseWriter.WriteError(request.Id, JsonRpcError.InternalError);
         }
 

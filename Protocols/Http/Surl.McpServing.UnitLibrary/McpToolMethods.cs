@@ -55,10 +55,11 @@ internal static class McpToolMethods
     /// <param name="request">The request.</param>
     /// <param name="registry">The tools served.</param>
     /// <param name="version">The protocol revision negotiated; <c>structuredContent</c> is written only for <c>2025-06-18</c>.</param>
+    /// <param name="options">The session options; a handler failure is told to its <see cref="McpSessionOptions.HandlerFailureReporter"/>.</param>
     /// <param name="cancellationToken">The request's cancellation token, given to the handler.</param>
     /// <returns>The response, or <see langword="null" /> when the handler was cancelled through its token.</returns>
     internal static async Task<byte[]?> AnswerCallAsync(
-        JsonRpcRequest request, McpServerRegistry registry, string version, CancellationToken cancellationToken)
+        JsonRpcRequest request, McpServerRegistry registry, string version, McpSessionOptions options, CancellationToken cancellationToken)
     {
         if (ReadCall(request.Params, registry, out McpRegisteredTool? tool, out JsonElement arguments) is { } invalidParams)
         {
@@ -79,9 +80,10 @@ internal static class McpToolMethods
             return null;
         }
 #pragma warning disable CA1031 // A handler's own failure must become -32603, never end the session (ADR-0103 decision 1).
-        catch (Exception)
+        catch (Exception failure)
 #pragma warning restore CA1031
         {
+            options.ReportHandlerFailure(CallMethod, tool!.Tool.Name, failure);
             return JsonRpcResponseWriter.WriteError(request.Id, JsonRpcError.InternalError);
         }
 
