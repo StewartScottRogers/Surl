@@ -36,6 +36,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     private const string TransferAborted = "426 Connection closed; transfer aborted";
     private const string FileUnreadable = "451 Cannot read the file";
     private const string UploadTooLarge = "552 Upload exceeds the size limit";
+    private const string UploadOutOfSpace = "552 Insufficient storage space";
     private const string NoSuchDirectory = "550 No such directory";
     private const string NotPermitted = "550 Not permitted";
     private const string NoSuchParentDirectory = "553 No such directory";
@@ -738,7 +739,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
         }
 
         var reply = await ReceiveUploadAsync(target!.Value.Mapping, appends || offset > 0, argument);
-        return reply == UploadTooLarge ? await ReplyToALimitAsync(reply) : await ReplyAsync(reply);
+        return reply is UploadTooLarge or UploadOutOfSpace ? await ReplyToALimitAsync(reply) : await ReplyAsync(reply);
     }
 
     // Everything the server can see is checked before a data connection is used; what only the
@@ -828,7 +829,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             return NoteFailedTransfer(FtpDataConnections.CannotOpenDataConnection, $"{cause}; nothing was stored and no data connection could be opened, so answered 425.");
         }
 
-        return NoteFailedTransfer(UploadTooLarge, $"{cause}; the partial upload was deleted and the data connection was closed.");
+        return NoteFailedTransfer(contentCaller.RefusedByFaultRuleId is null ? UploadTooLarge : UploadOutOfSpace, $"{cause}; the partial upload was deleted and the data connection was closed.");
     }
 
     // Every file-management command needs --allow-uploads (ADR-0006, section 2; ADR-0052,

@@ -44,6 +44,28 @@ public sealed class SmbStoreExchangeTests
     }
 
     [TestMethod]
+    public async Task Upload_UnderAnOutOfSpaceRule_AnswersTheCloseDiskFullAndNotesIt()
+    {
+        var rule = new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "smb://127.0.0.1:445/" };
+        var log = new RecordingExchangeLog();
+        var store = new ContentStore(
+            InMemoryContentFileSystem.RootPath,
+            StandardFileSystem(),
+            new ContentExposureOptions { AllowUploads = true },
+            [],
+            [],
+            new RecordingSurlEventPublisher(),
+            new ScriptedFaultPlan(rule));
+
+        var written = await ServeConnectedAsync(store, TestContext.CancellationToken, log, UploadNtCreateHex("up.txt"), WriteHex(1, 0, Upload), CloseHex(1, 1));
+
+        Assert.AreEqual(
+            UploadNtCreateResponseHex(1, 2) + WriteResponseHex((ushort)Upload.Length) + ErrorHex(SmbCommand.Close, SmbStatus.DiskFull),
+            written);
+        Assert.IsTrue(log.Notes.Contains(@"SMB close share\up.txt refused: ERRdiskfull (out of space)"));
+    }
+
+    [TestMethod]
     public async Task Upload_UnderAnOutOfSpaceRuleForAnotherListenUrl_IsStored()
     {
         var rule = new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "smb://127.0.0.1:9999/" };

@@ -234,7 +234,9 @@ internal sealed partial class ScpUploadHandler(ContentStore store, ContentCaller
     {
         if (await session.CommitAsync(cancellationToken) != ContentUploadResult.Written)
         {
-            return await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: write error", "the target can no longer take a file", cancellationToken);
+            return session.WasRefusedAsOutOfSpace
+                ? await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: No space left on device", "refused by an out-of-space fault rule", cancellationToken)
+                : await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: write error", "the target can no longer take a file", cancellationToken);
         }
 
         FinishCommittedFile(header, lastWriteTime, target);

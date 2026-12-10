@@ -214,7 +214,7 @@ public sealed class FtpUploadTests
     [TestMethod]
     [DataRow("STOR b.txt")]
     [DataRow("APPE a.txt")]
-    public async Task Upload_RefusedByAnOutOfSpaceRule_OpensAndClosesTheDataConnectionThenAnswers552NamingTheRuleInTheNote(string command)
+    public async Task Upload_RefusedByAnOutOfSpaceRule_OpensAndClosesTheDataConnectionThenAnswersAn552InsufficientStorageNamingTheRuleInTheNote(string command)
     {
         var fileSystem = StandardFileSystem();
         var dataConnection = new InMemoryConnection(Ascii(Upload));
@@ -224,7 +224,7 @@ public sealed class FtpUploadTests
         var written = await ServeLoggedInAsync(
             $"EPSV\r\n{command}\r\n", TestContext.CancellationToken, Passive(dataConnection), log, Store(fileSystem, faults: faults));
 
-        Assert.AreEqual(PassiveReply + $"150 Opening data connection for {command[5..]}\r\n552 Upload exceeds the size limit\r\n", written);
+        Assert.AreEqual(PassiveReply + $"150 Opening data connection for {command[5..]}\r\n552 Insufficient storage space\r\n", written);
         Assert.AreEqual(FileText, ReadFile(fileSystem, "a.txt"));
         CollectionAssert.AreEquivalent(StandardRootEntries, RootEntries(fileSystem));
         AssertClosedNotReset(dataConnection);

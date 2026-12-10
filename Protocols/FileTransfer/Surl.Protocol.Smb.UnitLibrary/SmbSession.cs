@@ -563,6 +563,8 @@ internal sealed class SmbSession : IAsyncDisposable
         return result switch
         {
             ContentUploadResult.Written => ClosedUpload(header, $"SMB close {openFile.NoteName}: {length} bytes written"),
+            ContentUploadResult.TooLarge when upload.WasRefusedAsOutOfSpace =>
+                ClosedUpload(header, $"SMB close {openFile.NoteName} refused: ERRdiskfull (out of space)", SmbStatus.DiskFull),
             ContentUploadResult.TooLarge => ClosedUpload(header, $"SMB close {openFile.NoteName}: upload discarded"),
             _ => ClosedUpload(header, $"SMB close {openFile.NoteName} refused: ERRnoaccess", SmbStatus.NoAccess),
         };

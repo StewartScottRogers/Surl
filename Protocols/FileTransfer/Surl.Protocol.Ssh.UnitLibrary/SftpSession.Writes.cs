@@ -18,6 +18,9 @@ internal sealed partial class SftpSession
 
     private static readonly (string Message, string Reason) TooLarge = ("File too large", "past --max-filesize");
 
+    // An out-of-space fault at the commit: SSH_FX_FAILURE, as OpenSSH's server answers a full disk.
+    private static readonly (string Message, string Reason) NoSpace = ("No space left on device", "refused by an out-of-space fault rule");
+
     // The requests whose store failure is answered Write failed rather than Read failed: CLOSE
     // included, since only closing an upload touches the store.
     private static readonly HashSet<byte> WritingRequests =
@@ -250,8 +253,14 @@ internal sealed partial class SftpSession
     {
         try
         {
-            return await upload.CommitAsync(CancellationToken.None) == ContentUploadResult.Written
-                ? null
+            var committed = await upload.CommitAsync(CancellationToken.None);
+            if (committed == ContentUploadResult.Written)
+            {
+                return null;
+            }
+
+            return upload.WasRefusedAsOutOfSpace
+                ? NoSpace
                 : ("Write failed", "the target can no longer take a file");
         }
         catch (Exception failure) when (IsStoreFailure(failure))

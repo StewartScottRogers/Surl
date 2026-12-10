@@ -25,6 +25,9 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
 
     private static readonly HttpStatus RangeNotSatisfiable = new(416, "Range Not Satisfiable");
 
+    // RFC 4918 section 11.5: the answer to an upload an out-of-space fault rule refused.
+    private static readonly HttpStatus InsufficientStorage = new(507, "Insufficient Storage");
+
     private const string AbsoluteFormPrefix = "http://";
 
     private static readonly string[] MethodsRefusedWithAllow = ["POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH"];
