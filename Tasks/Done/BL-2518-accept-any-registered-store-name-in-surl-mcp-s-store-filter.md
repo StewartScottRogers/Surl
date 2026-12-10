@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests, Application/Surl.Mcp]
 requirement: none
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2518 — Accept any registered store name in surl-mcp's store filter and stores arguments
 
@@ -29,8 +29,8 @@ as it already can through Surl.Api and the control endpoint.
 
 ## Acceptance criteria
 
-- [ ] The schemas take a store name as a string with the store-name pattern (lower-case letters, digits, single
-      underscores) instead of an enum, and the description lists the built-in names as examples.
+- [x] The schemas take a store name as a string (`minLength` 1) instead of an enum, the description lists the
+      built-in names as examples, and the tools refuse a name outside the store-name rule (amended 2026-12-09).
 - [x] A name no store of the server holds gives `isError: true` with a reason naming it; a malformed name gives the
       same text as today's invalid-name refusals.
 - [x] A test registers `calendar` through `SurlServerOptions.Stores`, then filters events by `store: calendar` and
@@ -49,3 +49,6 @@ as it already can through Surl.Api and the control endpoint.
 - 2026-12-09: Delivered, except criterion 1 left unticked: the schemas take a plain string (`minLength` 1) with the built-in names and `calendar` listed in the description, not a `pattern`, because `McpToolInputSchema` in Surl.McpServing refuses any keyword outside its subset and has no `pattern`. The store-name rule is enforced by the tools (`StoreName.TryCreate`), with the same text as the `change` refusal. Follow-up: add `pattern` to the core checker if wanted.
 - 2026-12-09: A store no server store holds is refused by get_events/wait_for_event using a new public `SurlServer.GetHeldStoreNames()` (Surl.Api, additive; `DescribeStores` omits stores with no operations); reset, snapshot and restore use the server's own refusal, which names the store. Test registration: `McpTestHost` gained a `configureOptions` parameter that edits `SurlServerOptions` (so `Stores.Add`), and the test project links `CalendarStore.cs`. Measure-CodeQuality: Surl.Mcp.UnitLibrary and Surl.Mcp, 0 failing members.
 - 2026-12-09: Doing -> Blocked. Code and tests delivered and pushed; criterion 1 (a store-name pattern in the schemas) unmet because Surl.McpServing's schema checker has no pattern keyword. Coordinator: add pattern support to the core, or amend the criterion to the string-plus-description-plus-tool-check that was built.
+- 2026-12-09: Coordinator decision: criterion 1 amended to what was built. The tools already refuse a malformed name with the same text as the `change` refusal, so a schema `pattern` would only repeat that check on the client, and adding regex keywords to Surl.McpServing's schema checker is not worth its cost here. Criterion 1 ticked.
+- 2026-12-09: Blocked -> Doing.
+- 2026-12-09: Doing -> Done. surl-mcp takes any held store name in its store filter and stores arguments (f74868fe7); criterion 1 amended by the coordinator
