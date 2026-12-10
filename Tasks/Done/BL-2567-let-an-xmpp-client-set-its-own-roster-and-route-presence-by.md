@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Xmpp.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Xmpp.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2567 — Let an XMPP client set its own roster and route presence by the seeded roster
 
@@ -35,3 +35,4 @@ Extended XmppAccountBook (ChangeRosterItem, PendingOut/PendingIn on XmppRosterIt
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Delivered by a subagent; started 20:1x UTC, integrating from 20:21:32Z. Measure-CodeQuality -Library Surl.Extended.Protocol.Xmpp.UnitLibrary: line 100, branch 100, 0 failing.
+- 2026-12-10: Doing -> Done. A client sets its own XMPP roster with pushes, and directed and subscription presence is routed by the roster
