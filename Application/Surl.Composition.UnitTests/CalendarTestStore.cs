@@ -14,9 +14,11 @@ internal sealed class CalendarTestStore(string name, params string[] dependencie
 
     public IReadOnlyList<StoreAgreement> Agreements => [];
 
-    public string? FolderName => null;
+    public string? FolderName { get; init; }
 
-    public List<string> Entries { get; private set; } = [];
+    public Exception? SaveFailure { get; init; }
+
+    public List<string> Entries { get; set; } = [];
 
     public Task ResetAsync(CancellationToken cancellationToken)
     {
@@ -46,5 +48,13 @@ internal sealed class CalendarTestStore(string name, params string[] dependencie
         Entries = [.. (await reader.ReadToEndAsync(cancellationToken)).Split('\n', StringSplitOptions.RemoveEmptyEntries)];
     }
 
-    public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => Task.CompletedTask;
+    public async Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken)
+    {
+        if (SaveFailure is not null)
+        {
+            throw SaveFailure;
+        }
+
+        await folder.WriteReplacingAsync("entries", Encoding.UTF8.GetBytes(string.Concat(Entries.Select(entry => entry + "\n"))), cancellationToken);
+    }
 }

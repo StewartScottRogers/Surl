@@ -532,7 +532,8 @@ public static partial class SurlServerComposition
             served,
             seams,
             servers,
-            tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts),
+            tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
+                .SavingInto(fileSystem, served.DataDirectory),
             authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
