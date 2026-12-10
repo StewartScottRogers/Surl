@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2523 — Refuse a failing store operation as a refusal on every host and check every --seed before any runs
 
@@ -62,3 +62,4 @@ From the 2026-12-09 correctness review of the store refactor (verified scenarios
 - 2026-12-09: `--seed` resolves every item (store, operation, seed kind, typed arguments) before running any; `SeedThenReturnAsync` releases the serving through `ServingReleasedUnlessKept` on a refusal or any exception.
 - 2026-12-09: `create_folder` answering `exists` is accepted (idempotent across restarts). `delete_file` answering `absent` stays a refusal: `absent` is shared with `set_read_only`, where it means a mistyped path, and a seed cannot tell an already-deleted file from a wrong path; a test pins it.
 - 2026-12-09: `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` after the final rebase: 0 failing members (line 100, branch 100). No other library's production code changed (Surl.Cli's `AiHelpProse.cs` got one prose sentence).
+- 2026-12-09: Doing -> Done. --seed checks every item before any runs; add_zone and disk-failing store operations are refusals on every host, create_folder exists is accepted, and the serving is released whenever seeds throw
