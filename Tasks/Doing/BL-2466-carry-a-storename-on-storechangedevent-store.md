@@ -52,3 +52,4 @@ other the whole-solution fast tests show, is in scope. No production behaviour e
 
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decisions 1 and 6 (BL-2460): add `void Name(string name, string value)` to `ISurlEventMemberWriter` (written exactly as `Choice` writes the same text) and implement it in `RecordedEventWriter`, `ControlEventMemberWriter` and every test double; `WriteMembers` writes `store` with it. This task also deletes the `StoreKind` bridge overloads of `ComposedStores` and `IControlTarget`.
+- 2026-12-09: Backlog -> Doing.
