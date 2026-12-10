@@ -8,7 +8,7 @@ depends-on: [BL-2484]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: none
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2515 — Derive the built-in stores' reset order from declared dependencies
 
@@ -32,13 +32,13 @@ depends on a store the start does not hold is handled.
 
 ## Acceptance criteria
 
-- [ ] Each built-in registration declares the `Dependencies` (or ordering declaration ADR-0200 allows) that produce
+- [x] Each built-in registration declares the `Dependencies` (or ordering declaration ADR-0200 allows) that produce
       today's order, and a test that registers them in reverse gets the same reset, snapshot and restore order.
-- [ ] A dependency on an optional built-in store that is not held is satisfied (or skipped) without refusing the start.
-- [ ] An additional store depending on `exchanges` with no AMQP 0-9-1 server composed either starts or is refused with
+- [x] A dependency on an optional built-in store that is not held is satisfied (or skipped) without refusing the start.
+- [x] An additional store depending on `exchanges` with no AMQP 0-9-1 server composed either starts or is refused with
       exit 2 and ADR-0200's text before anything binds; a test pins which.
-- [ ] Every existing order test passes unchanged.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
+- [x] Every existing order test passes unchanged.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
 
 ## Notes
 
@@ -49,3 +49,5 @@ depends on a store the start does not hold is handled.
 
 - 2026-12-09: Created by the coordinator from BL-2484's report.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered. BuiltInStoreOrder declares each built-in's Dependencies (full prefix); StoreOrdering skips an absent optional built-in; additional store depending on exchanges with no AMQP server starts (ADR-0200 amendment 2026-12-09). Measure-CodeQuality -Library Surl.Composition.UnitLibrary: 0 failing members.
+- 2026-12-09: Doing -> Done. Built-in stores reset order derives from declared Dependencies; absent optional built-ins are skipped
