@@ -39,7 +39,7 @@ public sealed partial class SurlServerTests
         var changes = server.FindEvents(new SurlEventQuery { Store = StoreKind.ProxyAccounts })
             .OfType<StoreChangedEvent>().Select(change => change.Change).ToArray();
         Assert.IsNotNull(added);
-        CollectionAssert.AreEqual(new[] { StoreChange.AccountRemoved, StoreChange.AccountAdded }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.AccountRemoved, StoreChange.AccountAdded }, changes);
         Assert.DoesNotContain("no proxy account left", log.ToString());
         Assert.IsTrue(server.ProxyAccounts.HasAccounts);
     }

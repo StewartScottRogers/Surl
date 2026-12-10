@@ -525,7 +525,7 @@ public sealed partial class Amqp1ContainerConnectionTests
 
         public void Publish(SurlEvent surlEvent)
         {
-            if (surlEvent is StoreChangedEvent { Change: StoreChange.Written } changed && changed.Name == MessageBus.MessageBus.QueueChangeName(queueName))
+            if (surlEvent is StoreChangedEvent { Change.Text: "written" } changed && changed.Name == MessageBus.MessageBus.QueueChangeName(queueName))
             {
                 Declared(++DeclareCount);
             }

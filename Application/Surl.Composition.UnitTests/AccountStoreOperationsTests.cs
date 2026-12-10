@@ -86,7 +86,7 @@ public sealed class AccountStoreOperationsTests
             writer.Lines.ToArray());
         var changes = Drain(subscription).OfType<StoreChangedEvent>().Where(change => change.Store == kind).Select(change => (change.Change, change.Name)).ToArray();
         CollectionAssert.AreEqual(
-            new[]
+            new (StoreChangeName, string)[]
             {
                 (StoreChange.AccountAdded, "carol"),
                 (StoreChange.AccountRemoved, "carol"),

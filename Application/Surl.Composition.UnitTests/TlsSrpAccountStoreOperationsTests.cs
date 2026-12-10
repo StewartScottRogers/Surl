@@ -45,7 +45,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
 
         Assert.AreEqual(EntryOf(typed, "carol"), EntryOf(named, "carol"));
         var typedChanges = Changes(typedEvents);
-        CollectionAssert.AreEqual(new[] { "AccountAdded carol" }, typedChanges);
+        CollectionAssert.AreEqual(new[] { "account_added carol" }, typedChanges);
         CollectionAssert.AreEqual(typedChanges, Changes(namedEvents));
     }
 
@@ -71,7 +71,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
         await RunAsync(serving, "set_password", Arguments("nobody", "other"), missing);
 
         Assert.AreNotEqual(before, EntryOf(serving, "jsmith"));
-        CollectionAssert.AreEqual(new[] { "AccountRemoved jsmith", "AccountAdded jsmith" }, Changes(events));
+        CollectionAssert.AreEqual(new[] { "account_removed jsmith", "account_added jsmith" }, Changes(events));
         CollectionAssert.AreEqual(new[] { "changed=True" }, found.Members);
         CollectionAssert.AreEqual(new[] { "changed=False" }, missing.Members);
     }
@@ -87,7 +87,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
         await RunAsync(serving, "remove_account", UserNameOnly("jsmith"), first);
         await RunAsync(serving, "remove_account", UserNameOnly("jsmith"), second);
 
-        CollectionAssert.AreEqual(new[] { "AccountRemoved jsmith" }, Changes(events));
+        CollectionAssert.AreEqual(new[] { "account_removed jsmith" }, Changes(events));
         CollectionAssert.AreEqual(new[] { "removed=True" }, first.Members);
         CollectionAssert.AreEqual(new[] { "removed=False" }, second.Members);
     }
@@ -125,7 +125,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
         await serving.Stores.RestoreAsync(snapshot, TestContext.CancellationToken);
 
         Assert.IsTrue(serving.Stores.RemoveTlsSrpAccount("carol"));
-        CollectionAssert.AreEqual(new[] { "AccountAdded carol", "Reset ", "Restored " }, Changes(events).Take(3).ToArray());
+        CollectionAssert.AreEqual(new[] { "account_added carol", "reset ", "restored " }, Changes(events).Take(3).ToArray());
     }
 
     [TestMethod]

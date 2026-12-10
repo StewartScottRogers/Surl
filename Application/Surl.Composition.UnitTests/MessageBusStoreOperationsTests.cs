@@ -222,9 +222,9 @@ public sealed class MessageBusStoreOperationsTests
         _ = connection.DeclareQueue("orders", new BusQueueFlags(Durable: true));
     }
 
-    private static StoreChange[] Changes(SurlEventSubscription subscription)
+    private static StoreChangeName[] Changes(SurlEventSubscription subscription)
     {
-        var changes = new List<StoreChange>();
+        var changes = new List<StoreChangeName>();
         while (subscription.TryRead(out var published))
         {
             if (published is StoreChangedEvent changed)

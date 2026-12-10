@@ -70,7 +70,7 @@ public sealed class ComposedStoresMailAgreementTests
 
         AssertBobHasAnEmptyInboxAndAliceNone(stores);
         CollectionAssert.AreEqual(
-            new[] { (StoreChange.Reset, string.Empty), (StoreChange.Created, "bob/INBOX") }, MailChanges(subscription));
+            new (StoreChangeName, string)[] { (StoreChange.Reset, string.Empty), (StoreChange.Created, "bob/INBOX") }, MailChanges(subscription));
     }
 
     [TestMethod]
@@ -95,7 +95,7 @@ public sealed class ComposedStoresMailAgreementTests
 
         AssertBobHasAnEmptyInboxAndAliceNone(stores);
         CollectionAssert.AreEqual(
-            new[] { (StoreChange.Restored, string.Empty), (StoreChange.Created, "bob/INBOX") }, MailChanges(subscription));
+            new (StoreChangeName, string)[] { (StoreChange.Restored, string.Empty), (StoreChange.Created, "bob/INBOX") }, MailChanges(subscription));
     }
 
     [TestMethod]
@@ -108,7 +108,7 @@ public sealed class ComposedStoresMailAgreementTests
 
         await stores.ResetAsync([StoreKind.Accounts, StoreKind.Mail], TestContext.CancellationToken);
 
-        CollectionAssert.AreEqual(new[] { (StoreChange.Reset, string.Empty) }, MailChanges(subscription));
+        CollectionAssert.AreEqual(new (StoreChangeName, string)[] { (StoreChange.Reset, string.Empty) }, MailChanges(subscription));
         Assert.AreEqual(ComposedReadOutcome.Found, stores.ListMailboxes("alice").Outcome);
         Assert.AreEqual(ComposedReadOutcome.NotFound, stores.ListMailboxes("bob").Outcome);
     }
@@ -126,7 +126,7 @@ public sealed class ComposedStoresMailAgreementTests
         await stores.RestoreAsync(withBob, TestContext.CancellationToken);
 
         CollectionAssert.AreEqual(
-            new[] { (StoreChange.Reset, string.Empty), (StoreChange.Restored, string.Empty) }, MailChanges(subscription));
+            new (StoreChangeName, string)[] { (StoreChange.Reset, string.Empty), (StoreChange.Restored, string.Empty) }, MailChanges(subscription));
         Assert.AreEqual(1, stores.ListMailboxes("bob").Value!.Single().MessageCount);
         Assert.AreEqual(ComposedReadOutcome.NotFound, stores.ListMailboxes("alice").Outcome);
     }
@@ -141,7 +141,7 @@ public sealed class ComposedStoresMailAgreementTests
 
         await stores.ResetAsync(StoreKind.Mail, TestContext.CancellationToken);
 
-        CollectionAssert.AreEqual(new[] { (StoreChange.Reset, string.Empty) }, MailChanges(subscription));
+        CollectionAssert.AreEqual(new (StoreChangeName, string)[] { (StoreChange.Reset, string.Empty) }, MailChanges(subscription));
         Assert.AreEqual(ComposedReadOutcome.NotFound, stores.ListMailboxes("web").Outcome);
     }
 
@@ -244,7 +244,7 @@ public sealed class ComposedStoresMailAgreementTests
 
         public void Publish(SurlEvent surlEvent)
         {
-            if (surlEvent is StoreChangedEvent { Change: StoreChange.Created } && OnCreated is { } act)
+            if (surlEvent is StoreChangedEvent { Change.Text: "created" } && OnCreated is { } act)
             {
                 OnCreated = null;
                 act();
@@ -275,9 +275,9 @@ public sealed class ComposedStoresMailAgreementTests
         Assert.AreEqual(ComposedReadOutcome.NotFound, stores.ListMailboxes("alice").Outcome);
     }
 
-    private static (StoreChange, string)[] MailChanges(SurlEventSubscription subscription)
+    private static (StoreChangeName, string)[] MailChanges(SurlEventSubscription subscription)
     {
-        List<(StoreChange, string)> changes = [];
+        List<(StoreChangeName, string)> changes = [];
         while (subscription.TryRead(out var next))
         {
             if (next is StoreChangedEvent { Store: { Text: "mail" } } changed)

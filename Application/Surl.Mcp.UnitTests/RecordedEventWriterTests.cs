@@ -54,6 +54,12 @@ public sealed class RecordedEventWriterTests
             """{"sequence":9,"at":"2026-11-05T10:00:00.0000000+00:00","kind":"store_changed","store":"calendar","change":"created","name":"meeting"}""");
 
     [TestMethod]
+    public void WriteEvent_StoreChangedOfACustomChange_WritesItsNameAndStore() =>
+        AssertWritten(
+            new StoreChangedEvent(new StoreName("calendar"), new StoreChangeName("event_moved"), "meeting", null, null),
+            """{"sequence":9,"at":"2026-11-05T10:00:00.0000000+00:00","kind":"store_changed","store":"calendar","change":"event_moved","name":"meeting"}""");
+
+    [TestMethod]
     public void WriteEvent_FaultApplied_WritesTheRuleKindStageAndTarget()
     {
         var fault = new FaultAppliedEvent("f1", default, default, 4, "/x");

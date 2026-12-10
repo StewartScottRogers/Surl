@@ -48,6 +48,7 @@ public sealed class SurlEventMemberTests
         change.WriteMembers(writer);
 
         Assert.AreEqual("calendar", writer.ValueOf("Store"));
+        Assert.AreEqual("created", writer.ValueOf("Change"));
         Assert.IsNull(change.Account);
     }
 

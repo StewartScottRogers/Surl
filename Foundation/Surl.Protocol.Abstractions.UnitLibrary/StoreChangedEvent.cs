@@ -4,7 +4,7 @@ namespace Surl.Protocol.Abstractions;
 /// One of the instance's shared stores changed.
 /// </summary>
 /// <param name="Store">Which store changed; a built-in store converts implicitly from its <see cref="StoreKind"/>.</param>
-/// <param name="Change">What changed.</param>
+/// <param name="Change">What changed; a well-known change converts implicitly from its <see cref="StoreChange"/>, and a custom store may name its own.</param>
 /// <param name="Name">
 /// The path, mailbox, topic or queue, or account name the change touched.
 /// </param>
@@ -12,7 +12,7 @@ namespace Surl.Protocol.Abstractions;
 /// <param name="ExchangeId">The exchange that made the change, or <see langword="null"/> for a seed, reset or restore.</param>
 public sealed record StoreChangedEvent(
     StoreName Store,
-    StoreChange Change,
+    StoreChangeName Change,
     string Name,
     long? ByteCount,
     long? ExchangeId) : SurlEvent
@@ -30,7 +30,7 @@ public sealed record StoreChangedEvent(
     public override void WriteMembers(ISurlEventMemberWriter writer)
     {
         writer.Name(nameof(Store), Store.Text);
-        writer.Choice(nameof(Change), Change);
+        writer.Name(nameof(Change), Change.Text);
         writer.Text(nameof(Name), Name);
         writer.Number(nameof(ByteCount), ByteCount);
         writer.Number(nameof(ExchangeId), ExchangeId);

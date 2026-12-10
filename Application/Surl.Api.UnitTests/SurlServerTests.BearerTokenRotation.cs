@@ -54,7 +54,7 @@ public sealed partial class SurlServerTests
         var changes = server.FindEvents(new SurlEventQuery { Store = StoreKind.Accounts })
             .OfType<StoreChangedEvent>().ToArray();
         CollectionAssert.AreEqual(
-            new[] { StoreChange.AccountRemoved, StoreChange.AccountAdded }, changes.Select(change => change.Change).ToArray());
+            new StoreChangeName[] { StoreChange.AccountRemoved, StoreChange.AccountAdded }, changes.Select(change => change.Change).ToArray());
         Assert.IsTrue(changes.All(change => change.Name.Length == 0));
         var everything = string.Join('\n', server.FindEvents(new SurlEventQuery()).Select(found => found.ToString()));
         Assert.DoesNotContain(OldToken, everything);

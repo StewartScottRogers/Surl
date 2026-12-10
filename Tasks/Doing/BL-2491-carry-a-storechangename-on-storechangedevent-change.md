@@ -31,11 +31,11 @@ in any test project. That edit is in scope, and no production behaviour elsewher
 
 ## Acceptance criteria
 
-- [ ] `StoreChangedEvent.Change` is typed `StoreChangeName`, and `SurlEventContractTests` passes.
-- [ ] The event JSON tests of `Surl.Mcp.UnitTests` (`RecordedEventWriter`) and `Surl.Control.UnitTests` (`ControlEventWriter`) pass with expected bytes unchanged.
-- [ ] A new test shows a `StoreChangedEvent` with the change `event_moved` on the store `calendar` written with those two texts.
-- [ ] `dotnet build -warnaserror` is clean for the whole solution.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Protocol.Abstractions.UnitLibrary` and every library this task edits, with no test needing `TestCategory=Integration`.
+- [x] `StoreChangedEvent.Change` is typed `StoreChangeName`, and `SurlEventContractTests` passes.
+- [x] The event JSON tests of `Surl.Mcp.UnitTests` (`RecordedEventWriter`) and `Surl.Control.UnitTests` (`ControlEventWriter`) pass with expected bytes unchanged.
+- [x] A new test shows a `StoreChangedEvent` with the change `event_moved` on the store `calendar` written with those two texts.
+- [x] `dotnet build -warnaserror` is clean for the whole solution.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Protocol.Abstractions.UnitLibrary` and every library this task edits, with no test needing `TestCategory=Integration`.
 
 ## Notes
 

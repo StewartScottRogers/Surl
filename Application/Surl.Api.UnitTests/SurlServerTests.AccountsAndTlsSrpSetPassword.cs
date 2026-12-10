@@ -27,7 +27,7 @@ public sealed partial class SurlServerTests
         StringAssert.StartsWith(oldPassword, "HTTP/1.1 401 ");
         StringAssert.StartsWith(newPassword, "HTTP/1.1 200 OK\r\n");
         CollectionAssert.AreEqual(
-            new[] { StoreChange.AccountAdded, StoreChange.AccountRemoved, StoreChange.AccountAdded }, changes);
+            new StoreChangeName[] { StoreChange.AccountAdded, StoreChange.AccountRemoved, StoreChange.AccountAdded }, changes);
         Assert.IsTrue(server.Accounts.HasAccounts);
         Assert.DoesNotContain("no account left", log.ToString());
     }
@@ -70,7 +70,7 @@ public sealed partial class SurlServerTests
         CollectionAssert.AreEqual(expected, found.Verifier);
         var changes = server.FindEvents(new SurlEventQuery { Store = StoreKind.TlsSrpAccounts, Name = "jsmith" })
             .OfType<StoreChangedEvent>().Select(change => change.Change).ToArray();
-        CollectionAssert.AreEqual(new[] { StoreChange.AccountRemoved, StoreChange.AccountAdded }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.AccountRemoved, StoreChange.AccountAdded }, changes);
     }
 
     [TestMethod]

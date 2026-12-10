@@ -52,7 +52,7 @@ public sealed class MessageBusRestoreFlagsTests
 
         Assert.AreEqual(new BusQueueInspectResult(MessageBusOutcome.Succeeded, 1, 0), inspected);
         CollectionAssert.AreEqual(
-            new[] { StoreChange.Restored },
+            new StoreChangeName[] { StoreChange.Restored },
             events.Events.Skip(mark).OfType<StoreChangedEvent>().Select(change => change.Change).ToArray());
     }
 

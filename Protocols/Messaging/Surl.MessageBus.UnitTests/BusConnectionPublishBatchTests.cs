@@ -396,7 +396,7 @@ public sealed class BusConnectionPublishBatchTests
     }
 
     private static StoreChangedEvent[] Changes(RecordingSurlEventPublisher events, bool delivered) =>
-        [.. events.Events.OfType<StoreChangedEvent>().Where(change => (change.Change is StoreChange.Delivered) == delivered)];
+        [.. events.Events.OfType<StoreChangedEvent>().Where(change => (change.Change == StoreChange.Delivered) == delivered)];
 
     private static List<string> Drain(BusConnection connection, string queueName)
     {

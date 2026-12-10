@@ -106,7 +106,7 @@ public sealed class Mqtt5SessionStoreTests
         }
 
         CollectionAssert.AreEqual(
-            new[] { ((StoreName)StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Restored), (StoreKind.Sessions, StoreChange.Restored), (StoreKind.Sessions, StoreChange.Restored) },
+            new (StoreName, StoreChangeName)[] { (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Reset), (StoreKind.Sessions, StoreChange.Restored), (StoreKind.Sessions, StoreChange.Restored), (StoreKind.Sessions, StoreChange.Restored) },
             changes.Select(change => (change.Store, change.Change)).ToArray());
         CollectionAssert.AreEqual(
             new[] { StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts, StoreName.Exchanges, StoreName.Producers, StoreName.Sessions, StoreName.Uploads },

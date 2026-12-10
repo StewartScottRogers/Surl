@@ -42,9 +42,9 @@ public sealed class ComposedStoresChosenStoresTests
         CollectionAssert.AreEqual(ContentThenBus, snapshot.StoreNames.ToArray());
         Assert.IsEmpty(publishedBySnapshot);
         CollectionAssert.AreEqual(
-            new (StoreName, StoreChange)[] { (StoreKind.Content, StoreChange.Reset), (StoreKind.Bus, StoreChange.Reset) }, ChangesOf(reset));
+            new (StoreName, StoreChangeName)[] { (StoreKind.Content, StoreChange.Reset), (StoreKind.Bus, StoreChange.Reset) }, ChangesOf(reset));
         CollectionAssert.AreEqual(
-            new (StoreName, StoreChange)[] { (StoreKind.Content, StoreChange.Restored), (StoreKind.Bus, StoreChange.Restored) }, ChangesOf(restored));
+            new (StoreName, StoreChangeName)[] { (StoreKind.Content, StoreChange.Restored), (StoreKind.Bus, StoreChange.Restored) }, ChangesOf(restored));
         Assert.AreEqual(ContentEntryKind.None, fileAfterReset);
         Assert.AreEqual(0, busBytesAfterReset);
         Assert.AreEqual(ContentEntryKind.File, EntryKindOf(files, "before.txt"));
@@ -66,7 +66,7 @@ public sealed class ComposedStoresChosenStoresTests
 
         await stores.RestoreAsync(whole, [StoreKind.Bus], TestContext.CancellationToken);
 
-        CollectionAssert.AreEqual(new (StoreName, StoreChange)[] { (StoreKind.Bus, StoreChange.Restored) }, ChangesOf(Drain(subscription)));
+        CollectionAssert.AreEqual(new (StoreName, StoreChangeName)[] { (StoreKind.Bus, StoreChange.Restored) }, ChangesOf(Drain(subscription)));
         Assert.AreEqual(ContentEntryKind.None, EntryKindOf(files, "before.txt"));
         Assert.AreEqual(0, stores.Mail.TakeSnapshot().MessageCount);
         CollectionAssert.AreEqual(new[] { "alice" }, stores.Accounts.UserNames.ToArray());
@@ -212,7 +212,7 @@ public sealed class ComposedStoresChosenStoresTests
     private static ContentEntryKind EntryKindOf(InMemoryContentFileSystem files, string name) =>
         files.GetEntryKind(Path.Join(InMemoryContentFileSystem.RootPath, name));
 
-    private static (StoreName, StoreChange)[] ChangesOf(IEnumerable<StoreChangedEvent> changes) =>
+    private static (StoreName, StoreChangeName)[] ChangesOf(IEnumerable<StoreChangedEvent> changes) =>
         [.. changes.Select(changed => (changed.Store, changed.Change))];
 
     private static List<StoreChangedEvent> Drain(SurlEventSubscription subscription)

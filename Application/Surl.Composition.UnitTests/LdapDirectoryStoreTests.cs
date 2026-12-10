@@ -90,13 +90,13 @@ public sealed class LdapDirectoryStoreTests
         await running.Stores.ResetAsync(StoreKind.Directory, TestContext.CancellationToken);
         await running.Stores.RestoreAsync(snapshot, TestContext.CancellationToken);
 
-        List<StoreChange> changes = [];
+        List<StoreChangeName> changes = [];
         while (subscription.TryRead(out var surlEvent))
         {
             changes.Add(((StoreChangedEvent)surlEvent!).Change);
         }
 
-        CollectionAssert.AreEqual(new[] { StoreChange.Seeded, StoreChange.Reset, StoreChange.Restored }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.Seeded, StoreChange.Reset, StoreChange.Restored }, changes);
     }
 
     [TestMethod]

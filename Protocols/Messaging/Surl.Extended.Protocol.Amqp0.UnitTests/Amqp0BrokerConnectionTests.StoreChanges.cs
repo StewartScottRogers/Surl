@@ -10,7 +10,7 @@ namespace Surl.Extended.Protocol.Amqp0.UnitTests;
 /// </summary>
 public sealed partial class Amqp0BrokerConnectionTests
 {
-    private static StoreChangedEvent ExchangeChange(StoreChange change, string name) =>
+    private static StoreChangedEvent ExchangeChange(StoreChangeName change, string name) =>
         new(StoreKind.Exchanges, change, name, ByteCount: null, ExchangeId: 1);
 
     private static StoreChangedEvent[] ExchangeChangesOf(RecordingSurlEventPublisher events) =>
@@ -96,7 +96,7 @@ public sealed partial class Amqp0BrokerConnectionTests
 
         await ServeFaultedAsync(new ScriptedFaultPlan(), events, ExchangeDeclare(1, "x", "direct"), QueueDeclare(1, "q"), QueueBind(1, "q", "x", "a"), ExchangeDelete(1, "x", bits: 1));
 
-        Assert.IsFalse(ExchangeChangesOf(events).Any(change => change.Change is StoreChange.Deleted or StoreChange.Unbound));
+        Assert.IsFalse(ExchangeChangesOf(events).Any(change => change.Change.Text is "deleted" or "unbound"));
     }
 
     [TestMethod]

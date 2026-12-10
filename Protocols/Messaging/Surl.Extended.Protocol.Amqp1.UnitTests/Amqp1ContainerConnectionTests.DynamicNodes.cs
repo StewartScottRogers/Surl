@@ -31,7 +31,7 @@ public sealed partial class Amqp1ContainerConnectionTests
             BusFrame(end));
 
         Assert.AreEqual(MessageBusOutcome.UnknownQueue, inspected);
-        CollectionAssert.AreEqual(new[] { StoreChange.Written, StoreChange.Deleted }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.Written, StoreChange.Deleted }, changes);
     }
 
     [TestMethod]
@@ -49,7 +49,7 @@ public sealed partial class Amqp1ContainerConnectionTests
             BusFrame(DynamicAttach(0, clientIsReceiver)));
 
         Assert.AreEqual(MessageBusOutcome.UnknownQueue, inspected);
-        CollectionAssert.AreEqual(new[] { StoreChange.Written, StoreChange.Deleted }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.Written, StoreChange.Deleted }, changes);
     }
 
     [TestMethod]
@@ -65,7 +65,7 @@ public sealed partial class Amqp1ContainerConnectionTests
             BusFrame(new Amqp1Detach(1) { Closed = true }));
 
         Assert.AreEqual(MessageBusOutcome.QueueLocked, inspected);
-        CollectionAssert.AreEqual(new[] { StoreChange.Written }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.Written }, changes);
     }
 
     [TestMethod]
@@ -83,7 +83,7 @@ public sealed partial class Amqp1ContainerConnectionTests
             BusFrame(ReceiverAttach(1, SeededDynamicAddress())));
 
         Assert.AreEqual(MessageBusOutcome.QueueLocked, inspected);
-        CollectionAssert.AreEqual(new[] { StoreChange.Written }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.Written }, changes);
     }
 
     [TestMethod]
@@ -99,7 +99,7 @@ public sealed partial class Amqp1ContainerConnectionTests
             BusFrame(new Amqp1Detach(0) { Closed = true }));
 
         Assert.AreEqual(MessageBusOutcome.UnknownQueue, inspected);
-        CollectionAssert.AreEqual(new[] { StoreChange.Written, StoreChange.Deleted }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.Written, StoreChange.Deleted }, changes);
     }
 
     [TestMethod]
@@ -119,7 +119,7 @@ public sealed partial class Amqp1ContainerConnectionTests
             BusFrame(new Amqp1Detach(0) { Closed = true }));
 
         Assert.AreEqual(MessageBusOutcome.Succeeded, inspected);
-        CollectionAssert.AreEqual(new[] { StoreChange.Written, StoreChange.Deleted, StoreChange.Written }, changes);
+        CollectionAssert.AreEqual(new StoreChangeName[] { StoreChange.Written, StoreChange.Deleted, StoreChange.Written }, changes);
     }
 
     [TestMethod]
@@ -272,7 +272,7 @@ public sealed partial class Amqp1ContainerConnectionTests
     // Serves the frames on a connection left open until it has written an awaited frame, then, while it is
     // still open, asks the bus as another connection about the dynamic queue made (QueueLocked while the
     // connection's own is there, UnknownQueue once gone) and lists that queue's store changes.
-    private async Task<(MessageBusOutcome Inspected, StoreChange[] Changes)> InspectDynamicQueueOnceWrittenAsync(
+    private async Task<(MessageBusOutcome Inspected, StoreChangeName[] Changes)> InspectDynamicQueueOnceWrittenAsync(
         Func<Amqp1Performative?, bool> awaited, IFaultPlan? faults, params byte[][] frames)
     {
         var events = new RecordingSurlEventPublisher();

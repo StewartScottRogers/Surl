@@ -41,7 +41,7 @@ public sealed class AccountStoresTests
 
         var changes = Drain(subscription).OfType<StoreChangedEvent>().ToList();
         CollectionAssert.AreEqual(
-            new[] { StoreChange.AccountAdded, StoreChange.AccountRemoved, StoreChange.Restored, StoreChange.Reset },
+            new StoreChangeName[] { StoreChange.AccountAdded, StoreChange.AccountRemoved, StoreChange.Restored, StoreChange.Reset },
             changes.Select(change => change.Change).ToArray());
         Assert.IsTrue(changes.All(change => change.Store == StoreKind.ProxyAccounts));
         CollectionAssert.AreEqual(
@@ -85,7 +85,7 @@ public sealed class AccountStoresTests
 
         var changes = Drain(subscription).OfType<StoreChangedEvent>().ToList();
         CollectionAssert.AreEqual(
-            new[] { StoreChange.AccountAdded, StoreChange.AccountRemoved, StoreChange.Restored, StoreChange.Reset },
+            new StoreChangeName[] { StoreChange.AccountAdded, StoreChange.AccountRemoved, StoreChange.Restored, StoreChange.Reset },
             changes.Select(change => change.Change).ToArray());
         Assert.IsTrue(changes.All(change => change.Store == StoreKind.TlsSrpAccounts));
         Assert.AreEqual(StoreName.TlsSrpAccounts, stores.RegisteredStoreOrder[4]);

@@ -200,7 +200,7 @@ public sealed class MessageBusEventTests
 
         var changes = events.Events.Skip(mark).OfType<StoreChangedEvent>().ToList();
         CollectionAssert.AreEquivalent(
-            new[] { StoreChange.Published, StoreChange.Enqueued, StoreChange.Delivered, StoreChange.Delivered, StoreChange.Acknowledged },
+            new StoreChangeName[] { StoreChange.Published, StoreChange.Enqueued, StoreChange.Delivered, StoreChange.Delivered, StoreChange.Acknowledged },
             changes.Select(change => change.Change).ToList());
         Assert.IsTrue(changes.All(change => change.ExchangeId == 7));
         Assert.AreEqual(exchange, connection.Exchange);

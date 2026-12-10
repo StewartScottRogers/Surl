@@ -68,7 +68,7 @@ public sealed class KafkaBrokerStoreTests
 
         Assert.AreEqual(KafkaSequenceCheck.Duplicate(4), states.Check("t", [batch]));
         CollectionAssert.AreEqual(
-            new[] { ((StoreName)StoreKind.Producers, StoreChange.Reset), (StoreKind.Producers, StoreChange.Restored) },
+            new (StoreName, StoreChangeName)[] { (StoreKind.Producers, StoreChange.Reset), (StoreKind.Producers, StoreChange.Restored) },
             changes.Select(change => (change.Store, change.Change)).ToArray());
         CollectionAssert.AreEqual(
             new[] { StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts, StoreName.Producers },

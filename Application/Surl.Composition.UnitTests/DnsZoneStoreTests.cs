@@ -111,7 +111,7 @@ public sealed class DnsZoneStoreTests
         await running.Stores.ResetAsync(StoreKind.Zones, TestContext.CancellationToken);
         await running.Stores.RestoreAsync(snapshot, TestContext.CancellationToken);
 
-        List<(StoreChange Change, string Name)> changes = [];
+        List<(StoreChangeName Change, string Name)> changes = [];
         while (subscription.TryRead(out var surlEvent))
         {
             var changed = (StoreChangedEvent)surlEvent!;
@@ -119,7 +119,7 @@ public sealed class DnsZoneStoreTests
         }
 
         CollectionAssert.AreEqual(
-            new[] { (StoreChange.Seeded, "example.com."), (StoreChange.Reset, string.Empty), (StoreChange.Restored, string.Empty) },
+            new (StoreChangeName, string)[] { (StoreChange.Seeded, "example.com."), (StoreChange.Reset, string.Empty), (StoreChange.Restored, string.Empty) },
             changes);
     }
 

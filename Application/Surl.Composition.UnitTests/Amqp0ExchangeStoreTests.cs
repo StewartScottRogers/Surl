@@ -83,7 +83,7 @@ public sealed class Amqp0ExchangeStoreTests
         }
 
         CollectionAssert.AreEqual(
-            new[] { ((StoreName)StoreKind.Exchanges, StoreChange.Reset), (StoreKind.Exchanges, StoreChange.Restored) },
+            new (StoreName, StoreChangeName)[] { (StoreKind.Exchanges, StoreChange.Reset), (StoreKind.Exchanges, StoreChange.Restored) },
             changes.Select(change => (change.Store, change.Change)).ToArray());
     }
 
