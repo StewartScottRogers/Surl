@@ -41,6 +41,16 @@ public sealed class StoreArgumentValuesTests
     }
 
     [TestMethod]
+    public void Parse_Text_GivesTheTypedValuesByName()
+    {
+        var values = StoreArgumentValues.Parse(Operation, Pairs(("title", "hi"), ("count", "7")));
+
+        Assert.AreEqual(2, values.Given.Count);
+        Assert.AreEqual(StoreArgumentValue.Integer(7), values.Given["count"]);
+        Assert.AreEqual("hi", values.Given["title"].TextValue);
+    }
+
+    [TestMethod]
     public void Check_OnlyTheRequiredArgument_LeavesTheOthersAbsent()
     {
         var values = StoreArgumentValues.Check(Operation, Given(("title", StoreArgumentValue.Text("hi"))));

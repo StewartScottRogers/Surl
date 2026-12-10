@@ -397,3 +397,12 @@ the start compositions are also exercised through `CommandLineRunner` in
 - Reading the DNS zones back (ADR-0164 decision 9, BL-1220): `ComposedStores.ListZoneApexes` (each apex with its final dot, in the order added; an empty list when no `dns` listen URL serves the zones, as with `SURL_EXTENSIONS=0`) and `ReadZone(apex)` (`DnsZoneSet.ExportZone`: master-file text, a record a line with absolute names, a TTL and class `IN`, RDATA as `DnsZoneFileWriter` writes it; over 16 MiB `TooLarge`, `NotFound` for no such zone or when no `dns` listen URL serves the zones). Nothing is published or fault-checked. Tests: `ComposedStoresZoneReadTests`, `DnsZoneSetExportZoneTests`.
 
 - Seeded mail and `DeliveredFor` (BL-1515): `ComposedStores.SeedMailAsync` goes through `MailboxStore.Seed`, so each `Seeded` event carries `DeliveredFor` holding the seeded recipient address (brackets removed). `ComposedStores.MailDeliveredToEnabled` reports whether `--mail-delivered-to` is on (the mail store's `DeliveredToEnabled`), so a host reads it instead of copying the option. Tests: `ComposedStoresMailOwnerTests`.
+
+- `--seed` at start (ADR-0200 decision 5, BL-2489): `ComposeUnderTheLockAsync` hands `SurlCommandLine.Seeds` to the internal
+  `CommandLineStoreSeeds.ApplyAsync` once `ComposeServing` has joined every store (TLS-SRP accounts included) and before
+  `ServeAsync` binds anything. Each item runs, in order, through `ComposedStores.RunOperationAsync` (text typed by
+  `StoreArgumentValues.Parse`, a repeated argument refused, only `Seed` operations accepted, the fault plan never asked), and a
+  seed whose result reports `recipient` other than `deliverable`, `delivery` other than `succeeded` or `outcome` other than
+  `written` or `done` is refused too. The first refusal disposes the serving (releasing the lock) and the start returns exit 2
+  (`FailedInit`) with `--seed <store>:<operation>: <reason>`. There is no `keepOnReset`: a whole-instance reset drops what a seed made
+  unless the operation's own `keep_on_reset` argument was given. Tests: `SurlServerCompositionTests.Seeds.cs`.

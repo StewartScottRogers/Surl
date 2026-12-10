@@ -33,12 +33,12 @@ says whether that is allowed. Nothing here edits `Surl.Api`.
 
 ## Acceptance criteria
 
-- [ ] A test starts a composition with two seed items (a mail delivery and a file) and shows both present before the first listener binds, with `Seeded` events published in order.
-- [ ] A test shows a seed refused by its store (an unknown mail recipient) ends the start with ADR-0200's exit code and message, with no listener bound.
-- [ ] Tests show an unknown store, a store not held and an unknown operation each refused the same way.
-- [ ] A test shows a whole-instance reset after start returns each seeded store to the state ADR-0200 decides.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] A test starts a composition with two seed items (a mail delivery and a file) and shows both present before the first listener binds, with `Seeded` events published in order.
+- [x] A test shows a seed refused by its store (an unknown mail recipient) ends the start with ADR-0200's exit code and message, with no listener bound.
+- [x] Tests show an unknown store, a store not held and an unknown operation each refused the same way.
+- [x] A test shows a whole-instance reset after start returns each seeded store to the state ADR-0200 decides.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -52,3 +52,4 @@ says whether that is allowed. Nothing here edits `Surl.Api`.
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): only `Seed` operations are accepted (`the operation 'read_file' of the store 'content' is a read, not a seed`); a refusal at start exits 2 (`FailedInit`, no new `SurlExitCode` member) with `surl: --seed <store>:<operation>: <reason>` and nothing bound; the option has no `keepOnReset` of its own, an operation with one names the argument `keep_on_reset`, and a reset returns each store to its configured state; `Surl.Api`'s `AdditionalArguments` may carry the option.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): depends on BL-2478 (the generic call), BL-2479 and BL-2480 (the `content` and `mail` operations its tests seed) and BL-2488 instead of BL-2484, since applying seeds needs `RunOperationAsync`, not a `ComposedStores` built from the registry; "a store not held" is the keyspace with no `redis` URL, which `RunOperationAsync` refuses whoever builds the list. Touches narrowed to `SurlServerComposition.Start.cs`, the new `CommandLineStoreSeeds.cs`, the project's `CLAUDE.md` and the new test file `SurlServerCompositionTests.Seeds.cs` (put every test there). It can now run while the loads (BL-2506 to BL-2510) run, as none of them touches `SurlServerComposition.Start.cs`.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered: CommandLineStoreSeeds applies --seed at start after ComposeServing; StoreArgumentValues.Given added; Composition and Abstractions measured 100% line and branch, 0 failing.

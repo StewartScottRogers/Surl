@@ -508,7 +508,23 @@ public static partial class SurlServerComposition
             ListenUrls = [.. commandLine.ListenUrls, .. seams.AdditionalProtocolServers.SelectMany(additional => additional.ListenUrls)],
         };
         var stores = ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments);
-        return ComposeServing(served, seams, servers, stores, authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints);
+        var serving = ComposeServing(served, seams, servers, stores, authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints);
+        return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
+    }
+
+    // The --seed items, in order, once every store is composed and before any listener binds (ADR-0200 decision 5, BL-2489);
+    // a refused one ends the start and releases the lock the serving holds.
+    private static async Task<SurlServerStart> SeedThenReturnAsync(
+        SurlServerStart start, SurlCommandLine commandLine, CancellationToken cancellationToken)
+    {
+        var refusal = await CommandLineStoreSeeds.ApplyAsync(start.Serving!.Stores, commandLine.Seeds, cancellationToken);
+        if (refusal is null)
+        {
+            return start;
+        }
+
+        await start.Serving.DisposeAsync();
+        return Refuse(SurlExitCode.FailedInit, refusal);
     }
 
 

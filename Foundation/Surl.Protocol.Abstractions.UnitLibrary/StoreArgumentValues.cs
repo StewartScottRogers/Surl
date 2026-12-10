@@ -13,6 +13,9 @@ public sealed class StoreArgumentValues
 
     private StoreArgumentValues(IReadOnlyDictionary<string, StoreArgumentValue> values) => this.values = values;
 
+    /// <summary>The values given, typed and checked, by argument name.</summary>
+    public IReadOnlyDictionary<string, StoreArgumentValue> Given => values;
+
     /// <summary>
     /// Checks typed values against an operation's arguments.
     /// </summary>
