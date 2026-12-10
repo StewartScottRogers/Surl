@@ -20,8 +20,12 @@
                picked in 'next' order so no two overlap in touches. One line,
                parseable with '^Capacity (\d+):'. The dark factory's -Lanes Auto
                caps its lane count with it.
+               Tasks/Freeze.md: 'next' and 'capacity' also skip a ready task whose touches overlap a
+               frozen path, unless the task is named there as allowed. No frozen path, no effect.
       next-id  The next free task ID.
-      new      Create a task in Backlog from TASK-TEMPLATE.md.
+      next-adr The next ADR number (ADR-NNNN) not used by a file in Documentation\Planning\Decisions
+               or by any live task's touches, so a task can name its ADR file exactly.
+      new      Create a task in Backlog from TASK-TEMPLATE.md. Warns (and still creates it) when\n               touches names a whole hot project or the Decisions or Conformance folder.
       move     Move a task to another state, appending a Log line.
       close-split  Move a Deferred parent straight to Done once every part that
                finished its work (read from its last "Split into" Log line, or
@@ -63,7 +67,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('status', 'next', 'capacity', 'next-id', 'new', 'move', 'close-split', 'archive', 'dedupe')]
+    [ValidateSet('status', 'next', 'capacity', 'next-id', 'next-adr', 'new', 'move', 'close-split', 'archive', 'dedupe')]
     [string] $Command,
 
     [string] $Id,
@@ -298,6 +302,74 @@ function Get-Collision($Task, [object[]] $Tasks) {
     return $null
 }
 
+# Tasks/Freeze.md names paths no new task may touch, and the task IDs allowed through. Two
+# sections, each a Markdown list: "## Frozen paths" (one path per item) and "## Allowed
+# tasks" (one task ID per item). Absent, empty, or without items, nothing is frozen.
+function Get-Freeze {
+    $path = Join-Path $Board 'Freeze.md'
+    $freeze = [pscustomobject]@{ Paths = @(); Allowed = @() }
+    if (-not (Test-Path -LiteralPath $path)) { return $freeze }
+    $section = ''
+    foreach ($line in ((Read-Text $path) -split '\r?\n')) {
+        $heading = [regex]::Match($line, '^##\s+(.*?)\s*$')
+        if ($heading.Success) { $section = $heading.Groups[1].Value.ToLowerInvariant(); continue }
+        $item = [regex]::Match($line, '^\s*[-*]\s+`?([^`\s]+)`?')
+        if (-not $item.Success) { continue }
+        if ($section -eq 'frozen paths') {
+            $frozenPath = ConvertTo-TouchPath $item.Groups[1].Value
+            if ($frozenPath) { $freeze.Paths += $frozenPath }
+        }
+        elseif ($section -eq 'allowed tasks') { $freeze.Allowed += $item.Groups[1].Value.ToUpperInvariant() }
+    }
+    return $freeze
+}
+
+# The frozen path a task overlaps, or $null when it may start (nothing frozen, or the task is allowed).
+function Get-FrozenPath($Task, $Freeze) {
+    if ($Freeze.Paths.Count -eq 0 -or $Freeze.Allowed -contains $Task.Id) { return $null }
+    foreach ($frozen in $Freeze.Paths) {
+        if (Test-Overlap $Task.Touches @($frozen)) { return $frozen }
+    }
+    return $null
+}
+
+# Warnings for touches that name a whole hot project, or a folder that should name files.
+function Get-HotTouchWarnings([string[]] $TouchList) {
+    $warnings = @()
+    foreach ($item in $TouchList) {
+        $leaf = ($item -split '/')[-1]
+        if ($leaf -match '^Surl\.(Composition|Cli)\.' -or $leaf -ieq 'Surl.Conformance.UnitTests') {
+            $warnings += "touches names the whole hot project '$item'; name the files the task changes (and their <Class>Tests.cs) so other tasks can run beside it."
+        }
+        elseif ($item -ieq 'Documentation/Planning/Decisions') {
+            $warnings += "touches names the Decisions folder; run 'next-adr' and name Documentation/Planning/Decisions/ADR-NNNN-<slug>.md."
+        }
+        elseif ($item -ieq 'Conformance') {
+            $warnings += "touches names the Conformance folder; name the files the task changes."
+        }
+    }
+    return $warnings
+}
+
+# The next ADR number: one above the highest used by a file in the Decisions folder or named
+# in a live task's touches.
+function Get-NextAdr([object[]] $Tasks) {
+    $highest = 0
+    $decisions = Join-Path $RepoRoot 'Documentation\Planning\Decisions'
+    if (Test-Path -LiteralPath $decisions) {
+        foreach ($file in @(Get-ChildItem -LiteralPath $decisions -File -Filter 'ADR-*.md')) {
+            $m = [regex]::Match($file.Name, '^ADR-(\d+)')
+            if ($m.Success -and [int]$m.Groups[1].Value -gt $highest) { $highest = [int]$m.Groups[1].Value }
+        }
+    }
+    foreach ($task in @($Tasks | Where-Object { $_.State -ne 'Done' })) {
+        foreach ($item in $task.Touches) {
+            $m = [regex]::Match($item, '(?i)\bADR-(\d+)')
+            if ($m.Success -and [int]$m.Groups[1].Value -gt $highest) { $highest = [int]$m.Groups[1].Value }
+        }
+    }
+    return 'ADR-{0:D4}' -f ($highest + 1)
+}
 function Get-NextId([object[]] $Tasks) {
     $highest = -1
     foreach ($task in $Tasks) { if ($task.Number -gt $highest) { $highest = $task.Number } }
@@ -367,6 +439,7 @@ switch ($Command) {
         $tasks = Get-Tasks
         $doneIds = Get-DoneIds $tasks
         $readyIds = @((Get-ReadyTasks $tasks) | ForEach-Object { $_.Id })
+        $freeze = Get-Freeze
 
         foreach ($state in $States) {
             $inState = @($tasks | Where-Object { $_.State -eq $state -and -not $_.Archived } | Sort-Object Number)
@@ -381,6 +454,8 @@ switch ($Command) {
                         $flag = 'ready, #' + ([array]::IndexOf($readyIds, $task.Id) + 1) + ' in queue'
                         $collision = Get-Collision $task $tasks
                         if ($collision) { $flag += ", overlaps $($collision.Id) in Doing" }
+                        $frozenPath = Get-FrozenPath $task $freeze
+                        if ($frozenPath) { $flag += ", frozen by $frozenPath" }
                     }
                 }
                 elseif ($state -eq 'Done' -and $task.Completed) { $flag = "completed $($task.Completed)" }
@@ -400,7 +475,8 @@ switch ($Command) {
     'next' {
         $tasks = Get-Tasks
         $skipIds = @($Skip | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { $_.ToUpperInvariant() })
-        $ready = @((Get-ReadyTasks $tasks) | Where-Object { $skipIds -notcontains $_.Id })
+        $freeze = Get-Freeze
+        $ready = @((Get-ReadyTasks $tasks) | Where-Object { $skipIds -notcontains $_.Id -and -not (Get-FrozenPath $_ $freeze) })
         if ($ready.Count -eq 0) { Write-Output 'No task is ready.'; break }
         $free = @($ready | Where-Object { -not (Get-Collision $_ $tasks) })
         if ($free.Count -eq 0) {
@@ -419,7 +495,9 @@ switch ($Command) {
         $doing = @($tasks | Where-Object { $_.State -eq 'Doing' })
         $claimed = @($doing | ForEach-Object { , $_.Touches })
         $picked = @()
+        $freeze = Get-Freeze
         foreach ($task in (Get-ReadyTasks $tasks)) {
+            if (Get-FrozenPath $task $freeze) { continue }
             $overlaps = $false
             foreach ($touches in $claimed) {
                 if (Test-Overlap $task.Touches $touches) { $overlaps = $true; break }
@@ -434,6 +512,10 @@ switch ($Command) {
     }
     'next-id' {
         Write-Output (Get-NextId (Get-Tasks))
+    }
+
+    'next-adr' {
+        Write-Output (Get-NextAdr (Get-Tasks))
     }
 
     'new' {
@@ -452,6 +534,8 @@ switch ($Command) {
         }
 
         $touchList = @($Touches | ForEach-Object { $_ -split ',' } | ForEach-Object { ConvertTo-TouchPath $_ } | Where-Object { $_ })
+
+        foreach ($warning in (Get-HotTouchWarnings $touchList)) { Write-Warning $warning }
 
         $slug = ($Title.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
         if ($slug.Length -gt 60) { $slug = $slug.Substring(0, 60).TrimEnd('-') }

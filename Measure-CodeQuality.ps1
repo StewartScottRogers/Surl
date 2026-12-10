@@ -53,6 +53,10 @@
     Assembly names to report on, wildcards allowed. Defaults to every production
     assembly - anything named *.UnitLibrary, plus Surl.Console, Surl.Api and Surl.Mcp (assembly surl-mcp, reported as Surl.Mcp). Surl.Console's
     assembly is named surl, and is reported and matched here as Surl.Console.
+    With -Library, only the test projects that reference a named library, directly or
+    transitively, are run (the closure comes from Get-AffectedProjects.ps1 -Project), and the
+    CA1502 probe builds only the named libraries; the figures for a library equal a full
+    run's, because only those test projects can cover it.
 
 .PARAMETER SkipTestRun
     Reuse the Cobertura files already in ResultsDirectory instead of running tests,
@@ -140,15 +144,43 @@ if ([string]::IsNullOrWhiteSpace($ResultsDirectory)) {
     $ResultsDirectory = Get-CheckoutResultsDirectory -CheckoutRoot $repositoryRoot
 }
 
+# With -Library, the production projects it names; null without it.
+# Agent worktrees under .claude\worktrees are skipped: each holds a copy of every project.
+$libraryProjects = $null
+if ($Library) {
+    $libraryProjects = @(Get-ChildItem -Path $repositoryRoot -Filter '*.csproj' -Recurse |
+        Where-Object { $_.FullName -notmatch '[\\/](bin|obj|data)[\\/]' } |
+        Where-Object { -not (Test-IsInsideAgentWorktree $_.FullName) } |
+        Where-Object {
+            $name = $_.BaseName
+            ($name -like '*.UnitLibrary' -or $name -in 'Surl.Console', 'Surl.Api', 'Surl.Mcp') -and
+            @($Library | Where-Object { $name -like $_ }).Count -gt 0
+        } |
+        Sort-Object FullName)
+    if ($libraryProjects.Count -eq 0) { throw "-Library matched no production project: $($Library -join ', ')" }
+}
+
 # --- 1. Collect coverage ----------------------------------------------------------
 
 if (-not $SkipTestRun) {
     if (Test-Path $ResultsDirectory) { Remove-Item $ResultsDirectory -Recurse -Force }
     New-Item -ItemType Directory -Path $ResultsDirectory -Force | Out-Null
 
-    $solution = Join-Path $repositoryRoot 'Surl.slnx'
+    # Without -Library, the whole solution. With it, only the test projects that reference
+    # a named library, directly or transitively (Get-AffectedProjects.ps1 -Project): they
+    # are exactly the projects whose reports can cover it.
+    $testTargets = @(Join-Path $repositoryRoot 'Surl.slnx')
+    if ($Library) {
+        $closureScript = Join-Path $repositoryRoot 'Get-AffectedProjects.ps1'
+        $closure = @(& $closureScript -Project @($libraryProjects | ForEach-Object { $_.BaseName }) |
+            Where-Object { $_ -and -not $_.StartsWith('#') })
+        $testTargets = @($closure |
+            Where-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) -like '*.UnitTests' } |
+            ForEach-Object { Join-Path $repositoryRoot $_ })
+        Write-Host "Scoped to $($testTargets.Count) test project(s) that reference $($libraryProjects.Count) named librar(ies)." -ForegroundColor Cyan
+    }
+
     $testArguments = @(
-        'test', $solution,
         '--collect:Code Coverage;Format=cobertura',
         '--results-directory', $ResultsDirectory
     )
@@ -160,7 +192,10 @@ if (-not $SkipTestRun) {
     $previousPostProcessing = $env:VSTEST_DISABLE_ARTIFACTS_POSTPROCESSING
     $env:VSTEST_DISABLE_ARTIFACTS_POSTPROCESSING = '1'
     try {
-        & dotnet @testArguments | Write-Host
+        foreach ($target in $testTargets) {
+            & dotnet test $target @testArguments | Write-Host
+            if ($LASTEXITCODE -ne 0) { break }
+        }
     }
     finally {
         $env:VSTEST_DISABLE_ARTIFACTS_POSTPROCESSING = $previousPostProcessing
@@ -185,20 +220,10 @@ if (-not ($SkipTestRun -and (Test-Path $probeLog))) {
     $probeConfig = Join-Path $ResultsDirectory 'CodeMetricsConfig.txt'
     'CA1502: 1' | Out-File -FilePath $probeConfig -Encoding utf8
 
-    # Agent worktrees under .claude\worktrees are skipped: each holds a copy of every project, and
-    # the probe would build that copy as well.
-    # Without -Library, one build of the solution; with it, only the matching projects
+    # Without -Library, one build of the solution; with it, only the named projects
     # (and what they reference).
     if ($Library) {
-        $probeProjects = @(Get-ChildItem -Path $repositoryRoot -Filter '*.csproj' -Recurse |
-            Where-Object { $_.FullName -notmatch '[\\/](bin|obj|data)[\\/]' } |
-            Where-Object { -not (Test-IsInsideAgentWorktree $_.FullName) } |
-            Where-Object {
-                $name = $_.BaseName
-                ($name -like '*.UnitLibrary' -or $name -in 'Surl.Console', 'Surl.Api', 'Surl.Mcp') -and
-                @($Library | Where-Object { $name -like $_ }).Count -gt 0
-            } |
-            Sort-Object FullName)
+        $probeProjects = $libraryProjects
     }
     else {
         $probeProjects = @(Get-Item (Join-Path $repositoryRoot 'Surl.slnx'))

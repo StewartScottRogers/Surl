@@ -18,3 +18,6 @@ Run in order from the repository root; stop and fix at the first failure.
 6. If the change touched integration-level code (a started process, real DNS, files outside a test's own temp directory; see `.claude/rules/testing.md`), also run `dotnet test --no-build --filter "TestCategory=Integration"`.
 
 Report a short summary: build status, warning count, tests passed/failed/skipped, and files reformatted.
+
+## Integrating a dark factory lane (ADR-0202)
+Steps 1 to 5 are the "verify outside the lock" half: run them in full after rebasing onto `origin/factory/phase-1`, before taking `integrate.lock`, and note `git rev-parse origin/factory/phase-1` as the verified base. Under the lock, if origin moved and the rebase is clean, do not rerun step 5 on every project: run `dotnet build Surl.slnx -warnaserror`, then `powershell -NoProfile -File Test-AffectedProjects.ps1 -From <verified base>`, which runs only the test projects `Get-AffectedProjects.ps1` names for that range, and the whole fast suite when the script says "FULL SUITE REQUIRED" (a solution-wide file or `Surl.Protocol.Abstractions` changed). The full steps are in `.claude/commands/task-run.md`, "Integration steps".

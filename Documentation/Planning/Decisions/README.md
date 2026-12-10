@@ -17,6 +17,21 @@ made, a Surl ADR says so and gives its own reasons.
 
 ## Index
 
+`.gitattributes` sets `merge=union` on this file, so when two branches each append a row,
+a rebase or merge keeps both rows with no conflict (BL-2549). Rules and limits:
+- Append a new row at the end of the table; union keeps the order ours-then-theirs and never
+  sorts, so after a merge check that the numbers still run in order and fix the order by hand.
+- Union resolves a conflict by keeping both sides' lines. When two branches edit the *same
+  existing row* (an amendment to its Status), the merged file holds both versions of the row:
+  delete the stale one. Prefer to amend a row in a commit that no other lane is editing.
+- It never touches the table header or the intro text in a way that conflicts silently:
+  a change to those lines on both sides is kept twice, so look at the top of the table after
+  a merge that reports an automatic resolution.
+- Two lanes that pick the same ADR number get two rows with one number; take numbers from
+  `task-board.ps1 next-adr` where it exists, and renumber one by hand.
+- The rule applies to this file only. `Requirements.md` and the Glossary are edited in place
+  and have no union rule.
+
 | ADR | Title | Status | Date |
 | --- | --- | --- | --- |
 | [0001](ADR-0001-adopt-slnx-and-shared-projects.md) | Adopt the `.slnx` solution format and shared projects for documentation, the task board and the Claude configuration | Accepted | 2026-09-28 |
@@ -219,3 +234,4 @@ made, a Surl ADR says so and gives its own reasons.
 | [0199](ADR-0199-how-the-ssh-server-answers-a-recursive-scp-upload.md) | How the SSH server answers a recursive SCP upload, `scp -r -t` (amends ADR-0054): `D`, `C` and `E` lines write a tree; a refused file or directory is answered `\x01scp: ...` and the upload goes on, exit status 1; protocol and store errors end it; at most 64 directories entered; `-r -f` stays refused. | Accepted |
 | [0200](ADR-0200-the-shared-stores-are-an-open-extension-point-keyed-by-store-name.md) | The shared stores are an open extension point, keyed by store name (BL-2460; amends ADR-0124 decision 2, ADR-0100's load order and ADR-0195 decision 4): `StoreName` and `StoreChangeName` open value types (snake_case, 1 to 32 characters) beside the frozen `StoreKind` and `StoreChange`, the published `Surly.Surl.Api` keeping its `StoreKind` members and gaining `StoreName` ones; `ISurlStore` (reset, snapshot, load and save through `IStoreFolder`, `Dependencies`, `LoadsAfter`, `Agreements`, operations as data); both orders derived by a stable topological sort and reproducing the code's (load: bus, mail, directory, content, zones, exchanges, which ADR-0100's text misstates); `StoreRegistry` with `GetStore<T>()`, `SurlServerOptions.Stores` and `AdditionalStores`; generic seed, read and list operations on the control endpoint, `Surl.Api` and `surl-mcp`; the `--seed <store>:<operation>[;<argument>=<value>]...` option (exit 2); the `change` filter. Work: BL-2461 to BL-2497. | Accepted | 2026-12-09 |
 | [0201](ADR-0201-a-test-scripts-http-answers-through-the-routes-store.md) | A test scripts HTTP answers through the `routes` store (BL-2539; builds on ADR-0124 decision 5 and ADR-0200): `add_route`, `list_routes` and `read_requests` run through every host's generic store operations; the first matching route answers after the login, faults and the upload limit and before the content store; off unless a route is added; request bodies read back. |
+| [0202](ADR-0202-integrate-with-a-short-lock-verify-outside-confirm-inside.md) | A lane integrates with a short lock: it rebases, builds and runs the fast tests outside `integrate.lock`, then inside it fetches and, if origin is unmoved, moves the task and pushes; if moved, rebases (conflict: release the lock, resolve outside, start over), builds the solution and runs only the test projects `Get-AffectedProjects.ps1` names (full suite when it says so); `dedupe` stays under the lock; amends the integration step of ADR-0029 and ADR-0047 (BL-2546) | Accepted | 2026-12-10 |
