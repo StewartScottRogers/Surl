@@ -8,7 +8,7 @@ depends-on: [BL-2491, BL-2463]
 touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests]
 requirement: FR-060
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2496 — Filter the control endpoint's events by store-change name
 
@@ -43,3 +43,4 @@ and the XML docs where they list the filters.
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. GET /v1/events and /v1/events/wait filter by the change query key
