@@ -5,7 +5,7 @@ namespace Surl.Api;
 
 /// <summary>
 /// An opaque, in-memory snapshot of stores a <see cref="SurlServer"/> holds, each named by a
-/// <see cref="StoreKind"/> and listed in <see cref="Stores"/>: every store the server holds when taken by
+/// store name, listed in <see cref="StoreNames"/> (the built-in ones also in <see cref="Stores"/>): every store the server holds when taken by
 /// <see cref="SurlServer.SnapshotAsync(CancellationToken)"/>, or the named ones alone when taken by
 /// <see cref="SurlServer.SnapshotAsync(IReadOnlyCollection{StoreKind}, CancellationToken)"/> (ADR-0195). It is given
 /// back, whole by <see cref="SurlServer.RestoreAsync(SurlSnapshot, CancellationToken)"/> or some of its stores by
@@ -39,7 +39,7 @@ public sealed class SurlSnapshot
     }
 
     /// <summary>
-    /// The stores the snapshot holds, in the order they were taken, that of
+    /// The built-in stores the snapshot holds, in the order they were taken, that of
     /// <see cref="SurlServer.ResetAsync(CancellationToken)"/>.
     /// </summary>
     public IReadOnlyList<StoreKind> Stores => ComposedSnapshot.Stores;

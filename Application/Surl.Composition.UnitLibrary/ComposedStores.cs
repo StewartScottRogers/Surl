@@ -16,8 +16,7 @@ namespace Surl.Composition;
 /// reset, snapshot and restore one store, a chosen set of stores or all of them together.
 /// <c>Surl.Api</c>, <c>Surl.Mcp</c> and the loopback control endpoint all drive this surface, so they
 /// behave alike; each of the three resets, snapshots and restores every store together.
-/// <c>Surl.Api</c> also takes a chosen set; <c>Surl.Mcp</c> and the control endpoint do not yet
-/// (ADR-0195, decision 9).
+/// <c>Surl.Api</c>, <c>Surl.Mcp</c> and the control endpoint all take a chosen set (ADR-0195).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -96,7 +95,7 @@ public sealed partial class ComposedStores
     /// <summary>
     /// Returns every registered store to its configured state, one at a time in
     /// <see cref="RegisteredStoreOrder"/>. Each publishes one <see cref="StoreChange.Reset"/>, except
-    /// <see cref="StoreKind.Sessions"/> and <see cref="StoreKind.Uploads"/>, which publish one for each
+    /// <see cref="StoreName.Sessions"/> and <see cref="StoreName.Uploads"/>, which publish one for each
     /// kind of server whose state they hold.
     /// </summary>
     /// <param name="cancellationToken">Cancels a wait for the content store's index lock, or for the uploads of the
@@ -109,13 +108,13 @@ public sealed partial class ComposedStores
 
     /// <summary>
     /// Returns one store to its configured state, publishing <see cref="StoreChange.Reset"/> as the
-    /// whole-instance reset does for that store. A reset of <see cref="StoreKind.Mail"/> or
-    /// <see cref="StoreKind.Accounts"/> then runs the agreement the mail store declares with the accounts
+    /// whole-instance reset does for that store. A reset of <see cref="StoreName.Mail"/> or
+    /// <see cref="StoreName.Accounts"/> then runs the agreement the mail store declares with the accounts
     /// (ADR-0195, decision 4; ADR-0200, decision 3).
     /// </summary>
     /// <param name="store">The store.</param>
     /// <param name="cancellationToken">Cancels a wait for the content store's index lock, or, for
-    /// <see cref="StoreKind.Uploads"/>, for the uploads of the S3, Azure Storage or Google Cloud Storage
+    /// <see cref="StoreName.Uploads"/>, for the uploads of the S3, Azure Storage or Google Cloud Storage
     /// servers.</param>
     /// <returns>A task that completes once the store is reset.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="store"/> names no store this instance holds.</exception>
@@ -149,10 +148,10 @@ public sealed partial class ComposedStores
     /// <summary>
     /// Replaces the contents of each store <paramref name="snapshot"/> holds with the snapshot's,
     /// one at a time in the order they were taken, that of <see cref="RegisteredStoreOrder"/>. Each
-    /// publishes one <see cref="StoreChange.Restored"/>, except <see cref="StoreKind.Sessions"/> and
-    /// <see cref="StoreKind.Uploads"/>, which publish one for each kind of server whose state they
+    /// publishes one <see cref="StoreChange.Restored"/>, except <see cref="StoreName.Sessions"/> and
+    /// <see cref="StoreName.Uploads"/>, which publish one for each kind of server whose state they
     /// hold; a restored mail store gives every mailbox a new <c>UIDVALIDITY</c>. A snapshot holding
-    /// exactly one of <see cref="StoreKind.Mail"/> and <see cref="StoreKind.Accounts"/> is followed by
+    /// exactly one of <see cref="StoreName.Mail"/> and <see cref="StoreName.Accounts"/> is followed by
     /// the agreement the mail store declares with the accounts (ADR-0195, decision 4; ADR-0200, decision 3).
     /// </summary>
     /// <param name="snapshot">A snapshot this instance took.</param>

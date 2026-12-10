@@ -571,7 +571,7 @@ var added = server.FindEvents(new SurlEventQuery { StoreName = calendar, Change 
   `services.GetStore<T>()`; `services.Events` is where the store publishes its `StoreChangedEvent`s.
 - Add only: a built-in store's name, a name given twice, a store made under another name or a dependency no store
   registers is an `ArgumentException` at start. The store's `Dependencies` order it in every reset, snapshot and restore;
-  one on `accounts` is refused until BL-2516.
+  it may name any built-in store the instance holds, `accounts` included.
 - `DescribeStores()` lists the seed, read and list operations stores describe, and `RunStoreOperationAsync(store, operation,
   arguments)` runs one (`SurlNotFoundException`, `ArgumentException` or `SurlStoreOperationRefusedException` when it
   cannot); the control endpoint and `surl-mcp` serve the same operations generically.

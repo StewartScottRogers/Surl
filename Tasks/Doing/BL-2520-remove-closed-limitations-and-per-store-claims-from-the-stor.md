@@ -30,10 +30,10 @@ Findings from the 2026-12-09 alignment audit (numbers are the audit's):
 
 ## Acceptance criteria
 
-- [ ] Each of findings 1-7 and 15 above is fixed at the place named, checked against the code it describes.
-- [ ] No document under `Documentation/` or any `CLAUDE.md`/`README.md` in `Application/` names BL-2512, 2514, 2515, 2516 or 2518 as still open.
-- [ ] The Composition `CLAUDE.md` describes the `ComposedStores.<Store>.cs` partials as typed facades over the registrations, and says a new store needs none.
-- [ ] `dotnet build -warnaserror` is clean (XML doc crefs compile).
+- [x] Each of findings 1-7 and 15 above is fixed at the place named, checked against the code it describes.
+- [x] No document under `Documentation/` or any `CLAUDE.md`/`README.md` in `Application/` names BL-2512, 2514, 2515, 2516 or 2518 as still open.
+- [x] The Composition `CLAUDE.md` describes the `ComposedStores.<Store>.cs` partials as typed facades over the registrations, and says a new store needs none.
+- [x] `dotnet build -warnaserror` is clean (XML doc crefs compile).
 
 ## Notes
 
@@ -43,3 +43,4 @@ Findings from the 2026-12-09 alignment audit (numbers are the audit's):
 
 - 2026-12-09: Created by the coordinator from the align-and-document audit of the store refactor.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Findings 1-7 and 15 verified against code and fixed. Finding 15 at Surl.Api/CLAUDE.md:77 was already correct (it says StoreNames lists every store, Stores only built-in); SurlSnapshot.cs summary and Stores doc fixed instead. Added to Composition CLAUDE.md the per-store registration lines naming StoreName. Build clean.

@@ -294,13 +294,12 @@ reset, snapshot and restore. The recipe's calendar depends on `mail`, so a reset
 loading only. `Agreements` are relationships a store declares with partner stores, which the composition runs once after
 a reset or restore reached exactly one of the two (mail and accounts is the built-in one). The order is derived from the
 declarations by a stable topological sort over registration order (`StoreOrdering`); a store that declares nothing
-follows every built-in store, and a cycle ends the start with the same refusal. Limits today:
+follows every built-in store, and a cycle ends the start with the same refusal.
 
-- A dependency on `accounts` is refused ("depends on 'accounts', which no store registers"), so the recipe depends on
-  `mail`; BL-2516 lifts that.
-- The built-in stores' own reset order comes from the `Dependencies` each declares, and a dependency on an optional
-  built-in the instance does not hold (`exchanges` with no AMQP 0-9-1 server) is skipped, so the start goes ahead
-  (ADR-0200, amendment 2026-12-09, BL-2515).
+- A store may depend on any built-in store, `accounts` included: the four every instance holds (content, mail, bus and
+  accounts) are always registered, and a dependency on an optional built-in the instance does not hold (`exchanges`
+  with no AMQP 0-9-1 server) is skipped, so the start goes ahead.
+- The built-in stores' own order comes from the `Dependencies` each declares (ADR-0200, amendment 2026-12-09).
 
 **4. Reach it from the protocol server.** `services.GetStore<T>()` (on `SurlProtocolServices`) finds the one store whose
 `Instance` is a `T`: a test's own store, or the domain object of a built-in one. It throws `InvalidOperationException`
