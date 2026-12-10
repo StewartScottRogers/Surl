@@ -56,3 +56,4 @@ From the 2026-12-09 correctness review of the store refactor (verified scenarios
 ## Log
 
 - 2026-12-09: Created by the coordinator from the correctness review (findings 1, 3, 4).
+- 2026-12-09: Backlog -> Doing.
