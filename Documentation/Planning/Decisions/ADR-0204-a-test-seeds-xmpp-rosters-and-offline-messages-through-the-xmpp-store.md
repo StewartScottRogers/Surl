@@ -65,3 +65,40 @@ Read from source on 2026-12-10:
   versioning, subscription presence and directed presence routing by roster, vCards, MAM archives, removing one item.
 - Cross-protocol: a test seeds a roster over `--seed`, `Surl.Api` or the control endpoint and reads what the XMPP client
   sent while the account was away back through `list_offline_messages`.
+
+## Amendment 2026-12-10 (BL-2567): a client sets its own roster and presence follows the roster
+
+- **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-10. Judged by RFC 6121
+  sections 2 and 3 (ADR-0083). This replaces decision 3's "not served yet" for the client's roster `set`, roster
+  pushes and subscription presence, and the first bullet of Consequences for those.
+
+1. **Roster set (2.3).** An IQ `set` of one roster `item` from a stream, to nobody or its own bare JID, adds the item or
+   replaces its `name` and groups in place (the subscription and pending state are the server's, never the client's, 2.3.3).
+   `subscription='remove'` deletes it (2.5), and a contact that was `to` or `both` gets `unsubscribe`, one that was
+   `from` or `both` gets `unsubscribed`. The answer is an empty result. Refusals: more than one item, no item or no `jid`
+   `bad-request` (modify); a `jid` that is not a bare JID `jid-malformed` (modify); an empty group or text over 65536
+   characters `not-acceptable` (modify); a contact not on the roster to remove `item-not-found` (cancel); a roster full
+   (1000 items, 1000 accounts) `resource-constraint` (wait); another account's roster `forbidden` (cancel).
+2. **Roster push (2.1.6).** Each stream that has asked for its roster (a roster `get`) is the account's interested
+   stream. A change to an item shown to clients (including the requester's own) is pushed to every interested stream
+   of the account as an IQ `set` with id `roster-push-<n>` (a counter per server instance), before the requester's result.
+3. **Subscription (section 3).** The store's `XmppRosterItem` gains `PendingOut` (`ask='subscribe'`) and `PendingIn`,
+   defaulting false, so the seeds and `list_roster_items` are unchanged. `subscribe` marks both sides pending and is
+   delivered, stamped with both bare JIDs, to the addressee's available streams; with none it waits as `PendingIn` and is
+   delivered when a stream of the addressee first sends available presence. A contact that only asked is not a roster
+   item (3.1.3) and is not shown or pushed until approved. `subscribed` needs the approver's pending request (else it is
+   dropped and noted) and moves the approver to `from`/`both` and the requester to `to`/`both`; `unsubscribe` and
+   `unsubscribed` take the matching direction away and clear pending state, leaving no item behind for a request that
+   only asked. Each changed shown item is pushed and each stanza delivered to the addressee's available streams.
+4. **Presence by the roster.** Undirected available and unavailable presence is delivered to the available streams of
+   contacts whose item is `from` or `both` (4.2.2, 4.5.2); a stream's first available presence is also shown the last
+   presence of the available streams of the contacts it is subscribed to (`to` or `both`) and its waiting requests.
+   Directed available and unavailable presence goes to the addressed full JID's stream or to the available streams of the
+   bare JID, whatever the roster says (4.6); undirected or directed probes and errors, and a subscription to the server
+   or to oneself, are dropped as before. "Available" for presence means a stream that sent presence and has not gone
+   unavailable.
+5. **Events, reset, snapshot.** A live roster change publishes `StoreChangedEvent` `Written` (or `Deleted` for a removal)
+   named `<account> roster <contact>` with the stream's exchange ID. Reset, snapshot and restore copy pending flags with
+   the items (the roster is part of the book). Stream state (interest in pushes, last presence) is not store state.
+6. **Still not served:** roster versioning (`ver`), presence probes, the presence a server sends on approval (3.1.5) or
+   cancellation (3.2.2), delivery of a subscription answer to an account with no available stream, vCards, MAM.

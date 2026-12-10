@@ -158,23 +158,66 @@ public sealed class XmppAccountBook(TimeProvider timeProvider)
     /// </summary>
     /// <param name="account">The account's bare JID.</param>
     /// <returns>The query's text.</returns>
-    internal string RosterQuery(string account)
+    internal string RosterQuery(string account) => XmppRosterText.Query(RosterOf(account));
+
+    /// <summary>
+    /// Changes one item of an account's roster as a live exchange asked (RFC 6121 2.3 and 3), making the account when
+    /// it is not in the book. An item keeps its place on the roster when it is replaced.
+    /// </summary>
+    /// <param name="account">The account's bare JID.</param>
+    /// <param name="contact">The contact's bare JID.</param>
+    /// <param name="change">Gets the item now held, or <see langword="null"/>, and returns the item to hold, or <see langword="null"/> for none.</param>
+    /// <param name="exchangeId">The exchange the change is made for.</param>
+    /// <returns>The item before and after; refused when the book is full.</returns>
+    internal RosterChange ChangeRosterItem(string account, string contact, Func<XmppRosterItem?, XmppRosterItem?> change, long exchangeId)
     {
-        var items = RosterOf(account);
-        return items.Count == 0
-            ? XmppStanzaText.EmptyRoster
-            : $"<query xmlns='{XmppStanzaText.Roster}'>{string.Concat(items.Select(RosterItemText))}</query>";
+        var key = account.ToLowerInvariant();
+        var contactKey = contact.ToLowerInvariant();
+        XmppRosterItem? before;
+        XmppRosterItem? after;
+        lock (gate)
+        {
+            accounts.TryGetValue(key, out var held);
+            var at = held?.Roster.FindIndex(existing => existing.Contact == contactKey) ?? -1;
+            before = at < 0 ? null : held!.Roster[at];
+            after = change(before);
+            if (before is null && after is null)
+            {
+                return new RosterChange(null, null, false);
+            }
+
+            if (before is null && IsFullFor(held))
+            {
+                return new RosterChange(null, null, true);
+            }
+
+            held ??= accounts[key] = new Held([], []);
+            StoreRosterItem(held.Roster, at, after);
+        }
+
+        Events.Publish(new StoreChangedEvent(StoreName, after is null ? StoreChange.Deleted : StoreChange.Written, $"{key} roster {contactKey}", null, exchangeId));
+        return new RosterChange(before, after, false);
     }
 
-    // RFC 6121 2.1.2: jid, name, subscription, then one group element each.
-    private static string RosterItemText(XmppRosterItem item)
-    {
-        var name = item.Name is null ? string.Empty : $" name='{Escaped(item.Name)}'";
-        var groups = string.Concat(item.Groups.Select(group => $"<group>{Escaped(group)}</group>"));
-        return $"<item jid='{Escaped(item.Contact)}'{name} subscription='{item.Subscription}'" + (groups.Length == 0 ? "/>" : $">{groups}</item>");
-    }
+    // Whether a new roster item has no room: the account is not in a full book, or its roster is full; the caller holds the gate.
+    private bool IsFullFor(Held? held) =>
+        held is null ? accounts.Count >= MaxAccounts : held.Roster.Count >= MaxRosterItemsPerAccount;
 
-    private static string Escaped(string text) => System.Security.SecurityElement.Escape(text);
+    private static void StoreRosterItem(List<XmppRosterItem> roster, int at, XmppRosterItem? item)
+    {
+        if (item is null)
+        {
+            roster.RemoveAt(at);
+        }
+        else if (at < 0)
+        {
+            roster.Add(item);
+        }
+        else
+        {
+            roster[at] = item;
+        }
+    }
 
     /// <summary>The items of an account's roster, in the order added; none for an account not in the book.</summary>
     /// <param name="account">The account's bare JID.</param>

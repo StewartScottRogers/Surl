@@ -22,13 +22,16 @@ Follow-up of BL-2541 (ADR-0204), which seeds and serves rosters and offline mess
 
 ## Acceptance criteria
 
-- [ ] A roster set adds, replaces or removes an item in the xmpp store, is answered with an empty result and pushed to the account's other interested streams, with byte-script tests.
-- [ ] Directed presence and presence subscription requests follow the roster, with byte-script tests.
-- [ ] Reset, snapshot, restore and --aihelp match; Measure-CodeQuality.ps1 -Library reports 0 failing members for each library changed.
+- [x] A roster set adds, replaces or removes an item in the xmpp store, is answered with an empty result and pushed to the account's other interested streams, with byte-script tests.
+- [x] Directed presence and presence subscription requests follow the roster, with byte-script tests.
+- [x] Reset, snapshot, restore and --aihelp match; Measure-CodeQuality.ps1 -Library reports 0 failing members for each library changed.
 
 ## Notes
+
+Extended XmppAccountBook (ChangeRosterItem, PendingOut/PendingIn on XmppRosterItem), new XmppRosterRouting and XmppRosterText; ADR-0204 amended. Not served: ver, probes, presence on approval/cancel (ADR-0204 amendment item 6).
 
 ## Log
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Delivered by a subagent; started 20:1x UTC, integrating from 20:21:32Z. Measure-CodeQuality -Library Surl.Extended.Protocol.Xmpp.UnitLibrary: line 100, branch 100, 0 failing.

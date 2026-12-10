@@ -493,11 +493,9 @@ public sealed partial class XmppStanzaRouterTests
     }
 
     [TestMethod]
-    [DataRow("<presence to='romeo@im.example.com'/>")]
-    [DataRow("<presence to='romeo@im.example.com' type='subscribe'/>")]
     [DataRow("<presence type='probe'/>")]
     [DataRow("<presence type='error'><priority>500</priority></presence>")]
-    public async Task AnswerAsync_DirectedOrSubscriptionPresence_IsDropped(string presence)
+    public async Task AnswerAsync_UndirectedProbeOrErrorPresence_IsDropped(string presence)
     {
         var server = NewServer();
         var juliet = await OpenAsync(server, "juliet", "balcony");

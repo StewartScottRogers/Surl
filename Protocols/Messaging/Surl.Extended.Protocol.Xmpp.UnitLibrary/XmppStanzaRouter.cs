@@ -64,6 +64,8 @@ internal sealed class XmppStanzaRouter(
 
     private readonly XmppJid ownBareJid = XmppJid.Parse(session.BareJid)!;
 
+    private readonly XmppRosterRouting roster = new(registry, context);
+
     /// <summary>
     /// Answers or routes one stanza (<c>message</c>, <c>presence</c> or <c>iq</c> in <c>jabber:client</c>).
     /// </summary>
@@ -111,7 +113,7 @@ internal sealed class XmppStanzaRouter(
         return stanza.Name.LocalName switch
         {
             "message" => RouteMessageAsync(stanza, target),
-            "presence" => AnswerPresenceAsync(stanza, isDirected: to is not null),
+            "presence" => AnswerPresenceAsync(stanza, to is null ? null : target),
             _ => AnswerIqAsync(stanza, target, id!),
         };
     }
@@ -181,18 +183,24 @@ internal sealed class XmppStanzaRouter(
 
     private XElement Routed(XElement message) => XElement.Parse(XmppStanzaText.Routed(message, session.FullJid));
 
-    // RFC 6121 4.7.2.3 and 4.5.1; with no rosters, directed and subscription presence go nowhere (3.1.3).
-    private Task AnswerPresenceAsync(XElement presence, bool isDirected)
+    // RFC 6121 4.7.2.3, 4.5.1 and section 3; a target is set for directed presence.
+    private Task AnswerPresenceAsync(XElement presence, XmppJid? target)
     {
         var type = (string?)presence.Attribute("type");
-        if (isDirected || type is not (null or "unavailable"))
+        if (target is not null)
         {
-            return DropAsync(presence, "there are no rosters to route it by");
+            return AnswerDirectedPresence(presence, type, target);
+        }
+
+        if (type is not (null or "unavailable"))
+        {
+            return DropAsync(presence, "only available and unavailable presence is undirected");
         }
 
         if (type is not null)
         {
             registry.SetPresence(session, isAvailable: false, session.Priority);
+            roster.Broadcast(session, XmppStanzaText.Routed(presence, session.FullJid));
             context.Log.Note($"{session.FullJid} is unavailable.");
             return Task.CompletedTask;
         }
@@ -203,10 +211,43 @@ internal sealed class XmppStanzaRouter(
             return ReplyErrorAsync(presence, Modify, "bad-request");
         }
 
-        registry.SetPresence(session, isAvailable: true, priority.Value);
+        var isFirst = session.Presence is null;
+        var routed = XmppStanzaText.Routed(presence, session.FullJid);
+        registry.SetPresence(session, isAvailable: true, priority.Value, routed);
+        roster.Broadcast(session, routed);
         context.Log.Note($"{session.FullJid} is available at priority {priority.Value}.");
+        if (isFirst)
+        {
+            roster.Greet(session);
+        }
+
         DeliverOffline(priority.Value);
         return Task.CompletedTask;
+    }
+
+    // RFC 6121 3.1 to 3.4 for the four subscription types, 4.6 for presence sent to one contact; anything else is dropped.
+    private Task AnswerDirectedPresence(XElement presence, string? type, XmppJid target)
+    {
+        if (type is "subscribe" or "subscribed" or "unsubscribe" or "unsubscribed")
+        {
+            if (target.Localpart is null || target.HasBare(session.BareJid))
+            {
+                return DropAsync(presence, "a subscription needs another account to be addressed");
+            }
+
+            roster.Subscription(type, session.BareJid, target.Bare, presence);
+            return Task.CompletedTask;
+        }
+
+        if (type is not (null or "unavailable"))
+        {
+            return DropAsync(presence, "only available, unavailable and subscription presence is directed");
+        }
+
+        var recipients = target.Resource is null
+            ? registry.PresentStreams(target.Bare)
+            : registry.Bound(target) is { Presence: not null } bound ? [bound] : [];
+        return recipients.Count == 0 ? DropAsync(presence, $"{target.Bare} has no stream to show it to") : Deliver(presence, recipients);
     }
 
     // XEP-0160 2: the messages held for the account go to a stream that becomes available with a priority of 0 or more.
@@ -257,7 +298,7 @@ internal sealed class XmppStanzaRouter(
 
         var answer = target.Resource is null ? Answer((string)iq.Attribute("type")!, iq.Elements().Single(), target) : Unavailable;
         return answer.Condition is { } condition
-            ? ReplyErrorAsync(iq, Cancel, condition)
+            ? ReplyErrorAsync(iq, answer.ErrorType, condition)
             : write(XmppStanzaText.Result(id, (string?)iq.Attribute("to"), session.FullJid, answer.Payload));
     }
 
@@ -285,14 +326,34 @@ internal sealed class XmppStanzaRouter(
     // RFC 6121 8.5.1 and 8.5.2.2.3: an account with no bound stream answers nothing.
     private IqAnswer AccountAnswer(string type, XElement child, XmppJid target)
     {
+        if (type == "set" && child.Name == RosterQuery)
+        {
+            return RosterSet(child, target);
+        }
+
         if (!registry.HasBound(target))
         {
             return Unavailable;
         }
 
-        return type == "get" && child.Name == RosterQuery && target.HasBare(session.BareJid)
-            ? new(registry.Book.RosterQuery(session.BareJid), null)
-            : Discovery(type, child, XmppStanzaText.AccountInfo);
+        if (type == "get" && child.Name == RosterQuery && target.HasBare(session.BareJid))
+        {
+            registry.MarkRosterRequested(session);
+            return new(registry.Book.RosterQuery(session.BareJid), null);
+        }
+
+        return Discovery(type, child, XmppStanzaText.AccountInfo);
+    }
+
+    // RFC 6121 2.3: a stream sets its own account's roster and no other.
+    private IqAnswer RosterSet(XElement query, XmppJid target)
+    {
+        if (!target.HasBare(session.BareJid))
+        {
+            return new(string.Empty, "forbidden");
+        }
+
+        return roster.Set(session, query) is { } refusal ? new(string.Empty, refusal.Condition, refusal.Type) : EmptyResult;
     }
 
     // XEP-0030 3.1, 3.2 and 4.1.
@@ -345,5 +406,5 @@ internal sealed class XmppStanzaRouter(
     }
 
     // What the server answers an IQ get or set with: a result payload, or an error condition.
-    private sealed record IqAnswer(string Payload, string? Condition);
+    private sealed record IqAnswer(string Payload, string? Condition, string ErrorType = Cancel);
 }

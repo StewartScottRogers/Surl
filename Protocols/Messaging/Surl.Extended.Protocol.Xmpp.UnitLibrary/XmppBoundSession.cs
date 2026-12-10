@@ -31,6 +31,12 @@ internal sealed class XmppBoundSession(string bareJid, string resource, Action<s
     /// </summary>
     public bool IsAvailable { get; set; } = true;
 
+    /// <summary>Whether the stream has asked for its roster, which makes it interested in roster pushes (RFC 6121 2.1.6). Changed only under the registry's lock.</summary>
+    public bool RosterRequested { get; set; }
+
+    /// <summary>The stream's last available presence as it is routed (from its full JID); <see langword="null"/> before it sends one and after it goes unavailable. Changed only under the registry's lock.</summary>
+    public string? Presence { get; set; }
+
     /// <summary>The priority its last undirected presence named; 0 until it sends one. Changed only under the registry's lock.</summary>
     public int Priority { get; set; }
 
