@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Api, Application/Surl.Mcp.UnitLibrary, Application/Surl.Control.UnitLibrary, Application/Surl.Cli.UnitLibrary, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2539 — Let a test script HTTP responses for any method from every host
 
@@ -50,3 +50,4 @@ only in what the server answers, and must stay off unless asked (secure by defau
 - 2026-12-10: Design in ADR-0201 (and an ADR-0124 amendment): a `routes` store (`add_route`, `list_routes`, `read_requests`) reached by every host through the generic store operations, first matching route answers after login, faults and the upload limit and before the content store, off unless a route is added, request bodies kept (1 MiB, newest 1000) and read back. One focused run, so no split.
 - 2026-12-10: Built: `ScriptedHttpResponses`, `ScriptedHttpRoute`, `ScriptedHttpRequest`, `CappedCaptureStream` and `HttpRequestAnswerer.ScriptedResponses.cs` in Surl.Protocol.Http.UnitLibrary (HTTP/1.x, h2, h2c, HTTP/3); `ScriptedResponseStoreRegistration` and `ComposedProtocolServices.RegisterScriptedResponses` in Surl.Composition; the `--aihelp http` paragraph and example. Tests: Http (book, answerer, stream), Composition (store, `--seed`, control target), Api (store operation, reset, `--seed`), Mcp. Measure-CodeQuality: Surl.Protocol.Http.UnitLibrary 100/100, 0 failing; Surl.Composition.UnitLibrary 0 failing; Surl.Cli.UnitLibrary 0 failing.
 - 2026-12-10: Deviation to report: the store joins every instance that serves `http` or `https`, so four existing tests that pinned the exact list of held stores for an http instance gained the `routes` name (`Amqp0ExchangeStoreTests`, `Mqtt5SessionStoreTests`, `ComposedStoresTests` two tests) and the `http` examples pin in `AiHelpExamplesTests` gained one entry; no behaviour with no route changed.
+- 2026-12-10: Doing -> Done. A test scripts HTTP answers for any method through the routes store from --seed, Surl.Api, the control endpoint and surl-mcp, and reads request bodies back (ADR-0201)
