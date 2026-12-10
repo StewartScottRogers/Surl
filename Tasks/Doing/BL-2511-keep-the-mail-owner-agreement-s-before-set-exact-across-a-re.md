@@ -41,3 +41,4 @@ BL-2470 also left out-of-date doc comments in `ComposedStores.cs` (around the ol
 
 - 2026-12-09: Created.
 - 2026-12-09: Filed by the coordinator from BL-2470's report.
+- 2026-12-09: Backlog -> Doing.
