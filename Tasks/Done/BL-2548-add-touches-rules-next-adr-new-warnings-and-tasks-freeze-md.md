@@ -8,7 +8,7 @@ depends-on: []
 touches: [.claude/skills/task-board/SKILL.md, .claude/skills/task-board/task-board.ps1, .claude/agents/task-planner.md, Tasks/Freeze.md]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2548 — Add touches rules, next-adr, new warnings and Tasks/Freeze.md to the task board
 
@@ -44,3 +44,4 @@ Scratch board check (a temporary copy of Tasks, the skill folder and the Decisio
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
 - 2026-12-10: Deferred -> Backlog. Stewart gave the go on 2026-12-10: Phase A starts after PR #200 merged
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. Touches rules, next-adr, new warnings and Tasks/Freeze.md done and verified on a scratch board; build clean, 83 fast test projects passed.
