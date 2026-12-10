@@ -66,7 +66,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
 - `SurlServerCompositionSeams.AdditionalStores` (`AdditionalStore(StoreName Name, Func<ComposedProtocolServices, ISurlStore> Create)`,
   ADR-0200 decision 4, BL-2475): after the built-ins load, `ComposeUnderTheLockAsync` creates each in list order (before any
   additional protocol server, so its `Create` can call `GetStore<T>()`), adds it with `StoreRegistry.Add`, then walks the registry
-  again to load them. A built-in name, a name given twice, a dependency no store registers, or a store made with another name than
+  again to load them. A built-in name (`served_content` included), a name given twice, a folder that is not a store name or is a built-in's (`StoreFolderNames`, BL-2526), a dependency no store registers (`served_content` included), or a store made with another name than
   declared is `(2)` with `StoreRegistrationException`'s text and binds nothing. `ComposedStores` takes them last, in
   `StoreOrdering.DeriveResetOrder`'s order, so a store with no dependency follows every built-in. Whether a store on disk refuses
   reset, snapshot and restore is the store's own. Tests: `SurlServerCompositionTests.AdditionalStores.cs`.

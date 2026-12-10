@@ -152,7 +152,7 @@ internal sealed class MailStoreRegistration : ISurlStore
         }
 
         var memory = new InMemoryContentFileSystem(timeProvider, MaxCopiedBytes);
-        var virtualMailPath = Path.Join(InMemoryContentFileSystem.RootPath, ".surl", "mail");
+        var virtualMailPath = Path.Join(InMemoryContentFileSystem.RootPath, ContentFileSystemStoreFolder.StateFolderName, StoreFolderNames.Mail);
         await CopyFolderAsync(context.Folder, string.Empty, memory, virtualMailPath, cancellationToken);
         return await build(new MailStoreFiles(memory, virtualMailPath), path => context.Folder.Description + path[virtualMailPath.Length..]);
     }

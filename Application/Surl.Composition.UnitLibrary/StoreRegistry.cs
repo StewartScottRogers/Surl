@@ -9,6 +9,9 @@ namespace Surl.Composition;
 /// </summary>
 public sealed class StoreRegistry
 {
+    /// <summary>The name every instance's content store of the served root is registered under, which no host's store may take.</summary>
+    internal static readonly StoreName ServedContentName = new("served_content");
+
     private readonly List<ISurlStore> stores = [];
     private readonly HashSet<StoreName> heldNames = [];
 
@@ -20,14 +23,20 @@ public sealed class StoreRegistry
     /// <param name="isHeld">Whether the instance holds the store; a store that is not held is registered but not run.</param>
     /// <exception cref="ArgumentNullException"><paramref name="store"/> is <see langword="null"/>.</exception>
     /// <exception cref="StoreRegistrationException">
-    /// The store's name is <c>default</c>, is a built-in store's, or is already registered.
+    /// The store's name is <c>default</c>, is a built-in store's (<c>served_content</c>, which every instance holds, included),
+    /// or is already registered, or its folder under <c>.surl</c> is not a store name or is one a built-in store uses.
     /// </exception>
     public void Add(ISurlStore store, bool isHeld = true)
     {
         ArgumentNullException.ThrowIfNull(store);
-        if (store.Name.IsWellKnown)
+        if (store.Name.IsWellKnown || store.Name == ServedContentName)
         {
             throw new StoreRegistrationException(store.Name, $"The store name '{store.Name.Text}' is a built-in store's.");
+        }
+
+        if (store.Name.Text.Length > 0 && StoreFolderNames.RefusalFor(store) is { } folderRefusal)
+        {
+            throw new StoreRegistrationException(store.Name, folderRefusal);
         }
 
         AddBuiltIn(store, isHeld);

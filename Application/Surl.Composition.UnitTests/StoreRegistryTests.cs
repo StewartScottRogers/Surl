@@ -67,6 +67,72 @@ public sealed class StoreRegistryTests
     }
 
     [TestMethod]
+    public void Add_TheServedContentName_IsRefusedAsABuiltInStores()
+    {
+        var registry = new StoreRegistry();
+
+        var refusal = Assert.ThrowsExactly<StoreRegistrationException>(() => registry.Add(new TestStore("served_content")));
+
+        Assert.AreEqual("The store name 'served_content' is a built-in store's.", refusal.Message);
+    }
+
+    [TestMethod]
+    [DataRow("bus")]
+    [DataRow("mail")]
+    [DataRow("ldap")]
+    [DataRow("objects")]
+    [DataRow("dns")]
+    [DataRow("amqp0")]
+    [DataRow("lock")]
+    [DataRow("accounts")]
+    [DataRow("proxy_accounts")]
+    public void Add_AStoreWhoseFolderIsABuiltInStores_IsRefused(string folder)
+    {
+        var registry = new StoreRegistry();
+
+        var refusal = Assert.ThrowsExactly<StoreRegistrationException>(
+            () => registry.Add(new CalendarTestStore("calendar") { FolderName = folder }));
+
+        Assert.AreEqual($"The store 'calendar' has the folder name '{folder}', which a built-in store uses.", refusal.Message);
+        Assert.IsEmpty(registry.Stores);
+    }
+
+    [TestMethod]
+    [DataRow("lock")]
+    [DataRow("objects")]
+    [DataRow("amqp0")]
+    public void Add_AStoreNamedLikeABuiltInStoresFolder_IsRefused(string name)
+    {
+        var refusal = Assert.ThrowsExactly<StoreRegistrationException>(() => new StoreRegistry().Add(new CalendarTestStore(name)));
+
+        Assert.AreEqual($"The store '{name}' has the folder name '{name}', which a built-in store uses.", refusal.Message);
+    }
+
+    [TestMethod]
+    [DataRow("..")]
+    [DataRow(".")]
+    [DataRow("a/b")]
+    [DataRow("Calendar")]
+    [DataRow("hidden-share-names")]
+    public void Add_AStoreWhoseFolderIsNotAStoreName_IsRefused(string folder)
+    {
+        var refusal = Assert.ThrowsExactly<StoreRegistrationException>(
+            () => new StoreRegistry().Add(new CalendarTestStore("calendar") { FolderName = folder }));
+
+        StringAssert.StartsWith(refusal.Message, $"The store 'calendar' has the folder name '{folder}', which is not snake_case ASCII");
+    }
+
+    [TestMethod]
+    public void Add_AStoreWithItsOwnFolder_IsRegistered()
+    {
+        var registry = new StoreRegistry();
+
+        registry.Add(new CalendarTestStore("calendar") { FolderName = "calendar_files" });
+
+        Assert.HasCount(1, registry.Stores);
+    }
+
+    [TestMethod]
     public void Find_ByName_FindsARegisteredStoreAndMissesAnother()
     {
         var registry = new StoreRegistry();

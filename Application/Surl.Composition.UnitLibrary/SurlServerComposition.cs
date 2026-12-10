@@ -310,7 +310,7 @@ public static partial class SurlServerComposition
                 await new MessageBusStoreRegistration(bus).LoadAsync(context, token);
                 return (bus, null);
             },
-            "bus"));
+            MessageBusFiles.StateFolderName));
         registry.AddBuiltIn(new LoadedServiceStore<MailboxStore>(
             StoreName.Mail,
             [StoreName.Bus],
@@ -326,20 +326,20 @@ public static partial class SurlServerComposition
                     return (null, MailboxComposition.DescribeRouteFailure(failure));
                 }
             },
-            "mail"));
+            StoreFolderNames.Mail));
         registry.AddBuiltIn(new LoadedServiceStore<LdapProtocolServer>(
             StoreName.Directory,
             [StoreName.Mail],
             async (context, token) =>
                 (await LdapDirectoryStoreRegistration.LoadAsync(
                     context, authenticationPolicy, isTlsUpgradeAvailable, timeProvider, events, token), null),
-            "ldap"));
+            StoreFolderNames.Ldap));
         registry.AddBuiltIn(new LoadedServiceStore<ObjectMetadataIndex>(
             StoreName.Content,
             [StoreName.Directory],
             async (context, token) =>
                 (await ContentStoreRegistration.LoadAsync(context, fileSystem, ComposeServedRoot(commandLine), events, token), null),
-            "objects"));
+            ObjectMetadataIndex.ObjectsFolderName));
         registry.AddBuiltIn(new LoadedServiceStore<DnsZoneSet>(
             StoreName.Zones,
             [StoreName.Content],

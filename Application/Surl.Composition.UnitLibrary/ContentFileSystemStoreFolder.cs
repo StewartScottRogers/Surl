@@ -64,6 +64,11 @@ public sealed class ContentFileSystemStoreFolder : IStoreFolder
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentException.ThrowIfNullOrEmpty(dataDirectory);
         ArgumentException.ThrowIfNullOrEmpty(folderName);
+        if (folderName.Split('/').Any(IsRefusedSegment))
+        {
+            throw new ArgumentException($"The folder name '{folderName}' is not one folder under .surl.", nameof(folderName));
+        }
+
         return new(fileSystem, Path.Join(dataDirectory, StateFolderName, folderName), isDurable, isReadOnly: false);
     }
 

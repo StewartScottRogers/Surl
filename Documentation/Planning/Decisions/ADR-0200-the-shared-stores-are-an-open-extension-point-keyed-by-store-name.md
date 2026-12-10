@@ -605,3 +605,24 @@ named by `stores` in ADR-0195's three hosts" and decision 5 that `surl-mcp` serv
 3. **`run_store_operation` was already open.** It takes any store name (BL-2487), so the statement in decision 5 that
    `surl-mcp` serves the built-in stores' operations only is superseded: any store a test registers is reachable through the
    stores' tools.
+
+## Amendment 2026-12-09 (BL-2526): a host's store may not take a built-in's folder or leave `.surl`
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-09. Decision 2 lets a store choose its
+`FolderName`, and the start loads a store from, and saves it to, `<data directory>/.surl/<FolderName ?? name>`; nothing
+checked it, so a store named or foldered `objects` wrote into the object metadata index, and a folder of `..` left `.surl`.
+
+1. **A folder name follows the `StoreName` rule** (snake_case ASCII, a-z, 0-9, `_`, starting with a letter, 1 to 32 characters),
+   which has no `.`, `..`, `/`, `\`, `:` or `-`. `StoreRegistry.Add` refuses one that does not, for `FolderName` or, when it is
+   `null`, for the store's name: `The store 'calendar' has the folder name '..', which is not snake_case ASCII (a-z, 0-9, _),
+   starting with a letter, 1 to 32 characters.`
+2. **Reserved folders**, listed from the code in `StoreFolderNames`: `bus`, `mail`, `ldap`, `objects`, `dns`, `amqp0`, `lock`
+   (the data directory lock's file), and each well-known store name (a built-in with no folder of its own loads from its
+   name). `.surl/hidden-share-names` is outside the rule already. A reserved one is refused:
+   `The store 'calendar' has the folder name 'objects', which a built-in store uses.`
+3. **`served_content`** is reserved as a built-in name and refused with decision 4's text, `The store name 'served_content' is a
+   built-in store's.` It is registered for the servers only and the registry stores are reset from does not hold it, so a store
+   that declares it in `Dependencies` or `LoadsAfter` is refused as `The store 'calendar' depends on 'served_content', which no
+   store registers.`; before, it passed the first check and threw an uncaught `StoreRegistrationException` from the second.
+4. Each refusal is exit 2 before anything binds and sets `IsStoreRegistrationRefusal`. `ContentFileSystemStoreFolder.ForStore`
+   also throws `ArgumentException` for a folder name with an empty, `.`, `..`, `\` or `:` segment.

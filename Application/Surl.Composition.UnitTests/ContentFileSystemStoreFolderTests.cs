@@ -189,6 +189,8 @@ public sealed class ContentFileSystemStoreFolderTests
         Assert.ThrowsExactly<ArgumentNullException>(() => ContentFileSystemStoreFolder.ForStore(null!, "d", "f", false));
         Assert.ThrowsExactly<ArgumentException>(() => ContentFileSystemStoreFolder.ForStore(fileSystem, "", "f", false));
         Assert.ThrowsExactly<ArgumentException>(() => ContentFileSystemStoreFolder.ForStore(fileSystem, "d", "", false));
+        Assert.ThrowsExactly<ArgumentException>(() => ContentFileSystemStoreFolder.ForStore(fileSystem, "d", "..", false));
+        Assert.ThrowsExactly<ArgumentException>(() => ContentFileSystemStoreFolder.ForStore(fileSystem, "d", "a/../..", false));
         Assert.ThrowsExactly<ArgumentNullException>(() => ContentFileSystemStoreFolder.ForStateRoot(null!, "d", false));
         Assert.ThrowsExactly<ArgumentException>(() => ContentFileSystemStoreFolder.ForStateRoot(fileSystem, "", false));
     }

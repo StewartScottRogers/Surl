@@ -91,6 +91,44 @@ public sealed partial class SurlServerCompositionTests
     }
 
     [TestMethod]
+    public async Task ComposeAsync_AnAdditionalStoreInABuiltInStoresFolder_IsRefusedAndNothingIsBound()
+    {
+        var start = await StartWithAdditionalStoresAsync(
+            new StartTestSeams(), [], Calendar(new CalendarTestStore("calendar") { FolderName = "objects" }));
+
+        AssertRefused(start, "(2) The store 'calendar' has the folder name 'objects', which a built-in store uses.");
+    }
+
+    [TestMethod]
+    public async Task ComposeAsync_AnAdditionalStoreWhoseFolderLeavesSurl_IsRefusedAndNothingIsBound()
+    {
+        var start = await StartWithAdditionalStoresAsync(
+            new StartTestSeams(), [], Calendar(new CalendarTestStore("calendar") { FolderName = ".." }));
+
+        Assert.IsNull(start.Serving);
+        Assert.AreEqual(SurlExitCode.FailedInit, start.Failure!.ExitCode);
+        Assert.IsTrue(start.Failure.IsStoreRegistrationRefusal);
+        StringAssert.StartsWith(start.Failure.Lines[0], "(2) The store 'calendar' has the folder name '..', which is not snake_case ASCII");
+    }
+
+    [TestMethod]
+    public async Task ComposeAsync_AnAdditionalStoreNamedServedContent_IsRefusedAsABuiltInStores()
+    {
+        var start = await StartWithAdditionalStoresAsync(new StartTestSeams(), [], Calendar(new CalendarTestStore("served_content")));
+
+        AssertRefused(start, "(2) The store name 'served_content' is a built-in store's.");
+    }
+
+    [TestMethod]
+    public async Task ComposeAsync_AnAdditionalStoreDependingOnServedContent_IsRefusedAndLeaksNothing()
+    {
+        var start = await StartWithAdditionalStoresAsync(
+            new StartTestSeams(), [], Calendar(new CalendarTestStore("calendar", "served_content")));
+
+        AssertRefused(start, "(2) The store 'calendar' depends on 'served_content', which no store registers.");
+    }
+
+    [TestMethod]
     public async Task ComposeAsync_AnAdditionalStoreNamedTwice_IsRefused()
     {
         var start = await StartWithAdditionalStoresAsync(
