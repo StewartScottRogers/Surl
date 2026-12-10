@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.McpServing.UnitLibrary/McpStdioSession.cs, Protocols/Http/Surl.McpServing.UnitTests, Application/Surl.Composition.UnitLibrary/McpStdioComposition.cs, Application/Surl.Composition.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2538 — Check mcp+stdio against the stand-in properties and publish its exchanges
 
@@ -47,3 +47,4 @@ From the 2026-12-10 stand-in fitness audit (documentation only, unverified in co
   ID (`McpStdioSession.RunAsync` `exchangeId`), `ExchangeEndedEvent`. Tests: `McpStdioExchangeEventsTests`,
   `McpStdioSessionTests`. Refusal texts, `--aihelp` prose, FR-060 and the Composition `CLAUDE.md` updated. Measured, all 0
   failing: McpServer, Composition, Core, Output, Cli libraries.
+- 2026-12-10: Doing -> Done. mcp+stdio publishes its session as one exchange on a host-given event publisher; faults stay refused (ADR-0162 amendment 1)
