@@ -1,0 +1,47 @@
+---
+id: BL-2518
+title: Accept any registered store name in surl-mcp's store filter and stores arguments
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: []
+touches: [Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests, Application/Surl.Mcp]
+requirement: none
+created: 2026-12-09
+completed:
+---
+# BL-2518 — Accept any registered store name in surl-mcp's store filter and stores arguments
+
+## Goal
+
+An agent using surl-mcp can name a test's own store (for example `calendar`) wherever a tool takes a store name,
+as it already can through Surl.Api and the control endpoint.
+
+## Context
+
+- ADR-0200: store names are open; a custom store registered through `SurlServerOptions.Stores` (BL-2476) is a store
+  like any built-in one.
+- surl-mcp's `store` filter on `get_events`/`wait_for_event` and the `stores` array on the reset and snapshot tools
+  are JSON-schema `enum`s of the 13 built-in names (`Application/Surl.Mcp.UnitLibrary/EventToolFilter.cs` and the
+  store-argument schemas read by `StoreArguments`), so a custom name is refused before the server sees it.
+  `run_store_operation` (BL-2487) already takes any name. Found by BL-2495, which documents this as a limitation in
+  `Documentation/Wiki/Surl-As-A-Stand-In.md`.
+
+## Acceptance criteria
+
+- [ ] The schemas take a store name as a string with the store-name pattern (lower-case letters, digits, single
+      underscores) instead of an enum, and the description lists the built-in names as examples.
+- [ ] A name no store of the server holds gives `isError: true` with a reason naming it; a malformed name gives the
+      same text as today's invalid-name refusals.
+- [ ] A test registers `calendar` through `SurlServerOptions.Stores`, then filters events by `store: calendar` and
+      resets `stores: [calendar]` through surl-mcp.
+- [ ] The limitation sentence in `Documentation/Wiki/Surl-As-A-Stand-In.md` is removed.
+- [ ] `Measure-CodeQuality.ps1 -Library Surl.Mcp.UnitLibrary` and `-Library Surl.Mcp` report 0 failing members.
+
+## Notes
+
+- No upstream curl measurement applies: no wire byte or message changes.
+
+## Log
+
+- 2026-12-09: Created by the coordinator from BL-2495's report.
