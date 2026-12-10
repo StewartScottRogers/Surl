@@ -10,6 +10,10 @@ until Stewart says go: every task sits in `Tasks/Deferred` until then. The measu
 below (`touches2.ps1`, `sim3.ps1`, `blame.ps1`, `comp.ps1`, `sizes.ps1`) were scratch files and are
 not in the repository; M1 and D1 rebuild what they need.
 
+**Go given by Stewart on 2026-12-10:** start once PR #200 merged (it merged as a0d36ba24), and
+carry on through M1 and the splits while he is away. M1's measured decision governs whether the
+splits run as planned, change or stop.
+
 ## Goal
 Raise how many tasks run at once (capacity) and how many land per hour (throughput), with the
 fewest new projects. Cheap process changes come first, because the evidence shows they are the

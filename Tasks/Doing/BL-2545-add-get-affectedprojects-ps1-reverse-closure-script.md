@@ -36,3 +36,5 @@ Phase A has no freeze. Never edit anything but the script.
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
+- 2026-12-10: Deferred -> Backlog. Stewart gave the go on 2026-12-10: Phase A starts after PR #200 merged
+- 2026-12-10: Backlog -> Doing.
