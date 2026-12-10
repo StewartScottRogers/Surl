@@ -187,7 +187,7 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   "argument type" and "exit-code guidance"): `AiHelpText.Answer` (`AiHelpText.cs`) turns an
   `--aihelp` topic into a `HelpAnswer` in Markdown - the overview, one of
   `AiHelpTopics.All` (`AiHelpTopics.cs`, `AiHelpTopic.cs`: every `HelpCategories.All` row
-  with its name, description and `HelpCategory.Schemes`, plus `exit-codes` and
+  with its name, description and `HelpCategory.Schemes`, plus `control`, `exit-codes`, `extended` and
   `listen-urls`, found in any case by `AiHelpTopics.TryFind`), `all`, or the unknown-topic
   answer. Its tables are generated, never hand-written: the option table from
   `CommandLineOptions` and each row's `CommandLineOption.ArgumentType`

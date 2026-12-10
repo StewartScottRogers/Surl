@@ -195,11 +195,14 @@ bind's over `ldap://` before `StartTLS` - is refused without being checked (`403
 or mechanism on a connection without TLS, and refuse one sent anyway. An SSH password is never
 sent in clear.
 
-Five *loosening options* turn a secure default off for a test, and each writes a
-`surl: warning:` line on every start it takes effect in: `--allow-anonymous` (accept most requests and
+*Loosening options* turn a secure default off for a test, and each writes a
+`surl: warning:` line on every start it takes effect in; `surl --aihelp security` lists them all.
+The first five are `--allow-anonymous` (accept most requests and
 logins without checking credentials; `surl --help --allow-anonymous` lists the checks and refusals that
 stay), `--allow-plaintext-auth` (check passwords sent in clear), `--auth <methods>`
-(the HTTP, SASL and SMB methods accepted), `--self-signed` and `--throwaway-hostkey`.
+(the HTTP, SASL and SMB methods accepted), `--self-signed` and `--throwaway-hostkey`; the
+others (`--az-plaintext`, `--control`, `--control-token-file`, `--fault`, `--gs-plaintext`,
+`--oci-plaintext`, `--s3-plaintext`) are named in `surl --aihelp security`.
 `surl --help testing` says what each loosens and why none is the default.
 
 ## FTP, FTPS, SCP and SFTP
@@ -513,7 +516,7 @@ surl --aihelp all
 
 The first writes the overview - what surl is, how a command line is built, and the topic
 list. `surl --aihelp <topic>` writes one topic: every help category is a topic, plus
-`exit-codes` and `listen-urls`. Each topic page has the same five sections - About,
+`control`, `exit-codes`, `extended` and `listen-urls`; the overview lists them all. Each topic page has the same five sections - About,
 Schemes, Options (argument type, default, allowed values, whether it loosens security),
 Exit codes (with what to do next) and Examples (exact command lines and what surl prints).
 `surl --aihelp all` writes the overview and every topic in one document; an unknown topic
