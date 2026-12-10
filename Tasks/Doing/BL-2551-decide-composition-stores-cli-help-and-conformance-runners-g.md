@@ -37,3 +37,4 @@ Not a freeze task. Leaves plan section 5's start conditions to be verified befor
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
+- 2026-12-10: Backlog -> Doing.
