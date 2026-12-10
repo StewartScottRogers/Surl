@@ -8,7 +8,7 @@ depends-on: [BL-2545]
 touches: [Documentation/Planning/Decisions/README.md, CLAUDE.md, .claude/commands/task-run.md, .claude/skills/verify]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2546 — Integrate with a short lock: verify outside, confirm inside
 
@@ -45,3 +45,4 @@ Dry runs (throwaway branches, never pushed, deleted afterwards), Windows, 2026-1
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
 - 2026-12-10: Deferred -> Backlog. Stewart gave the go on 2026-12-10: Phase A starts after PR #200 merged
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. Integration is verify-outside, confirm-inside with a short lock: ADR-0202, docs, Test-AffectedProjects.ps1
