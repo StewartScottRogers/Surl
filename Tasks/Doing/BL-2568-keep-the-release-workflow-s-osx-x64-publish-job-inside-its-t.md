@@ -39,3 +39,4 @@ needs it, and say why in the Log.
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
