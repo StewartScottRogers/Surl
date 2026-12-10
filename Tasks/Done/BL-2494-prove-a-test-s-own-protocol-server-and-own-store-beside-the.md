@@ -8,7 +8,7 @@ depends-on: [BL-2476, BL-2485, BL-2486, BL-2492]
 touches: [Application/Surl.Api.UnitTests/StandInCustomStoreRecipeTests.cs, Application/Surl.Api.UnitTests/CalendarStore.cs, Application/Surl.Api.UnitTests/CalendarProtocolServer.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2494 — Prove a test's own protocol server and own store beside the mail store in one Surl.Api instance
 
@@ -58,3 +58,4 @@ no curl speaks `cal`.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the whole `Surl.Api.UnitTests` project to the recipe file and its two test-only types, `CalendarStore` and `CalendarProtocolServer`, each in a new file of its own; do not edit shared test helpers such as `ApiTestSeams.cs`. Step 1's generic seed through `SurlServer.RunStoreOperationAsync` is now also the proof of BL-2486 against a custom store, which BL-2486 no longer tests itself. Dependencies unchanged.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Delivered. `StandInCustomStoreRecipeTests` (5 tests, loopback, a temp token file) runs SMTP and a `cal` line server over a `calendar` store. Added `SurlProtocolServices.Events` (the instance's event publisher) because a custom store had no way to publish `event_added`; `CalendarStore` gained `add_event`, `list_events` and `Events`, and `CalendarProtocolServer` is new. `CalendarStore` depends on `mail`, not `accounts`: the accounts store is not in the store registry yet, so a dependency on it is refused at start ("depends on 'accounts', which no store registers").
+- 2026-12-09: Doing -> Done. a test's own cal server and calendar store run beside SMTP in one Surl.Api instance, seeded, observed, snapshotted and restored
