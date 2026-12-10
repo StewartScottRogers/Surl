@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests]
 requirement: FR-060
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2525 — Answer 409 again for a well-known store the instance does not hold on the control endpoint
 
@@ -28,13 +28,15 @@ coordinator under Stewart's delegation: restore the documented behaviour rather 
 
 ## Acceptance criteria
 
-- [ ] `Find` accepts every well-known store name plus each custom name the instance holds; a name that is neither is still 400.
-- [ ] Tests: `stores=directory` on an instance without `ldap` answers 409 with the target's text, for reset, snapshot and
+- [x] `Find` accepts every well-known store name plus each custom name the instance holds; a name that is neither is still 400.
+- [x] Tests: `stores=directory` on an instance without `ldap` answers 409 with the target's text, for reset, snapshot and
       restore; `GET /v1/events?store=keyspace` without `redis` answers 200 and an empty list; an unknown name answers 400.
-- [ ] The Control `CLAUDE.md` matches.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Control.UnitLibrary` reports 0 failing members.
+- [x] The Control `CLAUDE.md` matches.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Control.UnitLibrary` reports 0 failing members.
 
 ## Log
 
 - 2026-12-09: Created by the coordinator from the correctness review (finding 5).
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Find accepts StoreName.WellKnown plus held names; fake target refuses unheld stores with the composed target text; tests and Control CLAUDE.md updated. Measure-CodeQuality -Library Surl.Control.UnitLibrary: 0 failing members after final rebase; 83 test projects green.
+- 2026-12-09: Doing -> Done. Control endpoint answers 409 / empty list again for a well-known store the instance does not hold
