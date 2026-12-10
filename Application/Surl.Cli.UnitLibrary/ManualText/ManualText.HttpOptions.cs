@@ -1,0 +1,19 @@
+namespace Surl.Cli;
+
+public static partial class ManualText
+{
+    /// <summary>The manual's <c>HTTP OPTIONS</c> section, one line per element.</summary>
+    private static IReadOnlyList<string> HttpOptionsSection =>
+    [
+        "HTTP OPTIONS",
+        "",
+        "    --http3 also serves HTTP/3 over QUIC on UDP for every https listen URL,",
+        "    at the same address and port as its TCP listener, and adds",
+        "    Alt-Svc: h3=\":<port>\"; ma=86400 to its HTTP/1.x and HTTP/2 answers. It",
+        "    is off by default. Without an https listen URL or with --tls-max below",
+        "    1.3 it exits 2. With --cacert, HTTP/3 requires a client certificate too,",
+        "    as TCP does. With -v, surl writes the UDP port it serves HTTP/3 on. surl",
+        "    --aihelp http says how each request is answered.",
+        "",
+    ];
+}

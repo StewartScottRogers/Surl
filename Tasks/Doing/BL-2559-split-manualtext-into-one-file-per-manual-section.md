@@ -22,12 +22,12 @@ Plan B2 (section 3) and N5 (section 2.1). Evidence (section 1.4): ManualText.cs 
 
 ## Acceptance criteria
 
-- [ ] ManualText is one partial file per manual section; ManualText tests are split to match.
-- [ ] Output of `surl --help all`, `surl --aihelp all`, `surl --manual`, `surl --version` and the MCP aihelp resource is byte-identical before and after (recorded in Notes).
-- [ ] `ManualTextTests`, `HelpTextTests` and the aihelp completeness tests pass.
-- [ ] `dotnet build Surl.slnx -warnaserror` is clean and `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` shows 100% line and branch coverage.
+- [x] ManualText is one partial file per manual section; ManualText tests are split to match.
+- [x] Output of `surl --help all`, `surl --aihelp all`, `surl --manual`, `surl --version` and the MCP aihelp resource is byte-identical before and after (recorded in Notes).
+- [x] `ManualTextTests`, `HelpTextTests` and the aihelp completeness tests pass.
+- [x] `dotnet build Surl.slnx -warnaserror` is clean and `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` shows 100% line and branch coverage.
 
-## Notes
+## Log
 
 Freeze area: `Application/Surl.Cli.*`, `Application/Surl.Console*`, `Application/Surl.Mcp.UnitLibrary` (Tasks/Freeze.md, see BL-2558).
 
@@ -37,3 +37,4 @@ Freeze area: `Application/Surl.Cli.*`, `Application/Surl.Console*`, `Application
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Delivery started 16:47 (local) in a worktree. Oracle (Z:\repos\Surl.lanes\split-oracle, --no-incremental Release build of surl and surl-mcp): after-b2\ has 57 files (help, aihelp overview, every topic and all, manual, version, MCP resources); all 57 SHA-256 identical to before\. ManualText is 37 partial files in ManualText\ (one per manual section, expression-bodied properties spread in order by ManualText.cs); ManualTextTests is 37 matching partial files. Surl.Cli.UnitTests 2148 passed; Measure-CodeQuality -Library Surl.Cli.UnitLibrary: 0 failing members.
