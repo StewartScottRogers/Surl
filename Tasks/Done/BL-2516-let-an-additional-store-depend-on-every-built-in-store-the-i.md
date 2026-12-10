@@ -8,7 +8,7 @@ depends-on: [BL-2484]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Api.UnitTests]
 requirement: none
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2516 — Let an additional store depend on every built-in store the instance holds
 
@@ -29,12 +29,12 @@ A host's or test's own store (BL-2475, BL-2476) may declare a dependency on any 
 
 ## Acceptance criteria
 
-- [ ] An additional store depending on `accounts` starts, and resets after the accounts in the derived order.
-- [ ] An additional store depending on each other always-held built-in store (`content`, `mail`, `bus`) starts.
-- [ ] A dependency on a name no store registers is still refused with exit 2 and the same text.
-- [ ] `StandInCustomStoreRecipeTests` in `Application/Surl.Api.UnitTests` declares `calendar`'s dependency on `accounts`,
+- [x] An additional store depending on `accounts` starts, and resets after the accounts in the derived order.
+- [x] An additional store depending on each other always-held built-in store (`content`, `mail`, `bus`) starts.
+- [x] A dependency on a name no store registers is still refused with exit 2 and the same text.
+- [x] `StandInCustomStoreRecipeTests` in `Application/Surl.Api.UnitTests` declares `calendar`'s dependency on `accounts`,
       as the stand-in recipe intends, and passes.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
 
 ## Notes
 
@@ -45,3 +45,5 @@ A host's or test's own store (BL-2475, BL-2476) may declare a dependency on any 
 
 - 2026-12-09: Created by the coordinator from BL-2494's report.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered: the start registers an accounts entry in the load registry so additional stores may depend on it; the recipe test now depends on accounts. Coverage measured: 0 failing members.
+- 2026-12-09: Doing -> Done. An additional store may depend on accounts and every always-held built-in
