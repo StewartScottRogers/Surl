@@ -241,9 +241,9 @@ public sealed partial class SurlServerTests
     }
 
     // A test's own server: writes back every byte the client sends until the client ends.
-    private sealed class EchoServer : IConnectionProtocolServer
+    private sealed class EchoServer(string scheme = "echo") : IConnectionProtocolServer
     {
-        public IReadOnlyList<string> Schemes { get; } = ["echo"];
+        public IReadOnlyList<string> Schemes { get; } = [scheme];
 
         public async Task ServeAsync(IConnection connection, ExchangeContext context)
         {

@@ -568,6 +568,10 @@ await using var server = await SurlServer.StartAsync(options);
 - Add only: a scheme any original or extended server claims, turned on or not, or one given twice,
   is an `ArgumentException` at start.
 - A custom listen URL names its port (0 for an ephemeral one), `scheme://host:port`, nothing more.
+- `IsImplicitTls = true` on the `SurlProtocolServer` (BL-2540, ADR-0203) serves its scheme over TLS from the first byte,
+  as `https` is: the server sees the decrypted stream. It needs `SelfSigned` or a certificate file, else the start is
+  refused as a built-in one is (`SurlServerStartException`, `CertificateProblem`). The default, false, serves plain text.
+  A server that upgrades in place (STARTTLS) handles that itself.
 - A fault rule in `Faults` or `server.Faults.Add` may name the custom listener or scheme, except an
   `error` rule, which is refused (`ArgumentException`) unless the server declares `FitsErrorReply`, a
   `Func<string, bool>` that says whether a rule's `reply` is a chosen error the protocol allows (ADR-0172).

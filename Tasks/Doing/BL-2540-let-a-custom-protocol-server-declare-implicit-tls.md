@@ -26,13 +26,15 @@ close the task.
 
 ## Acceptance criteria
 
-- [ ] The Log confirms the gap from the code (listen-URL parsing and TLS composition traced).
-- [ ] `SurlProtocolServer` can declare its scheme implicit-TLS; a `Surl.Api` test serves a custom `echos` server over a
+- [x] The Log confirms the gap from the code (listen-URL parsing and TLS composition traced).
+- [x] `SurlProtocolServer` can declare its scheme implicit-TLS; a `Surl.Api` test serves a custom `echos` server over a
       self-signed certificate and a TLS client completes an exchange.
-- [ ] The "add only" rule still refuses a built-in scheme; the README documents the member.
-- [ ] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
+- [x] The "add only" rule still refuses a built-in scheme; the README documents the member.
+- [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
 
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G7).
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Gap confirmed: CustomProtocolServers.ReadListenUrl built ListenUrl with the default IsImplicitTls (TlsSchemes by scheme), so a custom echos was plain; ServerTlsComposition and the engine already read the per-ListenUrl flag. Second gap found: FindListenUrlRefusal ignored AdditionalProtocolServers' listen URLs, so a declared implicit-TLS custom URL without a certificate was not refused (fixed, test).
+- 2026-12-10: Delivered with ADR-0203: SurlProtocolServer.IsImplicitTls (init, default false). Tests SurlServerTests.ProtocolServerImplicitTls.cs (TLS client over self-signed echos; refusal without certificate (58); plain default). Measure-CodeQuality: Surl.Api 0 failing, Surl.Composition.UnitLibrary 0 failing.

@@ -217,7 +217,12 @@ public static partial class SurlServerComposition
         // One event stream and one fault plan per instance, never static (ADR-0124, decisions 1 and 4).
         var instruments = new EventStreamAndFaultPlan(
             new SurlEventStream(seams.TimeProvider), FaultPlanComposition.Compose(commandLine.Faults));
-        if (FindListenUrlRefusal(commandLine) is { } refusal)
+        // A host's own protocol server may declare its listen URLs implicit TLS (BL-2540), so they are checked too.
+        var withAdditionalListenUrls = commandLine with
+        {
+            ListenUrls = [.. commandLine.ListenUrls, .. seams.AdditionalProtocolServers.SelectMany(additional => additional.ListenUrls)],
+        };
+        if (FindListenUrlRefusal(withAdditionalListenUrls) is { } refusal)
         {
             return refusal;
         }

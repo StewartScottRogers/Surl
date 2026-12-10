@@ -25,4 +25,14 @@ public sealed record SurlProtocolServer(string Scheme, Func<SurlProtocolServices
     /// <c>Reply</c> in its own wire format.
     /// </summary>
     public Func<string, bool>? FitsErrorReply { get; init; }
+
+    /// <summary>
+    /// Whether this server's connections are TLS from the first byte, as <c>https</c> or <c>kafkas</c> are (BL-2540,
+    /// ADR-0203). False, the default, serves plain text. When true, each listen URL naming
+    /// <see cref="Scheme"/> is secured by the instance's certificate before the server sees the connection, so the
+    /// start is refused like a built-in implicit-TLS one (exit 58) unless <see cref="SurlServerOptions.SelfSigned"/> or a
+    /// certificate file is given; the server receives the decrypted stream. Upgrade-in-place (STARTTLS) is not declared
+    /// here: a server doing that handles it itself.
+    /// </summary>
+    public bool IsImplicitTls { get; init; }
 }

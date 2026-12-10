@@ -158,7 +158,7 @@ measures it by name.
   (BL-1287, ADR-0172): then `ToReadable` checks the rule's `reply` with the predicate (a misfit or a throw is an
   `ArgumentException` naming the rule), reads it with the stand-in reply `500`, and `WithScopeOf`/`Read` put the real
   `reply` back; `ResponseOverrideHook.ToRule` does the same for an `AddOverride` error answer at a custom-scheme
-  point (a refusal is a `HookFailedEvent`). Any custom scope in `AdditionalArguments` is refused (`surl`'s reader).
+  point (a refusal is a `HookFailedEvent`). Any custom scope in `AdditionalArguments` is refused (`surl`'s reader). `SurlProtocolServer.IsImplicitTls` (BL-2540, ADR-0203) marks each of its listen URLs `IsImplicitTls` in `CustomProtocolServers.Of`; the composition then needs a certificate (58 without) and secures the connection (`SurlServerTests.ProtocolServerImplicitTls.cs`).
 - Control endpoint (BL-1176, ADR-0124 decision 7): `ControlListenUrl` and `ControlTokenFile` are composed as `--control` and `--control-token-file` (so every refusal is `surl`'s, a `SurlServerStartException`); `SurlServer.ControlUrl` is `ComposedServing.ControlListenUrl` once bound, null without them. The token file is read through `ReadStartFile`.
 - `SurlServerHostSeams.ReadStartFile` is handed to the composition's `ReadStartFile`, so tests
   give the files it reads in memory (`ApiTestSeams.StartFiles`), the `--user-file`, `--hostkey`,
@@ -185,3 +185,4 @@ seams and bind real loopback sockets; they are fast tests, not `Integration`
 `SurlServerTests.SelfSignedCertificate.cs` and `SurlServerTests.cs` also call it).
 
 A test that needs an extended server (STOMP) sets `AreExtensionsTurnedOn = true` on its options, which overrides the seams' `SURL_EXTENSIONS=0`. The STOMP broker refuses a CONNECT without `login`/`passcode` when no policy loosens it, so such a test seeds an account (`StoreOptions`) and logs in as it; a queue exists for `Messages.EnqueueAsync` only after a client SENDs or SUBSCRIBEs to `/queue/<name>`.
+
