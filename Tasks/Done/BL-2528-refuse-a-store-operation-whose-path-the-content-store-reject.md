@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitTests, Application/Surl.Control.UnitTests]
 requirement: FR-061
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2528 — Refuse a store operation whose path the content store rejects instead of crashing
 
@@ -34,14 +34,14 @@ Stack: `ContentStore.MapForTheTest` (`Foundation/Surl.Content.UnitLibrary/Conten
 
 ## Acceptance criteria
 
-- [ ] `put_file`, and every other content operation that maps a request path, refuses a path the store rejects with
+- [x] `put_file`, and every other content operation that maps a request path, refuses a path the store rejects with
       `StoreOperationRefusedException` in the words the other content refusals use; list the operations checked in the Log.
-- [ ] Every other built-in store operation is checked for an `ArgumentException` (or other non-refusal) reachable from
+- [x] Every other built-in store operation is checked for an `ArgumentException` (or other non-refusal) reachable from
       caller input, and each found is turned into a refusal at its operation, not by a blanket catch; list them in the Log.
-- [ ] Tests: `--seed` exits 2 for each of the four paths above (beside `SurlServerCompositionTests.SeedChecks.cs`); the
+- [x] Tests: `--seed` exits 2 for each of the four paths above (beside `SurlServerCompositionTests.SeedChecks.cs`); the
       control endpoint (409), `Surl.Api` (`SurlStoreOperationRefusedException`) and surl-mcp (`isError`) refuse `/../x.txt`.
-- [ ] Where a path can be checked without running the operation, the up-front `--seed` check refuses it before any seed runs.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` (and any other library whose production code
+- [x] Where a path can be checked without running the operation, the up-front `--seed` check refuses it before any seed runs.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` (and any other library whose production code
       changes) reports 0 failing members.
 
 ## Notes
@@ -55,3 +55,5 @@ Stack: `ContentStore.MapForTheTest` (`Foundation/Surl.Content.UnitLibrary/Conten
 
 - 2026-12-10: Created by the coordinator from the conformance audit (finding 1).
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Delivered. Checked for a path the store rejects: put_file, delete_file, set_read_only, create_folder now refuse via NamableRequestPath (read_file and list_folder already answered outcome=refused). Other operations audited by probing --seed: bus publish and enqueue, mail deliver, zones add_zone, directory add_entries and the account operations already refuse; Redis set_key threw StoreArgumentException at run time (database, key, expiry), now a --seed refusal (exit 2), still 400 on the control endpoint. --seed refuses a bad path up front through the new StoreOperation.CheckArguments. Measured 0 failing members: Surl.Composition.UnitLibrary, Surl.Protocol.Abstractions.UnitLibrary.
+- 2026-12-10: Doing -> Done. A content store operation given a path the store rejects is a refusal on every host, not a crash
