@@ -8,7 +8,7 @@ depends-on: [BL-2535]
 touches: [Protocols/Http/Surl.Protocol.Rtsp.UnitLibrary, Protocols/Http/Surl.Protocol.Rtsp.UnitTests, Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.SignalR.UnitLibrary, Application/Surl.Composition.UnitLibrary/MessageBusStoreRegistration.cs, Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2537 — Draw non-secret RTSP, Socket.IO and SignalR ids from the seedable identifiers
 
@@ -39,3 +39,4 @@ banner timestamp (`Pop3ProtocolServer.cs:132`) is APOP challenge material: leave
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G8).
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Done. ADR-0124 amendment decides each id (RTSP session id and Socket.IO namespace sid seedable; Engine.IO sid, SignalR token and version 0 connection id, POP3 banner cryptographic; SignalR connectionId with a token was done in BL-2535). Bus load copy stamps from the instance clock. Measured 0 failing members: Rtsp, SocketIo and Composition libraries, each 100/100.
+- 2026-12-10: Doing -> Done. RTSP session id and Socket.IO namespace sid seedable, bus clock injected, ADR-0124 amendment
