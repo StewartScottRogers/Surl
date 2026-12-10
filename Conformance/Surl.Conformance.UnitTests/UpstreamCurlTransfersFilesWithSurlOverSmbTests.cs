@@ -238,6 +238,19 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSmbTests
         Assert.AreEqual(78, result.ExitCode, result.StandardError);
         Assert.IsFalse(File.Exists(ServedPath(surl, "files/up.txt")));
     }
+
+    [TestMethod]
+    // Measured with the pinned 8.21.0 (BL-2534): the no-space refusal arrives only when the upload closes, and upstream curl does not read that status, so it exits 0 with nothing stored.
+    public async Task Upload_OutOfSpaceFault_Exits0AndStoresNothing()
+    {
+        await using var surl = await StartSurlAsync([.. AccountOptions, "--allow-uploads", "--fault", "out-of-space;scheme=smb;path=/files/up.txt"]);
+        var upload = await curlHome.WriteFileAsync("up.txt", UploadText, TestContext.CancellationToken);
+
+        var result = await RunCurlAsync("-u", Account, "-T", upload, surl.UrlOf("files/up.txt"));
+
+        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        Assert.IsFalse(File.Exists(ServedPath(surl, "files/up.txt")));
+    }
     private static string ServedPath(SurlOnLoopback surl, string path) =>
         Path.Combine(surl.ServedDirectory!, path.Replace('/', Path.DirectorySeparatorChar));
 

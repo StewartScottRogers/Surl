@@ -33,7 +33,7 @@ Check every other upload path on the content store (FTP, SCP, TFTP, WebDAV-like 
 - [x] Where `RefusedByFaultRuleId` (or the store's out-of-space result) is set: SMB close answers `STATUS_DISK_FULL`,
       SFTP `SSH_FX_FAILURE` with a no-space message (or the spec's no-space status), HTTP 507 Insufficient Storage, and
       every other upload path checked answers its protocol's no-space reply (FTP 452, TFTP error 3); list each in the Log.
-- [ ] Where upstream curl speaks the protocol, its exit code for each reply is measured with the pinned build (or an
+- [x] Where upstream curl speaks the protocol, its exit code for each reply is measured with the pinned build (or an
       existing pin is cited) and recorded in the Log; the `--max-filesize` answers are unchanged.
 - [x] One byte-script test per protocol asserts the status and text.
 - [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
@@ -48,3 +48,4 @@ Check every other upload path on the content store (FTP, SCP, TFTP, WebDAV-like 
 - 2026-12-10: Doing -> Blocked. Code delivered and measured; curl exit codes for the SFTP, SCP and SMB no-space replies not measured (Record-CurlExchange has no canned server for them); needs a live-surl curl measurement or acceptance by the coordinator
 - 2026-12-10: Coordinator: code pushed (62575a509). Remaining: measure pinned upstream curl's exit code and stderr for the SFTP, SCP, SMB and FTP fault replies against a live surl with an out-of-space --fault, record them here and pin each in a conformance test. Extended object servers moved to BL-2543.
 - 2026-12-10: Blocked -> Doing.
+- 2026-12-10: Curl measured against a live surl with `--fault out-of-space;scheme=<s>;path=<p>` and `--allow-uploads`, `-T` upload, pinned builds (SHA-256 checked): SFTP (reference 8.21.0, 0E773709...) exit 0, empty stderr, file not stored; SCP (same build) exit 0, empty stderr, file not stored; SMB (static-curl 8.21.0, 589C8E4D..., the only pinned Windows build with smb) exit 0, empty stderr, file not stored; FTP (reference build, `552 Insufficient storage space`) exit 70, `curl: (70) Exceeded storage allocation`, file not stored. For SFTP, SCP and SMB the refusal arrives at close and upstream curl does not act on that status, so curl reports success though the store refused the file; the replies are the protocols' correct no-space statuses, but a client sees them only if the refusal came during the write. Pinned as Integration tests `Upload_OutOfSpaceFault_*` in the four Upload conformance classes. Production code unchanged.

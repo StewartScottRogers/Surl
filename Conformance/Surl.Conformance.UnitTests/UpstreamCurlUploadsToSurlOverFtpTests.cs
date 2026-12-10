@@ -203,6 +203,17 @@ public sealed class UpstreamCurlUploadsToSurlOverFtpTests
         Assert.AreEqual(QuoteError, result.ExitCode, result.StandardError);
     }
 
+    [TestMethod]
+    public async Task Upload_OutOfSpaceFault_ExitsRemoteDiskFullAndWritesNothing()
+    {
+        await using var surl = await StartSurlAsync("--allow-uploads", "--fault", "out-of-space;scheme=ftp;path=/b.txt");
+
+        var result = await RunCurlAsync("-T", await WriteUploadAsync(), surl.UrlOf("b.txt"));
+
+        Assert.AreEqual(RemoteDiskFull, result.ExitCode, result.StandardError);
+        Assert.AreEqual("curl: (70) Exceeded storage allocation", result.StandardError.Trim());
+        Assert.IsFalse(File.Exists(ServedPath(surl, "b.txt")));
+    }
     private static string[] Split(string options) => options.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     private static string ServedPath(SurlOnLoopback surl, string relativePath) =>
