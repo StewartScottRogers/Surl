@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2527 — Load and save additional stores robustly and after the AMQP exchanges they depend on
 
@@ -32,15 +32,17 @@ From the 2026-12-09 correctness review:
 
 ## Acceptance criteria
 
-- [ ] An `IOException` or `UnauthorizedAccessException` from a custom store's load is `(37) Could not read <file>: <reason>`
+- [x] An `IOException` or `UnauthorizedAccessException` from a custom store's load is `(37) Could not read <file>: <reason>`
       (or the store's folder when no file is known), with a test.
-- [ ] A save that throws any exception writes the existing warning line and the other stores still save; the serve
+- [x] A save that throws any exception writes the existing warning line and the other stores still save; the serve
       outcome is unchanged; tests cover a non-I/O exception.
-- [ ] The save at serve end runs when serving ends by failure too, with a test.
-- [ ] A custom store depending on `exchanges`, with an AMQP 0-9-1 server composed, loads after the exchanges; a test pins it.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
+- [x] The save at serve end runs when serving ends by failure too, with a test.
+- [x] A custom store depending on `exchanges`, with an AMQP 0-9-1 server composed, loads after the exchanges; a test pins it.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
 
 ## Log
 
 - 2026-12-09: Created by the coordinator from the correctness review (considered findings 3, 4, 5).
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered. Composition measured 100/100, 0 failing members; 83 test projects passed.
+- 2026-12-09: Doing -> Done. A host store's load file errors are (37), saves never stop the others and run when serving fails, and exchange-dependent stores load after the exchanges
