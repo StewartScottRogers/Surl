@@ -37,16 +37,16 @@ From the 2026-12-09 correctness review of the store refactor (verified scenarios
 
 ## Acceptance criteria
 
-- [ ] `add_zone` turns `DnsZoneFileException` into `StoreOperationRefusedException` with the zone loader's text; every
+- [x] `add_zone` turns `DnsZoneFileException` into `StoreOperationRefusedException` with the zone loader's text; every
       other built-in operation that can throw on caller input is checked and does the same (list them in the Log).
-- [ ] Tests for a malformed and a duplicate zone through `--seed` (exit 2, `--seed zones:add_zone: <reason>`), the control
+- [x] Tests for a malformed and a duplicate zone through `--seed` (exit 2, `--seed zones:add_zone: <reason>`), the control
       endpoint (409 or 400 as the typed route answered), `Surl.Api` (`SurlStoreOperationRefusedException`) and surl-mcp (`isError`).
-- [ ] `--seed` resolves every item's store and operation, checks it is a seed and types its arguments before running
+- [x] `--seed` resolves every item's store and operation, checks it is a seed and types its arguments before running
       any; a test shows a bad second item leaves the first unapplied under `--directory`.
-- [ ] An `IOException` or `UnauthorizedAccessException` from a seed is a refusal (exit 2), and the serving is disposed
+- [x] An `IOException` or `UnauthorizedAccessException` from a seed is a refusal (exit 2), and the serving is disposed
       whenever applying seeds throws.
-- [ ] `create_folder` answering `exists` is accepted as done; the Log records whether `delete_file` answering `absent` is too, and why.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
+- [x] `create_folder` answering `exists` is accepted as done; the Log records whether `delete_file` answering `absent` is too, and why.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
 
 ## Notes
 
@@ -57,3 +57,8 @@ From the 2026-12-09 correctness review of the store refactor (verified scenarios
 
 - 2026-12-09: Created by the coordinator from the correctness review (findings 1, 3, 4).
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered. Operations found throwing on caller input: `zones:add_zone` (`DnsZoneFileException` for a malformed zone, duplicate apex or size bound; now a `StoreOperationRefusedException` with the loader's text). The other built-in operations were checked: accounts, proxy_accounts, tls_srp_accounts, content (bad path), keyspace and directory already refuse; mail `deliver`, bus `publish`/`enqueue` and content writes can throw `IOException`/`UnauthorizedAccessException` from a save, so `ComposedStores.RunOperationAsync` turns those two into a refusal for every operation and every host.
+- 2026-12-09: The generic control route answers 409 for a malformed zone, where the typed seed-zone route answered 400 (duplicate or bound: 409 on both). The generic route has one refusal status by design (Surl.Control CLAUDE.md), so it is left as is.
+- 2026-12-09: `--seed` resolves every item (store, operation, seed kind, typed arguments) before running any; `SeedThenReturnAsync` releases the serving through `ServingReleasedUnlessKept` on a refusal or any exception.
+- 2026-12-09: `create_folder` answering `exists` is accepted (idempotent across restarts). `delete_file` answering `absent` stays a refusal: `absent` is shared with `set_read_only`, where it means a mistyped path, and a seed cannot tell an already-deleted file from a wrong path; a test pins it.
+- 2026-12-09: `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` after the final rebase: 0 failing members (line 100, branch 100). No other library's production code changed (Surl.Cli's `AiHelpProse.cs` got one prose sentence).
