@@ -36,3 +36,4 @@ its protocol's specification or service error model (S3 `EntityTooLarge` vs an i
 ## Log
 
 - 2026-12-10: Created by the coordinator: BL-2534 left the extended object servers unaudited.
+- 2026-12-10: Backlog -> Doing.

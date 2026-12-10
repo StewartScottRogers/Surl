@@ -38,3 +38,4 @@ coverage arguments, so MSBuild runs them in parallel; keep the no-`-Library` pat
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
