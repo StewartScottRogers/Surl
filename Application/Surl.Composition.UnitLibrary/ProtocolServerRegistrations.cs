@@ -72,7 +72,7 @@ public static class ProtocolServerRegistrations
         new(["scp"], services => ComposeSshServer(services, "scp")),
         new(["sftp"], services => ComposeSshServer(services, "sftp")),
         new(["socks4", "socks4a", "socks5", "socks5h"], services => new SocksProtocolServer(services.OriginConnector!, services.ProxyAuthenticationPolicy, services.SocksGssApiLogin)),
-        new(["telnet"], _ => new TelnetProtocolServer()) { MakesLogin = false },
+        new(["telnet"], services => new TelnetProtocolServer(services.RegisterTelnetScript())) { MakesLogin = false },
         new(["tftp"], services => new TftpProtocolServer(services.GetStore<ContentStore>())) { MakesLogin = false },
         new(["ws"], services => new WsProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("ws"), services.EchoesWebSocketMessages)),
         ProtocolServerRegistration.ImplicitTls("wss", "ws"),

@@ -96,6 +96,10 @@ internal sealed class CustomProtocolServers
         var schemes = ReadSchemes(options.ProtocolServers);
         var listenUrlsByScheme = schemes.ToDictionary(
             scheme => scheme, _ => new List<(int Index, ListenUrl ListenUrl)>(), StringComparer.OrdinalIgnoreCase);
+        var implicitTlsSchemes = options.ProtocolServers
+            .Where(server => server.IsImplicitTls)
+            .Select(server => server.Scheme)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         List<string> builtInListenUrls = [];
         List<int> builtInIndexes = [];
         for (var index = 0; index < options.ListenUrls.Count; index++)
@@ -103,7 +107,8 @@ internal sealed class CustomProtocolServers
             var listenUrl = options.ListenUrls[index];
             if (listenUrlsByScheme.TryGetValue(SchemeOf(listenUrl), out var custom))
             {
-                custom.Add((index, ReadListenUrl(listenUrl)));
+                var read = ReadListenUrl(listenUrl);
+                custom.Add((index, implicitTlsSchemes.Contains(read.Scheme) ? read with { IsImplicitTls = true } : read));
             }
             else
             {

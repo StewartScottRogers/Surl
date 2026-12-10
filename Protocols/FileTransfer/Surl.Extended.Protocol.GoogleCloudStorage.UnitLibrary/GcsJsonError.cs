@@ -103,6 +103,12 @@ internal sealed record GcsJsonError(HttpStatus Status, string Reason, string Mes
     /// </summary>
     public static GcsJsonError BackendError { get; } = new(HttpStatus.ServiceUnavailable, "backendError", "Please reduce your request rate.");
 
+    /// <summary>
+    /// <c>503 backendError</c> with its own message: an upload an out-of-space fault rule refused at the commit
+    /// (the JSON API has no no-space reason; BL-2566, ADR-0129 amendment 3). Not a row a chosen status finds.
+    /// </summary>
+    public static GcsJsonError OutOfSpace { get; } = new(HttpStatus.ServiceUnavailable, "backendError", "Service is unable to handle request.");
+
     private static readonly GcsJsonError[] Rows =
     [
         Invalid, AuthenticationRequired, Forbidden, NotFound, Conflict, LengthRequired, ConditionNotMet, UploadTooLarge, RangeNotSatisfiable, NotImplemented, BackendError,

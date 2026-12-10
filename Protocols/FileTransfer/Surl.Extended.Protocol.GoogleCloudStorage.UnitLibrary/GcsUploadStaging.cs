@@ -158,7 +158,7 @@ internal sealed class GcsUploadStaging(ContentStore store, GcsPutObject putObjec
     {
         if (await session.CommitAsync(cancellationToken) != ContentUploadResult.Written)
         {
-            return (GcsError.AccessDenied, 0);
+            return (CommitRefusal(session.WasRefusedAsOutOfSpace), 0);
         }
 
         var mapping = store.MapBucketRequestPathForCaller(target.ObjectPath, caller);
@@ -167,6 +167,24 @@ internal sealed class GcsUploadStaging(ContentStore store, GcsPutObject putObjec
             ? await putObject.StoreMetadataAsync(target.RawBucket, target.RawName, caller, mapping, metadata, eTag, crc32c, uploads.TimeProvider.GetUtcNow(), cancellationToken)
             : await putObject.StoreMetadataAsync(upload.MetadataFields, target, caller, mapping, eTag, crc32c, uploads.TimeProvider.GetUtcNow(), cancellationToken);
     }
+
+    /// <summary>
+    /// What a commit the store refused is answered with: <c>503 ServiceUnavailable</c> when an out-of-space
+    /// fault rule refused it (the XML API has no no-space error), else <c>403 AccessDenied</c>.
+    /// </summary>
+    /// <param name="wasRefusedAsOutOfSpace">Whether <see cref="ContentUploadSession.WasRefusedAsOutOfSpace"/> is true.</param>
+    /// <returns>The error.</returns>
+    internal static GcsError CommitRefusal(bool wasRefusedAsOutOfSpace) =>
+        wasRefusedAsOutOfSpace ? GcsError.ServiceUnavailable : GcsError.AccessDenied;
+
+    /// <summary>
+    /// What a commit the store refused is answered with in the JSON API: <c>503 backendError</c> when an
+    /// out-of-space fault rule refused it, else <c>403 forbidden</c>.
+    /// </summary>
+    /// <param name="wasRefusedAsOutOfSpace">Whether <see cref="ContentUploadSession.WasRefusedAsOutOfSpace"/> is true.</param>
+    /// <returns>The error row.</returns>
+    internal static GcsJsonError JsonCommitRefusal(bool wasRefusedAsOutOfSpace) =>
+        wasRefusedAsOutOfSpace ? GcsJsonError.OutOfSpace : GcsJsonError.Forbidden;
 
     /// <summary>
     /// Opens a fresh session at the object, for a completion to write into.

@@ -31,7 +31,9 @@ What it serves now (BL-418, BL-419, BL-712, BL-713), path style or virtual-hoste
   BL-1554; not for the zero-byte folder object, UploadPart or CompleteMultipartUpload). A
   zero-byte `PUT` of a key ending in `/` creates the folder and records it as a folder object
   (`503 ServiceUnavailable` when the index is full). A write the store or a share
-  refuses is `403 AccessDenied`.
+  refuses is `403 AccessDenied`, except an out-of-space fault rule (`ContentUploadSession.WasRefusedAsOutOfSpace`,
+  BL-2543), which PutObject and CompleteMultipartUpload answer `503 ServiceUnavailable` as for a full index (S3 has
+  no no-space error; the size-limit `400 EntityTooLarge` is unchanged).
 - ListObjectsV2 (`GET /<bucket>?list-type=2`): a listing in ADR-0006's sense, so it needs
   `--list-directories` (off: `403 AccessDenied`). `S3BucketWalk` yields keys in UTF-8 binary
   order; `S3ListPage` applies `prefix`, `delimiter`, `start-after`, `max-keys` (default

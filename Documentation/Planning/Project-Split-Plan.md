@@ -12,7 +12,8 @@ not in the repository; M1 and D1 rebuild what they need.
 
 **Go given by Stewart on 2026-12-10:** start once PR #200 merged (it merged as a0d36ba24), and
 carry on through M1 and the splits while he is away. M1's measured decision governs whether the
-splits run as planned, change or stop.
+splits run as planned, change or stop. **M1 (BL-2550) decided on 2026-12-10: they go ahead as
+planned, with D1 measuring through `Measure-IntegrationThroughput.ps1`; see section 5a.**
 
 ## Goal
 Raise how many tasks run at once (capacity) and how many land per hour (throughput), with the
@@ -443,6 +444,78 @@ docs, so normal work continues beside it.
 - `next` and `capacity` refuse every other task overlapping those paths. task-planner keeps filing
   as normal, and those tasks wait.
 - The last task of each chain removes its lines, and that area thaws.
+
+## 5a. M1: measured after Phase A (2026-12-10, BL-2550)
+
+Measured on `factory/phase-1` at 39914f4db with the committed
+`Measure-IntegrationThroughput.ps1` (repository root):
+
+```
+powershell -NoProfile -File Measure-IntegrationThroughput.ps1 -Since 2026-12-02 -SplitAt f06fd8aac -LockSeconds BL-2543=22,BL-2540=188,BL-2566=40,BL-2541=29
+powershell -NoProfile -File Measure-IntegrationThroughput.ps1 -BoardRef d55c218d9
+```
+
+"Before" is every task that landed from 2026-12-02 up to f06fd8aac (BL-2547 done, the last
+integration on the old procedure). "After" is the five tasks that integrated with ADR-0202's
+short lock: BL-2565, BL-2543, BL-2540, BL-2566 and BL-2541. A landing is the commit that adds
+the task file under `Tasks/Done`; claim to done runs from the commit that adds it under
+`Tasks/Doing`. Lock hold times are what each lane reported (BL-2565 in its task Log, the others
+through the coordinator); there is no lock log yet (section 6 item 2).
+
+| Measure | Section 4 "Now" | Before, re-measured by the script | After Phase A (short lock) |
+| --- | --- | --- | --- |
+| Landings in the sample | 76 tasks, 8 days | 282, 2026-12-02 to 12-10 | **5**, 12:29 to 13:01 local, 3 lanes then 2 |
+| Busy gap between landings (gaps up to 30 min), median | 4.4 min | 4.0 min (p25 2.7, p10 2.2) | 3.4 min (4 gaps) |
+| Integrations per hour while busy (60 / median gap) | about 13-15 | 15.1 | 17.7 (from 4 gaps) |
+| Most landings in any 60 minutes | 15 (peak hour) | 24 (sliding window) | 5 (the whole sample) |
+| Lock hold time | about 4-5 min, inferred | not logged; inferred as above | **median 40 s, p90 188 s** (22, 29, 40, 42, 188) |
+| Lock-bound ceiling (3600 / median hold) | about 13-15 an hour | about 13-15 | about 90 an hour (19 at the p90 hold) |
+| Claim to done, median | 17 min (p25 10, p75 26) | 14.5 min (p25 7.2, p75 30.5) | 17.2 min (p25 15.4, p75 23.9) |
+| Simulated tasks per wave, cap 9, BL-1900 on | 6.94 (645 tasks, 93 waves) | 6.94 reproduced at d55c218d9; 6.82 at 39914f4db (668 tasks, 98 waves) | unchanged: Phase A changes no touches of filed tasks |
+
+What the sample can and cannot say:
+- **Five samples is not a measurement of throughput.** Only three tasks were ready when the
+  short lock arrived, then one more was filed, so the after-sample ran with two or three lanes
+  and the board, not the lock, set its pace. The 17.7 an hour comes from four gaps and must not
+  be read as a new ceiling; the plan's 30-60 is neither confirmed nor refuted.
+- **The lock hold time is measured, and it fell by about 6x.** Four of five integrations took the
+  unmoved path and held the lock 22-42 s; the one that had to rebase (BL-2540, origin moved
+  twice, 7 then 5 affected test projects) held it 188 s. Even the p90 is under the old typical
+  hold. The lock is no longer what caps landings.
+- Claim to done did not fall (17.2 min against 14.5-17): the whole build and fast suite still
+  run, only outside the lock now, and none of these lanes waited long for the lock. The gain of
+  N1 shows up as more lanes landing in parallel, which this sample was too small to exercise.
+- The section 1.2 figure of 6.94 counts a task with no touches as overlapping nothing (7 such
+  tasks). Under task-board.ps1's own rule, where no touches means `*`, the same sample gives
+  6.52 (`-EmptyTouchesOverlapEverything`). The comparison between variants is unaffected.
+- On the current board, `Application/Surl.Composition.UnitLibrary` keeps a task out of a wave
+  551 times, more than any other path, ahead of the Decisions folder (502) and the Cli library
+  (128). The ADR-folder collisions fall away as N3's `next-adr` rule is followed; Composition's
+  do not without S1.
+
+**Decision (2026-12-10, BL-2550; decided by Claude under Stewart's delegation): the splits go
+ahead as planned, Phases B to D in the order of section 3, with one change to D1.**
+- With the lock held for well under a minute, throughput is now bounded by how many tasks can
+  run at once and by how many are ready. Capacity is exactly what the splits buy: S1 takes the
+  simulation from 6.94 to 7.77 (8.06 with N3), and Composition is still the path that blocks
+  most. N1 made capacity the next constraint, so the splits matter more after Phase A, not
+  less.
+- The smaller rebuild fan-out (S2 and S3) now pays outside the lock rather than inside it: every
+  lane's own build and fast-suite run, the affected sets in the moved path (BL-2540's 7 projects
+  for one Composition change), and CI wall time on Linux and macOS for conformance. B1 and B2
+  also remove the hot-file rebase conflicts in AiHelpProse.cs and ManualText.cs, which are what
+  send a lane out of the lock and back to the start.
+- Nothing measured argues for dropping a chain: no split was justified by the lock alone (section
+  1.1 credited the lock to N1, not to the splits).
+- Caveat kept from section 4: capacity pays only while at least 9 tasks are ready. At the time of
+  this note Backlog is empty and Doing holds three tasks (BL-2542, BL-2550, BL-2567), so task-planner supply bounds
+  throughput as much as either the lock or capacity.
+- **Change to D1 (BL-2564):** wherever it says to rerun `sim3.ps1` and `blame.ps1`, it runs
+  `Measure-IntegrationThroughput.ps1` instead (`-SimulateFrom` set to the first task filed after
+  C0, its "kept a task out of a wave" list in place of blame.ps1), and it records the landing,
+  claim-to-done and lock figures beside this table, with the lock log of section 6 item 2 if that
+  exists by then. BL-2551 to BL-2563 are unchanged. The coordinator rewrites BL-2564's text when
+  it is claimed.
 
 ## 6. Follow-up tasks (for task-planner)
 

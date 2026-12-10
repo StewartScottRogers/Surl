@@ -74,9 +74,13 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
     /// What a committed upload's result is answered with.
     /// </summary>
     /// <param name="committed">What committing the upload session did.</param>
+    /// <param name="wasRefusedAsOutOfSpace">Whether an out-of-space fault rule refused the commit
+    /// (<see cref="ContentUploadSession.WasRefusedAsOutOfSpace"/>): S3 has no no-space error, so
+    /// it is answered as the full object metadata index is, <c>503 ServiceUnavailable</c>
+    /// (BL-2543).</param>
     /// <returns><see langword="null"/> when the file is written, else the error.</returns>
-    internal static S3Error? CommitRefusal(ContentUploadResult committed) =>
-        committed == ContentUploadResult.Written ? null : S3Error.AccessDenied;
+    internal static S3Error? CommitRefusal(ContentUploadResult committed, bool wasRefusedAsOutOfSpace) =>
+        committed == ContentUploadResult.Written ? null : wasRefusedAsOutOfSpace ? S3Error.ServiceUnavailable : S3Error.AccessDenied;
 
     /// <summary>
     /// What an upload session the store would not open is answered with: a folder at the key,
@@ -216,7 +220,7 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
             return reply.Error(contentRefusal);
         }
 
-        if (CommitRefusal(await session.CommitAsync(cancellationToken)) is { } commitRefusal)
+        if (CommitRefusal(await session.CommitAsync(cancellationToken), session.WasRefusedAsOutOfSpace) is { } commitRefusal)
         {
             return reply.Error(commitRefusal);
         }

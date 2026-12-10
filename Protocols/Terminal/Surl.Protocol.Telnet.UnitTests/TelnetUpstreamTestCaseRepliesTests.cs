@@ -26,7 +26,7 @@ public sealed class TelnetUpstreamTestCaseRepliesTests
     [TestMethod]
     public void Constructor_ServerWithNullReplies_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => new TelnetProtocolServer(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new TelnetProtocolServer((TelnetUpstreamTestCaseReplies)null!));
     }
 
     [TestMethod]

@@ -291,7 +291,7 @@ internal sealed partial class RtspRequestResponder
 
     // TEARDOWN: commits a recording, then ends the session, whose ID the connection keeps; the
     // answer names none, and the connection stays open. A recording whose location can no
-    // longer take a file is 403.
+    // longer take a file is 403, and one an out-of-space fault rule refused 503.
     private async Task<bool> TeardownAsync(HttpRequestHead head, string cseq)
     {
         var named = NamedSession();
@@ -301,14 +301,14 @@ internal sealed partial class RtspRequestResponder
             return await refusal;
         }
 
-        var committed = named!.Recording is null || await CommitRecordingAsync(named);
+        var refused = named!.Recording is null ? null : await CommitRecordingAsync(named);
         await EndSessionAsync("TEARDOWN");
         tornDownSessionId = named.Id;
         sessionField = null;
 
-        return committed
-            ? await RespondAsync(ResponseHead(RtspStatus.Ok, cseq), null)
-            : await RefuseAsync(RtspStatus.Forbidden, cseq, head.Method, "the recording's location can no longer take a file");
+        return refused is { } status
+            ? await RefuseAsync(status, cseq, head.Method, status == RtspStatus.ServiceUnavailable ? "an out-of-space fault rule refused the recording" : "the recording's location can no longer take a file")
+            : await RespondAsync(ResponseHead(RtspStatus.Ok, cseq), null);
     }
 
     // PLAY, PAUSE, RECORD and TEARDOWN need a session, and a Request-URI of * or the session's own

@@ -52,4 +52,10 @@ public sealed record XmppServerOptions
     /// <see cref="AnonymousAuthenticationPolicy"/> unless given.
     /// </summary>
     public ISaslAuthenticationPolicy AuthenticationPolicy { get; init; } = new AnonymousAuthenticationPolicy();
+
+    /// <summary>
+    /// The rosters and offline messages the server serves (ADR-0204), which a composition shares with its <c>xmpp</c>
+    /// store; a book of the server's own, empty, unless given.
+    /// </summary>
+    public XmppAccountBook? AccountBook { get; init; }
 }

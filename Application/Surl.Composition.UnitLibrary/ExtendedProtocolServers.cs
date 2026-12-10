@@ -198,6 +198,7 @@ public static class ExtendedProtocolServers
             OffersAnonymous = services.AuthenticationPolicy.Settings.AllowAnonymous,
             AuthenticationPolicy = services.AuthenticationPolicyFor("xmpp"),
             RandomSource = new IdentifierXmppRandomSource(services.IdentifiersForServer("xmpp")),
+            AccountBook = services.RegisterXmppAccountBook(),
         })),
         ProtocolServerRegistration.ImplicitTls("xmpps", "xmpp"),
     ];

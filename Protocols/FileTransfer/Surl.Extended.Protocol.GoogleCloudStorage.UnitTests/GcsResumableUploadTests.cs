@@ -1,4 +1,5 @@
 using Surl.Content;
+using Surl.Protocol.Abstractions;
 using static Surl.Extended.Protocol.GoogleCloudStorage.GcsUploadRequests;
 
 namespace Surl.Extended.Protocol.GoogleCloudStorage;
@@ -271,6 +272,20 @@ public sealed class GcsResumableUploadTests
         StringAssert.Contains(response, "<Code>AccessDenied</Code>");
         StringAssert.Contains(again, "<Code>NoSuchUpload</Code>");
         Assert.AreEqual(ContentEntryKind.Directory, harness.EntryKind("photos/a.txt"));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ALastChunkWhenAnOutOfSpaceRuleRefusesTheCommit_Is503ServiceUnavailableAndEndsTheUpload()
+    {
+        var harness = new GcsServerHarness(exposure: GcsServerHarness.Writable, storeFaults: new ScriptedFaultPlan(new FaultRule("full", FaultKind.OutOfSpace)));
+        harness.CreateFolder("photos");
+        var uploadId = await StartSessionAsync(harness, "/photos/a.txt");
+
+        var response = await PutChunkAsync(harness, "/photos/a.txt", uploadId, "hello");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 503 Service Unavailable\r\n");
+        StringAssert.Contains(response, "<Code>ServiceUnavailable</Code>");
+        Assert.AreEqual(ContentEntryKind.None, harness.EntryKind("photos/a.txt"));
     }
 
     [TestMethod]

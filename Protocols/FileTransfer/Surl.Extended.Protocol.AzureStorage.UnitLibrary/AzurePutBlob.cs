@@ -117,9 +117,13 @@ internal sealed class AzurePutBlob(ContentStore store, ObjectMetadataIndex index
     /// What committing the upload session is answered with when it does not write the file.
     /// </summary>
     /// <param name="committed">What committing did.</param>
+    /// <param name="wasRefusedAsOutOfSpace">Whether an out-of-space fault rule refused the commit
+    /// (<see cref="ContentUploadSession.WasRefusedAsOutOfSpace"/>): Azure Storage has no no-space
+    /// error for blobs, so it is answered as the full object metadata index is,
+    /// <c>503 ServerBusy</c> (BL-2543).</param>
     /// <returns><see langword="null"/> when the file is written, else the error.</returns>
-    internal static AzureError? CommitRefusal(ContentUploadResult committed) =>
-        committed == ContentUploadResult.Written ? null : AzureError.AuthorizationPermissionMismatch;
+    internal static AzureError? CommitRefusal(ContentUploadResult committed, bool wasRefusedAsOutOfSpace) =>
+        committed == ContentUploadResult.Written ? null : wasRefusedAsOutOfSpace ? AzureError.ServerBusy : AzureError.AuthorizationPermissionMismatch;
 
     // The checks a request's head decides, before any byte of its body is read.
     internal static AzureError? RefusalBeforeTheBody(HttpRequest request)
@@ -218,7 +222,7 @@ internal sealed class AzurePutBlob(ContentStore store, ObjectMetadataIndex index
             return reply.Error(AzureRefusal.Of(AzureError.Md5Mismatch));
         }
 
-        if (CommitRefusal(await session.CommitAsync(cancellationToken)) is { } commitRefusal)
+        if (CommitRefusal(await session.CommitAsync(cancellationToken), session.WasRefusedAsOutOfSpace) is { } commitRefusal)
         {
             return reply.Error(AzureRefusal.Of(commitRefusal));
         }

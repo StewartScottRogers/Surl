@@ -55,7 +55,10 @@ What the Blob endpoint serves now (BL-424, BL-425, BL-715, BL-716), on `az`:
   path, percent-decoded; none for a file in a share the caller may read; under the name of one it may not, the key `ContentStore.ObjectMetadataKeyFor` gives, ADR-0194 Amendment 1), and `x-ms-blob-content-md5`, kept as sent and
   never checked, becomes the blob's `Content-MD5` on Get Blob, Get Blob Properties and List Blobs
   (BL-736; a rename and Path - Update `setProperties` keep it, a flush drops it); an index refusal removes the blob (`400
-  MetadataTooLarge`, `503 ServerBusy`). `201` with `ETag`, `Last-Modified`, `Content-MD5` and
+  MetadataTooLarge`, `503 ServerBusy`). A commit an out-of-space fault rule refuses
+  (`ContentUploadSession.WasRefusedAsOutOfSpace`, BL-2543; Put Blob, Put Block List and the Data Lake
+  flush) is `503 ServerBusy` as a full index is (Azure has no no-space error for blobs); the size-limit
+  `413 RequestBodyTooLarge` is unchanged. `201` with `ETag`, `Last-Modified`, `Content-MD5` and
   `x-ms-request-server-encrypted: false`; a `201` discards the blob's uncommitted blocks (BL-924).
 - The conditional fields on Put Blob, Put Block List (BL-944, checked after the body is read and before the blocks are resolved) and Delete Blob (BL-735, `AzureConditions.WriteRefusal`),
   checked against the blob at the name once the name maps, before folders are created or the body

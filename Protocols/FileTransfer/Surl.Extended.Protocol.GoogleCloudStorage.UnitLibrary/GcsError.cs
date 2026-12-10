@@ -49,6 +49,12 @@ internal sealed record GcsError(string Code, HttpStatus Status, string Message)
     public static GcsError InsufficientQuota { get; } = new("InsufficientQuota", HttpStatus.Forbidden, "The object metadata index is full.");
 
     /// <summary>
+    /// <c>503 ServiceUnavailable</c>: an upload an out-of-space fault rule refused at the commit; the XML API
+    /// has no no-space error, so it is answered as a busy service is (BL-2566, ADR-0129 amendment 3).
+    /// </summary>
+    public static GcsError ServiceUnavailable { get; } = new("ServiceUnavailable", HttpStatus.ServiceUnavailable, "Service is unable to handle request.");
+
+    /// <summary>
     /// <c>403 InvalidAccessKeyId</c>: a <c>GOOG4-HMAC-SHA256</c> access ID that is no account (decision 3.3).
     /// </summary>
     public static GcsError InvalidAccessKeyId { get; } = new("InvalidAccessKeyId", HttpStatus.Forbidden, "The access key ID you provided does not exist in our records.");

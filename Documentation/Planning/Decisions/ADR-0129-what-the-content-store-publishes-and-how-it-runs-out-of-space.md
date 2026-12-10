@@ -117,3 +117,32 @@ to send file`.
 3. **The replies** are BL-2534's: SFTP `SSH_FX_FAILURE` "No space left on device", SCP
    `scp: <path>: No space left on device`, SMB `STATUS_DISK_FULL` (the close after a refused SMB
    write answers `STATUS_DISK_FULL` again).
+
+## Amendment 3 (2026-12-10, BL-2543 and BL-2566): what each object, registry, CoAP, MCP and RTSP server answers for a refused commit
+
+**Decided by Claude under Stewart's delegation.** Amendment 2 left every server but SFTP, SCP and SMB meeting an
+`out-of-space` refusal at the commit, where each answered what it answers for any refused commit (S3, Azure and GCS
+`403`, OCI `403` or nothing, CoAP `4.04`, RTSP `403`, the MCP tool "the file is larger than --max-filesize"). None
+of these protocols has a no-space reply, so each takes its specification's reply for a service that cannot take the
+request now, as S3 and Azure already do for a full metadata index. The test is `ContentUploadSession.WasRefusedAsOutOfSpace`
+(for MCP, whose store call opens no session, `ContentCaller.RefusedByFaultRuleId`, amendment 1); a refusal by
+`--max-filesize` or the store's own limit keeps each server's reply.
+
+| Server | Reply for the fault | Specification |
+|---|---|---|
+| S3 (BL-2543) | `503 ServiceUnavailable` | Amazon S3 error responses list `503 ServiceUnavailable`; no no-space code |
+| Azure Blob and Data Lake (BL-2543) | `503 ServerBusy` | Azure Storage common REST API error codes list `ServerBusy` (503); no no-space code |
+| Google Cloud Storage, XML API | `503 ServiceUnavailable` | the XML API's HTTP status table lists 503 Service Unavailable |
+| Google Cloud Storage, JSON API | `503 backendError` (reason and message of its own: `Service is unable to handle request.`) | the JSON API's error table lists `backendError` 503 |
+| OCI registry blob upload | `503 UNAVAILABLE` ("service unavailable") | the distribution error codes of Docker Registry v2 (`UNAVAILABLE`); the OCI distribution specification names none for this |
+| CoAP Block1 upload | `5.03 Service Unavailable` | RFC 7252 section 5.9.3.4 |
+| MCP `write_file` | the tool result with `isError` and the text `no space left on the store` | the MCP tools specification: a failure of the call itself is a tool execution error, not a protocol error |
+| RTSP ANNOUNCE and TEARDOWN of a recording | `503 Service Unavailable` | RFC 2326 section 7.1.1 lists 503 and no no-space status |
+
+RTSP is an original protocol, so pinned upstream curl is its oracle: libcurl 8.21.0, run through
+`Record-CurlExchange.ps1 -LibcurlRtsp` with a raw `RTSP/1.0 503 Service Unavailable` answer to an ANNOUNCE, completes the
+request with `CURLcode 0` and status 503 (the same status ADR-0074 already uses for a refused connection). RTSP's
+RECORD still only opens the recording; its refusal is met at the TEARDOWN that commits it, which now answers 503 (it
+answered 403) and notes the refusing rule's kind in the exchange log.
+
+The wire for every size-limit refusal is unchanged. The Curl port was not consulted.

@@ -5,9 +5,13 @@ namespace Surl.Extended.Protocol.Xmpp;
 /// decision 5). One per server instance, never a static, so servers side by side never see each
 /// other's users. Safe to call from every connection's task.
 /// </summary>
-internal sealed class XmppSessionRegistry
+internal sealed class XmppSessionRegistry(XmppAccountBook book)
 {
     private readonly Lock gate = new();
+
+    /// <summary>The rosters and offline messages of the accounts this server serves.</summary>
+    public XmppAccountBook Book { get; } = book;
+
     private readonly List<XmppBoundSession> sessions = [];
 
     /// <summary>The most resources one bare JID may have bound at once (ADR-0114 decision 4).</summary>
@@ -94,12 +98,63 @@ internal sealed class XmppSessionRegistry
     /// <param name="session">The stream.</param>
     /// <param name="isAvailable">Whether it is available.</param>
     /// <param name="priority">Its priority, -128 to 127.</param>
-    public void SetPresence(XmppBoundSession session, bool isAvailable, int priority)
+    /// <param name="presence">The presence as it is routed, kept while the stream is available; ignored when it is not.</param>
+    public void SetPresence(XmppBoundSession session, bool isAvailable, int priority, string? presence = null)
     {
         lock (gate)
         {
             session.IsAvailable = isAvailable;
             session.Priority = priority;
+            session.Presence = isAvailable ? presence : null;
         }
     }
+
+    /// <summary>Records that a stream asked for its roster, so it is sent roster pushes.</summary>
+    /// <param name="session">The stream.</param>
+    public void MarkRosterRequested(XmppBoundSession session)
+    {
+        lock (gate)
+        {
+            session.RosterRequested = true;
+        }
+    }
+
+    /// <summary>The streams of an account that asked for its roster (RFC 6121 2.1.6's interested resources).</summary>
+    /// <param name="bareJid">The account's bare JID.</param>
+    /// <returns>The streams, in the order they were bound.</returns>
+    public IReadOnlyList<XmppBoundSession> RosterInterested(string bareJid)
+    {
+        lock (gate)
+        {
+            return [.. sessions.Where(session => session.RosterRequested && string.Equals(session.BareJid, bareJid, StringComparison.OrdinalIgnoreCase))];
+        }
+    }
+
+    /// <summary>The streams of an account that sent available presence and have not gone unavailable since.</summary>
+    /// <param name="bareJid">The account's bare JID.</param>
+    /// <returns>The streams, in the order they were bound.</returns>
+    public IReadOnlyList<XmppBoundSession> PresentStreams(string bareJid)
+    {
+        lock (gate)
+        {
+            return [.. sessions.Where(session => session.Presence is not null && string.Equals(session.BareJid, bareJid, StringComparison.OrdinalIgnoreCase))];
+        }
+    }
+
+    /// <summary>The presence of each present stream of an account, as it was routed.</summary>
+    /// <param name="bareJid">The account's bare JID.</param>
+    /// <returns>The presence stanzas' text, in the order the streams were bound.</returns>
+    public IReadOnlyList<string> PresentPresences(string bareJid)
+    {
+        lock (gate)
+        {
+            return [.. sessions.Where(session => string.Equals(session.BareJid, bareJid, StringComparison.OrdinalIgnoreCase)).Select(session => session.Presence).OfType<string>()];
+        }
+    }
+
+    /// <summary>The <c>id</c> of the next roster push this server writes: <c>roster-push-1</c>, <c>roster-push-2</c> and so on.</summary>
+    /// <returns>The identifier.</returns>
+    public string NextPushId() => $"roster-push-{Interlocked.Increment(ref pushes)}";
+
+    private int pushes;
 }

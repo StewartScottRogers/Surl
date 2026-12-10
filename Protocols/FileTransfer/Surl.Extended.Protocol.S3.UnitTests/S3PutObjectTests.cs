@@ -477,6 +477,19 @@ public sealed class S3PutObjectTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_PutObjectUnderAnOutOfSpaceRule_Is503ServiceUnavailableAndStoresNothing()
+    {
+        var harness = new S3ServerHarness(exposure: S3ServerHarness.Writable, faults: new ScriptedFaultPlan(new FaultRule("full", FaultKind.OutOfSpace)));
+        harness.CreateFolder("photos");
+
+        var response = await harness.SendWithBodyAsync("PUT", "/photos/a.txt", "hello world");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 503 Service Unavailable\r\n");
+        StringAssert.Contains(response, "<Code>ServiceUnavailable</Code><Message>Service is unable to handle request.</Message>");
+        Assert.AreEqual(ContentEntryKind.None, harness.FileSystem.GetEntryKind(Path.Join(S3ServerHarness.Root, "photos", "a.txt")));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_PutFolderObjectWithTheIndexFull_Is503ServiceUnavailable()
     {
         var harness = new S3ServerHarness(exposure: S3ServerHarness.Writable, maxIndexEntries: 0);
@@ -635,9 +648,10 @@ public sealed class S3PutObjectTests
     [TestMethod]
     public void CommitRefusal_EachUploadResult_IsAnsweredAsADeniedWriteUnlessWritten()
     {
-        Assert.IsNull(S3PutObject.CommitRefusal(ContentUploadResult.Written));
-        Assert.AreSame(S3Error.AccessDenied, S3PutObject.CommitRefusal(ContentUploadResult.NotPermitted));
-        Assert.AreSame(S3Error.AccessDenied, S3PutObject.CommitRefusal(ContentUploadResult.TooLarge));
+        Assert.IsNull(S3PutObject.CommitRefusal(ContentUploadResult.Written, wasRefusedAsOutOfSpace: false));
+        Assert.AreSame(S3Error.AccessDenied, S3PutObject.CommitRefusal(ContentUploadResult.NotPermitted, wasRefusedAsOutOfSpace: false));
+        Assert.AreSame(S3Error.AccessDenied, S3PutObject.CommitRefusal(ContentUploadResult.TooLarge, wasRefusedAsOutOfSpace: false));
+        Assert.AreSame(S3Error.ServiceUnavailable, S3PutObject.CommitRefusal(ContentUploadResult.TooLarge, wasRefusedAsOutOfSpace: true));
     }
 
     [TestMethod]

@@ -419,7 +419,7 @@ public sealed partial class GcsJsonResumableUploadTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_ACommitTheStoreRefuses_Is403ForbiddenAndStoresNothing()
+    public async Task ServeAsync_ACommitAnOutOfSpaceRuleRefuses_Is503BackendErrorAndStoresNothing()
     {
         var harness = new GcsServerHarness(exposure: GcsServerHarness.Writable, storeFaults: new ScriptedFaultPlan(new FaultRule("full", FaultKind.OutOfSpace)));
         harness.CreateFolder("photos");
@@ -427,7 +427,7 @@ public sealed partial class GcsJsonResumableUploadTests
 
         var response = await ChunkAsync(harness, uploadId, "hello world");
 
-        Assert.AreEqual(ForbiddenError, response);
+        Assert.AreEqual(JsonError("503 Service Unavailable", "Service is unable to handle request.", "backendError", domain: "usageLimits"), response);
         Assert.AreEqual(ContentEntryKind.None, harness.EntryKind("photos/b.txt"));
     }
 

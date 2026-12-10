@@ -13,7 +13,7 @@ namespace Surl.Extended.Protocol.Xmpp.UnitTests;
 /// stanza is the fence: once it is answered, the stanza before it has been answered or delivered.
 /// </summary>
 [TestClass]
-public sealed class XmppStanzaRouterTests
+public sealed partial class XmppStanzaRouterTests
 {
     private const string Domain = "im.example.com";
 
@@ -493,11 +493,9 @@ public sealed class XmppStanzaRouterTests
     }
 
     [TestMethod]
-    [DataRow("<presence to='romeo@im.example.com'/>")]
-    [DataRow("<presence to='romeo@im.example.com' type='subscribe'/>")]
     [DataRow("<presence type='probe'/>")]
     [DataRow("<presence type='error'><priority>500</priority></presence>")]
-    public async Task AnswerAsync_DirectedOrSubscriptionPresence_IsDropped(string presence)
+    public async Task AnswerAsync_UndirectedProbeOrErrorPresence_IsDropped(string presence)
     {
         var server = NewServer();
         var juliet = await OpenAsync(server, "juliet", "balcony");
@@ -772,9 +770,10 @@ public sealed class XmppStanzaRouterTests
     public void TypeOf_Reply_IsTheTypeRfc6120Gives(string reply, string? type) => Assert.AreEqual(type, XmppStanzaFaults.TypeOf(reply));
 
     // Accepts any user over PLAIN in plain text, as the account the message names.
-    private static XmppServer NewServer() => new(new XmppServerOptions
+    private static XmppServer NewServer(XmppAccountBook? book = null) => new(new XmppServerOptions
     {
         RandomSource = new CountingRandomSource(),
+        AccountBook = book,
         AuthenticationPolicy = new UnitTestXmppSaslPolicy(["PLAIN"], ["PLAIN"])
         {
             Answer = message =>

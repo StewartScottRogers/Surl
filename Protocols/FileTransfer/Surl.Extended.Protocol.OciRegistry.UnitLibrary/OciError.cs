@@ -130,4 +130,11 @@ internal sealed record OciError(string Code, string Message, HttpStatus Status)
     /// code-14: a connection past a connection limit, or an upload past the open session bound.
     /// </summary>
     public static OciError TooManyRequests { get; } = new("TOOMANYREQUESTS", "too many requests", TooManyRequestsStatus);
+
+    /// <summary>
+    /// <c>503 UNAVAILABLE</c> (the Docker distribution error code, <c>service unavailable</c>): a blob upload an
+    /// out-of-space fault rule refused at the commit; the distribution specification names no no-space code
+    /// (BL-2566, ADR-0129 amendment 3).
+    /// </summary>
+    public static OciError Unavailable { get; } = new("UNAVAILABLE", "service unavailable", HttpStatus.ServiceUnavailable);
 }

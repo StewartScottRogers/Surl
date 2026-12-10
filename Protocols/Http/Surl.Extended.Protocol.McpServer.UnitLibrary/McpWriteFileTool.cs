@@ -44,10 +44,15 @@ public static class McpWriteFileTool
         return written switch
         {
             ContentUploadResult.Written => Wrote(path, contents.Length),
-            ContentUploadResult.TooLarge => McpToolResult.FromFailure(McpToolFailureText.LargerThanMaxFilesize),
+            ContentUploadResult.TooLarge => McpToolResult.FromFailure(TooLargeText(caller)),
             _ => McpToolResult.FromFailure(McpToolFailureText.WritingNotPermitted),
         };
     }
+
+    // The store answers TooLarge for an out-of-space fault rule too, and names the rule on the caller
+    // (ADR-0129 amendment 1); the tool says so instead of blaming --max-filesize (BL-2566, amendment 3).
+    private static string TooLargeText(ContentCaller caller) =>
+        caller.RefusedByFaultRuleId is null ? McpToolFailureText.LargerThanMaxFilesize : McpToolFailureText.NoSpaceLeftOnTheStore;
 
     // Returns what is wrong with text and base64, or null with the bytes to write.
     private static string? ReadContents(JsonElement arguments, out byte[] contents)

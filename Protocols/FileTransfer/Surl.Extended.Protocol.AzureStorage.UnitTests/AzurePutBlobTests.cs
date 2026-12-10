@@ -595,6 +595,20 @@ public sealed class AzurePutBlobTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_PutBlobUnderAnOutOfSpaceRule_Is503ServerBusyAndStoresNothing()
+    {
+        var harness = new AzureServerHarness(exposure: AzureServerHarness.Writable, storeFaults: new ScriptedFaultPlan(new FaultRule("full", FaultKind.OutOfSpace)));
+        harness.CreateFolder("photos");
+
+        var response = await harness.SendWithBearerAndBodyAsync("PUT", "/photos/a.txt", "hello world", "x-ms-blob-type: BlockBlob");
+
+        Assert.AreEqual(
+            AzureServerHarness.ExpectedError(response, "503 Service Unavailable", "ServerBusy", "The server is currently unable to receive requests. Please retry your request."),
+            response);
+        Assert.AreEqual(ContentEntryKind.None, harness.FileSystem.GetEntryKind(Path.Join(AzureServerHarness.Root, "photos", "a.txt")));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_PutBlobWhoseIndexCannotBeWritten_IsStoredAndTheFailureNoted()
     {
         var harness = new AzureServerHarness(maxTotalBytes: 22, persistsIndex: true, exposure: AzureServerHarness.Writable);
@@ -632,8 +646,10 @@ public sealed class AzurePutBlobTests
     [TestMethod]
     public void CommitRefusal_EachUploadResult_IsAnsweredAsADeniedWriteUnlessWritten()
     {
-        Assert.IsNull(AzurePutBlob.CommitRefusal(ContentUploadResult.Written));
-        Assert.AreSame(AzureError.AuthorizationPermissionMismatch, AzurePutBlob.CommitRefusal(ContentUploadResult.NotPermitted));
+        Assert.IsNull(AzurePutBlob.CommitRefusal(ContentUploadResult.Written, wasRefusedAsOutOfSpace: false));
+        Assert.AreSame(AzureError.AuthorizationPermissionMismatch, AzurePutBlob.CommitRefusal(ContentUploadResult.NotPermitted, wasRefusedAsOutOfSpace: false));
+        Assert.AreSame(AzureError.AuthorizationPermissionMismatch, AzurePutBlob.CommitRefusal(ContentUploadResult.TooLarge, wasRefusedAsOutOfSpace: false));
+        Assert.AreSame(AzureError.ServerBusy, AzurePutBlob.CommitRefusal(ContentUploadResult.TooLarge, wasRefusedAsOutOfSpace: true));
     }
 
     [TestMethod]

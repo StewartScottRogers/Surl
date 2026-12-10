@@ -35,7 +35,7 @@ internal static class XmppStanzaText
     /// <summary>An empty disco#items: there are no components or items.</summary>
     public const string NoItems = $"<query xmlns='{DiscoItems}'/>";
 
-    /// <summary>An empty roster (RFC 6121 2.1.3): there are no rosters.</summary>
+    /// <summary>An empty roster (RFC 6121 2.1.3): an account with no roster items.</summary>
     public const string EmptyRoster = $"<query xmlns='{Roster}'/>";
 
     /// <summary>
