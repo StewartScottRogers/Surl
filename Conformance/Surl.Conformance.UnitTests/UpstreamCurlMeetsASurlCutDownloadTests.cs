@@ -68,6 +68,26 @@ public sealed class UpstreamCurlMeetsASurlCutDownloadTests
     private async Task AssertCutExitsAsync(string close, string scheme, params int[] allowedExitCodes)
     {
         var content = Content();
+        var attempt = await RunCutAttemptAsync(close, scheme, content);
+        if (attempt.CutEvent is null)
+        {
+            // No exchange got as far as the cut, so curl never reached the fault rule (BL-2517: seen once on
+            // win-arm64). The first attempt's whole story goes to the log, then one fresh server is tried; a
+            // second miss fails the test with both stories, so the cause is named, not hidden.
+            TestContext.WriteLine($"Attempt 1 never reached the cut: {attempt.Story}");
+            var second = await RunCutAttemptAsync(close, scheme, content);
+            Assert.IsNotNull(second.CutEvent, $"{scheme} {close}: the cut was never applied twice. First: {attempt.Story} Second: {second.Story}");
+            attempt = second;
+        }
+
+        AssertKeptAPrefix(content, attempt.Result.StandardOutput, mustKeepSome: close == "graceful");
+        Assert.IsTrue(Array.IndexOf(allowedExitCodes, attempt.Result.ExitCode) >= 0, $"{scheme} {close}: exit {attempt.Result.ExitCode} is not one of [{string.Join(", ", allowedExitCodes)}]; kept {attempt.Result.StandardOutput.Length}; {attempt.Result.StandardError}");
+    }
+
+    private sealed record CutAttempt(UpstreamCurlRunResult Result, SurlEvent? CutEvent, string Story);
+
+    private async Task<CutAttempt> RunCutAttemptAsync(string close, string scheme, byte[] content)
+    {
         var options = new SurlServerOptions { RecordExchanges = true, AllowAnonymous = true, SelfSigned = scheme is "https" or "ftps" };
         options.ListenUrls.Add($"{scheme}://127.0.0.1:0");
         options.Files["big.bin"] = content;
@@ -81,10 +101,22 @@ public sealed class UpstreamCurlMeetsASurlCutDownloadTests
 
         var result = await PinnedUpstreamCurl.RunAsync(
             TestContext, "-sS", "-k", "-o", "-", $"{scheme}://{bound.Host}:{bound.Port}/big.bin");
-        await server.WaitForEventAsync(new SurlEventQuery { Kind = SurlEventKind.FaultApplied }, WaitLimit, TestContext.CancellationToken);
 
-        AssertKeptAPrefix(content, result.StandardOutput, mustKeepSome: close == "graceful");
-        Assert.IsTrue(Array.IndexOf(allowedExitCodes, result.ExitCode) >= 0, $"{scheme} {close}: exit {result.ExitCode} is not one of [{string.Join(", ", allowedExitCodes)}]; kept {result.StandardOutput.Length}; {result.StandardError}");
+        // curl has exited when RunAsync returns, so every event it caused is published or about to be: the
+        // server applies a cut, at the latest, after its 2-second lingering close.
+        SurlEvent? cutEvent = null;
+        try
+        {
+            cutEvent = await server.WaitForEventAsync(new SurlEventQuery { Kind = SurlEventKind.FaultApplied }, WaitLimit, TestContext.CancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            // Reported through the story below.
+        }
+
+        var events = server.FindEvents(new SurlEventQuery());
+        var story = $"curl exited with {result.ExitCode} (exited: {!result.TimedOut}); curl stderr: {result.StandardError}; kept {result.StandardOutput.Length} bytes; the server recorded {events.Count} events: [{string.Join("; ", events)}].";
+        return new CutAttempt(result, cutEvent, story);
     }
 
     [TestMethod]
