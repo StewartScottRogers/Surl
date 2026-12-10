@@ -8,7 +8,7 @@ depends-on: [BL-2463, BL-2464, BL-2465]
 touches: []
 requirement: FR-060
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2466 — Carry a StoreName on StoreChangedEvent.Store
 
@@ -54,3 +54,4 @@ other the whole-solution fast tests show, is in scope. No production behaviour e
 - 2026-12-09: ADR-0200 decisions 1 and 6 (BL-2460): add `void Name(string name, string value)` to `ISurlEventMemberWriter` (written exactly as `Choice` writes the same text) and implement it in `RecordedEventWriter`, `ControlEventMemberWriter` and every test double; `WriteMembers` writes `store` with it. This task also deletes the `StoreKind` bridge overloads of `ComposedStores` and `IControlTarget`.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Delivered. Writer member Name added to ISurlEventMemberWriter, RecordedEventWriter, ControlEventMemberWriter and test doubles; StoreChangedEvent.Store is StoreName; the StoreKind bridge overloads of ComposedStores are deleted (Surl.Api converts its StoreKind collections itself). Measure-CodeQuality: 100% line and branch, 0 failing for Protocol.Abstractions, Composition, Control, Mcp.UnitLibrary and Api.
+- 2026-12-09: Doing -> Done. StoreChangedEvent.Store is a StoreName; every host writes the same JSON; StoreKind bridge overloads of ComposedStores deleted
