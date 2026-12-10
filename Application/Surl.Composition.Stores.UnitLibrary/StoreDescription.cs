@@ -1,6 +1,6 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// What one held store lets a host seed, read and list by name (ADR-0200 decision 5).

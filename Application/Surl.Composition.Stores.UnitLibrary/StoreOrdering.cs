@@ -1,12 +1,12 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// Derives the order to load, reset, snapshot and restore the registered stores from the dependencies each one
 /// declares (ADR-0200, decision 3): a stable topological sort over registration order.
 /// </summary>
-internal static class StoreOrdering
+public static class StoreOrdering
 {
     /// <summary>
     /// Orders the stores for reset, snapshot and restore: each store after its <see cref="ISurlStore.Dependencies"/>.
@@ -14,7 +14,7 @@ internal static class StoreOrdering
     /// <param name="stores">The registered stores, in registration order.</param>
     /// <returns>The stores, dependencies first; stores nothing orders stay in registration order.</returns>
     /// <exception cref="StoreRegistrationException">The dependencies form a cycle or name an unregistered store.</exception>
-    internal static IReadOnlyList<ISurlStore> DeriveResetOrder(IReadOnlyList<ISurlStore> stores) =>
+    public static IReadOnlyList<ISurlStore> DeriveResetOrder(IReadOnlyList<ISurlStore> stores) =>
         Derive(stores, store => store.Dependencies);
 
     /// <summary>
@@ -24,7 +24,7 @@ internal static class StoreOrdering
     /// <param name="stores">The registered stores, in registration order.</param>
     /// <returns>The stores, what they wait for first; stores nothing orders stay in registration order.</returns>
     /// <exception cref="StoreRegistrationException">The declarations form a cycle or name an unregistered store.</exception>
-    internal static IReadOnlyList<ISurlStore> DeriveLoadOrder(IReadOnlyList<ISurlStore> stores) =>
+    public static IReadOnlyList<ISurlStore> DeriveLoadOrder(IReadOnlyList<ISurlStore> stores) =>
         Derive(stores, store => [.. store.Dependencies, .. store.LoadsAfter]);
 
     private static List<ISurlStore> Derive(

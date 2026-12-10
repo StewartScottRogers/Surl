@@ -1,6 +1,6 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// The stores one Surl instance holds, added by name with explicit calls and found by name or by the type of what
@@ -10,7 +10,7 @@ namespace Surl.Composition;
 public sealed class StoreRegistry
 {
     /// <summary>The name every instance's content store of the served root is registered under, which no host's store may take.</summary>
-    internal static readonly StoreName ServedContentName = new("served_content");
+    public static readonly StoreName ServedContentName = new("served_content");
 
     private readonly List<ISurlStore> stores = [];
     private readonly HashSet<StoreName> heldNames = [];
@@ -49,7 +49,7 @@ public sealed class StoreRegistry
     /// <param name="store">The store to add.</param>
     /// <param name="isHeld">Whether the instance holds the store.</param>
     /// <exception cref="StoreRegistrationException">The store's name is <c>default</c> or already registered.</exception>
-    internal void AddBuiltIn(ISurlStore store, bool isHeld = true)
+    public void AddBuiltIn(ISurlStore store, bool isHeld = true)
     {
         ArgumentNullException.ThrowIfNull(store);
         var name = store.Name;

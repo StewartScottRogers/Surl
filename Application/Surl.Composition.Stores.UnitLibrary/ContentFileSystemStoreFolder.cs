@@ -1,7 +1,7 @@
 using Surl.Content;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// The <see cref="IStoreFolder"/> a store loads and saves through (ADR-0200, decision 2): a folder of
@@ -42,10 +42,10 @@ public sealed class ContentFileSystemStoreFolder : IStoreFolder
     public string Description { get; }
 
     /// <summary>The file system the folder is on, so a store whose domain object writes its own files can keep writing to them.</summary>
-    internal IContentFileSystem FileSystem => fileSystem;
+    public IContentFileSystem FileSystem => fileSystem;
 
     /// <summary>The full path of the folder on <see cref="FileSystem"/>.</summary>
-    internal string RootPath => rootPath;
+    public string RootPath => rootPath;
 
     /// <summary>
     /// Creates the folder a store named <paramref name="folderName"/> persists in:

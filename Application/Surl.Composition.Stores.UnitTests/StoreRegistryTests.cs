@@ -1,6 +1,6 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// <see cref="StoreRegistry"/>: adding, refusing, finding by name and finding by type (ADR-0200, decision 4;
@@ -216,7 +216,7 @@ public sealed class StoreRegistryTests
         while (directory is not null)
         {
             var candidate = Path.Combine(
-                directory.FullName, "Application", "Surl.Composition.UnitLibrary", "StoreRegistry.cs");
+                directory.FullName, "Application", "Surl.Composition.Stores.UnitLibrary", "StoreRegistry.cs");
             if (File.Exists(candidate))
             {
                 return candidate;

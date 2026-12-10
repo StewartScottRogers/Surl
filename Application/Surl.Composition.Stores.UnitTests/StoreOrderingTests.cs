@@ -1,6 +1,6 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// <see cref="StoreOrdering"/>: the derived load, reset, snapshot and restore order (ADR-0200, decision 3;

@@ -4,7 +4,7 @@ using Surl.MailStore;
 using Surl.Protocol.Abstractions;
 using Surl.Protocol.Ldap;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// What the protocol servers keep across connections, loaded after the data directory's lock: the registry holding the

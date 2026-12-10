@@ -1,12 +1,12 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// A store a host adds beside the built-in stores, such as a test's own <c>calendar</c> (ADR-0200, decision 4). It joins
 /// the instance's <see cref="StoreRegistry"/> after the built-ins, is loaded, reset, snapshotted and restored with them
 /// in the place its declared dependencies derive, and a host's own protocol server reaches it through
-/// <see cref="ComposedProtocolServices.GetStore{T}"/>.
+/// <see cref="IAdditionalStoreServices.GetStore{T}"/>.
 /// </summary>
 /// <param name="Name">The store's name, which is not a built-in store's and is not another additional store's.</param>
 /// <param name="Create">
@@ -14,7 +14,7 @@ namespace Surl.Composition;
 /// additional protocol server is created, in the order the host lists the stores. The store it makes has the name
 /// <paramref name="Name"/>.
 /// </param>
-public sealed record AdditionalStore(StoreName Name, Func<ComposedProtocolServices, ISurlStore> Create)
+public sealed record AdditionalStore(StoreName Name, Func<IAdditionalStoreServices, ISurlStore> Create)
 {
     /// <summary>Creates the store and adds it to <paramref name="registry"/>.</summary>
     /// <param name="registry">The instance's stores.</param>
@@ -23,7 +23,7 @@ public sealed record AdditionalStore(StoreName Name, Func<ComposedProtocolServic
     /// <exception cref="StoreRegistrationException">
     /// The name is a built-in store's or is registered twice, or the factory made a store with another name.
     /// </exception>
-    internal ISurlStore AddTo(StoreRegistry registry, ComposedProtocolServices services)
+    public ISurlStore AddTo(StoreRegistry registry, IAdditionalStoreServices services)
     {
         var store = Create(services);
         if (store.Name != Name)

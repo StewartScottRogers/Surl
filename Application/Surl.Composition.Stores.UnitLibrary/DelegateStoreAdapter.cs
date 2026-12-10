@@ -1,6 +1,6 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// Adapts a store's reset and snapshot delegates to an <see cref="ISurlStore"/> (ADR-0124, decision 3; ADR-0200,
@@ -15,9 +15,9 @@ namespace Surl.Composition;
 /// <param name="resetAsync">Returns the store to its configured state; throws an
 /// <see cref="InvalidOperationException"/> to refuse, such as a store on disk.</param>
 /// <param name="takeSnapshotAsync">Takes the store's snapshot, given the bytes still free under
-/// <see cref="ComposedStores.MaxSnapshotBytes"/>; throws an <see cref="InvalidOperationException"/> to
+/// <c>ComposedStores.MaxSnapshotBytes</c>; throws an <see cref="InvalidOperationException"/> to
 /// refuse.</param>
-internal sealed class DelegateStoreAdapter(
+public sealed class DelegateStoreAdapter(
     StoreName store,
     Func<CancellationToken, Task> resetAsync,
     Func<long, CancellationToken, Task<TakenSnapshot>> takeSnapshotAsync) : ISurlStore

@@ -1,4 +1,4 @@
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// A store the start loads from the data directory could not be loaded; its message is the start's whole refusal

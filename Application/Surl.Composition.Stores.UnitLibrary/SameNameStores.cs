@@ -1,15 +1,15 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// Joins the stores that share one <see cref="StoreName"/> into the one store an instance holds under it,
-/// since <see cref="ComposedStores"/> finds a store by name (ADR-0167, decision 3): the
+/// since <c>ComposedStores</c> finds a store by name (ADR-0167, decision 3): the
 /// <see cref="StoreKind.Uploads"/> store (the uploads of the S3, Azure Storage, Google Cloud Storage
 /// and OCI registry servers) and the <see cref="StoreKind.Sessions"/> store (MQTT 5 sessions, OCI
 /// registry tokens, and the MCP server's OAuth state and HTTP sessions).
 /// </summary>
-internal static class SameNameStores
+public static class SameNameStores
 {
     /// <summary>
     /// Combines <paramref name="stores"/> into one store whose reset, snapshot and restore run

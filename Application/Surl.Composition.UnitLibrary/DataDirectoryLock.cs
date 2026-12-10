@@ -12,7 +12,7 @@ public static class DataDirectoryLock
     public const string StateFolderName = ".surl";
 
     /// <summary>The lock file's name inside <see cref="StateFolderName"/>.</summary>
-    public const string LockFileName = "lock";
+    public const string LockFileName = StoreFolderNames.LockFile;
 
     /// <summary>
     /// Creates <c>&lt;path&gt;/.surl</c> if missing, then opens <c>.surl/lock</c> with

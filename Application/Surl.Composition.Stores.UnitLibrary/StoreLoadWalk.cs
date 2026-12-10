@@ -1,7 +1,7 @@
 using Surl.Content;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// Loads the stores of one instance's <see cref="StoreRegistry"/> in the order <see cref="StoreOrdering.DeriveLoadOrder"/>
@@ -12,7 +12,7 @@ namespace Surl.Composition;
 /// <param name="registry">The instance's stores.</param>
 /// <param name="fileSystem">The file system the data directory is read through.</param>
 /// <param name="dataDirectory">The <c>--directory</c> path, or <see langword="null"/> when every store starts in memory.</param>
-internal sealed class StoreLoadWalk(StoreRegistry registry, IContentFileSystem fileSystem, string? dataDirectory)
+public sealed class StoreLoadWalk(StoreRegistry registry, IContentFileSystem fileSystem, string? dataDirectory)
 {
     private readonly HashSet<StoreName> loaded = [];
 

@@ -172,7 +172,7 @@ internal static class DnsZoneStoreRegistration
 internal sealed class DnsZoneFolderStore(DelegateStoreAdapter adapter, DnsZoneSet zones) : ISurlStore
 {
     /// <summary>The name of the folder under <c>.surl</c> that holds the zone files: <c>dns</c>.</summary>
-    public const string ZoneFolderName = "dns";
+    public const string ZoneFolderName = StoreFolderNames.Dns;
 
     /// <inheritdoc />
     public StoreName Name => adapter.Name;

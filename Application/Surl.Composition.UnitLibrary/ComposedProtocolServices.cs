@@ -46,7 +46,7 @@ public sealed class ComposedProtocolServices(
     SshAlgorithmOffer sshAlgorithms,
     bool isTlsUpgradeAvailable,
     bool echoesWebSocketMessages,
-    bool advertisesHttp3)
+    bool advertisesHttp3) : IAdditionalStoreServices
 {
     private readonly Dictionary<string, IProtocolServer> composedServers = new(StringComparer.Ordinal);
 

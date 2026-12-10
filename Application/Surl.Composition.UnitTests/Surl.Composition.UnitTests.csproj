@@ -6,10 +6,17 @@
 
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="Surl.Composition.Stores" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Surl.Composition.UnitLibrary\Surl.Composition.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Composition.Stores.UnitLibrary\Surl.Composition.Stores.UnitLibrary.csproj" />
+  </ItemGroup>
+
+  <!-- The test-only store both this project's and the Stores tests' additional-store tests use. -->
+  <ItemGroup>
+    <Compile Include="..\Surl.Composition.Stores.UnitTests\CalendarTestStore.cs" Link="CalendarTestStore.cs" />
   </ItemGroup>
 
   <!-- The DTLS client and its datagram flow, shared with Surl.Extended.Protocol.Coap.UnitTests. -->

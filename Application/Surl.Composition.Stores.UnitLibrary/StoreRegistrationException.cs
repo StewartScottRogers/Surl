@@ -1,11 +1,11 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// A store was registered or declared in a way the composition refuses (ADR-0200, decisions 3 and 4): the stores
 /// depend on each other in a cycle, or a store depends on a name no store registers. It is an
-/// <see cref="InvalidOperationException"/>, as <see cref="ComposedStoreException"/> is, so a host answers both alike.
+/// <see cref="InvalidOperationException"/>, as <c>ComposedStoreException</c> is, so a host answers both alike.
 /// </summary>
 public sealed class StoreRegistrationException : InvalidOperationException
 {

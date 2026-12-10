@@ -1,20 +1,20 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// A built-in store the start loads before any listener binds (ADR-0200, decisions 3 and 4), registered in the
 /// instance's <see cref="StoreRegistry"/> so the load order is derived from what each store declares. Its
 /// <see cref="LoadAsync"/> loads the store through its registration's own load over the store's folder, which for the mail store and the bus is the data directory's own
 /// files, so the loaded store keeps saving to them; it holds what that made as its <see cref="ISurlStore.Instance"/>.
-/// It is never reset, snapshotted or saved: the registry <see cref="ComposedStores"/> is built from holds a separate store of the same name for that.
+/// It is never reset, snapshotted or saved: the registry <c>ComposedStores</c> is built from holds a separate store of the same name for that.
 /// </summary>
 /// <typeparam name="T">The domain object the load makes.</typeparam>
 /// <param name="name">The store's name.</param>
 /// <param name="loadsAfter">The stores loaded before this one.</param>
 /// <param name="loadAsync">Makes the object over the folders it is given, or says why it cannot be made.</param>
 /// <param name="folderName">The folder under <c>.surl</c> the store loads from; the store's name when <see langword="null"/>.</param>
-internal sealed class LoadedServiceStore<T>(
+public sealed class LoadedServiceStore<T>(
     StoreName name,
     IReadOnlyList<StoreName> loadsAfter,
     Func<StoreLoadContext, CancellationToken, Task<(T? Value, string? FailureMessage)>> loadAsync,

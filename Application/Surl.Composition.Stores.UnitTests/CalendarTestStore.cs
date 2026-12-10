@@ -1,7 +1,7 @@
 using System.Text;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>A test-only store a host adds through <c>AdditionalStores</c>: a list of entries, loaded from <c>entries</c> in its folder.</summary>
 internal sealed class CalendarTestStore(string name, params string[] dependencies) : ISurlStore

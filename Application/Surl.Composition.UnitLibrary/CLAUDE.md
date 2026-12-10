@@ -63,7 +63,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
 - `SurlServerCompositionSeams.AdditionalProtocolServers` (`AdditionalProtocolServer`: a registration
   and its already-parsed `ListenUrl`s) are composed after the extended servers and served on their
   listen URLs after the command line's: how `Surl.Api` serves a test's own server (BL-813).
-- `SurlServerCompositionSeams.AdditionalStores` (`AdditionalStore(StoreName Name, Func<ComposedProtocolServices, ISurlStore> Create)`,
+- `SurlServerCompositionSeams.AdditionalStores` (`AdditionalStore(StoreName Name, Func<IAdditionalStoreServices, ISurlStore> Create)` (in `Surl.Composition.Stores`; `ComposedProtocolServices` implements `IAdditionalStoreServices`),
   ADR-0200 decision 4, BL-2475): after the built-ins load, `ComposeUnderTheLockAsync` creates each in list order (before any
   additional protocol server, so its `Create` can call `GetStore<T>()`), adds it with `StoreRegistry.Add`; they are loaded by the one registry walk that runs after the servers are composed and the
   AMQP 0-9-1 exchanges registered (BL-2527), so a store depending on `exchanges` loads after them. A store whose load throws an

@@ -1,6 +1,7 @@
 using System.Text;
 using Surl.Cli;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Content;
 using Surl.MailStore;
 using Surl.Networking;
