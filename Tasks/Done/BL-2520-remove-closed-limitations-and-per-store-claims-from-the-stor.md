@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Product/Requirements.md, Documentation/Wiki/Surl-As-A-Stand-In.md, Application/Surl.Api/README.md, Application/Surl.Api/CLAUDE.md, Application/Surl.Api/SurlSnapshot.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Composition.UnitLibrary/ComposedStores.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2520 — Remove closed limitations and per-store claims from the store docs
 
@@ -44,3 +44,4 @@ Findings from the 2026-12-09 alignment audit (numbers are the audit's):
 - 2026-12-09: Created by the coordinator from the align-and-document audit of the store refactor.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Findings 1-7 and 15 verified against code and fixed. Finding 15 at Surl.Api/CLAUDE.md:77 was already correct (it says StoreNames lists every store, Stores only built-in); SurlSnapshot.cs summary and Stores doc fixed instead. Added to Composition CLAUDE.md the per-store registration lines naming StoreName. Build clean.
+- 2026-12-09: Doing -> Done. Store docs and doc comments state only what the code does: closed limitations (BL-2512, 2514, 2515, 2516, 2518) and per-store claims removed
