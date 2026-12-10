@@ -45,3 +45,4 @@ Findings from the 2026-12-09 alignment audit:
 ## Log
 
 - 2026-12-09: Created by the coordinator from the align-and-document audit of the store refactor.
+- 2026-12-09: Backlog -> Doing.
