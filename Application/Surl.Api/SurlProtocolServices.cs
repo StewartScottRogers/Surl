@@ -18,9 +18,9 @@ public sealed class SurlProtocolServices
     internal SurlProtocolServices(ComposedProtocolServices services)
     {
         this.services = services;
-        ContentStore = services.ContentStore;
-        MailStore = services.MailStore;
-        MessageBus = services.MessageBus;
+        ContentStore = services.GetStore<Surl.Content.ContentStore>();
+        MailStore = services.GetStore<Surl.MailStore.MailboxStore>();
+        MessageBus = services.GetStore<MessageBus.MessageBus>();
         AuthenticationPolicy = services.AuthenticationPolicy;
         TimeProvider = services.TimeProvider;
         Events = services.Events;

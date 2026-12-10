@@ -111,7 +111,7 @@ public sealed class Amqp0ExchangeStoreTests
         var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
         var services = SurlServerComposition.ComposeUnservedProtocolServices(
             SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System), TimeProvider.System);
-        var broker = new Amqp0Broker(services.AuthenticationPolicy, services.MessageBus);
+        var broker = new Amqp0Broker(services.AuthenticationPolicy, services.GetStore<MessageBus.MessageBus>());
         await broker.LoadExchangesAsync(new Amqp0ExchangeFiles(fileSystem, Path.Join(InMemoryContentFileSystem.RootPath, ".surl")), TestContext.CancellationToken);
         var registration = Amqp0ExchangeStoreRegistration.For([broker], new SurlEventStream(TimeProvider.System))!;
 

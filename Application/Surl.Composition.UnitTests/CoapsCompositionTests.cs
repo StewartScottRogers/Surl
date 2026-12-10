@@ -355,8 +355,8 @@ public sealed class CoapsCompositionTests
             [],
             TimeProvider.System);
         return new ComposedProtocolServices(
-            unserved.ContentStore,
-            new ServiceState(unserved.MessageBus, unserved.MailStore, unserved.LdapServer, unserved.ObjectMetadataIndex),
+            unserved.GetStore<Surl.Content.ContentStore>(),
+            ServiceState.Of(unserved.GetStore<MessageBus.MessageBus>(), unserved.GetStore<Surl.MailStore.MailboxStore>(), unserved.GetStore<Surl.Protocol.Ldap.LdapProtocolServer>(), unserved.ObjectMetadataIndex),
             policy,
             TimeProvider.System,
             unserved.SshHostKeys,

@@ -92,8 +92,8 @@ public sealed partial class SurlServerCompositionTests
         var unserved = UnservedServices();
 
         var servers = SurlServerComposition.ComposeProtocolServers(
-            unserved.ContentStore,
-            new ServiceState(unserved.MessageBus, unserved.MailStore, unserved.LdapServer, unserved.ObjectMetadataIndex),
+            unserved.GetStore<Surl.Content.ContentStore>(),
+            ServiceState.Of(unserved.GetStore<MessageBus.MessageBus>(), unserved.GetStore<Surl.MailStore.MailboxStore>(), unserved.GetStore<Surl.Protocol.Ldap.LdapProtocolServer>(), unserved.ObjectMetadataIndex),
             policy,
             unserved.SshHostKeys,
             unserved.SshAlgorithms,
@@ -103,7 +103,7 @@ public sealed partial class SurlServerCompositionTests
             TimeProvider.System);
 
         Assert.HasCount(ProtocolServerRegistrations.Original.Count, servers);
-        Assert.AreSame(unserved.LdapServer, servers[7]);
+        Assert.AreSame(unserved.GetStore<Surl.Protocol.Ldap.LdapProtocolServer>(), servers[7]);
     }
 
     private static ExtendedProtocolServerServices Services() => new(UnservedServices());

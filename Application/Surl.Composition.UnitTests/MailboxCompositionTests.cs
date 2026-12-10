@@ -106,9 +106,9 @@ public sealed class MailboxCompositionTests
 
         var state = await LoadServiceStateAsync(commandLine, policy!, accountNames, composition.MailDomains);
 
-        CollectionAssert.AreEqual(new[] { "INBOX" }, state.MailStore.ListMailboxes(state.MailStore.ViewFor("ann@example.com")).ToArray());
-        Assert.AreEqual(MailRecipientLookup.RelayingDenied, state.MailStore.LookUpRecipient("<bob@example.org>", out _));
-        Assert.AreEqual(MailRecipientLookup.Deliverable, state.MailStore.LookUpRecipient("<ann@example.com>", out _));
+        CollectionAssert.AreEqual(new[] { "INBOX" }, state.GetStore<Surl.MailStore.MailboxStore>().ListMailboxes(state.GetStore<Surl.MailStore.MailboxStore>().ViewFor("ann@example.com")).ToArray());
+        Assert.AreEqual(MailRecipientLookup.RelayingDenied, state.GetStore<Surl.MailStore.MailboxStore>().LookUpRecipient("<bob@example.org>", out _));
+        Assert.AreEqual(MailRecipientLookup.Deliverable, state.GetStore<Surl.MailStore.MailboxStore>().LookUpRecipient("<ann@example.com>", out _));
     }
 
     [TestMethod]
@@ -122,7 +122,7 @@ public sealed class MailboxCompositionTests
         var state = await LoadServiceStateAsync(commandLine, policy!, accountNames, composition.MailDomains);
 
         CollectionAssert.AreEqual(new[] { "ann" }, accountNames.ToArray());
-        Assert.AreEqual(MailRecipientLookup.Deliverable, state.MailStore.LookUpRecipient("<ann@anywhere.example>", out _));
+        Assert.AreEqual(MailRecipientLookup.Deliverable, state.GetStore<Surl.MailStore.MailboxStore>().LookUpRecipient("<ann@anywhere.example>", out _));
     }
 
     [TestMethod]
@@ -255,12 +255,12 @@ public sealed class MailboxCompositionTests
 
         var state = await LoadServiceStateAsync(commandLine, policy!, accountNames, composition.MailDomains);
 
-        Assert.AreEqual(MailRecipientLookup.Deliverable, state.MailStore.LookUpRecipient("<team@example.com>", out var team));
+        Assert.AreEqual(MailRecipientLookup.Deliverable, state.GetStore<Surl.MailStore.MailboxStore>().LookUpRecipient("<team@example.com>", out var team));
         Assert.HasCount(2, team!.OwnerNames);
-        Assert.AreEqual(MailRecipientLookup.Deliverable, state.MailStore.LookUpRecipient("<nobody@example.com>", out var caught));
+        Assert.AreEqual(MailRecipientLookup.Deliverable, state.GetStore<Surl.MailStore.MailboxStore>().LookUpRecipient("<nobody@example.com>", out var caught));
         CollectionAssert.AreEqual(new[] { "bob@example.com" }, caught!.OwnerNames.ToArray());
         CollectionAssert.AreEqual(
-            new[] { "Archive", "INBOX" }, state.MailStore.ListMailboxes(state.MailStore.ViewFor("ann@example.com")).ToArray());
+            new[] { "Archive", "INBOX" }, state.GetStore<Surl.MailStore.MailboxStore>().ListMailboxes(state.GetStore<Surl.MailStore.MailboxStore>().ViewFor("ann@example.com")).ToArray());
         Assert.AreEqual(5000, composition.MailDomains!.MailboxSettings["ann@example.com"].QuotaBytes);
     }
 

@@ -47,7 +47,7 @@ public sealed partial class SurlServerCompositionTests
             new ProtocolServerRegistration(["x-probe"], services =>
             {
                 mqttServer = (IConnectionProtocolServer)services.ComposedServerFor("mqtt");
-                bus = services.MessageBus;
+                bus = services.GetStore<MessageBus.MessageBus>();
                 return new SchemeOnlyServer("x-probe");
             }),
             []);

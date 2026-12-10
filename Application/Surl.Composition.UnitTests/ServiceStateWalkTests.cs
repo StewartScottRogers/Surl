@@ -73,8 +73,8 @@ public sealed class ServiceStateWalkTests
         var probe = new AdditionalProtocolServer(
             new ProtocolServerRegistration(["x-probe"], services =>
             {
-                typedMail = services.MailStore;
-                typedBus = services.MessageBus;
+                typedMail = services.GetStore<Surl.MailStore.MailboxStore>();
+                typedBus = services.GetStore<MessageBus.MessageBus>();
                 foundMail = services.GetStore<MailboxStore>();
                 foundBus = services.GetStore<MessageBus.MessageBus>();
                 return new SchemeOnlyServer("x-probe");
@@ -93,12 +93,46 @@ public sealed class ServiceStateWalkTests
     }
 
     [TestMethod]
-    public void GetStore_ServicesWithoutAStart_FindsNothing()
+    public void GetStore_ServicesOverTheStateOfOneStore_FindsTheStoresAndTheServedContent()
     {
         var policy = SurlServerComposition.ComposePolicyWithoutAccounts(TimeProvider.System);
         var services = ComposedServicesOf(policy);
 
-        Assert.ThrowsExactly<InvalidOperationException>(() => services.GetStore<MailboxStore>());
+        Assert.IsNotNull(services.GetStore<MailboxStore>());
+        Assert.IsNotNull(services.GetStore<ContentStore>());
+        Assert.ThrowsExactly<InvalidOperationException>(() => services.GetStore<System.Text.StringBuilder>());
+    }
+
+    [TestMethod]
+    public void Constructor_TwoServicesOverOneState_ShareTheOneRegisteredContentStore()
+    {
+        var policy = SurlServerComposition.ComposePolicyWithoutAccounts(TimeProvider.System);
+        var first = ComposedServicesOf(policy);
+        var second = new ComposedProtocolServices(
+            first.GetStore<ContentStore>(),
+            new ServiceState(first.Stores, first.ObjectMetadataIndex),
+            policy,
+            TimeProvider.System,
+            new Surl.Protocol.Ssh.SshHostKeySet(),
+            Surl.Protocol.Ssh.SshAlgorithmOffer.Default([], false),
+            isTlsUpgradeAvailable: false,
+            echoesWebSocketMessages: false,
+            advertisesHttp3: false);
+
+        Assert.AreSame(first.GetStore<ContentStore>(), second.GetStore<ContentStore>());
+    }
+
+    [TestMethod]
+    public void RegisterKeyspace_CalledTwice_RegistersOneKeyspaceFoundByGetStore()
+    {
+        var policy = SurlServerComposition.ComposePolicyWithoutAccounts(TimeProvider.System);
+        var services = ComposedServicesOf(policy);
+
+        var first = services.RegisterKeyspace();
+        var second = services.RegisterKeyspace();
+
+        Assert.AreSame(first, second);
+        Assert.AreSame(first, services.GetStore<Surl.Extended.Protocol.Redis.RedisKeyspace>());
     }
 
     [TestMethod]
@@ -260,7 +294,7 @@ public sealed class ServiceStateWalkTests
     private ComposedProtocolServices ComposedServicesOf(AuthenticationPolicy policy) =>
         new(
             SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System),
-            new ServiceState(
+            ServiceState.Of(
                 new MessageBus.MessageBus(TimeProvider.System),
                 new MailboxStore([], allowAnonymous: false, TimeProvider.System),
                 new LdapProtocolServer(policy, policy, TimeProvider.System),

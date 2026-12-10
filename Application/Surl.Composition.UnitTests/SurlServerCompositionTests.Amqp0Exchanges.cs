@@ -107,7 +107,7 @@ public sealed partial class SurlServerCompositionTests
     {
         var services = SurlServerComposition.ComposeUnservedProtocolServices(
             SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System), TimeProvider.System);
-        return new Amqp0Broker(services.AuthenticationPolicy, services.MessageBus);
+        return new Amqp0Broker(services.AuthenticationPolicy, services.GetStore<MessageBus.MessageBus>());
     }
 
     private static InMemoryContentFileSystem FileSystemWithAmqp0ExchangeFile(byte[] content)

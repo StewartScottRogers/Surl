@@ -1,3 +1,7 @@
+using Surl.Content;
+using Surl.MailStore;
+using Surl.Protocol.Ldap;
+using Surl.Extended.Protocol.DnsQuery;
 using Surl.Protocol.Dict;
 using Surl.Protocol.Ftp;
 using Surl.Protocol.Gopher;
@@ -45,32 +49,32 @@ public static class ProtocolServerRegistrations
     /// <summary>Gets every original protocol server's entry, in registration order.</summary>
     public static IReadOnlyList<ProtocolServerRegistration> Original { get; } =
     [
-        new(["http"], services => new HttpProtocolServer(services.ContentStore, services.AuthenticationPolicyFor("http"), services.AdvertisesHttp3, services.Cookies)),
+        new(["http"], services => new HttpProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("http"), services.AdvertisesHttp3, services.Cookies)),
         ProtocolServerRegistration.ImplicitTls("https", "http"),
-        new(["dict"], services => new DictProtocolServer(services.ContentStore)) { MakesLogin = false },
-        new(["ftp", "ftps"], services => new FtpProtocolServer(services.ContentStore, services.AuthenticationPolicyFor("ftp"), services.IsTlsUpgradeAvailable)),
-        new(["gopher", "gophers"], services => new GopherProtocolServer(services.ContentStore)) { MakesLogin = false },
+        new(["dict"], services => new DictProtocolServer(services.GetStore<ContentStore>())) { MakesLogin = false },
+        new(["ftp", "ftps"], services => new FtpProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("ftp"), services.IsTlsUpgradeAvailable)),
+        new(["gopher", "gophers"], services => new GopherProtocolServer(services.GetStore<ContentStore>())) { MakesLogin = false },
         new(["imap"], services => new ImapProtocolServer(
-            services.AuthenticationPolicyFor("imap"), services.AuthenticationPolicyFor("imap"), services.MailStore, services.IsTlsUpgradeAvailable)),
+            services.AuthenticationPolicyFor("imap"), services.AuthenticationPolicyFor("imap"), services.GetStore<MailboxStore>(), services.IsTlsUpgradeAvailable)),
         ProtocolServerRegistration.ImplicitTls("imaps", "imap"),
-        new(["ldap"], services => services.LdapServer),
+        new(["ldap"], services => services.GetStore<LdapProtocolServer>()),
         ProtocolServerRegistration.ImplicitTls("ldaps", "ldap"),
         new(["mqtt", "mqtts"], services => new MqttProtocolServer(
-            services.MessageBus, services.AuthenticationPolicyFor("mqtt"), services.MqttHoldSubscriptionCount)),
+            services.GetStore<MessageBus.MessageBus>(), services.AuthenticationPolicyFor("mqtt"), services.MqttHoldSubscriptionCount)),
         new(["pop3"], services => new Pop3ProtocolServer(
-            services.AuthenticationPolicyFor("pop3"), services.AuthenticationPolicyFor("pop3"), services.MailStore, services.IsTlsUpgradeAvailable)),
+            services.AuthenticationPolicyFor("pop3"), services.AuthenticationPolicyFor("pop3"), services.GetStore<MailboxStore>(), services.IsTlsUpgradeAvailable)),
         ProtocolServerRegistration.ImplicitTls("pop3s", "pop3"),
-        new(["rtsp"], services => new RtspProtocolServer(services.ContentStore, services.AuthenticationPolicyFor("rtsp"))),
-        new(["smb", "smbs"], services => new SmbProtocolServer(services.ContentStore, services.AuthenticationPolicyFor("smb"))),
+        new(["rtsp"], services => new RtspProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("rtsp"))),
+        new(["smb", "smbs"], services => new SmbProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("smb"))),
         new(["smtp"], services => new SmtpProtocolServer(
-            services.AuthenticationPolicyFor("smtp"), services.AuthenticationPolicyFor("smtp"), services.MailStore, services.IsTlsUpgradeAvailable)),
+            services.AuthenticationPolicyFor("smtp"), services.AuthenticationPolicyFor("smtp"), services.GetStore<MailboxStore>(), services.IsTlsUpgradeAvailable)),
         ProtocolServerRegistration.ImplicitTls("smtps", "smtp"),
         new(["scp"], services => ComposeSshServer(services, "scp")),
         new(["sftp"], services => ComposeSshServer(services, "sftp")),
         new(["socks4", "socks4a", "socks5", "socks5h"], services => new SocksProtocolServer(services.OriginConnector!, services.ProxyAuthenticationPolicy, services.SocksGssApiLogin)),
         new(["telnet"], _ => new TelnetProtocolServer()) { MakesLogin = false },
-        new(["tftp"], services => new TftpProtocolServer(services.ContentStore)) { MakesLogin = false },
-        new(["ws"], services => new WsProtocolServer(services.ContentStore, services.AuthenticationPolicyFor("ws"), services.EchoesWebSocketMessages)),
+        new(["tftp"], services => new TftpProtocolServer(services.GetStore<ContentStore>())) { MakesLogin = false },
+        new(["ws"], services => new WsProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("ws"), services.EchoesWebSocketMessages)),
         ProtocolServerRegistration.ImplicitTls("wss", "ws"),
     ];
 
@@ -79,6 +83,6 @@ public static class ProtocolServerRegistrations
     private static SingleSchemeServer ComposeSshServer(ComposedProtocolServices services, string scheme) =>
         new(
             new SshProtocolServer(
-                services.SshHostKeys, services.SshAlgorithms, services.AuthenticationPolicyFor(scheme), new SshSystemRandomSource(), services.ContentStore),
+                services.SshHostKeys, services.SshAlgorithms, services.AuthenticationPolicyFor(scheme), new SshSystemRandomSource(), services.GetStore<ContentStore>()),
             scheme);
 }

@@ -97,7 +97,7 @@ public sealed partial class SurlServerCompositionTests
             TestContext.CancellationToken);
 
         Assert.IsNull(failureMessage);
-        Assert.AreEqual("example.com.", state!.DnsZones.Apexes.Single().ToString());
+        Assert.AreEqual("example.com.", state!.GetStore<Surl.Extended.Protocol.DnsQuery.DnsZoneSet>().Apexes.Single().ToString());
     }
 
     private static InMemoryContentFileSystem FileSystemWithZone(string fileName, byte[] content)

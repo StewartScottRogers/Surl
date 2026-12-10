@@ -21,6 +21,13 @@ internal sealed class LoadedServiceStore<T>(
 {
     private T? loaded;
 
+    /// <summary>Makes the store over an object that is already made, so loading it has nothing to do.</summary>
+    /// <param name="name">The store's name.</param>
+    /// <param name="loadsAfter">The stores loaded before this one.</param>
+    /// <param name="instance">The object the store holds.</param>
+    public LoadedServiceStore(StoreName name, IReadOnlyList<StoreName> loadsAfter, T instance)
+        : this(name, loadsAfter, _ => Task.FromResult<(T?, string?)>((instance, null))) => loaded = instance;
+
     /// <inheritdoc />
     public StoreName Name => name;
 

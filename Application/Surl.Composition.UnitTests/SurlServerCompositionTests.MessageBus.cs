@@ -34,7 +34,7 @@ public sealed partial class SurlServerCompositionTests
         var policy = SurlServerComposition.ComposePolicyWithoutAccounts(TimeProvider.System);
         var servers = SurlServerComposition.ComposeProtocolServers(
             SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System),
-            new ServiceState(
+            ServiceState.Of(
                 bus,
                 new MailboxStore([], allowAnonymous: false, TimeProvider.System),
                 new LdapProtocolServer(policy, policy, TimeProvider.System),

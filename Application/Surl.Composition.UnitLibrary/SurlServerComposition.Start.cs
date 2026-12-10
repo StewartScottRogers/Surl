@@ -1,3 +1,5 @@
+using Surl.MailStore;
+using Surl.Protocol.Ldap;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using Surl.Cli;
@@ -488,7 +490,6 @@ public static partial class SurlServerComposition
             MqttHoldSubscriptionCount = commandLine.MqttHoldSubscriptionCount,
             Mqtt5DisconnectsAfterRetained = commandLine.Mqtt5DisconnectAfterRetained,
             Cookies = commandLine.Cookies,
-            Stores = registry,
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,
@@ -597,8 +598,8 @@ public static partial class SurlServerComposition
             registry,
             contentStore,
             state.ObjectMetadataIndex,
-            state.MailStore,
-            state.MessageBus,
+            services.GetStore<MailboxStore>(),
+            services.GetStore<MessageBus.MessageBus>(),
             authentication.Policy.Settings.Accounts,
             (authentication.ProxyPolicy as Surl.Authentication.AuthenticationPolicy)?.Settings.Accounts,
             instruments.Events);
@@ -611,9 +612,9 @@ public static partial class SurlServerComposition
         }
 
         ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services).ForEach(store => registry.AddBuiltIn(store));
-        registry.AddBuiltIn(LdapDirectoryStoreRegistration.For(state.LdapServer), ServesScheme(served, "ldap", "ldaps"));
+        registry.AddBuiltIn(LdapDirectoryStoreRegistration.For(services.GetStore<LdapProtocolServer>()), ServesScheme(served, "ldap", "ldaps"));
         ControlledBrokerAndSessionStores(servers, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
-        registry.AddBuiltIn(DnsZoneStoreRegistration.For(state.DnsZones), ServesScheme(served, "dns") && IsDnsComposed(servers));
+        registry.AddBuiltIn(DnsZoneStoreRegistration.For(services.GetStore<DnsZoneSet>()), ServesScheme(served, "dns") && IsDnsComposed(servers));
         ControlledUploads(servers, contentStore, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
         additionalStores.ToList().ForEach(store => registry.AddBuiltIn(store));
         return new ComposedStores(registry);
@@ -622,7 +623,7 @@ public static partial class SurlServerComposition
     // The Redis keyspace joins the order after the accounts when a redis server is composed and a redis or rediss
     // listen URL is served (ADR-0158 decision 5); with SURL_EXTENSIONS=0 there is no server and so no store.
     private static List<ISurlStore> ControlledRedisKeyspace(IProtocolServer[] servers, bool isServed, ComposedProtocolServices services) =>
-        isServed && servers.OfType<RedisServer>().Any() ? [RedisKeyspaceStoreRegistration.For(services.RedisKeyspace)] : [];
+        isServed && servers.OfType<RedisServer>().Any() ? [RedisKeyspaceStoreRegistration.For(services.GetStore<RedisKeyspace>())] : [];
 
     // The open uploads the composed object servers hold (ADR-0167 decision 3), after the content their temporary files live in.
     private static List<ISurlStore> ControlledUploads(IProtocolServer[] servers, ContentStore content, SurlEventStream events) =>

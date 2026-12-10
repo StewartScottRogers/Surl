@@ -1,3 +1,4 @@
+using Surl.Content;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Surl.Authentication;
@@ -38,7 +39,7 @@ internal sealed class DeferredCoapsProtocolServer(ComposedProtocolServices servi
             LookUpKey(book),
             source.ClientTrustAnchors.Count == 0 ? null : new X509Certificate2Collection(source.ClientTrustAnchors.ToArray()));
         return new SecureCoapProtocolServer(
-            services.ContentStore, ExtendedProtocolServers.CoapAccessRulesFor(services), services.CoapObservations, credentials);
+            services.GetStore<ContentStore>(), ExtendedProtocolServers.CoapAccessRulesFor(services), services.CoapObservations, credentials);
     }
 
     // Asked for every handshake, so an account added, removed, reset or restored changes who may log in (ADR-0170 decision 5).

@@ -323,16 +323,7 @@ public static partial class SurlServerComposition
             return (null, failure);
         }
 
-        return (
-            new ServiceState(
-                registry.GetStore<MessageBus.MessageBus>(),
-                registry.GetStore<MailboxStore>(),
-                registry.GetStore<LdapProtocolServer>(),
-                registry.GetStore<ObjectMetadataIndex>())
-            {
-                DnsZones = registry.GetStore<DnsZoneSet>(),
-            },
-            null);
+        return (new ServiceState(registry, registry.GetStore<ObjectMetadataIndex>()), null);
     }
 
     // Registers the AMQP 0-9-1 exchanges, which exist only once the servers are composed, so a second walk loads them
@@ -789,7 +780,7 @@ public static partial class SurlServerComposition
         var authenticationPolicy = ComposePolicyWithoutAccounts(timeProvider);
         return new ComposedProtocolServices(
             contentStore,
-            new ServiceState(
+            ServiceState.Of(
                 new MessageBus.MessageBus(timeProvider),
                 new MailboxStore([], allowAnonymous: false, timeProvider),
                 new LdapProtocolServer(authenticationPolicy, authenticationPolicy, timeProvider),
