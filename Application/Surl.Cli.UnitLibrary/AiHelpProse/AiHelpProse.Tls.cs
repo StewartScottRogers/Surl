@@ -1,0 +1,16 @@
+namespace Surl.Cli;
+
+internal static partial class AiHelpProse
+{
+    /// <summary>The <c>tls</c> topic's <c>About</c> paragraphs.</summary>
+    private static IReadOnlyList<string> TlsAbout =>
+    [
+        "`https`, `ftps`, `gophers`, `imaps`, `ldaps`, `mqtts`, `pop3s`, `smbs`, `smtps`, `wss` and the extended `amqps`, `amqp1s`, `az`, `abfss`, `grpcs`, `gs`, `kafkas`, `mcps`, `mqtt5s`, `oci`, `rediss`, `s3`, `signalrs`, `socketios`, `stomps` and `xmpps` start with a TLS handshake, so a listen URL of one of them needs a certificate or TLS-SRP (below). A certificate is `--cert <file>` (PEM unless `--cert-type` says DER or P12), with `--key <file>` when the key is not in the `--cert` file and `--pass <phrase>` when the key needs one.",
+        "Without `--cert`, `--self-signed` and TLS-SRP, such a listen URL writes `surl: (58) <url> needs a certificate: give --cert <file>, or --self-signed for a throwaway one` and exits 58, and a `--cert` or `--key` file that cannot be used exits 58. `--key` or `--key-type` without `--cert`, `--pass` without `--cert` or `--hostkey`, `--key` with `--cert-type P12`, and `--self-signed` with `--cert` are refused, exit 2.",
+        "`--self-signed` is for tests: surl makes a throwaway certificate at start and writes `surl: warning: --self-signed: serving a throwaway certificate; clients must skip verification (curl -k)`.",
+        "surl accepts TLS 1.2 and 1.3 by default. `--tlsv1.0`, `--tlsv1.1`, `--tlsv1.2` and `--tlsv1.3` set the lowest version accepted, and `--tls-max <version>` the highest.",
+        "`--cacert <file>` names the CA certificates for client certificates; a file that does not exist exits 2, and one that cannot be read exits 77.",
+        "TLS-SRP (RFC 5054) authenticates with a password instead of a certificate, for `curl --tlsauthtype SRP --tlsuser <name> --tlspassword <password>`. `--tlsauthtype SRP` makes every TLS listen URL on TCP, and every STARTTLS upgrade, serve TLS 1.2 with the unsigned SRP suites and no certificate, so those need no `--cert` or `--self-signed`; curl then needs `-k`, and without it exits 60. TLS-SRP secures TCP listeners only: a `webtransport` listen URL, a DNS over QUIC one (`--dns-transport quic`) and a `coaps` one with no `--user` or `--user-file` account still need `--cert` or `--self-signed`, else surl exits 58, and with one they serve that certificate. `--tlsuser` with `--tlspassword` gives one account, and implies `--tlsauthtype SRP` as in curl; `--srp-verifiers <file>` with `--srp-groups <file>` reads GnuTLS `tpasswd` and `tpasswd.conf` files, the ones gnutls-serv reads. A wrong password or an unknown user fails the handshake alike with `bad_record_mac`, and curl exits 35.",
+        "Each of `--tlsuser`, `--tlspassword`, `--srp-verifiers` and `--srp-groups` without its partner, `--tlsauthtype SRP` with no account, no listen URL that uses TLS, a user given twice, and TLS-SRP beside `--http3`, `--cacert`, `--tls-max` below 1.2, or `--tlsv1.3` are refused, exit 2. `--cert` (its key must be RSA, else exit 58) and `--self-signed` are allowed beside TLS-SRP and add the RSA-signed SRP suites. A `--srp-verifiers` or `--srp-groups` file that cannot be read, or holds a malformed line, exits 37, naming the file and line.",
+    ];
+}

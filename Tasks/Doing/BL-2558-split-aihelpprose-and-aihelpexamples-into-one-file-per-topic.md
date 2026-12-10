@@ -22,14 +22,18 @@ Plan B1 (section 3) and N5 (section 2.1). Evidence (section 1.4): AiHelpProse.cs
 
 ## Acceptance criteria
 
-- [ ] AiHelpProse and AiHelpExamples are one partial file per topic, with one dictionary line per topic.
-- [ ] Output of `surl --help all`, `surl --aihelp all`, `surl --manual`, `surl --version` and the MCP aihelp resource is byte-identical before and after (saved diffs recorded in Notes).
-- [ ] The aihelp completeness tests pass, including `AiHelpFactsTests`, `AiHelpTextTests` and `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows`.
-- [ ] `dotnet build Surl.slnx -warnaserror` is clean and Surl.Cli fast tests pass; `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` shows 100% line and branch coverage.
+- [x] AiHelpProse and AiHelpExamples are one partial file per topic, with one dictionary line per topic.
+- [x] Output of `surl --help all`, `surl --aihelp all`, `surl --manual`, `surl --version` and the MCP aihelp resource is byte-identical before and after (saved diffs recorded in Notes).
+- [x] The aihelp completeness tests pass, including `AiHelpFactsTests`, `AiHelpTextTests` and `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows`.
+- [x] `dotnet build Surl.slnx -warnaserror` is clean and Surl.Cli fast tests pass; `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` shows 100% line and branch coverage.
 
 ## Notes
 
 Freeze area: `Application/Surl.Cli.*`, `Application/Surl.Console*`, `Application/Surl.Mcp.UnitLibrary` (Tasks/Freeze.md, allowing BL-2558 to BL-2561 through).
+
+- Split: AiHelpProse.cs keeps the overview paragraphs and one dictionary line per topic (50 topics); each topic's About lives in AiHelpProse/AiHelpProse.<Topic>.cs. AiHelpExamples.cs keeps Table as one spread line per topic run (50 lines); 49 files AiHelpExamples/AiHelpExamples.<Topic>.cs (the websocket file holds two members because the pinned order interleaves webtransport between them). Members are expression-bodied properties so partial-file static initialisation order cannot matter.
+- Oracle: Z:\repos\Surl.lanes\split-oracle (before/ from base 5d542efbe, after/ from this change; 57 files each: help, help all, aihelp, 51 aihelp topics incl. all, manual, version, MCP stdio resources jsonl). Compared by SHA-256: 57 identical, 0 differing.
+- Tests: Surl.Cli.UnitTests 2111, Surl.Console.UnitTests 569, Surl.Mcp.UnitTests 620 passed. Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary: 0 failing members.
 
 ## Log
 
@@ -37,3 +41,4 @@ Freeze area: `Application/Surl.Cli.*`, `Application/Surl.Console*`, `Application
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Worker started 16:31:45 -07:00; oracle byte-identical; ready to integrate.
