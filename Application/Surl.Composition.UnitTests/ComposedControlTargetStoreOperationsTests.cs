@@ -33,6 +33,28 @@ public sealed class ComposedControlTargetStoreOperationsTests
     }
 
     [TestMethod]
+    public async Task RunStoreOperation_AMalformedZone_IsRefusedConflictAsEveryStoresOwnRefusalIs()
+    {
+        var start = await SurlServerComposition.ComposeAsync(
+            CommandLineParser.Parse(["--allow-anonymous", "dns://127.0.0.1:5300"], ["dns"]).CommandLine!,
+            new StartTestSeams(new FakeListenerFactory()).Seams with { AreExtensionsTurnedOn = true },
+            TestContext.CancellationToken);
+        await using var serving = start.Serving!;
+        var target = new ComposedControlTarget(serving.Events, serving.Faults, serving.Stores);
+        var arguments = new Dictionary<string, StoreArgumentValue>
+        {
+            ["apex"] = StoreArgumentValue.Text("bad.test"),
+            ["zone_file_text"] = StoreArgumentValue.Text("this is not a zone file"),
+        };
+
+        var refusal = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
+            () => target.RunStoreOperationAsync(StoreName.Zones, "add_zone", arguments, new RecordingWriter(), TestContext.CancellationToken));
+
+        Assert.AreEqual(ControlRefusalKind.Conflict, refusal.Kind);
+        Assert.IsEmpty(serving.Stores.ListZoneApexes());
+    }
+
+    [TestMethod]
     [DataRow("other", "add_event", ControlRefusalKind.NotFound)]
     [DataRow("calendar", "nope", ControlRefusalKind.NotFound)]
     public async Task RunStoreOperation_AnUnknownStoreOrOperation_IsRefusedNotFoundAndNothingChanges(string store, string operation, ControlRefusalKind kind)

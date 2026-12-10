@@ -31,7 +31,7 @@ public sealed partial class ComposedStores
     /// <exception cref="StoreNotFoundException">No held store has that name, or the store has no such operation.</exception>
     /// <exception cref="StoreArgumentException">An argument is missing, unknown or of the wrong type.</exception>
     /// <exception cref="StoreOperationRefusedException">The store refused, for example for a quota.</exception>
-    public Task RunOperationAsync(
+    public async Task RunOperationAsync(
         StoreName store,
         string operation,
         IReadOnlyDictionary<string, StoreArgumentValue> arguments,
@@ -47,6 +47,14 @@ public sealed partial class ComposedStores
             ?? throw new StoreNotFoundException($"the store '{store.Text}' has no operation '{operation}'");
         var checkedArguments = StoreArgumentValues.Check(chosen, arguments);
 
-        return chosen.RunAsync(checkedArguments, writer, cancellationToken);
+        try
+        {
+            await chosen.RunAsync(checkedArguments, writer, cancellationToken);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            // A save the disk refuses is the store's refusal of this call, never a crash of the host.
+            throw new StoreOperationRefusedException(failure.Message);
+        }
     }
 }

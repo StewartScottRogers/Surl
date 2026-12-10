@@ -434,9 +434,11 @@ the start compositions are also exercised through `CommandLineRunner` in
 
 - `--seed` at start (ADR-0200 decision 5, BL-2489): `ComposeUnderTheLockAsync` hands `SurlCommandLine.Seeds` to the internal
   `CommandLineStoreSeeds.ApplyAsync` once `ComposeServing` has joined every store (TLS-SRP accounts included) and before
-  `ServeAsync` binds anything. Each item runs, in order, through `ComposedStores.RunOperationAsync` (text typed by
+  `ServeAsync` binds anything. Every item is first checked (store and operation held, a `Seed`, arguments typed) and none runs if any fails (BL-2523); then each runs, in order, through `ComposedStores.RunOperationAsync` (text typed by
   `StoreArgumentValues.Parse`, a repeated argument refused, only `Seed` operations accepted, the fault plan never asked), and a
   seed whose result reports `recipient` other than `deliverable`, `delivery` other than `succeeded` or `outcome` other than
-  `written` or `done` is refused too. The first refusal disposes the serving (releasing the lock) and the start returns exit 2
+  `written`, `done` or `exists` is refused too; an `IOException` or `UnauthorizedAccessException` from any operation, and a
+  `DnsZoneFileException` from `add_zone`, is a `StoreOperationRefusedException`, and any other exception disposes the serving and
+  propagates. The first refusal disposes the serving (releasing the lock) and the start returns exit 2
   (`FailedInit`) with `--seed <store>:<operation>: <reason>`. There is no `keepOnReset`: a whole-instance reset drops what a seed made
-  unless the operation's own `keep_on_reset` argument was given. Tests: `SurlServerCompositionTests.Seeds.cs`.
+  unless the operation's own `keep_on_reset` argument was given. Tests: `SurlServerCompositionTests.Seeds.cs`, `SurlServerCompositionTests.SeedChecks.cs`.

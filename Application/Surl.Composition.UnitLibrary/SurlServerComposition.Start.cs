@@ -579,7 +579,18 @@ public static partial class SurlServerComposition
     private static async Task<SurlServerStart> SeedThenReturnAsync(
         SurlServerStart start, SurlCommandLine commandLine, CancellationToken cancellationToken)
     {
-        var refusal = await CommandLineStoreSeeds.ApplyAsync(start.Serving!.Stores, commandLine.Seeds, cancellationToken);
+        string? refusal;
+        try
+        {
+            refusal = await CommandLineStoreSeeds.ApplyAsync(start.Serving!.Stores, commandLine.Seeds, cancellationToken);
+        }
+        catch
+        {
+            // Whatever ended the seeds, the serving's lock, certificates and keys are released before it propagates.
+            await start.Serving!.DisposeAsync();
+            throw;
+        }
+
         if (refusal is null)
         {
             return start;

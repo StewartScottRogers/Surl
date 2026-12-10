@@ -28,7 +28,7 @@ internal static class DnsZoneStoreRegistration
                 new StoreArgument("zone_file_text", StoreArgumentType.Text, true, "The zone file's text."),
                 new StoreArgument("keep_on_reset", StoreArgumentType.Flag, false, "Whether a reset returns to a set holding this zone too."),
             ],
-            (values, _, cancellationToken) => SeedZoneAsync(zones, values.Text("apex")!, values.Text("zone_file_text")!, values.Flag("keep_on_reset"), cancellationToken)),
+            (values, _, cancellationToken) => SeedZoneOrRefuseAsync(zones, values, cancellationToken)),
         new(
             "read_zone",
             StoreOperationKind.Read,
@@ -42,6 +42,19 @@ internal static class DnsZoneStoreRegistration
             [],
             (_, writer, _) => WriteApexes(ListZoneApexes(zones), writer)),
     ];
+
+    // A malformed zone, a second zone for an apex and a zone past the bounds are the store's own refusal, in the zone loader's text.
+    private static async Task SeedZoneOrRefuseAsync(DnsZoneSet zones, StoreArgumentValues values, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SeedZoneAsync(zones, values.Text("apex")!, values.Text("zone_file_text")!, values.Flag("keep_on_reset"), cancellationToken);
+        }
+        catch (DnsZoneFileException refusal)
+        {
+            throw new StoreOperationRefusedException(refusal.Message);
+        }
+    }
 
     /// <summary>Adds one zone, as <see cref="ComposedStores.SeedZoneAsync(string, string, bool, CancellationToken)"/> does.</summary>
     /// <param name="zones">The zones, or <see langword="null"/> when no <c>dns</c> listen URL is served.</param>
