@@ -8,7 +8,7 @@ depends-on: [BL-2468, BL-2471, BL-2506, BL-2507, BL-2508, BL-2509, BL-2510]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Console.UnitTests/CommandLineRunnerLdapTests.cs, Application/Surl.Console.UnitTests/CommandLineRunnerSmtpTests.cs]
 requirement: FR-058
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2473 — Load the service state by walking the store registry in dependency order
 
@@ -61,3 +61,4 @@ starts in memory, as today.
 - 2026-12-09: Coordinator note from BL-2471: StoreRegistry.Add refuses every built-in name, as ADR-0200 requires for hosts. Registering the built-in stores into the same registry needs a separate internal path that skips that check, with the public Add still refusing them.
 - 2026-12-09: Coordinator note from BL-2507 (47f1bc768): the static `MailStoreRegistration.LoadAsync` copies `.surl/mail` into an in-memory file system before `MailboxStore.LoadAsync`, so mail saved after a load through it never reaches disk. When the start switches to this path, the mail store must still save to the `--directory` files (write back, or load over the disk file system). Add a test that a message delivered after start is on disk. A refused route propagates as `MailRouteException` (exit 2), apart from `StoreLoadException` (exit 37).
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. The start loads the service state by walking the store registry in derived order; GetStore<T> reads the same registry
