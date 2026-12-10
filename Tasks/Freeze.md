@@ -12,12 +12,23 @@ listed under Allowed tasks. Nothing is frozen while Frozen paths has no items.
 - Application/Surl.Console
 - Application/Surl.Console.UnitTests
 - Application/Surl.Mcp.UnitLibrary
+- Application/Surl.Composition.UnitLibrary
+- Application/Surl.Composition.UnitTests
+- Application/Surl.Composition.Stores.UnitLibrary
+- Application/Surl.Composition.Stores.UnitTests
+- Conformance
 
 ## Allowed tasks
 
-- BL-2552
+- BL-2553
+- BL-2554
 - BL-2555
+- BL-2556
+- BL-2557
 - BL-2558
 - BL-2559
 - BL-2560
 - BL-2561
+- BL-2562
+- BL-2563
+- BL-2564
