@@ -8,7 +8,7 @@ depends-on: [BL-2473]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: none
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2512 — Load every store through its registration's LoadAsync at start, saving to disk
 
@@ -56,3 +56,4 @@ registered later (BL-2475) loads at start with no edit to the walk, and the old 
 
 - 2026-12-09: Created by the coordinator from BL-2473's report: the walk kept the old loaders because the registrations' loads did not save to disk.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. Every start-loaded store loads through its registration's LoadAsync; mail and bus keep saving to --directory; old loaders deleted
