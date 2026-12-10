@@ -132,6 +132,17 @@ public sealed partial class SurlServerCompositionTests
     }
 
     [TestMethod]
+    public async Task ComposeAsync_AnAdditionalStoreThatCannotLoad_IsRefusedAsALoadNotARegistration()
+    {
+        var start = await StartWithAdditionalStoresAsync(
+            new StartTestSeams(), [], Calendar(new CalendarTestStore("calendar") { LoadFailure = new StoreLoadException("entries", "bad") }));
+
+        Assert.IsNull(start.Serving);
+        Assert.AreEqual(SurlExitCode.CouldNotReadFile, start.Failure!.ExitCode);
+        Assert.IsFalse(start.Failure.IsStoreRegistrationRefusal);
+    }
+
+    [TestMethod]
     public async Task ComposeAsync_AnAdditionalStoreCreatedWithAnotherName_IsRefused()
     {
         var start = await StartWithAdditionalStoresAsync(

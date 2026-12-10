@@ -36,8 +36,15 @@ internal sealed class CalendarTestStore(string name, params string[] dependencie
         }));
     }
 
+    public StoreLoadException? LoadFailure { get; init; }
+
     public async Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken)
     {
+        if (LoadFailure is not null)
+        {
+            throw LoadFailure;
+        }
+
         await using var stream = await context.Folder.OpenReadAsync("entries", cancellationToken);
         if (stream is null)
         {

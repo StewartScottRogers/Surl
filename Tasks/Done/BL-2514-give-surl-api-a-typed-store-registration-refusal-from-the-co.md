@@ -8,7 +8,7 @@ depends-on: [BL-2476]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Api, Application/Surl.Api.UnitTests]
 requirement: none
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2514 — Give Surl.Api a typed store-registration refusal from the composition
 
@@ -27,12 +27,12 @@ never by the text of the message.
 
 ## Acceptance criteria
 
-- [ ] The composition marks a store-registration refusal in a typed way (for example a `SurlStartFailure` member
+- [x] The composition marks a store-registration refusal in a typed way (for example a `SurlStartFailure` member
       or a distinct failure kind), and `Surl.Api` reads that, not the message text.
-- [ ] No code in `Surl.Api` compares a start failure's text.
-- [ ] The existing refusal tests in `Application/Surl.Api.UnitTests/SurlServerTests.CustomStores.cs` and
+- [x] No code in `Surl.Api` compares a start failure's text.
+- [x] The existing refusal tests in `Application/Surl.Api.UnitTests/SurlServerTests.CustomStores.cs` and
       `Application/Surl.Composition.UnitTests/SurlServerCompositionTests.AdditionalStores.cs` pass with their texts unchanged.
-- [ ] `Measure-CodeQuality.ps1` reports 0 failing members for `Surl.Composition.UnitLibrary` and for `Surl.Api`.
+- [x] `Measure-CodeQuality.ps1` reports 0 failing members for `Surl.Composition.UnitLibrary` and for `Surl.Api`.
 
 ## Notes
 
@@ -43,3 +43,5 @@ never by the text of the message.
 
 - 2026-12-09: Created by the coordinator from BL-2476's report.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Added SurlStartFailure.IsStoreRegistrationRefusal (init property), set by the composition's AddAdditionalStoresAsync; Surl.Api reads it. Measure-CodeQuality: Surl.Composition.UnitLibrary and Surl.Api 0 failing members. 83 test projects passed.
+- 2026-12-09: Doing -> Done. Surl.Api reads SurlStartFailure.IsStoreRegistrationRefusal, not the message text
