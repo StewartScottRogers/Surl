@@ -227,7 +227,7 @@ public sealed class AzurePathUpdateTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_FlushRetainingUncommittedDataThatCannotCommit_Is403AndDropsTheStaging()
+    public async Task ServeAsync_FlushRetainingUncommittedDataThatCannotCommit_Is503ServerBusyAndDropsTheStaging()
     {
         var harness = new AzureServerHarness(exposure: AzureServerHarness.Writable, storeFaults: new ScriptedFaultPlan(new FaultRule("f1", FaultKind.OutOfSpace) { Stage = FaultStage.StoreWrite })).ServingDataLake();
         harness.CreateFolder("photos");
@@ -236,7 +236,7 @@ public sealed class AzurePathUpdateTests
 
         var flushed = await harness.SendWithBearerAsync("PATCH", "/photos/a.txt?action=flush&position=5&retainUncommittedData=true");
 
-        StringAssert.StartsWith(flushed, "HTTP/1.1 403 Forbidden\r\n");
+        StringAssert.StartsWith(flushed, "HTTP/1.1 503 Service Unavailable\r\n");
         Assert.AreEqual(string.Empty, harness.ReadFile("photos/a.txt"));
         Assert.IsNull(harness.Server.StagingArea.Find<AzureStagedPath>("photos/a.txt"));
     }

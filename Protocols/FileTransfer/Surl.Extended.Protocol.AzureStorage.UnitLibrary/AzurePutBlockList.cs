@@ -219,7 +219,7 @@ internal sealed class AzurePutBlockList(ContentStore store, AzurePutBlob putBlob
     {
         var refusal = written.IsTooLarge
             ? AzureError.RequestBodyTooLarge
-            : AzurePutBlob.CommitRefusal(await session.CommitAsync(cancellationToken));
+            : AzurePutBlob.CommitRefusal(await session.CommitAsync(cancellationToken), session.WasRefusedAsOutOfSpace);
         refusal ??= await putBlob.StoreMetadataAsync(request.Fields, target, mapping, written.Digest, caller, cancellationToken);
         if (refusal is not null)
         {

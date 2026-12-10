@@ -178,7 +178,7 @@ internal sealed class S3CompleteMultipartUpload(ContentStore store, S3PutObject 
 
             // Every part was staged within the upload limit, so the object is too; a commit the
             // store refuses (a fault, a share gone read-only) is AccessDenied, as for PutObject.
-            return S3PutObject.CommitRefusal(await session.CommitAsync(cancellationToken));
+            return S3PutObject.CommitRefusal(await session.CommitAsync(cancellationToken), session.WasRefusedAsOutOfSpace);
         }
     }
 

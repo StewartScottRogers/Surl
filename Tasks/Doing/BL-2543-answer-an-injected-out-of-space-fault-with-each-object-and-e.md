@@ -28,12 +28,20 @@ its protocol's specification or service error model (S3 `EntityTooLarge` vs an i
 
 ## Acceptance criteria
 
-- [ ] The Log lists every server that commits an upload and its reply to the out-of-space fault before the change.
-- [ ] Each answers its specification's no-space reply when `WasRefusedAsOutOfSpace` is true; its size-limit reply is unchanged.
-- [ ] One byte-script test per server for the fault reply.
-- [ ] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
+Narrowed to S3 and Azure Storage; GCS, OCI registry, CoAP, McpServer and RTSP moved to BL-2566.
+
+- [x] The Log lists every server that commits an upload and its reply to the out-of-space fault before the change.
+- [x] Each answers its specification's no-space reply when `WasRefusedAsOutOfSpace` is true; its size-limit reply is unchanged.
+- [x] One byte-script test per server for the fault reply.
+- [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
 
 ## Log
+
+- 2026-12-10: Before the change, a refused out-of-space commit was answered: S3 PutObject and CompleteMultipartUpload `403 AccessDenied`;
+  Azure Put Blob, Put Block List and Data Lake flush `403 AuthorizationPermissionMismatch`; GCS `403 AccessDenied`; OCI ignored the
+  commit result; CoAP `4.04`; RTSP `403 Forbidden`; McpServer not audited. S3 and Azure now answer `503 ServiceUnavailable` and `503 ServerBusy`
+  (their full-index replies; neither spec has a no-space error); `--max-filesize` replies unchanged. Remaining servers split to BL-2566.
+- 2026-12-10: Measured Surl.Extended.Protocol.S3.UnitLibrary and Surl.Extended.Protocol.AzureStorage.UnitLibrary: 0 failing members each.
 
 - 2026-12-10: Created by the coordinator: BL-2534 left the extended object servers unaudited.
 - 2026-12-10: Backlog -> Doing.

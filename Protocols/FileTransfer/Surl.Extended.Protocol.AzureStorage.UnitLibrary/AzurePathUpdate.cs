@@ -255,7 +255,7 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
     {
         var next = isRetainRequested && staged.Session.Length > position ? await CopyAsync(staged.Session, mapping, cancellationToken) : null;
         await staged.Session.SetLengthAsync(position);
-        var refusal = AzurePutBlob.CommitRefusal(await staged.Session.CommitAsync(cancellationToken));
+        var refusal = AzurePutBlob.CommitRefusal(await staged.Session.CommitAsync(cancellationToken), staged.Session.WasRefusedAsOutOfSpace);
         if (next is null || refusal is not null)
         {
             await staging.DiscardAsync(key);
