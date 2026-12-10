@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Decisions]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2521 — Amend ADR-0200 for the store tasks built on 2026-12-09
 
@@ -47,3 +47,4 @@ Findings from the 2026-12-09 alignment audit:
 - 2026-12-09: Created by the coordinator from the align-and-document audit of the store refactor.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Delivered. Header, decision 1 bullet, decision 3 table and bullet, decision 5 surl-mcp sentence marked superseded or corrected; Work table rows BL-2462 and BL-2466 aligned; Consequences notes ComposedStores at 211 lines (1,028 with its 12 partials); amendments for BL-2512, BL-2514, BL-2516, BL-2518, each checked against the code. README row already says Accepted, unchanged. All criteria met.
+- 2026-12-09: Doing -> Done. ADR-0200 amended: header, superseded marks, Work rows, Consequences outcome, and amendments for BL-2512, BL-2514, BL-2516, BL-2518
