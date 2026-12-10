@@ -1,0 +1,39 @@
+---
+id: BL-2525
+title: Answer 409 again for a well-known store the instance does not hold on the control endpoint
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: []
+touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests]
+requirement: FR-060
+created: 2026-12-09
+completed:
+---
+# BL-2525 — Answer 409 again for a well-known store the instance does not hold on the control endpoint
+
+## Goal
+
+The control endpoint answers a built-in store name the instance does not hold as it did before the refactor: a
+`stores=` reset, snapshot or restore gets 409 `<Store>: This instance does not hold this store.`, and an event filter
+by that store gets an empty list, not 400.
+
+## Context
+
+From the 2026-12-09 correctness review: `ControlStoreNames.cs:19, 28` `Find` now knows only `target.StoreNames` (the
+held stores), not every built-in. On an instance with no `ldap` listen URL, `POST /v1/reset?stores=directory` changed
+from 409 to 400 `query key stores must be one of ...`, and `GET /v1/events?store=keyspace` from an empty list to 400.
+The Control `CLAUDE.md` still documents the 409, now unreachable. ADR-0195 decision 4 names the 409. Decided by the
+coordinator under Stewart's delegation: restore the documented behaviour rather than change the contract.
+
+## Acceptance criteria
+
+- [ ] `Find` accepts every well-known store name plus each custom name the instance holds; a name that is neither is still 400.
+- [ ] Tests: `stores=directory` on an instance without `ldap` answers 409 with the target's text, for reset, snapshot and
+      restore; `GET /v1/events?store=keyspace` without `redis` answers 200 and an empty list; an unknown name answers 400.
+- [ ] The Control `CLAUDE.md` matches.
+- [ ] `Measure-CodeQuality.ps1 -Library Surl.Control.UnitLibrary` reports 0 failing members.
+
+## Log
+
+- 2026-12-09: Created by the coordinator from the correctness review (finding 5).
