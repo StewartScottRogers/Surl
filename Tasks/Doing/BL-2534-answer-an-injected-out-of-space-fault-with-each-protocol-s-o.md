@@ -46,3 +46,5 @@ Check every other upload path on the content store (FTP, SCP, TFTP, WebDAV-like 
 - 2026-12-10: Curl measured with Record-CurlExchange.ps1 and the pinned 8.21.0: HTTP 507 on -T upload exits 0, and 22 with -f. Not measured: SFTP, SCP and SMB statuses (the script has no canned server for them) and FTP's new 552 text (code unchanged, so exit 70 stands from the existing pin). Criterion 3 left unticked.
 - 2026-12-10: Coverage measured after the final rebase, 0 failing members each: Content, Smb, Ssh, Http, Ftp. Fast tests: 83 test projects, all Passed.
 - 2026-12-10: Doing -> Blocked. Code delivered and measured; curl exit codes for the SFTP, SCP and SMB no-space replies not measured (Record-CurlExchange has no canned server for them); needs a live-surl curl measurement or acceptance by the coordinator
+- 2026-12-10: Coordinator: code pushed (62575a509). Remaining: measure pinned upstream curl's exit code and stderr for the SFTP, SCP, SMB and FTP fault replies against a live surl with an out-of-space --fault, record them here and pin each in a conformance test. Extended object servers moved to BL-2543.
+- 2026-12-10: Blocked -> Doing.
