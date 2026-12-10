@@ -83,6 +83,10 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         written = Find(ChoiceMembers, name)(written, ControlEventKinds.SnakeCaseOf(value));
 
     /// <inheritdoc />
+    public void Name(string name, string value) =>
+        written = Find(ChoiceMembers, name)(written, value);
+
+    /// <inheritdoc />
     public void Bytes(string name, ReadOnlyMemory<byte> value)
     {
         _ = Find(BytesMembers, name);

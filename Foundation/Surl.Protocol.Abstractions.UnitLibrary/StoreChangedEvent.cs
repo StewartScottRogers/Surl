@@ -3,7 +3,7 @@ namespace Surl.Protocol.Abstractions;
 /// <summary>
 /// One of the instance's shared stores changed.
 /// </summary>
-/// <param name="Store">Which store changed.</param>
+/// <param name="Store">Which store changed; a built-in store converts implicitly from its <see cref="StoreKind"/>.</param>
 /// <param name="Change">What changed.</param>
 /// <param name="Name">
 /// The path, mailbox, topic or queue, or account name the change touched.
@@ -11,7 +11,7 @@ namespace Surl.Protocol.Abstractions;
 /// <param name="ByteCount">How many bytes were written or delivered, or <see langword="null"/> when none apply.</param>
 /// <param name="ExchangeId">The exchange that made the change, or <see langword="null"/> for a seed, reset or restore.</param>
 public sealed record StoreChangedEvent(
-    StoreKind Store,
+    StoreName Store,
     StoreChange Change,
     string Name,
     long? ByteCount,
@@ -21,15 +21,15 @@ public sealed record StoreChangedEvent(
     public override long? ExchangeId { get; } = ExchangeId;
 
     /// <summary>
-    /// The account the change is about: <see cref="Name"/> when the store is <see cref="StoreKind.Accounts"/>,
+    /// The account the change is about: <see cref="Name"/> when the store is <see cref="StoreName.Accounts"/>,
     /// otherwise <see langword="null"/>.
     /// </summary>
-    public override string? Account => Store == StoreKind.Accounts ? Name : null;
+    public override string? Account => Store == StoreName.Accounts ? Name : null;
 
     /// <inheritdoc />
     public override void WriteMembers(ISurlEventMemberWriter writer)
     {
-        writer.Choice(nameof(Store), Store);
+        writer.Name(nameof(Store), Store.Text);
         writer.Choice(nameof(Change), Change);
         writer.Text(nameof(Name), Name);
         writer.Number(nameof(ByteCount), ByteCount);

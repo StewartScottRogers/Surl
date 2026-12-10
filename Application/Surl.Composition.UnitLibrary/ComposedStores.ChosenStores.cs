@@ -72,34 +72,6 @@ public sealed partial class ComposedStores
         return RestoreStoresAsync([.. snapshot.Taken.Where(taken => named.Contains(taken.Store))], cancellationToken);
     }
 
-    /// <summary>Returns each named built-in store to its configured state, as <see cref="ResetAsync(IReadOnlyCollection{StoreName}, CancellationToken)"/> does.</summary>
-    /// <param name="stores">The stores, at least one.</param>
-    /// <param name="cancellationToken">Cancels the waits that overload describes.</param>
-    /// <returns>A task that completes once every named store is reset.</returns>
-    public Task ResetAsync(IReadOnlyCollection<StoreKind> stores, CancellationToken cancellationToken) =>
-        ResetAsync(NamesOf(stores), cancellationToken);
-
-    /// <summary>Takes a snapshot of the named built-in stores, as <see cref="TakeSnapshotAsync(IReadOnlyCollection{StoreName}, CancellationToken)"/> does.</summary>
-    /// <param name="stores">The stores, at least one.</param>
-    /// <param name="cancellationToken">Cancels the wait that overload describes.</param>
-    /// <returns>The snapshot, which only this instance restores.</returns>
-    public Task<ComposedSnapshot> TakeSnapshotAsync(IReadOnlyCollection<StoreKind> stores, CancellationToken cancellationToken) =>
-        TakeSnapshotAsync(NamesOf(stores), cancellationToken);
-
-    /// <summary>Restores the named built-in stores alone, as <see cref="RestoreAsync(ComposedSnapshot, IReadOnlyCollection{StoreName}, CancellationToken)"/> does.</summary>
-    /// <param name="snapshot">A snapshot this instance took.</param>
-    /// <param name="stores">The stores, at least one, each held by the snapshot.</param>
-    /// <param name="cancellationToken">Cancels the waits that overload describes.</param>
-    /// <returns>A task that completes once every named store is restored.</returns>
-    public Task RestoreAsync(ComposedSnapshot snapshot, IReadOnlyCollection<StoreKind> stores, CancellationToken cancellationToken) =>
-        RestoreAsync(snapshot, NamesOf(stores), cancellationToken);
-
-    private static IReadOnlyCollection<StoreName> NamesOf(IReadOnlyCollection<StoreKind> stores)
-    {
-        ArgumentNullException.ThrowIfNull(stores);
-        return [.. stores.Select(store => (StoreName)store)];
-    }
-
     // The named stores' controls, in RegisteredStoreOrder, refused before anything changes.
     private IReadOnlyList<ISurlStore> ControlsOf(IReadOnlyCollection<StoreName> stores)
     {

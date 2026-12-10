@@ -26,7 +26,7 @@ public sealed class McpSessionStoreTests
         await serving.Stores.ResetAsync(StoreKind.Sessions, TestContext.CancellationToken);
         await serving.Stores.RestoreAsync(sessions, TestContext.CancellationToken);
 
-        List<(StoreKind, StoreChange, string?)> changes = [];
+        List<(StoreName, StoreChange, string?)> changes = [];
         while (subscription.TryRead(out var surlEvent))
         {
             var change = (StoreChangedEvent)surlEvent!;
@@ -38,7 +38,7 @@ public sealed class McpSessionStoreTests
 
         Assert.AreEqual(0, sessions.ByteCount);
         CollectionAssert.AreEqual(
-            new[] { (StoreKind.Sessions, StoreChange.Reset, (string?)"mcp"), (StoreKind.Sessions, StoreChange.Restored, "mcp") },
+            new[] { ((StoreName)StoreKind.Sessions, StoreChange.Reset, (string?)"mcp"), (StoreKind.Sessions, StoreChange.Restored, "mcp") },
             changes);
     }
 

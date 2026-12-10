@@ -40,6 +40,18 @@ public sealed class SurlEventMemberTests
     }
 
     [TestMethod]
+    public void WriteMembers_StoreChangedForACustomStore_WritesItsNameAndHasNoAccount()
+    {
+        var writer = new RecordingSurlEventMemberWriter();
+        var change = new StoreChangedEvent(new StoreName("calendar"), StoreChange.Created, "meeting", null, null);
+
+        change.WriteMembers(writer);
+
+        Assert.AreEqual("calendar", writer.ValueOf("Store"));
+        Assert.IsNull(change.Account);
+    }
+
+    [TestMethod]
     public void WriteMembers_FaultAppliedWithClose_WritesItLast()
     {
         var writer = new RecordingSurlEventMemberWriter();

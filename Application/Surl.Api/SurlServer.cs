@@ -285,7 +285,7 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// one on disk, the message starting with its name, and the named stores before it are reset; or the mail owners
     /// could not be made to agree, the message starting <c>Mail: </c>, and the store just reset stays so.</exception>
     public Task ResetAsync(IReadOnlyCollection<StoreKind> stores, CancellationToken cancellationToken = default) =>
-        composedServing.Stores.ResetAsync(stores, cancellationToken);
+        composedServing.Stores.ResetAsync(NamesOf(stores), cancellationToken);
 
     /// <summary>
     /// Takes an in-memory copy of the stores <see cref="ResetAsync(CancellationToken)"/> lists, those this server
@@ -325,7 +325,7 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// 256 MiB.</exception>
     public async Task<SurlSnapshot> SnapshotAsync(
         IReadOnlyCollection<StoreKind> stores, CancellationToken cancellationToken = default) =>
-        new(this, await composedServing.Stores.TakeSnapshotAsync(stores, cancellationToken));
+        new(this, await composedServing.Stores.TakeSnapshotAsync(NamesOf(stores), cancellationToken));
 
     /// <summary>
     /// Puts back what <paramref name="snapshot"/> copied, and only that, replacing the contents of each store in
@@ -387,7 +387,7 @@ public sealed partial class SurlServer : IAsyncDisposable
         SurlSnapshot snapshot, IReadOnlyCollection<StoreKind> stores, CancellationToken cancellationToken = default)
     {
         ThrowIfNotTakenByThisServer(snapshot);
-        return composedServing.Stores.RestoreAsync(snapshot.ComposedSnapshot, stores, cancellationToken);
+        return composedServing.Stores.RestoreAsync(snapshot.ComposedSnapshot, NamesOf(stores), cancellationToken);
     }
 
     private void ThrowIfNotTakenByThisServer(SurlSnapshot snapshot)
@@ -602,5 +602,11 @@ public sealed partial class SurlServer : IAsyncDisposable
         await composedServing.DisposeAsync();
         stop.Dispose();
         return outcome.ExitCode;
+    }
+
+    private static IReadOnlyCollection<StoreName> NamesOf(IReadOnlyCollection<StoreKind> stores)
+    {
+        ArgumentNullException.ThrowIfNull(stores);
+        return [.. stores.Select(store => (StoreName)store)];
     }
 }

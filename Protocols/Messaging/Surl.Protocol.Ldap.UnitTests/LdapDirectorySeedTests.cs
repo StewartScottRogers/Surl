@@ -68,7 +68,7 @@ public sealed class LdapDirectorySeedTests
 
         var published = events.Events.Cast<StoreChangedEvent>().ToArray();
         Assert.HasCount(2, published);
-        Assert.IsTrue(published.All(e => e is { Store: StoreKind.Directory, Change: StoreChange.Seeded, ExchangeId: null }));
+        Assert.IsTrue(published.All(e => e is { Store: { Text: "directory" }, Change: StoreChange.Seeded, ExchangeId: null }));
         Assert.AreEqual("cn=alice,dc=example,dc=com", published[0].Name);
         Assert.AreEqual(LdapDirectoryContents.SizeOf(directory.Entries[1]), published[0].ByteCount);
     }

@@ -80,6 +80,9 @@ internal sealed class RecordedEventWriter : ISurlEventMemberWriter
     public void Choice(string name, Enum value) => _writer.WriteString(MemberName(name), SnakeCase(value.ToString()));
 
     /// <inheritdoc />
+    public void Name(string name, string value) => _writer.WriteString(MemberName(name), value);
+
+    /// <inheritdoc />
     public void Bytes(string name, ReadOnlyMemory<byte> value) =>
         _writer.WriteString(MemberName(name), Convert.ToHexString(value.Span[..Math.Min(value.Length, MaxByteCount)]));
 

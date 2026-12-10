@@ -280,7 +280,7 @@ public sealed class ComposedStoresMailAgreementTests
         List<(StoreChange, string)> changes = [];
         while (subscription.TryRead(out var next))
         {
-            if (next is StoreChangedEvent { Store: StoreKind.Mail } changed)
+            if (next is StoreChangedEvent { Store: { Text: "mail" } } changed)
             {
                 changes.Add((changed.Change, changed.Name!));
             }

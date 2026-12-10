@@ -107,7 +107,7 @@ public sealed class ComposedStoresStoreNameTests
         var chosen = await stores.TakeSnapshotAsync([StoreKind.Bus, StoreKind.Mail], TestContext.CancellationToken);
         await stores.RestoreAsync(chosen, [StoreKind.Mail], TestContext.CancellationToken);
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(
-            () => stores.ResetAsync((IReadOnlyCollection<StoreKind>)null!, TestContext.CancellationToken));
+            () => stores.ResetAsync((IReadOnlyCollection<StoreName>)null!, TestContext.CancellationToken));
 
         CollectionAssert.AreEqual(new[] { StoreName.Mail }, single.StoreNames.ToArray());
         CollectionAssert.AreEqual(new[] { StoreName.Mail, StoreName.Bus }, chosen.StoreNames.ToArray());

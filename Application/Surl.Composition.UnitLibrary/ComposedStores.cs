@@ -167,14 +167,6 @@ public sealed partial class ComposedStores
     public Task ResetAsync(StoreName store, CancellationToken cancellationToken) =>
         ResetStoresAsync([ControlOf(store)], cancellationToken);
 
-    /// <summary>Returns one built-in store to its configured state, as <see cref="ResetAsync(StoreName, CancellationToken)"/> does.</summary>
-    /// <param name="store">The store.</param>
-    /// <param name="cancellationToken">Cancels the waits that overload describes.</param>
-    /// <returns>A task that completes once the store is reset.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="store"/> names no store this instance holds.</exception>
-    public Task ResetAsync(StoreKind store, CancellationToken cancellationToken) =>
-        ResetAsync((StoreName)store, cancellationToken);
-
     /// <summary>
     /// Takes a snapshot of every registered store, in <see cref="RegisteredStoreOrder"/>. Changes
     /// nothing and publishes nothing.
@@ -197,14 +189,6 @@ public sealed partial class ComposedStores
     /// <see cref="MaxSnapshotBytes"/>.</exception>
     public Task<ComposedSnapshot> TakeSnapshotAsync(StoreName store, CancellationToken cancellationToken) =>
         TakeSnapshotOfAsync([ControlOf(store)], cancellationToken);
-
-    /// <summary>Takes a snapshot of one built-in store, as <see cref="TakeSnapshotAsync(StoreName, CancellationToken)"/> does.</summary>
-    /// <param name="store">The store.</param>
-    /// <param name="cancellationToken">Cancels the wait that overload describes.</param>
-    /// <returns>The snapshot, holding that store alone.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="store"/> names no store this instance holds.</exception>
-    public Task<ComposedSnapshot> TakeSnapshotAsync(StoreKind store, CancellationToken cancellationToken) =>
-        TakeSnapshotAsync((StoreName)store, cancellationToken);
 
     /// <summary>
     /// Replaces the contents of each store <paramref name="snapshot"/> holds with the snapshot's,

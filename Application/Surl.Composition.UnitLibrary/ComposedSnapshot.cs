@@ -7,10 +7,10 @@ namespace Surl.Composition;
 /// An opaque, in-memory snapshot of one composed instance's stores (ADR-0124, decision 3): one
 /// snapshot per store it holds, taken by <see cref="ComposedStores.TakeSnapshotAsync(CancellationToken)"/>,
 /// <see cref="ComposedStores.TakeSnapshotAsync(StoreName, CancellationToken)"/> or
-/// <see cref="ComposedStores.TakeSnapshotAsync(IReadOnlyCollection{StoreKind}, CancellationToken)"/> and given
+/// <see cref="ComposedStores.TakeSnapshotAsync(IReadOnlyCollection{StoreName}, CancellationToken)"/> and given
 /// back, whole by <see cref="ComposedStores.RestoreAsync(ComposedSnapshot, CancellationToken)"/> or some of its
 /// stores by
-/// <see cref="ComposedStores.RestoreAsync(ComposedSnapshot, IReadOnlyCollection{StoreKind}, CancellationToken)"/>,
+/// <see cref="ComposedStores.RestoreAsync(ComposedSnapshot, IReadOnlyCollection{StoreName}, CancellationToken)"/>,
 /// to the instance that took it, and to no other, any number of times.
 /// </summary>
 /// <remarks>

@@ -43,6 +43,13 @@ public interface ISurlEventMemberWriter
     void Choice(string name, Enum value);
 
     /// <summary>
+    /// Writes a member that is a snake_case name of an open set, such as a store's name, as the string it is.
+    /// </summary>
+    /// <param name="name">The member's property name.</param>
+    /// <param name="value">The name's text.</param>
+    void Name(string name, string value);
+
+    /// <summary>
     /// Writes a member that is bytes; the writer bounds how many it keeps.
     /// </summary>
     /// <param name="name">The member's property name.</param>

@@ -31,7 +31,7 @@ public sealed class OciStoreTests
         await serving.Stores.RestoreAsync(uploads, TestContext.CancellationToken);
         await serving.Stores.RestoreAsync(sessions, TestContext.CancellationToken);
 
-        List<(StoreKind, StoreChange, string?)> changes = [];
+        List<(StoreName, StoreChange, string?)> changes = [];
         while (subscription.TryRead(out var surlEvent))
         {
             var change = (StoreChangedEvent)surlEvent!;
@@ -46,7 +46,7 @@ public sealed class OciStoreTests
         CollectionAssert.AreEqual(
             new[]
             {
-                (StoreKind.Uploads, StoreChange.Reset, (string?)"oci"),
+                ((StoreName)StoreKind.Uploads, StoreChange.Reset, (string?)"oci"),
                 (StoreKind.Sessions, StoreChange.Reset, "oci"),
                 (StoreKind.Uploads, StoreChange.Restored, "oci"),
                 (StoreKind.Sessions, StoreChange.Restored, "oci"),

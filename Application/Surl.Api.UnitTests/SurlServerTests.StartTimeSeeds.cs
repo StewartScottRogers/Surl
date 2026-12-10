@@ -47,7 +47,7 @@ public sealed partial class SurlServerTests
         Assert.AreEqual("bytes", raw.Text);
         Assert.AreEqual(options.TimeProvider.GetUtcNow() + TimeSpan.FromHours(1), raw.Info.ExpiresAt);
         CollectionAssert.AreEqual(
-            new[] { (StoreKind.Keyspace, "0/start"), (StoreKind.Keyspace, "15/raw") }, SeedsOf(server));
+            new (StoreName, string)[] { (StoreKind.Keyspace, "0/start"), (StoreKind.Keyspace, "15/raw") }, SeedsOf(server));
     }
 
     [TestMethod]
@@ -61,7 +61,7 @@ public sealed partial class SurlServerTests
         var ldif = await server.Directory.ExportLdifAsync(TestContext.CancellationToken);
 
         StringAssert.Contains(ldif, "dn: dc=example,dc=com");
-        CollectionAssert.AreEqual(new[] { (StoreKind.Directory, "dc=example,dc=com") }, SeedsOf(server));
+        CollectionAssert.AreEqual(new (StoreName, string)[] { (StoreKind.Directory, "dc=example,dc=com") }, SeedsOf(server));
     }
 
     [TestMethod]
@@ -77,7 +77,7 @@ public sealed partial class SurlServerTests
 
         CollectionAssert.AreEqual(new[] { "example.com." }, apexes.ToArray());
         StringAssert.Contains(zone, "192.0.2.1");
-        CollectionAssert.AreEqual(new[] { (StoreKind.Zones, "example.com.") }, SeedsOf(server));
+        CollectionAssert.AreEqual(new (StoreName, string)[] { (StoreKind.Zones, "example.com.") }, SeedsOf(server));
     }
 
     [TestMethod]
@@ -88,7 +88,7 @@ public sealed partial class SurlServerTests
         await using var server = await SurlServer.StartAsync(SeededLookupOptions(), seams.Host, TestContext.CancellationToken);
 
         CollectionAssert.AreEqual(
-            new[] { StoreKind.Keyspace, StoreKind.Directory, StoreKind.Zones },
+            new[] { StoreName.Keyspace, StoreName.Directory, StoreName.Zones },
             SeedsOf(server).Select(seed => seed.Store).ToArray());
     }
 
@@ -259,7 +259,7 @@ public sealed partial class SurlServerTests
     }
 
     // The store, and the name, of each seed published so far, in the order published.
-    private static (StoreKind Store, string Name)[] SeedsOf(SurlServer server) =>
+    private static (StoreName Store, string Name)[] SeedsOf(SurlServer server) =>
     [
         .. server.FindEvents(new SurlEventQuery { Kind = SurlEventKind.StoreChanged })
             .Cast<StoreChangedEvent>()

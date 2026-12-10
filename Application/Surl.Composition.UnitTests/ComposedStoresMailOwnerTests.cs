@@ -41,7 +41,7 @@ public sealed class ComposedStoresMailOwnerTests
         var seeded = new List<StoreChangedEvent>();
         while (subscription.TryRead(out var next))
         {
-            if (next is StoreChangedEvent { Store: StoreKind.Mail, Change: StoreChange.Seeded } change)
+            if (next is StoreChangedEvent { Store: { Text: "mail" }, Change: StoreChange.Seeded } change)
             {
                 seeded.Add(change);
             }

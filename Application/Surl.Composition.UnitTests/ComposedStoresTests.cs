@@ -129,7 +129,7 @@ public sealed class ComposedStoresTests
         var changes = Drain(subscription).OfType<StoreChangedEvent>().ToList();
 
         CollectionAssert.AreEqual(
-            new[] { StoreKind.Mail, StoreKind.Content, StoreKind.Content, StoreKind.Content, StoreKind.Bus },
+            new[] { StoreName.Mail, StoreName.Content, StoreName.Content, StoreName.Content, StoreName.Bus },
             changes.Where(changed => changed.Change == StoreChange.Seeded).Select(changed => changed.Store).ToArray());
         Assert.IsTrue(changes.Any(changed => changed.Store == StoreKind.Accounts && changed.Change == StoreChange.AccountAdded && changed.Name == "bob"));
         Assert.IsTrue(changes.Any(changed => changed.Store == StoreKind.Accounts && changed.Change == StoreChange.AccountRemoved && changed.Name == "bob"));
@@ -340,7 +340,7 @@ public sealed class ComposedStoresTests
 
     private static readonly StoreName FifthStoreName = new("fifth_store");
 
-    private static readonly StoreKind[] BuiltInStoreOrder = [StoreKind.Content, StoreKind.Mail, StoreKind.Bus, StoreKind.Accounts];
+    private static readonly StoreName[] BuiltInStoreOrder = [StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts];
 
     private static ComposedStoreRegistration FifthStore(List<string> calls, long byteCount, bool refuses = false) =>
         new(

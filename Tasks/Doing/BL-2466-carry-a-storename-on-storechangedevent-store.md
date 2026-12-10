@@ -37,11 +37,11 @@ other the whole-solution fast tests show, is in scope. No production behaviour e
 
 ## Acceptance criteria
 
-- [ ] `StoreChangedEvent.Store` is typed `StoreName`, and `SurlEventContractTests` passes, extended as ADR-0200 says for the member writer.
-- [ ] The JSON tests of `RecordedEventWriter` (`Surl.Mcp.UnitTests`) and `ControlEventWriter` (`Surl.Control.UnitTests`) pass with expected bytes unchanged for every built-in store.
-- [ ] A new test in `Surl.Protocol.Abstractions.UnitTests` shows a `StoreChangedEvent` for the store `calendar` writes `calendar` as its store, and its `Account` is `null`.
-- [ ] `dotnet build -warnaserror` is clean for the whole solution.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Protocol.Abstractions.UnitLibrary` and every library this task edits, with no test needing `TestCategory=Integration`.
+- [x] `StoreChangedEvent.Store` is typed `StoreName`, and `SurlEventContractTests` passes, extended as ADR-0200 says for the member writer.
+- [x] The JSON tests of `RecordedEventWriter` (`Surl.Mcp.UnitTests`) and `ControlEventWriter` (`Surl.Control.UnitTests`) pass with expected bytes unchanged for every built-in store.
+- [x] A new test in `Surl.Protocol.Abstractions.UnitTests` shows a `StoreChangedEvent` for the store `calendar` writes `calendar` as its store, and its `Account` is `null`.
+- [x] `dotnet build -warnaserror` is clean for the whole solution.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Protocol.Abstractions.UnitLibrary` and every library this task edits, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -53,3 +53,4 @@ other the whole-solution fast tests show, is in scope. No production behaviour e
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decisions 1 and 6 (BL-2460): add `void Name(string name, string value)` to `ISurlEventMemberWriter` (written exactly as `Choice` writes the same text) and implement it in `RecordedEventWriter`, `ControlEventMemberWriter` and every test double; `WriteMembers` writes `store` with it. This task also deletes the `StoreKind` bridge overloads of `ComposedStores` and `IControlTarget`.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered. Writer member Name added to ISurlEventMemberWriter, RecordedEventWriter, ControlEventMemberWriter and test doubles; StoreChangedEvent.Store is StoreName; the StoreKind bridge overloads of ComposedStores are deleted (Surl.Api converts its StoreKind collections itself). Measure-CodeQuality: 100% line and branch, 0 failing for Protocol.Abstractions, Composition, Control, Mcp.UnitLibrary and Api.

@@ -48,6 +48,12 @@ public sealed class RecordedEventWriterTests
             """{"sequence":9,"at":"2026-11-05T10:00:00.0000000+00:00","kind":"store_changed","store":"accounts","change":"account_added","name":"alice"}""");
 
     [TestMethod]
+    public void WriteEvent_StoreChangedOfACustomStore_WritesItsNameAsTheStore() =>
+        AssertWritten(
+            new StoreChangedEvent(new StoreName("calendar"), StoreChange.Created, "meeting", null, null),
+            """{"sequence":9,"at":"2026-11-05T10:00:00.0000000+00:00","kind":"store_changed","store":"calendar","change":"created","name":"meeting"}""");
+
+    [TestMethod]
     public void WriteEvent_FaultApplied_WritesTheRuleKindStageAndTarget()
     {
         var fault = new FaultAppliedEvent("f1", default, default, 4, "/x");
@@ -158,6 +164,8 @@ public sealed class RecordedEventWriterTests
         public void Flag(string name, bool value) => Names.Add(name);
 
         public void Choice(string name, Enum value) => Names.Add(name);
+
+        public void Name(string name, string value) => Names.Add(name);
 
         public void Bytes(string name, ReadOnlyMemory<byte> value) => Names.Add(name);
     }
