@@ -12,6 +12,9 @@ internal sealed class CalendarStore(StoreName name, params StoreName[] dependenc
 
     public List<string> Titles { get; private set; } = [];
 
+    /// <summary>Where the store publishes <c>event_added</c>; <see langword="null"/> publishes nothing.</summary>
+    public ISurlEventPublisher? Events { get; init; }
+
     public StoreName Name { get; } = name;
 
     public IReadOnlyList<StoreName> Dependencies { get; } = dependencies;
@@ -21,6 +24,16 @@ internal sealed class CalendarStore(StoreName name, params StoreName[] dependenc
     public IReadOnlyList<StoreAgreement> Agreements => [];
 
     public string? FolderName => null;
+
+    /// <summary>The seed <c>add_event</c> and the list <c>list_events</c>, which a host serves without knowing the store.</summary>
+    public IReadOnlyList<StoreOperation> Operations => field ??= [AddEventOperation(), ListEventsOperation()];
+
+    /// <summary>Adds an event and publishes <c>event_added</c>.</summary>
+    public void Add(string title)
+    {
+        Titles.Add(title);
+        Events?.Publish(new StoreChangedEvent(Name, new StoreChangeName("event_added"), title, title.Length, null));
+    }
 
     public Task ResetAsync(CancellationToken cancellationToken)
     {
@@ -41,4 +54,35 @@ internal sealed class CalendarStore(StoreName name, params StoreName[] dependenc
     public Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private StoreOperation AddEventOperation() => new(
+        "add_event",
+        StoreOperationKind.Seed,
+        "Adds an event to the calendar.",
+        [new StoreArgument("title", StoreArgumentType.Text, true, "The event's title.")],
+        (arguments, writer, _) =>
+        {
+            Add(arguments.Text("title")!);
+            writer.Number("count", Titles.Count);
+            return Task.CompletedTask;
+        });
+
+    private StoreOperation ListEventsOperation() => new(
+        "list_events",
+        StoreOperationKind.List,
+        "Lists the calendar's events.",
+        [],
+        (_, writer, _) =>
+        {
+            writer.BeginList("events");
+            foreach (var title in Titles)
+            {
+                writer.BeginItem();
+                writer.Text("title", title);
+                writer.EndItem();
+            }
+
+            writer.EndList();
+            return Task.CompletedTask;
+        });
 }

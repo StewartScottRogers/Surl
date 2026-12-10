@@ -41,9 +41,9 @@ no curl speaks `cal`.
 
 ## Acceptance criteria
 
-- [ ] `StandInCustomStoreRecipeTests` exists in `Application/Surl.Api.UnitTests` with one test per numbered step above, and all pass.
-- [ ] The tests run without `TestCategory=Integration` and pass twice in a row in one process (no static state), with two instances side by side in one test.
-- [ ] `dotnet build Application/Surl.Api.UnitTests -warnaserror` is clean and the fast tests pass.
+- [x] `StandInCustomStoreRecipeTests` exists in `Application/Surl.Api.UnitTests` with one test per numbered step above, and all pass.
+- [x] The tests run without `TestCategory=Integration` and pass twice in a row in one process (no static state), with two instances side by side in one test.
+- [x] `dotnet build Application/Surl.Api.UnitTests -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
@@ -57,3 +57,4 @@ no curl speaks `cal`.
 - 2026-12-09: ADR-0200 (BL-2460): `CalendarStore` declares `Dependencies = [accounts]`, so a whole-instance reset and snapshot place it after the accounts and, with no other custom store, last.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): touches narrowed from the whole `Surl.Api.UnitTests` project to the recipe file and its two test-only types, `CalendarStore` and `CalendarProtocolServer`, each in a new file of its own; do not edit shared test helpers such as `ApiTestSeams.cs`. Step 1's generic seed through `SurlServer.RunStoreOperationAsync` is now also the proof of BL-2486 against a custom store, which BL-2486 no longer tests itself. Dependencies unchanged.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered. `StandInCustomStoreRecipeTests` (5 tests, loopback, a temp token file) runs SMTP and a `cal` line server over a `calendar` store. Added `SurlProtocolServices.Events` (the instance's event publisher) because a custom store had no way to publish `event_added`; `CalendarStore` gained `add_event`, `list_events` and `Events`, and `CalendarProtocolServer` is new. `CalendarStore` depends on `mail`, not `accounts`: the accounts store is not in the store registry yet, so a dependency on it is refused at start ("depends on 'accounts', which no store registers").

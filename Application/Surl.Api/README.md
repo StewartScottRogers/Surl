@@ -536,7 +536,7 @@ await using var server = await SurlServer.StartAsync(options);
 ```
 
 - The factory gets `SurlProtocolServices`: the instance's content store, mail store, message bus,
-  authentication policy and clock, the same ones the built-in servers share.
+  authentication policy, clock and event stream (`Events`, where a test's own store publishes its changes), the same ones the built-in servers share.
 - Add only: a scheme any original or extended server claims, turned on or not, or one given twice,
   is an `ArgumentException` at start.
 - A custom listen URL names its port (0 for an ephemeral one), `scheme://host:port`, nothing more.

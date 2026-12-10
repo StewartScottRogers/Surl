@@ -2,6 +2,7 @@ using Surl.Authentication;
 using Surl.Composition;
 using Surl.Content;
 using Surl.MailStore;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Api;
 
@@ -22,6 +23,7 @@ public sealed class SurlProtocolServices
         MessageBus = services.MessageBus;
         AuthenticationPolicy = services.AuthenticationPolicy;
         TimeProvider = services.TimeProvider;
+        Events = services.Events;
     }
 
     /// <summary>Gets the content store the file-serving servers serve.</summary>
@@ -32,6 +34,9 @@ public sealed class SurlProtocolServices
 
     /// <summary>Gets the message bus the messaging servers share.</summary>
     public MessageBus.MessageBus MessageBus { get; }
+
+    /// <summary>Gets the instance's event stream: a test's own store publishes its changes here (a <see cref="StoreChangedEvent"/> with its own change name), so they reach the record, the hooks and the control endpoint like any store's.</summary>
+    public ISurlEventPublisher Events { get; }
 
     /// <summary>Gets the policy logins are judged by: every account, as <see cref="SurlServerOptions.Accounts"/> and the rest give them.</summary>
     public AuthenticationPolicy AuthenticationPolicy { get; }
