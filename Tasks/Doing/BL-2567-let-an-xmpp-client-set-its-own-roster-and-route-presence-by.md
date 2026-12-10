@@ -31,3 +31,4 @@ Follow-up of BL-2541 (ADR-0204), which seeds and serves rosters and offline mess
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
