@@ -6,9 +6,7 @@ namespace Surl.Composition;
 // The message bus's typed members, each a forward to MessageBusStoreRegistration (ADR-0200 decision 5, BL-2481).
 public sealed partial class ComposedStores
 {
-    private MessageBusStoreRegistration? busStore;
-
-    private MessageBusStoreRegistration BusStore => busStore ??= new(bus);
+    private MessageBusStoreRegistration BusStore => registry.GetStore<MessageBusStoreRegistration>();
 
     /// <summary>
     /// Publishes <paramref name="message"/> on the message bus as <see cref="MessageBus.MessageBus.SeedPublish"/>
@@ -72,7 +70,5 @@ public sealed partial class ComposedStores
         BusStore.ReadLog(topic, fromOffset, limit);
 
     /// <summary>The message bus, for the tests.</summary>
-    internal MessageBus.MessageBus Bus => bus;
-
-    private MessageBusStoreRegistration BusRegistration() => BusStore;
+    internal MessageBus.MessageBus Bus => BusStore.Bus;
 }

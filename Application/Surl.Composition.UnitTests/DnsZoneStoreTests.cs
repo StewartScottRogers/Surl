@@ -130,7 +130,7 @@ public sealed class DnsZoneStoreTests
         await using var running = serving;
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
-        var without = new ComposedStores(
+        var without = TestComposedStores.Create(
             running.Stores.Content, running.Stores.MetadataIndex, running.Stores.Mail, running.Stores.Bus, running.Stores.Accounts);
 
         await Assert.ThrowsExactlyAsync<OperationCanceledException>(

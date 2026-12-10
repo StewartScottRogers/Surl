@@ -209,7 +209,7 @@ public sealed class ComposedStoresMailAgreementTests
     {
         await using var serving = await ComposeAsync("-u", "alice:secret");
         var events = new ActingEventPublisher();
-        var stores = new ComposedStores(
+        var stores = TestComposedStores.Create(
             serving.Stores.Content,
             serving.Stores.MetadataIndex,
             new MailboxStore(["alice"], allowAnonymous: false, TimeProvider.System, events: events),

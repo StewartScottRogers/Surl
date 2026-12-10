@@ -12,7 +12,7 @@ public sealed partial class ComposedStores
     /// <returns><see cref="ComposedReadOutcome.Found"/> with the LDIF text;
     /// <see cref="ComposedReadOutcome.NotFound"/> when no <c>ldap</c> or <c>ldaps</c> listen URL is served;
     /// <see cref="ComposedReadOutcome.TooLarge"/> when the text is over <see cref="MaxReadBytes"/> bytes.</returns>
-    public ComposedReadResult<string> ReadDirectoryLdif() => LdapDirectoryStoreRegistration.ReadLdif(ldapServer);
+    public ComposedReadResult<string> ReadDirectoryLdif() => LdapDirectoryStoreRegistration.ReadLdif(HeldDirectory);
 
     /// <summary>
     /// Adds LDIF content records to the LDAP directory, all or none, as
@@ -44,5 +44,7 @@ public sealed partial class ComposedStores
     /// <exception cref="InvalidOperationException">The text is not LDIF content the directory, or for a kept seed
     /// the directory a reset returns to, can add, or no <c>ldap</c> or <c>ldaps</c> listen URL is served.</exception>
     public Task SeedEntriesAsync(string ldif, bool keepOnReset, CancellationToken cancellationToken) =>
-        LdapDirectoryStoreRegistration.SeedEntries(ldapServer, ldif, keepOnReset, cancellationToken);
+        LdapDirectoryStoreRegistration.SeedEntries(HeldDirectory, ldif, keepOnReset, cancellationToken);
+
+    private LdapProtocolServer? HeldDirectory => registry.FindHeld<LdapProtocolServer>();
 }

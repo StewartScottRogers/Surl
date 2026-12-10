@@ -13,7 +13,7 @@ public sealed partial class ComposedStores
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>Whether the file was written, not permitted, or too large.</returns>
     public Task<ContentUploadResult> SeedFileAsync(string requestPath, Stream contents, CancellationToken cancellationToken) =>
-        contentRegistration.SeedFileAsync(requestPath, contents, cancellationToken);
+        ContentRegistration.SeedFileAsync(requestPath, contents, cancellationToken);
 
     /// <summary>
     /// Reads one file's exact bytes with its size, modification time and content type. A file past
@@ -28,7 +28,7 @@ public sealed partial class ComposedStores
     /// <exception cref="ArgumentNullException"><paramref name="requestPath"/> is <see langword="null"/>.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     public Task<ComposedReadResult<ComposedFileContents>> ReadFileAsync(string requestPath, CancellationToken cancellationToken) =>
-        ContentStoreRegistration.ReadFileAsync(content, requestPath, cancellationToken);
+        ContentRegistration.ReadFileAsync(requestPath, cancellationToken);
 
     /// <summary>
     /// Lists a folder's children in ordinal order of name, whatever the listing switch says. Publishes nothing and
@@ -43,7 +43,7 @@ public sealed partial class ComposedStores
     /// may not name.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="requestPath"/> is <see langword="null"/>.</exception>
     public ComposedReadResult<ComposedFolderPage> ListFolder(string requestPath, string? afterName, int limit, CancellationToken cancellationToken) =>
-        ContentStoreRegistration.ListFolder(content, requestPath, afterName, limit, cancellationToken);
+        ContentRegistration.ListFolder(requestPath, afterName, limit, cancellationToken);
 
     /// <summary>
     /// Deletes a file from the content store as <see cref="ContentStore.DeleteFileForTheTest"/> does:
@@ -53,7 +53,7 @@ public sealed partial class ComposedStores
     /// <returns>Done, or Absent when no file is there.</returns>
     /// <exception cref="ArgumentException"><paramref name="requestPath"/> is a path a request may not name.</exception>
     public Task<ContentChangeResult> DeleteFileAsync(string requestPath) =>
-        Task.FromResult(content.DeleteFileForTheTest(requestPath));
+        ContentRegistration.DeleteFileAsync(requestPath);
 
     /// <summary>
     /// Marks a stored file read-only, or writable again, as <see cref="ContentStore.SetFileReadOnlyForTheTest"/> does.
@@ -63,22 +63,21 @@ public sealed partial class ComposedStores
     /// <returns>Done, or Absent when no file is there.</returns>
     /// <exception cref="ArgumentException"><paramref name="requestPath"/> is a path a request may not name.</exception>
     public Task<ContentChangeResult> SetFileReadOnlyAsync(string requestPath, bool isReadOnly) =>
-        Task.FromResult(content.SetFileReadOnlyForTheTest(requestPath, isReadOnly));
+        ContentRegistration.SetFileReadOnlyAsync(requestPath, isReadOnly);
 
     /// <summary>
     /// Creates a folder in the content store as <see cref="ContentStore.SeedFolder"/> does.
     /// </summary>
     /// <param name="requestPath">Where the folder goes, as a request path.</param>
     /// <returns>Whether the folder was made, was there already, or is not permitted.</returns>
-    public ContentChangeResult SeedFolder(string requestPath) => content.SeedFolder(requestPath);
+    public ContentChangeResult SeedFolder(string requestPath) => ContentRegistration.SeedFolder(requestPath);
+
 
     /// <summary>The content store, for the tests.</summary>
-    internal ContentStore Content => content;
+    internal ContentStore Content => ContentRegistration.Content;
 
     /// <summary>The content store's object metadata index, reset, snapshotted and restored with it.</summary>
-    internal ObjectMetadataIndex MetadataIndex { get; }
+    internal ObjectMetadataIndex MetadataIndex => ContentRegistration.MetadataIndex;
 
-    private ContentStoreRegistration contentRegistration = null!;
-
-    private ContentStoreRegistration ContentRegistration() => contentRegistration = new(content, MetadataIndex);
+    private ContentStoreRegistration ContentRegistration => registry.GetStore<ContentStoreRegistration>();
 }

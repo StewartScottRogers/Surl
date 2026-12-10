@@ -44,6 +44,7 @@ internal static class LdapDirectoryStoreRegistration
         {
             LoadsAfter = [StoreName.Mail],
             Operations = [AddEntriesOperation(ldapServer), ReadLdifOperation(ldapServer)],
+            Subject = ldapServer,
         };
 
     /// <summary>

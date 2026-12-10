@@ -118,7 +118,7 @@ public sealed class LdapDirectoryStoreTests
     {
         var (serving, _) = await ComposeAsync();
         await using var running = serving;
-        var stores = new ComposedStores(
+        var stores = TestComposedStores.Create(
             running.Stores.Content, running.Stores.MetadataIndex, running.Stores.Mail, running.Stores.Bus, running.Stores.Accounts);
 
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => stores.SeedEntriesAsync(SeedLdif, TestContext.CancellationToken));

@@ -89,6 +89,9 @@ internal sealed class MailStoreRegistration : ISurlStore
     /// <summary>Whether <c>--mail-delivered-to</c> is on.</summary>
     public bool DeliveredToEnabled => mail.DeliveredToEnabled;
 
+    /// <summary>The mail store this registration controls.</summary>
+    internal MailboxStore Mail => mail;
+
     /// <inheritdoc />
     public Task ResetAsync(CancellationToken cancellationToken)
     {

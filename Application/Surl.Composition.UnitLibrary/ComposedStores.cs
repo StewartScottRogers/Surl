@@ -23,7 +23,7 @@ namespace Surl.Composition;
 /// <para>
 /// Reset and snapshot of the whole instance run over every registered store, one at a time, in the
 /// order of <see cref="RegisteredStoreOrder"/>: content, mail, bus and accounts
-/// (<see cref="StoreOrder"/>), then, each only when the instance holds it, proxy accounts, TLS-SRP
+/// (the four every instance holds), then, each only when the instance holds it, proxy accounts, TLS-SRP
 /// accounts, the Redis keyspace, the LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
 /// sessions, DNS zones and uploads. The Redis keyspace, the LDAP directory and the DNS zones are
 /// held only when a listen URL serves them (ADR-0158, Amendment 1). A restore puts back the stores
@@ -61,65 +61,20 @@ public sealed partial class ComposedStores
     /// </summary>
     public const long DefaultMaxSnapshotBytes = 268_435_456;
 
-    private readonly ContentStore content;
-    private readonly MailboxStore mail;
-    private readonly MessageBus.MessageBus bus;
-    private readonly AccountBook accounts;
-    private readonly LdapProtocolServer? ldapServer;
-    private readonly RedisKeyspace? redisKeyspace;
-    private readonly DnsZoneSet? dnsZones;
+    private readonly StoreRegistry registry;
     private readonly List<ISurlStore> controls;
-    private readonly AccountBook? proxyAccounts;
-    private readonly ISurlEventPublisher events;
-    private readonly MailOwnerAgreement mailOwnerAgreement;
 
-    internal ComposedStores(
-        ContentStore content,
-        ObjectMetadataIndex metadataIndex,
-        MailboxStore mail,
-        MessageBus.MessageBus bus,
-        AccountBook accounts,
-        long maxSnapshotBytes = DefaultMaxSnapshotBytes,
-        IReadOnlyList<ISurlStore>? additionalRegistrations = null,
-        LdapProtocolServer? ldapServer = null,
-        RedisKeyspace? redisKeyspace = null,
-        DnsZoneSet? dnsZones = null,
-        AccountBook? proxyAccounts = null,
-        ISurlEventPublisher? events = null)
+    internal ComposedStores(StoreRegistry registry, long maxSnapshotBytes = DefaultMaxSnapshotBytes)
     {
-        this.proxyAccounts = proxyAccounts;
-        this.events = events ?? DiscardingSurlEventPublisher.Instance;
-        this.redisKeyspace = redisKeyspace;
-        this.dnsZones = dnsZones;
-        this.content = content;
-        MetadataIndex = metadataIndex;
-        this.mail = mail;
-        this.bus = bus;
-        this.accounts = accounts;
-        mailOwnerAgreement = new(accounts, mail);
-        this.ldapServer = ldapServer;
+        ArgumentNullException.ThrowIfNull(registry);
+        this.registry = registry;
         MaxSnapshotBytes = maxSnapshotBytes;
-        controls =
-        [
-            ContentRegistration(),
-            MailRegistration(),
-            BusRegistration(),
-            AccountsRegistration(),
-            .. ProxyAccountsRegistration(),
-            .. additionalRegistrations ?? [],
-        ];
+        controls = [.. StoreOrdering.DeriveResetOrder(registry.Stores).Where(store => registry.IsHeld(store.Name))];
     }
 
     /// <summary>
-    /// The four stores every instance holds, in the order they begin <see cref="RegisteredStoreOrder"/>:
-    /// content, mail, bus, then accounts (ADR-0124, decision 3). Other stores can follow them, so a
-    /// whole-instance reset, snapshot or restore may cover more than these.
-    /// </summary>
-    public static IReadOnlyList<StoreName> StoreOrder { get; } = [StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts];
-
-    /// <summary>
-    /// The order a whole instance is reset, snapshotted and restored in: <see cref="StoreOrder"/>, then
-    /// any store registered after the four.
+    /// The order a whole instance is reset, snapshotted and restored in: each held store after the stores it
+    /// declares it depends on, otherwise in the order the stores were registered (ADR-0200, decisions 3 and 4).
     /// </summary>
     public IReadOnlyList<StoreName> RegisteredStoreOrder => [.. controls.Select(control => control.Name)];
 

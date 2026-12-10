@@ -18,6 +18,7 @@ using Surl.MessageBus;
 using Surl.Networking;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
+using Surl.TlsSrp;
 using Surl.Protocol.Http;
 
 namespace Surl.Composition;
@@ -523,8 +524,12 @@ public static partial class SurlServerComposition
         {
             ListenUrls = [.. commandLine.ListenUrls, .. seams.AdditionalProtocolServers.SelectMany(additional => additional.ListenUrls)],
         };
-        var stores = ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores);
-        var serving = ComposeServing(served, seams, servers, stores, authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints);
+        var serving = ComposeServing(
+            served,
+            seams,
+            servers,
+            tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts),
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 
@@ -573,7 +578,9 @@ public static partial class SurlServerComposition
 
 
     // Every store a test seeds, resets, snapshots and restores, behind one surface (ADR-0124, decision 3). The keyspace, the
-    // zones and the directory exist only when a listen URL serves them (ADR-0158 Amendment 1, BL-1410).
+    // zones and the directory exist only when a listen URL serves them (ADR-0158 Amendment 1, BL-1410). Each is registered
+    // in the registry ComposedStores is built from, held under the conditions below; the order a reset visits them in is
+    // derived from what they declare (StoreOrdering), a store with no dependency following the one registered before it.
     private static ComposedStores ComposeStores(
         SurlCommandLine served,
         IProtocolServer[] servers,
@@ -582,32 +589,40 @@ public static partial class SurlServerComposition
         ComposedAuthentication authentication,
         ComposedProtocolServices services,
         EventStreamAndFaultPlan instruments,
-        IReadOnlyList<ISurlStore> additionalStores)
+        IReadOnlyList<ISurlStore> additionalStores,
+        TlsSrpAccounts? tlsSrpAccounts)
     {
-        var redis = ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services);
-        var dns = ControlledDnsZones(servers, ServesScheme(served, "dns"), state.DnsZones);
-        var ldap = ServesScheme(served, "ldap", "ldaps") ? state.LdapServer : null;
-        return new ComposedStores(
+        var registry = new StoreRegistry();
+        CoreStoreRegistrations.AddTo(
+            registry,
             contentStore,
             state.ObjectMetadataIndex,
             state.MailStore,
             state.MessageBus,
             authentication.Policy.Settings.Accounts,
-            additionalRegistrations: [.. redis, .. (ldap is null ? new List<ISurlStore>() : [LdapDirectoryStoreRegistration.For(ldap)]), .. ControlledBrokerAndSessionStores(servers, instruments.Events), .. dns, .. ControlledUploads(servers, contentStore, instruments.Events), .. additionalStores],
-            ldapServer: ldap,
-            redisKeyspace: redis.Count > 0 ? services.RedisKeyspace : null,
-            dnsZones: dns.Count > 0 ? state.DnsZones : null,
-            proxyAccounts: (authentication.ProxyPolicy as Surl.Authentication.AuthenticationPolicy)?.Settings.Accounts,
-            events: instruments.Events);
+            (authentication.ProxyPolicy as Surl.Authentication.AuthenticationPolicy)?.Settings.Accounts,
+            instruments.Events);
+        if (tlsSrpAccounts is not null)
+        {
+            registry.AddBuiltIn(new TlsSrpAccountStoreRegistration(
+                tlsSrpAccounts,
+                served.RandomSeed is { } seed ? new SeededIdentifierRandom(seed).ForServer("tls-srp") : CryptographicIdentifierRandom.Instance,
+                (change, name) => instruments.Events.Publish(new StoreChangedEvent(StoreKind.TlsSrpAccounts, change, name, null, null))));
+        }
+
+        ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services).ForEach(store => registry.AddBuiltIn(store));
+        registry.AddBuiltIn(LdapDirectoryStoreRegistration.For(state.LdapServer), ServesScheme(served, "ldap", "ldaps"));
+        ControlledBrokerAndSessionStores(servers, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
+        registry.AddBuiltIn(DnsZoneStoreRegistration.For(state.DnsZones), ServesScheme(served, "dns") && IsDnsComposed(servers));
+        ControlledUploads(servers, contentStore, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
+        additionalStores.ToList().ForEach(store => registry.AddBuiltIn(store));
+        return new ComposedStores(registry);
     }
+
     // The Redis keyspace joins the order after the accounts when a redis server is composed and a redis or rediss
     // listen URL is served (ADR-0158 decision 5); with SURL_EXTENSIONS=0 there is no server and so no store.
     private static List<ISurlStore> ControlledRedisKeyspace(IProtocolServer[] servers, bool isServed, ComposedProtocolServices services) =>
         isServed && servers.OfType<RedisServer>().Any() ? [RedisKeyspaceStoreRegistration.For(services.RedisKeyspace)] : [];
-
-    // The DNS zones join the order after the broker and session stores (BL-1165: the exchanges already follow the directory) and before the uploads, when a dns server is composed and a dns listen URL is served (ADR-0158 decision 5).
-    private static List<ISurlStore> ControlledDnsZones(IProtocolServer[] servers, bool isServed, DnsZoneSet zones) =>
-        isServed && IsDnsComposed(servers) ? [DnsZoneStoreRegistration.For(zones)] : [];
 
     // The open uploads the composed object servers hold (ADR-0167 decision 3), after the content their temporary files live in.
     private static List<ISurlStore> ControlledUploads(IProtocolServer[] servers, ContentStore content, SurlEventStream events) =>
@@ -657,7 +672,7 @@ public static partial class SurlServerComposition
         SurlCommandLine commandLine,
         SurlServerCompositionSeams seams,
         IProtocolServer[] servers,
-        ComposedStores stores,
+        Func<TlsSrpAccounts?, ComposedStores> composeStores,
         ComposedAuthentication authentication,
         EventStreamAndFaultPlan instruments,
         QuicCertificateSource quicCertificateSource,
@@ -685,12 +700,7 @@ public static partial class SurlServerComposition
             return Refuse(SurlExitCode.CertificateProblem, certificateRefusal);
         }
 
-        if (tls.Settings?.TlsSrpAccounts is { } tlsSrpAccounts)
-        {
-            stores.JoinTlsSrpAccounts(
-                tlsSrpAccounts,
-                commandLine.RandomSeed is { } seed ? new SeededIdentifierRandom(seed).ForServer("tls-srp") : CryptographicIdentifierRandom.Instance);
-        }
+        var stores = composeStores(tls.Settings?.TlsSrpAccounts);
 
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;

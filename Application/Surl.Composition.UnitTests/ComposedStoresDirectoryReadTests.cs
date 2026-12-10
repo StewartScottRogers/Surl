@@ -34,7 +34,7 @@ public sealed class ComposedStoresDirectoryReadTests
     public async Task ReadDirectoryLdif_AnInstanceWithoutLdap_IsNotFound()
     {
         await using var running = await ComposeAsync();
-        var without = new ComposedStores(
+        var without = TestComposedStores.Create(
             running.Stores.Content, running.Stores.MetadataIndex, running.Stores.Mail, running.Stores.Bus, running.Stores.Accounts);
 
         Assert.AreEqual(ComposedReadOutcome.NotFound, without.ReadDirectoryLdif().Outcome);

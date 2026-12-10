@@ -132,7 +132,7 @@ public sealed class ComposedStoresOperationsTests
         new() { ["title"] = StoreArgumentValue.Text(title) };
 
     private static ComposedStores StoresWith(ComposedServing serving, params ISurlStore[] additional) =>
-        new(
+        TestComposedStores.Create(
             serving.Stores.Content,
             serving.Stores.MetadataIndex,
             serving.Stores.Mail,

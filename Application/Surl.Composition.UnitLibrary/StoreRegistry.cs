@@ -72,6 +72,15 @@ public sealed class StoreRegistry
     public bool IsHeld(StoreName name) => heldNames.Contains(name);
 
     /// <summary>
+    /// Finds the instance of a held store that is a <typeparamref name="T"/>, or <see langword="null"/> when no held store is.
+    /// </summary>
+    /// <typeparam name="T">The type of the store's instance.</typeparam>
+    /// <returns>The instance, or <see langword="null"/>.</returns>
+    public T? FindHeld<T>()
+        where T : class =>
+        stores.Where(store => heldNames.Contains(store.Name)).Select(store => store.Instance).OfType<T>().FirstOrDefault();
+
+    /// <summary>
     /// Finds the one registered store whose <see cref="ISurlStore.Instance"/> is a <typeparamref name="T"/>.
     /// </summary>
     /// <typeparam name="T">The type of the store, or of the domain object a built-in registration returns.</typeparam>

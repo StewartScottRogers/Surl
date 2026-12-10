@@ -99,6 +99,19 @@ public sealed class StoreRegistryTests
     }
 
     [TestMethod]
+    public void FindHeld_AHeldStoreIsAT_ReturnsItAndAnUnheldOrAbsentOneIsNull()
+    {
+        var registry = new StoreRegistry();
+        var held = new CalendarStore("calendar");
+        registry.Add(new WrappingStore("wrapped", new DomainObject()), isHeld: false);
+        registry.Add(held);
+
+        Assert.AreSame(held, registry.FindHeld<CalendarStore>());
+        Assert.IsNull(registry.FindHeld<DomainObject>());
+        Assert.IsNull(new StoreRegistry().FindHeld<CalendarStore>());
+    }
+
+    [TestMethod]
     public void GetStore_NoStoreIsAT_Refuses()
     {
         var registry = new StoreRegistry();

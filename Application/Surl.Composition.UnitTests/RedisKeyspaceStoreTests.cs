@@ -89,7 +89,7 @@ public sealed class RedisKeyspaceStoreTests
         await running.Stores.SeedKeyAsync(0, Encoding.ASCII.GetBytes("key"), new byte[100], null, TestContext.CancellationToken);
 
         var snapshot = await running.Stores.TakeSnapshotAsync(StoreKind.Keyspace, TestContext.CancellationToken);
-        var bounded = new ComposedStores(
+        var bounded = TestComposedStores.Create(
             running.Stores.Content,
             running.Stores.MetadataIndex,
             running.Stores.Mail,
@@ -131,7 +131,7 @@ public sealed class RedisKeyspaceStoreTests
         await using var running = serving;
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
-        var without = new ComposedStores(
+        var without = TestComposedStores.Create(
             running.Stores.Content, running.Stores.MetadataIndex, running.Stores.Mail, running.Stores.Bus, running.Stores.Accounts);
 
         await Assert.ThrowsExactlyAsync<OperationCanceledException>(

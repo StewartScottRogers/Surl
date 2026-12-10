@@ -17,7 +17,7 @@ public sealed partial class ComposedStores
     /// <see cref="ComposedReadOutcome.TooLarge"/> for a string over <see cref="MaxReadBytes"/>;
     /// <see cref="ComposedReadOutcome.Refused"/> for a database outside 0 to 15.</returns>
     public ComposedReadResult<RedisKeyContents> ReadKey(int database, ReadOnlyMemory<byte> key) =>
-        RedisKeyspaceStoreRegistration.Read(redisKeyspace, database, key);
+        RedisKeyspaceStoreRegistration.Read(HeldKeyspace, database, key);
 
     /// <summary>
     /// Lists live Redis keys matching a <c>KEYS</c> glob in ordinal order of their bytes, one page at a time, as
@@ -32,7 +32,7 @@ public sealed partial class ComposedStores
     /// outside 0 to 15; an empty page when no <c>redis</c> or <c>rediss</c> listen URL is served.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pattern"/> is <see langword="null"/>.</exception>
     public ComposedReadResult<ComposedKeyPage> ListKeys(int database, string pattern, ReadOnlyMemory<byte> after = default, int limit = 100) =>
-        RedisKeyspaceStoreRegistration.List(redisKeyspace, database, pattern, after, limit);
+        RedisKeyspaceStoreRegistration.List(HeldKeyspace, database, pattern, after, limit);
 
     /// <summary>
     /// Writes one string key into the Redis keyspace as <see cref="RedisKeyspace.SeedKey"/> does: never consults the
@@ -70,5 +70,7 @@ public sealed partial class ComposedStores
     /// <paramref name="keepOnReset"/> is set and the kept keys have reached the keyspace's bounds, or no
     /// <c>redis</c> or <c>rediss</c> listen URL is served.</exception>
     public Task SeedKeyAsync(int database, ReadOnlyMemory<byte> key, ReadOnlyMemory<byte> value, TimeSpan? expiry, bool keepOnReset, CancellationToken cancellationToken) =>
-        RedisKeyspaceStoreRegistration.Seed(redisKeyspace, database, key, value, expiry, keepOnReset, cancellationToken);
+        RedisKeyspaceStoreRegistration.Seed(HeldKeyspace, database, key, value, expiry, keepOnReset, cancellationToken);
+
+    private RedisKeyspace? HeldKeyspace => registry.FindHeld<RedisKeyspace>();
 }

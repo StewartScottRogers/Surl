@@ -5,8 +5,6 @@ namespace Surl.Composition;
 
 public sealed partial class ComposedStores
 {
-    private AccountStoreRegistration? accountStore;
-
     /// <summary>
     /// Adds an account while the server runs, as <see cref="AccountBook.Add"/> does: every scheme
     /// it may log in on judges logins with it from now on.
@@ -51,9 +49,7 @@ public sealed partial class ComposedStores
     public bool HasAccounts => AccountStore.HasAccounts;
 
     /// <summary>The account book, for the tests.</summary>
-    internal AccountBook Accounts => accounts;
+    internal AccountBook Accounts => AccountStore.Book;
 
-    private AccountStoreRegistration AccountStore => accountStore ??= new(accounts, mailOwnerAgreement);
-
-    private AccountStoreRegistration AccountsRegistration() => AccountStore;
+    private AccountStoreRegistration AccountStore => registry.GetStore<AccountStoreRegistration>();
 }

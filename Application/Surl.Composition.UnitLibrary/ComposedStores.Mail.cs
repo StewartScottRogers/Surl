@@ -5,13 +5,11 @@ namespace Surl.Composition;
 
 public sealed partial class ComposedStores
 {
-    private MailStoreRegistration? mailStoreRegistration;
-
     /// <summary>
     /// Whether <c>--mail-delivered-to</c> is on: SMTP then writes a <c>Delivered-To:</c> line into each
     /// stored copy. Seeding never writes one; a host that seeds for the option reads this.
     /// </summary>
-    public bool MailDeliveredToEnabled => MailRegistration().DeliveredToEnabled;
+    public bool MailDeliveredToEnabled => MailRegistration.DeliveredToEnabled;
 
     /// <summary>
     /// Delivers <paramref name="message"/> to <paramref name="recipient"/> as SMTP would, through
@@ -25,7 +23,7 @@ public sealed partial class ComposedStores
     /// <exception cref="IOException">The store is on disk and its index cannot be written; the
     /// message stays in memory and the next save writes it.</exception>
     public Task<MailSeedResult> SeedMailAsync(string recipient, ReadOnlyMemory<byte> message, CancellationToken cancellationToken) =>
-        MailRegistration().SeedAsync(recipient, message, cancellationToken);
+        MailRegistration.SeedAsync(recipient, message, cancellationToken);
 
     /// <summary>
     /// Lists an account's mailboxes with their message and unseen counts, as the IMAP server's
@@ -37,7 +35,7 @@ public sealed partial class ComposedStores
     /// <see cref="ComposedReadOutcome.NotFound"/> when the account owns no mailbox.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="owner"/> is <see langword="null"/>.</exception>
     public ComposedReadResult<IReadOnlyList<ComposedMailboxInfo>> ListMailboxes(string owner)
-        => MailRegistration().ListMailboxes(owner);
+        => MailRegistration.ListMailboxes(owner);
 
     /// <summary>
     /// Lists one mailbox's messages (UID, size, flags, internal date) in UID order, one page at a time.
@@ -51,7 +49,7 @@ public sealed partial class ComposedStores
     /// <see cref="ComposedReadOutcome.Refused"/> for a limit outside 1 to 1000.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="owner"/> or <paramref name="mailbox"/> is <see langword="null"/>.</exception>
     public ComposedReadResult<ComposedMailMessagePage> ListMessages(string owner, string mailbox, uint afterUid = 0, int limit = 100)
-        => MailRegistration().ListMessages(owner, mailbox, afterUid, limit);
+        => MailRegistration.ListMessages(owner, mailbox, afterUid, limit);
 
     /// <summary>
     /// Reads one message's exact bytes with its summary. A message past <see cref="MaxReadBytes"/> is
@@ -66,12 +64,10 @@ public sealed partial class ComposedStores
     /// <exception cref="ArgumentNullException"><paramref name="owner"/> or <paramref name="mailbox"/> is <see langword="null"/>.</exception>
     /// <exception cref="IOException">A message file of a <c>--directory</c> store cannot be read.</exception>
     public ComposedReadResult<ComposedMailMessage> ReadMessage(string owner, string mailbox, uint uid)
-        => MailRegistration().ReadMessage(owner, mailbox, uid);
+        => MailRegistration.ReadMessage(owner, mailbox, uid);
 
     /// <summary>The mail store, for the tests.</summary>
-    internal MailboxStore Mail => mail;
+    internal MailboxStore Mail => MailRegistration.Mail;
 
-    // The one registration of the mail store, made on the first call, which the constructor makes.
-    private MailStoreRegistration MailRegistration() =>
-        mailStoreRegistration ??= new(mail, mailOwnerAgreement);
+    private MailStoreRegistration MailRegistration => registry.GetStore<MailStoreRegistration>();
 }

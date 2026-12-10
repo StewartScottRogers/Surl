@@ -46,7 +46,7 @@ public sealed class ComposedStoresZoneReadTests
     public async Task ReadZoneAndListZoneApexes_AnInstanceWithoutDns_AreNotFoundAndEmpty()
     {
         await using var running = await ComposeAsync();
-        var without = new ComposedStores(
+        var without = TestComposedStores.Create(
             running.Stores.Content, running.Stores.MetadataIndex, running.Stores.Mail, running.Stores.Bus, running.Stores.Accounts);
 
         Assert.AreEqual(ComposedReadOutcome.NotFound, without.ReadZone("example.com").Outcome);
