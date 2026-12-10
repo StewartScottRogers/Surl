@@ -6,6 +6,8 @@ using Surl.Cli;
 using Surl.Content;
 using Surl.Core;
 using Surl.Extended.Protocol.Amqp0;
+using Surl.Extended.Protocol.Coap;
+using Surl.Extended.Protocol.SocketIo;
 using Surl.Extended.Protocol.AzureStorage;
 using Surl.Extended.Protocol.DnsQuery;
 using Surl.Extended.Protocol.GoogleCloudStorage;
@@ -622,7 +624,7 @@ public static partial class SurlServerComposition
 
         ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services).ForEach(store => registry.AddBuiltIn(store));
         registry.AddBuiltIn(LdapDirectoryStoreRegistration.For(services.GetStore<LdapProtocolServer>()), ServesScheme(served, "ldap", "ldaps"));
-        ControlledBrokerAndSessionStores(servers, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
+        ControlledBrokerAndSessionStores(servers, services, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
         registry.AddBuiltIn(DnsZoneStoreRegistration.For(services.GetStore<DnsZoneSet>()), ServesScheme(served, "dns") && IsDnsComposed(servers));
         ControlledUploads(servers, contentStore, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
         additionalStores.ToList().ForEach(store => registry.AddBuiltIn(store));
@@ -657,7 +659,7 @@ public static partial class SurlServerComposition
     // The broker and session stores the composed servers hold beside the bus (ADR-0159 decision 3, ADR-0167), each only when
     // its server is composed: the AMQP 0-9-1 exchanges, the Kafka producers, then the one sessions entry (MQTT 5 sessions,
     // OCI tokens, MCP OAuth state and sessions, in that order).
-    private static List<ISurlStore> ControlledBrokerAndSessionStores(IProtocolServer[] servers, SurlEventStream events) =>
+    private static List<ISurlStore> ControlledBrokerAndSessionStores(IProtocolServer[] servers, ComposedProtocolServices services, SurlEventStream events) =>
         [.. new[]
         {
             Amqp0ExchangeStoreRegistration.For([.. servers.OfType<Amqp0Broker>()], events),
@@ -666,8 +668,47 @@ public static partial class SurlServerComposition
                 StoreKind.Sessions,
                 Mqtt5SessionStoreRegistration.For([.. servers.OfType<Mqtt5Broker>()], events),
                 OciTokenStoreRegistration.For([.. servers.OfType<OciRegistryProtocolServer>()], events),
-                McpSessionStoreRegistration.For([.. servers.OfType<McpProtocolServer>()], events)),
+                McpSessionStoreRegistration.For([.. servers.OfType<McpProtocolServer>()], events),
+                SignalRSessionStore(servers, events),
+                SocketIoSessionStore(servers, events),
+                CoapSessionStore(servers, services, events)),
         }.OfType<ISurlStore>()];
+
+    // The live SignalR connections, Socket.IO sessions and CoAP observers and block-wise uploads join the one sessions entry
+    // after the MCP server's (BL-2535). WebTransport holds none: each session echoes its own client only.
+    private static DelegateStoreAdapter? SignalRSessionStore(IProtocolServer[] servers, SurlEventStream events)
+    {
+        var routers = servers.OfType<SignalRHubRoutingProtocolServer>().ToArray();
+
+        return ConnectionSessionStoreRegistration.For(
+            "signalr",
+            routers.Length > 0,
+            () =>
+            {
+                Array.ForEach(routers, router => router.EndAllConnections());
+                return Task.CompletedTask;
+            },
+            events);
+    }
+
+    private static DelegateStoreAdapter? SocketIoSessionStore(IProtocolServer[] servers, SurlEventStream events)
+    {
+        var listeners = servers.OfType<SocketIoProtocolServer>().ToArray();
+
+        return ConnectionSessionStoreRegistration.For(
+            "socketio",
+            listeners.Length > 0,
+            () =>
+            {
+                Array.ForEach(listeners, listener => listener.EndAllSessions());
+                return Task.CompletedTask;
+            },
+            events);
+    }
+
+    private static DelegateStoreAdapter? CoapSessionStore(IProtocolServer[] servers, ComposedProtocolServices services, SurlEventStream events) =>
+        ConnectionSessionStoreRegistration.For(
+            "coap", servers.OfType<CoapProtocolServer>().Any(), services.CoapObservations.StopObserversAndDiscardUploadsAsync, events);
 
     // How the proxies reach origins, over the rule --proxy-allow-origin and the proxy listen URLs make
     // (ADR-0088 decision 2); the host's seam when it gives one.

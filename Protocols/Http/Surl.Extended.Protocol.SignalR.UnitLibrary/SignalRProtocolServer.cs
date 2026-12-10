@@ -59,6 +59,11 @@ public sealed class SignalRProtocolServer : IConnectionProtocolServer, IExchange
     /// <returns>A redactor for that exchange alone.</returns>
     public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) => HttpExchangeRedaction.CreateRedactor();
 
+    /// <summary>
+    /// Ends every connection of the hub, so a broadcast afterwards reaches none of them.
+    /// </summary>
+    public void EndAllConnections() => connections.EndAll();
+
     /// <inheritdoc/>
     public Task ServeAsync(IConnection connection, ExchangeContext context)
     {

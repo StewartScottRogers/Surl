@@ -244,6 +244,24 @@ public sealed partial class SocketIoSessionTests
     }
 
     [TestMethod]
+    public async Task EndAllSessions_ThenABroadcastFromANewClient_ReachesNoSessionOfBeforeAndTheyAreClosedGoingAway()
+    {
+        var harness = new SocketIoServerHarness();
+        var before = await SocketIoClient.ConnectNamespaceAsync(harness, "/", TokenPayload);
+        var messagesBefore = before.Messages().Length;
+
+        harness.Server.EndAllSessions();
+
+        Assert.AreEqual(1001, await before.WaitForCloseCodeAsync());
+        var after = await SocketIoClient.ConnectNamespaceAsync(harness, "/", TokenPayload);
+        after.SendText("423[\"broadcast\",\"hi\"]");
+        await after.WaitForMessagesAsync(4);
+        Assert.HasCount(messagesBefore, before.Messages());
+        await after.EndAsync();
+        await before.EndAsync();
+    }
+
+    [TestMethod]
     public async Task Event_ForANamespaceNotConnected_IsDropped()
     {
         var harness = new SocketIoServerHarness();

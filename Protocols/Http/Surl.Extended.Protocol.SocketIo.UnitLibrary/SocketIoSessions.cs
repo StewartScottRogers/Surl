@@ -98,6 +98,17 @@ public sealed class SocketIoSessions
     }
 
     /// <summary>
+    /// Ends every attached session.
+    /// </summary>
+    internal void EndAll()
+    {
+        foreach (var session in Attached())
+        {
+            session.Decide(SocketIoSessionEnd.WebSocketClose(SocketIoSessionEnd.GoingAway, "the listener's sessions were reset"));
+        }
+    }
+
+    /// <summary>
     /// The attached sessions, as they stand.
     /// </summary>
     internal SocketIoSession[] Attached()

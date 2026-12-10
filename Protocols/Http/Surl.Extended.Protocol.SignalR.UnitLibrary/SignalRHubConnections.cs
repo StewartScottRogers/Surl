@@ -201,6 +201,27 @@ public sealed class SignalRHubConnections(TimeProvider timeProvider)
         }
     }
 
+    /// <summary>
+    /// Forgets every negotiated, taken-up and suspended connection and ends every one past its handshake with
+    /// the farewell, so a broadcast afterwards reaches none of them.
+    /// </summary>
+    internal void EndAll()
+    {
+        ISignalRBroadcastReceiver[] joined;
+        lock (gate)
+        {
+            joined = [.. receivers];
+            negotiated.Clear();
+            upgraded.Clear();
+            suspended.Clear();
+        }
+
+        foreach (var receiver in joined)
+        {
+            receiver.EndForReset();
+        }
+    }
+
     private SignalRUpgradeOutcome TakeUpNew(string? accountName, out SignalRNegotiatedConnection? connection)
     {
         connection = null;

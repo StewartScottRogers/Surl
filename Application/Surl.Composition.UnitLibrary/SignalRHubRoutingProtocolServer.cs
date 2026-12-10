@@ -56,6 +56,17 @@ public sealed class SignalRHubRoutingProtocolServer : IConnectionProtocolServer,
         return servers.GetOrAdd(hubPath.EndpointBase, _ => createServer(hubPath));
     }
 
+    /// <summary>
+    /// Ends every connection of every hub built so far, so a broadcast afterwards reaches none of them.
+    /// </summary>
+    public void EndAllConnections()
+    {
+        foreach (var server in servers.Values)
+        {
+            server.EndAllConnections();
+        }
+    }
+
     /// <inheritdoc/>
     public Task ServeAsync(IConnection connection, ExchangeContext context)
     {

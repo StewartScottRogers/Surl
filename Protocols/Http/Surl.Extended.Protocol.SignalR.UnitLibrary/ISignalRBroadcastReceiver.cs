@@ -12,4 +12,9 @@ internal interface ISignalRBroadcastReceiver
     /// </summary>
     /// <param name="invocation">The broadcast Invocation.</param>
     void ReceiveBroadcast(HubInvocation invocation);
+
+    /// <summary>
+    /// Ends the connection with the farewell: the hub's connections were reset.
+    /// </summary>
+    void EndForReset();
 }
