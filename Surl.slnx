@@ -59,8 +59,12 @@
   <Folder Name="/Application/">
     <Project Path="Application/Surl.Api.UnitTests/Surl.Api.UnitTests.csproj" />
     <Project Path="Application/Surl.Api/Surl.Api.csproj" />
+    <Project Path="Application/Surl.Cli.Help.UnitLibrary/Surl.Cli.Help.UnitLibrary.csproj" />
+    <Project Path="Application/Surl.Cli.Help.UnitTests/Surl.Cli.Help.UnitTests.csproj" />
     <Project Path="Application/Surl.Cli.UnitLibrary/Surl.Cli.UnitLibrary.csproj" />
     <Project Path="Application/Surl.Cli.UnitTests/Surl.Cli.UnitTests.csproj" />
+    <Project Path="Application/Surl.Composition.Stores.UnitLibrary/Surl.Composition.Stores.UnitLibrary.csproj" />
+    <Project Path="Application/Surl.Composition.Stores.UnitTests/Surl.Composition.Stores.UnitTests.csproj" />
     <Project Path="Application/Surl.Composition.UnitLibrary/Surl.Composition.UnitLibrary.csproj" />
     <Project Path="Application/Surl.Composition.UnitTests/Surl.Composition.UnitTests.csproj" />
     <Project Path="Application/Surl.Console.UnitTests/Surl.Console.UnitTests.csproj" />
@@ -73,8 +77,12 @@
   </Folder>
 
   <Folder Name="/Conformance/">
+    <Project Path="Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj" />
+    <Project Path="Conformance/Surl.Conformance.CurlPort.UnitTests/Surl.Conformance.CurlPort.UnitTests.csproj" />
     <Project Path="Conformance/Surl.Conformance.UnitLibrary/Surl.Conformance.UnitLibrary.csproj" />
     <Project Path="Conformance/Surl.Conformance.UnitTests/Surl.Conformance.UnitTests.csproj" />
+    <Project Path="Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary/Surl.Conformance.UpstreamTestCases.UnitLibrary.csproj" />
+    <Project Path="Conformance/Surl.Conformance.UpstreamTestCases.UnitTests/Surl.Conformance.UpstreamTestCases.UnitTests.csproj" />
   </Folder>
 
   <Folder Name="/Cryptography/">

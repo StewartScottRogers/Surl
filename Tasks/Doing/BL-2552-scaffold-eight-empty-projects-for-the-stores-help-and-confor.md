@@ -22,10 +22,10 @@ Plan C1 (section 3). Projects: `Application/Surl.Composition.Stores.UnitLibrary`
 
 ## Acceptance criteria
 
-- [ ] The eight projects exist, each with a CLAUDE.md if sibling projects have one, and are in `Surl.slnx` in the right solution folder in ordinal order.
-- [ ] Whole `dotnet build -warnaserror` is clean, including `VerifyAotCompatibility`.
-- [ ] `ProtocolIsolationTests` pass with Stores in `CompositionRoots` and the Conformance exemption covering the new names.
-- [ ] Each new test project has one placeholder test that passes.
+- [x] The eight projects exist, each with a CLAUDE.md if sibling projects have one, and are in `Surl.slnx` in the right solution folder in ordinal order.
+- [x] Whole `dotnet build -warnaserror` is clean, including `VerifyAotCompatibility`.
+- [x] `ProtocolIsolationTests` pass with Stores in `CompositionRoots` and the Conformance exemption covering the new names.
+- [x] Each new test project has one placeholder test that passes.
 - [ ] `Measure-CodeQuality.ps1 -Library` on each of the four new libraries (full assembly names) reports 100% line and branch coverage.
 
 ## Notes
@@ -38,3 +38,6 @@ No freeze is needed: the new projects are empty. Only task that edits Surl.slnx.
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10 16:22: Subagent started on origin/factory/phase-1 5d542efbe. Condition 4 (coverage baseline), whole-solution `Measure-CodeQuality.ps1` before any change: 84 production assemblies, 100% line (121278/121278), 100% branch (46293/46293), 0 failing members. JSON at `Z:\repos\Surl.lanes\split-baseline\coverage-baseline.json`, console run at `baseline-run.txt` beside it.
+- 2026-12-10: Scaffolded the eight projects (empty libraries with CLAUDE.md; one `ScaffoldTests` placeholder per test project), eight `Surl.slnx` entries, and `CompositionStores` in `CompositionRoots`. No exemption edit: ADR-0206 decision 6 says `Conformance/` is outside the folders the isolation test scans, and the Conformance test passes unchanged. Note on order: ordinal puts `Surl.Conformance.CurlPort.*` before `Surl.Conformance.UnitLibrary` (C < U), and `UpstreamTestCases.*` after `UnitTests` (n < p); the ADR/task prose says CurlPort sorts after UnitTests, which is wrong, so the slnx follows ordinal. Build -warnaserror clean; Abstractions.UnitTests 841 passed; each new test project 1 passed.
+- 2026-12-10: The last criterion is NOT met and stays unticked. `Measure-CodeQuality.ps1 -Library <assembly>.UnitLibrary` on each of the four empty libraries prints "0 failing member(s) across 0 production assembly/assemblies": an assembly with no executable member has no coverage rows, so the tool cannot name it. It becomes measurable when C2 (Stores), C7/C8 (Help) and C9/C10 (Conformance) put code in; each of those tasks must measure its library then.

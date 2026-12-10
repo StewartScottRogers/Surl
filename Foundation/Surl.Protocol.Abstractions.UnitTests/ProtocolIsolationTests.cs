@@ -52,12 +52,13 @@ public sealed class ProtocolIsolationTests
     private const string ExtendedRedis = "Surl.Extended.Protocol.Redis.UnitLibrary";
     private const string ExtendedServerPrefix = "Surl.Extended.Protocol.";
     private const string Composition = "Surl.Composition.UnitLibrary";
+    private const string CompositionStores = "Surl.Composition.Stores.UnitLibrary";
 
     /// <summary>
     /// The composition roots (ADR-0099, decision 11): the hosts and the composition they share,
     /// which reference every protocol server and so may be referenced by none of them.
     /// </summary>
-    private static readonly string[] CompositionRoots = ["Surl.Console", Composition, "Surl.Api", "Surl.Mcp"];
+    private static readonly string[] CompositionRoots = ["Surl.Console", Composition, CompositionStores, "Surl.Api", "Surl.Mcp"];
 
     /// <summary>
     /// ADR-0002's table, with the rows and row references ADR-0048, ADR-0050, ADR-0051,
