@@ -367,7 +367,7 @@ await server.RestoreAsync(clean);           // back to the snapshot
 await server.ResetAsync();                  // or back to how the server started
 ```
 
-Name stores to leave the rest alone (ADR-0195). Each store is a `StoreKind` (`using Surl.Protocol.Abstractions;`):
+Name stores to leave the rest alone (ADR-0195). Each built-in store is a `StoreKind` (a store of your own is named by `StoreName`, see "Your own store") (`using Surl.Protocol.Abstractions;`):
 
 ```csharp
 await server.ResetAsync([StoreKind.Mail]);                  // the files, messages and the rest keep their seeds
@@ -548,6 +548,35 @@ await using var server = await SurlServer.StartAsync(options);
   predicate that throws, is an `ArgumentException` naming the rule. An `AddOverride` error answer for the
   custom scheme is judged the same way, and a refused one publishes `HookFailedEvent`.
   `AdditionalArguments` cannot name a custom scheme.
+
+## Your own store
+
+A protocol whose state should be seeded, reset, snapshotted, restored and observed like mail and files keeps that
+state in a store of its own (ADR-0200): an `ISurlStore` with a `StoreName`, registered in `options.Stores` beside the
+`options.ProtocolServers` entry that reads it. These lines are from `StandInCustomStoreRecipeTests`, which runs SMTP and a
+`cal` server over a `calendar` store in one instance:
+
+```csharp
+var calendar = new StoreName("calendar");
+options.Stores.Add(new SurlStoreRegistration(calendar, services => new CalendarStore(calendar, StoreName.Mail) { Events = services.Events }));
+options.ProtocolServers.Add(new SurlProtocolServer("cal", services => new CalendarProtocolServer(services.GetStore<CalendarStore>())));
+await using var server = await SurlServer.StartAsync(options);
+
+await server.RunStoreOperationAsync(calendar, "add_event", new Dictionary<string, StoreArgumentValue> { ["title"] = StoreArgumentValue.Text("standup") });
+var snapshot = await server.SnapshotAsync([StoreName.Mail, calendar]);   // the calendar goes with the mail
+var added = server.FindEvents(new SurlEventQuery { StoreName = calendar, Change = new StoreChangeName("event_added") });
+```
+
+- `Create` runs once per start, in list order, after the built-in stores and before any test protocol server, and may call
+  `services.GetStore<T>()`; `services.Events` is where the store publishes its `StoreChangedEvent`s.
+- Add only: a built-in store's name, a name given twice, a store made under another name or a dependency no store
+  registers is an `ArgumentException` at start. The store's `Dependencies` order it in every reset, snapshot and restore;
+  one on `accounts` is refused until BL-2516.
+- `DescribeStores()` lists the seed, read and list operations stores describe, and `RunStoreOperationAsync(store, operation,
+  arguments)` runs one (`SurlNotFoundException`, `ArgumentException` or `SurlStoreOperationRefusedException` when it
+  cannot); the control endpoint and `surl-mcp` serve the same operations generically.
+- `StoreKind` stays the thirteen built-in stores; a store of your own is named by `StoreName`, in the `StoreName`
+  overloads of `ResetAsync`, `SnapshotAsync` and `RestoreAsync` and in `SurlEventQuery.StoreName`.
 
 `Surl.Composition`'s public types, which this package carries, are not a supported programming
 interface and may change in any release.

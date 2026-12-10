@@ -120,9 +120,26 @@ measures it by name.
 - Cookies (BL-1675, ADR-0189): `SurlServerOptions.Cookies` is an `IList<string>`, each item a `--set-cookie`
   value composed once per item after `--topic-access`; a null item is an `ArgumentException`, every other refusal
   is `surl`'s. Cookies received over HTTP/1.x, HTTP/2 and HTTP/3 are `SurlEventKind.CookieReceived` events.
-- A test's own stores (BL-2476, ADR-0200 decision 4): SurlServerOptions.Stores holds SurlStoreRegistration(Name, Create) records;$nl  Create takes SurlProtocolServices, whose GetStore<T>() forwards to ComposedProtocolServices.GetStore<T>(). CustomProtocolServers$nl  hands them to the composition as AdditionalStores; a null entry is an ArgumentException from ThrowIfMisused, and the
-  composition's registration refusals ((2) The store ..., one line) are rethrown by ThrowIfStoreRegistrationRefused as
-  ArgumentException (parameter options) with the same text. The store then resets, snapshots and restores by name.
+- A test's own stores (BL-2476, ADR-0200 decision 4; the wiki's "Adding a store" is the walk-through, `StandInCustomStoreRecipeTests`
+  the recipe): `SurlServerOptions.Stores` holds `SurlStoreRegistration(Name, Create)` records, listed beside
+  `SurlServerOptions.ProtocolServers`. `Create` takes `SurlProtocolServices`, whose `GetStore<T>()` forwards to
+  `ComposedProtocolServices.GetStore<T>()` and whose `Events` is where the store publishes its changes.
+  `CustomProtocolServers` hands the records to the composition as `AdditionalStores`; a null entry is an `ArgumentException` from
+  `ThrowIfMisused`, and the composition's registration refusals (`(2) The store ...`, one line) are rethrown by
+  `ThrowIfStoreRegistrationRefused` as `ArgumentException` (parameter `options`) with the same text, found by that text's
+  prefix until BL-2514 gives the composition a typed signal. The store then resets, snapshots and restores by name.
+- A store's operations as data (BL-2486, ADR-0200 decision 5; `SurlServer.StoreOperations.cs`): `SurlServer.DescribeStores()`
+  returns one `SurlStoreDescription(Store, Operations)` for each held store that describes at least one operation, and
+  `SurlServer.RunStoreOperationAsync(StoreName, operation, arguments, cancellationToken)` runs one, as the control
+  endpoint's `POST /v1/stores/{store}/operations/{operation}` does, writing the result through `JsonStoreResultWriter` into a
+  `SurlStoreResult(Store, Operation, Kind, Json)`. The arguments are checked first. An unknown store or operation is a
+  `SurlNotFoundException`, a wrong argument an `ArgumentException`, a store's own refusal a
+  `SurlStoreOperationRefusedException`, a stopped server an `ObjectDisposedException`. The seed operations publish `Seeded`
+  and never consult the fault plan. There is no `--seed` equivalent in `SurlServerOptions`: a test seeds after `StartAsync`.
+- Finding a store change by name (BL-2492, ADR-0200 decision 6): `SurlEventQuery.Change` (a `StoreChangeName`; a well-known
+  `StoreChange` converts) filters beside `Store`, `StoreName` and `Name`, all of those given having to match, and for an
+  exchange one of its store changes must do so; `SurlServer.FindEvents` and `WaitForEventAsync` apply it.
+  Tests: `SurlEventQueryChangeTests`.
 - A test's own protocol servers (BL-813, ADR-0124 decision 2): `SurlServerOptions.ProtocolServers` holds
   `SurlProtocolServer(Scheme, Create)` records; `Create` takes `SurlProtocolServices` (the content store, mail
   store, message bus, `AuthenticationPolicy` and `TimeProvider` of `ComposedProtocolServices`). `CustomProtocolServers.Of`

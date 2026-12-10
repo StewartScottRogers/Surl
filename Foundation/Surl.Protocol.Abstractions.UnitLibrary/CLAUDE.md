@@ -161,7 +161,8 @@ What it holds:
   `ISurlEventPublisher` (`IsPublishingBytes`, `Publish`), the abstract record `SurlEvent`
   (`Sequence` and `At`, stamped by the stream, not the publisher) and its records
   `ExchangeStartedEvent`, `ExchangeBytesEvent` (with `ExchangeDirection`), `ExchangeEndedEvent`,
-  `LoginJudgedEvent`, `StoreChangedEvent` (with `StoreKind` and `StoreChange`; a `Renamed`
+  `LoginJudgedEvent`, `StoreChangedEvent` (its `Store` is a `StoreName` and its `Change` a `StoreChangeName`, ADR-0200
+  decisions 1 and 6; the frozen enums `StoreKind` (13 members) and `StoreChange` (19) name the built-in ones and convert implicitly; a `Renamed`
   change carries its old name in `PreviousName`, ADR-0129; a mail delivery may carry `DeliveredFor`, the envelope addresses that resolved to the copy's owner, ADR-0053 Amendment 1; a `Committed` change names
   `$group/<group id, % and / percent-encoded>/<canonical topic>`, ADR-0145 decision 10),
   `FaultAppliedEvent` (its init-only `Close`, written last and only when set, is set only on the engine's
@@ -274,4 +275,7 @@ and the protocols fan out after.
   `JsonStoreResultWriter` is the one JSON writer, BL-2499). A host checks the arguments it was given with
   `StoreArgumentValues.Check` (typed `StoreArgumentValue`s) or `.Parse` (command-line text), which refuse with
   `StoreArgumentException`; `StoreNotFoundException` and `StoreOperationRefusedException` are the other two refusals a
-  host raises, so every host refuses alike.
+  host raises, so every host refuses alike. A store is keyed by a `StoreName` (snake_case ASCII, 1 to 32 characters; the
+  thirteen `StoreKind` names are well-known and `StoreKind` never grows, so a new store never needs a member here) and
+  publishes its changes under a `StoreChangeName` (`StoreChange` converts to it). A new store implements `ISurlStore` in
+  its own project and is registered in `Surl.Composition`'s `StoreRegistry`; nothing here lists the stores.

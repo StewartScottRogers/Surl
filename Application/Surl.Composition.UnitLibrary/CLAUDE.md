@@ -172,18 +172,18 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   up, right after the other loosening warnings.
 
 - Store control per instance (ADR-0124 decision 3, BL-805): `ComposedServing.Stores` is a
-  `ComposedStores` over the start's content store and object metadata index, mail store, message bus
-  and account book (the policy's `Settings.Accounts`, which `AuthenticationComposition.ComposeSettings`'
+  `ComposedStores` built from one `StoreRegistry` of the instance's stores (`ComposeStores`: the content store and object metadata
+  index, mail store, message bus and account book among them; the account book is the policy's `Settings.Accounts`, which `AuthenticationComposition.ComposeSettings`'
   three-argument overload builds over the instance's stream, so account changes are published too).
   Seeds go through each store's own seed path: `SeedMailAsync` and `SeedPublishAsync`/`SeedEnqueueAsync`
   then save the store (a bus save that fails throws `IOException` with its message), `SeedFileAsync`,
   `DeleteFileAsync` (BL-954; Done or Absent, never the fault plan), `SeedFolder`, `AddAccount`, `RemoveAccount`.
   Whole-instance reset, snapshot and restore (`ResetAsync`, `TakeSnapshotAsync`, `RestoreAsync`) cover every store
   in `ComposedStores.RegisteredStoreOrder`, in that order (a restore: the stores the snapshot holds, in the order
-  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreName`, and all three also take a set of them (BL-2462: registrations, `RegisteredStoreOrder`, `StoreOrder`, `ComposedSnapshot.StoreNames`, `TakenSnapshot.Store` and `ComposedStoreException.Store` are `StoreName`s; `ComposedSnapshot.Stores` lists only the built-in ones as `StoreKind`s, and `StoreKind` overloads forward until BL-2466 deletes them; a refusal names a built-in store by its `StoreKind` member name, a custom one by its text)
-  (ADR-0195, BL-2291; below). `ComposedStores.StoreOrder` is only its
-  first four (content, mail, bus, accounts); others can follow them, each only when composed or served, in this
-  order: proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
+  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreName`, and all three also take a set of them (BL-2462: registrations, `RegisteredStoreOrder`, `ComposedSnapshot.StoreNames`, `TakenSnapshot.Store` and `ComposedStoreException.Store` are `StoreName`s; `ComposedSnapshot.Stores` lists only the built-in ones as `StoreKind`s, and `StoreKind` overloads forward until BL-2466 deletes them; a refusal names a built-in store by its `StoreKind` member name, a custom one by its text)
+  (ADR-0195, BL-2291; below). The built-in stores come first four always (content, mail, bus, accounts) and the others
+  follow them, each only when composed or served, in the order `ComposeStores` registers them (BL-2515 will derive it from
+  declarations): proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
   sessions, DNS zones, uploads. The Redis keyspace, the LDAP directory and the DNS zones are held only when a
   listen URL serves them (`redis` or `rediss`, `ldap` or `ldaps`, `dns`; ADR-0158 Amendment 1). The
   first refusal stops a whole-instance operation with a `ComposedStoreException`
@@ -257,14 +257,28 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   the first flow and always gives it the live account lookup, so the PSK suites are offered while no account exists
   (every identity then ends in `decrypt_error`) and an account added later logs in. Tests: `CoapsCompositionTests`.
 
-- Every store `ComposedStores` controls is an `ISurlStore` (ADR-0200 decisions 2 and 3, BL-2469): `ComposedStoreRegistration`
-  is a class implementing it over its constructor delegates (a `TakenSnapshot` delegate is adapted to the `StoreSnapshot`;
-  `FolderName` is `null`, `LoadAsync` and `SaveAsync` do nothing until BL-2506 to BL-2510), `SameKindStoreRegistrations.Combine`
-  joins `ISurlStore`s, and `ComposedStores`' constructor takes `IReadOnlyList<ISurlStore>?` for the additional ones, so a
-  later store needs no edit to `ComposedStores.cs` or `SurlServerComposition.Start.cs`. The built-ins declare no
-  `Dependencies`; `LoadsAfter` is content after directory, mail after bus, directory after mail, zones after content,
-  exchanges after zones; the mail registration declares `StoreAgreement(accounts, ...)`, which `ComposedStores` does not
-  yet run (BL-2470 moves the rule). The order stays the list's until BL-2484. Tests: `BuiltInStoreDeclarationsTests`.
+- Adding a store (ADR-0200, BL-2469 to BL-2484; the wiki's "Adding a store" walks a test through it). Every store
+  `ComposedStores` controls is an `ISurlStore` held in a `StoreRegistry`, and `ComposedStores`' constructor takes the
+  registry and the snapshot limit: it has no per-store parameter, property or file, and the order it resets, snapshots and restores in is
+  `StoreOrdering.DeriveResetOrder` over the held stores. So a new built-in store is one registration class plus one
+  `registry.AddBuiltIn` line in `ComposeStores` (or `CoreStoreRegistrations`), with no other edit; a store of a host's own
+  (`AdditionalStore`, above) is one `AdditionalStores` entry. Each built-in store has its own class:
+  `ContentStoreRegistration`, `MailStoreRegistration`, `MessageBusStoreRegistration`, `AccountStoreRegistration`,
+  `ProxyAccountStoreRegistration`, `TlsSrpAccountStoreRegistration`, `RedisKeyspaceStoreRegistration`,
+  `LdapDirectoryStoreRegistration`, `Amqp0ExchangeStoreRegistration`, `KafkaBrokerStoreRegistration`, `DnsZoneStoreRegistration`
+  and the uploads and sessions entries, which `SameKindStoreRegistrations.Combine` joins from `S3UploadStoreRegistration`,
+  `AzureStagedUploadStoreRegistration`, `GcsStagedUploadStoreRegistration`, `OciUploadStoreRegistration` and
+  `Mqtt5SessionStoreRegistration`, `OciTokenStoreRegistration`, `McpSessionStoreRegistration`. `ComposedStoreRegistration`
+  is the class those over delegates share (a `TakenSnapshot` delegate is adapted to the `StoreSnapshot`; its `FolderName`
+  is `null`, and its `LoadAsync` and `SaveAsync` do nothing). `ContentFileSystemStoreFolder` is the `IStoreFolder` a store
+  loads through: `<data directory>/.surl/<folder>` on the content file system, the `.surl` root read-only as its
+  `StateRoot`, refusing a path that leaves the folder. The built-ins declare no `Dependencies`; `LoadsAfter` is content
+  after directory, mail after bus, directory after mail, zones after content, exchanges after zones; the mail
+  registration declares `StoreAgreement(accounts, ...)`, which `ComposedStores` runs after a reset or restore that reached
+  exactly one of the two. The built-ins' reset order is still the sequence `ComposeStores` registers them in, until
+  BL-2515; `StoreLoadWalk` still calls the older loaders and not each store's own `LoadAsync` until BL-2512; and an
+  additional store's dependency on `accounts` is refused until BL-2516. Tests: `BuiltInStoreDeclarationsTests`,
+  `StoreRegistryTests`, `StoreOrderingTests`, `ComposedStoresAgreementTests`.
 
 The types are `public` because more than one host calls them, but they are not a supported
 programming interface and may change in any release.
