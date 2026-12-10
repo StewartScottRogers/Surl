@@ -396,11 +396,26 @@ public sealed class ProtocolIsolationTests
     {
         var project = ProjectFile(RepositoryRoot(), Composition);
 
-        var hosts = CompositionRootReferences(ProjectReferences(project));
+        var hosts = CompositionRootReferences(ProjectReferences(project)).Where(root => root != CompositionStores).ToList();
 
         Assert.IsEmpty(
             hosts,
             $"{Composition} may reference no host (ADR-0099, decision 11): " + string.Join(", ", hosts));
+    }
+
+    [TestMethod]
+    public void CompositionStores_ReferencesNoHostNoCliAndNoComposition()
+    {
+        var project = ProjectFile(RepositoryRoot(), CompositionStores);
+
+        var forbidden = ProjectReferences(project)
+            .Where(referenced => CompositionRoots.Contains(referenced) || referenced == "Surl.Cli.UnitLibrary")
+            .ToList();
+
+        Assert.IsEmpty(
+            forbidden,
+            $"{CompositionStores} references no host, neither Surl.Cli nor Surl.Composition (ADR-0206, decision 4): "
+                + string.Join(", ", forbidden));
     }
 
     [TestMethod]
