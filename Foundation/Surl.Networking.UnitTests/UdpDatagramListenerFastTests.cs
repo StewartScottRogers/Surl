@@ -299,6 +299,19 @@ public sealed class UdpDatagramListenerFastTests
     }
 
     [TestMethod]
+    public async Task AcceptFlowAsync_ListenSocketFailsWithANonSocketException_ThrowsIOExceptionCarryingTheCause()
+    {
+        var (listener, listenSocket, _) = await StartOnLoopbackAsync();
+        await using var started = listener;
+        var cause = new InvalidOperationException("receive broke");
+
+        listenSocket.FailNextReceiveWith(cause);
+
+        var exception = await Assert.ThrowsExactlyAsync<IOException>(() => listener.AcceptFlowAsync(TestContext.CancellationToken).AsTask());
+        Assert.AreSame(cause, exception.InnerException);
+    }
+
+    [TestMethod]
     public async Task DisposeAsync_NoFlowOpen_ClosesTheListenSocketsAndRefusesLaterAccepts()
     {
         var (listener, listenSocket, _) = await StartOnLoopbackAsync();

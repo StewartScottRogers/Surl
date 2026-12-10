@@ -39,6 +39,8 @@ internal sealed class FakeDatagramSocket(EndPoint localEndPoint) : IDatagramSock
 
     public void FailNextReceive(SocketError error) => Enqueue(() => throw new SocketException((int)error));
 
+    public void FailNextReceiveWith(Exception failure) => Enqueue(() => throw failure);
+
     /// <summary>
     /// Completes once the reader has taken everything queued and is waiting for more, so every
     /// datagram queued before the call has been handled.
