@@ -63,6 +63,13 @@ horizontal library may reference it (ADR-0099 decision 11, held by
 - `SurlServerCompositionSeams.AdditionalProtocolServers` (`AdditionalProtocolServer`: a registration
   and its already-parsed `ListenUrl`s) are composed after the extended servers and served on their
   listen URLs after the command line's: how `Surl.Api` serves a test's own server (BL-813).
+- `SurlServerCompositionSeams.AdditionalStores` (`AdditionalStore(StoreName Name, Func<ComposedProtocolServices, ISurlStore> Create)`,
+  ADR-0200 decision 4, BL-2475): after the built-ins load, `ComposeUnderTheLockAsync` creates each in list order (before any
+  additional protocol server, so its `Create` can call `GetStore<T>()`), adds it with `StoreRegistry.Add`, then walks the registry
+  again to load them. A built-in name, a name given twice, a dependency no store registers, or a store made with another name than
+  declared is `(2)` with `StoreRegistrationException`'s text and binds nothing. `ComposedStores` takes them last, in
+  `StoreOrdering.DeriveResetOrder`'s order, so a store with no dependency follows every built-in. Whether a store on disk refuses
+  reset, snapshot and restore is the store's own. Tests: `SurlServerCompositionTests.AdditionalStores.cs`.
 - `--http3` (ADR-0082 decision 6, BL-384): `ServerTlsComposition.QuicCertificate` is the served
   certificate as a `QuicServerCertificate` (DER chain and private key), and the start adds an
   `Http3ProtocolServer` for `https` after server TLS, beside the HTTP server's `https`

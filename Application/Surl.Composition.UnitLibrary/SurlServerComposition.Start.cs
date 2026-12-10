@@ -497,6 +497,12 @@ public static partial class SurlServerComposition
                 ? new SeededIdentifierRandom(seed).ForServer
                 : _ => CryptographicIdentifierRandom.Instance,
         };
+        var (additionalStores, additionalStoreFailure) = await AddAdditionalStoresAsync(seams, registry, walk, services, cancellationToken);
+        if (additionalStoreFailure is not null)
+        {
+            return RefuseLoad(additionalStoreFailure);
+        }
+
         IProtocolServer[] servers =
         [
             .. ProxyComposition.RouteProxyListeners(
@@ -517,9 +523,37 @@ public static partial class SurlServerComposition
         {
             ListenUrls = [.. commandLine.ListenUrls, .. seams.AdditionalProtocolServers.SelectMany(additional => additional.ListenUrls)],
         };
-        var stores = ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments);
+        var stores = ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores);
         var serving = ComposeServing(served, seams, servers, stores, authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
+    }
+
+    // The host's own stores (ADR-0200 decision 4): created in list order after the built-ins, loaded by a walk of the
+    // registry, and returned in the order a reset visits them (what each declares it depends on, then list order). A
+    // refusal is the "(2) ..." text the load walk uses.
+    private static async Task<(IReadOnlyList<ISurlStore> Stores, string? FailureMessage)> AddAdditionalStoresAsync(
+        SurlServerCompositionSeams seams,
+        StoreRegistry registry,
+        StoreLoadWalk walk,
+        ComposedProtocolServices services,
+        CancellationToken cancellationToken)
+    {
+        List<ISurlStore> added = [];
+        try
+        {
+            added.AddRange(seams.AdditionalStores.Select(additional => additional.AddTo(registry, services)));
+        }
+        catch (StoreRegistrationException failure)
+        {
+            return ([], $"(2) {failure.Message}");
+        }
+
+        if (await walk.RunAsync(cancellationToken) is { } loadFailure)
+        {
+            return ([], loadFailure);
+        }
+
+        return ([.. StoreOrdering.DeriveResetOrder(registry.Stores).Where(added.Contains)], null);
     }
 
     // The --seed items, in order, once every store is composed and before any listener binds (ADR-0200 decision 5, BL-2489);
@@ -547,7 +581,8 @@ public static partial class SurlServerComposition
         ContentStore contentStore,
         ComposedAuthentication authentication,
         ComposedProtocolServices services,
-        EventStreamAndFaultPlan instruments)
+        EventStreamAndFaultPlan instruments,
+        IReadOnlyList<ISurlStore> additionalStores)
     {
         var redis = ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services);
         var dns = ControlledDnsZones(servers, ServesScheme(served, "dns"), state.DnsZones);
@@ -558,7 +593,7 @@ public static partial class SurlServerComposition
             state.MailStore,
             state.MessageBus,
             authentication.Policy.Settings.Accounts,
-            additionalRegistrations: [.. redis, .. (ldap is null ? new List<ISurlStore>() : [LdapDirectoryStoreRegistration.For(ldap)]), .. ControlledBrokerAndSessionStores(servers, instruments.Events), .. dns, .. ControlledUploads(servers, contentStore, instruments.Events)],
+            additionalRegistrations: [.. redis, .. (ldap is null ? new List<ISurlStore>() : [LdapDirectoryStoreRegistration.For(ldap)]), .. ControlledBrokerAndSessionStores(servers, instruments.Events), .. dns, .. ControlledUploads(servers, contentStore, instruments.Events), .. additionalStores],
             ldapServer: ldap,
             redisKeyspace: redis.Count > 0 ? services.RedisKeyspace : null,
             dnsZones: dns.Count > 0 ? state.DnsZones : null,

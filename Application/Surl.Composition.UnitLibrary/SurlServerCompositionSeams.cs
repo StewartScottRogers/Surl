@@ -115,6 +115,14 @@ public sealed record SurlServerCompositionSeams(
     public IReadOnlyList<AdditionalProtocolServer> AdditionalProtocolServers { get; init; } = [];
 
     /// <summary>
+    /// The stores a host adds after the built-in stores (ADR-0200, decision 4): each joins the registry in list order,
+    /// before any additional protocol server is created, and is loaded, reset, snapshotted and restored with the
+    /// built-ins. A name a built-in store has, a name given twice, or a dependency no store registers refuses the start.
+    /// None, which is what <c>surl</c> passes, by default.
+    /// </summary>
+    public IReadOnlyList<AdditionalStore> AdditionalStores { get; init; } = [];
+
+    /// <summary>
     /// Tells whether a <c>--share</c>'s full path opens as a directory (ADR-0101 decision 5 row 19);
     /// <see cref="DataDirectoryProbe.CanOpen"/> when <see langword="null"/>, which is what <c>surl</c> passes.
     /// </summary>

@@ -34,12 +34,12 @@ states for stores on disk.
 
 ## Acceptance criteria
 
-- [ ] A test starts a composition with a test-only store `calendar` and a test-only protocol server whose `Create` gets it through `GetStore<T>()`, and shows the server holds the same instance.
-- [ ] A test shows a whole-instance reset and snapshot include `calendar` in its derived place, after the built-in stores when it declares no dependency, and that a snapshot restore puts it back.
-- [ ] Tests show `mail`, a duplicate custom name, and a dependency on `nope` each refused at start with ADR-0200's exception and text, and nothing bound.
-- [ ] A test with an in-memory data directory shows `calendar` loaded from `.surl/calendar` at start.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] A test starts a composition with a test-only store `calendar` and a test-only protocol server whose `Create` gets it through `GetStore<T>()`, and shows the server holds the same instance.
+- [x] A test shows a whole-instance reset and snapshot include `calendar` in its derived place, after the built-in stores when it declares no dependency, and that a snapshot restore puts it back.
+- [x] Tests show `mail`, a duplicate custom name, and a dependency on `nope` each refused at start with ADR-0200's exception and text, and nothing bound.
+- [x] A test with an in-memory data directory shows `calendar` loaded from `.surl/calendar` at start.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
