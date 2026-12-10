@@ -726,6 +726,24 @@ public sealed partial class SocketIoSessionTests
         }
     }
 
+
+    [TestMethod]
+    public async Task RunAsync_ConnectUnderAnIdentifierSource_DrawsTheNamespaceSidFromItAndKeepsTheEngineIoSidCryptographic()
+    {
+        var harness = new SocketIoServerHarness();
+        var context = harness.Context() with { Identifiers = new RepeatedByteIdentifierRandom(1) };
+
+        var client = await SocketIoClient.ConnectNamespaceAsync(harness, payload: TokenPayload, context: context);
+
+        Assert.AreEqual("40{\"sid\":\"AQEBAQEBAQEBAQEBAQEB\"}", client.Messages()[1]);
+        Assert.DoesNotContain("AQEBAQEBAQEBAQEBAQEB", client.OpenPacket());
+        await client.EndAsync();
+    }
+
+    private sealed class RepeatedByteIdentifierRandom(byte value) : IIdentifierRandom
+    {
+        public void NextBytes(Span<byte> destination) => destination.Fill(value);
+    }
     [GeneratedRegex("^0\\{\"sid\":\"[A-Za-z0-9_-]{20}\",\"upgrades\":\\[\\],\"pingInterval\":25000,\"pingTimeout\":20000,\"maxPayload\":1048576\\}$")]
     private static partial Regex OpenPacketPattern();
 

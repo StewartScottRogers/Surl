@@ -68,8 +68,8 @@ The codecs (BL-453, ADR-0120 decisions 0, 3 and 6 and the packet limits of 7):
   per type (nesting at most 64; CONNECT absent or an object, DISCONNECT none, EVENT a non-empty array
   with a string first, ACK an array, CONNECT_ERROR an object) and, through the internal
   `SocketIoPlaceholderCheck`, a binary packet's placeholders.
-- `SocketIoRandomId` makes the 20-character base64url ids for an Engine.IO `sid` and a namespace
-  connection's `sid`.
+- `SocketIoRandomId` makes the 20-character base64url ids for an Engine.IO `sid` (always `RandomNumberGenerator`: it is the bearer) and a namespace
+  connection's `sid` (from the exchange's `ExchangeContext.Identifiers`, so seedable; ADR-0124 amendment, BL-2537).
 
 Still to come: the command line (BL-455).
 

@@ -22,7 +22,7 @@ internal static class TestComposedStores
         IReadOnlyList<ISurlStore>? additionalRegistrations = null)
     {
         var registry = new StoreRegistry();
-        CoreStoreRegistrations.AddTo(registry, content, metadataIndex, mail, bus, accounts, null, DiscardingSurlEventPublisher.Instance);
+        CoreStoreRegistrations.AddTo(registry, content, metadataIndex, mail, bus, accounts, null, DiscardingSurlEventPublisher.Instance, TimeProvider.System);
         foreach (var store in additionalRegistrations ?? [])
         {
             registry.AddBuiltIn(store);

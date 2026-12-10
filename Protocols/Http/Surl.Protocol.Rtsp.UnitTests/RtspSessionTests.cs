@@ -378,11 +378,38 @@ public sealed class RtspSessionTests
     }
 
     [TestMethod]
-    public void Constructor_WithNoRandomSource_IsRefused()
+    public async Task Setup_WithNoInjectedSource_DrawsTheSessionIdFromTheExchangesIdentifiers()
     {
-        var contentStore = new ContentStore(Root, StandardFileSystem(), new ContentExposureOptions());
+        var first = await SessionIdOfASetupAsync(new Surl.Core.SeededIdentifierRandom(7).ForExchange(1));
+        var second = await SessionIdOfASetupAsync(new Surl.Core.SeededIdentifierRandom(7).ForExchange(1));
+        var otherSeed = await SessionIdOfASetupAsync(new Surl.Core.SeededIdentifierRandom(8).ForExchange(1));
 
-        Assert.ThrowsExactly<ArgumentNullException>(() => new RtspProtocolServer(contentStore, new AnonymousAuthenticationPolicy(), null!));
+        Assert.AreEqual(first, second);
+        Assert.AreNotEqual(first, otherSeed);
+        Assert.HasCount(16, first);
+    }
+
+    [TestMethod]
+    public async Task Setup_WithNoInjectedSourceAndNoSeed_DrawsADifferentSessionIdEachRun()
+    {
+        var first = await SessionIdOfASetupAsync(Surl.Core.CryptographicIdentifierRandom.Instance);
+        var second = await SessionIdOfASetupAsync(Surl.Core.CryptographicIdentifierRandom.Instance);
+
+        Assert.AreNotEqual(first, second);
+    }
+
+    private async Task<string> SessionIdOfASetupAsync(IIdentifierRandom identifiers)
+    {
+        var server = new RtspProtocolServer(new ContentStore(Root, StandardFileSystem(), new ContentExposureOptions()), new AnonymousAuthenticationPolicy());
+        var connection = new InMemoryConnection([Ascii(SetupClip)]);
+        var context = Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken) with { Identifiers = identifiers };
+
+        await server.ServeAsync(connection, context);
+
+        var head = RtspOutput.Heads(connection.WrittenBytes)[0];
+        var start = head.IndexOf("Session: ", StringComparison.Ordinal) + "Session: ".Length;
+
+        return head[start..head.IndexOf(';', start)];
     }
 
     // Serves the requests, then a half-close, with session IDs drawn from a

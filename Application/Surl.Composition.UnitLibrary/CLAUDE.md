@@ -249,7 +249,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   BL-1001: the start also sets `ComposedProtocolServices.IdentifiersForServer` (the same derivation), which the
   Kafka `KafkaMetadataAnswerer` (`ComposeKafkaMetadataAnswerer`, name `kafka`) and the `NatsServer` (name `nats`) draw
   their cluster ID and `server_id` from, so a seeded instance repeats them. The `Amqp1Container` (name `amqp1`)
-  draws its `container-id` the same way (BL-2036). Tests: `ServerLifeIdentifiersCompositionTests`.
+  draws its `container-id` the same way (BL-2036). BL-2537: the RTSP session id and the Socket.IO namespace `sid` are drawn from each exchange's identifiers in their own libraries, and `MessageBusStoreRegistration` stamps its load's in-memory copy from the start's `TimeProvider`; the Engine.IO `sid`, SignalR token and POP3 banner stay cryptographic (ADR-0124 amendment 2026-12-10). Tests: `ServerLifeIdentifiersCompositionTests`.
 
 - CoAP access rules (ADR-0097 decision 6, ADR-0149 amendment 2, BL-1669):
   `ExtendedProtocolServers.CoapAccessRulesFor` counts `coap` private when

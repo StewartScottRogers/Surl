@@ -529,14 +529,17 @@ internal sealed class SocketIoSession
             return;
         }
 
+        string socketId;
         lock (gate)
         {
             connectedNamespaces.Add(name);
             noNamespaceSince = null;
+            // The namespace socket's id names a socket in the application's rooms and logs; it admits nobody (the
+            // Engine.IO sid is the bearer), so it is the seedable kind (ADR-0124 decision 6, amendment BL-2537).
+            socketId = SocketIoRandomId.Create(context.Identifiers);
         }
 
-        using var random = RandomNumberGenerator.Create();
-        var socketId = SocketIoRandomId.Create(random);
+
         Deliver(Item(TextPacket(SocketIoPacketType.Connect, name, "{\"sid\":\"" + socketId + "\"}"), []));
     }
 

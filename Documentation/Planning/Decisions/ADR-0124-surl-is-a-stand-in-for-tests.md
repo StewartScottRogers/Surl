@@ -702,6 +702,28 @@ Decision 3's order across stores (the 2026-11-27 amendment's thirteen stores) is
 derived from each store's declared dependencies, ties broken by registration order, which reproduces it exactly
 (ADR-0200 decision 3). A custom store follows the built-ins unless it declares a dependency.
 
+## Amendment 2026-12-10: which session and connection ids are seedable (BL-2537)
+
+Decided by Claude under Stewart's delegation, 2026-12-10, in BL-2537.
+
+Decision 6 lists "a Socket.IO `sid` or SignalR `connectionToken`" as never seeded. The test applied to each id is
+whether knowing it lets a peer join, resume or hijack something it did not open. Where it does, the id stays on
+`RandomNumberGenerator` with or without `--random-seed`; where it only names something, it is drawn from the
+exchange's `ExchangeContext.Identifiers` (cryptographic unseeded, so the default is unchanged).
+
+| Id | Side | Why |
+| --- | --- | --- |
+| Socket.IO Engine.IO `sid` (`SocketIoSessions.TryReserve`) | never seeded | It is the bearer: a request naming it reads the session's queued packets and posts into it. Guessing it hijacks the session. |
+| Socket.IO namespace connection `sid` (the `CONNECT` answer's `sid`) | seedable | It names a socket in the application's own rooms and logs. No request carries it, so it admits nobody; the Engine.IO `sid` is what a request needs. Drawn from the opener exchange's identifiers, under the session's lock. |
+| SignalR `connectionToken` | never seeded | Version 1's `id` query value: the bearer that takes up, posts to, polls and deletes the connection. |
+| SignalR `connectionId` when a `connectionToken` is also issued (negotiate version 1) | seedable | The token is what a request presents, so the id admits nobody (done in BL-2535). |
+| SignalR `connectionId` in negotiate version 0, and the id of a connection made without a negotiate | never seeded | It is the `id` the upgrade presents, so it is the bearer. |
+| RTSP session id, SSRC, first sequence number and first timestamp | seedable | A session is the connection's own: a request on another connection naming the id is served as naming none (ADR-0074 decision 5), so the id grants nothing. RTP carries no encryption here, so a guessed SSRC or sequence start protects nothing. Drawn from the connection's exchange identifiers, so the same seed and the same order of connections give the same ids. |
+| POP3 banner timestamp | never seeded | APOP challenge material; unchanged. |
+
+The message bus's in-memory copy, which a load through a folder that is not the content file system makes, now takes
+the instance's `TimeProvider` rather than `TimeProvider.System` (decision 6, Time).
+
 ## Alternatives considered
 
 - **A central recorder per host** - `Surl.Api`, `Surl.Mcp` and the control endpoint each wiring their own
