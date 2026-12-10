@@ -8,7 +8,7 @@ depends-on: [BL-2485, BL-2487, BL-2489, BL-2496, BL-2497]
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2493 — Say in --aihelp and the manual how a test seeds, reads and lists any registered store
 
@@ -44,3 +44,4 @@ match BL-2485, BL-2487, BL-2488 and BL-2489 as merged. Read their tests, not thi
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): the seed option's topic is `testing` (its only category) and the routes' topic is `control`; ADR-0200 adds no topic, so the pinned topic list stays; the BL-2496 and BL-2497 `change` filters belong in the same text.
 - 2026-12-09: Reviewed for parallelism (coordinator request 2026-12-09): added BL-2496 and BL-2497 to depends-on, because the Log line above puts their `change` filters in this text and it must describe them as merged; criterion 1 names the control filter. Touches unchanged (`Surl.Cli`); BL-2488, the other `Surl.Cli` task, is already in Doing and done before this starts.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. surl --aihelp testing and control and the manual say how a test seeds (--seed), reads and lists stores, with examples
