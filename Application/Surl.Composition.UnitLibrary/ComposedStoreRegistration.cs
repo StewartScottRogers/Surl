@@ -26,7 +26,7 @@ internal sealed class ComposedStoreRegistration(
     public StoreName Name => store;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies { get; init; } = [];
+    public IReadOnlyList<StoreName> Dependencies { get; init; } = BuiltInStoreOrder.Before(store);
 
     /// <inheritdoc />
     public IReadOnlyList<StoreName> LoadsAfter { get; init; } = [];
@@ -36,6 +36,11 @@ internal sealed class ComposedStoreRegistration(
 
     /// <inheritdoc />
     public IReadOnlyList<StoreOperation> Operations { get; init; } = [];
+
+    /// <summary>The store this registration controls, when a typed member finds it through the registry; the registration itself when none.</summary>
+    public object? Subject { get; init; }
+
+    object ISurlStore.Instance => Subject ?? this;
 
     /// <inheritdoc />
     public string? FolderName => null;

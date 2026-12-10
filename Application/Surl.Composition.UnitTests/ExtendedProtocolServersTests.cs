@@ -151,8 +151,8 @@ public sealed class ExtendedProtocolServersTests
             SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System), TimeProvider.System);
         var zones = new DnsZoneSet();
         var services = new ExtendedProtocolServerServices(new ComposedProtocolServices(
-            unserved.ContentStore,
-            new ServiceState(unserved.MessageBus, unserved.MailStore, unserved.LdapServer, unserved.ObjectMetadataIndex) { DnsZones = zones },
+            unserved.GetStore<Surl.Content.ContentStore>(),
+            ServiceState.Of(unserved.GetStore<MessageBus.MessageBus>(), unserved.GetStore<Surl.MailStore.MailboxStore>(), unserved.GetStore<Surl.Protocol.Ldap.LdapProtocolServer>(), unserved.ObjectMetadataIndex, zones),
             unserved.AuthenticationPolicy,
             TimeProvider.System,
             unserved.SshHostKeys,
@@ -180,7 +180,7 @@ public sealed class ExtendedProtocolServersTests
         var services = SurlServerComposition.ComposeUnservedExtendedServices(TimeProvider.System);
 
         Assert.IsFalse(services.ComposedServices.AllowsZoneTransfer);
-        Assert.IsEmpty(services.ComposedServices.DnsZones.Apexes);
+        Assert.IsEmpty(services.ComposedServices.GetStore<Surl.Extended.Protocol.DnsQuery.DnsZoneSet>().Apexes);
     }
 
     [TestMethod]
@@ -193,7 +193,7 @@ public sealed class ExtendedProtocolServersTests
             .OfType<MqttProtocolServer>().Single();
 
         var bus = ComposedServerFields.Single<MessageBus.MessageBus>(natsServer);
-        Assert.AreSame(services.ComposedServices.MessageBus, bus);
+        Assert.AreSame(services.ComposedServices.GetStore<MessageBus.MessageBus>(), bus);
         Assert.AreSame(bus, ComposedServerFields.Single<MessageBus.MessageBus>(mqttServer));
     }
 
@@ -207,7 +207,7 @@ public sealed class ExtendedProtocolServersTests
             .OfType<MqttProtocolServer>().Single();
 
         var bus = ComposedServerFields.Single<MessageBus.MessageBus>(stompServer);
-        Assert.AreSame(services.ComposedServices.MessageBus, bus);
+        Assert.AreSame(services.ComposedServices.GetStore<MessageBus.MessageBus>(), bus);
         Assert.AreSame(bus, ComposedServerFields.Single<MessageBus.MessageBus>(mqttServer));
     }
 
@@ -221,7 +221,7 @@ public sealed class ExtendedProtocolServersTests
             .OfType<MqttProtocolServer>().Single();
 
         var bus = ComposedServerFields.Single<MessageBus.MessageBus>(amqpBroker);
-        Assert.AreSame(services.ComposedServices.MessageBus, bus);
+        Assert.AreSame(services.ComposedServices.GetStore<MessageBus.MessageBus>(), bus);
         Assert.AreSame(bus, ComposedServerFields.Single<MessageBus.MessageBus>(mqttServer));
     }
 
@@ -235,7 +235,7 @@ public sealed class ExtendedProtocolServersTests
             .OfType<MqttProtocolServer>().Single();
 
         var bus = ComposedServerFields.Single<MessageBus.MessageBus>(mqttServer);
-        Assert.AreSame(services.ComposedServices.MessageBus, bus);
+        Assert.AreSame(services.ComposedServices.GetStore<MessageBus.MessageBus>(), bus);
         var state = ComposedServerFields.Single<Mqtt5BrokerState>(mqtt5Broker);
         Assert.AreSame(bus, ComposedServerFields.Single<MessageBus.MessageBus>(state));
     }
@@ -303,7 +303,7 @@ public sealed class ExtendedProtocolServersTests
             .OfType<MqttProtocolServer>().Single();
 
         var bus = ComposedServerFields.Single<MessageBus.MessageBus>(container);
-        Assert.AreSame(services.ComposedServices.MessageBus, bus);
+        Assert.AreSame(services.ComposedServices.GetStore<MessageBus.MessageBus>(), bus);
         Assert.AreSame(bus, ComposedServerFields.Single<MessageBus.MessageBus>(mqttServer));
     }
 
@@ -332,7 +332,7 @@ public sealed class ExtendedProtocolServersTests
 
         var server = ExtendedProtocolServers.Compose(services).OfType<OciRegistryProtocolServer>().Single();
 
-        Assert.AreSame(services.ComposedServices.ContentStore, ComposedServerFields.Single<ContentStore>(server));
+        Assert.AreSame(services.ComposedServices.GetStore<Surl.Content.ContentStore>(), ComposedServerFields.Single<ContentStore>(server));
         Assert.AreSame(services.ComposedServices.AuthenticationPolicy, ComposedServerFields.Single<IAuthenticationPolicy>(server));
     }
     [TestMethod]
@@ -342,7 +342,7 @@ public sealed class ExtendedProtocolServersTests
 
         var server = ExtendedProtocolServers.Compose(services).OfType<S3ProtocolServer>().Single();
 
-        Assert.AreSame(services.ComposedServices.ContentStore, ComposedServerFields.Single<ContentStore>(server));
+        Assert.AreSame(services.ComposedServices.GetStore<Surl.Content.ContentStore>(), ComposedServerFields.Single<ContentStore>(server));
         Assert.AreSame(services.ComposedServices.ObjectMetadataIndex, ComposedServerFields.Single<ObjectMetadataIndex>(server));
     }
 
@@ -379,8 +379,8 @@ public sealed class ExtendedProtocolServersTests
         var unserved = SurlServerComposition.ComposeUnservedProtocolServices(
             SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System), TimeProvider.System);
         return new ComposedProtocolServices(
-            unserved.ContentStore,
-            new ServiceState(unserved.MessageBus, unserved.MailStore, unserved.LdapServer, unserved.ObjectMetadataIndex),
+            unserved.GetStore<Surl.Content.ContentStore>(),
+            ServiceState.Of(unserved.GetStore<MessageBus.MessageBus>(), unserved.GetStore<Surl.MailStore.MailboxStore>(), unserved.GetStore<Surl.Protocol.Ldap.LdapProtocolServer>(), unserved.ObjectMetadataIndex),
             new AuthenticationPolicy(
                 new AuthenticationSettings(new AccountBook([]), allowAnonymous, AllowPlaintextAuthentication: allowPlaintextAuthentication, AuthenticationMethods.DefaultAccepted),
                 [],

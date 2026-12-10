@@ -5,14 +5,12 @@ namespace Surl.Composition;
 
 public sealed partial class ComposedStores
 {
-    private ProxyAccountStoreRegistration? proxyAccountStore;
-
     /// <summary>
     /// Whether any proxy account is held; <see langword="false"/> too when no proxy account store is composed. A proxy
     /// composed with proxy accounts still asks for a login when this turns <see langword="false"/>, so without
     /// <c>--allow-anonymous</c> it then lets no new client through (ADR-0132 amendment 4).
     /// </summary>
-    public bool HasProxyAccounts => proxyAccounts?.HasAccounts ?? false;
+    public bool HasProxyAccounts => registry.FindHeld<ProxyAccountStoreRegistration>()?.HasAccounts ?? false;
 
     /// <summary>
     /// Adds a proxy account while the server runs, as <see cref="AccountBook.Add"/> does, publishing
@@ -39,11 +37,7 @@ public sealed partial class ComposedStores
     /// <exception cref="InvalidOperationException">No proxy account is configured.</exception>
     public bool RemoveProxyAccount(string userName) => ProxyStore().Remove(userName);
 
-    private IEnumerable<ISurlStore> ProxyAccountsRegistration() =>
-        proxyAccounts is null ? [] : [ProxyStore()];
-
     private ProxyAccountStoreRegistration ProxyStore() =>
-        proxyAccountStore ??= new ProxyAccountStoreRegistration(
-            proxyAccounts ?? throw new InvalidOperationException("This instance holds no proxy accounts."),
-            (change, name) => Publish(StoreKind.ProxyAccounts, change, name));
+        registry.FindHeld<ProxyAccountStoreRegistration>()
+        ?? throw new InvalidOperationException("This instance holds no proxy accounts.");
 }

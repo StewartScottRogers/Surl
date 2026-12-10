@@ -8,7 +8,7 @@ depends-on: [BL-2491, BL-2463]
 touches: [Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests]
 requirement: FR-060
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2496 — Filter the control endpoint's events by store-change name
 
@@ -29,11 +29,11 @@ and the XML docs where they list the filters.
 
 ## Acceptance criteria
 
-- [ ] A test publishes `seeded` and `reset` on `mail` and on a custom store `calendar` and shows `GET /v1/events?store=calendar&change=seeded` answers exactly the one matching event, and `change=event_moved` answers none.
-- [ ] A test shows `GET /v1/events/wait?change=seeded` returns the first matching event.
-- [ ] A test shows `change=Seeded` and `change=` answered `400 bad_request` with ADR-0200's text.
-- [ ] Every existing control event test passes with expected bytes unchanged.
-- [ ] `dotnet build Application/Surl.Control.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] A test publishes `seeded` and `reset` on `mail` and on a custom store `calendar` and shows `GET /v1/events?store=calendar&change=seeded` answers exactly the one matching event, and `change=event_moved` answers none.
+- [x] A test shows `GET /v1/events/wait?change=seeded` returns the first matching event.
+- [x] A test shows `change=Seeded` and `change=` answered `400 bad_request` with ADR-0200's text.
+- [x] Every existing control event test passes with expected bytes unchanged.
+- [x] `dotnet build Application/Surl.Control.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -43,3 +43,4 @@ and the XML docs where they list the filters.
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. GET /v1/events and /v1/events/wait filter by the change query key

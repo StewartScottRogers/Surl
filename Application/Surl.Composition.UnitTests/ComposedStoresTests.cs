@@ -86,7 +86,7 @@ public sealed class ComposedStoresTests
         stores.AddAccount(new Account("carol", "c"));
         await stores.RestoreAsync(snapshot, TestContext.CancellationToken);
 
-        CollectionAssert.AreEqual(ComposedStores.StoreOrder.ToArray(), snapshot.StoreNames.ToArray());
+        CollectionAssert.AreEqual(TestComposedStores.CoreStoreOrder.ToArray(), snapshot.StoreNames.ToArray());
         Assert.AreEqual(1, stores.Mail.TakeSnapshot().MessageCount);
         Assert.AreEqual(ContentEntryKind.File, EntryKindOf(files, "before.txt"));
         Assert.AreEqual(ContentEntryKind.None, EntryKindOf(files, "after.txt"));
@@ -315,7 +315,7 @@ public sealed class ComposedStoresTests
         var fifthAlone = await stores.TakeSnapshotAsync(FifthStoreName, TestContext.CancellationToken);
 
         CollectionAssert.AreEqual(new[] { "reset", "snapshot", "restore", "snapshot" }, calls);
-        CollectionAssert.AreEqual(ComposedStores.StoreOrder.Append(FifthStoreName).ToArray(), stores.RegisteredStoreOrder.ToArray());
+        CollectionAssert.AreEqual(TestComposedStores.CoreStoreOrder.Append(FifthStoreName).ToArray(), stores.RegisteredStoreOrder.ToArray());
         CollectionAssert.AreEqual(stores.RegisteredStoreOrder.ToArray(), snapshot.StoreNames.ToArray());
         Assert.AreEqual(7, snapshot.ByteCount);
         Assert.AreEqual(7, fifthAlone.ByteCount);
@@ -364,10 +364,10 @@ public sealed class ComposedStoresTests
     }
 
     private static ComposedStores WithFifthStore(ComposedStores stores, ComposedStoreRegistration fifth, long maxSnapshotBytes) =>
-        new(stores.Content, stores.MetadataIndex, stores.Mail, stores.Bus, stores.Accounts, maxSnapshotBytes, [fifth]);
+        TestComposedStores.Create(stores.Content, stores.MetadataIndex, stores.Mail, stores.Bus, stores.Accounts, maxSnapshotBytes, [fifth]);
 
     private static ComposedStores Bounded(ComposedStores stores, long maxSnapshotBytes) =>
-        new(stores.Content, stores.MetadataIndex, stores.Mail, stores.Bus, stores.Accounts, maxSnapshotBytes);
+        TestComposedStores.Create(stores.Content, stores.MetadataIndex, stores.Mail, stores.Bus, stores.Accounts, maxSnapshotBytes);
 
     private static ContentEntryKind EntryKindOf(InMemoryContentFileSystem files, string name) =>
         files.GetEntryKind(Path.Join(InMemoryContentFileSystem.RootPath, name));

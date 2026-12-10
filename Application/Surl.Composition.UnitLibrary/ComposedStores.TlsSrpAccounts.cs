@@ -6,10 +6,8 @@ namespace Surl.Composition;
 
 public sealed partial class ComposedStores
 {
-    private TlsSrpAccountStoreRegistration? tlsSrpStore;
-
     /// <summary>The TLS-SRP accounts, for the tests; none unless TLS-SRP is composed.</summary>
-    internal TlsSrpAccounts? TlsSrpAccounts => tlsSrpStore?.Accounts;
+    internal TlsSrpAccounts? TlsSrpAccounts => registry.FindHeld<TlsSrpAccountStoreRegistration>()?.Accounts;
 
     /// <summary>
     /// Gives a TLS-SRP account a new password while the server runs, with a fresh salt from the instance's
@@ -39,19 +37,6 @@ public sealed partial class ComposedStores
     /// <exception cref="InvalidOperationException">TLS-SRP is not configured.</exception>
     public bool RemoveTlsSrpAccount(string userName) => TlsSrp().Remove(userName);
 
-    /// <summary>
-    /// Joins the TLS-SRP accounts, composed once server TLS is, to the stores after the accounts.
-    /// </summary>
-    /// <param name="accounts">The accounts every handshake runs against.</param>
-    /// <param name="salts">Draws the salt of an added account.</param>
-    internal void JoinTlsSrpAccounts(TlsSrpAccounts accounts, IIdentifierRandom salts)
-    {
-        var store = new TlsSrpAccountStoreRegistration(accounts, salts, (change, name) => Publish(StoreKind.TlsSrpAccounts, change, name));
-        tlsSrpStore = store;
-        var position = controls.FindLastIndex(control => control.Name == StoreName.Accounts || control.Name == StoreName.ProxyAccounts) + 1;
-        controls.Insert(position, store);
-    }
-
     private TlsSrpAccountStoreRegistration TlsSrp() =>
-        tlsSrpStore ?? throw new InvalidOperationException("This instance holds no TLS-SRP accounts.");
+        registry.FindHeld<TlsSrpAccountStoreRegistration>() ?? throw new InvalidOperationException("This instance holds no TLS-SRP accounts.");
 }

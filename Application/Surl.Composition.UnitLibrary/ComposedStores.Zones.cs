@@ -32,14 +32,14 @@ public sealed partial class ComposedStores
     /// <exception cref="DnsZoneFileException">The text cannot be a zone, a zone with the apex is held, or the bounds would be passed.</exception>
     /// <exception cref="InvalidOperationException">No <c>dns</c> listen URL is served.</exception>
     public Task SeedZoneAsync(string apex, string zoneFileText, bool keepOnReset, CancellationToken cancellationToken) =>
-        DnsZoneStoreRegistration.SeedZoneAsync(dnsZones, apex, zoneFileText, keepOnReset, cancellationToken);
+        DnsZoneStoreRegistration.SeedZoneAsync(HeldZones, apex, zoneFileText, keepOnReset, cancellationToken);
 
     /// <summary>
     /// Lists the apexes of the DNS zones held, in the order they were added, each with its final dot
     /// (<c>example.com.</c>). Publishes nothing and asks no fault rule (ADR-0164, decisions 2, 3 and 9).
     /// </summary>
     /// <returns>The apexes; none when no <c>dns</c> listen URL is served.</returns>
-    public IReadOnlyList<string> ListZoneApexes() => DnsZoneStoreRegistration.ListZoneApexes(dnsZones);
+    public IReadOnlyList<string> ListZoneApexes() => DnsZoneStoreRegistration.ListZoneApexes(HeldZones);
 
     /// <summary>
     /// Reads one DNS zone back as master-file text, as <see cref="DnsZoneSet.ExportZone"/> does. Publishes nothing and
@@ -50,5 +50,7 @@ public sealed partial class ComposedStores
     /// <see cref="ComposedReadOutcome.NotFound"/> when no zone has the apex or no <c>dns</c> listen URL is served;
     /// <see cref="ComposedReadOutcome.TooLarge"/> when the text is over <see cref="MaxReadBytes"/> bytes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="apex"/> is <see langword="null"/>.</exception>
-    public ComposedReadResult<string> ReadZone(string apex) => DnsZoneStoreRegistration.ReadZone(dnsZones, apex, MaxReadBytes);
+    public ComposedReadResult<string> ReadZone(string apex) => DnsZoneStoreRegistration.ReadZone(HeldZones, apex, MaxReadBytes);
+
+    private DnsZoneSet? HeldZones => registry.FindHeld<DnsZoneSet>();
 }

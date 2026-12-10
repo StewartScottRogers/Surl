@@ -129,12 +129,12 @@ public sealed class TlsSrpAccountStoreOperationsTests
     }
 
     [TestMethod]
-    public async Task Declarations_TheStoreIsNeverPersistedAndFollowsNoStore()
+    public async Task Declarations_TheStoreIsNeverPersistedAndFollowsTheBuiltInSequence()
     {
         await using var serving = await ComposeAsync(SeededRunOptions);
         var store = serving.Stores.RegisteredStores.Single(candidate => candidate.Name == StoreName.TlsSrpAccounts);
 
-        Assert.IsEmpty(store.Dependencies);
+        CollectionAssert.AreEqual(BuiltInStoreOrder.Before(store.Name).ToArray(), store.Dependencies.ToArray());
         Assert.IsEmpty(store.LoadsAfter);
         Assert.IsNull(store.FolderName);
         await store.LoadAsync(null!, TestContext.CancellationToken);

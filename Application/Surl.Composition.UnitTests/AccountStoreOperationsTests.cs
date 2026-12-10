@@ -128,7 +128,7 @@ public sealed class AccountStoreOperationsTests
     }
 
     [TestMethod]
-    public async Task AccountStores_Declarations_AreNeitherOrderedNorPersistedYet()
+    public async Task AccountStores_Declarations_FollowTheBuiltInSequenceAndAreNeverPersisted()
     {
         await using var serving = await ComposeAsync("-u", "alice:pw", "-U", "bob:pw", "http://127.0.0.1:0");
         var accounts = serving.Stores.RegisteredStores.OfType<AccountStoreRegistration>().Single();
@@ -137,7 +137,7 @@ public sealed class AccountStoreOperationsTests
 
         foreach (ISurlStore store in new ISurlStore[] { accounts, proxy, plain })
         {
-            Assert.IsEmpty(store.Dependencies);
+            CollectionAssert.AreEqual(BuiltInStoreOrder.Before(store.Name).ToArray(), store.Dependencies.ToArray());
             Assert.IsEmpty(store.LoadsAfter);
             Assert.IsEmpty(store.Agreements);
             Assert.IsNull(store.FolderName);

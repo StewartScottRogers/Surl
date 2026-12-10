@@ -100,7 +100,7 @@ public sealed class ComposedStoresKeyReadTests
     {
         var (running, _) = await ComposeAsync();
         await using var _1 = running;
-        var without = new ComposedStores(
+        var without = TestComposedStores.Create(
             running.Stores.Content, running.Stores.MetadataIndex, running.Stores.Mail, running.Stores.Bus, running.Stores.Accounts);
 
         Assert.AreEqual(ComposedReadOutcome.NotFound, without.ReadKey(0, "k"u8.ToArray()).Outcome);

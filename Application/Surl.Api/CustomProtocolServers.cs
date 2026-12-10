@@ -41,11 +41,13 @@ internal sealed class CustomProtocolServers
         Dictionary<string, Func<string, bool>?> fitsErrorReplies,
         IReadOnlyList<string> builtInListenUrls,
         IReadOnlyList<AdditionalProtocolServer> additionalProtocolServers,
+        IReadOnlyList<AdditionalStore> additionalStores,
         IReadOnlyList<int> servedOrder)
     {
         this.fitsErrorReplies = fitsErrorReplies;
         BuiltInListenUrls = builtInListenUrls;
         AdditionalProtocolServers = additionalProtocolServers;
+        AdditionalStores = additionalStores;
         this.servedOrder = servedOrder;
     }
 
@@ -60,6 +62,26 @@ internal sealed class CustomProtocolServers
 
     /// <summary>Each custom server, in the order given, with the listen URLs that name its scheme, in the order given.</summary>
     public IReadOnlyList<AdditionalProtocolServer> AdditionalProtocolServers { get; }
+
+    /// <summary>The test's own stores (<see cref="SurlServerOptions.Stores"/>), in the order given, for the composition's <see cref="SurlServerCompositionSeams.AdditionalStores"/>.</summary>
+    public IReadOnlyList<AdditionalStore> AdditionalStores { get; }
+
+    /// <summary>
+    /// Throws the refusal of a test's own store when <paramref name="failure"/> is one: the composition words each as
+    /// <c>(2) The store ...</c> (ADR-0200, decision 4), and a start with no <see cref="SurlServerOptions.Stores"/> never has one.
+    /// </summary>
+    /// <param name="options">The options the start was given.</param>
+    /// <param name="failure">The start's refusal.</param>
+    /// <exception cref="ArgumentException">A built-in or duplicate store name, a store depending on one no store registers, or a store
+    /// made with another name than its registration's; the parameter is <c>options</c>.</exception>
+    public static void ThrowIfStoreRegistrationRefused(SurlServerOptions options, SurlStartFailure failure)
+    {
+        const string RefusalPrefix = "(2) The store";
+        if (options.Stores.Count > 0 && failure.Lines is [var line] && line.StartsWith(RefusalPrefix, StringComparison.Ordinal))
+        {
+            throw new ArgumentException(line["(2) ".Length..], nameof(options));
+        }
+    }
 
     /// <summary>
     /// Reads <paramref name="options"/>' custom servers and splits its listen URLs between them and <c>surl</c>.
@@ -99,7 +121,11 @@ internal sealed class CustomProtocolServers
         int[] servedOrder = [.. builtInIndexes, .. customListenUrls.SelectMany(given => given.Select(listenUrl => listenUrl.Index))];
         var fitsErrorReplies = options.ProtocolServers.ToDictionary(
             server => server.Scheme, server => server.FitsErrorReply, StringComparer.OrdinalIgnoreCase);
-        return new CustomProtocolServers(fitsErrorReplies, builtInListenUrls, additional, servedOrder);
+        AdditionalStore[] additionalStores =
+        [
+            .. options.Stores.Select(store => new AdditionalStore(store.Name, services => store.Create(new SurlProtocolServices(services)))),
+        ];
+        return new CustomProtocolServers(fitsErrorReplies, builtInListenUrls, additional, additionalStores, servedOrder);
     }
 
     /// <summary>

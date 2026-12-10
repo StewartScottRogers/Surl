@@ -126,6 +126,52 @@ public sealed class ControlEventRequestsTests
     }
 
     [TestMethod]
+    [DataRow("store=calendar&change=seeded", "3")]
+    [DataRow("store=calendar&change=event_moved", "")]
+    [DataRow("change=seeded", "1,3")]
+    [DataRow("change=reset", "2,4")]
+    [DataRow("kind=hook_failed&change=seeded", "")]
+    public async Task FindEventsAsync_Change_MatchesOnlyStoreChangesOfThatName(string query, string sequences)
+    {
+        var log = new ControlEventLog();
+        var calendar = new StoreName("calendar");
+        Add(log, 1, new StoreChangedEvent(StoreKind.Mail, StoreChange.Seeded, "INBOX", null, null));
+        Add(log, 2, new StoreChangedEvent(StoreKind.Mail, StoreChange.Reset, "INBOX", null, null));
+        Add(log, 3, new StoreChangedEvent(calendar, StoreChange.Seeded, "work", null, null));
+        Add(log, 4, new StoreChangedEvent(calendar, StoreChange.Reset, "work", null, null));
+        Add(log, 5, new HookFailedEvent("h1", HookFailure.Threw, "x"));
+
+        var response = await ServeAsync(EndpointOverCalendar(log), Request("GET", $"/v1/events?{query}"), new ManualTimeProvider(), TestContext.CancellationToken);
+
+        Assert.AreEqual(sequences, string.Join(',', SequencesIn(Body(response))));
+    }
+
+    [TestMethod]
+    public async Task WaitForEventAsync_Change_AnswersTheFirstMatchingEvent()
+    {
+        var log = new ControlEventLog();
+        Add(log, 1, new StoreChangedEvent(StoreKind.Mail, StoreChange.Reset, "INBOX", null, null));
+        Add(log, 2, new StoreChangedEvent(StoreKind.Mail, StoreChange.Seeded, "INBOX", null, null));
+        Add(log, 3, new StoreChangedEvent(StoreKind.Mail, StoreChange.Seeded, "Sent", null, null));
+
+        var response = await ServeAsync(EndpointOver(log), Request("GET", "/v1/events/wait?change=seeded"), new ManualTimeProvider(), TestContext.CancellationToken);
+
+        StringAssert.StartsWith(Body(response), "{\"event\":{\"sequence\":2,");
+    }
+
+    [TestMethod]
+    [DataRow("/v1/events?change=Seeded")]
+    [DataRow("/v1/events?change=")]
+    [DataRow("/v1/events/wait?change=Seeded")]
+    public async Task EventQuery_ChangeNotAChangeName_Is400(string target)
+    {
+        var response = await ServeAsync(EndpointOver(new ControlEventLog()), Request("GET", target), new ManualTimeProvider(), TestContext.CancellationToken);
+
+        Assert.AreEqual("HTTP/1.1 400 Bad Request", StatusLine(response));
+        Assert.AreEqual("{\"error\":\"bad_request\",\"message\":\"change must be a lower-case name of letters, digits and single underscores\"}", Body(response));
+    }
+
+    [TestMethod]
     public async Task FindEventsAsync_UnknownStore_Is400ListingTheStores()
     {
         var response = await ServeAsync(EndpointOver(new ControlEventLog()), Request("GET", "/v1/events?store=nope"), new ManualTimeProvider(), TestContext.CancellationToken);
@@ -342,6 +388,14 @@ public sealed class ControlEventRequestsTests
     }
 
     private static ControlEndpoint EndpointOver(ControlEventLog log) => new(new FakeControlTarget(), new ControlToken(Token), log);
+
+    private static ControlEndpoint EndpointOverCalendar(ControlEventLog log)
+    {
+        var target = new FakeControlTarget();
+        target.HeldStoreNames.Add(new StoreName("calendar"));
+
+        return new(target, new ControlToken(Token), log);
+    }
 
     private static void Add(ControlEventLog log, long sequence, SurlEvent surlEvent) =>
         log.Add(surlEvent with { Sequence = sequence, At = At });

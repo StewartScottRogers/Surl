@@ -81,6 +81,19 @@ internal sealed class MailOwnerAgreement
     }
 
     /// <summary>
+    /// Takes the mail-eligible names of the book as it is now as the "before" of the next agreement. A reset or
+    /// restore of the mail store or the accounts calls it before its own change, so a reset or restore that covered both
+    /// stores, which runs no agreement, leaves the next one of either alone an exact "before".
+    /// </summary>
+    public void TakeTheBookAsItIsNowAsTheBefore()
+    {
+        lock (changeLock)
+        {
+            mailEligibleWhenLastSettled = ReadMailEligibleNames();
+        }
+    }
+
+    /// <summary>
     /// The names of the accounts held now that may log in on a mail scheme (<see cref="Account.MailSchemes"/>).
     /// </summary>
     /// <returns>The names, compared ordinally.</returns>

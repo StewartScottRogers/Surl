@@ -20,7 +20,7 @@ tests cover. Terms are in the [glossary](Glossary.md#stand-in-for-tests).
 - **Fault-injectable.** A server misbehaves on purpose - delay, drop, refuse a login, answer a chosen
   error, run out of space - per listener, account or path.
 - **Deterministic.** Time comes from the injected `TimeProvider`; the non-secret identifiers are seedable.
-- **Open for extension.** New protocols plug in by explicit registration, never a central switch.
+- **Open for extension.** New protocols and new stores plug in by explicit registration, never a central switch ([Adding a store](#adding-a-store)).
 - **Configuration as data.** One model serves the command line, `-K` files, `Surl.Api`, `Surl.Mcp` and the
   control endpoint, and it only grows.
 
@@ -122,7 +122,7 @@ set of one or more stores, so a test resets the one thing it dirtied (ADR-0195).
 
 | Host | How it names stores |
 | --- | --- |
-| `Surl.Api` | `ResetAsync`, `SnapshotAsync` and `RestoreAsync` overloads taking an `IReadOnlyCollection<StoreKind>`; `SurlSnapshot.Stores` lists what a snapshot holds |
+| `Surl.Api` | `ResetAsync`, `SnapshotAsync` and `RestoreAsync` overloads taking an `IReadOnlyCollection<StoreKind>` or an `IReadOnlyCollection<StoreName>` (which also names a store of your own); `SurlSnapshot.StoreNames` lists what a snapshot holds, `SurlSnapshot.Stores` the built-in ones |
 | `surl-mcp` | the optional `stores` array on `reset_server`, `snapshot_server` and `restore_server` |
 | control endpoint | the optional `stores` query key, names separated by commas: `POST /v1/reset?stores=accounts,sessions` (also on `POST /v1/snapshots` and `POST /v1/snapshots/<id>/restore`) |
 
@@ -132,7 +132,7 @@ var mailOnly = await server.SnapshotAsync([StoreKind.Mail]);
 await server.RestoreAsync(mailOnly, [StoreKind.Mail]);
 ```
 
-The names on `surl-mcp` and the control endpoint are `content`, `mail`, `bus`, `accounts`, `keyspace`, `directory`,
+The built-in names are `content`, `mail`, `bus`, `accounts`, `keyspace`, `directory`,
 `zones`, `exchanges`, `sessions`, `producers`, `uploads`, `proxy_accounts` and `tls_srp_accounts`. A name given
 twice counts once, and the order named does not matter. An empty set, an unknown name or the key given twice is
 refused (`400 bad_request` on the endpoint). A store the instance does not hold, or on a restore one the snapshot
@@ -188,8 +188,8 @@ seed made while serving, brings back a start-time key changed or removed since, 
 from the reset. A refused one, including one for a store no listen URL serves, starts nothing: `Surl.Api`
 throws `SurlSeedRefusedException` from `StartAsync`, and `start_server` answers `isError: true`. The shapes
 and every refusal are in the [`Surl.Api`](../../Application/Surl.Api/README.md#start-time-seeds) and
-[`surl-mcp`](../../Application/Surl.Mcp/README.md#start-time-seeds) READMEs. The command line and the control
-endpoint have no start-time seeds; `--directory` loads the directory and the zones.
+[`surl-mcp`](../../Application/Surl.Mcp/README.md#start-time-seeds) READMEs. The command line takes `--seed` ([Adding a store](#adding-a-store)); the control
+endpoint has no start-time seeds; `--directory` loads the directory and the zones.
 
 Recipe: `StandInLdapDirectoryRecipeTests.ResetAsync_AfterStartTimeAndRuntimeSeeds_SearchStillFindsOnlyTheStartTimeEntry`.
 Unit tests: `SurlServerTests.StartTimeSeeds` in `Surl.Api.UnitTests` and `StartServerSeedTests` in
@@ -254,6 +254,128 @@ registers a server for a new scheme, served beside the built-in ones through the
 event stream and fault plan. Add only: a scheme Surl already serves is an `ArgumentException`. See the
 `Surl.Api` README, "Your own protocol server".
 
+## Adding a store
+
+A protocol family that keeps its own state (a calendar, a ticket queue, a feature-flag table) joins the instance's
+stores instead of hiding that state inside its server, so a test seeds, resets, snapshots, restores, reads and
+observes it with the same calls it uses for mail and files (ADR-0200). The recipe is
+`StandInCustomStoreRecipeTests` in `Application/Surl.Api.UnitTests`: one `SurlServer` runs SMTP and a test's own
+`cal` line protocol over a test's own `calendar` store, and its tests seed, snapshot, reset and restore mail and the
+calendar together. The client side is the test's own socket code, since no curl speaks `cal`.
+
+**1. Implement `ISurlStore`** (`Surl.Protocol.Abstractions`). A store gives:
+
+- `Name`, a `StoreName`: snake_case ASCII, 1 to 32 characters. The thirteen built-in names (`content`, `mail`, `bus`,
+  `accounts`, `keyspace`, `directory`, `zones`, `exchanges`, `sessions`, `producers`, `uploads`, `proxy_accounts`,
+  `tls_srp_accounts`) are taken.
+- `ResetAsync` (back to the state it had at start) and `TakeSnapshotAsync` (the bytes held, and the restore that puts
+  back what was taken). A store refuses with `InvalidOperationException`; the composition wraps that in an exception
+  that names the store.
+- `Dependencies`, `LoadsAfter` and `Agreements` (step 3), and `FolderName`, `LoadAsync` and `SaveAsync` (step 7).
+- Optionally `Operations` (step 5) and `Instance`, the object `GetStore<T>()` matches against `T`, which is the store
+  itself unless a registration wraps a domain object.
+
+**2. Register it** on `Surl.Api` with `options.Stores.Add(new SurlStoreRegistration(name, services => store))`, beside
+the `options.ProtocolServers.Add` of the protocol that reads it (these lines are the recipe's):
+
+```csharp
+options.Stores.Add(new SurlStoreRegistration(Calendar, services => new CalendarStore(Calendar, StoreName.Mail) { Events = services.Events }));
+options.ProtocolServers.Add(new SurlProtocolServer("cal", services => new CalendarProtocolServer(services.GetStore<CalendarStore>())));
+```
+
+`Create` runs once per start, in the order the stores are listed, after the built-in stores are built and before any test
+protocol server is created. The registry takes each store by an explicit call, with no scanning or reflection, so it is
+safe under native AOT, and each instance owns its own registry, so many run side by side. Add only: a built-in name, a
+name given twice, a store made under another name than it was registered under, or a dependency no store registers is an
+`ArgumentException` from `StartAsync` (through `Surl.Composition` it is exit 2 with `(2) The store ...`).
+
+**3. Declare what it depends on.** `Dependencies` names the stores that must come before this one in every order: load,
+reset, snapshot and restore. The recipe's calendar depends on `mail`, so a reset visits mail first. `LoadsAfter` orders
+loading only. `Agreements` are relationships a store declares with partner stores, which the composition runs once after
+a reset or restore reached exactly one of the two (mail and accounts is the built-in one). The order is derived from the
+declarations by a stable topological sort over registration order (`StoreOrdering`); a store that declares nothing
+follows every built-in store, and a cycle ends the start with the same refusal. Limits today:
+
+- A dependency on `accounts` is refused ("depends on 'accounts', which no store registers"), so the recipe depends on
+  `mail`; BL-2516 lifts that.
+- The built-in stores' own reset order comes from the `Dependencies` each declares, and a dependency on an optional
+  built-in the instance does not hold (`exchanges` with no AMQP 0-9-1 server) is skipped, so the start goes ahead
+  (ADR-0200, amendment 2026-12-09, BL-2515).
+
+**4. Reach it from the protocol server.** `services.GetStore<T>()` (on `SurlProtocolServices`) finds the one store whose
+`Instance` is a `T`: a test's own store, or the domain object of a built-in one. It throws `InvalidOperationException`
+when no store is a `T` or several are, so ask for the most specific type. `services.Events` is the instance's event stream.
+
+**5. Describe its operations as data.** `ISurlStore.Operations` lists `StoreOperation`s: a snake_case name, a kind
+(`Seed`, `Read` or `List`), a description, its `StoreArgument`s (of type `Text`, `Integer`, `Flag` or `Bytes`, required
+or not) and a `RunAsync` that writes its result through an `IStoreResultWriter` (`Text`, `Number`, `Flag`, `Bytes`,
+`BeginList`, `BeginItem`, `EndItem`, `EndList`). A host serves any store's operations without knowing the store, and
+arguments are checked before anything runs, so a refusal changes nothing. A `Seed` never consults the fault plan and
+publishes `Seeded`; a `Read` or `List` publishes nothing. The calendar describes `add_event` (a seed) and `list_events`
+(a list):
+
+```csharp
+await server.RunStoreOperationAsync(Calendar, "add_event", Title("standup"));
+var listed = await server.RunStoreOperationAsync(Calendar, "list_events", null);   // listed.Json: {"events":[{"title":"standup"}]}
+var described = server.DescribeStores();   // each store that has operations, and what each takes
+```
+
+The other hosts serve the same operations by generic routes and tools, so a store added later needs no new route or tool:
+
+| Host | List what stores offer | Run one |
+| --- | --- | --- |
+| `Surl.Api` | `DescribeStores()` | `RunStoreOperationAsync(store, operation, arguments)` |
+| control endpoint | `GET /v1/stores` | `POST /v1/stores/<store>/operations/<operation>` with `{"arguments":{...}}`: `404` for an unknown store or operation, `400` for a bad body or argument, `409` when the store refuses |
+| `surl-mcp` | `list_store_operations` | `run_store_operation` |
+
+**The seed option.** The built-in stores describe their operations the same way (the account book's `add_account`, for
+example), so `--seed <store>:<operation>[;<argument>=<value>]...` (repeatable) runs a seed operation of a store the
+instance holds, each in the order given, after every store is composed and before any listener binds. A refused seed (no
+such store, operation or argument, not a seed, or the store refuses) starts nothing and exits 2; `surl --aihelp testing`
+says more. The command line cannot register a store of its own, so a test with its own store seeds it with
+`RunStoreOperationAsync` after `StartAsync`.
+
+**6. Name its changes.** A store publishes `StoreChangedEvent(Name, new StoreChangeName("event_added"), name, byteCount,
+exchangeId)` on `services.Events`, and the record, hooks, control endpoint and `surl-mcp` all see it. A change name is
+snake_case like a store name; the nineteen well-known ones (`seeded`, `written`, `deleted`, `reset`, ...) are the
+`StoreChange` members and convert implicitly. To find them: `SurlEventQuery.StoreName` and `SurlEventQuery.Change`
+(`FindEvents`, `WaitForEventAsync`), the `store`, `name` and `change` query keys of the control endpoint's
+`GET /v1/events` and `GET /v1/events/wait`, and the `change` argument of `surl-mcp`'s `get_events` and `wait_for_event`.
+
+**7. Persist it, or do not.** `FolderName` is `null` for a store that is never persisted (the calendar) or the name of a
+folder under `.surl` in the data directory. At start the composition loads each store in the derived order through
+`LoadAsync`, given a `StoreLoadContext`: the store's `IStoreFolder` (`<data directory>/.surl/<FolderName>`, or the store's
+name when `FolderName` is `null`, with `--directory`; an in-memory folder without it) and the read-only `.surl` root. A
+malformed file throws `StoreLoadException`, which ends the start with exit 37. A store loaded from a durable folder
+refuses reset, snapshot and restore, as the built-in stores on disk do (`ISurlStore`'s remarks); that refusal is the
+store's own and the composition adds none. Nothing in the composition calls `SaveAsync`, so a store that must write keeps
+the folder `LoadAsync` was given and writes through it itself. The built-in stores' own loading is not yet all through
+`LoadAsync`: the walk still calls their older loaders (BL-2512).
+
+**Naming stores in a reset, snapshot or restore.** The `StoreName` overloads of `ResetAsync`, `SnapshotAsync` and
+`RestoreAsync` take any held store, as in the recipe's `server.SnapshotAsync([StoreName.Mail, Calendar])`, and
+`SurlSnapshot.StoreNames` lists every store a snapshot holds. `StoreKind` stays frozen at its thirteen members and
+`StoreChange` at its nineteen: a store of your own never gets a member, `StoreName` converts from a `StoreKind` wherever a
+name is wanted, and `Surl.Api` keeps its `StoreKind` overloads, `SurlSnapshot.Stores` and `SurlEventQuery.Store` beside the
+`StoreName` ones for the published package. The control endpoint's `stores` query key takes any held store's name;
+`surl-mcp`'s `stores` array and `store` filter take any valid store name, so a test reaches a
+store of its own there as it does through `Surl.Api` or the control endpoint.
+
+**Where the built-in stores sit.** Each is its own registration class in `Surl.Composition`: `ContentStoreRegistration`,
+`MailStoreRegistration`, `MessageBusStoreRegistration`, `AccountStoreRegistration`, `ProxyAccountStoreRegistration`,
+`TlsSrpAccountStoreRegistration`, `RedisKeyspaceStoreRegistration`, `LdapDirectoryStoreRegistration`,
+`Amqp0ExchangeStoreRegistration`, `KafkaBrokerStoreRegistration`, `DnsZoneStoreRegistration`, and the registrations the
+uploads and sessions entries combine. `ComposedStores` is built from the registry of them alone, so a new built-in store is
+one registration class and one registry entry.
+
+Recipe: `StandInCustomStoreRecipeTests`
+(`RunStoreOperationAsync_AddEventThroughTheGenericMemberAndTheControlRoute_BothLandInTheCalendar`,
+`ACalClientListing_AfterBothSeeds_ReadsBothEvents`, `FindEvents_ChangeEventAdded_FindsTheTwoEventsAndNothingOfMail`,
+`SnapshotResetAndRestore_MailAndCalendarTogether_BringBothBack`, `TwoInstancesSideBySide_EachHasItsOwnCalendar`). Unit tests:
+`StoreRegistryTests`, `StoreOrderingTests` and `SurlServerCompositionTests.AdditionalStores` in
+`Surl.Composition.UnitTests`; `CommandLineStoreSeedsTests` and `SurlServerCompositionTests.Seeds` for `--seed`;
+`SurlServerTests.CustomStores` in `Surl.Api.UnitTests`; `ControlStoreOperationRequestsTests` and `StoreOperationToolsTests`.
+
 ## Determinism
 
 `SurlServerOptions.TimeProvider` is the one clock every exchange and every wait runs on
@@ -287,8 +409,8 @@ addresses the account with the empty user name, whose password is a Bearer token
 `/v1/queues/<name>/messages` (`after_position`, `limit`), `/v1/topics/<name>/retained` and
 `/v1/topics/<name>/log` (`from_offset`, `limit`), `/v1/keys/<key>` (`database`) and `/v1/keys` (`pattern`, `after_key`,
 `limit`, `database`), `/v1/directory` (LDIF, no `userPassword`), `/v1/zones` (the apexes) and
-`/v1/zones/<apex>` (one zone as master-file text). `GET /v1/events` and `GET /v1/events/wait` also take `store`
-and `name`. With curl, as the recipe runs it:
+`/v1/zones/<apex>` (one zone as master-file text). `GET /v1/events` and `GET /v1/events/wait` also take `store`, `name` and `change`; `GET /v1/stores` and `POST /v1/stores/<store>/operations/<operation>` list and run any store's operations ([Adding a store](#adding-a-store)).
+With curl, as the recipe runs it:
 
 ```
 curl -sS --fail-with-body -X POST -H "Authorization: Bearer $TOKEN" \
@@ -310,7 +432,7 @@ Recipe: `StandInControlEndpointRecipeTests`. The endpoint has no hooks (decision
 `remove_proxy_account`, `set_proxy_account_password`, `add_tls_srp_account`, `remove_tls_srp_account`,
 `set_tls_srp_account_password`, `list_mailboxes`, `list_messages`, `read_message`,
 `read_file`, `list_files`, `browse_queue`, `read_retained_message`, `read_log`, `read_key`, `list_keys`, `read_directory`, `read_zone` (the read-back tools; `get_events`
-and `wait_for_event` also take `store` and `name`), `reset_server`,
+and `wait_for_event` also take `store`, `name` and `change`), `list_store_operations`, `run_store_operation`, `reset_server`,
 `snapshot_server`, `restore_server`, `add_fault`, `list_faults` and `remove_fault`, and the `surl://aihelp`
 resources. See [`Application/Surl.Mcp/README.md`](../../Application/Surl.Mcp/README.md).
 

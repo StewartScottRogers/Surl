@@ -144,6 +144,7 @@ internal static class DnsZoneStoreRegistration
         {
             LoadsAfter = [StoreName.Content],
             Operations = Operations(zones),
+            Subject = zones,
         };
 }
 

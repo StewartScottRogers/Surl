@@ -135,21 +135,21 @@ public sealed class StoreSetToolsTests
 
         Assert.AreEqual("array", stores.GetProperty("type").GetString());
         Assert.AreEqual(1, stores.GetProperty("minItems").GetInt32());
-        CollectionAssert.AreEqual(
-            new[] { "content", "mail", "bus", "accounts", "keyspace", "directory", "zones", "exchanges", "sessions", "producers", "uploads", "proxy_accounts", "tls_srp_accounts" },
-            stores.GetProperty("items").GetProperty("enum").EnumerateArray().Select(name => name.GetString()).ToArray());
+        Assert.AreEqual("string", stores.GetProperty("items").GetProperty("type").GetString());
+        Assert.IsFalse(stores.GetProperty("items").TryGetProperty("enum", out _));
+        StringAssert.Contains(stores.GetProperty("description").GetString(), "calendar");
         Assert.DoesNotContain("stores", schema.RootElement.GetProperty("required").EnumerateArray().Select(name => name.GetString()).ToArray());
     }
 
     [TestMethod]
-    public void InputSchema_StoresEnum_IsTheSameAsTheEventToolsStoreEnum()
+    public void InputSchema_EventStoreFilter_IsAStringNotAnEnum()
     {
         using var schema = JsonDocument.Parse(GetEventsTool.InputSchema);
-        var eventStores = schema.RootElement.GetProperty("properties").GetProperty("store").GetProperty("enum").EnumerateArray().Select(name => name.GetString());
-        using var resetSchema = JsonDocument.Parse(ResetServerTool.InputSchema);
-        var stores = resetSchema.RootElement.GetProperty("properties").GetProperty("stores").GetProperty("items").GetProperty("enum").EnumerateArray().Select(name => name.GetString());
+        var store = schema.RootElement.GetProperty("properties").GetProperty("store");
 
-        CollectionAssert.AreEqual(eventStores.ToArray(), stores.ToArray());
+        Assert.AreEqual("string", store.GetProperty("type").GetString());
+        Assert.IsFalse(store.TryGetProperty("enum", out _));
+        StringAssert.Contains(store.GetProperty("description").GetString(), "calendar");
     }
 
     [TestMethod]

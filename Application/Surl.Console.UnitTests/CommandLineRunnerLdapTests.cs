@@ -140,36 +140,24 @@ public sealed class CommandLineRunnerLdapTests
     }
 
     [TestMethod]
-    public void ComposeLdapDirectoryFile_DataDirectory_KeepsItInTheDotSurlLdapFolderOfTheFullPath()
-    {
-        var file = SurlServerComposition.ComposeLdapDirectoryFile(
-            ParseServing("--directory", "served", "ldap://127.0.0.1:0/"), new UnitTestReadOnlyContentFileSystem());
-
-        Assert.IsNotNull(file);
-        Assert.AreEqual(DirectoryFilePath, file.FilePath);
-    }
-
-    [TestMethod]
-    public void ComposeLdapDirectoryFile_NoDirectory_ComposesNone()
-    {
-        Assert.IsNull(SurlServerComposition.ComposeLdapDirectoryFile(ParseServing("ldap://127.0.0.1:0/"), new UnitTestReadOnlyContentFileSystem()));
-    }
-
-    [TestMethod]
-    public async Task LoadLdapServerAsync_MalformedFile_GivesCouldNotReadWithTheLineAndTheFault()
+    public async Task LoadServiceStateAsync_MalformedDirectoryFile_GivesCouldNotReadWithTheLineAndTheFault()
     {
         var fileSystem = new UnitTestReadOnlyContentFileSystem();
         fileSystem.Files[DirectoryFilePath] = "objectClass: top\n"u8.ToArray();
         var commandLine = ParseServing("--directory", "served", "ldap://127.0.0.1:0/");
 
-        var (ldapServer, failureMessage) = await SurlServerComposition.LoadLdapServerAsync(
-            SurlServerComposition.ComposeLdapDirectoryFile(commandLine, fileSystem),
+        var (state, failureMessage) = await SurlServerComposition.LoadServiceStateAsync(
+            commandLine,
+            fileSystem,
             AuthenticationComposition.ComposeWithoutAccounts(TimeProvider.System),
+            [],
             isTlsUpgradeAvailable: false,
             TimeProvider.System,
+            DiscardingSurlEventPublisher.Instance,
+            EmptyFaultPlan.Instance,
             TestContext.CancellationToken);
 
-        Assert.IsNull(ldapServer);
+        Assert.IsNull(state);
         Assert.AreEqual($"(37) Could not read {DirectoryFilePath}: line 1: a record without dn", failureMessage);
     }
 

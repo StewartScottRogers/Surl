@@ -32,7 +32,7 @@ public sealed partial class SurlServerCompositionTests
 
         var answerers = ComposedServerFields.Single<System.Collections.Frozen.FrozenDictionary<KafkaApiKey, IKafkaApiAnswerer>>(broker);
         var metadataBus = ComposedServerFields.Single<MessageBus.MessageBus>(answerers[KafkaApiKey.Metadata]);
-        Assert.AreSame(services.ComposedServices.MessageBus, metadataBus);
+        Assert.AreSame(services.ComposedServices.GetStore<MessageBus.MessageBus>(), metadataBus);
         Assert.AreSame(metadataBus, ComposedServerFields.Single<MessageBus.MessageBus>(mqttServer));
     }
 

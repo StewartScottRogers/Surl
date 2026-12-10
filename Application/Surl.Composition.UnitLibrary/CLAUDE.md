@@ -63,6 +63,13 @@ horizontal library may reference it (ADR-0099 decision 11, held by
 - `SurlServerCompositionSeams.AdditionalProtocolServers` (`AdditionalProtocolServer`: a registration
   and its already-parsed `ListenUrl`s) are composed after the extended servers and served on their
   listen URLs after the command line's: how `Surl.Api` serves a test's own server (BL-813).
+- `SurlServerCompositionSeams.AdditionalStores` (`AdditionalStore(StoreName Name, Func<ComposedProtocolServices, ISurlStore> Create)`,
+  ADR-0200 decision 4, BL-2475): after the built-ins load, `ComposeUnderTheLockAsync` creates each in list order (before any
+  additional protocol server, so its `Create` can call `GetStore<T>()`), adds it with `StoreRegistry.Add`, then walks the registry
+  again to load them. A built-in name, a name given twice, a dependency no store registers, or a store made with another name than
+  declared is `(2)` with `StoreRegistrationException`'s text and binds nothing. `ComposedStores` takes them last, in
+  `StoreOrdering.DeriveResetOrder`'s order, so a store with no dependency follows every built-in. Whether a store on disk refuses
+  reset, snapshot and restore is the store's own. Tests: `SurlServerCompositionTests.AdditionalStores.cs`.
 - `--http3` (ADR-0082 decision 6, BL-384): `ServerTlsComposition.QuicCertificate` is the served
   certificate as a `QuicServerCertificate` (DER chain and private key), and the start adds an
   `Http3ProtocolServer` for `https` after server TLS, beside the HTTP server's `https`
@@ -80,7 +87,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   `amqp1s` is in `TlsSchemes` as `mqtts` is, and `amqp1` is one of `ServerTlsComposition`'s
   upgradable schemes for its TLS header (ADR-0107 decisions 1 and 7) -
   the DNS server for `dns` (BL-1032), two entries - `DnsUdpProtocolServer` and `DnsTcpProtocolServer` -
-  so the engine binds UDP and TCP on one port, both over `ComposedProtocolServices.DnsZones` and
+  so the engine binds UDP and TCP on one port, both over the one `DnsZoneSet` (`GetStore<DnsZoneSet>()`) and
   `AllowsZoneTransfer` (`--allow-zone-transfer`, ADR-0092 decision 4),
   the gRPC server for `grpc` and `grpcs`, BL-1093 (one registration over `AuthenticationPolicyFor("grpc")`, stateless; `grpcs` is TLS from the first byte through `TlsSchemes`, ALPN `h2`),
   the Kafka broker for `kafka` and `kafkas`, BL-973 (one registration claiming both schemes; `kafkas` is TLS from the first byte through `TlsSchemes`, ADR-0105 decision 7; every answerer over the one `MessageBus` the MQTT server shares, the policy `AuthenticationPolicyFor("kafka")`, Produce and InitProducerId over one `KafkaProducerStates`, Fetch in the codec `--kafka-fetch-compression` names, BL-974, uncompressed by default), the AMQP 0-9-1 broker for `amqp` and `amqps`, BL-507 (one registration claiming both schemes over the one `MessageBus` the MQTT server shares, `AuthenticationPolicyFor("amqp")`, `--idle-timeout` and the policy's `AllowAnonymous` as `OffersAnonymous`; `amqps` is TLS through `TlsSchemes`), the NATS server for `nats` and `natss`, BL-528, the STOMP broker for `stomp` and `stomps` over the one `MessageBus` (`stomps` is TLS through `TlsSchemes`, BL-533), the Google Cloud Storage server for `gs`, BL-1026 (one registration over the shared content store, object metadata index and `AuthenticationPolicyFor("gs")`; `gs` is TLS from the first byte through `TlsSchemes`, ADR-0110 decision 5, ALPN `http/1.1`, so no `ImplicitTls` entry is needed and a `gs` listen URL without `--cert` or `--self-signed` is `(58)`, except under TLS-SRP (ADR-0122 decision 5) or with `--gs-plaintext`), the OCI registry server for `oci`, BL-1028 (one registration over the shared content store and `AuthenticationPolicyFor("oci")`; `oci` is TLS from the first byte through `TlsSchemes`, ADR-0115 decision 6, ALPN `http/1.1`, so a `oci` listen URL without `--cert` or `--self-signed` is `(58)`, except under TLS-SRP, or unless `--oci-plaintext` (BL-971) marks it plain through `OciPlaintextComposition.MarkOciListenUrlsPlain`, as `--s3-plaintext` does for `s3`; `--az-plaintext` (BL-1025) does the same for `az` through `AzPlaintextComposition.MarkAzListenUrlsPlain`, and `--gs-plaintext` (BL-1027) for `gs` through `GsPlaintextComposition.MarkGsListenUrlsPlain`), the S3 server for `s3`, BL-421, and the Socket.IO server for `socketio` and `socketios`, BL-455, one server over one `SocketIoSessions`; `socketios` is TLS through `TlsSchemes`) from
@@ -127,23 +134,23 @@ horizontal library may reference it (ADR-0099 decision 11, held by
 - `ComposeContentFileSystem` and `ComposeContentStore` build the one content store
   (`DiskContentFileSystem` with `--directory`, a new `InMemoryContentFileSystem` without it,
   ADR-0031); `ComposeConnectionLimits` the serving engine's limits (ADR-0006).
-- BL-2473: `LoadServiceStateAsync` has no per-store sequence. It registers the five stores it loads in the start's
+- BL-2473, BL-2512: `LoadServiceStateAsync` has no per-store sequence. It registers the five stores it loads in the start's
   `StoreRegistry` as `LoadedServiceStore<T>`s (bus; mail after bus; directory after mail; content after directory; zones
   after content) and `StoreLoadWalk` loads them in `StoreOrdering.DeriveLoadOrder`'s order, stopping at the first failure
-  (`StoreRegistrationException` is `(2)`, `StoreLoadException` `(37)`). Each `LoadAsync` still calls the loader below over the
-  `--directory` files, so the mail store and the bus keep saving to disk (the static `MailStoreRegistration.LoadAsync` and the
-  bus registration's `LoadAsync` load an in-memory copy and are not used by the start). `AMQP 0-9-1` exchanges are registered after
-  the servers are composed (`RegisterAmqp0Exchanges`) and a second walk loads only them. `ComposedProtocolServices.GetStore<T>()`
-  reads the same registry (`Stores`). It loads the `ServiceState` after the data-directory lock: the one
-  `MessageBus` (`ComposeMessageBusFiles` over `<path>/.surl`, `LoadMessageBusAsync`, one message
-  bounded by `--max-filesize`), which the MQTT server for `mqtt` and `mqtts` keeps its retained
-  messages on (BL-635), the one mail store
-  (`ComposeMailStoreFiles`, `LoadMailStoreAsync`) and the LDAP server over its directory
-  (`ComposeLdapDirectoryFile`, `LoadLdapServerAsync`), then the one `ObjectMetadataIndex` of the served
-  root (`ComposeObjectMetadataIndex`, kept in `<path>/.surl/objects/index` with `--directory`,
-  `LoadObjectMetadataIndexAsync`), then the DNS zones (`ComposeDnsZoneFolder`, `<path>/.surl/dns/*.zone` with
-  `--directory`, none without it; `LoadDnsZonesAsync`, held on `ServiceState.DnsZones`); the first that cannot be loaded returns its
-  `(37)` message, which the host writes after `surl: `.
+  (`StoreRegistrationException` is `(2)`, `StoreLoadException` `(37)`, a `MailRouteException` `(2)`). The walk names no store
+  and calls only each store's `LoadAsync`; each `LoadedServiceStore`'s load calls its registration's own load over the store's
+  `IStoreFolder` (`<data directory>/.surl/<bus|mail|ldap|objects|dns>`): `MessageBusStoreRegistration.LoadAsync`,
+  `MailStoreRegistration.LoadAsync`, `LdapDirectoryStoreRegistration.LoadAsync`, `ContentStoreRegistration.LoadAsync` (the object
+  metadata index) and `DnsZoneStoreRegistration.ForFolder`'s `LoadAsync`. The mail store and the bus load over a
+  `ContentFileSystemStoreFolder`'s own file system and path (its internal `FileSystem` and `RootPath`), so they keep saving to
+  `--directory` after the start, and read nothing when the folder is not durable; any other `IStoreFolder` is copied into
+  memory first. `AMQP 0-9-1` exchanges are registered after the servers are composed (`RegisterAmqp0Exchanges`) and a second
+  walk loads only them. `ComposedProtocolServices.GetStore<T>()` reads the same registry (`Stores`). It loads the
+  `ServiceState` after the data-directory lock: the one `MessageBus` (one message bounded by `--max-filesize`), which the
+  MQTT server for `mqtt` and `mqtts` keeps its retained messages on (BL-635), the one mail store, the LDAP server over its
+  directory, then the one `ObjectMetadataIndex` of the served root (kept in `<path>/.surl/objects/index` with `--directory`),
+  then the DNS zones (`<path>/.surl/dns/*.zone` with `--directory`, none without it; held in `ServiceState.Stores`); the first
+  that cannot be loaded returns its `(37)` message, which the host writes after `surl: `.
 
 - AMQP 0-9-1 exchanges on disk (BL-966): after the extended servers are composed and before any listener binds,
   `ComposeUnderTheLockAsync` calls `LoadAmqp0ExchangesAsync`, which with `--directory` hands each `Amqp0Broker` an
@@ -165,18 +172,18 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   up, right after the other loosening warnings.
 
 - Store control per instance (ADR-0124 decision 3, BL-805): `ComposedServing.Stores` is a
-  `ComposedStores` over the start's content store and object metadata index, mail store, message bus
-  and account book (the policy's `Settings.Accounts`, which `AuthenticationComposition.ComposeSettings`'
+  `ComposedStores` built from one `StoreRegistry` of the instance's stores (`ComposeStores`: the content store and object metadata
+  index, mail store, message bus and account book among them; the account book is the policy's `Settings.Accounts`, which `AuthenticationComposition.ComposeSettings`'
   three-argument overload builds over the instance's stream, so account changes are published too).
   Seeds go through each store's own seed path: `SeedMailAsync` and `SeedPublishAsync`/`SeedEnqueueAsync`
   then save the store (a bus save that fails throws `IOException` with its message), `SeedFileAsync`,
   `DeleteFileAsync` (BL-954; Done or Absent, never the fault plan), `SeedFolder`, `AddAccount`, `RemoveAccount`.
   Whole-instance reset, snapshot and restore (`ResetAsync`, `TakeSnapshotAsync`, `RestoreAsync`) cover every store
   in `ComposedStores.RegisteredStoreOrder`, in that order (a restore: the stores the snapshot holds, in the order
-  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreName`, and all three also take a set of them (BL-2462: registrations, `RegisteredStoreOrder`, `StoreOrder`, `ComposedSnapshot.StoreNames`, `TakenSnapshot.Store` and `ComposedStoreException.Store` are `StoreName`s; `ComposedSnapshot.Stores` lists only the built-in ones as `StoreKind`s, and `StoreKind` overloads forward until BL-2466 deletes them; a refusal names a built-in store by its `StoreKind` member name, a custom one by its text)
-  (ADR-0195, BL-2291; below). `ComposedStores.StoreOrder` is only its
-  first four (content, mail, bus, accounts); others can follow them, each only when composed or served, in this
-  order: proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
+  taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreName`, and all three also take a set of them (BL-2462: registrations, `RegisteredStoreOrder`, `ComposedSnapshot.StoreNames`, `TakenSnapshot.Store` and `ComposedStoreException.Store` are `StoreName`s; `ComposedSnapshot.Stores` lists only the built-in ones as `StoreKind`s, and `StoreKind` overloads forward until BL-2466 deletes them; a refusal names a built-in store by its `StoreKind` member name, a custom one by its text)
+  (ADR-0195, BL-2291; below). The built-in stores come first four always (content, mail, bus, accounts) and the others
+  follow them, each only when composed or served, in the order `BuiltInStoreOrder` declares (BL-2515; derived from
+  each one's `Dependencies`, never from registration order): proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
   sessions, DNS zones, uploads. The Redis keyspace, the LDAP directory and the DNS zones are held only when a
   listen URL serves them (`redis` or `rediss`, `ldap` or `ldaps`, `dns`; ADR-0158 Amendment 1). The
   first refusal stops a whole-instance operation with a `ComposedStoreException`
@@ -204,8 +211,8 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   ones (BL-2292); `surl-mcp`, through `Surl.Api`, calls only the whole-instance ones, and
   ADR-0195 decision 9 plans their set of stores. Tests: `ComposedStoresChosenStoresTests`,
   `ComposedStoresMailAgreementTests`.
-- The Redis keyspace (ADR-0158, BL-1161): `ComposedProtocolServices.RedisKeyspace` is the instance's one keyspace (built on first use over its `TimeProvider` and `Events`), which the `redis`/`rediss` `RedisServer` is built over; when that server is composed and a `redis` or `rediss` listen URL is served (never with `SURL_EXTENSIONS=0`; ADR-0158 Amendment 1, BL-1410) `RedisKeyspaceStoreRegistration` joins `StoreKind.Keyspace` to the order after the accounts and before the directory, and `ComposedStores.SeedKeyAsync` seeds a string key. A reset drops it unless it was seeded through the overload with `keepOnReset: true` (BL-2030), and then writes it back, its expiry measured again from the reset. Tests: `RedisKeyspaceStoreTests`.
-- The DNS zones (ADR-0158, BL-1165): when a `dns` server is composed and a `dns` listen URL is served (never with `SURL_EXTENSIONS=0`; BL-1410) `DnsZoneStoreRegistration` joins `StoreKind.Zones` to the order, after the broker stores (which already follow the directory) and before the uploads entry (`StoreKind.Uploads`), over `ServiceState.DnsZones`, which `LoadDnsZonesAsync` builds over the instance's events; `ComposedStores.SeedZoneAsync` seeds a zone. Zones loaded from `--directory` are an in-memory copy of files read once (decision 6): a reset returns to them plus every zone seeded with `keepOnReset: true` (BL-2030), drops every other, and writes no file. The LDAP directory likewise is held and registered only when an `ldap` or `ldaps` listen URL is served, and `ComposedStores.SeedEntriesAsync` seeds it: a reset returns to the entries loaded at start plus every seed made with `keepOnReset: true`, writing no file. A seed of an unserved store is an `InvalidOperationException` (BL-1410). The control endpoint seeds through the signatures without the flag, so a reset drops what it seeds. Tests: `DnsZoneStoreTests`, `LdapDirectoryStoreTests`, `ServedStoresTests`, `ComposedStoresTests`.
+- The Redis keyspace (ADR-0158, BL-1161): the instance's one keyspace (made by `ComposedProtocolServices.RegisterKeyspace()` on first use over its `TimeProvider` and `Events`, registered in `Stores` and found with `GetStore<RedisKeyspace>()`), which the `redis`/`rediss` `RedisServer` is built over; when that server is composed and a `redis` or `rediss` listen URL is served (never with `SURL_EXTENSIONS=0`; ADR-0158 Amendment 1, BL-1410) `RedisKeyspaceStoreRegistration` joins `StoreKind.Keyspace` to the order after the accounts and before the directory, and `ComposedStores.SeedKeyAsync` seeds a string key. A reset drops it unless it was seeded through the overload with `keepOnReset: true` (BL-2030), and then writes it back, its expiry measured again from the reset. Tests: `RedisKeyspaceStoreTests`.
+- The DNS zones (ADR-0158, BL-1165): when a `dns` server is composed and a `dns` listen URL is served (never with `SURL_EXTENSIONS=0`; BL-1410) `DnsZoneStoreRegistration` joins `StoreKind.Zones` to the order, after the broker stores (which already follow the directory) and before the uploads entry (`StoreKind.Uploads`), over the `DnsZoneSet` in `ServiceState.Stores`, which `LoadDnsZonesAsync` builds over the instance's events; `ComposedStores.SeedZoneAsync` seeds a zone. Zones loaded from `--directory` are an in-memory copy of files read once (decision 6): a reset returns to them plus every zone seeded with `keepOnReset: true` (BL-2030), drops every other, and writes no file. The LDAP directory likewise is held and registered only when an `ldap` or `ldaps` listen URL is served, and `ComposedStores.SeedEntriesAsync` seeds it: a reset returns to the entries loaded at start plus every seed made with `keepOnReset: true`, writing no file. A seed of an unserved store is an `InvalidOperationException` (BL-1410). The control endpoint seeds through the signatures without the flag, so a reset drops what it seeds. Tests: `DnsZoneStoreTests`, `LdapDirectoryStoreTests`, `ServedStoresTests`, `ComposedStoresTests`.
 - The control endpoint's target (ADR-0124 decision 7, BL-1022): the internal `ComposedControlTarget` is
   `Surl.Control`'s `IControlTarget` over a start's `Events`, `Faults` and `Stores`, and `ComposedSnapshot` is its
   `IControlSnapshot`. `AddFault` reads one item as `--fault` does (a bad item `BadRequest` with the reader's text, a
@@ -250,14 +257,28 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   the first flow and always gives it the live account lookup, so the PSK suites are offered while no account exists
   (every identity then ends in `decrypt_error`) and an account added later logs in. Tests: `CoapsCompositionTests`.
 
-- Every store `ComposedStores` controls is an `ISurlStore` (ADR-0200 decisions 2 and 3, BL-2469): `ComposedStoreRegistration`
-  is a class implementing it over its constructor delegates (a `TakenSnapshot` delegate is adapted to the `StoreSnapshot`;
-  `FolderName` is `null`, `LoadAsync` and `SaveAsync` do nothing until BL-2506 to BL-2510), `SameKindStoreRegistrations.Combine`
-  joins `ISurlStore`s, and `ComposedStores`' constructor takes `IReadOnlyList<ISurlStore>?` for the additional ones, so a
-  later store needs no edit to `ComposedStores.cs` or `SurlServerComposition.Start.cs`. The built-ins declare no
-  `Dependencies`; `LoadsAfter` is content after directory, mail after bus, directory after mail, zones after content,
-  exchanges after zones; the mail registration declares `StoreAgreement(accounts, ...)`, which `ComposedStores` does not
-  yet run (BL-2470 moves the rule). The order stays the list's until BL-2484. Tests: `BuiltInStoreDeclarationsTests`.
+- Adding a store (ADR-0200, BL-2469 to BL-2484; the wiki's "Adding a store" walks a test through it). Every store
+  `ComposedStores` controls is an `ISurlStore` held in a `StoreRegistry`, and `ComposedStores`' constructor takes the
+  registry and the snapshot limit: it has no per-store parameter, property or file, and the order it resets, snapshots and restores in is
+  `StoreOrdering.DeriveResetOrder` over the held stores. So a new built-in store is one registration class plus one
+  `registry.AddBuiltIn` line in `ComposeStores` (or `CoreStoreRegistrations`), with no other edit; a store of a host's own
+  (`AdditionalStore`, above) is one `AdditionalStores` entry. Each built-in store has its own class:
+  `ContentStoreRegistration`, `MailStoreRegistration`, `MessageBusStoreRegistration`, `AccountStoreRegistration`,
+  `ProxyAccountStoreRegistration`, `TlsSrpAccountStoreRegistration`, `RedisKeyspaceStoreRegistration`,
+  `LdapDirectoryStoreRegistration`, `Amqp0ExchangeStoreRegistration`, `KafkaBrokerStoreRegistration`, `DnsZoneStoreRegistration`
+  and the uploads and sessions entries, which `SameKindStoreRegistrations.Combine` joins from `S3UploadStoreRegistration`,
+  `AzureStagedUploadStoreRegistration`, `GcsStagedUploadStoreRegistration`, `OciUploadStoreRegistration` and
+  `Mqtt5SessionStoreRegistration`, `OciTokenStoreRegistration`, `McpSessionStoreRegistration`. `ComposedStoreRegistration`
+  is the class those over delegates share (a `TakenSnapshot` delegate is adapted to the `StoreSnapshot`; its `FolderName`
+  is `null`, and its `LoadAsync` and `SaveAsync` do nothing). `ContentFileSystemStoreFolder` is the `IStoreFolder` a store
+  loads through: `<data directory>/.surl/<folder>` on the content file system, the `.surl` root read-only as its
+  `StateRoot`, refusing a path that leaves the folder. Each built-in declares every built-in before it in `BuiltInStoreOrder` as its `Dependencies` (a dependency on an optional built-in the instance does not hold is skipped, so an additional store may depend on `exchanges` with no AMQP server); `LoadsAfter` is content
+  after directory, mail after bus, directory after mail, zones after content, exchanges after zones; the mail
+  registration declares `StoreAgreement(accounts, ...)`, which `ComposedStores` runs after a reset or restore that reached
+  exactly one of the two. The reset registry is never load-ordered (its chain would cycle with `LoadsAfter`);
+  `StoreLoadWalk` calls each store's own `LoadAsync` (BL-2512); and an
+  additional store's dependency on `accounts` is refused until BL-2516. Tests: `BuiltInStoreDeclarationsTests`,
+  `StoreRegistryTests`, `StoreOrderingTests`, `ComposedStoresAgreementTests`.
 
 The types are `public` because more than one host calls them, but they are not a supported
 programming interface and may change in any release.
@@ -298,7 +319,7 @@ rather than writing it, and the warning writers take the log `TextWriter` they w
   `ReadStartFile` with `Surl.Cli`'s `MailboxFileReader`; unreadable `(37) Could not read mailbox
   file <file>`, malformed `(2) Mailbox file <file>, line <n>: ...`), each an `Account` named by its
   address and restricted to its `protocols=` (the mail schemes when absent), and the
-  `MailDomainConfiguration` handed to `LoadServiceStateAsync`/`LoadMailStoreAsync`. It is composed
+  `MailDomainConfiguration` handed to `LoadServiceStateAsync`. It is composed
   before `AuthenticationComposition.Compose`, which adds its accounts after the `--user-file` ones
   and refuses one named like a `--user-file` account `(2)`; it rides on `ComposedAuthentication.Mailboxes`,
   and `WriteStartLines` writes the `-v` notes after the groups'. With no `MailDomains` it composes
@@ -306,7 +327,7 @@ rather than writing it, and the warning writers take the log `TextWriter` they w
   `MailCatchAlls` and each mailbox's `QuotaBytes`/`Folders`; `ComposeSharedFolders` adds the
   `--shared-folder`s after the groups are expanded (`@group` members become account names, `@everyone`
   is `(2)`); `WriteWarnings` writes the `--mail-catch-all` warning from info up; `DescribeRouteFailure`
-  gives a `MailRouteException`'s `(2)` text, which `LoadMailStoreAsync` returns and the start maps to exit 2.
+  gives a `MailRouteException`'s `(2)` text, which the mail load's entry returns and the start maps to exit 2.
 - `LdapAccountSourceComposition` - `--user-ldap` (ADR-0149 decisions 7 and 9, BL-673): `Compose` checks the URL's
   structure with `Surl.Authentication`'s `LdapDirectoryUrl` (`(2) --user-ldap: <what is wrong>`, never echoing the
   URL), `plaintext` against `--allow-plaintext-auth`, reads the `bind-password-file` (first line, 64 KiB; `(37)`, `(2)`)
@@ -343,7 +364,7 @@ rather than writing it, and the warning writers take the log `TextWriter` they w
   name not valid on its scheme or aliased twice on one scheme family (a scheme and its TLS twin), and a member
   naming nothing, each `(2)`. Groups expand to account names, `@everyone` becomes `TopicAccessGrant.Everyone`,
   and a member reached twice in a row keeps the union of its rights. `ComposeAsync` hands the configuration
-  through `LoadServiceStateAsync` to `LoadMessageBusAsync`, both taking it as an optional last parameter
+  to `LoadServiceStateAsync`, which takes it as an optional last parameter
   (`None` without one). `ComposedServing` writes `WriteWarnings`' `@everyone` warning after the share one and
   `WriteStartLines`' `-v` notes after the shares', both read from `Stores.Bus.Configuration`.
 - `KeytabComposition` - the `--keytab` file and its `KerberosAcceptor` (ADR-0057 decision 1),

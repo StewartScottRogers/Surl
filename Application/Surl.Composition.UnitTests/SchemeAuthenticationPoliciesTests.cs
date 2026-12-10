@@ -71,8 +71,8 @@ public sealed class SchemeAuthenticationPoliciesTests
         var services = new ExtendedProtocolServerServices(unserved);
         var withView = new ExtendedProtocolServerServices(
             new ComposedProtocolServices(
-                unserved.ContentStore,
-                new ServiceState(unserved.MessageBus, unserved.MailStore, unserved.LdapServer, unserved.ObjectMetadataIndex),
+                unserved.GetStore<Surl.Content.ContentStore>(),
+                ServiceState.Of(unserved.GetStore<MessageBus.MessageBus>(), unserved.GetStore<Surl.MailStore.MailboxStore>(), unserved.GetStore<Surl.Protocol.Ldap.LdapProtocolServer>(), unserved.ObjectMetadataIndex),
                 unserved.AuthenticationPolicy,
                 TimeProvider.System,
                 unserved.SshHostKeys,
@@ -99,8 +99,8 @@ public sealed class SchemeAuthenticationPoliciesTests
         var unserved = ProtocolServerRegistrationsTests.UnservedServices();
 
         var servers = SurlServerComposition.ComposeProtocolServers(
-            unserved.ContentStore,
-            new ServiceState(unserved.MessageBus, unserved.MailStore, unserved.LdapServer, unserved.ObjectMetadataIndex),
+            unserved.GetStore<Surl.Content.ContentStore>(),
+            ServiceState.Of(unserved.GetStore<MessageBus.MessageBus>(), unserved.GetStore<Surl.MailStore.MailboxStore>(), unserved.GetStore<Surl.Protocol.Ldap.LdapProtocolServer>(), unserved.ObjectMetadataIndex),
             policy,
             new SshHostKeySet(),
             SshAlgorithmOffer.Default([], AesGcm.IsSupported),
@@ -123,8 +123,8 @@ public sealed class SchemeAuthenticationPoliciesTests
         var unserved = ProtocolServerRegistrationsTests.UnservedServices();
 
         var servers = SurlServerComposition.ComposeProtocolServers(
-            unserved.ContentStore,
-            new ServiceState(unserved.MessageBus, unserved.MailStore, unserved.LdapServer, unserved.ObjectMetadataIndex),
+            unserved.GetStore<Surl.Content.ContentStore>(),
+            ServiceState.Of(unserved.GetStore<MessageBus.MessageBus>(), unserved.GetStore<Surl.MailStore.MailboxStore>(), unserved.GetStore<Surl.Protocol.Ldap.LdapProtocolServer>(), unserved.ObjectMetadataIndex),
             unserved.AuthenticationPolicy,
             new SshHostKeySet(),
             SshAlgorithmOffer.Default([], AesGcm.IsSupported),

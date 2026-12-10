@@ -32,12 +32,13 @@ internal static class StoreOrdering
         Func<ISurlStore, IReadOnlyList<StoreName>> waitsFor)
     {
         RefuseUnknownDependencies(stores, waitsFor);
+        var registered = stores.Select(store => store.Name).ToHashSet();
         var taken = new HashSet<StoreName>();
         var ordered = new List<ISurlStore>(stores.Count);
         var remaining = stores.ToList();
         while (remaining.Count > 0)
         {
-            var next = remaining.FirstOrDefault(store => waitsFor(store).All(taken.Contains));
+            var next = remaining.FirstOrDefault(store => waitsFor(store).All(name => taken.Contains(name) || !registered.Contains(name)));
             if (next is null)
             {
                 throw CycleAmong(remaining, waitsFor);
@@ -58,7 +59,7 @@ internal static class StoreOrdering
         var registered = stores.Select(store => store.Name).ToHashSet();
         foreach (var store in stores)
         {
-            foreach (var name in waitsFor(store).Where(name => !registered.Contains(name)))
+            foreach (var name in waitsFor(store).Where(name => !registered.Contains(name) && !BuiltInStoreOrder.IsOptional(name)))
             {
                 throw new StoreRegistrationException(
                     store.Name,

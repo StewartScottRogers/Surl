@@ -84,6 +84,7 @@ internal static class RedisKeyspaceStoreRegistration
             })
         {
             Operations = Operations(keyspace),
+            Subject = keyspace,
         };
     /// <summary>Reads one key as <see cref="ComposedStores.ReadKey"/> answers it, for a keyspace that may not be held.</summary>
     /// <param name="keyspace">The keyspace, or <see langword="null"/> when none is held.</param>

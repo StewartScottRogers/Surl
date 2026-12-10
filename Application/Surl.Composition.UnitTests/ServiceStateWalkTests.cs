@@ -1,3 +1,4 @@
+using Surl.MessageBus;
 using Surl.Authentication;
 using Surl.Cli;
 using Surl.Content;
@@ -23,8 +24,8 @@ public sealed class ServiceStateWalkTests
     {
         var commandLine = new SurlCommandLine { DataDirectory = "served" };
         var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
-        var busPath = SurlServerComposition.ComposeMessageBusFiles(commandLine, fileSystem)!.RetainedPath;
-        var mailPath = SurlServerComposition.ComposeMailStoreFiles(commandLine, fileSystem)!.IndexPath;
+        var busPath = new MessageBusFiles(fileSystem, StateRootOf(commandLine)).RetainedPath;
+        var mailPath = new MailStoreFiles(fileSystem, Path.Join(StateRootOf(commandLine), "mail")).IndexPath;
         Write(fileSystem, busPath, "not the header"u8);
         Write(fileSystem, mailPath, "garbage"u8);
 
@@ -39,8 +40,8 @@ public sealed class ServiceStateWalkTests
     {
         var commandLine = new SurlCommandLine { DataDirectory = "served" };
         var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
-        var mailPath = SurlServerComposition.ComposeMailStoreFiles(commandLine, fileSystem)!.IndexPath;
-        var ldapPath = SurlServerComposition.ComposeLdapDirectoryFile(commandLine, fileSystem)!.FilePath;
+        var mailPath = new MailStoreFiles(fileSystem, Path.Join(StateRootOf(commandLine), "mail")).IndexPath;
+        var ldapPath = new LdapDirectoryFile(fileSystem, Path.Join(StateRootOf(commandLine), "ldap")).FilePath;
         Write(fileSystem, mailPath, "garbage"u8);
         Write(fileSystem, ldapPath, "garbage"u8);
 
@@ -55,7 +56,7 @@ public sealed class ServiceStateWalkTests
     {
         var commandLine = new SurlCommandLine { DataDirectory = "served" };
         var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
-        var ldapPath = SurlServerComposition.ComposeLdapDirectoryFile(commandLine, fileSystem)!.FilePath;
+        var ldapPath = new LdapDirectoryFile(fileSystem, Path.Join(StateRootOf(commandLine), "ldap")).FilePath;
         Write(fileSystem, ldapPath, "garbage"u8);
 
         var (_, failure) = await LoadAsync(commandLine, fileSystem);
@@ -73,8 +74,8 @@ public sealed class ServiceStateWalkTests
         var probe = new AdditionalProtocolServer(
             new ProtocolServerRegistration(["x-probe"], services =>
             {
-                typedMail = services.MailStore;
-                typedBus = services.MessageBus;
+                typedMail = services.GetStore<Surl.MailStore.MailboxStore>();
+                typedBus = services.GetStore<MessageBus.MessageBus>();
                 foundMail = services.GetStore<MailboxStore>();
                 foundBus = services.GetStore<MessageBus.MessageBus>();
                 return new SchemeOnlyServer("x-probe");
@@ -93,12 +94,46 @@ public sealed class ServiceStateWalkTests
     }
 
     [TestMethod]
-    public void GetStore_ServicesWithoutAStart_FindsNothing()
+    public void GetStore_ServicesOverTheStateOfOneStore_FindsTheStoresAndTheServedContent()
     {
         var policy = SurlServerComposition.ComposePolicyWithoutAccounts(TimeProvider.System);
         var services = ComposedServicesOf(policy);
 
-        Assert.ThrowsExactly<InvalidOperationException>(() => services.GetStore<MailboxStore>());
+        Assert.IsNotNull(services.GetStore<MailboxStore>());
+        Assert.IsNotNull(services.GetStore<ContentStore>());
+        Assert.ThrowsExactly<InvalidOperationException>(() => services.GetStore<System.Text.StringBuilder>());
+    }
+
+    [TestMethod]
+    public void Constructor_TwoServicesOverOneState_ShareTheOneRegisteredContentStore()
+    {
+        var policy = SurlServerComposition.ComposePolicyWithoutAccounts(TimeProvider.System);
+        var first = ComposedServicesOf(policy);
+        var second = new ComposedProtocolServices(
+            first.GetStore<ContentStore>(),
+            new ServiceState(first.Stores, first.ObjectMetadataIndex),
+            policy,
+            TimeProvider.System,
+            new Surl.Protocol.Ssh.SshHostKeySet(),
+            Surl.Protocol.Ssh.SshAlgorithmOffer.Default([], false),
+            isTlsUpgradeAvailable: false,
+            echoesWebSocketMessages: false,
+            advertisesHttp3: false);
+
+        Assert.AreSame(first.GetStore<ContentStore>(), second.GetStore<ContentStore>());
+    }
+
+    [TestMethod]
+    public void RegisterKeyspace_CalledTwice_RegistersOneKeyspaceFoundByGetStore()
+    {
+        var policy = SurlServerComposition.ComposePolicyWithoutAccounts(TimeProvider.System);
+        var services = ComposedServicesOf(policy);
+
+        var first = services.RegisterKeyspace();
+        var second = services.RegisterKeyspace();
+
+        Assert.AreSame(first, second);
+        Assert.AreSame(first, services.GetStore<Surl.Extended.Protocol.Redis.RedisKeyspace>());
     }
 
     [TestMethod]
@@ -117,6 +152,24 @@ public sealed class ServiceStateWalkTests
         await serving.Stores.SeedMailAsync("b@y", "Subject: s\r\n\r\nbody\r\n"u8.ToArray(), Token);
 
         Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(Path.Join(mailFolder, MailStoreFiles.IndexFileName)));
+    }
+
+    [TestMethod]
+    public async Task ComposeAsync_RetainedMessagePublishedAfterStartOverADataDirectory_IsOnDisk()
+    {
+        var disk = new InMemoryContentFileSystem(TimeProvider.System);
+        disk.CreateDirectory(Path.GetFullPath("served"));
+        var start = await SurlServerComposition.ComposeAsync(
+            StartTestSeams.Parse("--directory", "served", "--allow-anonymous", "http://127.0.0.1:0/"),
+            new StartTestSeams().Seams with { DataDirectoryFileSystem = disk },
+            Token);
+        await using var serving = start.Serving ?? throw new AssertFailedException(string.Join(" ", start.Failure!.Lines));
+        var retainedPath = new MessageBusFiles(disk, Path.Join(Path.GetFullPath("served"), ".surl")).RetainedPath;
+        Assert.AreEqual(ContentEntryKind.None, disk.GetEntryKind(retainedPath));
+
+        await serving.Stores.SeedPublishAsync(new BusMessage("a/b", "kept"u8.ToArray()) { Retain = true }, Token);
+
+        Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(retainedPath));
     }
 
     [TestMethod]
@@ -209,7 +262,7 @@ public sealed class ServiceStateWalkTests
     public async Task LoadedServiceStore_BeforeAndAfterItsLoad_HoldsItselfThenWhatTheLoadMade()
     {
         ISurlStore store = new LoadedServiceStore<string>(
-            new StoreName("loaded"), [], _ => Task.FromResult<(string?, string?)>(("made", null)));
+            new StoreName("loaded"), [], (_, _) => Task.FromResult<(string?, string?)>(("made", null)));
         var context = new StoreLoadContext(
             ContentFileSystemStoreFolder.ForStore(new InMemoryContentFileSystem(TimeProvider.System), "/x", "loaded", false),
             ContentFileSystemStoreFolder.ForStateRoot(new InMemoryContentFileSystem(TimeProvider.System), "/x", false));
@@ -232,7 +285,7 @@ public sealed class ServiceStateWalkTests
     public async Task LoadedServiceStore_ALoadThatFails_ThrowsItsMessage()
     {
         var store = new LoadedServiceStore<string>(
-            new StoreName("failing"), [], _ => Task.FromResult<(string?, string?)>((null, "(37) nope")));
+            new StoreName("failing"), [], (_, _) => Task.FromResult<(string?, string?)>((null, "(37) nope")));
         var context = new StoreLoadContext(
             ContentFileSystemStoreFolder.ForStore(new InMemoryContentFileSystem(TimeProvider.System), "/x", "failing", false),
             ContentFileSystemStoreFolder.ForStateRoot(new InMemoryContentFileSystem(TimeProvider.System), "/x", false));
@@ -246,7 +299,7 @@ public sealed class ServiceStateWalkTests
     public void AddBuiltIn_ABuiltInName_IsAcceptedOnceAndAddStillRefusesIt()
     {
         var registry = new StoreRegistry();
-        var store = new LoadedServiceStore<string>(StoreName.Bus, [], _ => Task.FromResult<(string?, string?)>(("x", null)));
+        var store = new LoadedServiceStore<string>(StoreName.Bus, [], (_, _) => Task.FromResult<(string?, string?)>(("x", null)));
 
         registry.AddBuiltIn(store);
 
@@ -254,17 +307,17 @@ public sealed class ServiceStateWalkTests
         Assert.ThrowsExactly<StoreRegistrationException>(() => registry.AddBuiltIn(store));
         Assert.ThrowsExactly<StoreRegistrationException>(() => registry.Add(store));
         Assert.ThrowsExactly<StoreRegistrationException>(
-            () => registry.AddBuiltIn(new LoadedServiceStore<string>(default, [], _ => Task.FromResult<(string?, string?)>(("x", null)))));
+            () => registry.AddBuiltIn(new LoadedServiceStore<string>(default, [], (_, _) => Task.FromResult<(string?, string?)>(("x", null)))));
     }
 
     private ComposedProtocolServices ComposedServicesOf(AuthenticationPolicy policy) =>
         new(
             SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System),
-            new ServiceState(
+            ServiceState.Of(
                 new MessageBus.MessageBus(TimeProvider.System),
                 new MailboxStore([], allowAnonymous: false, TimeProvider.System),
                 new LdapProtocolServer(policy, policy, TimeProvider.System),
-                SurlServerComposition.ComposeObjectMetadataIndex(new SurlCommandLine(), new InMemoryContentFileSystem(TimeProvider.System))),
+                new ObjectMetadataIndex(new InMemoryContentFileSystem(TimeProvider.System), "served", persists: false)),
             policy,
             TimeProvider.System,
             new Surl.Protocol.Ssh.SshHostKeySet(),
@@ -272,6 +325,9 @@ public sealed class ServiceStateWalkTests
             isTlsUpgradeAvailable: false,
             echoesWebSocketMessages: false,
             advertisesHttp3: false);
+
+    private static string StateRootOf(SurlCommandLine commandLine) =>
+        Path.Join(Path.GetFullPath(commandLine.DataDirectory!), ".surl");
 
     private static StoreLoadWalk WalkOf(StoreRegistry registry, string? dataDirectory) =>
         new(registry, new InMemoryContentFileSystem(TimeProvider.System), dataDirectory);

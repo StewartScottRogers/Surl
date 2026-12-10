@@ -106,9 +106,9 @@ public sealed class MailboxCompositionTests
 
         var state = await LoadServiceStateAsync(commandLine, policy!, accountNames, composition.MailDomains);
 
-        CollectionAssert.AreEqual(new[] { "INBOX" }, state.MailStore.ListMailboxes(state.MailStore.ViewFor("ann@example.com")).ToArray());
-        Assert.AreEqual(MailRecipientLookup.RelayingDenied, state.MailStore.LookUpRecipient("<bob@example.org>", out _));
-        Assert.AreEqual(MailRecipientLookup.Deliverable, state.MailStore.LookUpRecipient("<ann@example.com>", out _));
+        CollectionAssert.AreEqual(new[] { "INBOX" }, state.GetStore<Surl.MailStore.MailboxStore>().ListMailboxes(state.GetStore<Surl.MailStore.MailboxStore>().ViewFor("ann@example.com")).ToArray());
+        Assert.AreEqual(MailRecipientLookup.RelayingDenied, state.GetStore<Surl.MailStore.MailboxStore>().LookUpRecipient("<bob@example.org>", out _));
+        Assert.AreEqual(MailRecipientLookup.Deliverable, state.GetStore<Surl.MailStore.MailboxStore>().LookUpRecipient("<ann@example.com>", out _));
     }
 
     [TestMethod]
@@ -122,7 +122,7 @@ public sealed class MailboxCompositionTests
         var state = await LoadServiceStateAsync(commandLine, policy!, accountNames, composition.MailDomains);
 
         CollectionAssert.AreEqual(new[] { "ann" }, accountNames.ToArray());
-        Assert.AreEqual(MailRecipientLookup.Deliverable, state.MailStore.LookUpRecipient("<ann@anywhere.example>", out _));
+        Assert.AreEqual(MailRecipientLookup.Deliverable, state.GetStore<Surl.MailStore.MailboxStore>().LookUpRecipient("<ann@anywhere.example>", out _));
     }
 
     [TestMethod]
@@ -255,12 +255,12 @@ public sealed class MailboxCompositionTests
 
         var state = await LoadServiceStateAsync(commandLine, policy!, accountNames, composition.MailDomains);
 
-        Assert.AreEqual(MailRecipientLookup.Deliverable, state.MailStore.LookUpRecipient("<team@example.com>", out var team));
+        Assert.AreEqual(MailRecipientLookup.Deliverable, state.GetStore<Surl.MailStore.MailboxStore>().LookUpRecipient("<team@example.com>", out var team));
         Assert.HasCount(2, team!.OwnerNames);
-        Assert.AreEqual(MailRecipientLookup.Deliverable, state.MailStore.LookUpRecipient("<nobody@example.com>", out var caught));
+        Assert.AreEqual(MailRecipientLookup.Deliverable, state.GetStore<Surl.MailStore.MailboxStore>().LookUpRecipient("<nobody@example.com>", out var caught));
         CollectionAssert.AreEqual(new[] { "bob@example.com" }, caught!.OwnerNames.ToArray());
         CollectionAssert.AreEqual(
-            new[] { "Archive", "INBOX" }, state.MailStore.ListMailboxes(state.MailStore.ViewFor("ann@example.com")).ToArray());
+            new[] { "Archive", "INBOX" }, state.GetStore<Surl.MailStore.MailboxStore>().ListMailboxes(state.GetStore<Surl.MailStore.MailboxStore>().ViewFor("ann@example.com")).ToArray());
         Assert.AreEqual(5000, composition.MailDomains!.MailboxSettings["ann@example.com"].QuotaBytes);
     }
 
@@ -383,7 +383,7 @@ public sealed class MailboxCompositionTests
     }
 
     [TestMethod]
-    public async Task LoadMailStoreAsync_AnAliasWhoseTargetNamesNoMailbox_IsAMessageForExit2()
+    public async Task LoadServiceStateAsync_AnAliasWhoseTargetNamesNoMailbox_IsAMessageForExit2()
     {
         var commandLine = WithMail(StartTestSeams.Parse(Url), ["example.com"], [new ConfiguredMailbox("ann@example.com", "a", null)]) with
         {
@@ -391,45 +391,38 @@ public sealed class MailboxCompositionTests
         };
         var composition = Compose(commandLine).Composition!;
 
-        var (store, failure) = await SurlServerComposition.LoadMailStoreAsync(
-            null, commandLine, ["ann@example.com"], TimeProvider.System, DiscardingSurlEventPublisher.Instance, EmptyFaultPlan.Instance, TestContext.CancellationToken, composition.MailDomains);
+        var (state, failure) = await LoadStateOrFailureAsync(commandLine, ["ann@example.com"], composition.MailDomains);
 
-        Assert.IsNull(store);
+        Assert.IsNull(state);
         Assert.AreEqual("(2) option --mail-alias: target x@example.com names no mailbox", failure);
     }
 
     [TestMethod]
-    public async Task LoadMailStoreAsync_ARouteTheStoreRefusesOnLoad_IsAMessageForExit2()
+    public async Task LoadServiceStateAsync_ARouteTheMailStoreRefuses_IsAMessageForExit2()
     {
         var commandLine = WithMail(StartTestSeams.Parse(Url), ["example.com"], [new ConfiguredMailbox("ann@example.com", "a", null)]) with
         {
             MailCatchAlls = [new ConfiguredMailCatchAll("example.com", "x@elsewhere.example")],
         };
         var composition = Compose(commandLine).Composition!;
-        var files = new MailStoreFiles(new InMemoryContentFileSystem(TimeProvider.System), "mail");
 
-        var (store, failure) = await SurlServerComposition.LoadMailStoreAsync(
-            files, commandLine, ["ann@example.com"], TimeProvider.System, DiscardingSurlEventPublisher.Instance, EmptyFaultPlan.Instance, TestContext.CancellationToken, composition.MailDomains);
+        var (state, failure) = await LoadStateOrFailureAsync(commandLine, ["ann@example.com"], composition.MailDomains);
 
-        Assert.IsNull(store);
+        Assert.IsNull(state);
         Assert.AreEqual("(2) option --mail-catch-all: target x@elsewhere.example is not in any --mail-domain", failure);
     }
 
     [TestMethod]
-    [DataRow(false, false)]
-    [DataRow(false, true)]
-    [DataRow(true, false)]
-    [DataRow(true, true)]
-    public async Task LoadMailStoreAsync_MailDeliveredTo_SetsDeliveredToEnabledOnTheStore(bool deliveredTo, bool withFiles)
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task LoadServiceStateAsync_MailDeliveredTo_SetsDeliveredToEnabledOnTheStore(bool deliveredTo)
     {
         var commandLine = StartTestSeams.Parse(Url) with { DeliveredTo = deliveredTo };
-        var files = withFiles ? new MailStoreFiles(new InMemoryContentFileSystem(TimeProvider.System), "mail") : null;
 
-        var (store, failure) = await SurlServerComposition.LoadMailStoreAsync(
-            files, commandLine, ["ann"], TimeProvider.System, TestContext.CancellationToken);
+        var (state, failure) = await LoadStateOrFailureAsync(commandLine, ["ann"], null);
 
         Assert.IsNull(failure);
-        Assert.AreEqual(deliveredTo, store!.DeliveredToEnabled);
+        Assert.AreEqual(deliveredTo, state!.GetStore<MailboxStore>().DeliveredToEnabled);
     }
 
     [TestMethod]
@@ -575,6 +568,20 @@ public sealed class MailboxCompositionTests
             path => files.FirstOrDefault(file => file.Path == path).Text is { } text ? Encoding.UTF8.GetBytes(text) : throw new FileNotFoundException(path),
             [],
             ["gopher"]);
+
+    private async Task<(ServiceState? State, string? FailureMessage)> LoadStateOrFailureAsync(
+        SurlCommandLine commandLine, IReadOnlyList<string> accountNames, MailDomainConfiguration? mailDomains) =>
+        await SurlServerComposition.LoadServiceStateAsync(
+            commandLine,
+            new InMemoryContentFileSystem(TimeProvider.System),
+            SurlServerComposition.ComposePolicyWithoutAccounts(TimeProvider.System),
+            accountNames,
+            isTlsUpgradeAvailable: false,
+            TimeProvider.System,
+            DiscardingSurlEventPublisher.Instance,
+            EmptyFaultPlan.Instance,
+            TestContext.CancellationToken,
+            mailDomains);
 
     private async Task<ServiceState> LoadServiceStateAsync(
         SurlCommandLine commandLine, AuthenticationPolicy policy, IReadOnlyList<string> accountNames, MailDomainConfiguration? mailDomains)

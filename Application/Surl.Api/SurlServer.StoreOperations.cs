@@ -6,6 +6,19 @@ namespace Surl.Api;
 public sealed partial class SurlServer
 {
     /// <summary>
+    /// The name of every store this server holds, built-in or a test's own, in registered order, whether or not it
+    /// has operations; the names a reset, snapshot or event filter may name (ADR-0200, decision 5).
+    /// </summary>
+    /// <returns>One name per held store.</returns>
+    /// <exception cref="ObjectDisposedException">The server was stopped.</exception>
+    public IReadOnlyList<StoreName> GetHeldStoreNames()
+    {
+        ThrowIfStopped();
+
+        return composedServing.Stores.RegisteredStoreOrder;
+    }
+
+    /// <summary>
     /// Describes the operations of each store this server holds that has at least one, in registered order, so a test
     /// can find what <see cref="RunStoreOperationAsync"/> accepts (ADR-0200, decision 5).
     /// </summary>

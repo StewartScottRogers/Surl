@@ -83,7 +83,7 @@ public sealed class ComposedControlTargetStoreOperationsTests
         new(
             serving.Events,
             serving.Faults,
-            new ComposedStores(
+            TestComposedStores.Create(
                 serving.Stores.Content,
                 serving.Stores.MetadataIndex,
                 serving.Stores.Mail,

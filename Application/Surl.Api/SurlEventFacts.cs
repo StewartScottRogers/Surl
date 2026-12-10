@@ -44,6 +44,7 @@ internal static class SurlEventFacts
         surlEvent.Sequence > query.AfterSequence
         && IsWithin(surlEvent.At, query)
         && IsOfKindAndStore(surlEvent, query)
+        && IsChange(surlEvent, query)
         && IsNamed(surlEvent, query)
         && IsOfSchemeAndListenUrl(surlEvent, exchange, query)
         && (query.Account is null || NamesAccount(surlEvent, exchange, query.Account));
@@ -60,6 +61,9 @@ internal static class SurlEventFacts
     private static bool IsStore(StoreName changed, SurlEventQuery query) =>
         (query.Store is not { } kind || changed == kind)
         && (query.StoreName is not { } name || changed == name);
+
+    private static bool IsChange(SurlEvent surlEvent, SurlEventQuery query) =>
+        query.Change is not { } wanted || (surlEvent is StoreChangedEvent change && change.Change == wanted);
 
     private static bool IsNamed(SurlEvent surlEvent, SurlEventQuery query) =>
         query.Name is not { } name

@@ -26,6 +26,18 @@ public sealed partial class SurlServerTests
     }
 
     [TestMethod]
+    public async Task GetHeldStoreNames_AStartedServer_ListsContentAndMailAndAStoppedServerThrows()
+    {
+        var server = await StartForStoreOperationsAsync();
+
+        var names = server.GetHeldStoreNames();
+        await server.DisposeAsync();
+
+        CollectionAssert.IsSubsetOf(new[] { StoreName.Content, StoreName.Mail }, names.ToArray());
+        Assert.Throws<ObjectDisposedException>(() => server.GetHeldStoreNames());
+    }
+
+    [TestMethod]
     public async Task RunStoreOperationAsync_ContentPutReadAndList_GiveTheirResults()
     {
         await using var server = await StartForStoreOperationsAsync();

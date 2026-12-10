@@ -33,7 +33,7 @@ public sealed partial class SurlServerCompositionTests
             .GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
             .Single(field => field.Name == "pubSub")
             .GetValue(redis)!;
-        var bus = services.ComposedServices.MessageBus;
+        var bus = services.ComposedServices.GetStore<MessageBus.MessageBus>();
         Assert.AreSame(bus, ComposedServerFields.Single<MessageBus.MessageBus>(redisPubSub));
         Assert.AreSame(bus, ComposedServerFields.Single<MessageBus.MessageBus>(mqtt));
     }

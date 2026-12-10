@@ -28,7 +28,7 @@ internal sealed class ProxyAccountStoreRegistration : ISurlStore
     public StoreName Name => StoreName.ProxyAccounts;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies => [];
+    public IReadOnlyList<StoreName> Dependencies => BuiltInStoreOrder.Before(Name);
 
     /// <inheritdoc />
     public IReadOnlyList<StoreName> LoadsAfter => [];

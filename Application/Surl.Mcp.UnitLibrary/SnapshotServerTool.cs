@@ -48,7 +48,12 @@ public static class SnapshotServerTool
         RunningServerTool.Create(servers, Name, "Snapshot a Surl server", Description, InputSchema,
             async (running, arguments, cancellationToken) =>
             {
-                var snapshot = StoreArguments.Read(arguments) is { } stores
+                if (StoreArguments.TryRead(arguments, out var stores) is { } refusal)
+                {
+                    return McpToolResult.FromFailure(refusal);
+                }
+
+                var snapshot = stores is not null
                     ? await running.Server.SnapshotAsync(stores, cancellationToken)
                     : await running.Server.SnapshotAsync(cancellationToken);
                 var snapshotId = running.Snapshots.Keep(snapshot);

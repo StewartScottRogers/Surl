@@ -47,17 +47,7 @@ public sealed class ComposedProtocolServices(
 {
     private readonly Dictionary<string, IProtocolServer> composedServers = new(StringComparer.Ordinal);
 
-    /// <summary>Gets the one content store every protocol server reads.</summary>
-    public ContentStore ContentStore { get; } = contentStore;
-
-    /// <summary>Gets the one mail store the mail servers share.</summary>
-    public MailboxStore MailStore { get; } = serviceState.MailStore;
-
-    /// <summary>Gets the one message bus the messaging servers share.</summary>
-    public MessageBus.MessageBus MessageBus { get; } = serviceState.MessageBus;
-
-    /// <summary>Gets the LDAP server over its loaded directory.</summary>
-    public LdapProtocolServer LdapServer { get; } = serviceState.LdapServer;
+    private static readonly StoreName ServedContentName = new("served_content");
 
     /// <summary>
     /// Gets the one object metadata index of the content store's served root, which the
@@ -65,17 +55,18 @@ public sealed class ComposedProtocolServices(
     /// </summary>
     public ObjectMetadataIndex ObjectMetadataIndex { get; } = serviceState.ObjectMetadataIndex;
 
-    /// <summary>Gets the zones the DNS server answers from (ADR-0092 decision 1).</summary>
-    public DnsZoneSet DnsZones { get; } = serviceState.DnsZones;
-
     /// <summary>
     /// Gets a value indicating whether <c>--allow-zone-transfer</c> is given, so the DNS server
     /// answers AXFR and IXFR (ADR-0092 decision 4); off unless set.
     /// </summary>
     public bool AllowsZoneTransfer { get; init; }
 
-    /// <summary>Gets the instance's store registry, which the start fills with the stores it loads; empty unless the start sets it.</summary>
-    public StoreRegistry Stores { get; init; } = new();
+    /// <summary>
+    /// Gets the instance's store registry: the stores the start loaded (the message bus, the mail store, the LDAP server and the
+    /// DNS zones), the content store the servers serve and, once a Redis server asks for it, the keyspace. Every one is reached
+    /// through <see cref="GetStore{T}"/> (ADR-0200, decision 4).
+    /// </summary>
+    public StoreRegistry Stores { get; } = AddServedContent(serviceState.Stores, contentStore);
 
     /// <summary>Finds the one registered store whose instance is a <typeparamref name="T"/> (ADR-0200, decision 4).</summary>
     /// <typeparam name="T">The type of the store, or of the domain object a built-in registration returns.</typeparam>
@@ -83,6 +74,16 @@ public sealed class ComposedProtocolServices(
     /// <exception cref="InvalidOperationException">No registered store is a <typeparamref name="T"/>, or several are.</exception>
     public T GetStore<T>()
         where T : class => Stores.GetStore<T>();
+
+    private static StoreRegistry AddServedContent(StoreRegistry stores, ContentStore contentStore)
+    {
+        if (stores.Find(ServedContentName) is null)
+        {
+            stores.AddBuiltIn(new LoadedServiceStore<ContentStore>(ServedContentName, [], contentStore));
+        }
+
+        return stores;
+    }
 
     /// <summary>
     /// Gets <c>--mqtt-hold-subscription</c>'s count, which the MQTT server for <c>mqtt</c> and <c>mqtts</c> holds each
@@ -97,11 +98,11 @@ public sealed class ComposedProtocolServices(
     public bool Mqtt5DisconnectsAfterRetained { get; init; }
 
     /// <summary>
-    /// Gets the instance's one MQTT 5.0 broker state, over <see cref="MessageBus"/>, which the broker for <c>mqtt5</c>
+    /// Gets the instance's one MQTT 5.0 broker state, over the message bus, which the broker for <c>mqtt5</c>
     /// and <c>mqtt5s</c> and the broker behind <c>mqtt5+ws</c> share, so connected clients, sessions and pending Wills
     /// are one set across the three schemes (ADR-0093 decision 0); built on first use.
     /// </summary>
-    internal Mqtt5BrokerState Mqtt5BrokerState => field ??= new Mqtt5BrokerState(MessageBus);
+    internal Mqtt5BrokerState Mqtt5BrokerState => field ??= new Mqtt5BrokerState(GetStore<MessageBus.MessageBus>());
 
     /// <summary>
     /// Gets the codec of the record batches the Kafka broker serves to a fetch, from
@@ -140,10 +141,23 @@ public sealed class ComposedProtocolServices(
 
     /// <summary>
     /// Gets the instance's one Redis keyspace, which the <c>redis</c> and <c>rediss</c> server keeps its keys in and
-    /// <see cref="ComposedStores"/> seeds, resets, snapshots and restores (ADR-0158); built on first use over
-    /// <see cref="TimeProvider"/> and <see cref="Events"/>, so set <see cref="Events"/> first.
+    /// <see cref="ComposedStores"/> seeds, resets, snapshots and restores (ADR-0158): the one registered in
+    /// <see cref="Stores"/>, made over <see cref="TimeProvider"/> and <see cref="Events"/> by the first call, so set
+    /// <see cref="Events"/> first.
     /// </summary>
-    public RedisKeyspace RedisKeyspace => field ??= new RedisKeyspace(TimeProvider, Events);
+    /// <returns>The keyspace, also found through <c>GetStore&lt;RedisKeyspace&gt;()</c> from then on.</returns>
+    internal RedisKeyspace RegisterKeyspace()
+    {
+        if (Stores.FindHeld<RedisKeyspace>() is { } registered)
+        {
+            return registered;
+        }
+
+        var keyspace = new RedisKeyspace(TimeProvider, Events);
+        Stores.AddBuiltIn(new LoadedServiceStore<RedisKeyspace>(StoreName.Keyspace, [], keyspace));
+        return keyspace;
+    }
+
     /// <summary>Gets the one clock.</summary>
     public TimeProvider TimeProvider { get; } = timeProvider;
 

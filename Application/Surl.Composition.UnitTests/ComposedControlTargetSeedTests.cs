@@ -53,7 +53,7 @@ public sealed class ComposedControlTargetSeedTests
     {
         await using var serving = await ComposeAsync();
         var without = new ComposedControlTarget(
-            serving.Events, serving.Faults, new ComposedStores(serving.Stores.Content, serving.Stores.MetadataIndex, serving.Stores.Mail, serving.Stores.Bus, serving.Stores.Accounts));
+            serving.Events, serving.Faults, TestComposedStores.Create(serving.Stores.Content, serving.Stores.MetadataIndex, serving.Stores.Mail, serving.Stores.Bus, serving.Stores.Accounts));
 
         var tooLarge = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
             () => TargetOf(serving).SeedKeyAsync(0, "k"u8.ToArray(), new byte[ControlEndpoint.MaxBodyBytes], null, TestContext.CancellationToken));
@@ -83,7 +83,7 @@ public sealed class ComposedControlTargetSeedTests
     {
         await using var serving = await ComposeAsync();
         var without = new ComposedControlTarget(
-            serving.Events, serving.Faults, new ComposedStores(serving.Stores.Content, serving.Stores.MetadataIndex, serving.Stores.Mail, serving.Stores.Bus, serving.Stores.Accounts));
+            serving.Events, serving.Faults, TestComposedStores.Create(serving.Stores.Content, serving.Stores.MetadataIndex, serving.Stores.Mail, serving.Stores.Bus, serving.Stores.Accounts));
 
         var malformed = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
             () => TargetOf(serving).SeedDirectoryAsync("not ldif at all", TestContext.CancellationToken));
@@ -127,7 +127,7 @@ public sealed class ComposedControlTargetSeedTests
         var target = TargetOf(serving);
         await target.SeedZoneAsync("example.com", Zone, TestContext.CancellationToken);
         var without = new ComposedControlTarget(
-            serving.Events, serving.Faults, new ComposedStores(serving.Stores.Content, serving.Stores.MetadataIndex, serving.Stores.Mail, serving.Stores.Bus, serving.Stores.Accounts));
+            serving.Events, serving.Faults, TestComposedStores.Create(serving.Stores.Content, serving.Stores.MetadataIndex, serving.Stores.Mail, serving.Stores.Bus, serving.Stores.Accounts));
 
         var second = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
             () => target.SeedZoneAsync("example.com", Zone, TestContext.CancellationToken));

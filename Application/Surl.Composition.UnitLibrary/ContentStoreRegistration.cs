@@ -26,7 +26,7 @@ internal sealed class ContentStoreRegistration(ContentStore content, ObjectMetad
     public StoreName Name => StoreName.Content;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies => [];
+    public IReadOnlyList<StoreName> Dependencies => BuiltInStoreOrder.Before(Name);
 
     /// <inheritdoc />
     public IReadOnlyList<StoreName> LoadsAfter { get; } = [StoreName.Directory];
@@ -59,7 +59,7 @@ internal sealed class ContentStoreRegistration(ContentStore content, ObjectMetad
     /// <summary>
     /// Builds the object metadata index the content store holds from the <c>index</c> file its
     /// <see cref="StoreLoadContext.Folder"/> holds (<c>&lt;data directory&gt;/.surl/objects</c>, ADR-0200 decision 2):
-    /// the same entries <see cref="SurlServerComposition.LoadObjectMetadataIndexAsync"/> loads. A folder that is not
+    /// the entries the start loads. A folder that is not
     /// durable gives an empty index held in memory only, and nothing is read from it.
     /// </summary>
     /// <param name="context">The folders to read from.</param>
@@ -103,6 +103,46 @@ internal sealed class ContentStoreRegistration(ContentStore content, ObjectMetad
     /// <returns>Whether the file was written, not permitted, or too large.</returns>
     public Task<ContentUploadResult> SeedFileAsync(string requestPath, Stream contents, CancellationToken cancellationToken) =>
         content.SeedFileAsync(requestPath, contents, cancellationToken);
+
+    /// <summary>The content store this registration controls.</summary>
+    internal ContentStore Content => content;
+
+    /// <summary>The object metadata index reset, snapshotted and restored with the content store.</summary>
+    internal ObjectMetadataIndex MetadataIndex => metadataIndex;
+
+    /// <summary>Reads one file as <see cref="ComposedStores.ReadFileAsync"/> does.</summary>
+    /// <param name="requestPath">The file's path, as a request path.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The file, or why it is not returned.</returns>
+    public Task<ComposedReadResult<ComposedFileContents>> ReadFileAsync(string requestPath, CancellationToken cancellationToken) =>
+        ReadFileAsync(content, requestPath, cancellationToken);
+
+    /// <summary>Lists a folder as <see cref="ComposedStores.ListFolder"/> does.</summary>
+    /// <param name="requestPath">The folder's path, as a request path.</param>
+    /// <param name="afterName">The last name of the previous page, or <see langword="null"/>.</param>
+    /// <param name="limit">The most entries to return.</param>
+    /// <param name="cancellationToken">Cancels the listing.</param>
+    /// <returns>The page, or why it is not returned.</returns>
+    public ComposedReadResult<ComposedFolderPage> ListFolder(string requestPath, string? afterName, int limit, CancellationToken cancellationToken) =>
+        ListFolder(content, requestPath, afterName, limit, cancellationToken);
+
+    /// <summary>Deletes a file as <see cref="ComposedStores.DeleteFileAsync"/> does.</summary>
+    /// <param name="requestPath">The file's path, as a request path.</param>
+    /// <returns>What happened.</returns>
+    public Task<ContentChangeResult> DeleteFileAsync(string requestPath) =>
+        Task.FromResult(content.DeleteFileForTheTest(requestPath));
+
+    /// <summary>Marks a file read-only or writable as <see cref="ComposedStores.SetFileReadOnlyAsync"/> does.</summary>
+    /// <param name="requestPath">The file's path, as a request path.</param>
+    /// <param name="isReadOnly">Whether the file becomes read-only.</param>
+    /// <returns>What happened.</returns>
+    public Task<ContentChangeResult> SetFileReadOnlyAsync(string requestPath, bool isReadOnly) =>
+        Task.FromResult(content.SetFileReadOnlyForTheTest(requestPath, isReadOnly));
+
+    /// <summary>Creates a folder as <see cref="ComposedStores.SeedFolder"/> does.</summary>
+    /// <param name="requestPath">The folder's path, as a request path.</param>
+    /// <returns>What happened.</returns>
+    public ContentChangeResult SeedFolder(string requestPath) => content.SeedFolder(requestPath);
 
     /// <summary>Reads one file as <see cref="ComposedStores.ReadFileAsync"/> does.</summary>
     /// <param name="content">The content store.</param>

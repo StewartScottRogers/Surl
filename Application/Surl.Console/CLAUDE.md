@@ -113,9 +113,9 @@ here is the package's README. `.github/workflows/release.yml` packs it, installs
   `SmtpProtocolServer` for `smtp` and, through `ImplicitTlsSchemeServer`, `smtps`, given the
   policy as both its authentication policies, `STARTTLS` when a TLS upgrade is available
   (ADR-0053 decision 5) and the one
-  `MailboxStore` (`LoadMailStoreAsync`: owners the account names, or the anonymous owner under
+  `MailboxStore` (`MailStoreRegistration.LoadAsync`: owners the account names, or the anonymous owner under
   `--allow-anonymous`, one message bounded by `--max-filesize`), kept in
-  `<data directory>/.surl/mail` (`ComposeMailStoreFiles`) and loaded after the retained
+  `<data directory>/.surl/mail` and loaded after the retained
   messages, before any listener binds, with `--directory` (a store that cannot be loaded ends
   surl with 37 and `surl: (37) Could not read <file>: <reason>`, ADR-0050 decision 7), and in
   memory only without it,
@@ -129,8 +129,8 @@ here is the package's README. `.github/workflows/release.yml` packs it, installs
   retrieved over `pop3` in the same run,
   `LdapProtocolServer` for `ldap` and, through `ImplicitTlsSchemeServer`, `ldaps`, given the policy
   as both its authentication policies and `StartTLS` when a TLS upgrade is available
-  (ADR-0072 decision 5), over the directory `LoadLdapServerAsync` reads from
-  `<data directory>/.surl/ldap/directory.ldif` (`ComposeLdapDirectoryFile`) after the mail store,
+  (ADR-0072 decision 5), over the directory `LdapDirectoryStoreRegistration.LoadAsync` reads from
+  `<data directory>/.surl/ldap/directory.ldif` after the mail store,
   before any listener binds, with `--directory` (a file that cannot be read or is not LDIF the
   directory can hold ends surl with 37 and `surl: (37) Could not read <file>: <reason>`), and over
   an empty directory without it (ADR-0072 decision 1),

@@ -1,3 +1,4 @@
+using Surl.Content;
 using System.Reflection;
 using System.Security.Cryptography;
 using Surl.Extended.Protocol.Amqp0;
@@ -78,7 +79,7 @@ public static class ExtendedProtocolServers
     /// <see cref="DnsConnectionRoutingProtocolServer"/> (a <see cref="DnsTcpProtocolServer"/> for TCP
     /// and TLS, or DNS over HTTPS), so by default the serving engine binds UDP and TCP on the one port of
     /// each <c>dns</c> listen URL, and <c>--dns-transport</c> chooses otherwise (ADR-0092 decisions 3
-    /// to 5); all answer from the one <see cref="ComposedProtocolServices.DnsZones"/> and answer zone
+    /// to 5); all answer from the one DNS zone set and answer zone
     /// transfers only with <c>--allow-zone-transfer</c>.
     /// The NATS server answers <c>nats</c> and <c>natss</c> over the one message bus the MQTT server
     /// shares (ADR-0100 decision 3.2), judging logins by the policy over the accounts allowed on
@@ -110,7 +111,7 @@ public static class ExtendedProtocolServers
     [
         new(["amqp", "amqps"], services => new Amqp0Broker(
             services.AuthenticationPolicyFor("amqp"),
-            services.MessageBus,
+            services.GetStore<MessageBus.MessageBus>(),
             new Amqp0BrokerOptions
             {
                 IdleTimeout = services.IdleTimeout,
@@ -118,7 +119,7 @@ public static class ExtendedProtocolServers
             })),
         new(["amqp1", "amqp1s"], services => new Amqp1Container(
             services.AuthenticationPolicyFor("amqp1"),
-            services.MessageBus,
+            services.GetStore<MessageBus.MessageBus>(),
             new Amqp1ContainerOptions { IdleTimeout = services.IdleTimeout },
             new Amqp1SecurityNegotiationOptions
             {
@@ -127,16 +128,16 @@ public static class ExtendedProtocolServers
             },
             services.IdentifiersForServer("amqp1"))),
         new(["az", "abfs", "abfss"], services => new AzureStorageProtocolServer(
-            services.ContentStore, services.ObjectMetadataIndex, services.AuthenticationPolicyFor("az"), services.TimeProvider,
+            services.GetStore<ContentStore>(), services.ObjectMetadataIndex, services.AuthenticationPolicyFor("az"), services.TimeProvider,
             allowsPlaintextAuthentication: services.AuthenticationPolicy.Settings.AllowPlaintextAuthentication)),
-        new(["coap"], services => new CoapProtocolServer(services.ContentStore, CoapAccessRulesFor(services), services.CoapObservations)),
+        new(["coap"], services => new CoapProtocolServer(services.GetStore<ContentStore>(), CoapAccessRulesFor(services), services.CoapObservations)),
         new(["coaps"], services => new DeferredCoapsProtocolServer(services)),
         new(["dns"], services => new DnsDatagramRoutingProtocolServer(
-            new DnsUdpProtocolServer(services.DnsZones, services.AllowsZoneTransfer), () => ComposeDnsOverQuic(services))),
+            new DnsUdpProtocolServer(services.GetStore<DnsZoneSet>(), services.AllowsZoneTransfer), () => ComposeDnsOverQuic(services))),
         new(["dns"], services => new DnsConnectionRoutingProtocolServer(
-            new DnsTcpProtocolServer(services.DnsZones, services.AllowsZoneTransfer), services.DnsZones, services.AllowsZoneTransfer, services.AuthenticationPolicyFor("dns"))),
+            new DnsTcpProtocolServer(services.GetStore<DnsZoneSet>(), services.AllowsZoneTransfer), services.GetStore<DnsZoneSet>(), services.AllowsZoneTransfer, services.AuthenticationPolicyFor("dns"))),
         new(["gs"], services => new GoogleCloudStorageProtocolServer(
-            services.ContentStore, services.ObjectMetadataIndex, services.AuthenticationPolicyFor("gs"), services.TimeProvider)),
+            services.GetStore<ContentStore>(), services.ObjectMetadataIndex, services.AuthenticationPolicyFor("gs"), services.TimeProvider)),
         // The gRPC server (ADR-0116, BL-445): stateless echo and reflection over HTTP/2 prior knowledge; grpcs is TLS from the
         // first byte through TlsSchemes (ALPN h2), so the one registration claims both schemes.
         new([GrpcProtocolServer.PlainScheme, GrpcProtocolServer.TlsScheme], services => new GrpcProtocolServer(
@@ -145,7 +146,7 @@ public static class ExtendedProtocolServers
         // The MCP server (ADR-0111, BL-978) at /mcp, since an mcp listen URL takes no path; mcps is TLS from the first byte
         // through TlsSchemes with ALPN http/1.1, so the one registration claims both schemes.
         new([McpProtocolServer.PlainScheme, McpProtocolServer.SecureScheme], services => new McpProtocolServer(
-            services.ContentStore, services.AuthenticationPolicyFor(McpProtocolServer.PlainScheme), SurlVersion,
+            services.GetStore<ContentStore>(), services.AuthenticationPolicyFor(McpProtocolServer.PlainScheme), SurlVersion,
             services.TimeProvider, RandomNumberGenerator.Create())),
         // mcp+stdio (ADR-0111 decision 5, BL-979) claims its scheme only; McpStdioComposition serves it on standard input and output.
         new(["mcp+stdio"], _ => new McpStdioListenUrlServer()),
@@ -158,7 +159,7 @@ public static class ExtendedProtocolServers
         new(["mqtt5+ws"], services => new Mqtt5WebSocketServer(ComposeMqtt5Broker(services, "mqtt5+ws"))),
         new(["nats", NatsServer.TlsScheme], services => new NatsServer(
             services.AuthenticationPolicyFor("nats"),
-            services.MessageBus,
+            services.GetStore<MessageBus.MessageBus>(),
             new NatsServerOptions
             {
                 IdleTimeout = services.IdleTimeout,
@@ -166,11 +167,11 @@ public static class ExtendedProtocolServers
             },
             services.IdentifiersForServer("nats"))),
         new([OciRegistryProtocolServer.Scheme], services => new OciRegistryProtocolServer(
-            services.ContentStore, services.AuthenticationPolicyFor(OciRegistryProtocolServer.Scheme), services.TimeProvider)),
-        // The Redis server (ADR-0106, BL-492): one keyspace for redis and rediss, memory only and held by ComposedProtocolServices.RedisKeyspace so ComposedStores controls it (BL-1161); rediss is TLS from the first byte through TlsSchemes.
-        new(["redis", "rediss"], services => new RedisServer(services.AuthenticationPolicyFor("redis"), services.RedisKeyspace, services.MessageBus)),
+            services.GetStore<ContentStore>(), services.AuthenticationPolicyFor(OciRegistryProtocolServer.Scheme), services.TimeProvider)),
+        // The Redis server (ADR-0106, BL-492): one keyspace for redis and rediss, memory only and held by ComposedProtocolServices.RegisterKeyspace so ComposedStores controls it (BL-1161); rediss is TLS from the first byte through TlsSchemes.
+        new(["redis", "rediss"], services => new RedisServer(services.AuthenticationPolicyFor("redis"), services.RegisterKeyspace(), services.GetStore<MessageBus.MessageBus>())),
         new(["s3"], services => new S3ProtocolServer(
-            services.ContentStore, services.ObjectMetadataIndex, services.AuthenticationPolicyFor("s3"), services.TimeProvider)),
+            services.GetStore<ContentStore>(), services.ObjectMetadataIndex, services.AuthenticationPolicyFor("s3"), services.TimeProvider)),
         // The SignalR hubs (ADR-0119, BL-450; ADR-0153, BL-1039): each listen URL's hub at its own path, with its own
         // SignalRHubConnections; signalrs is TLS from the first byte through TlsSchemes, so the one registration claims both.
         new([SignalRProtocolServer.PlainScheme, SignalRProtocolServer.TlsScheme], services => new SignalRHubRoutingProtocolServer(
@@ -182,7 +183,7 @@ public static class ExtendedProtocolServers
             SocketIoServedNamespaces.FromListenPath(null), new SocketIoSessions(), services.AuthenticationPolicyFor(SocketIoProtocolServer.PlainScheme))),
         new(["stomp"], services => new StompServer(
             services.AuthenticationPolicyFor("stomp"),
-            services.MessageBus,
+            services.GetStore<MessageBus.MessageBus>(),
             new StompServerOptions { IdleTimeout = services.IdleTimeout })),
         ProtocolServerRegistration.ImplicitTls("stomps", "stomp"),
         new([WebTransportProtocolServer.Scheme], services => new WebTransportProtocolServer(
@@ -206,7 +207,7 @@ public static class ExtendedProtocolServers
     // codec --kafka-fetch-compression names (BL-974), uncompressed by default; Produce and InitProducerId share one KafkaProducerStates.
     internal static KafkaBroker ComposeKafkaBroker(ComposedProtocolServices services)
     {
-        var bus = services.MessageBus;
+        var bus = services.GetStore<MessageBus.MessageBus>();
         var policy = services.AuthenticationPolicyFor("kafka");
         var producerStates = new KafkaProducerStates();
         var coordinator = new KafkaGroupCoordinator(services.TimeProvider);
@@ -247,7 +248,7 @@ public static class ExtendedProtocolServers
     // The Metadata answerer draws the cluster ID once from the "kafka" server-life source (ADR-0124 decision 6, BL-1001),
     // so a seeded instance announces the same cluster_id every run.
     internal static KafkaMetadataAnswerer ComposeKafkaMetadataAnswerer(ComposedProtocolServices services) =>
-        new(services.MessageBus, services.IdentifiersForServer("kafka"));
+        new(services.GetStore<MessageBus.MessageBus>(), services.IdentifiersForServer("kafka"));
 
     // DNS over QUIC (ADR-0092 decision 5) over the served certificate; built on its first flow, once server
     // TLS has filled the source. --dns-transport quic without a certificate is refused (58) before any listener binds.
@@ -256,7 +257,7 @@ public static class ExtendedProtocolServers
         var certificate = services.QuicCertificate.Certificate
             ?? throw new InvalidOperationException("DNS over QUIC needs the served certificate, which the start refuses to go without.");
         return new DnsOverQuicProtocolServer(
-            services.DnsZones, certificate.Chain, certificate.Key, services.IdleTimeout, services.AllowsZoneTransfer);
+            services.GetStore<DnsZoneSet>(), certificate.Chain, certificate.Key, services.IdleTimeout, services.AllowsZoneTransfer);
     }
 
     /// <summary>

@@ -114,7 +114,7 @@ public sealed class ComposedStoresStoreNameTests
     }
 
     private static ComposedStores WithCalendar(ComposedStores stores, List<string> calls, bool refuses = false) =>
-        new(
+        TestComposedStores.Create(
             stores.Content,
             stores.MetadataIndex,
             stores.Mail,

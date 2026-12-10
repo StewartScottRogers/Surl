@@ -46,22 +46,16 @@ public sealed class ContentStoreLoadTests
         ContentStoreRegistration.LoadAsync(context, fileSystem, Root, null, TestContext.CancellationToken);
 
     [TestMethod]
-    public async Task LoadAsync_TheFileTheOldLoaderReads_YieldsTheSameIndex()
+    public async Task LoadAsync_TheIndexFile_YieldsItsEntries()
     {
         var fileSystem = await FileSystemWithAnIndexAsync(null);
-        var (oldIndex, failure) = await SurlServerComposition.LoadObjectMetadataIndexAsync(
-            new ObjectMetadataIndex(fileSystem, Root, persists: true), TestContext.CancellationToken);
-        Assert.IsNull(failure);
 
         var index = await LoadAsync(ContextOver(fileSystem, isDurable: true), fileSystem);
 
-        Assert.AreEqual(1, oldIndex!.Count);
-        Assert.AreEqual(oldIndex.Count, index.Count);
+        Assert.AreEqual(1, index.Count);
         Assert.AreEqual(IndexPath, index.IndexPath);
-        var oldReading = await oldIndex.ReadAsync("x.txt", TestContext.CancellationToken);
         var reading = await index.ReadAsync("x.txt", TestContext.CancellationToken);
-        Assert.AreEqual(oldReading.Properties!.CacheControl, reading.Properties!.CacheControl);
-        Assert.AreEqual(oldReading.Properties.ETag, reading.Properties.ETag);
+        Assert.IsNotNull(reading.Properties!.ETag);
     }
 
     [TestMethod]
@@ -75,16 +69,14 @@ public sealed class ContentStoreLoadTests
     }
 
     [TestMethod]
-    public async Task LoadAsync_AMalformedFile_ThrowsStoreLoadExceptionWithTheOldLoadersFileAndReason()
+    public async Task LoadAsync_AMalformedFile_ThrowsStoreLoadExceptionNamingTheFileAndReason()
     {
         var fileSystem = await FileSystemWithAnIndexAsync("not an index"u8.ToArray());
-        var (_, oldFailure) = await SurlServerComposition.LoadObjectMetadataIndexAsync(
-            new ObjectMetadataIndex(fileSystem, Root, persists: true), TestContext.CancellationToken);
 
         var exception = await Assert.ThrowsExactlyAsync<StoreLoadException>(
             () => LoadAsync(ContextOver(fileSystem, isDurable: true), fileSystem));
 
-        Assert.AreEqual($"(37) {exception.Message}", oldFailure);
+        Assert.AreEqual($"Could not read {IndexPath}: {ObjectMetadataIndex.MalformedIndexReason}", exception.Message);
         Assert.AreEqual(IndexPath, exception.FilePath);
         Assert.AreEqual(ObjectMetadataIndex.MalformedIndexReason, exception.Reason);
     }

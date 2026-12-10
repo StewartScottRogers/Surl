@@ -34,7 +34,7 @@ internal sealed class MailStoreRegistration : ISurlStore
     public StoreName Name => StoreName.Mail;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies => [];
+    public IReadOnlyList<StoreName> Dependencies => BuiltInStoreOrder.Before(Name);
 
     /// <inheritdoc />
     public IReadOnlyList<StoreName> LoadsAfter => [StoreName.Bus];
@@ -89,9 +89,13 @@ internal sealed class MailStoreRegistration : ISurlStore
     /// <summary>Whether <c>--mail-delivered-to</c> is on.</summary>
     public bool DeliveredToEnabled => mail.DeliveredToEnabled;
 
+    /// <summary>The mail store this registration controls.</summary>
+    internal MailboxStore Mail => mail;
+
     /// <inheritdoc />
     public Task ResetAsync(CancellationToken cancellationToken)
     {
+        ownerAgreement.TakeTheBookAsItIsNowAsTheBefore();
         mail.Reset();
         return Task.CompletedTask;
     }
@@ -102,6 +106,7 @@ internal sealed class MailStoreRegistration : ISurlStore
         var snapshot = mail.TakeSnapshot();
         return Task.FromResult(new StoreSnapshot(snapshot.ByteCount, _ =>
         {
+            ownerAgreement.TakeTheBookAsItIsNowAsTheBefore();
             mail.Restore(snapshot);
             return Task.CompletedTask;
         }));
@@ -110,8 +115,9 @@ internal sealed class MailStoreRegistration : ISurlStore
     /// <summary>
     /// Builds the mail store over the files its <see cref="StoreLoadContext.Folder"/> holds
     /// (<c>index</c> and <c>messages/</c> in <c>&lt;data directory&gt;/.surl/mail</c>, ADR-0200 decision 2): the same
-    /// mailboxes and messages <see cref="SurlServerComposition.LoadMailStoreAsync(MailStoreFiles?, SurlCommandLine, IReadOnlyList{string}, TimeProvider, ISurlEventPublisher, IFaultPlan, CancellationToken, MailDomainConfiguration?)"/>
-    /// loads, empty when the folder holds none.
+    /// mailboxes and messages the start loads, empty when the folder holds none. A folder on the content file system is read and
+    /// saved to in place, so what is delivered after the start reaches <c>--directory</c>; any other folder is copied
+    /// into memory first.
     /// </summary>
     /// <param name="context">The folders to read from.</param>
     /// <param name="commandLine">The parsed command line.</param>
@@ -137,13 +143,44 @@ internal sealed class MailStoreRegistration : ISurlStore
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(commandLine);
+        Func<MailStoreFiles?, Func<string, string>, Task<MailboxStore>> build = (files, realPathOf) =>
+            BuildAsync(files, realPathOf, commandLine, accountNames, timeProvider, events, faults, mailDomains, cancellationToken);
+        if (context.Folder is ContentFileSystemStoreFolder folder)
+        {
+            // The files the mail store saves to are the folder's own, so a delivery after the start reaches --directory.
+            return await build(folder.IsDurable ? new MailStoreFiles(folder.FileSystem, folder.RootPath) : null, path => path);
+        }
+
         var memory = new InMemoryContentFileSystem(timeProvider, MaxCopiedBytes);
         var virtualMailPath = Path.Join(InMemoryContentFileSystem.RootPath, ".surl", "mail");
         await CopyFolderAsync(context.Folder, string.Empty, memory, virtualMailPath, cancellationToken);
+        return await build(new MailStoreFiles(memory, virtualMailPath), path => context.Folder.Description + path[virtualMailPath.Length..]);
+    }
+
+    private static async Task<MailboxStore> BuildAsync(
+        MailStoreFiles? files,
+        Func<string, string> realPathOf,
+        SurlCommandLine commandLine,
+        IReadOnlyList<string> accountNames,
+        TimeProvider timeProvider,
+        ISurlEventPublisher events,
+        IFaultPlan faults,
+        MailDomainConfiguration? mailDomains,
+        CancellationToken cancellationToken)
+    {
         try
         {
+            if (files is null)
+            {
+                return new MailboxStore(
+                    accountNames, commandLine.AllowAnonymous, timeProvider, commandLine.Limits.MaxUploadBytes, mailDomains: mailDomains, events: events, faults: faults)
+                {
+                    DeliveredToEnabled = commandLine.DeliveredTo,
+                };
+            }
+
             return await MailboxStore.LoadAsync(
-                new MailStoreFiles(memory, virtualMailPath),
+                files,
                 accountNames,
                 commandLine.AllowAnonymous,
                 timeProvider,
@@ -156,7 +193,7 @@ internal sealed class MailStoreRegistration : ISurlStore
         }
         catch (MailStoreLoadException failure)
         {
-            throw new StoreLoadException(context.Folder.Description + failure.FilePath[virtualMailPath.Length..], failure.Message);
+            throw new StoreLoadException(realPathOf(failure.FilePath), failure.Message);
         }
     }
 

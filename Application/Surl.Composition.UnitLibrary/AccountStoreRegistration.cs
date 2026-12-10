@@ -28,7 +28,7 @@ internal sealed class AccountStoreRegistration : ISurlStore
     public StoreName Name => StoreName.Accounts;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies => [];
+    public IReadOnlyList<StoreName> Dependencies => BuiltInStoreOrder.Before(Name);
 
     /// <inheritdoc />
     public IReadOnlyList<StoreName> LoadsAfter => [];
@@ -76,6 +76,7 @@ internal sealed class AccountStoreRegistration : ISurlStore
     /// <inheritdoc />
     public Task ResetAsync(CancellationToken cancellationToken)
     {
+        mailOwnerAgreement.TakeTheBookAsItIsNowAsTheBefore();
         book.Reset();
         return Task.CompletedTask;
     }
@@ -86,6 +87,7 @@ internal sealed class AccountStoreRegistration : ISurlStore
         var snapshot = book.TakeSnapshot();
         return Task.FromResult(new StoreSnapshot(0, _ =>
         {
+            mailOwnerAgreement.TakeTheBookAsItIsNowAsTheBefore();
             book.Restore(snapshot);
             return Task.CompletedTask;
         }));

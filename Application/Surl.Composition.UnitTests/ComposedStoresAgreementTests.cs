@@ -88,7 +88,7 @@ public sealed class ComposedStoresAgreementTests
         var serving = start.Serving ?? throw new AssertFailedException(string.Join(" ", start.Failure!.Lines));
         List<string> log = [];
         var built = serving.Stores;
-        var stores = new ComposedStores(
+        var stores = TestComposedStores.Create(
             built.Content,
             built.MetadataIndex,
             built.Mail,

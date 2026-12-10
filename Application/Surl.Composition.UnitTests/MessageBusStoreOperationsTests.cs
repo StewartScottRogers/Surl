@@ -193,7 +193,7 @@ public sealed class MessageBusStoreOperationsTests
 
         Assert.IsInstanceOfType<MessageBusStoreRegistration>(store);
         Assert.IsNull(store.FolderName);
-        Assert.IsEmpty(store.Dependencies);
+        CollectionAssert.AreEqual(BuiltInStoreOrder.Before(store.Name).ToArray(), store.Dependencies.ToArray());
         Assert.IsEmpty(store.LoadsAfter);
         Assert.IsEmpty(store.Agreements);
         await store.SaveAsync(null!, TestContext.CancellationToken);

@@ -10,58 +10,21 @@ public sealed partial class SurlServerCompositionTests
         Path.Join(Path.GetFullPath("served"), ".surl", ObjectMetadataIndex.ObjectsFolderName, ObjectMetadataIndex.IndexFileName);
 
     [TestMethod]
-    public void ComposeObjectMetadataIndex_WithADataDirectory_PersistsInItsSurlFolder()
+    public async Task LoadServiceStateAsync_WithADataDirectory_KeepsTheIndexInItsSurlFolder()
     {
-        var index = SurlServerComposition.ComposeObjectMetadataIndex(
+        var (state, failureMessage) = await LoadServiceStateOverAsync(
             new SurlCommandLine { DataDirectory = "served" }, new InMemoryContentFileSystem(TimeProvider.System));
 
-        Assert.AreEqual(IndexPathUnderServed, index.IndexPath);
-    }
-
-    [TestMethod]
-    public void ComposeObjectMetadataIndex_WithoutADataDirectory_IsHeldInMemoryOnly()
-    {
-        var index = SurlServerComposition.ComposeObjectMetadataIndex(new SurlCommandLine(), new InMemoryContentFileSystem(TimeProvider.System));
-
-        Assert.IsNull(index.IndexPath);
-    }
-
-    [TestMethod]
-    public void ComposeObjectMetadataIndex_NullCommandLine_Throws()
-    {
-        Assert.ThrowsExactly<ArgumentNullException>(
-            () => SurlServerComposition.ComposeObjectMetadataIndex(null!, new InMemoryContentFileSystem(TimeProvider.System)));
-    }
-
-    [TestMethod]
-    public async Task LoadObjectMetadataIndexAsync_NoIndexFileYet_IsTheIndex()
-    {
-        var index = SurlServerComposition.ComposeObjectMetadataIndex(
-            new SurlCommandLine { DataDirectory = "served" }, new InMemoryContentFileSystem(TimeProvider.System));
-
-        var (loaded, failureMessage) = await SurlServerComposition.LoadObjectMetadataIndexAsync(index, TestContext.CancellationToken);
-
-        Assert.AreSame(index, loaded);
         Assert.IsNull(failureMessage);
+        Assert.AreEqual(IndexPathUnderServed, state!.ObjectMetadataIndex.IndexPath);
     }
 
     [TestMethod]
-    public async Task LoadObjectMetadataIndexAsync_MalformedIndexFile_GivesCouldNotReadWithTheFile()
+    public async Task LoadServiceStateAsync_WithoutADataDirectory_HoldsTheIndexInMemoryOnly()
     {
-        var fileSystem = FileSystemWithMalformedIndex();
-        var index = SurlServerComposition.ComposeObjectMetadataIndex(new SurlCommandLine { DataDirectory = "served" }, fileSystem);
+        var (state, _) = await LoadServiceStateOverAsync(new SurlCommandLine(), new InMemoryContentFileSystem(TimeProvider.System));
 
-        var (loaded, failureMessage) = await SurlServerComposition.LoadObjectMetadataIndexAsync(index, TestContext.CancellationToken);
-
-        Assert.IsNull(loaded);
-        Assert.AreEqual($"(37) Could not read {IndexPathUnderServed}: {ObjectMetadataIndex.MalformedIndexReason}", failureMessage);
-    }
-
-    [TestMethod]
-    public async Task LoadObjectMetadataIndexAsync_NullIndex_Throws()
-    {
-        await Assert.ThrowsExactlyAsync<ArgumentNullException>(
-            () => SurlServerComposition.LoadObjectMetadataIndexAsync(null!, TestContext.CancellationToken));
+        Assert.IsNull(state!.ObjectMetadataIndex.IndexPath);
     }
 
     [TestMethod]

@@ -76,7 +76,8 @@ public static class WaitForEventTool
             return McpToolResult.FromFailure(StopServerTool.NoRunningServer(serverId));
         }
 
-        if (TryReadWait(arguments, out var filter, out var timeout) is { } refusal)
+        var refusal = TryReadWait(arguments, out var filter, out var timeout) ?? EventToolFilter.RefuseUnheldStore(filter!.Query, running.Server);
+        if (refusal is not null)
         {
             return McpToolResult.FromFailure(refusal);
         }
@@ -122,7 +123,7 @@ public static class WaitForEventTool
             while (true)
             {
                 var surlEvent = await server.WaitForEventAsync(query, Timeout.InfiniteTimeSpan, deadlineOrCancelled.Token);
-                if (filter.IsOfKind(surlEvent))
+                if (filter.Matches(surlEvent))
                 {
                     return surlEvent;
                 }

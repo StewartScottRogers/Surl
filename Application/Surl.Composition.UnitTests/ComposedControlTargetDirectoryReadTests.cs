@@ -30,7 +30,7 @@ public sealed class ComposedControlTargetDirectoryReadTests
     {
         await using var serving = await ComposeAsync();
         var without = new ComposedControlTarget(
-            serving.Events, serving.Faults, new ComposedStores(serving.Stores.Content, serving.Stores.MetadataIndex, serving.Stores.Mail, serving.Stores.Bus, serving.Stores.Accounts));
+            serving.Events, serving.Faults, TestComposedStores.Create(serving.Stores.Content, serving.Stores.MetadataIndex, serving.Stores.Mail, serving.Stores.Bus, serving.Stores.Accounts));
 
         var refusal = await Assert.ThrowsExactlyAsync<ControlRefusalException>(() => without.ReadDirectoryLdifAsync(TestContext.CancellationToken));
 
