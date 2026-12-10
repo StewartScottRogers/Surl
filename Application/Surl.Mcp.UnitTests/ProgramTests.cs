@@ -181,8 +181,8 @@ public sealed class ProgramTests
     }
 
     [TestMethod]
-    [DataRow("get_events", new[] { "server_id", "after_sequence", "kinds", "scheme", "listen_url", "account", "store", "name", "max_events" })]
-    [DataRow("wait_for_event", new[] { "server_id", "after_sequence", "kinds", "scheme", "listen_url", "account", "store", "name", "timeout_ms" })]
+    [DataRow("get_events", new[] { "server_id", "after_sequence", "kinds", "scheme", "listen_url", "account", "store", "name", "change", "max_events" })]
+    [DataRow("wait_for_event", new[] { "server_id", "after_sequence", "kinds", "scheme", "listen_url", "account", "store", "name", "change", "timeout_ms" })]
     public async Task RunAsync_ToolsList_IncludesEachEventToolWithAnObjectInputSchemaAndADescription(string name, string[] properties)
     {
         await using var host = new ProgramTestHost(TestContext.CancellationToken);

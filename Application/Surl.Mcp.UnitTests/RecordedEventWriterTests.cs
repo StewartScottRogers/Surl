@@ -130,7 +130,7 @@ public sealed class RecordedEventWriterTests
             StringAssert.Contains(EventToolFilter.EventProperties, "\"" + kind + "\"", type.Name);
             Assert.Contains(kind, EventToolFilter.AllKinds, type.Name);
             var filter = new EventToolFilter(new Surl.Api.SurlEventQuery(), new HashSet<string> { kind });
-            Assert.IsTrue(filter.IsOfKind(surlEvent), type.Name);
+            Assert.IsTrue(filter.Matches(surlEvent), type.Name);
 
             var sample = Samples.SingleOrDefault(candidate => candidate.GetType() == type);
             Assert.IsNotNull(sample, $"{type.Name} needs a sample in Samples");

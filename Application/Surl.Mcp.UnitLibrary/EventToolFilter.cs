@@ -7,13 +7,14 @@ namespace Surl.Mcp;
 /// <summary>
 /// The filters <c>get_exchanges</c>, <c>get_events</c> and <c>wait_for_event</c> take (ADR-0124 decision 8), read
 /// from a call's arguments: <c>scheme</c> and <c>listen_url</c> for all three, and <c>after_sequence</c>,
-/// <c>kinds</c>, <c>account</c>, <c>store</c> and <c>name</c> for the two event tools. Everything but <c>kinds</c> becomes the
-/// <see cref="SurlEventQuery"/> a .NET test would pass to <see cref="SurlServer"/>; <c>kinds</c>, which may name
-/// several kinds, is matched by <see cref="IsOfKind"/>.
+/// <c>kinds</c>, <c>account</c>, <c>store</c>, <c>name</c> and <c>change</c> for the two event tools. Everything but <c>kinds</c> and
+/// <c>change</c> becomes the <see cref="SurlEventQuery"/> a .NET test would pass to <see cref="SurlServer"/>;
+/// <c>kinds</c>, which may name several kinds, and <c>change</c> are matched by <see cref="Matches"/>.
 /// </summary>
 /// <param name="Query">The query <see cref="SurlServer.FindEvents"/>, <see cref="SurlServer.FindExchanges"/> and <see cref="SurlServer.WaitForEventAsync"/> take.</param>
 /// <param name="Kinds">The event kinds asked for, as <see cref="SurlEvent.KindName"/> names them, or <see langword="null"/> for any.</param>
-internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string>? Kinds)
+/// <param name="Change">The store change name asked for, or <see langword="null"/> for any; only a <see cref="StoreChangedEvent"/> of that change matches it.</param>
+internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string>? Kinds, StoreChangeName? Change = null)
 {
     /// <summary>The <c>scheme</c> and <c>listen_url</c> properties every one of the three tools' schemas holds.</summary>
     public const string SchemeAndListenUrlProperties = """
@@ -39,7 +40,9 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
             "store": { "type": "string", "enum": ["content", "mail", "bus", "accounts", "keyspace", "directory", "zones", "exchanges", "sessions", "producers", "uploads", "proxy_accounts", "tls_srp_accounts"],
               "description": "Only changes to this store; no other kind of event matches" },
             "name": { "type": "string", "minLength": 1,
-              "description": "Only changes to this name (a path, mailbox, topic, queue, key or account), exactly or as a segment prefix: /uploads matches /uploads and /uploads/a.txt but not /uploads2; case-sensitive; no other kind of event matches" }
+              "description": "Only changes to this name (a path, mailbox, topic, queue, key or account), exactly or as a segment prefix: /uploads matches /uploads and /uploads/a.txt but not /uploads2; case-sensitive; no other kind of event matches" },
+            "change": { "type": "string",
+              "description": "Only store changes of this name, e.g. seeded, written or deleted, or a custom store's own; a lower-case name of letters, digits and single underscores; no other kind of event matches" }
         """;
 
     /// <summary>Reads the filters <paramref name="arguments"/> give.</summary>
@@ -56,6 +59,17 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
             return $"listen_url is not an absolute URL: {listenUrlText.GetString()}";
         }
 
+        StoreChangeName? change = null;
+        if (arguments.TryGetProperty("change", out var changeText))
+        {
+            if (!StoreChangeName.TryCreate(changeText.GetString(), out var validChange))
+            {
+                return InvalidChangeMessage;
+            }
+
+            change = validChange;
+        }
+
         var query = new SurlEventQuery
         {
             Scheme = StringOrNull(arguments, "scheme"),
@@ -65,14 +79,22 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
             Name = StringOrNull(arguments, "name"),
             AfterSequence = arguments.TryGetProperty("after_sequence", out var after) ? after.GetWholeInt64() : 0,
         };
-        filter = new EventToolFilter(query, ReadKinds(arguments));
+        filter = new EventToolFilter(query, ReadKinds(arguments), change);
         return null;
     }
 
-    /// <summary>Whether <paramref name="surlEvent"/> is of a kind <see cref="Kinds"/> names; any when it names none.</summary>
+    /// <summary>The refusal of a <c>change</c> that is not a valid store change name (ADR-0200 decision 6).</summary>
+    internal const string InvalidChangeMessage = "change must be a lower-case name of letters, digits and single underscores";
+
+    /// <summary>
+    /// Whether <paramref name="surlEvent"/> is of a kind <see cref="Kinds"/> names (any when it names none) and, when
+    /// <see cref="Change"/> is given, is a <see cref="StoreChangedEvent"/> of that change.
+    /// </summary>
     /// <param name="surlEvent">An event the query matched.</param>
-    /// <returns><see langword="true"/> when it is.</returns>
-    public bool IsOfKind(SurlEvent surlEvent) => Kinds is null || Kinds.Contains(surlEvent.KindName);
+    /// <returns><see langword="true"/> when it does.</returns>
+    public bool Matches(SurlEvent surlEvent) =>
+        (Kinds is null || Kinds.Contains(surlEvent.KindName))
+        && (Change is null || (surlEvent is StoreChangedEvent changed && changed.Change.Equals(Change.Value)));
 
     /// <summary>The kind of every <see cref="SurlEvent"/> record the abstractions export, named by <c>ReadAllKinds</c>, as <see cref="SurlEvent.KindName"/> spells it, in ordinal order (ADR-0171).</summary>
     internal static IReadOnlyList<string> AllKinds => ReadAllKinds();

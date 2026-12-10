@@ -63,7 +63,7 @@ public static class GetEventsTool
         IReadOnlyList<SurlEvent> found, EventToolFilter filter, long droppedEventCount, JsonElement arguments)
     {
         var maxEvents = arguments.TryGetProperty("max_events", out var max) ? max.GetWholeInt32() : DefaultMaxEvents;
-        var matching = found.Where(filter.IsOfKind).Take(maxEvents + 1).ToList();
+        var matching = found.Where(filter.Matches).Take(maxEvents + 1).ToList();
         return ToolResults.FromObject(writer =>
         {
             writer.WriteStartArray("events");

@@ -122,7 +122,7 @@ public static class WaitForEventTool
             while (true)
             {
                 var surlEvent = await server.WaitForEventAsync(query, Timeout.InfiniteTimeSpan, deadlineOrCancelled.Token);
-                if (filter.IsOfKind(surlEvent))
+                if (filter.Matches(surlEvent))
                 {
                     return surlEvent;
                 }
