@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests, Protocols/FileTransfer/Surl.Protocol.Smb.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Smb.UnitTests, Conformance/Surl.Conformance.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2544 — Refuse an out-of-space upload at the write so SFTP, SCP and SMB clients see it
 
@@ -46,3 +46,4 @@ write, or at open, whether the fault rule refuses this upload.
 - 2026-12-10: Design (ADR-0129 Amendment 2): `ContentUploadSession.RefuseIfOutOfSpaceAsync` asks the fault plan once per session (same StoreWrite point and FaultAppliedEvent) and ends the session TooLarge with WasRefusedAsOutOfSpace; the commit no longer asks again once asked. SFTP asks before each WRITE, SMB before each write, SCP at open (before the header ack). `WriteAtAsync` never asks, so FTP, TFTP, HTTP and the extended servers (GCS and Azure tests failed when it did) keep commit-time refusal. SCP's commit-time no-space branch was deleted (no caller). Replies unchanged from BL-2534: SFTP SSH_FX_FAILURE "No space left on device", SCP "scp: <path>: No space left on device", SMB STATUS_DISK_FULL (the close after a refused write also answers DISK_FULL).
 - 2026-12-10: Curl measured after the change, pinned builds, live surl with --fault out-of-space: SFTP (8.21.0) exit 79 `curl: (79) Error in the SSH layer`; SCP (8.21.0) exit 25 `curl: (25) failed to send file`; SMB (static-curl 8.21.0) exit 25 `curl: (25) Upload failed (at start/before it took off)`; all nothing stored. Conformance tests renamed Upload_OutOfSpaceFault_Exits79/25/25AndStoresNothing and pin exit code and stderr. FTP (exit 70), HTTP, TFTP and --max-filesize conformance tests unchanged and green (299 passed, 11 skipped in the conformance project).
 - 2026-12-10: Coverage measured (-Library <name>.UnitLibrary, one per run), 0 failing members each: Surl.Content.UnitLibrary, Surl.Protocol.Ssh.UnitLibrary, Surl.Protocol.Smb.UnitLibrary.
+- 2026-12-10: Doing -> Done. Out-of-space refusal now arrives at the write (SFTP, SCP, SMB); curl exits 79, 25, 25 and the Upload_OutOfSpaceFault conformance tests pin them
