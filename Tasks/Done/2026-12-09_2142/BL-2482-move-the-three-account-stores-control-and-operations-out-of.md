@@ -8,7 +8,7 @@ depends-on: [BL-2470, BL-2478]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2482 — Move the three account stores' control and operations out of ComposedStores into their own registrations
 
@@ -31,12 +31,12 @@ names are as ADR-0200 gives them (for example `add_account`, `set_password`, `re
 
 ## Acceptance criteria
 
-- [ ] `AccountStoreRegistration`, `ProxyAccountStoreRegistration` and `TlsSrpAccountStoreRegistration` (or ADR-0200's names) exist, and `ComposedStores` keeps only one-line forwards for the account members listed above.
-- [ ] Every existing account, proxy-account and TLS-SRP test in `Surl.Composition.UnitTests` passes unchanged.
-- [ ] A test runs each account operation through BL-2478's generic call and shows the same result and events as the typed member, an added account reaching its mail included.
-- [ ] A test shows no generic list or read operation's written members contain a password's bytes.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] `AccountStoreRegistration`, `ProxyAccountStoreRegistration` and `TlsSrpAccountStoreRegistration` (or ADR-0200's names) exist, and `ComposedStores` keeps only one-line forwards for the account members listed above.
+- [x] Every existing account, proxy-account and TLS-SRP test in `Surl.Composition.UnitTests` passes unchanged.
+- [x] A test runs each account operation through BL-2478's generic call and shows the same result and events as the typed member, an added account reaching its mail included.
+- [x] A test shows no generic list or read operation's written members contain a password's bytes.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -48,3 +48,4 @@ names are as ADR-0200 gives them (for example `add_account`, `set_password`, `re
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 5 (BL-2460): each of the three stores names its operations `add_account`, `set_password`, `remove_account`, `list_accounts` (the store disambiguates); a list returns names only.
 - 2026-12-09: Backlog -> Deferred. Split into BL-2504, BL-2505 so the account stores move in parallel on disjoint files (coordinator request 2026-12-09); close with close-split once both are Done
+- 2026-12-09: Deferred -> Done. Closed by its parts, all Done: BL-2504, BL-2505

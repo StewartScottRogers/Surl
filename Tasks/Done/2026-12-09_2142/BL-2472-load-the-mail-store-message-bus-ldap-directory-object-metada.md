@@ -8,7 +8,7 @@ depends-on: [BL-2471]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: FR-058
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2472 — Load the mail store, message bus, LDAP directory, object metadata index and DNS zones through ISurlStore.LoadAsync
 
@@ -35,11 +35,11 @@ names where they differ from the store name (for example `objects` for the index
 
 ## Acceptance criteria
 
-- [ ] For each of the five stores, a test over an in-memory `IContentFileSystem` shows `LoadAsync` reads the same files the old loader reads and yields equal contents.
-- [ ] For each of the five, a test with a malformed file shows `LoadAsync` fails with the exact `<reason>` text the old loader gives, the text `surl: (37) Could not read <file>: <reason>` is built from.
-- [ ] A test shows the `IStoreFolder` over `IContentFileSystem` is rooted at `<data directory>/.surl/<folder>` and refuses a name that leaves it.
-- [ ] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] For each of the five stores, a test over an in-memory `IContentFileSystem` shows `LoadAsync` reads the same files the old loader reads and yields equal contents.
+- [x] For each of the five, a test with a malformed file shows `LoadAsync` fails with the exact `<reason>` text the old loader gives, the text `surl: (37) Could not read <file>: <reason>` is built from.
+- [x] A test shows the `IStoreFolder` over `IContentFileSystem` is rooted at `<data directory>/.surl/<folder>` and refuses a name that leaves it.
+- [x] `dotnet build Application/Surl.Composition.UnitLibrary -warnaserror` is clean.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -51,3 +51,4 @@ names where they differ from the store name (for example `objects` for the index
 - 2026-12-09: Created.
 - 2026-12-09: ADR-0200 decision 2 (BL-2460): `LoadAsync(StoreLoadContext, ...)` throws `StoreLoadException(filePath, reason)` for a malformed file and the composition maps it to `surl: (37) Could not read <file>: <reason>`; folder names are exactly today's paths (`bus` with the legacy `mqtt/retained-messages` read through `StateRoot`, `mail`, `ldap` for directory, `objects` for content, `dns` for zones).
 - 2026-12-09: Backlog -> Deferred. Split into BL-2500, BL-2506, BL-2507, BL-2508, BL-2509, BL-2510 so the folder and the five loads run in parallel (coordinator request 2026-12-09); close with close-split once all are Done
+- 2026-12-09: Deferred -> Done. Closed by its parts, all Done: BL-2500, BL-2506, BL-2507, BL-2508, BL-2509, BL-2510
