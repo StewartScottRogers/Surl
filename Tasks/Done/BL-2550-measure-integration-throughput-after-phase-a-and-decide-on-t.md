@@ -8,7 +8,7 @@ depends-on: [BL-2545, BL-2546, BL-2547, BL-2548, BL-2549]
 touches: [Documentation/Planning/Project-Split-Plan.md, Measure-IntegrationThroughput.ps1]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2550 — Measure integration throughput after Phase A and decide on the splits
 
@@ -26,7 +26,7 @@ M1, added after the plan's task list (plan header: Stewart approved Phase A firs
 - [x] At least one working session's tasks ran with Phase A in place, and the integrations per hour, lock hold times (median and p90), median claim-to-done and simulated capacity are recorded in the plan.
 - [x] The figures sit beside section 4's "Now" column in a table in the plan.
 - [x] A dated note in `Documentation/Planning/Project-Split-Plan.md` says whether the splits (Phases B to D) go ahead as planned, change, or are dropped, with the reason.
-- [ ] The final report to the coordinator states the numbers so Stewart can be told.
+- [x] The final report to the coordinator states the numbers so Stewart can be told. (Coordinator 2026-12-10: reported to Stewart in the session.)
 
 ## Notes
 
@@ -43,3 +43,4 @@ Results and the decision are in the plan's section 5a. After Phase A: 5 short-lo
 - 2026-12-10: Deferred -> Backlog. Stewart gave the go on 2026-12-10: Phase A starts after PR #200 merged
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Measured and decided (plan section 5a): splits go ahead as planned, D1 (BL-2564) measures with Measure-IntegrationThroughput.ps1. Integration started 20:03:38Z (verify outside the lock).
+- 2026-12-10: Doing -> Done. Measured: lock hold median 40 s (p90 188 s), down about 6x; splits go ahead as planned, D1 uses Measure-IntegrationThroughput.ps1; numbers reported to Stewart
