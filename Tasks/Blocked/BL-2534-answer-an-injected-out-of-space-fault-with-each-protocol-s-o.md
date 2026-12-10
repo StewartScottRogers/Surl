@@ -29,16 +29,20 @@ Check every other upload path on the content store (FTP, SCP, TFTP, WebDAV-like 
 
 ## Acceptance criteria
 
-- [ ] Reproduce the SMB success-on-fault with a failing test first.
-- [ ] Where `RefusedByFaultRuleId` (or the store's out-of-space result) is set: SMB close answers `STATUS_DISK_FULL`,
+- [x] Reproduce the SMB success-on-fault with a failing test first.
+- [x] Where `RefusedByFaultRuleId` (or the store's out-of-space result) is set: SMB close answers `STATUS_DISK_FULL`,
       SFTP `SSH_FX_FAILURE` with a no-space message (or the spec's no-space status), HTTP 507 Insufficient Storage, and
       every other upload path checked answers its protocol's no-space reply (FTP 452, TFTP error 3); list each in the Log.
 - [ ] Where upstream curl speaks the protocol, its exit code for each reply is measured with the pinned build (or an
       existing pin is cited) and recorded in the Log; the `--max-filesize` answers are unchanged.
-- [ ] One byte-script test per protocol asserts the status and text.
-- [ ] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
+- [x] One byte-script test per protocol asserts the status and text.
+- [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
 
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G2).
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Delivered. New `ContentUploadSession.WasRefusedAsOutOfSpace` (true only when the commit was refused by an out-of-space fault rule, never for `--max-filesize`). Replies, before -> after: SMB close SUCCESS -> STATUS_DISK_FULL (the failing SMB test came first and showed success); SFTP close FAILURE "File too large"/"Write failed" -> SSH_FX_FAILURE "No space left on device"; SCP "scp: <path>: write error" -> "scp: <path>: No space left on device"; HTTP PUT 413 -> 507 Insufficient Storage; FTP "552 Upload exceeds the size limit" -> "552 Insufficient storage space" (552 kept, not 452: curl maps 552 to CURLE_REMOTE_DISK_FULL, exit 70 after a 150, per the existing pin noted in FtpCommandResponder); TFTP already ERROR 3 "Disk full or allocation exceeded" (fixture-backed test existed, unchanged). `--max-filesize` answers unchanged. The extended object servers (S3, Azure, GCS, OCI, CoAP, MCP) were not changed (outside this task's touches) and are not audited for this.
+- 2026-12-10: Curl measured with Record-CurlExchange.ps1 and the pinned 8.21.0: HTTP 507 on -T upload exits 0, and 22 with -f. Not measured: SFTP, SCP and SMB statuses (the script has no canned server for them) and FTP's new 552 text (code unchanged, so exit 70 stands from the existing pin). Criterion 3 left unticked.
+- 2026-12-10: Coverage measured after the final rebase, 0 failing members each: Content, Smb, Ssh, Http, Ftp. Fast tests: 83 test projects, all Passed.
+- 2026-12-10: Doing -> Blocked. Code delivered and measured; curl exit codes for the SFTP, SCP and SMB no-space replies not measured (Record-CurlExchange has no canned server for them); needs a live-surl curl measurement or acceptance by the coordinator
