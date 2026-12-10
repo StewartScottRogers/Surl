@@ -43,3 +43,4 @@ From the 2026-12-09 correctness review:
 ## Log
 
 - 2026-12-09: Created by the coordinator from the correctness review (considered findings 3, 4, 5).
+- 2026-12-09: Backlog -> Doing.
