@@ -8,7 +8,7 @@ depends-on: [BL-2475, BL-2479, BL-2480, BL-2481, BL-2501, BL-2502, BL-2503, BL-2
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2484 — Build ComposedStores from the store registry alone
 
@@ -53,3 +53,4 @@ says so.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): depends on the parts BL-2482 and BL-2483 were split into (BL-2501 to BL-2505) instead of the two parents. Kept whole-project Composition touches: changing the constructor reaches the nine test files that build `ComposedStores` directly. Criterion 4 gains the partial files, since after BL-2498 `ComposedStores.cs` alone is already short; the `redisKeyspace`, `dnsZones` and `ldapServer` fields that BL-2483 was to remove go here under criterion 1. No task but BL-2495 waits on this one now: BL-2487 and BL-2489 no longer do.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Delivered. ComposedStores takes a StoreRegistry (plus MaxSnapshotBytes) and derives its order with StoreOrdering; StoreOrder removed; typed forwards find registrations via GetStore/FindHeld (new, with ComposedStoreRegistration.Subject as the Instance of keyspace/zones/directory). ComposeStores registers stores in the old sequence; the built-ins declare no Dependencies, so that sequence is the derived tie-break order. TLS-SRP accounts are now composed before ComposeStores (ComposeServing takes a factory) so they register in place. Measure-CodeQuality -Library Surl.Composition.UnitLibrary: 0 failing members.
+- 2026-12-09: Doing -> Done. ComposedStores is built from the store registry alone and derives its reset order
