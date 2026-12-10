@@ -30,8 +30,8 @@ needs it, and say why in the Log.
 
 ## Acceptance criteria
 
-- [ ] The Log records the step timings of at least three recent `Publish osx-x64` jobs and where the time goes.
-- [ ] `release.yml` is changed so the job does less work or the same work faster, and the change keeps every platform's fast tests run somewhere in CI (named in the Log).
+- [x] The Log records the step timings of at least three recent `Publish osx-x64` jobs and where the time goes.
+- [x] `release.yml` is changed so the job does less work or the same work faster, and the change keeps every platform's fast tests run somewhere in CI (named in the Log).
 - [ ] A dispatched `release.yml` run on the change passes, and its `Publish osx-x64` time is recorded in the Log beside the earlier ones.
 
 ## Notes
@@ -40,3 +40,14 @@ needs it, and say why in the Log.
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Started 22:17 UTC by a subagent. Step timings (seconds) of `Publish osx-x64` jobs, from `gh api .../jobs/<id>`:
+  | job | total | setup-dotnet | Publish | Publish surl-mcp | Fast tests |
+  | 149508019076 (PR #202, cancelled) | 2727 | 35 | 677 | 383 | 1578+ (cancelled at the limit) |
+  | 149367669648 | 1542 | 44 | 574 | 307 | 580 |
+  | 149348404162 | 1393 | 24 | 532 | 264 | 523 |
+  | 149262436055 | 2413 | 25 | 591 | 279 | 1476 |
+  | 149065300371 | 985 | 23 | 398 | 162 | 368 |
+  | 148941884113 | 1126 | 30 | 365 | 212 | 480 |
+  | 148885502340 | 1586 | 45 | 518 | 275 | 706 |
+  The two native publishes take 9 to 18 minutes and are steady; the fast tests (which rebuild the whole solution, as `dotnet test` without `--no-build`) take 6 to 26 minutes and are the variance that pushed the job over 45. The limit is not raised: publish plus smoke tests alone finish in about 17 minutes at worst, so the work does not need more time.
+- 2026-12-10: Change: the fast tests moved out of the `publish` job into a `fast-tests` job beside it (win-arm64, linux-arm64, osx-x64: the same three legs as before), which builds once (`dotnet build -c Release`) and tests with `--no-build`; `release` now needs it. The two run in parallel, so each is inside 45 minutes on its own and a slow test run no longer cancels a publish. Fast tests stay on every platform: windows-latest, ubuntu-latest and macos-latest in ci.yml's `test` job, and win-arm64, linux-arm64 and osx-x64 in release.yml's `fast-tests` job.
