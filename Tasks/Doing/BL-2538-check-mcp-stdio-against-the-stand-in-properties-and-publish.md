@@ -34,3 +34,4 @@ From the 2026-12-10 stand-in fitness audit (documentation only, unverified in co
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G9).
+- 2026-12-10: Backlog -> Doing.
