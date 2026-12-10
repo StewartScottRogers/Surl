@@ -42,3 +42,4 @@ and the XML docs where they list the filters.
 ## Log
 
 - 2026-12-09: Created.
+- 2026-12-09: Backlog -> Doing.
