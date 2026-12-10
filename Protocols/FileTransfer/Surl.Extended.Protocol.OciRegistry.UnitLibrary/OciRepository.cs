@@ -224,14 +224,15 @@ internal sealed class OciRepository
     /// <param name="digest">The blob's digest.</param>
     /// <param name="cancellationToken">Cancels the commit.</param>
     /// <returns>
-    /// <see langword="false"/> when the store does not permit the commit or the rename, as over a
-    /// read-only blob file; the staging file is then deleted.
+    /// <see langword="null"/> when the blob is stored; <see cref="OciError.Unavailable"/> when an
+    /// out-of-space fault rule refused the commit; else <see cref="OciError.Denied"/> when the store does
+    /// not permit the commit or the rename, as over a read-only blob file (the staging file is then deleted).
     /// </returns>
-    public async Task<bool> StoreBlobAsync(OciUploadSession session, OciDigest digest, CancellationToken cancellationToken)
+    public async Task<OciError?> StoreBlobAsync(OciUploadSession session, OciDigest digest, CancellationToken cancellationToken)
     {
         CreateAlgorithmFolder(digest);
 
-        // Never TooLarge here: an upload past the limit was answered 413 before it could complete.
+        // Never TooLarge for the limit here: an upload past it was answered 413 before it could complete.
         _ = await session.Staging.CommitAsync(cancellationToken);
         var staged = store.MapRequestPathForCaller(session.StagingPath, caller);
         var isStored = store.RenameEntry(staged, store.MapRequestPathForCaller(digest.BlobPathIn(Name), caller)) == ContentChangeResult.Done;
@@ -240,7 +241,7 @@ internal sealed class OciRepository
             store.DeleteFile(staged);
         }
 
-        return isStored;
+        return isStored ? null : session.Staging.WasRefusedAsOutOfSpace ? OciError.Unavailable : OciError.Denied;
     }
 
     /// <summary>

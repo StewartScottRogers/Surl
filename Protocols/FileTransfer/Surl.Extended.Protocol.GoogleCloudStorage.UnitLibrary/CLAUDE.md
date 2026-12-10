@@ -147,3 +147,5 @@ This library references `Surl.Protocol.Abstractions`, `Surl.Content` and `Surl.H
 `Surl.HttpMessage`), nothing else (`ProtocolIsolationTests`). It never constructs a transport type. Tests
 replay request bytes written from the XML API pages through `InMemoryConnection` on an
 `InMemoryContentFileSystem`, judged by the hand-written `UnitTestGcsAuthenticationPolicy`.
+
+- An out-of-space fault rule refusing a commit (`ContentUploadSession.WasRefusedAsOutOfSpace`, BL-2566, ADR-0129 amendment 3) is `503 ServiceUnavailable` in the XML API (`GcsUploadStaging.CommitRefusal`) and `503 backendError` (`GcsJsonError.OutOfSpace`) in the JSON API, in place of `403 AccessDenied` and `403 forbidden`; the size-limit replies are unchanged.

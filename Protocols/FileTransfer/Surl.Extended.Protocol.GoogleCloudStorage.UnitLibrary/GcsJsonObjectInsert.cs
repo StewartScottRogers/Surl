@@ -253,7 +253,7 @@ internal sealed class GcsJsonObjectInsert(ContentStore store, GcsObjectPropertie
 
         if (await upload.Session.CommitAsync(cancellationToken) != ContentUploadResult.Written)
         {
-            return insertion.Reply.JsonError(GcsJsonError.Forbidden);
+            return insertion.Reply.JsonError(GcsUploadStaging.JsonCommitRefusal(upload.Session.WasRefusedAsOutOfSpace));
         }
 
         var (refusal, _) = await putObject.StoreMetadataAsync(upload.RawBucket, upload.RawName, insertion.Caller, upload.Mapping, metadata, digests.ETag, digests.Crc32cValue, insertion.Reply.Now, cancellationToken);

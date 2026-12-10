@@ -322,7 +322,7 @@ public sealed class GcsJsonObjectCopyTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_CopyWhenTheStoreRunsOutOfSpaceAtTheCommit_Is403ForbiddenAndStoresNothing()
+    public async Task ServeAsync_CopyWhenTheStoreRunsOutOfSpaceAtTheCommit_Is503BackendErrorAndStoresNothing()
     {
         var harness = new GcsServerHarness(exposure: GcsServerHarness.Writable, storeFaults: new ScriptedFaultPlan(new FaultRule("full", FaultKind.OutOfSpace)));
         harness.CreateFolder("photos");
@@ -330,7 +330,7 @@ public sealed class GcsJsonObjectCopyTests
 
         var response = await harness.SendWithBearerAsync("POST", Copy);
 
-        Assert.AreEqual(ForbiddenError, response);
+        Assert.AreEqual(JsonError("503 Service Unavailable", "Service is unable to handle request.", "backendError", domain: "usageLimits"), response);
         Assert.AreEqual(ContentEntryKind.None, harness.EntryKind("photos/b.txt"));
     }
 

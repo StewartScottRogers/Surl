@@ -102,7 +102,7 @@ internal sealed class GcsJsonObjectAssembly(ContentStore store, GcsObjectPropert
         var digests = hashes.Finish();
         if (await session.CommitAsync(cancellationToken) != ContentUploadResult.Written)
         {
-            return (GcsJsonError.Forbidden, null, null);
+            return (GcsUploadStaging.JsonCommitRefusal(session.WasRefusedAsOutOfSpace), null, null);
         }
 
         var (refusal, _) = await putObject.StoreMetadataAsync(destination.RawBucket, destination.RawName, caller, mapping, destination.Metadata, digests.ETag, digests.Crc32cValue, now, cancellationToken);

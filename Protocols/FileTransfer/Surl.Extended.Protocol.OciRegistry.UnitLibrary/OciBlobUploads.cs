@@ -259,9 +259,9 @@ internal sealed class OciBlobUploads(ContentStore store, OciServerState state, O
             return reply.Error(OciError.DigestInvalid);
         }
 
-        if (!await repository.StoreBlobAsync(session, digest, cancellationToken))
+        if (await repository.StoreBlobAsync(session, digest, cancellationToken) is { } refusal)
         {
-            return reply.Error(OciError.Denied);
+            return reply.Error(refusal);
         }
 
         return reply.Empty(Created, new("Location", $"/v2/{repository.Name}/blobs/{digest}"), new("Docker-Content-Digest", digest.ToString()));

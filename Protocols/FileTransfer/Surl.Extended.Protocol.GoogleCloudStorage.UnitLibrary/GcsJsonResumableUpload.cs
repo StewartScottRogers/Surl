@@ -258,7 +258,7 @@ internal sealed class GcsJsonResumableUpload(ContentStore store, GcsObjectProper
         await staging.Uploads.RemoveAsync(upload);
         if (refusal is not null)
         {
-            return reply.JsonError(refusal == GcsError.AccessDenied ? GcsJsonError.Forbidden : GcsJsonError.QuotaExceeded);
+            return reply.JsonError(JsonRefusalOfCommit(refusal));
         }
 
         var mapping = store.MapBucketRequestPathForCaller(upload.Target.ObjectPath, caller);
@@ -266,6 +266,12 @@ internal sealed class GcsJsonResumableUpload(ContentStore store, GcsObjectProper
 
         return reply.Json(resources.Object(Uri.UnescapeDataString(upload.Target.RawBucket), Uri.UnescapeDataString(upload.Target.RawName), stored!, digests));
     }
+
+    // A refused commit's XML error as the JSON row: no-space is backendError, a refused write forbidden, a full index quotaExceeded.
+    internal static GcsJsonError JsonRefusalOfCommit(GcsError refusal) =>
+        refusal == GcsError.ServiceUnavailable ? GcsJsonError.OutOfSpace
+        : refusal == GcsError.AccessDenied ? GcsJsonError.Forbidden
+        : GcsJsonError.QuotaExceeded;
 
     // 308 with the bytes persisted so far; none persisted, no Range.
     private static HttpAnswer Incomplete(GcsReply reply, long persisted) =>

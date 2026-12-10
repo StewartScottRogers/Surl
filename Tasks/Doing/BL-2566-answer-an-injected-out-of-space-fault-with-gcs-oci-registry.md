@@ -29,10 +29,10 @@ original protocol, judged by pinned upstream curl). Extended servers are judged 
 
 ## Acceptance criteria
 
-- [ ] The Log lists the McpServer commit reply before the change.
-- [ ] Each of GCS, OCI, CoAP, McpServer and RTSP answers its no-space reply when `WasRefusedAsOutOfSpace` is true; its size-limit reply is unchanged.
-- [ ] One byte-script test per server for the fault reply.
-- [ ] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed.
+- [x] The Log lists the McpServer commit reply before the change.
+- [x] Each of GCS, OCI, CoAP, McpServer and RTSP answers its no-space reply when `WasRefusedAsOutOfSpace` is true; its size-limit reply is unchanged.
+- [x] One byte-script test per server for the fault reply.
+- [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed.
 
 ## Notes
 
@@ -40,3 +40,7 @@ original protocol, judged by pinned upstream curl). Extended servers are judged 
 
 - 2026-12-10: Created, split from BL-2543.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Started by the BL-2566 subagent at about 2026-12-10 19:35 UTC (integration begun 19:54 UTC).
+- 2026-12-10: McpServer before the change: write_file under an out-of-space rule answered the tool error "the file is larger than --max-filesize" (the store answers TooLarge). Others before: GCS XML 403 AccessDenied, GCS JSON 403 forbidden, OCI 403 DENIED (commit result ignored, rename then failed), CoAP 4.04, RTSP ANNOUNCE and TEARDOWN 403 Forbidden.
+- 2026-12-10: After: GCS XML 503 ServiceUnavailable, GCS JSON 503 backendError, OCI 503 UNAVAILABLE, CoAP 5.03, McpServer tool error "no space left on the store", RTSP 503 Service Unavailable (pinned libcurl 8.21.0 completes an ANNOUNCE answered 503 with CURLcode 0, status 503). Size-limit replies unchanged. ADR-0129 amendment 3 records these and BL-2543's S3 and Azure choices.
+- 2026-12-10: Measured Surl.Extended.Protocol.GoogleCloudStorage, OciRegistry, Coap, McpServer and Surl.Protocol.Rtsp UnitLibrary: 0 failing members each, 100% line and branch.

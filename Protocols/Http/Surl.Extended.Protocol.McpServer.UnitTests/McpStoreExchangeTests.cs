@@ -28,6 +28,20 @@ public sealed class McpStoreExchangeTests
     }
 
     [TestMethod]
+    public async Task WriteFile_OutOfSpaceRule_AnswersAToolErrorSayingNoSpaceLeftNotTheFileSizeLimit()
+    {
+        ScriptedFaultPlan faults = new(new FaultRule("f1", FaultKind.OutOfSpace));
+        McpHttpHarness harness = new(exposure: Uploads, faults: faults);
+        string sessionId = await harness.InitializeAsync();
+
+        string response = await harness.PostAsync(WriteCall, $"Mcp-Session-Id: {sessionId}");
+
+        StringAssert.Contains(McpHttpHarness.BodyOf(response), "\"isError\":true");
+        StringAssert.Contains(McpHttpHarness.BodyOf(response), "no space left on the store");
+        Assert.DoesNotContain("--max-filesize", response);
+    }
+
+    [TestMethod]
     public async Task WriteFile_OutOfSpaceRuleForAnotherListener_StoresAndPublishesTheChangeOnTheExchange()
     {
         ScriptedFaultPlan faults = new(new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "mcp://127.0.0.1:1/" });

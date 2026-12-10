@@ -32,6 +32,30 @@ public sealed class GcsPutObjectTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_PutWhenAnOutOfSpaceRuleRefusesTheCommit_Is503ServiceUnavailableAndStoresNothing()
+    {
+        var harness = new GcsServerHarness(exposure: GcsServerHarness.Writable, storeFaults: new ScriptedFaultPlan(new FaultRule("full", FaultKind.OutOfSpace)));
+        harness.CreateFolder("photos");
+
+        var response = await harness.SendWithBearerAndBodyAsync("PUT", "/photos/a.txt", "hello world");
+
+        Assert.AreEqual(GcsServerHarness.ExpectedError("503 Service Unavailable", "ServiceUnavailable", "Service is unable to handle request."), response);
+        Assert.AreEqual(ContentEntryKind.None, harness.EntryKind("photos/a.txt"));
+    }
+
+    [TestMethod]
+    public void CommitRefusal_WhatRefusedTheCommit_IsTheRowThatCauseCallsFor()
+    {
+        Assert.AreSame(GcsError.ServiceUnavailable, GcsUploadStaging.CommitRefusal(wasRefusedAsOutOfSpace: true));
+        Assert.AreSame(GcsError.AccessDenied, GcsUploadStaging.CommitRefusal(wasRefusedAsOutOfSpace: false));
+        Assert.AreSame(GcsJsonError.OutOfSpace, GcsUploadStaging.JsonCommitRefusal(wasRefusedAsOutOfSpace: true));
+        Assert.AreSame(GcsJsonError.Forbidden, GcsUploadStaging.JsonCommitRefusal(wasRefusedAsOutOfSpace: false));
+        Assert.AreSame(GcsJsonError.OutOfSpace, GcsJsonResumableUpload.JsonRefusalOfCommit(GcsError.ServiceUnavailable));
+        Assert.AreSame(GcsJsonError.Forbidden, GcsJsonResumableUpload.JsonRefusalOfCommit(GcsError.AccessDenied));
+        Assert.AreSame(GcsJsonError.QuotaExceeded, GcsJsonResumableUpload.JsonRefusalOfCommit(GcsError.InsufficientQuota));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_PutWithoutAllowUploads_Is403AccessDeniedAndStoresNothing()
     {
         var harness = new GcsServerHarness();

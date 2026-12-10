@@ -277,7 +277,7 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
 
         if (await session.CommitAsync(cancellationToken) != ContentUploadResult.Written)
         {
-            return reply.Error(GcsError.AccessDenied);
+            return reply.Error(GcsUploadStaging.CommitRefusal(session.WasRefusedAsOutOfSpace));
         }
 
         var (refusal, generation) = await StoreMetadataAsync(request.Fields, target, caller, mapping, digests.ETag, digests.Crc32cValue, reply.Now, cancellationToken);

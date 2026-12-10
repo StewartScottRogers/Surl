@@ -96,3 +96,5 @@ it with request bytes measured from pinned upstream curl, with no network.
 
 Expected bytes come from a build pinned in `UpstreamCurlBuilds.json`, measured with
 `Record-CurlExchange.ps1`, and never from the Curl port (ADR-0003).
+
+- ANNOUNCE and the TEARDOWN that commits a recording answer `503 Service Unavailable` when an out-of-space fault rule refuses the commit (BL-2566, ADR-0129 amendment 3; pinned libcurl 8.21.0 completes it with status 503), and `403` for any other refused commit.

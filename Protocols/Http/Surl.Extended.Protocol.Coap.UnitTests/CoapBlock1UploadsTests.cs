@@ -1,4 +1,5 @@
 using Surl.Content;
+using Surl.Protocol.Abstractions;
 using static Surl.Extended.Protocol.Coap.CoapTestExchange;
 
 namespace Surl.Extended.Protocol.Coap;
@@ -166,6 +167,19 @@ public sealed class CoapBlock1UploadsTests
         var answer = await exchange.SendWithBodyAsync(CoapCode.Put, "missing/f", Body(16), Block(CoapOptionNumber.Block1, "0/1/16"));
 
         Assert.AreEqual(CoapCode.NotFound, answer.Code);
+    }
+
+    [TestMethod]
+    public async Task ContinueAsync_AnOutOfSpaceRuleRefusingTheCommit_Is503AtTheLastBlockAndStoresNothing()
+    {
+        var store = new CoapTestStore(CoapTestStore.Uploads, faults: new ScriptedFaultPlan(new FaultRule("full", FaultKind.OutOfSpace)));
+        await using var exchange = new CoapTestExchange(store);
+
+        await exchange.SendWithBodyAsync(CoapCode.Put, "f", Body(16), Block(CoapOptionNumber.Block1, "0/1/16"));
+        var last = await exchange.SendWithBodyAsync(CoapCode.Put, "f", "end", Block(CoapOptionNumber.Block1, "1/0/16"));
+
+        Assert.AreEqual(CoapCode.ServiceUnavailable, last.Code);
+        Assert.IsFalse(store.HasFile("f"));
     }
 
     [TestMethod]

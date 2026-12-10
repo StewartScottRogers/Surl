@@ -142,11 +142,13 @@ internal sealed class CoapBlock1Uploads(ContentStore store, TimeProvider clock, 
     private async Task<CoapResponse> CommitAsync(Upload upload, CoapBlockOption block, CancellationToken cancellationToken)
     {
         await using var session = upload.Session;
-        // A session that stayed open was never too large, so a commit that is not written found
-        // its target turned into a directory or its directory gone: answered as absent.
+        // A session that stayed open was never past the size limit, so a commit that is not written
+        // was refused by an out-of-space fault rule (5.03 Service Unavailable, RFC 7252 section
+        // 5.9.3.4; BL-2566, ADR-0129 amendment 3), or found its target turned into a directory or its
+        // directory gone: answered as absent.
         if (await session.CommitAsync(cancellationToken) != ContentUploadResult.Written)
         {
-            return CoapResponse.Bare(CoapCode.NotFound);
+            return CoapResponse.Bare(session.WasRefusedAsOutOfSpace ? CoapCode.ServiceUnavailable : CoapCode.NotFound);
         }
 
         var echoed = CoapBlockOption.At(block.Offset, false, UsedSizeExponent(block)).ToOption(CoapOptionNumber.Block1);

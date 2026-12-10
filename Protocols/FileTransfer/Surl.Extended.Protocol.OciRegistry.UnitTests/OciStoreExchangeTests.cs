@@ -32,6 +32,17 @@ public sealed class OciStoreExchangeTests
     }
 
     [TestMethod]
+    public async Task Upload_UnderAnOutOfSpaceRule_Is503UnavailableAndStoresNothing()
+    {
+        var harness = OciRegistryServerHarness.WithStoreFaults(new ScriptedFaultPlan(new FaultRule("f1", FaultKind.OutOfSpace)));
+
+        var response = await UploadBlobAsync(harness);
+
+        Assert.AreEqual(OciRegistryServerHarness.ExpectedError("503 Service Unavailable", "UNAVAILABLE", "service unavailable"), response);
+        Assert.IsNull(harness.ReadFile($"app/blobs/sha256/{OciRegistryServerHarness.Sha256Of(Content)["sha256:".Length..]}"));
+    }
+
+    [TestMethod]
     public async Task Upload_UnderAnOutOfSpaceRuleForAnotherListenUrl_IsStored()
     {
         var rule = new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "oci://127.0.0.1:9999/" };

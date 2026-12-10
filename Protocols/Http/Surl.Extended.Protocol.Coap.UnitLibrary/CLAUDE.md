@@ -116,3 +116,5 @@ diagnostic text after a space as the UTF-8 payload) is the response, publishing 
 that does not fit, or another kind, is noted and not applied.
 
 **Command-stage delay and drop** (ADR-0144 amendment 1, BL-943): `CoapRequestFaults.ApplyAsync` also applies a `delay` rule (held on the exchange's clock, idle clock paused) and a `drop` rule (no answer is sent for that request; a dropped CON is cached with no bytes so its retransmissions get nothing). The answer delegate of `CoapFlowSession` returns `null` for a drop.
+
+- A Block1 upload whose commit an out-of-space fault rule refused (BL-2566, ADR-0129 amendment 3) is `5.03 Service Unavailable`, not `4.04`.

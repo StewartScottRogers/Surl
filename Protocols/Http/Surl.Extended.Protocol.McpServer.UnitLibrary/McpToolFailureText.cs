@@ -18,6 +18,9 @@ public static class McpToolFailureText
     /// <summary>A write past <c>--max-filesize</c>.</summary>
     public const string LargerThanMaxFilesize = "the file is larger than --max-filesize";
 
+    /// <summary>A write an out-of-space fault rule refused (BL-2566).</summary>
+    public const string NoSpaceLeftOnTheStore = "no space left on the store";
+
     /// <summary>A read whose answer would pass the message limit.</summary>
     public const string LargerThanOneMessage = "the file is larger than this server returns in one message";
 

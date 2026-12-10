@@ -527,14 +527,14 @@ public sealed class GcsJsonObjectInsertTests
     }
 
     [TestMethod]
-    public async Task ServeAsync_InsertWhenTheStoreRunsOutOfSpaceAtTheCommit_Is403ForbiddenAndStoresNothing()
+    public async Task ServeAsync_InsertWhenTheStoreRunsOutOfSpaceAtTheCommit_Is503BackendErrorAndStoresNothing()
     {
         var harness = new GcsServerHarness(exposure: GcsServerHarness.Writable, storeFaults: new ScriptedFaultPlan(new FaultRule("full", FaultKind.OutOfSpace)));
         harness.CreateFolder("photos");
 
         var response = await InsertAsync(harness, "uploadType=media&name=b.txt", "hello world");
 
-        Assert.AreEqual(ForbiddenError, response);
+        Assert.AreEqual(JsonError("503 Service Unavailable", "Service is unable to handle request.", "backendError", domain: "usageLimits"), response);
         Assert.AreEqual(ContentEntryKind.None, harness.EntryKind("photos/b.txt"));
     }
 

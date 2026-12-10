@@ -129,15 +129,17 @@ internal sealed partial class RtspRequestResponder
             : await RefuseUploadAsync(cseq, head.Method, path, announcement?.Result);
     }
 
-    // The description read whole is committed over <path>.sdp: 200 once stored, 403 when the
-    // store will not take it after all.
+    // The description read whole is committed over <path>.sdp: 200 once stored, 503 when an
+    // out-of-space fault rule refused it (RFC 2326 section 7.1.1 has no no-space status, so it is
+    // answered as a service that cannot take the request is; BL-2566, ADR-0129 amendment 3), 403
+    // when the store will not take it after all.
     private async Task<bool> StoreDescriptionAsync(string cseq, string method, string path, ContentUploadSession description)
     {
         var length = description.Length;
         var stored = await description.CommitAsync(context.CancellationToken);
         if (stored != ContentUploadResult.Written)
         {
-            return await RefuseAsync(RtspStatus.Forbidden, cseq, method, $"{path} could not be stored ({stored})");
+            return await RefuseAsync(CommitRefusalStatus(description), cseq, method, $"{path} could not be stored ({stored})");
         }
 
         context.Log.Note($"Stored {length} bytes at {path}");
@@ -176,9 +178,14 @@ internal sealed partial class RtspRequestResponder
         return await RespondAsync(ResponseHead(RtspStatus.Ok, cseq), null);
     }
 
-    // TEARDOWN of a recording session commits what it recorded; false when the location can no
-    // longer take a file, and the recording is then gone.
-    private async Task<bool> CommitRecordingAsync(RtspSession recorder)
+    // What a commit the store refused is answered with: 503 for an out-of-space fault rule, else 403.
+    private static HttpStatus CommitRefusalStatus(ContentUploadSession refused) =>
+        refused.WasRefusedAsOutOfSpace ? RtspStatus.ServiceUnavailable : RtspStatus.Forbidden;
+
+    // TEARDOWN of a recording session commits what it recorded; null when it is stored, else the
+    // status that refuses the TEARDOWN: the recording is then gone, because its location can no
+    // longer take a file (403) or an out-of-space fault rule refused it (503).
+    private async Task<HttpStatus?> CommitRecordingAsync(RtspSession recorder)
     {
         var recording = recorder.Recording!;
         recorder.Recording = null;
@@ -186,9 +193,11 @@ internal sealed partial class RtspRequestResponder
         var committed = await recording.CommitAsync(context.CancellationToken) == ContentUploadResult.Written;
         context.Log.Note(committed
             ? $"Stored {length} bytes at {recorder.PresentationPath}"
-            : $"Recording of {recorder.PresentationPath} discarded: its location can no longer take a file");
+            : recording.WasRefusedAsOutOfSpace
+                ? $"Recording of {recorder.PresentationPath} discarded: an out-of-space fault rule refused it"
+                : $"Recording of {recorder.PresentationPath} discarded: its location can no longer take a file");
 
-        return committed;
+        return committed ? null : CommitRefusalStatus(recording);
     }
 
     // The store's refusals of an upload: 404 where the directory it belongs in does not exist,
