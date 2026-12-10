@@ -8,7 +8,7 @@ depends-on: [BL-2504, BL-2484]
 touches: [Application/Surl.Composition.UnitLibrary/MailOwnerAgreement.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.Accounts.cs, Application/Surl.Composition.UnitLibrary/ComposedStores.cs, Application/Surl.Composition.UnitTests/ComposedStoresMailAgreementTests.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2511 — Keep the mail owner agreement's before set exact across a reset or restore of both mail and accounts
 
@@ -43,3 +43,4 @@ BL-2470 also left out-of-date doc comments in `ComposedStores.cs` (around the ol
 - 2026-12-09: Filed by the coordinator from BL-2470's report.
 - 2026-12-09: Backlog -> Doing.
 - 2026-12-09: Delivered. The before set is taken from the book as it is now at the start of every mail and accounts reset or restore step (not after the accounts step, which would erase the before an accounts-alone agreement needs), so it is exact for the next agreement. ComposedStores.cs doc comments updated.
+- 2026-12-09: Doing -> Done. Mail owner agreement's before set stays exact across a reset or restore of both stores
