@@ -8,7 +8,7 @@ depends-on: [BL-2491, BL-2465]
 touches: [Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests]
 requirement: FR-060
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2497 — Filter surl-mcp's event tools by store-change name
 
@@ -42,3 +42,4 @@ today's answers and the only schema change is the added property.
 
 - 2026-12-09: Created.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. get_events and wait_for_event take a change filter by store change name
