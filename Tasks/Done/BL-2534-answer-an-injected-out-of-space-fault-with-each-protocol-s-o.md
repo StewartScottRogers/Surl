@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Smb.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Smb.UnitTests, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests, Foundation/Surl.Content.UnitLibrary]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2534 — Answer an injected out-of-space fault with each protocol's own no-space reply
 
@@ -49,3 +49,4 @@ Check every other upload path on the content store (FTP, SCP, TFTP, WebDAV-like 
 - 2026-12-10: Coordinator: code pushed (62575a509). Remaining: measure pinned upstream curl's exit code and stderr for the SFTP, SCP, SMB and FTP fault replies against a live surl with an out-of-space --fault, record them here and pin each in a conformance test. Extended object servers moved to BL-2543.
 - 2026-12-10: Blocked -> Doing.
 - 2026-12-10: Curl measured against a live surl with `--fault out-of-space;scheme=<s>;path=<p>` and `--allow-uploads`, `-T` upload, pinned builds (SHA-256 checked): SFTP (reference 8.21.0, 0E773709...) exit 0, empty stderr, file not stored; SCP (same build) exit 0, empty stderr, file not stored; SMB (static-curl 8.21.0, 589C8E4D..., the only pinned Windows build with smb) exit 0, empty stderr, file not stored; FTP (reference build, `552 Insufficient storage space`) exit 70, `curl: (70) Exceeded storage allocation`, file not stored. For SFTP, SCP and SMB the refusal arrives at close and upstream curl does not act on that status, so curl reports success though the store refused the file; the replies are the protocols' correct no-space statuses, but a client sees them only if the refusal came during the write. Pinned as Integration tests `Upload_OutOfSpaceFault_*` in the four Upload conformance classes. Production code unchanged.
+- 2026-12-10: Doing -> Done. Code pushed in 62575a509; curl measured for SFTP, SCP, SMB and FTP and pinned in Integration conformance tests
