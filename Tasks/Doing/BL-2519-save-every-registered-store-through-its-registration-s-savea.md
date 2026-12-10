@@ -43,3 +43,4 @@ A store that keeps files under `--directory`, a test's own store included, is sa
 ## Log
 
 - 2026-12-09: Created by the coordinator from BL-2495's report.
+- 2026-12-09: Backlog -> Doing.
