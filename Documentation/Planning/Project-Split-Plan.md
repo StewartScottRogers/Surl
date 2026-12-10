@@ -517,6 +517,17 @@ ahead as planned, Phases B to D in the order of section 3, with one change to D1
   exists by then. BL-2551 to BL-2563 are unchanged. The coordinator rewrites BL-2564's text when
   it is claimed.
 
+## 5b. C0 decided (2026-12-10, BL-2551)
+
+[ADR-0206](Decisions/ADR-0206-composition-stores-cli-help-and-the-conformance-runners-get-their-own-projects.md) records
+the four project pairs, the seams and the reference directions. Reading the code on 2026-12-10 found what this plan did not
+list, and the ADR (decision 8) makes the chains handle it: `MailStoreRegistration.LoadAsync` and `AccountGroupExpansion`
+read `Surl.Cli` types (split so Stores never references Cli), `AdditionalStore` names `ComposedProtocolServices`,
+`MailOwnerAgreement`, `IdentifierRandomNumberGenerator` and `MailboxComposition` sit outside the plan's list, Stores needs
+`Surl.Control.UnitLibrary`, `Surl.Control.UnitTests` uses `AiHelpText`, and S3 edits `.claude/settings.json`,
+`.gitattributes`, `.gitignore`, `curl-port-phase-7.yml` and two skill files. Start condition 3 (master green in every `ci.yml`
+job, SHA recorded) and conditions 4 to 6 were not yet true when the ADR was written; the ADR's decision 11 has the state.
+
 ## 6. Follow-up tasks (for task-planner)
 
 1. **Find why Surl.Output.UnitTests takes 98 s on macOS for 104 tests.**

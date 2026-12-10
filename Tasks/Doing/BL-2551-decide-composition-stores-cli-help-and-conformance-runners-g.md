@@ -22,10 +22,10 @@ Plan C0 (section 3), sections 2.2 S1, S2, S3. Evidence: simulated capacity 6.94 
 
 ## Acceptance criteria
 
-- [ ] The ADR exists under `Documentation/Planning/Decisions/` with a row in the README index, marked "Decided by Claude under Stewart's delegation".
-- [ ] It states the four project pairs, their folders, seams and reference directions, and that Stores is a composition root.
-- [ ] It states that ADR-0099 decision 11 and ADR-0124 decision 2 are amended, and that ADR-0079 and ADR-0002 are not.
-- [ ] It records the rejected options of plan section 2.2 and the M1 outcome.
+- [x] The ADR exists under `Documentation/Planning/Decisions/` with a row in the README index, marked "Decided by Claude under Stewart's delegation".
+- [x] It states the four project pairs, their folders, seams and reference directions, and that Stores is a composition root.
+- [x] It states that ADR-0099 decision 11 and ADR-0124 decision 2 are amended, and that ADR-0079 and ADR-0002 are not.
+- [x] It records the rejected options of plan section 2.2 and the M1 outcome.
 - [ ] It records the master SHA the refactor branches from, with CI green on three OSes at that commit, and that `git worktree list` shows only the main checkout (plan section 5, conditions 1-6).
 
 ## Notes
@@ -38,3 +38,5 @@ Not a freeze task. Leaves plan section 5's start conditions to be verified befor
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10 13:27 local: Lane started. Wrote ADR-0206 (index row, plan section 5b). Every type, file and project it cites was grepped on factory/phase-1 at 380ff5763. Found beyond the plan: Cli use in MailStoreRegistration and AccountGroupExpansion, AdditionalStore -> ComposedProtocolServices, MailOwnerAgreement, IdentifierRandomNumberGenerator, MailboxComposition, Surl.Control reference, Surl.Control.UnitTests using AiHelpText, and the S3 file list (ADR-0206 decision 8).
+- 2026-12-10: Last criterion NOT met, so the task stays in Doing for the coordinator. State at 13:27: master is 72a9a972c; its ci.yml run has the Windows, Linux and macOS build-and-test jobs green but is marked failed (macOS "Upstream test cases" cancelled), so no all-green master SHA exists to record. `git worktree list` shows two locked lane worktrees besides the main checkout. Baseline Measure-CodeQuality report and the byte oracle (conditions 4 and 5) not made. Once a ci.yml run on master is green in every job, append the SHA to ADR-0206's Log and tick this box.

@@ -1,0 +1,167 @@
+# ADR-0206 — Composition stores, Cli help and the conformance runners get their own projects
+
+- **Status:** Accepted
+- **Date:** 2026-12-10
+- **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-10, in BL-2551, from
+  `Documentation/Planning/Project-Split-Plan.md` (sections 1.2, 2.2, 3 item C0, 5 and 5a). Stewart approved the plan and gave
+  the go on 2026-12-10.
+- **Amends:** [ADR-0099](ADR-0099-one-server-composition-for-surl-and-surl-api-and-surl-apis-programming-interface.md)
+  decision 11 (the composition roots are `Surl.Composition`, `Surl.Api`, `Surl.Mcp` and `Surl.Console`: `Surl.Composition.Stores`
+  joins them) and decision 1 (`Surl.Composition` is no longer the one place the stores are composed), and
+  [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) decision 2's composer wording (`Surl.Composition` "holds the composed
+  content store, mail store, message bus ..."; the stores' registry and facade now live in `Surl.Composition.Stores`).
+- **Does not amend:** [ADR-0079](ADR-0079-projects-are-grouped-in-category-folders.md) (no new category folder) or
+  [ADR-0002](ADR-0002-mirror-the-curl-ports-project-map.md) decision 3's table (none of the new projects is a horizontal library
+  a protocol server may reference).
+- **Builds on:** [ADR-0098](ADR-0098-surl-api-and-surl-mcp-join-surl-as-products.md) (three hosts),
+  [ADR-0200](ADR-0200-the-shared-stores-are-an-open-extension-point-keyed-by-store-name.md) (the store extension point),
+  [ADR-0083](ADR-0083-how-surl-serves-the-curl-ports-extended-protocols-and-how-they-are-tested.md) (the Curl port is never evidence),
+  [ADR-0202](ADR-0202-integrate-with-a-short-lock-verify-outside-confirm-inside.md) (short lock).
+
+## Context
+
+Measured in the plan (sections 1.2 and 5a): with the lock short, how many tasks run at once is the next constraint.
+`Surl.Composition.UnitLibrary` and its tests keep a task out of a wave more often than any other path (551 times on the board
+at 39914f4db); of the 87 Composition tasks since BL-1900, 78 name no protocol project and 51 are store work. The library has 48
+outgoing references. Simulated tasks per wave: 6.94 today, 7.77 with the stores split out, 8.06 with doc and test naming (N3).
+Help text edits rebuild and retest Composition, Api, Mcp, Control and Console, and the conformance tests are the long pole of
+CI on Linux and macOS. M1 (BL-2550, plan section 5a) decided on 2026-12-10 that the splits go ahead as planned, with D1
+measuring through `Measure-IntegrationThroughput.ps1`.
+
+## Decision
+
+1. **Four new project pairs**, each a `.UnitLibrary` and a `.UnitTests` in the same folder (ADR-0079), held to the quality gates
+   (100% line and branch coverage, complexity 10, CRAP 30):
+
+   | Library | Folder | Holds |
+   | --- | --- | --- |
+   | `Surl.Composition.Stores.UnitLibrary` (+ `.UnitTests`) | `Application/` | the store extension point and every shared store's composition, save, load, snapshot and restore (S1) |
+   | `Surl.Cli.Help.UnitLibrary` (+ `.UnitTests`) | `Application/` | `--help`, `--aihelp`, `--manual`, `--version` and the exit-code guidance text (S2) |
+   | `Surl.Conformance.UpstreamTestCases.UnitLibrary` (+ `.UnitTests`) | `Conformance/` | the interpreter for upstream curl's test cases and the tracked `UpstreamTestCases/` folder (S3) |
+   | `Surl.Conformance.CurlPort.UnitLibrary` (+ `.UnitTests`) | `Conformance/` | the ADR-0083 checks of the Curl port's client (S3) |
+
+   The solution folders are `/Application/` and `/Conformance/`, in ordinal order; the names sort so each `.UnitTests` follows its
+   library (`Surl.Cli.Help.*` before `Surl.Cli.UnitLibrary`; `Surl.Composition.Stores.*` before `Surl.Composition.UnitLibrary`;
+   `Surl.Conformance.CurlPort.*` and `Surl.Conformance.UpstreamTestCases.*` after `Surl.Conformance.UnitTests`).
+
+2. **Stores (S1) seam and moves.** The seam is ADR-0200's store extension point. It moves: `StoreRegistry`, `StoreDescription`,
+   `StoreRegistrationException`, `StoreOrdering`, `BuiltInStoreOrder`, `StoreFolderNames`, `SameNameStores`, `StoreLoadWalk`,
+   `DelegateStoreAdapter`, `AdditionalStore`, `LoadedServiceStore`, `ServiceState`, `ServiceStateLoadException`,
+   `StoresSavedWhenDisposed`, `TakenSnapshot`, `ComposedSnapshot`; `DataDirectoryLock`, `DataDirectoryLockOutcome`,
+   `DataDirectoryProbe`, `ContentFileSystemStoreFolder`; `CoreStoreRegistrations` and the 22 `*StoreRegistration.cs` files
+   (including those added since the plan, `ScriptedResponseStoreRegistration` for `routes` (ADR-0201), `XmppAccountStoreRegistration`
+   (ADR-0204) and `TelnetScriptStoreRegistration` (ADR-0205)); `ComposedStores.cs` and its 12 partials; the `Composed*` page and
+   result types (`ComposedFileContents`, `ComposedFolderEntry`, `ComposedFolderPage`, `ComposedKeyPage`, `ComposedLogPage`,
+   `ComposedMailboxInfo`, `ComposedMailMessage`, `ComposedMailMessagePage`, `ComposedMailMessageSummary`, `ComposedQueuePage`,
+   `ComposedReadOutcome`, `ComposedReadResult`) and `ComposedStoreException`; `AccountBookStoreOperations`,
+   `AccountOperationArguments`, `AccountGroupExpansion`. 72 files today.
+   `ComposedStores` moves whole, since a partial class cannot span assemblies.
+
+3. **What stays in Composition.** Server start and serving (`SurlServerComposition`, its `Start` partial, `ComposedServing`),
+   the protocol registrations and routing servers, TLS, authentication, SSH, faults and events, `ComposedProtocolServices`,
+   `ComposedControlTarget`, and **`CommandLineStoreSeeds`**, which stays so that Stores does not reference `Surl.Cli`.
+
+4. **Stores is a composition root.** It is added to `CompositionRoots` in `ProtocolIsolationTests.cs` (line 60, with its own
+   constant beside `Composition`); no protocol server, extended server or horizontal library may reference it, it references no
+   host, and `Surl.Composition.UnitLibrary` references it. Stores references `Surl.Protocol.Abstractions`, `Surl.Content`,
+   `Surl.Core`, `Surl.Output`, `Surl.Authentication`, `Surl.TlsSrp`, `Surl.MailStore`, `Surl.MessageBus`,
+   `Surl.Control.UnitLibrary` (for `IControlSnapshot`) and the protocol libraries that own a store type: `Surl.Protocol.Http`,
+   `Surl.Protocol.Ldap`, `Surl.Protocol.Telnet` and the extended Amqp0, AzureStorage, DnsQuery, GoogleCloudStorage, Kafka,
+   McpServer, Mqtt5, OciRegistry, Redis, S3 and Xmpp libraries. It never references `Surl.Cli`, a host or `Surl.Composition`.
+   The exact list is what the moved files `using` when C2 to C5 land. `Surl.Api`, `Surl.Mcp.UnitLibrary` and
+   `Surl.Control.UnitLibrary` change `using` lines only; `Surl.Api`'s public surface stays as it is. Cross-boundary `internal`
+   members of the moved types become `public` with XML documentation; `InternalsVisibleTo` (AOT-safe) is for
+   `Surl.Composition.Stores.UnitTests` and `Surl.Composition.UnitTests` only.
+
+5. **Cli help (S2).** `Surl.Cli.Help` takes `AiHelpText`, `AiHelpProse` (and its per-topic partials after B1),
+   `AiHelpExamples`, `AiHelpExample`, `AiHelpExamplePrecondition`, `AiHelpTopic`, `AiHelpTopics`, `HelpText`, `HelpLayout`,
+   `HelpAnswer`, `ManualText` (per-section partials after B2), `ExitCodeGuidance`, `ExitCodeGuidanceTable` and `VersionText`.
+   `OptionHelp`, `HelpCategories` and `HelpCategory` stay in `Surl.Cli`, because the option table uses them, and Help references
+   `Surl.Cli` one way. **Prerequisite (C7):** `CommandLineOutcome` today names `HelpText`, `AiHelpText`, `ManualText` and
+   `VersionText` and is the only non-help Cli file that does. It carries what was asked (the request and its subject), and the
+   hosts render it: `CommandLineRunner` in `Surl.Console` and `AiHelpResourceProvider` in `Surl.Mcp.UnitLibrary`. The completeness
+   tests keep their names (`AiHelpFactsTests`, `AiHelpTextTests`, `ManualTextTests`, `HelpTextTests`,
+   `CommandLineRunnerAiHelpTests`); C8 changes root `CLAUDE.md`'s `--aihelp` convention to name the new project.
+
+6. **Conformance (S3).** `Surl.Conformance.UpstreamTestCases` takes the upstream test-case interpreter and
+   `Conformance/Surl.Conformance.UnitTests/UpstreamTestCases/` (data, certs, `COPYING`, `SHA256SUMS`,
+   `Import-UpstreamTestCases.ps1`, `README.md`), which moves with its tests and keeps the folder name `UpstreamTestCases`.
+   `Surl.Conformance.CurlPort` takes the Curl-port checks (the `CurlPortBesideUpstreamCurl*` tests and
+   `CurlPortClientRunner`, `CurlPortTestCaseClient`, `PinnedCurlPortClientOnThisMachine`), so ADR-0083's "never an expected value,
+   never evidence" is visible at project level and its tests stay `Integration`. The pinned-upstream harness stays in
+   `Surl.Conformance.UnitLibrary`; both new libraries reference it. `Conformance/` is already outside the folders
+   `EveryProjectOutsideTheHostsAndConformance_ReferencesNoCompositionRoot` scans (`Foundation`, `Cryptography`, `Protocols`),
+   so the new projects need no exemption edit.
+
+7. **Order and ownership.** C1 scaffolds all eight projects and is the only task that edits `Surl.slnx`. The Composition chain
+   (C2 to C6), the Cli chain (B1, B2, C7, C8) and the Conformance chain (C9, C10) then run side by side, each frozen through
+   `Tasks/Freeze.md`; D1 measures the result. C4 and C7/C8 do not run together (both touch `Surl.Mcp.UnitLibrary`), nor do C8 and
+   C9 (both edit root `CLAUDE.md`). Every move keeps every byte `surl` sends and prints identical, so nothing is measured
+   against upstream curl; the oracles are the byte diffs and tests the plan names. The move uses `git mv`, which keeps blame.
+
+8. **What the plan missed (found by reading the code on 2026-12-10, a chain must handle each):**
+   - `MailStoreRegistration.LoadAsync` and `BuildAsync` take `SurlCommandLine`, and `AccountGroupExpansion.Compose` reads
+     `Surl.Cli` types. Stores must not reference Cli, so C3 and C4 split each: the part that reads the command line stays in
+     Composition (beside `CommandLineStoreSeeds`) and passes Stores plain values.
+   - `AdditionalStore` takes `Func<ComposedProtocolServices, ISurlStore>`, and `ComposedProtocolServices` stays in Composition
+     (it holds the SSH, HTTP and cookie services). C2 gives Stores a small interface exposing `GetStore<T>()`, implemented by
+     `ComposedProtocolServices`, and `AdditionalStore` takes that.
+   - `MailOwnerAgreement` (used by `AccountStoreRegistration`, `CoreStoreRegistrations`, `MailStoreRegistration`),
+     `IdentifierRandomNumberGenerator` (used by `TlsSrpAccountStoreRegistration`) and `MailboxComposition` (named by a
+     `MailStoreRegistration` comment and `DescribeRouteFailure` reference) are in Composition and not in the plan's list.
+     `MailOwnerAgreement` and `IdentifierRandomNumberGenerator` move to Stores in C3; `MailboxComposition` reads the command
+     line and stays, so its `DescribeRouteFailure` reference is cut.
+   - `ComposedSnapshot` implements `IControlSnapshot`, so Stores references `Surl.Control.UnitLibrary` (which references only
+     Abstractions and HttpServing, so there is no cycle).
+   - `Surl.Control.UnitTests` (`ControlAiHelpRoutesTests`) uses `AiHelpText`; C8 adds the Help reference there as well as to
+     Console, Mcp and their tests, not only `Surl.Console` and `Surl.Mcp.UnitLibrary`.
+   - S3 also edits files the plan did not name: `.claude/settings.json` (the `Read(./Conformance/.../UpstreamTestCases/data/**)`
+     rule), `.gitattributes` (four lines), `.gitignore` (a comment), `.github/workflows/curl-port-phase-7.yml` (two
+     `dotnet build` / `dotnet test` pairs filtering `CurlPortBesideUpstreamCurl`), `Conformance/Surl.Conformance.UnitLibrary/CLAUDE.md`,
+     `.claude/rules/testing.md`, `.claude/agents/task-planner.md`, `.claude/skills/task-board/SKILL.md` and
+     `.claude/skills/task-board/task-board.ps1` (they name `Surl.Conformance.UnitTests`), the `Surl.Console.csproj`
+     `InternalsVisibleTo Surl.Conformance.UnitTests` line (the new test projects need the same), and
+     `Surl.Conformance.UnitTests.csproj`'s `UpstreamTestCases\...` copy items. `Surl.Conformance.UnitLibrary` holds both
+     the upstream clients and the Curl-port clients today, so C9 and C10 first decide which library each file goes to.
+   - `AiHelpProse.cs` and `ManualText.cs` are single files today; B1 and B2 split them before C8 moves them.
+
+9. **Rejected options** (plan section 2.2):
+   - Composition modules per protocol family: 9 of 87 tasks name a family, the simulation reaches 7.25 against 7.77, and it
+     needs a new composer rule.
+   - `Surl.Composition.Security`: 3 of 87 tasks.
+   - Splitting `Surl.Protocol.Abstractions`: about 60 projects reference it and it is the contract; serialising on it is intended.
+   - Splitting `Surl.Api`, `Surl.Mcp`, `Surl.Control` or `Surl.Console`: they are hosts and packages; `Surl.Api` is already
+     split per store into files, so naming files in `touches` (N3) is enough.
+   - Splitting protocol servers (one family, one library) and `Surl.Authentication` (low collision blame).
+   - Doing nothing: M1 showed the lock no longer caps landings, so capacity is what remains.
+
+10. **M1 outcome.** BL-2550 decided on 2026-12-10 that the splits go ahead as planned. D1 (BL-2564) measures with
+    `Measure-IntegrationThroughput.ps1` instead of `sim3.ps1` and `blame.ps1`, and records its figures as an amendment to this ADR.
+
+11. **Start conditions (plan section 5) and the state when this ADR was written** (2026-12-10, 13:27 local; nothing below is
+    yet true unless it says so):
+    1. A2 (BL-2546) and A4 (BL-2548) are Done: **true.**
+    2. No task in Doing or Blocked touches `Application/*`, `Conformance/*` or `Surl.slnx`: **true at this writing** (Doing held
+       BL-2551 and BL-2567, which names two Xmpp projects); to be checked again by the coordinator before BL-2552.
+    3. Master is green on three operating systems at the commit the refactor branches from, and that SHA is recorded here:
+       **not yet.** `master` is at 72a9a972c; its `ci.yml` run's Windows, Linux and macOS build-and-test jobs passed, but the run
+       is marked failed because the macOS "Upstream test cases" job was cancelled. **The branch-from SHA is therefore not
+       recorded.** The coordinator records it in this ADR's Log below, with the run, once a `ci.yml` run on `master` is green in
+       every job; BL-2552 does not start before.
+    4. A baseline `Measure-CodeQuality` report is clean and saved: **not yet.**
+    5. The help, aihelp, manual, version and MCP-resource outputs are saved as the byte oracle: **not yet.**
+    6. `git worktree list` shows only the main checkout: **not yet.** It also lists two locked lane worktrees under
+       `.claude/worktrees` (this task's and `agent-a0f45fdeac0bcb1c5`).
+
+## Consequences
+
+- A store change touches `Surl.Composition.Stores.*` only, a help change `Surl.Cli.Help.*`, and an upstream-case or Curl-port
+  change its own conformance pair; the simulated capacity rises from 6.94 to about 7.8.
+- `ProtocolIsolationTests` gains a composition root and a test that Stores references no host and no Cli.
+- Eight projects are added by C1, and `Surl.Api`'s package gains `Surl.Composition.Stores.dll` through
+  `BuildOutputInPackage @(ReferenceCopyLocalPaths)`; C4 verifies it with `dotnet pack`.
+- Until D1 lifts `Tasks/Freeze.md`, other tasks overlapping a frozen path wait.
+
+## Log
+
+- 2026-12-10: Written by BL-2551. The branch-from SHA and the start conditions marked "not yet" are open; see decision 11.
