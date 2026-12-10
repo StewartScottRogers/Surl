@@ -8,7 +8,7 @@ depends-on: [BL-2552]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2553 — Move the store registry and description types to Composition.Stores
 
@@ -65,3 +65,4 @@ references no host, Cli or Composition.
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10 16:35: Lane work started (Opus, own worktree); measured Stores and Composition at 100% line and branch, 0 failing members.
+- 2026-12-10: Doing -> Done. The store registry and description types, their load walk and folder, and their tests now live in Surl.Composition.Stores; AdditionalStore takes IAdditionalStoreServices.
