@@ -118,6 +118,19 @@ public static class AiHelpExamples
             ["surl: warning: --fault: 1 fault rule(s) make this server misbehave on purpose"],
             ["curl -C - -O http://127.0.0.1:<port>/big.bin"]),
         Serving(
+            "testing",
+            "For a test: seed an account before any listener binds",
+            ["--seed", "accounts:add_account;user_name=alice;password=secret", "--allow-plaintext-auth", HttpListenUrl],
+            [ListeningOnHttp],
+            ["surl: warning: --allow-plaintext-auth: passwords and tokens are accepted over unencrypted connections"],
+            ["curl --digest -u alice:secret http://127.0.0.1:<port>/"]),
+        Refused(
+            "testing",
+            "A seed naming a store this instance does not hold",
+            ["--seed", "nosuchstore:add", HttpListenUrl],
+            ["surl: --seed nosuchstore:add: no store named 'nosuchstore' is held by this instance"],
+            SurlExitCode.FailedInit),
+        Serving(
             "tls",
             "For a test: serve HTTPS with a throwaway certificate",
             ["--self-signed", "https://127.0.0.1:0/"],

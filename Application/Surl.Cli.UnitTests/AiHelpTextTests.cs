@@ -1195,6 +1195,9 @@ public sealed partial class AiHelpTextTests
             "surl: (2) Mailbox file <file>, line <n>: <reason>",
             // Written by Surl.Composition's LoadDnsZonesAsync, whose tests pin it (BL-1032).
             "surl: (37) Could not read <file>: <reason>",
+            // Written by Surl.Composition's CommandLineStoreSeeds, whose tests pin it, and by the parser for a malformed item (BL-2489, BL-2488).
+            "surl: --seed <store>:<operation>: <reason>",
+            "surl: (2) option --seed: <reason>",
             // Written by Surl.Composition's ReadableByOthersWarning, whose tests pin it (BL-684).
             "surl: warning: <file> is readable by other users and may hold passwords",
         ];

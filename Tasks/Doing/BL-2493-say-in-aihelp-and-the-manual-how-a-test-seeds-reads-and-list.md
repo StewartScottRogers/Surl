@@ -27,11 +27,11 @@ match BL-2485, BL-2487, BL-2488 and BL-2489 as merged. Read their tests, not thi
 
 ## Acceptance criteria
 
-- [ ] `surl --aihelp control` names the generic listing and operation routes with one example request each, the status codes of their refusals, and the `change` filter of `GET /v1/events` (BL-2496).
-- [ ] The `testing` topic (ADR-0200 adds no new topic) states the seed option's item grammar, that seeds apply before any listener binds, the exit code of a refused seed, and names the generic `surl-mcp` tools.
-- [ ] `AiHelpExamples` has a seed-option example, and `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows` passes.
-- [ ] `AiHelpTextTests` and the manual tests pass, with pinned texts updated only where this task adds text.
-- [ ] `dotnet build Application/Surl.Cli.UnitLibrary -warnaserror` is clean, fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] `surl --aihelp control` names the generic listing and operation routes with one example request each, the status codes of their refusals, and the `change` filter of `GET /v1/events` (BL-2496).
+- [x] The `testing` topic (ADR-0200 adds no new topic) states the seed option's item grammar, that seeds apply before any listener binds, the exit code of a refused seed, and names the generic `surl-mcp` tools.
+- [x] `AiHelpExamples` has a seed-option example, and `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows` passes.
+- [x] `AiHelpTextTests` and the manual tests pass, with pinned texts updated only where this task adds text.
+- [x] `dotnet build Application/Surl.Cli.UnitLibrary -warnaserror` is clean, fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
