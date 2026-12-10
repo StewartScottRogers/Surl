@@ -115,7 +115,7 @@ public sealed class StandInCustomStoreRecipeTests
         options.ListenUrls.Add("smtp://127.0.0.1:0");
         options.ListenUrls.Add("cal://127.0.0.1:0");
         options.Accounts.Add(new SurlAccount("alice", "secret"));
-        options.Stores.Add(new SurlStoreRegistration(Calendar, services => new CalendarStore(Calendar, StoreName.Mail) { Events = services.Events }));
+        options.Stores.Add(new SurlStoreRegistration(Calendar, services => new CalendarStore(Calendar, StoreName.Accounts) { Events = services.Events }));
         options.ProtocolServers.Add(new SurlProtocolServer("cal", services => new CalendarProtocolServer(services.GetStore<CalendarStore>())));
         return await SurlServer.StartAsync(options, TestContext.CancellationToken);
     }

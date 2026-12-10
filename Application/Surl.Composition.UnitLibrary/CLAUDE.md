@@ -70,6 +70,10 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   declared is `(2)` with `StoreRegistrationException`'s text and binds nothing. `ComposedStores` takes them last, in
   `StoreOrdering.DeriveResetOrder`'s order, so a store with no dependency follows every built-in. Whether a store on disk refuses
   reset, snapshot and restore is the store's own. Tests: `SurlServerCompositionTests.AdditionalStores.cs`.
+- Saving (ADR-0200 Amendment 2026-12-09, BL-2519): when `ComposedServing.ServeAsync` ends, `ComposedStores.SaveAsync` calls each
+  held store's `SaveAsync` over `<data directory>/.surl/<FolderName ?? name>`, only with `--directory`; an `IOException` or
+  `UnauthorizedAccessException` is a `surl: warning: Could not save ...` log line and the rest still save. Built-ins' saves do nothing.
+  Tests: `SurlServerCompositionTests.AdditionalStores.cs`.
 - `--http3` (ADR-0082 decision 6, BL-384): `ServerTlsComposition.QuicCertificate` is the served
   certificate as a `QuicServerCertificate` (DER chain and private key), and the start adds an
   `Http3ProtocolServer` for `https` after server TLS, beside the HTTP server's `https`

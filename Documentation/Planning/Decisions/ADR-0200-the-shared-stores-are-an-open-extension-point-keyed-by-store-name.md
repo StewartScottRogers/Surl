@@ -509,3 +509,19 @@ Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 20
    0-9-1 server composed starts, and comes after every store the instance holds. Refusing would make a test's own store
    depend on which protocols a given instance serves, against "Composable"; skipping costs nothing, as there is no
    exchange store to order after. Pinned by `ComposeAsync_AnAdditionalStoreDependingOnAnOptionalBuiltInThisInstanceDoesNotHold_StartsAndFollowsTheRest`.
+
+## Amendment 2026-12-09 (BL-2519): when stores are saved
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-09. Decision 2 says what `SaveAsync`
+receives but names no point at which it runs.
+
+1. **Save point: the stop.** When `ComposedServing.ServeAsync` ends (the host cancelled it and the listeners are closed), the
+   composition calls `SaveAsync` on every held store, one at a time in `RegisteredStoreOrder`, over the folder the store
+   loaded from: `<data directory>/.surl/<FolderName>`, or the store's name when `FolderName` is `null`, as the load does.
+   A crash saves nothing; a store that must survive one saves as it changes, as the mail store and the bus do.
+2. **Only with `--directory`.** Without it every store is in memory and nothing is saved.
+3. **A failed save warns, never ends the stop.** An `IOException` or `UnauthorizedAccessException` from a store's save is
+   written to the log as `surl: warning: Could not save the <name> store in <folder>: <reason>`, and the stores after it are
+   still saved.
+4. **Built-ins unchanged.** The built-in registrations' `SaveAsync` still does nothing: they save themselves through the
+   file systems their loaders kept, so their on-disk behaviour is as before.

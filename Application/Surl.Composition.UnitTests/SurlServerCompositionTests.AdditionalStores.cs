@@ -100,11 +100,46 @@ public sealed partial class SurlServerCompositionTests
     }
 
     [TestMethod]
+    [DataRow("accounts")]
+    [DataRow("content")]
+    [DataRow("mail")]
+    [DataRow("bus")]
+    public async Task ComposeAsync_AnAdditionalStoreDependingOnAnAlwaysHeldBuiltIn_StartsAfterIt(string builtIn)
+    {
+        var calendar = new CalendarTestStore("calendar", builtIn);
+        var start = await StartWithAdditionalStoresAsync(new StartTestSeams(), [], Calendar(calendar));
+
+        await using var serving = start.Serving!;
+        var order = serving.Stores.RegisteredStoreOrder;
+        Assert.IsTrue(order.ToList().IndexOf(new StoreName(builtIn)) < order.ToList().IndexOf(new StoreName("calendar")));
+    }
+
+    [TestMethod]
     public async Task ComposeAsync_AnAdditionalStoreDependingOnAnUnregisteredName_IsRefused()
     {
         var start = await StartWithAdditionalStoresAsync(new StartTestSeams(), [], Calendar(new CalendarTestStore("calendar", "nope")));
 
         AssertRefused(start, "(2) The store 'calendar' depends on 'nope', which no store registers.");
+    }
+
+    [TestMethod]
+    public async Task ComposeAsync_AdditionalStoresDependingOnEachOther_AreRefusedAsARegistration()
+    {
+        var start = await StartWithAdditionalStoresAsync(
+            new StartTestSeams(), [], Calendar(new CalendarTestStore("a", "b")), Calendar(new CalendarTestStore("b", "a")));
+
+        AssertRefused(start, "(2) The stores depend on each other in a cycle: a, b.");
+    }
+
+    [TestMethod]
+    public async Task ComposeAsync_AnAdditionalStoreThatCannotLoad_IsRefusedAsALoadNotARegistration()
+    {
+        var start = await StartWithAdditionalStoresAsync(
+            new StartTestSeams(), [], Calendar(new CalendarTestStore("calendar") { LoadFailure = new StoreLoadException("entries", "bad") }));
+
+        Assert.IsNull(start.Serving);
+        Assert.AreEqual(SurlExitCode.CouldNotReadFile, start.Failure!.ExitCode);
+        Assert.IsFalse(start.Failure.IsStoreRegistrationRefusal);
     }
 
     [TestMethod]
@@ -138,10 +173,84 @@ public sealed partial class SurlServerCompositionTests
         CollectionAssert.AreEqual(new[] { "lunch", "dinner" }, calendar.Entries);
     }
 
+    private async Task<string> ServeAndStopAsync(ComposedServing serving)
+    {
+        var log = new StringWriter();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var serve = serving.ServeAsync(StartTestSeams.Outputs(log), stop.Token);
+        await stop.CancelAsync();
+        await serve;
+        return log.ToString();
+    }
+
+    private Task<SurlServerStart> StartOverDirectoryAsync(SurlServerCompositionSeams seams, params AdditionalStore[] stores) =>
+        SurlServerComposition.ComposeAsync(
+            StartTestSeams.Parse("--directory", "served", "http://127.0.0.1:0"),
+            seams with { AdditionalStores = stores },
+            TestContext.CancellationToken);
+
+    [TestMethod]
+    public async Task ServeAsync_AnAdditionalStoreOverADataDirectory_IsSavedAtStopAndLoadedBackByASecondStart()
+    {
+        var seams = new StartTestSeams().Seams;
+        var first = new CalendarTestStore("calendar") { Entries = ["lunch", "dinner"] };
+        var startedFirst = await StartOverDirectoryAsync(seams, Calendar(first));
+        await using (var serving = startedFirst.Serving!)
+        {
+            Assert.DoesNotContain("Could not save", await ServeAndStopAsync(serving));
+        }
+
+        var second = new CalendarTestStore("calendar");
+        var startedSecond = await StartOverDirectoryAsync(seams, Calendar(second));
+        await using var _ = startedSecond.Serving!;
+        CollectionAssert.AreEqual(new[] { "lunch", "dinner" }, second.Entries);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AStoreWithAFolderName_IsSavedInThatFolder()
+    {
+        var seams = new StartTestSeams().Seams;
+        var store = new CalendarTestStore("calendar") { FolderName = "diary", Entries = ["lunch"] };
+        await using (var serving = (await StartOverDirectoryAsync(seams, Calendar(store))).Serving!)
+        {
+            await ServeAndStopAsync(serving);
+        }
+
+        var disk = (InMemoryContentFileSystem)seams.DataDirectoryFileSystem!;
+        Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(Path.Join(Path.GetFullPath("served"), ".surl", "diary", "entries")));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AStoreThatCannotBeSaved_IsWarnedAboutAndTheOthersAreStillSaved()
+    {
+        var seams = new StartTestSeams().Seams;
+        var broken = new CalendarTestStore("broken") { SaveFailure = new IOException("disk full") };
+        var kept = new CalendarTestStore("kept", "broken") { Entries = ["lunch"] };
+        await using var serving = (await StartOverDirectoryAsync(seams, Calendar(broken), Calendar(kept))).Serving!;
+
+        var log = await ServeAndStopAsync(serving);
+
+        StringAssert.Contains(log, "warning: Could not save the broken store in ");
+        StringAssert.Contains(log, "disk full");
+        var disk = (InMemoryContentFileSystem)seams.DataDirectoryFileSystem!;
+        Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(Path.Join(Path.GetFullPath("served"), ".surl", "kept", "entries")));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_WithoutADataDirectory_SavesNothing()
+    {
+        var seams = new StartTestSeams();
+        var start = await StartWithAdditionalStoresAsync(seams, [], Calendar(new CalendarTestStore("calendar") { Entries = ["lunch"] }));
+        await using var serving = start.Serving!;
+
+        Assert.DoesNotContain("Could not save", await ServeAndStopAsync(serving));
+    }
+
     private static void AssertRefused(SurlServerStart start, string line)
     {
         Assert.IsNull(start.Serving);
         Assert.AreEqual(SurlExitCode.FailedInit, start.Failure!.ExitCode);
         CollectionAssert.AreEqual(new[] { line }, start.Failure.Lines.ToArray());
+        Assert.IsTrue(start.Failure.IsStoreRegistrationRefusal);
     }
 }

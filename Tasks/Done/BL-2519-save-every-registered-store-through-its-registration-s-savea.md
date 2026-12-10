@@ -8,7 +8,7 @@ depends-on: [BL-2512]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
 requirement: none
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2519 — Save every registered store through its registration's SaveAsync
 
@@ -27,13 +27,13 @@ A store that keeps files under `--directory`, a test's own store included, is sa
 
 ## Acceptance criteria
 
-- [ ] The composition calls each registered store's `SaveAsync` at the points ADR-0200 names (read the ADR; if it
+- [x] The composition calls each registered store's `SaveAsync` at the points ADR-0200 names (read the ADR; if it
       names none, record the decision in an ADR amendment marked "Decided by Claude under Stewart's delegation").
-- [ ] A test's own store registered through `AdditionalStores` is saved to `.surl/<name>` under `--directory` and
+- [x] A test's own store registered through `AdditionalStores` is saved to `.surl/<name>` under `--directory` and
       loaded back by a second start.
-- [ ] Every built-in store's on-disk behaviour is unchanged: the existing `--directory` tests pass unchanged.
-- [ ] The limitation sentence in `Documentation/Wiki/Surl-As-A-Stand-In.md` is removed.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
+- [x] Every built-in store's on-disk behaviour is unchanged: the existing `--directory` tests pass unchanged.
+- [x] The limitation sentence in `Documentation/Wiki/Surl-As-A-Stand-In.md` is removed.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
 
 ## Notes
 
@@ -43,3 +43,6 @@ A store that keeps files under `--directory`, a test's own store included, is sa
 ## Log
 
 - 2026-12-09: Created by the coordinator from BL-2495's report.
+- 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Delivered. Stores save at the stop of ServeAsync (ADR-0200 amendment); Measure-CodeQuality Surl.Composition.UnitLibrary 0 failing, 100/100; 83 test projects green.
+- 2026-12-09: Doing -> Done. Every registered store is saved through its SaveAsync when serving stops, and a second start loads it back

@@ -67,8 +67,9 @@ internal sealed class CustomProtocolServers
     public IReadOnlyList<AdditionalStore> AdditionalStores { get; }
 
     /// <summary>
-    /// Throws the refusal of a test's own store when <paramref name="failure"/> is one: the composition words each as
-    /// <c>(2) The store ...</c> (ADR-0200, decision 4), and a start with no <see cref="SurlServerOptions.Stores"/> never has one.
+    /// Throws the refusal of a test's own store when <paramref name="failure"/> is one: the composition marks each with
+    /// <see cref="SurlStartFailure.IsStoreRegistrationRefusal"/> and words it <c>(2) The store ...</c> (ADR-0200, decision 4);
+    /// a start with no <see cref="SurlServerOptions.Stores"/> never has one.
     /// </summary>
     /// <param name="options">The options the start was given.</param>
     /// <param name="failure">The start's refusal.</param>
@@ -76,10 +77,9 @@ internal sealed class CustomProtocolServers
     /// made with another name than its registration's; the parameter is <c>options</c>.</exception>
     public static void ThrowIfStoreRegistrationRefused(SurlServerOptions options, SurlStartFailure failure)
     {
-        const string RefusalPrefix = "(2) The store";
-        if (options.Stores.Count > 0 && failure.Lines is [var line] && line.StartsWith(RefusalPrefix, StringComparison.Ordinal))
+        if (failure.IsStoreRegistrationRefusal)
         {
-            throw new ArgumentException(line["(2) ".Length..], nameof(options));
+            throw new ArgumentException(failure.Lines[0]["(2) ".Length..], nameof(options));
         }
     }
 

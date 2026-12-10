@@ -348,9 +348,9 @@ folder under `.surl` in the data directory. At start the composition loads each 
 name when `FolderName` is `null`, with `--directory`; an in-memory folder without it) and the read-only `.surl` root. A
 malformed file throws `StoreLoadException`, which ends the start with exit 37. A store loaded from a durable folder
 refuses reset, snapshot and restore, as the built-in stores on disk do (`ISurlStore`'s remarks); that refusal is the
-store's own and the composition adds none. Nothing in the composition calls `SaveAsync`, so a store that must write keeps
-the folder `LoadAsync` was given and writes through it itself. The built-in stores' own loading is not yet all through
-`LoadAsync`: the walk still calls their older loaders (BL-2512).
+store's own and the composition adds none. With `--directory`, when serving stops the composition calls `SaveAsync` on every
+store, over the same folder it loaded from, so a second start loads what the first saved (ADR-0200, Amendment 2026-12-09,
+BL-2519). A save that fails with an I/O error is a log warning and the other stores are still saved.
 
 **Naming stores in a reset, snapshot or restore.** The `StoreName` overloads of `ResetAsync`, `SnapshotAsync` and
 `RestoreAsync` take any held store, as in the recipe's `server.SnapshotAsync([StoreName.Mail, Calendar])`, and

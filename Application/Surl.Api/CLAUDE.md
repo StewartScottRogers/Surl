@@ -126,8 +126,8 @@ measures it by name.
   `ComposedProtocolServices.GetStore<T>()` and whose `Events` is where the store publishes its changes.
   `CustomProtocolServers` hands the records to the composition as `AdditionalStores`; a null entry is an `ArgumentException` from
   `ThrowIfMisused`, and the composition's registration refusals (`(2) The store ...`, one line) are rethrown by
-  `ThrowIfStoreRegistrationRefused` as `ArgumentException` (parameter `options`) with the same text, found by that text's
-  prefix until BL-2514 gives the composition a typed signal. The store then resets, snapshots and restores by name.
+  `ThrowIfStoreRegistrationRefused` as `ArgumentException` (parameter `options`) with the same text, found by
+  `SurlStartFailure.IsStoreRegistrationRefusal` (BL-2514), never by the text. The store then resets, snapshots and restores by name.
 - A store's operations as data (BL-2486, ADR-0200 decision 5; `SurlServer.StoreOperations.cs`): `SurlServer.DescribeStores()`
   returns one `SurlStoreDescription(Store, Operations)` for each held store that describes at least one operation, and
   `SurlServer.RunStoreOperationAsync(StoreName, operation, arguments, cancellationToken)` runs one, as the control
