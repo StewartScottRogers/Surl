@@ -8,7 +8,7 @@ depends-on: [BL-2545]
 touches: [Measure-CodeQuality.ps1]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2547 — Scope Measure-CodeQuality -Library to the library's reverse closure
 
@@ -41,3 +41,4 @@ Phase A, no freeze. Never change a threshold in CodeMetricsConfig.txt.
 - 2026-12-10: Implemented. Get-AffectedProjects.ps1 gained a `-Project <name patterns>` closure mode (parameter set Closure; -From/-To diff mode unchanged); Measure-CodeQuality.ps1 -Library resolves the named production projects once, runs `dotnet test` per test project of their reverse closure (the *.UnitTests ones), and probes CA1502 only on the named libraries.
 - 2026-12-10: Verified (JSON output compared, same worktree, Windows). Full run (no -Library): 2.57 min, 0 failing. Surl.Cli.UnitLibrary scoped (7 test projects): 4.26 min; Surl.Core.UnitLibrary scoped (17 test projects): 4.24 min. Wall times are not lower than the full run here: the scoped runs went first and paid the cold build, they run test projects one at a time, and the full run came last on a warm build. The saving is in work done (7 or 17 test projects against the whole suite), not in this comparison.
 - 2026-12-10: Cli full == scoped: line 100% (5539/5539), branch 100% (1753/1753), 748 members, 0 failing, worst CRAP 10. Core full == scoped: line 100% (1491/1491), branch 100% (453/453), 322 members, 0 failing, worst CRAP 6. Failing-member lists empty in both.
+- 2026-12-10: Doing -> Done. Measure-CodeQuality -Library runs only the reverse-closure test projects and probes only the named libraries; Cli and Core figures equal a full run
