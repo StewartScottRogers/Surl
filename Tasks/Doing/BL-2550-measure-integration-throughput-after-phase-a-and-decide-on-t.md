@@ -22,15 +22,19 @@ M1, added after the plan's task list (plan header: Stewart approved Phase A firs
 
 ## Acceptance criteria
 
-- [ ] A committed PowerShell script (name it in Notes) computes, from git history and the board, integrations per hour, median claim-to-done, and the greedy capacity simulation (waves of at most 9, no two overlapping touches).
-- [ ] At least one working session's tasks ran with Phase A in place, and the integrations per hour, lock hold times (median and p90), median claim-to-done and simulated capacity are recorded in the plan.
-- [ ] The figures sit beside section 4's "Now" column in a table in the plan.
-- [ ] A dated note in `Documentation/Planning/Project-Split-Plan.md` says whether the splits (Phases B to D) go ahead as planned, change, or are dropped, with the reason.
+- [x] A committed PowerShell script (name it in Notes) computes, from git history and the board, integrations per hour, median claim-to-done, and the greedy capacity simulation (waves of at most 9, no two overlapping touches).
+- [x] At least one working session's tasks ran with Phase A in place, and the integrations per hour, lock hold times (median and p90), median claim-to-done and simulated capacity are recorded in the plan.
+- [x] The figures sit beside section 4's "Now" column in a table in the plan.
+- [x] A dated note in `Documentation/Planning/Project-Split-Plan.md` says whether the splits (Phases B to D) go ahead as planned, change, or are dropped, with the reason.
 - [ ] The final report to the coordinator states the numbers so Stewart can be told.
 
 ## Notes
 
 Not a split task, no freeze. If the decision is to drop or change the splits, say which of BL-2551 to BL-2564 to close or rewrite.
+
+Script: `Measure-IntegrationThroughput.ps1` at the repository root (landings, claims, claim to done, busy gaps, peak hour, lock hold times from task Logs or `-LockSeconds`, and the greedy wave simulation). It reproduces section 1.2's 93 waves and 6.94 at d55c218d9, which needs a task with no touches to overlap nothing; `-EmptyTouchesOverlapEverything` applies task-board.ps1's rule instead (6.52).
+
+Results and the decision are in the plan's section 5a. After Phase A: 5 short-lock integrations, lock hold median 40 s and p90 188 s, busy-gap median 3.4 min (17.7 an hour from 4 gaps), claim to done median 17.2 min; simulation 6.82 on the current board. The sample is too small to measure throughput; it does show the lock is no longer the ceiling. Decision: the splits go ahead as planned; BL-2564 (D1) measures with this script instead of sim3.ps1 and blame.ps1. The last criterion (Stewart is told the numbers) is the coordinator's, so the task stays in Doing for it.
 
 ## Log
 
@@ -38,3 +42,4 @@ Not a split task, no freeze. If the decision is to drop or change the splits, sa
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
 - 2026-12-10: Deferred -> Backlog. Stewart gave the go on 2026-12-10: Phase A starts after PR #200 merged
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Measured and decided (plan section 5a): splits go ahead as planned, D1 (BL-2564) measures with Measure-IntegrationThroughput.ps1. Integration started 20:03:38Z (verify outside the lock).
