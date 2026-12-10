@@ -45,3 +45,4 @@ registered later (BL-2475) loads at start with no edit to the walk, and the old 
 ## Log
 
 - 2026-12-09: Created by the coordinator from BL-2473's report: the walk kept the old loaders because the registrations' loads did not save to disk.
+- 2026-12-09: Backlog -> Doing.

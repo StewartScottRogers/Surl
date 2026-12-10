@@ -45,3 +45,4 @@ as it already can through Surl.Api and the control endpoint.
 ## Log
 
 - 2026-12-09: Created by the coordinator from BL-2495's report.
+- 2026-12-09: Backlog -> Doing.
