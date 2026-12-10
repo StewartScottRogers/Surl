@@ -5,8 +5,7 @@ namespace Surl.Composition;
 
 public sealed partial class ComposedStores
 {
-    private IContentFileSystem? dataDirectoryFileSystem;
-    private string? dataDirectory;
+    private (IContentFileSystem FileSystem, string Root)? saveTarget;
 
     /// <summary>
     /// Makes <see cref="SaveAsync"/> save into <c>&lt;data directory&gt;/.surl/&lt;folder&gt;</c> over a file system; without
@@ -17,8 +16,7 @@ public sealed partial class ComposedStores
     /// <returns>This instance.</returns>
     internal ComposedStores SavingInto(IContentFileSystem fileSystem, string? directory)
     {
-        dataDirectoryFileSystem = fileSystem;
-        dataDirectory = directory;
+        saveTarget = directory is null ? null : (fileSystem, Path.GetFullPath(directory));
         return this;
     }
 
@@ -31,16 +29,15 @@ public sealed partial class ComposedStores
     /// <returns>One message for each store that could not be saved; empty when all were, or without <c>--directory</c>.</returns>
     internal async Task<IReadOnlyList<string>> SaveAsync(CancellationToken cancellationToken)
     {
-        if (dataDirectoryFileSystem is null || dataDirectory is null)
+        if (saveTarget is not { } target)
         {
             return [];
         }
 
-        var root = Path.GetFullPath(dataDirectory);
         List<string> failures = [];
         foreach (var store in controls)
         {
-            var folder = ContentFileSystemStoreFolder.ForStore(dataDirectoryFileSystem, root, store.FolderName ?? store.Name.Text, isDurable: true);
+            var folder = ContentFileSystemStoreFolder.ForStore(target.FileSystem, target.Root, store.FolderName ?? store.Name.Text, isDurable: true);
             try
             {
                 await store.SaveAsync(folder, cancellationToken);
