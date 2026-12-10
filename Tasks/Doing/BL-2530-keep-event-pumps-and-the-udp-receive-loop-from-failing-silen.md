@@ -42,3 +42,4 @@ From the 2026-12-10 silent-failure audit (read from code; reproduce each with a 
 ## Log
 
 - 2026-12-10: Created by the coordinator from the silent-failure audit (findings 3, 9, 12).
+- 2026-12-10: Backlog -> Doing.

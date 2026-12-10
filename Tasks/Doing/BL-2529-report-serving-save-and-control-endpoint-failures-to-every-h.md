@@ -54,3 +54,4 @@ outcome stands; record it as an ADR-0200 amendment and in the `--aihelp` exit-co
 ## Log
 
 - 2026-12-10: Created by the coordinator from the silent-failure audit (findings 1, 2, 5, 7, 8).
+- 2026-12-10: Backlog -> Doing.
