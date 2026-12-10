@@ -42,3 +42,4 @@ user name. The operation's own description says "never empty". `proxy_accounts` 
 ## Log
 
 - 2026-12-09: Created by the coordinator from the correctness review (finding 2).
+- 2026-12-09: Backlog -> Doing.

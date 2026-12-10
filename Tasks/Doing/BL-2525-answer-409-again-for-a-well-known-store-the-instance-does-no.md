@@ -37,3 +37,4 @@ coordinator under Stewart's delegation: restore the documented behaviour rather 
 ## Log
 
 - 2026-12-09: Created by the coordinator from the correctness review (finding 5).
+- 2026-12-09: Backlog -> Doing.
