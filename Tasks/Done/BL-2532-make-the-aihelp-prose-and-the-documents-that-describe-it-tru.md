@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitLibrary/AiHelpProse.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests, README.md, Documentation/Product/Product-Overview.md, Documentation/Wiki/Glossary.md]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2532 — Make the aihelp prose and the documents that describe it true of the code
 
@@ -36,14 +36,16 @@ From the 2026-12-10 alignment audit (outside the store system):
 
 ## Acceptance criteria
 
-- [ ] Findings 1, 2, 3, 4, 10 and 12 are fixed at the places named, each checked against the code it describes.
-- [ ] Documents that count options, servers or topics point at `surl --aihelp <topic>` instead of repeating a count
+- [x] Findings 1, 2, 3, 4, 10 and 12 are fixed at the places named, each checked against the code it describes.
+- [x] Documents that count options, servers or topics point at `surl --aihelp <topic>` instead of repeating a count
       where a count would drift.
-- [ ] The `control` topic lists every route `ControlEndpoint.cs` maps (method and template), or a test pins that it names each.
-- [ ] Every `AiHelp*` test passes, and any test pinning changed prose is updated with the change.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` reports 0 failing members.
+- [x] The `control` topic lists every route `ControlEndpoint.cs` maps (method and template), or a test pins that it names each.
+- [x] Every `AiHelp*` test passes, and any test pinning changed prose is updated with the change.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` reports 0 failing members.
 
 ## Log
 
 - 2026-12-10: Created by the coordinator from the alignment audit (findings 1, 2, 3, 4, 10, 12).
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Findings 1, 2, 3, 4, 10, 12 fixed and checked against the code; control topic pinned by ControlAiHelpRoutesTests. Cli coverage measured: 0 failing members.
+- 2026-12-10: Doing -> Done. aihelp extended, dns and control topics and the docs that describe them now match the code
