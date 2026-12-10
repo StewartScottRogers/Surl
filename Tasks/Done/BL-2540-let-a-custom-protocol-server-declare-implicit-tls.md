@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Api/SurlProtocolServer.cs, Application/Surl.Api/README.md, Application/Surl.Api.UnitTests, Application/Surl.Composition.UnitLibrary/ServerTlsComposition.cs, Application/Surl.Composition.UnitLibrary/AdditionalProtocolServer.cs, Application/Surl.Composition.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2540 — Let a custom protocol server declare implicit TLS
 
@@ -38,3 +38,4 @@ close the task.
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Gap confirmed: CustomProtocolServers.ReadListenUrl built ListenUrl with the default IsImplicitTls (TlsSchemes by scheme), so a custom echos was plain; ServerTlsComposition and the engine already read the per-ListenUrl flag. Second gap found: FindListenUrlRefusal ignored AdditionalProtocolServers' listen URLs, so a declared implicit-TLS custom URL without a certificate was not refused (fixed, test).
 - 2026-12-10: Delivered with ADR-0203: SurlProtocolServer.IsImplicitTls (init, default false). Tests SurlServerTests.ProtocolServerImplicitTls.cs (TLS client over self-signed echos; refusal without certificate (58); plain default). Measure-CodeQuality: Surl.Api 0 failing, Surl.Composition.UnitLibrary 0 failing.
+- 2026-12-10: Doing -> Done. A custom protocol server declares IsImplicitTls and is served over TLS from the first byte; refused without a certificate
