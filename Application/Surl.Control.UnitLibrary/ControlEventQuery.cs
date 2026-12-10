@@ -4,7 +4,7 @@ namespace Surl.Control;
 
 /// <summary>
 /// Which events <c>GET /v1/events</c> and <c>GET /v1/events/wait</c> ask for: those after a sequence number, of a
-/// kind, and of a scheme, listen URL or account. An absent attribute matches anything.
+/// kind, and of a scheme, listen URL or account, and for store changes by store, name and change name. An absent attribute matches anything.
 /// </summary>
 /// <param name="After">Only events whose sequence number is larger.</param>
 /// <param name="Kind">The event kind, such as <c>store_changed</c>, or <see langword="null"/>.</param>
@@ -18,7 +18,8 @@ namespace Surl.Control;
 /// The name a store change touched, matched exactly or as a segment prefix (<c>/uploads</c> matches <c>/uploads/a.csv</c>
 /// and not <c>/uploads2</c>), case-sensitive; no other kind of event matches when set.
 /// </param>
-internal sealed record ControlEventQuery(long After, string? Kind, string? Scheme, string? ListenUrl, string? Account, StoreName? Store = null, string? Name = null)
+/// <param name="Change">The change name (<see cref="StoreChangeName.Text"/>) a store change made, checked as a valid name by the request, such as <c>seeded</c> or a custom store's <c>event_moved</c>, or <see langword="null"/>; no other kind of event matches when set.</param>
+internal sealed record ControlEventQuery(long After, string? Kind, string? Scheme, string? ListenUrl, string? Account, StoreName? Store = null, string? Name = null, string? Change = null)
 {
     /// <summary>Whether <paramref name="surlEvent"/> is one this query asks for.</summary>
     /// <param name="surlEvent">An event.</param>
@@ -31,7 +32,8 @@ internal sealed record ControlEventQuery(long After, string? Kind, string? Schem
         && MatchesListenUrl(surlEvent, exchanges)
         && MatchesAccount(surlEvent)
         && MatchesStore(surlEvent)
-        && MatchesName(surlEvent);
+        && MatchesName(surlEvent)
+        && MatchesChange(surlEvent);
 
     private bool MatchesKind(SurlEvent surlEvent) => Kind is null || Kind == ControlEventKinds.NameOf(surlEvent);
 
@@ -48,6 +50,9 @@ internal sealed record ControlEventQuery(long After, string? Kind, string? Schem
 
     private bool MatchesName(SurlEvent surlEvent) =>
         Name is null || surlEvent is StoreChangedEvent change && IsNameOrInsideIt(change.Name, Name);
+
+    private bool MatchesChange(SurlEvent surlEvent) =>
+        Change is null || surlEvent is StoreChangedEvent change && Change == change.Change.Text;
 
     private static bool IsNameOrInsideIt(string changed, string name) =>
         changed.StartsWith(name, StringComparison.Ordinal)

@@ -15,10 +15,10 @@ namespace Surl.Control;
 internal sealed class ControlEventRequests(ControlEventLog events, ControlAnswers answers, TimeProvider timeProvider, ControlStoreNames storeNames)
 {
     /// <summary>The query keys <c>GET /v1/events</c> takes.</summary>
-    public static readonly string[] EventsQueryKeys = ["after", "kind", "scheme", "listen_url", "account", "store", "name", "limit"];
+    public static readonly string[] EventsQueryKeys = ["after", "kind", "scheme", "listen_url", "account", "store", "name", "change", "limit"];
 
     /// <summary>The query keys <c>GET /v1/events/wait</c> takes.</summary>
-    public static readonly string[] WaitQueryKeys = ["after", "kind", "scheme", "listen_url", "account", "store", "name", "timeout_ms"];
+    public static readonly string[] WaitQueryKeys = ["after", "kind", "scheme", "listen_url", "account", "store", "name", "change", "timeout_ms"];
 
     /// <summary>The query keys <c>GET /v1/exchanges</c> takes.</summary>
     public static readonly string[] ExchangesQueryKeys = ["after_exchange_id", "scheme", "listen_url", "limit"];
@@ -108,7 +108,8 @@ internal sealed class ControlEventRequests(ControlEventLog events, ControlAnswer
             query.Text("listen_url"),
             query.Text("account"),
             StoreOf(query.Text("store")),
-            query.Text("name"));
+            query.Text("name"),
+            ChangeOf(query.Text("change")));
     }
 
     private StoreName? StoreOf(string? store) =>
@@ -116,6 +117,17 @@ internal sealed class ControlEventRequests(ControlEventLog events, ControlAnswer
             ? null
             : storeNames.Find(store) ?? throw new ControlErrorException(ControlError.BadRequest(
                 $"query key store must be one of {storeNames.AllInOrdinalOrder}"));
+
+    private static string? ChangeOf(string? change)
+    {
+        if (change is not null && !StoreChangeName.TryCreate(change, out _))
+        {
+            throw new ControlErrorException(ControlError.BadRequest(
+                "change must be a lower-case name of letters, digits and single underscores"));
+        }
+
+        return change;
+    }
 
     private HttpAnswer Wait(ControlRequest request, ControlEventWaitJson answer) =>
         answers.Json(request.Http, HttpStatus.Ok, answer, ControlJsonContext.Default.ControlEventWaitJson);

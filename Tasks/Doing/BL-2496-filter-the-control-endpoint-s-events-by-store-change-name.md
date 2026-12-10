@@ -29,11 +29,11 @@ and the XML docs where they list the filters.
 
 ## Acceptance criteria
 
-- [ ] A test publishes `seeded` and `reset` on `mail` and on a custom store `calendar` and shows `GET /v1/events?store=calendar&change=seeded` answers exactly the one matching event, and `change=event_moved` answers none.
-- [ ] A test shows `GET /v1/events/wait?change=seeded` returns the first matching event.
-- [ ] A test shows `change=Seeded` and `change=` answered `400 bad_request` with ADR-0200's text.
-- [ ] Every existing control event test passes with expected bytes unchanged.
-- [ ] `dotnet build Application/Surl.Control.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
+- [x] A test publishes `seeded` and `reset` on `mail` and on a custom store `calendar` and shows `GET /v1/events?store=calendar&change=seeded` answers exactly the one matching event, and `change=event_moved` answers none.
+- [x] A test shows `GET /v1/events/wait?change=seeded` returns the first matching event.
+- [x] A test shows `change=Seeded` and `change=` answered `400 bad_request` with ADR-0200's text.
+- [x] Every existing control event test passes with expected bytes unchanged.
+- [x] `dotnet build Application/Surl.Control.UnitLibrary -warnaserror` is clean, fast tests pass, and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for the library, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
