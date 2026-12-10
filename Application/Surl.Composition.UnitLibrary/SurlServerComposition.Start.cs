@@ -613,7 +613,8 @@ public static partial class SurlServerComposition
             services.GetStore<MessageBus.MessageBus>(),
             authentication.Policy.Settings.Accounts,
             (authentication.ProxyPolicy as Surl.Authentication.AuthenticationPolicy)?.Settings.Accounts,
-            instruments.Events);
+            instruments.Events,
+            services.TimeProvider);
         if (tlsSrpAccounts is not null)
         {
             registry.AddBuiltIn(new TlsSrpAccountStoreRegistration(

@@ -63,8 +63,8 @@ namespace Surl.Protocol.Rtsp;
 /// Sessions (ADR-0074 decision 5): a connection holds at most one. <c>SETUP</c> of a file with
 /// a <c>Transport</c> whose first acceptable alternative is unicast <c>RTP/AVP/TCP</c>
 /// interleaved on an even channel and the next makes it - an ID of 16 upper-case hexadecimal
-/// digits, an SSRC, a first sequence number and timestamp, all from the injected
-/// <see cref="RandomNumberGenerator"/> - and answers <c>Session: &lt;id&gt;;timeout=60</c>
+/// digits, an SSRC, a first sequence number and timestamp, all from the exchange's
+/// <see cref="ExchangeContext.Identifiers"/> (seedable; a connection's session is its own, so its ID is no bearer) - and answers <c>Session: &lt;id&gt;;timeout=60</c>
 /// and the <c>Transport</c> taken; UDP, multicast and bad channels are
 /// <c>461 Unsupported Transport</c>. <c>PLAY</c> answers <c>Range</c> and <c>RTP-Info</c>,
 /// then streams the file as RTP packets of 1400 payload bytes, the last marked, then an RTCP
@@ -110,7 +110,7 @@ public sealed class RtspProtocolServer : IConnectionProtocolServer, IConnectionR
 
     private readonly ContentStore contentStore;
     private readonly IAuthenticationPolicy authenticationPolicy;
-    private readonly RandomNumberGenerator random;
+    private readonly RandomNumberGenerator? random;
 
     /// <summary>
     /// Creates an RTSP server whose presentations are the files of <paramref name="contentStore"/>,
@@ -121,7 +121,7 @@ public sealed class RtspProtocolServer : IConnectionProtocolServer, IConnectionR
     /// Judges every request: served, challenged with <c>401</c>, or refused with <c>403</c>.
     /// </param>
     public RtspProtocolServer(ContentStore contentStore, IAuthenticationPolicy authenticationPolicy)
-        : this(contentStore, authenticationPolicy, RandomNumberGenerator.Create())
+        : this(contentStore, authenticationPolicy, null)
     {
     }
 
@@ -135,12 +135,11 @@ public sealed class RtspProtocolServer : IConnectionProtocolServer, IConnectionR
     /// <param name="authenticationPolicy">
     /// Judges every request: served, challenged with <c>401</c>, or refused with <c>403</c>.
     /// </param>
-    /// <param name="random">The random source of everything a session makes unguessable.</param>
-    public RtspProtocolServer(ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, RandomNumberGenerator random)
+    /// <param name="random">A test's own random source, or <see langword="null"/> for the exchange's <see cref="ExchangeContext.Identifiers"/>.</param>
+    public RtspProtocolServer(ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, RandomNumberGenerator? random)
     {
         ArgumentNullException.ThrowIfNull(contentStore);
         ArgumentNullException.ThrowIfNull(authenticationPolicy);
-        ArgumentNullException.ThrowIfNull(random);
 
         this.contentStore = contentStore;
         this.authenticationPolicy = authenticationPolicy;
@@ -175,7 +174,7 @@ public sealed class RtspProtocolServer : IConnectionProtocolServer, IConnectionR
 
         var reader = new HttpConnectionReader(connection, context.Limits.MaxRequestHeadBytes, HttpMessageProtocol.Rtsp10);
         var authenticationSession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
-        var responder = new RtspRequestResponder(connection, reader, context, contentStore, authenticationSession, random);
+        var responder = new RtspRequestResponder(connection, reader, context, contentStore, authenticationSession, random ?? new RtspIdentifierRandomNumberGenerator(context.Identifiers));
 
         // The session ends however the exchange does - a recording not committed is discarded
         // (ADR-0074 decision 6) - with the await outside any catch or finally block.

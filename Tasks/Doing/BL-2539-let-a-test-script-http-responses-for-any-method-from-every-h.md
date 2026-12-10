@@ -45,3 +45,4 @@ only in what the server answers, and must stay off unless asked (secure by defau
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G1).
+- 2026-12-10: Backlog -> Doing.

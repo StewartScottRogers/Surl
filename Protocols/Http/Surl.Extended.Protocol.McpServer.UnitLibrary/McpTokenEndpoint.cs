@@ -1,6 +1,7 @@
 using System.Text;
 using Surl.HttpMessage;
 using Surl.HttpServing;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.McpServer;
 
@@ -22,7 +23,8 @@ namespace Surl.Extended.Protocol.McpServer;
 /// <param name="grants">What the authorization server has issued.</param>
 /// <param name="passwords">Checks a <c>client_credentials</c> client's account.</param>
 /// <param name="writer">Writes the answers.</param>
-internal sealed class McpTokenEndpoint(McpAuthorizationGrants grants, McpPasswordCheck passwords, McpHttpAnswerWriter writer)
+/// <param name="context">The exchange, whose event stream hears each token issued.</param>
+internal sealed class McpTokenEndpoint(McpAuthorizationGrants grants, McpPasswordCheck passwords, McpHttpAnswerWriter writer, ExchangeContext context)
 {
     private const string FormMediaType = "application/x-www-form-urlencoded";
 
@@ -95,10 +97,18 @@ internal sealed class McpTokenEndpoint(McpAuthorizationGrants grants, McpPasswor
         return Issue(request, new McpIssuedToken(null, resource, account), withRefreshToken: false);
     }
 
-    private HttpAnswer Issue(HttpRequest request, McpIssuedToken grant, bool withRefreshToken) =>
-        grants.IssueTokens(grant, withRefreshToken) is { } tokens
-            ? writer.NoStoreJson(request, HttpStatus.Ok, McpOAuthJson.WriteTokens(tokens))
-            : writer.Empty(request, HttpStatus.ServiceUnavailable, [new("Retry-After", "60")]);
+    // A token issued is a Created change of the sessions store named by its account, never by
+    // the token (BL-2536; ADR-0200 Amendment 2026-12-10).
+    private HttpAnswer Issue(HttpRequest request, McpIssuedToken grant, bool withRefreshToken)
+    {
+        if (grants.IssueTokens(grant, withRefreshToken) is not { } tokens)
+        {
+            return writer.Empty(request, HttpStatus.ServiceUnavailable, [new("Retry-After", "60")]);
+        }
+
+        context.Events.Publish(new StoreChangedEvent(StoreKind.Sessions, StoreChange.Created, grant.Account, null, context.ExchangeId));
+        return writer.NoStoreJson(request, HttpStatus.Ok, McpOAuthJson.WriteTokens(tokens));
+    }
 
     private HttpAnswer Error(HttpRequest request, string error) =>
         writer.NoStoreJson(request, HttpStatus.BadRequest, McpOAuthJson.WriteError(error));

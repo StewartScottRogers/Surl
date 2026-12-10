@@ -28,12 +28,18 @@ input and output of a `surl` process, which an in-process host has no session on
 throws `SurlServerStartException` with `SurlExitCode.FailedInit` before any listener binds (with
 the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp://127.0.0.1:0/` instead.
 
-- Every option is `surl`'s: the properties are spellings of `surl` options (`DataDirectory` is
+- Every `surl` option can be given: most properties are spellings of one (`DataDirectory` is
   `--directory`, `AllowUploads` is `--allow-uploads`, `ListDirectories` is
   `--list-directories`, `FollowSymlinks` is `--follow-symlinks`, `ServeDotFiles` is
   `--serve-dot-files`, `LogLevel` is `--log-level`), and `AdditionalArguments` takes any other
-  option in `surl`'s own words. `surl --manual` describes them all. The start-time seeds
-  `RedisKeys`, `DirectoryLdif` and `DnsZones` are not `surl` options ([below](#start-time-seeds)).
+  option in `surl`'s own words. `surl --manual` describes them all. These properties are **not** `surl`
+  options and add no word to the command line: `Files` (in-memory files), `Log` (where the warnings, status
+  lines and exchange log go), `TimeProvider` (the clock every exchange and wait runs on),
+  `AreExtensionsTurnedOn` (overrides `SURL_EXTENSIONS`), `ProtocolServers` ([your own protocol server](#your-own-protocol-server)),
+  `Stores` ([your own store](#your-own-store)), `RecordExchanges`, `MaxRecordedExchanges`,
+  `MaxRecordedBytesPerExchange` and `MaxRecordedEvents` ([what a client sent](#what-a-client-sent)), `HookTimeLimit`
+  ([hooks](#hooks)), and the start-time seeds `RedisKeys`, `DirectoryLdif` and `DnsZones`
+  ([below](#start-time-seeds)).
 
   | Property | `surl` option |
   | --- | --- |
@@ -54,6 +60,21 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
   | `Faults` (`SurlFault`, in order) | `--fault <item>`, once each |
   | `ControlListenUrl`, `ControlTokenFile` | `--control`, `--control-token-file` |
   | `Cookies` (in order, at most 64) | `--set-cookie <item>`, once each |
+  | `Groups` | `--group <name>=<member>,...`, once each |
+  | `MailDomains` | `--mail-domain`, once each |
+  | `Mailboxes` | `--mailbox <address>:<password>[;...]`, once each |
+  | `MailboxFiles` | `--mailbox-file`, once each |
+  | `MailAliases` | `--mail-alias <alias>=<to>,...`, once each |
+  | `MailCatchAlls` | `--mail-catch-all <domain>=<to>`, once each |
+  | `MailDeliveredTo` | `--mail-delivered-to` |
+  | `SharedFolders` | `--shared-folder <name>=<who>,...`, once each |
+  | `Shares` | `--share <name>=<path>[;...]`, once each |
+  | `ShareAccess` | `--share-access <share>=<member>:<r/rw>,...`, once each |
+  | `Buckets` | `--bucket <name>=<path>`, once each |
+  | `Topics` | `--topic <filter>[;...]`, once each |
+  | `Queues` | `--queue <name>[;durable]`, once each |
+  | `TopicMaps` | `--topic-map <scheme>:<name>=<scheme>:<name>`, once each |
+  | `TopicAccess` | `--topic-access <filter>=<member>:<right>,...`, once each |
 
 - A start is read as `surl` reads a command line, left to right, in this order: `ListenUrls`, then
   each property that differs from its default, then `ConfigFiles` (`--config`), then
@@ -102,8 +123,10 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
   the exit code in parentheses, e.g. `(58) https://127.0.0.1:0/ needs a certificate ...`.
   `SurlExitCode` is in the `Surl.Protocol.Abstractions` namespace.
 - `StopAsync` or disposing the server stops it. `StopAsync` returns the `SurlExitCode` `surl`
-  would have exited with: `Ok`, or `InternalError` when serving failed; stopping again returns
-  the same code. It waits up to 5 seconds (`ServingEngine.DefaultShutdownGracePeriod`) for open
+  would have exited with: `Ok`, `InternalError` when serving failed, or `CouldNotWriteFile` (23) when a store
+  could not be saved under `DataDirectory`; stopping again returns the same code. It never throws for
+  those: `SurlServer.StopFailure` holds the `surl` lines saying why, such as `(23) Could not write <store folder>:
+  <reason>`, and is `null` after a clean stop, so a test checks both. It waits up to 5 seconds (`ServingEngine.DefaultShutdownGracePeriod`) for open
   exchanges to finish, then each connection may linger up to 2 more seconds closing
   (`StreamConnection.LingeringCloseTime`), so a client still holding a connection open makes it take
   about 7 seconds. A test that disposes its clients first stops in milliseconds.

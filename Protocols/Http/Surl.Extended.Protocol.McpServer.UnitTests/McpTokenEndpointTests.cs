@@ -1,3 +1,4 @@
+using Surl.Protocol.Abstractions;
 using static Surl.Extended.Protocol.McpServer.McpHttpHarness;
 using static Surl.Extended.Protocol.McpServer.McpOAuthSteps;
 
@@ -94,6 +95,28 @@ public sealed class McpTokenEndpointTests
 
         string tokens = $$"""{"access_token":"{{SessionIdNumber(1)}}","token_type":"Bearer","expires_in":3600}""";
         Assert.AreEqual(BodyAnswer("200 OK", "application/json", tokens, NoStore), response);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ClientCredentials_PublishesACreatedChangeOfTheSessionsStoreNamedByTheAccountAndNeverByTheToken()
+    {
+        McpHttpHarness harness = new();
+
+        await harness.SendAsync("POST", "/token", "grant_type=client_credentials", FormField, AliceBasic);
+
+        StoreChangedEvent change = harness.Events.Events.OfType<StoreChangedEvent>().Single(stored => stored.Store == StoreKind.Sessions && stored.Change == StoreChange.Created);
+        Assert.AreEqual("alice", change.Name);
+        Assert.AreEqual(1, change.ExchangeId);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ClientCredentialsRefused_PublishesNoStoreChange()
+    {
+        McpHttpHarness harness = new();
+
+        await harness.SendAsync("POST", "/token", "grant_type=client_credentials", FormField);
+
+        Assert.IsEmpty(harness.Events.Events.OfType<StoreChangedEvent>().Where(stored => stored.Store == StoreKind.Sessions).ToList());
     }
 
     [TestMethod]

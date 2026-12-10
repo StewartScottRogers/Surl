@@ -30,12 +30,14 @@ that needs no .NET runtime.
   exchange, filtered by scheme and listen URL.
 - `get_events` - the events a server kept (exchanges started and ended, logins judged, store changes, faults
   applied, hooks failed, and the kinds `consumer_group_changed` and `cookie_received`), filtered by kind,
-  scheme, listen URL, account, `store` and `name` and sequence. An exchange's bytes are never kept as events;
+  scheme, listen URL, account, `store`, `name`, `change` and sequence. An exchange's bytes are never kept as events;
   `get_exchanges` gives them.
 - `wait_for_event` - waits up to `timeout_ms` (1 to 60000 milliseconds) for the first event matching the
   same filters, or answers `timed_out`. `store` is a store in snake_case (`content`, `mail`, `bus`, ...) and
   `name` a path, mailbox, topic, queue, key or account, matched exactly or as a segment prefix
-  (`/uploads` matches `/uploads/a.txt`, not `/uploads2`), case-sensitive; only store changes match either.
+  (`/uploads` matches `/uploads/a.txt`, not `/uploads2`), case-sensitive; `change` is the name of the store
+  change (`seeded`, `reset`, `written`, `deleted`, or an additional store's own, such as `event_added`), a
+  lower-case name of letters, digits and single underscores; only store changes match any of the three.
 - `seed_mail`, `put_file`, `delete_file`, `set_file_read_only`, `publish_message`, `add_account`, `remove_account`, `add_proxy_account`, `remove_proxy_account`, `add_tls_srp_account`, `remove_tls_srp_account`, `set_account_password`, `set_proxy_account_password`, `set_tls_srp_account_password` - change a
   running server's stores as a test would. `delete_file` takes a request `path` and answers `{path}`;
   `no file at <path>` when nothing, a folder or a hidden path is there. `set_file_read_only` takes `path` and `read_only` and answers `{path, read_only}`, with the same errors. `remove_account` takes a `user`
@@ -78,6 +80,13 @@ that needs no .NET runtime.
   1000 (default 100) with `has_more`. A read changes nothing, publishes no event and trips no fault. An absent
   owner, mailbox, UID, file, queue or log, or a breach of a bound, is `isError: true` with the reason; an
   absent retained message answers `{"retained": false}`, not an error.
+- `list_store_operations`, `run_store_operation` - work with any store through the operations it describes
+  (ADR-0200 decision 5), so a store added later needs no new tool. `list_store_operations` takes a `server_id`
+  and answers `{stores: [{store, operations: [{name, kind, description, arguments}]}]}`, each `kind` being
+  `seed`, `read` or `list`. `run_store_operation` takes `server_id`, `store`, `operation` and an optional
+  `arguments` object (text as a string, an integer as a whole number, a flag as a boolean, bytes as base64) and
+  answers `{store, operation, kind, result}`. An unknown store or operation, a bad argument or the store's own
+  refusal is `isError: true` with the reason. The seed operations never trip a fault rule.
 - `add_fault`, `list_faults`, `remove_fault` - make a listener, account or path misbehave on purpose. There
   is no clear-faults tool (ADR-0161).
 

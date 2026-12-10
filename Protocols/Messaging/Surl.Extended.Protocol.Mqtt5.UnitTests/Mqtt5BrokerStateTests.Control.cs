@@ -1,4 +1,5 @@
 using Surl.MessageBus;
+using Surl.Protocol.Abstractions;
 using static Surl.Extended.Protocol.Mqtt5.UnitTests.Mqtt5BrokerExchange;
 
 namespace Surl.Extended.Protocol.Mqtt5.UnitTests;
@@ -7,6 +8,114 @@ namespace Surl.Extended.Protocol.Mqtt5.UnitTests;
 public sealed partial class Mqtt5BrokerStateTests
 {
     public TestContext TestContext { get; set; } = null!;
+
+    private static Mqtt5BrokerState NewStateWithEvents(ManualTimeProvider clock, RecordingSurlEventPublisher events) =>
+        new(new Surl.MessageBus.MessageBus(clock)) { Events = events };
+
+    private static (StoreName Store, StoreChangeName Change, string Name, long? ExchangeId)[] SessionChanges(RecordingSurlEventPublisher events, int earlier = 0) =>
+        [.. events.Events.Skip(earlier).OfType<StoreChangedEvent>().Select(change => (change.Store, change.Change, change.Name, change.ExchangeId))];
+
+    [TestMethod]
+    public void OpenSession_ANewSession_PublishesCreatedNamedByTheClientWithTheExchangeId()
+    {
+        var events = new RecordingSurlEventPublisher();
+        var state = NewStateWithEvents(new ManualTimeProvider(), events);
+
+        state.OpenSession("c", null, cleanStart: true, TimeSpan.FromSeconds(60), "mqtt5", out _, exchangeId: 7);
+
+        CollectionAssert.AreEqual(new (StoreName, StoreChangeName, string, long?)[] { (StoreKind.Sessions, StoreChange.Created, "c", 7) }, SessionChanges(events));
+    }
+
+    [TestMethod]
+    public void OpenSession_AKeptSessionResumed_PublishesNothing()
+    {
+        var clock = new ManualTimeProvider();
+        var events = new RecordingSurlEventPublisher();
+        var state = NewStateWithEvents(clock, events);
+        var session = state.OpenSession("c", null, cleanStart: true, TimeSpan.FromSeconds(60), "mqtt5", out _)!;
+        state.CloseSession(session, clock);
+        var earlier = events.Events.Count;
+
+        state.OpenSession("c", null, cleanStart: false, TimeSpan.FromSeconds(60), "mqtt5", out var resumed);
+
+        Assert.IsTrue(resumed);
+        Assert.IsEmpty(events.Events.Skip(earlier).ToList());
+    }
+
+    [TestMethod]
+    public void OpenSession_AKeptSessionReplacedByCleanStart_PublishesDeletedThenCreated()
+    {
+        var clock = new ManualTimeProvider();
+        var events = new RecordingSurlEventPublisher();
+        var state = NewStateWithEvents(clock, events);
+        var session = state.OpenSession("c", null, cleanStart: true, TimeSpan.FromSeconds(60), "mqtt5", out _)!;
+        state.CloseSession(session, clock);
+        var earlier = events.Events.Count;
+
+        state.OpenSession("c", null, cleanStart: true, TimeSpan.FromSeconds(60), "mqtt5", out _, exchangeId: 3);
+
+        CollectionAssert.AreEqual(
+            new (StoreName, StoreChangeName, string, long?)[] { (StoreKind.Sessions, StoreChange.Deleted, "c", 3), (StoreKind.Sessions, StoreChange.Created, "c", 3) },
+            SessionChanges(events, earlier));
+    }
+
+    [TestMethod]
+    public void OpenSession_PastTheKeptSessionBound_PublishesNothing()
+    {
+        var events = new RecordingSurlEventPublisher();
+        var state = new Mqtt5BrokerState(new Surl.MessageBus.MessageBus(new ManualTimeProvider())) { Events = events, MaxKeptSessions = 0 };
+
+        var session = state.OpenSession("c", null, cleanStart: true, TimeSpan.FromSeconds(60), "mqtt5", out _);
+
+        Assert.IsNull(session);
+        Assert.IsEmpty(events.Events.ToList());
+    }
+
+    [TestMethod]
+    public void CloseSession_ASessionWithNoExpiry_PublishesDeletedWithTheExchangeId()
+    {
+        var clock = new ManualTimeProvider();
+        var events = new RecordingSurlEventPublisher();
+        var state = NewStateWithEvents(clock, events);
+        var session = state.OpenSession("c", null, cleanStart: true, TimeSpan.Zero, "mqtt5", out _)!;
+        var earlier = events.Events.Count;
+
+        state.CloseSession(session, clock, exchangeId: 9);
+
+        CollectionAssert.AreEqual(new (StoreName, StoreChangeName, string, long?)[] { (StoreKind.Sessions, StoreChange.Deleted, "c", 9) }, SessionChanges(events, earlier));
+    }
+
+    [TestMethod]
+    public void CloseSession_ASessionKeptForItsExpiry_PublishesNothingUntilItExpires()
+    {
+        var clock = new ManualTimeProvider();
+        var events = new RecordingSurlEventPublisher();
+        var state = NewStateWithEvents(clock, events);
+        var session = state.OpenSession("c", null, cleanStart: true, TimeSpan.FromSeconds(60), "mqtt5", out _)!;
+        var earlier = events.Events.Count;
+
+        state.CloseSession(session, clock, exchangeId: 4);
+        var beforeExpiry = SessionChanges(events, earlier);
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        Assert.IsEmpty(beforeExpiry);
+        CollectionAssert.AreEqual(new (StoreName, StoreChangeName, string, long?)[] { (StoreKind.Sessions, StoreChange.Deleted, "c", null) }, SessionChanges(events, earlier));
+    }
+
+    [TestMethod]
+    public void CloseSession_ASessionAnotherHasReplaced_PublishesNothing()
+    {
+        var clock = new ManualTimeProvider();
+        var events = new RecordingSurlEventPublisher();
+        var state = NewStateWithEvents(clock, events);
+        var replaced = state.OpenSession("c", null, cleanStart: false, TimeSpan.FromSeconds(5), "mqtt5", out _)!;
+        state.OpenSession("c", null, cleanStart: false, TimeSpan.Zero, "mqtt5", out _);
+        var earlier = events.Events.Count;
+
+        state.CloseSession(replaced, clock);
+
+        Assert.IsEmpty(events.Events.Skip(earlier).ToList());
+    }
 
     [TestMethod]
     public void Reset_SessionWithNoConnection_EndsItWithItsExpiryTimer()

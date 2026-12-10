@@ -54,7 +54,7 @@ internal sealed class McpHttpRequestAnswerer : IHttpRequestHandler
         McpPasswordCheck passwords = new(policy, context.Scheme, tlsSession, exchange);
         _registration = new McpClientRegistrationEndpoint(settings.Grants, _writer);
         _authorize = new McpAuthorizeEndpoint(settings.Grants, passwords, _writer);
-        _token = new McpTokenEndpoint(settings.Grants, passwords, _writer);
+        _token = new McpTokenEndpoint(settings.Grants, passwords, _writer, context);
     }
 
     private int MessageLimit =>
@@ -267,10 +267,19 @@ internal sealed class McpHttpRequestAnswerer : IHttpRequestHandler
             return _writer.Json(request, HttpStatus.Ok, response);
         }
 
-        return _settings.Sessions.Add(login, session) is { } id
-            ? _writer.Json(request, HttpStatus.Ok, response, [new(SessionIdField, id)])
-            : _writer.Empty(request, HttpStatus.ServiceUnavailable, [new("Retry-After", "60")]);
+        if (_settings.Sessions.Add(login, session) is not { } id)
+        {
+            return _writer.Empty(request, HttpStatus.ServiceUnavailable, [new("Retry-After", "60")]);
+        }
+
+        PublishSessionChange(StoreChange.Created, login);
+        return _writer.Json(request, HttpStatus.Ok, response, [new(SessionIdField, id)]);
     }
+
+    // A session starting or ending is a change of the sessions store named by its login (empty for the anonymous
+    // caller), never by its Mcp-Session-Id (BL-2536; ADR-0200 Amendment 2026-12-10).
+    private void PublishSessionChange(StoreChange change, string? login) =>
+        _context.Events.Publish(new StoreChangedEvent(StoreKind.Sessions, change, login ?? string.Empty, null, _context.ExchangeId));
 
     private async Task<HttpAnswer> AnswerInSessionAsync(HttpRequest request, string? login, JsonRpcIncoming incoming, byte[] message, CancellationToken cancellationToken)
     {
@@ -321,6 +330,7 @@ internal sealed class McpHttpRequestAnswerer : IHttpRequestHandler
         }
 
         _settings.Sessions.End(session);
+        PublishSessionChange(StoreChange.Deleted, login);
         return _writer.Empty(request, NoContent, contentLength: false);
     }
 

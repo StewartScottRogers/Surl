@@ -11,7 +11,8 @@ namespace Surl.Composition;
 /// forwards its typed bus members here, so the typed member and the generic call give one result.
 /// </summary>
 /// <param name="bus">The bus every messaging server of the instance shares.</param>
-internal sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus) : ISurlStore
+/// <param name="timeProvider">The instance's clock, which stamps the in-memory copy the bus is loaded from (BL-2537).</param>
+internal sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus, TimeProvider timeProvider) : ISurlStore
 {
     private const int DefaultPageSize = 100;
     private const int FirstPosition = -1;
@@ -80,7 +81,7 @@ internal sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus) : I
             return;
         }
 
-        var memory = new InMemoryContentFileSystem(TimeProvider.System, MaxCopiedBytes);
+        var memory = new InMemoryContentFileSystem(timeProvider, MaxCopiedBytes);
         var virtualSurlPath = Path.Join(InMemoryContentFileSystem.RootPath, ".surl");
         var virtualBusPath = Path.Join(virtualSurlPath, MessageBusFiles.StateFolderName);
         var read = new Dictionary<string, byte[]>(StringComparer.Ordinal);

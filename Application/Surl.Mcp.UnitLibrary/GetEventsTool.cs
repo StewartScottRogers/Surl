@@ -21,7 +21,7 @@ public static class GetEventsTool
     internal const string Description =
         "Show the events a Surl server kept, oldest first: exchanges started and ended, logins judged, store changes, "
         + "faults applied, hooks failed, consumer group changes and cookies received, filtered by kind, scheme, "
-        + "listen URL, account, store, name and sequence.";
+        + "listen URL, account, store, name, change and sequence.";
 
     /// <summary>How many events one call returns when <c>max_events</c> is not given.</summary>
     internal const int DefaultMaxEvents = 100;

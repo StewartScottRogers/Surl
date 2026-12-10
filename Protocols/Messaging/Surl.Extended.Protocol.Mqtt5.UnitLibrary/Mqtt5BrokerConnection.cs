@@ -355,7 +355,7 @@ internal sealed partial class Mqtt5BrokerConnection
         }
 
         var expiry = Mqtt5ConnectAcknowledgementProperties.SessionExpiryInForce(connect);
-        session = state.OpenSession(clientIdentifier, login.Account, connect.CleanStart, expiry, context.Scheme, out var resumed);
+        session = state.OpenSession(clientIdentifier, login.Account, connect.CleanStart, expiry, context.Scheme, out var resumed, context.ExchangeId);
         if (session is null)
         {
             state.UnregisterClient(clientIdentifier, registration);
@@ -371,7 +371,7 @@ internal sealed partial class Mqtt5BrokerConnection
         catch
         {
             // A connection taking this one over waits for its registration to end.
-            state.CloseSession(session, context.TimeProvider);
+            state.CloseSession(session, context.TimeProvider, context.ExchangeId);
             state.UnregisterClient(clientIdentifier, registration);
             throw;
         }
@@ -905,7 +905,7 @@ internal sealed partial class Mqtt5BrokerConnection
     private void EndConnection(Mqtt5ConnectedClient client, Mqtt5ConnectionEnd end)
     {
         var sessionExpiry = session!.Expiry;
-        state.CloseSession(session, context.TimeProvider);
+        state.CloseSession(session, context.TimeProvider, context.ExchangeId);
         if (client.Will is { } will && end != Mqtt5ConnectionEnd.ClosedNormally)
         {
             SettleWill(client, will, sessionExpiry);

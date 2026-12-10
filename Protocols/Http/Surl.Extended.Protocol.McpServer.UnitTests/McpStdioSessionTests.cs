@@ -1,6 +1,7 @@
 using System.Text;
 using Surl.Content;
 using Surl.McpServing;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.McpServer;
 
@@ -62,6 +63,30 @@ public sealed class McpStdioSessionTests
     }
 
     [TestMethod]
+    public async Task RunAsync_GivenAnExchangeId_NamesItOnTheStoreChangesTheToolsMake()
+    {
+        ListingPublisher events = new();
+        ContentStore store = new(
+            InMemoryContentFileSystem.RootPath,
+            new InMemoryContentFileSystem(TimeProvider.System),
+            new ContentExposureOptions { AllowUploads = true },
+            [],
+            [],
+            events,
+            EmptyFaultPlan.Instance);
+        using MemoryStream input = new(Encoding.UTF8.GetBytes(
+            Initialize + "\n"
+            + """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"write_file","arguments":{"path":"up.txt","text":"sent"}}}""" + "\n"));
+        using MemoryStream output = new();
+
+        await McpStdioSession.RunAsync(
+            input, output, store, "1.2.3", McpSessionOptions.DefaultMaximumMessageBytes, CancellationToken.None, exchangeId: 7);
+
+        StoreChangedEvent change = events.Published.OfType<StoreChangedEvent>().Single();
+        Assert.AreEqual(7, change.ExchangeId);
+    }
+
+    [TestMethod]
     public async Task RunAsync_InputClosesWithNoMessage_EndsCleanlyAndWritesNothing()
     {
         ContentStore store = new(
@@ -93,6 +118,15 @@ public sealed class McpStdioSessionTests
         string written = Encoding.UTF8.GetString(output.ToArray());
         Assert.IsTrue(written.Length == 0 || written.EndsWith('\n'), "Every response ends its line.");
         return written.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private sealed class ListingPublisher : ISurlEventPublisher
+    {
+        public List<SurlEvent> Published { get; } = [];
+
+        public bool IsPublishingBytes => false;
+
+        public void Publish(SurlEvent surlEvent) => Published.Add(surlEvent);
     }
 
     private static void WriteFile(InMemoryContentFileSystem fileSystem, string relativePath, string text)

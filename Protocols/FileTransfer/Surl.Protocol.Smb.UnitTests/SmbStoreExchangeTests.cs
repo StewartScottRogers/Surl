@@ -60,8 +60,9 @@ public sealed class SmbStoreExchangeTests
         var written = await ServeConnectedAsync(store, TestContext.CancellationToken, log, UploadNtCreateHex("up.txt"), WriteHex(1, 0, Upload), CloseHex(1, 1));
 
         Assert.AreEqual(
-            UploadNtCreateResponseHex(1, 2) + WriteResponseHex((ushort)Upload.Length) + ErrorHex(SmbCommand.Close, SmbStatus.DiskFull),
+            UploadNtCreateResponseHex(1, 2) + ErrorHex(SmbCommand.WriteAndX, SmbStatus.DiskFull) + ErrorHex(SmbCommand.Close, SmbStatus.DiskFull),
             written);
+        Assert.IsTrue(log.Notes.Contains(@"SMB write share\up.txt refused: ERRdiskfull (out of space)"));
         Assert.IsTrue(log.Notes.Contains(@"SMB close share\up.txt refused: ERRdiskfull (out of space)"));
     }
 

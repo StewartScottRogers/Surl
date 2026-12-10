@@ -28,6 +28,23 @@ public sealed class StartServerToolTests
     }
 
     [TestMethod]
+    public void SeedDescriptions_LeadWithTheFourMiBMessageLimitBeforeTheSixteenMiBStoreLimit()
+    {
+        string[] descriptions = [PutFileTool.Description, SeedMailTool.Description, PublishMessageTool.Description];
+
+        foreach (var description in descriptions)
+        {
+            Assert.IsLessThan(description.IndexOf("16 MiB", StringComparison.Ordinal), description.IndexOf("4 MiB (4194304 bytes)", StringComparison.Ordinal), description);
+        }
+    }
+
+    [TestMethod]
+    public void GetEventsDescription_NamesTheChangeFilter()
+    {
+        StringAssert.Contains(GetEventsTool.Description, "name, change and sequence");
+    }
+
+    [TestMethod]
     public async Task Handler_HttpOnLoopbackPortZero_ReturnsTheServersIdAndBoundUrl()
     {
         await using var host = new McpTestHost();

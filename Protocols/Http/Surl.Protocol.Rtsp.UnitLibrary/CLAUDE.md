@@ -72,8 +72,8 @@ account. A share the caller may not read answers as a missing path (`404` for `D
 permit gets (`ANNOUNCE`, `RECORD`), per ADR-0102 decisions 2.2 and 2.3. A session keeps the mapping
 its first `SETUP` made, so `PLAY`, `RECORD` and `TEARDOWN` are judged against that request's caller.
 
-The random source is an injected `RandomNumberGenerator` (as the POP3 server's); the
-two-argument constructor uses the system one.
+The random source is the exchange's `ExchangeContext.Identifiers` (BL-2537), seeded under `--random-seed`; a test may inject a `RandomNumberGenerator`; the
+two-argument constructor injects none.
 
 `Protocols/Http/Surl.Protocol.Rtsp.UnitTests/Fixtures` holds the `OPTIONS` exchanges recorded from the pinned
 `curl` tool and the `DESCRIBE`, `SETUP`-`PLAY`-`TEARDOWN` and `ANNOUNCE`-`RECORD` exchanges

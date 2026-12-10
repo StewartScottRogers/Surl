@@ -609,7 +609,10 @@ internal sealed class SmbSession : IAsyncDisposable
         ContentUploadResult result;
         try
         {
-            result = await upload.WriteAtAsync(request.Offset, request.Data, context.CancellationToken);
+            // BL-2544: upstream curl acts on a refusal of the WRITE, not on one at the close.
+            result = await upload.RefuseIfOutOfSpaceAsync(context.CancellationToken)
+                ? ContentUploadResult.TooLarge
+                : await upload.WriteAtAsync(request.Offset, request.Data, context.CancellationToken);
         }
         catch (IOException exception)
         {
@@ -620,7 +623,9 @@ internal sealed class SmbSession : IAsyncDisposable
 
         if (result != ContentUploadResult.Written)
         {
-            context.Log.Note($"SMB write {openFile.NoteName} refused: past --max-filesize {contentStore.ExposureOptions.MaxUploadBytes}");
+            context.Log.Note(upload.WasRefusedAsOutOfSpace
+                ? $"SMB write {openFile.NoteName} refused: ERRdiskfull (out of space)"
+                : $"SMB write {openFile.NoteName} refused: past --max-filesize {contentStore.ExposureOptions.MaxUploadBytes}");
             return Refuse(request.Header, SmbStatus.DiskFull);
         }
 

@@ -254,6 +254,29 @@ public sealed class McpProtocolServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_InitializeThenDelete_PublishesCreatedThenDeletedOnTheSessionsStoreNamedByTheLoginAndNeverTheSessionId()
+    {
+        McpHttpHarness harness = new();
+
+        string sessionId = await harness.InitializeAsync();
+        await harness.SendAsync("DELETE", "/mcp", null, BearerField, $"Mcp-Session-Id: {sessionId}");
+
+        var changes = harness.Events.Events.OfType<StoreChangedEvent>().Where(stored => stored.Store == StoreKind.Sessions).ToList();
+        CollectionAssert.AreEqual(new[] { StoreChange.Created, StoreChange.Deleted }.Select(change => (StoreChangeName)change).ToArray(), changes.Select(stored => stored.Change).ToArray());
+        Assert.IsTrue(changes.All(stored => stored.Name != sessionId && stored.ExchangeId is not null));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_InitializeNamingASession_IsRefusedAndPublishesNoStoreChange()
+    {
+        McpHttpHarness harness = new();
+
+        await harness.SendAsync("POST", "/mcp", McpHttpHarness.InitializeMessage, BearerField, AcceptField, JsonField, "Mcp-Session-Id: named");
+
+        Assert.IsEmpty(harness.Events.Events.OfType<StoreChangedEvent>().ToList());
+    }
+
+    [TestMethod]
     public async Task ServeAsync_DeleteWithoutASessionId_Gets400()
     {
         McpHttpHarness harness = new();

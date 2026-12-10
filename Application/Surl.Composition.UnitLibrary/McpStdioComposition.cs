@@ -1,4 +1,6 @@
 using Surl.Cli;
+using Surl.Content;
+using Surl.Core;
 using Surl.Extended.Protocol.McpServer;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
@@ -11,6 +13,10 @@ namespace Surl.Composition;
 /// </summary>
 public static class McpStdioComposition
 {
+    private const long SessionExchangeId = 1;
+
+    private const string ListenUrlText = "mcp+stdio:";
+
     private const string CannotCombine = "mcp+stdio: serves standard input and output and cannot be combined with another listen URL";
 
     /// <summary>Tells whether the command line asks for <c>mcp+stdio:</c>.</summary>
@@ -43,11 +49,11 @@ public static class McpStdioComposition
 
         if (commandLine.Faults.Count > 0)
         {
-            return Refuse("mcp+stdio: takes no --fault, because an mcp+stdio session is outside the event stream and the fault rules");
+            return Refuse("mcp+stdio: takes no --fault, because an mcp+stdio session is outside the serving engine, which applies the fault rules");
         }
 
         return commandLine.ControlListenUrl is not null
-            ? Refuse("mcp+stdio: takes no --control, because an mcp+stdio session is outside the event stream and the control endpoint")
+            ? Refuse("mcp+stdio: takes no --control, because an mcp+stdio session is outside the serving engine, which the control endpoint controls")
             : null;
     }
 
@@ -63,6 +69,12 @@ public static class McpStdioComposition
     /// <param name="output">Standard output: only MCP messages are written to it.</param>
     /// <param name="log">The log stream, standard error: the status line goes here.</param>
     /// <param name="cancellationToken">Ends the session.</param>
+    /// <param name="events">
+    /// The event stream the session publishes on, as a connection to a network <c>mcp</c> listener does (ADR-0162
+    /// amendment 1, BL-2538): the session is one exchange, with <see cref="ExchangeStartedEvent"/>, an
+    /// <see cref="ExchangeBytesEvent"/> for each chunk read or written, the store changes its tools make, and
+    /// <see cref="ExchangeEndedEvent"/>; <see langword="null"/> publishes nothing.
+    /// </param>
     /// <returns>A task that completes when the session has ended.</returns>
     public static async Task ServeAsync(
         SurlCommandLine commandLine,
@@ -70,20 +82,42 @@ public static class McpStdioComposition
         Stream input,
         Stream output,
         TextWriter log,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ISurlEventPublisher? events = null)
     {
         ArgumentNullException.ThrowIfNull(commandLine);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(log);
 
-        var store = SurlServerComposition.ComposeContentStore(commandLine, timeProvider);
+        events ??= DiscardingSurlEventPublisher.Instance;
+        var store = SurlServerComposition.ComposeContentStore(
+            commandLine,
+            SurlServerComposition.ComposeContentFileSystem(commandLine, timeProvider, new DiskContentFileSystem()),
+            events,
+            EmptyFaultPlan.Instance);
         if (commandLine.LogLevel >= LogLevel.Info)
         {
             await log.WriteLineAsync("Listening on mcp+stdio:");
         }
 
-        await McpStdioSession.RunAsync(
-            input, output, store, ExtendedProtocolServers.SurlVersion, MaximumMessageBytes(commandLine.Limits.MaxMessageBytes), cancellationToken);
+        var bytesLog = new EventPublishingExchangeLog(SilentExchangeLog.Instance, events, SessionExchangeId, SilentExchangeLog.Instance);
+        var streams = new ExchangeLoggingStream(input, output, bytesLog);
+        events.Publish(new ExchangeStartedEvent(SessionExchangeId, ListenUrlText, McpStdioSession.Scheme, StandardStreamsPeer.Instance));
+        try
+        {
+            await McpStdioSession.RunAsync(
+                streams,
+                streams,
+                store,
+                ExtendedProtocolServers.SurlVersion,
+                MaximumMessageBytes(commandLine.Limits.MaxMessageBytes),
+                cancellationToken,
+                SessionExchangeId);
+        }
+        finally
+        {
+            events.Publish(new ExchangeEndedEvent(SessionExchangeId, bytesLog.ReceivedByteCount, bytesLog.SentByteCount));
+        }
     }
 
     // The session takes an int of at least 1, so --max-message 0, no limit, is the largest int, as over HTTP.

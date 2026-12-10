@@ -240,15 +240,16 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSmbTests
     }
 
     [TestMethod]
-    // Measured with the pinned 8.21.0 (BL-2534): the no-space refusal arrives only when the upload closes, and upstream curl does not read that status, so it exits 0 with nothing stored.
-    public async Task Upload_OutOfSpaceFault_Exits0AndStoresNothing()
+    // Measured with static-curl 8.21.0 (BL-2544): surl refuses the WRITE with STATUS_DISK_FULL, which curl acts on: exit 25, "curl: (25) Upload failed (at start/before it took off)", nothing stored (BL-2534 measured exit 0 when the refusal came at the close).
+    public async Task Upload_OutOfSpaceFault_Exits25AndStoresNothing()
     {
         await using var surl = await StartSurlAsync([.. AccountOptions, "--allow-uploads", "--fault", "out-of-space;scheme=smb;path=/files/up.txt"]);
         var upload = await curlHome.WriteFileAsync("up.txt", UploadText, TestContext.CancellationToken);
 
         var result = await RunCurlAsync("-u", Account, "-T", upload, surl.UrlOf("files/up.txt"));
 
-        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        Assert.AreEqual(25, result.ExitCode, result.StandardError);
+        Assert.AreEqual("curl: (25) Upload failed (at start/before it took off)", result.StandardError.Trim());
         Assert.IsFalse(File.Exists(ServedPath(surl, "files/up.txt")));
     }
     private static string ServedPath(SurlOnLoopback surl, string path) =>

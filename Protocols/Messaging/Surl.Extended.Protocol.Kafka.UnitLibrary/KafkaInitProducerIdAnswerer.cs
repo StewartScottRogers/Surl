@@ -65,7 +65,17 @@ public sealed class KafkaInitProducerIdAnswerer(KafkaProducerStates producerStat
         return KafkaAnswer.Respond(
             chosen is { } error ? Encode(error, NoProducerId, NoEpoch)
             : transactionalId is not null ? Encode(KafkaErrorCode.InvalidRequest, NoProducerId, NoEpoch)
-            : Encode(KafkaErrorCode.None, producerStates.NextProducerId(context.Identifiers), 0));
+            : Encode(KafkaErrorCode.None, AssignProducerId(context), 0));
+    }
+
+    // Assigns the next producer id and publishes it as a Created change of the producers store, named by the id
+    // (BL-2536; ADR-0200 Amendment 2026-12-10).
+    private long AssignProducerId(ExchangeContext context)
+    {
+        var producerId = producerStates.NextProducerId(context.Identifiers);
+        context.Events.Publish(new StoreChangedEvent(
+            StoreKind.Producers, StoreChange.Created, producerId.ToString(CultureInfo.InvariantCulture), null, context.ExchangeId));
+        return producerId;
     }
 
     // An Error rule's code, when its reply is a Kafka error code 1 to 127 (ADR-0124 decision 4's

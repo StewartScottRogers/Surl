@@ -307,7 +307,7 @@ public static partial class SurlServerComposition
                     configuration: busConfiguration,
                     events: events,
                     faults: faults);
-                await new MessageBusStoreRegistration(bus).LoadAsync(context, token);
+                await new MessageBusStoreRegistration(bus, timeProvider).LoadAsync(context, token);
                 return (bus, null);
             },
             MessageBusFiles.StateFolderName));
