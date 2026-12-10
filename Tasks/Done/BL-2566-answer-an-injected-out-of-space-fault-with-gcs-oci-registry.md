@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer, Protocols/Http]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2566 — Answer an injected out-of-space fault with GCS, OCI registry, CoAP and RTSP's own no-space reply
 
@@ -44,3 +44,4 @@ original protocol, judged by pinned upstream curl). Extended servers are judged 
 - 2026-12-10: McpServer before the change: write_file under an out-of-space rule answered the tool error "the file is larger than --max-filesize" (the store answers TooLarge). Others before: GCS XML 403 AccessDenied, GCS JSON 403 forbidden, OCI 403 DENIED (commit result ignored, rename then failed), CoAP 4.04, RTSP ANNOUNCE and TEARDOWN 403 Forbidden.
 - 2026-12-10: After: GCS XML 503 ServiceUnavailable, GCS JSON 503 backendError, OCI 503 UNAVAILABLE, CoAP 5.03, McpServer tool error "no space left on the store", RTSP 503 Service Unavailable (pinned libcurl 8.21.0 completes an ANNOUNCE answered 503 with CURLcode 0, status 503). Size-limit replies unchanged. ADR-0129 amendment 3 records these and BL-2543's S3 and Azure choices.
 - 2026-12-10: Measured Surl.Extended.Protocol.GoogleCloudStorage, OciRegistry, Coap, McpServer and Surl.Protocol.Rtsp UnitLibrary: 0 failing members each, 100% line and branch.
+- 2026-12-10: Doing -> Done. GCS, OCI, CoAP, McpServer and RTSP answer an injected out-of-space fault with their own busy reply; ADR-0129 amendment 3
