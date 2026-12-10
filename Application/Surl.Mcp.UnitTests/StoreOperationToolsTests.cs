@@ -122,6 +122,27 @@ public sealed class StoreOperationToolsTests
     }
 
     [TestMethod]
+    public async Task RunStoreOperation_AddRouteOnTheRoutesStore_IsListedBackAndABadRouteIsAnError()
+    {
+        await using var host = await StartHostAsync();
+
+        var added = await CallAsync(
+            host.RunStoreOperation,
+            """{"server_id": "s1", "store": "routes", "operation": "add_route", "arguments": {"method": "POST", "path": "/orders", "status": 201, "body": "{}"}}""");
+        var listed = await CallAsync(host.RunStoreOperation, """{"server_id": "s1", "store": "routes", "operation": "list_routes"}""");
+        var refused = await CallAsync(
+            host.RunStoreOperation,
+            """{"server_id": "s1", "store": "routes", "operation": "add_route", "arguments": {"method": "POST", "path": "/orders", "status": 99}}""");
+
+        Assert.IsFalse(added.IsError, added.TextContent.FirstOrDefault());
+        Assert.AreEqual("seed", added.StructuredContent!.Value.GetProperty("kind").GetString());
+        var route = listed.StructuredContent!.Value.GetProperty("result").GetProperty("routes")[0];
+        Assert.AreEqual("/orders", route.GetProperty("path").GetString());
+        Assert.AreEqual(201, route.GetProperty("status").GetInt32());
+        Assert.IsTrue(refused.IsError);
+    }
+
+    [TestMethod]
     public async Task RunStoreOperation_AMissingRequiredArgument_IsAnErrorNamingIt()
     {
         await using var host = await StartHostAsync();

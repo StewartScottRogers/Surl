@@ -86,7 +86,7 @@ public sealed class ComposedStoresTests
         stores.AddAccount(new Account("carol", "c"));
         await stores.RestoreAsync(snapshot, TestContext.CancellationToken);
 
-        CollectionAssert.AreEqual(TestComposedStores.CoreStoreOrder.ToArray(), snapshot.StoreNames.ToArray());
+        CollectionAssert.AreEqual(TestComposedStores.CoreStoreOrder.Append(RoutesStore).ToArray(), snapshot.StoreNames.ToArray());
         Assert.AreEqual(1, stores.Mail.TakeSnapshot().MessageCount);
         Assert.AreEqual(ContentEntryKind.File, EntryKindOf(files, "before.txt"));
         Assert.AreEqual(ContentEntryKind.None, EntryKindOf(files, "after.txt"));
@@ -135,10 +135,10 @@ public sealed class ComposedStoresTests
         Assert.IsTrue(changes.Any(changed => changed.Store == StoreKind.Accounts && changed.Change == StoreChange.AccountRemoved && changed.Name == "bob"));
         Assert.AreEqual(1, changes.Count(changed => changed.Store == StoreKind.Content && changed.Change == StoreChange.Deleted));
         CollectionAssert.AreEqual(
-            BuiltInStoreOrder,
+            BuiltInStoreOrder.Append(RoutesStore).ToArray(),
             changes.Where(changed => changed.Change == StoreChange.Reset).Select(changed => changed.Store).ToArray());
         CollectionAssert.AreEqual(
-            BuiltInStoreOrder,
+            BuiltInStoreOrder.Append(RoutesStore).ToArray(),
             changes.Where(changed => changed.Change == StoreChange.Restored).Select(changed => changed.Store).ToArray());
     }
 
@@ -339,6 +339,9 @@ public sealed class ComposedStoresTests
     }
 
     private static readonly StoreName FifthStoreName = new("fifth_store");
+
+    // The routes store joins every instance that serves http (ADR-0201), after the built-ins.
+    private static readonly StoreName RoutesStore = new("routes");
 
     private static readonly StoreName[] BuiltInStoreOrder = [StoreName.Content, StoreName.Mail, StoreName.Bus, StoreName.Accounts];
 

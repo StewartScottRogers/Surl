@@ -8,6 +8,7 @@ using Surl.Extended.Protocol.Mqtt5;
 using Surl.Extended.Protocol.Redis;
 using Surl.MailStore;
 using Surl.Protocol.Abstractions;
+using Surl.Protocol.Http;
 using Surl.Protocol.Ldap;
 using Surl.Protocol.Ssh;
 
@@ -144,6 +145,23 @@ public sealed class ComposedProtocolServices(
     /// <see cref="Events"/> first.
     /// </summary>
     /// <returns>The keyspace, also found through <c>GetStore&lt;RedisKeyspace&gt;()</c> from then on.</returns>
+    /// <summary>
+    /// The instance's one set of scripted HTTP answers (ADR-0201), made on first use and registered in <see cref="Stores"/>, which
+    /// the composed <c>http</c> and <c>https</c> servers and the HTTP/3 server ask.
+    /// </summary>
+    /// <returns>The scripted answers.</returns>
+    internal ScriptedHttpResponses RegisterScriptedResponses()
+    {
+        if (Stores.FindHeld<ScriptedHttpResponses>() is { } registered)
+        {
+            return registered;
+        }
+
+        var responses = new ScriptedHttpResponses();
+        Stores.AddBuiltIn(new LoadedServiceStore<ScriptedHttpResponses>(ScriptedResponseStoreRegistration.Name, [], responses));
+        return responses;
+    }
+
     internal RedisKeyspace RegisterKeyspace()
     {
         if (Stores.FindHeld<RedisKeyspace>() is { } registered)

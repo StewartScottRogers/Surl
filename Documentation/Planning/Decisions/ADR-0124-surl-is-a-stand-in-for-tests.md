@@ -762,3 +762,10 @@ the instance's `TimeProvider` rather than `TimeProvider.System` (decision 6, Tim
   audit BL-837 for servers built later.
 - `Documentation/Product/Requirements.md` gains FR-060 to FR-065; the glossary defines stand-in, event
   stream, fault rule, snapshot and control endpoint.
+
+## Amendment 2026-12-10: the override hook chooses fault rules only; scripted answers are the `routes` store (BL-2539)
+
+Decision 5's response override answers a `SurlFault`, so it can choose only what a fault rule can (a status with ADR-0186's
+text or a `body=` text, a delay, a drop), and it is a .NET callback no other host reaches. A test that needs a method's
+success answer (`POST /orders` giving `201 {"id":1}`) or the request body it sent uses the `routes` store of
+[ADR-0201](ADR-0201-a-test-scripts-http-answers-through-the-routes-store.md); a fault rule still wins over a route.

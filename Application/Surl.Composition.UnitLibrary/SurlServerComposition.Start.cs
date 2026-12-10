@@ -544,7 +544,7 @@ public static partial class SurlServerComposition
             servers,
             tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
                 .SavingInto(fileSystem, served.DataDirectory),
-            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints);
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses());
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 
@@ -627,6 +627,9 @@ public static partial class SurlServerComposition
         registry.AddBuiltIn(LdapDirectoryStoreRegistration.For(services.GetStore<LdapProtocolServer>()), ServesScheme(served, "ldap", "ldaps"));
         ControlledBrokerAndSessionStores(servers, services, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
         registry.AddBuiltIn(DnsZoneStoreRegistration.For(services.GetStore<DnsZoneSet>()), ServesScheme(served, "dns") && IsDnsComposed(servers));
+        registry.AddBuiltIn(
+            ScriptedResponseStoreRegistration.For(services.RegisterScriptedResponses(), instruments.Events),
+            ServesScheme(served, "http", "https"));
         ControlledUploads(servers, contentStore, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
         additionalStores.ToList().ForEach(store => registry.AddBuiltIn(store));
         return new ComposedStores(registry);
@@ -729,7 +732,8 @@ public static partial class SurlServerComposition
         EventStreamAndFaultPlan instruments,
         QuicCertificateSource quicCertificateSource,
         IDisposable? dataDirectoryLock,
-        BoundProxyEndPoints boundProxyEndPoints)
+        BoundProxyEndPoints boundProxyEndPoints,
+        ScriptedHttpResponses? scriptedResponses = null)
     {
         ServerTlsComposition tls;
         try
@@ -757,7 +761,7 @@ public static partial class SurlServerComposition
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
-            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider)]
+            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses)]
             : servers;
         return new SurlServerStart(
             null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints));
@@ -772,7 +776,8 @@ public static partial class SurlServerComposition
         IAuthenticationPolicy policy,
         QuicServerCertificate quicCertificate,
         IReadOnlyList<X509Certificate2> clientTrustAnchors,
-        TimeProvider timeProvider) =>
+        TimeProvider timeProvider,
+        ScriptedHttpResponses? scriptedResponses) =>
         new(
             contentStore,
             policy,
@@ -780,5 +785,8 @@ public static partial class SurlServerComposition
             quicCertificate.Key,
             ComposeConnectionLimits(commandLine).IdleTimeout,
             clientTrustAnchors.Count == 0 ? null : new QuicClientCertificateTrust(clientTrustAnchors, timeProvider).Trusts,
-            commandLine.Cookies);
+            commandLine.Cookies)
+        {
+            ScriptedResponses = scriptedResponses,
+        };
 }

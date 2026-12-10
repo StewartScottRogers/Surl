@@ -240,6 +240,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     }
 
     /// <summary>
+    /// The scripted answers a test added (ADR-0201), asked of every request after the login, faults and the upload limit
+    /// and before the content store; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public ScriptedHttpResponses? ScriptedResponses { get; init; }
+
+    /// <summary>
     /// The one scheme answered: <c>http</c>. <c>surl</c> serves <c>https</c> with this same
     /// server, registered through <c>Surl.Composition</c>'s <c>ImplicitTlsSchemeServer</c> on
     /// connections the serving engine has already secured with TLS (ADR-0020).
@@ -268,7 +274,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         ArgumentNullException.ThrowIfNull(context);
 
         var authenticationSession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
-        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection), connection, context);
+        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses), connection, context);
         if (connection.TlsSession is { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
         {
             await new Http1ConnectionServer(answerer, context).ServeAsync(connection);
@@ -277,7 +283,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         }
 
         // HTTP/2 streams share the connection, so their answerer holds none (ADR-0141 amendment 2).
-        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession), connection, context);
+        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses), connection, context);
         var preface = new Http2ConnectionPreface();
         if (!await ReadPrefaceWithinFirstHeadTimeLeftAsync(preface, connection, context))
         {

@@ -29,14 +29,14 @@ only in what the server answers, and must stay off unless asked (secure by defau
 
 ## Acceptance criteria
 
-- [ ] The Log records what the response override hook already covers and the gap, from the code.
-- [ ] An ADR (or ADR-0124 amendment), decided under Stewart's delegation, defines the scripted-response model: where it
+- [x] The Log records what the response override hook already covers and the gap, from the code.
+- [x] An ADR (or ADR-0124 amendment), decided under Stewart's delegation, defines the scripted-response model: where it
       lives (a seedable, resettable `routes` store or the override hook made data), matching rules, precedence against
       faults and the content store, and how the request body is read back.
-- [ ] It works from `--seed` or an option, `Surl.Api`, the control endpoint and surl-mcp, with a test on each; the
+- [x] It works from `--seed` or an option, `Surl.Api`, the control endpoint and surl-mcp, with a test on each; the
       default behaviour with no script is unchanged (existing tests pass untouched).
-- [ ] `--aihelp` facts, topic text and an example exist for any new option or operation (completeness tests pass).
-- [ ] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
+- [x] `--aihelp` facts, topic text and an example exist for any new option or operation (completeness tests pass).
+- [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
 
 ## Notes
 
@@ -46,3 +46,7 @@ only in what the server answers, and must stay off unless asked (secure by defau
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G1).
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: What the response override hook covers (read from source): `Surl.Api`'s `AddOverride` (`ResponseOverrideHook`, ADR-0124 decision 5) is a .NET callback asked at fault points (for HTTP the command stage, after the login and before the content store, for every method, so a POST can be reached) and answers a `SurlFault`, which is turned into a fault rule through `--fault`'s reader: it can choose only an error status (ADR-0186 text or a `body=` text), a delay or a drop. Missing: a success answer, a body or headers of the test's choosing, reaching it from `surl`, the control endpoint or `surl-mcp`, and any read-back of a request body (the recording keeps wire bytes only with recording on). `HttpRequestAnswerer` answered POST, PATCH, DELETE, OPTIONS and TRACE `405` with `Allow`, PUT only under `--allow-uploads`.
+- 2026-12-10: Design in ADR-0201 (and an ADR-0124 amendment): a `routes` store (`add_route`, `list_routes`, `read_requests`) reached by every host through the generic store operations, first matching route answers after login, faults and the upload limit and before the content store, off unless a route is added, request bodies kept (1 MiB, newest 1000) and read back. One focused run, so no split.
+- 2026-12-10: Built: `ScriptedHttpResponses`, `ScriptedHttpRoute`, `ScriptedHttpRequest`, `CappedCaptureStream` and `HttpRequestAnswerer.ScriptedResponses.cs` in Surl.Protocol.Http.UnitLibrary (HTTP/1.x, h2, h2c, HTTP/3); `ScriptedResponseStoreRegistration` and `ComposedProtocolServices.RegisterScriptedResponses` in Surl.Composition; the `--aihelp http` paragraph and example. Tests: Http (book, answerer, stream), Composition (store, `--seed`, control target), Api (store operation, reset, `--seed`), Mcp. Measure-CodeQuality: Surl.Protocol.Http.UnitLibrary 100/100, 0 failing; Surl.Composition.UnitLibrary 0 failing; Surl.Cli.UnitLibrary 0 failing.
+- 2026-12-10: Deviation to report: the store joins every instance that serves `http` or `https`, so four existing tests that pinned the exact list of held stores for an http instance gained the `routes` name (`Amqp0ExchangeStoreTests`, `Mqtt5SessionStoreTests`, `ComposedStoresTests` two tests) and the `http` examples pin in `AiHelpExamplesTests` gained one entry; no behaviour with no route changed.
