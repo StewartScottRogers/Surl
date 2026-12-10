@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer, Protocols/Http, Protocols/Messaging]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2543 — Answer an injected out-of-space fault with each object and extended server's own no-space reply
 
@@ -45,3 +45,4 @@ Narrowed to S3 and Azure Storage; GCS, OCI registry, CoAP, McpServer and RTSP mo
 
 - 2026-12-10: Created by the coordinator: BL-2534 left the extended object servers unaudited.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. S3 and Azure Storage answer an injected out-of-space fault with 503 ServiceUnavailable and 503 ServerBusy; rest split to BL-2566
