@@ -30,11 +30,11 @@ tasks from this run rather than widening this one.
 
 ## Acceptance criteria
 
-- [ ] A test publishes `Seeded` and `Reset` on `mail` and on a custom store `calendar`, and shows `StoreName = new StoreName("calendar")` with `Change = seeded` finds exactly the one matching event.
-- [ ] A test shows an exchange query with `Change` set matches an exchange whose store change matches, and not one whose does not.
-- [ ] Existing `SurlEventQuery`, `WaitForEvent` and exchange-query tests pass unchanged.
-- [ ] `dotnet build Application/Surl.Api -warnaserror` is clean.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Api`, with no test needing `TestCategory=Integration`.
+- [x] A test publishes `Seeded` and `Reset` on `mail` and on a custom store `calendar`, and shows `StoreName = new StoreName("calendar")` with `Change = seeded` finds exactly the one matching event.
+- [x] A test shows an exchange query with `Change` set matches an exchange whose store change matches, and not one whose does not.
+- [x] Existing `SurlEventQuery`, `WaitForEvent` and exchange-query tests pass unchanged.
+- [x] `dotnet build Application/Surl.Api -warnaserror` is clean.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Api`, with no test needing `TestCategory=Integration`.
 
 ## Notes
 

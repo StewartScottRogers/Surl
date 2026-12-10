@@ -14,6 +14,10 @@ namespace Surl.Api;
 /// var delivered = await server.WaitForEventAsync(
 ///     new SurlEventQuery { Scheme = "smtp", Kind = SurlEventKind.StoreChanged, Store = StoreKind.Mail },
 ///     TimeSpan.FromSeconds(5));
+///
+/// // The calendar store, a custom one, seeded.
+/// var seeded = server.FindEvents(
+///     new SurlEventQuery { StoreName = new StoreName("calendar"), Change = StoreChange.Seeded });
 /// </code>
 /// </example>
 public sealed record SurlEventQuery
@@ -47,6 +51,13 @@ public sealed record SurlEventQuery
     /// <see cref="Store"/> is kept for compatibility. Given with <see cref="Store"/>, both must match.
     /// </summary>
     public StoreName? StoreName { get; init; }
+
+    /// <summary>
+    /// What a <see cref="StoreChangedEvent"/> did to its store, named by any <see cref="StoreChangeName"/> (a well-known
+    /// <see cref="StoreChange"/> converts implicitly); for an exchange, one of its store changes did this. Given with
+    /// <see cref="Store"/> or <see cref="StoreName"/>, all must match.
+    /// </summary>
+    public StoreChangeName? Change { get; init; }
 
     /// <summary>
     /// The name a <see cref="StoreChangedEvent"/> changed (a path, mailbox, topic, queue, key or account), exactly or as a

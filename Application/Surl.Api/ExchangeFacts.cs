@@ -12,6 +12,7 @@ internal sealed class ExchangeFacts(ExchangeStartedEvent started)
     private readonly HashSet<string> accounts = new(StringComparer.Ordinal);
     private readonly HashSet<SurlEventKind> kinds = [SurlEventKind.ExchangeStarted];
     private readonly HashSet<StoreName> stores = [];
+    private readonly HashSet<StoreChangeName> changes = [];
     private readonly HashSet<string> names = new(StringComparer.Ordinal);
 
     /// <summary>The exchange's ID.</summary>
@@ -47,6 +48,7 @@ internal sealed class ExchangeFacts(ExchangeStartedEvent started)
                 break;
             case StoreChangedEvent change:
                 stores.Add(change.Store);
+                changes.Add(change.Change);
                 names.Add(change.Name);
                 break;
         }
@@ -60,6 +62,7 @@ internal sealed class ExchangeFacts(ExchangeStartedEvent started)
         && SurlEventFacts.IsWithin(started.At, query)
         && IsOfSchemeListenUrlAndAccount(query)
         && HasKindAndStore(query)
+        && (query.Change is not { } wanted || changes.Contains(wanted))
         && (query.Name is not { } name || names.Any(changed => SurlEventFacts.IsNameOrSegmentPrefix(name, changed)));
 
     private bool IsOfSchemeListenUrlAndAccount(SurlEventQuery query) =>
