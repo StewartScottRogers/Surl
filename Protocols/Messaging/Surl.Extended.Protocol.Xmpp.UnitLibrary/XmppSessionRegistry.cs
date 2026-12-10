@@ -5,9 +5,13 @@ namespace Surl.Extended.Protocol.Xmpp;
 /// decision 5). One per server instance, never a static, so servers side by side never see each
 /// other's users. Safe to call from every connection's task.
 /// </summary>
-internal sealed class XmppSessionRegistry
+internal sealed class XmppSessionRegistry(XmppAccountBook book)
 {
     private readonly Lock gate = new();
+
+    /// <summary>The rosters and offline messages of the accounts this server serves.</summary>
+    public XmppAccountBook Book { get; } = book;
+
     private readonly List<XmppBoundSession> sessions = [];
 
     /// <summary>The most resources one bare JID may have bound at once (ADR-0114 decision 4).</summary>

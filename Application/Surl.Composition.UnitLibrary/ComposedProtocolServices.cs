@@ -6,6 +6,7 @@ using Surl.Extended.Protocol.DnsQuery;
 using Surl.Extended.Protocol.Kafka;
 using Surl.Extended.Protocol.Mqtt5;
 using Surl.Extended.Protocol.Redis;
+using Surl.Extended.Protocol.Xmpp;
 using Surl.MailStore;
 using Surl.Protocol.Abstractions;
 using Surl.Protocol.Http;
@@ -139,12 +140,42 @@ public sealed class ComposedProtocolServices(
         AuthenticationPolicyForScheme is { } policyFor ? policyFor(scheme) : AuthenticationPolicy;
 
     /// <summary>
+    /// The instance's one XMPP account book (ADR-0204), made over <see cref="TimeProvider"/> and <see cref="Events"/> on
+    /// first use and registered in <see cref="Stores"/>, which the composed <c>xmpp</c> and <c>xmpps</c> server serves
+    /// rosters and offline messages from.
+    /// </summary>
+    /// <returns>The account book.</returns>
+    internal XmppAccountBook RegisterXmppAccountBook()
+    {
+        if (Stores.FindHeld<XmppAccountBook>() is { } registered)
+        {
+            return registered;
+        }
+
+        var book = new XmppAccountBook(TimeProvider) { Events = Events, StoreName = XmppAccountStoreRegistration.Name };
+        Stores.AddBuiltIn(new LoadedServiceStore<XmppAccountBook>(XmppAccountStoreRegistration.Name, [], book));
+        return book;
+    }
+
+    /// <summary>
     /// Gets the instance's one Redis keyspace, which the <c>redis</c> and <c>rediss</c> server keeps its keys in and
     /// <see cref="ComposedStores"/> seeds, resets, snapshots and restores (ADR-0158): the one registered in
     /// <see cref="Stores"/>, made over <see cref="TimeProvider"/> and <see cref="Events"/> by the first call, so set
     /// <see cref="Events"/> first.
     /// </summary>
     /// <returns>The keyspace, also found through <c>GetStore&lt;RedisKeyspace&gt;()</c> from then on.</returns>
+    internal RedisKeyspace RegisterKeyspace()
+    {
+        if (Stores.FindHeld<RedisKeyspace>() is { } registered)
+        {
+            return registered;
+        }
+
+        var keyspace = new RedisKeyspace(TimeProvider, Events);
+        Stores.AddBuiltIn(new LoadedServiceStore<RedisKeyspace>(StoreName.Keyspace, [], keyspace));
+        return keyspace;
+    }
+
     /// <summary>
     /// The instance's one set of scripted HTTP answers (ADR-0201), made on first use and registered in <see cref="Stores"/>, which
     /// the composed <c>http</c> and <c>https</c> servers and the HTTP/3 server ask.
@@ -160,18 +191,6 @@ public sealed class ComposedProtocolServices(
         var responses = new ScriptedHttpResponses();
         Stores.AddBuiltIn(new LoadedServiceStore<ScriptedHttpResponses>(ScriptedResponseStoreRegistration.Name, [], responses));
         return responses;
-    }
-
-    internal RedisKeyspace RegisterKeyspace()
-    {
-        if (Stores.FindHeld<RedisKeyspace>() is { } registered)
-        {
-            return registered;
-        }
-
-        var keyspace = new RedisKeyspace(TimeProvider, Events);
-        Stores.AddBuiltIn(new LoadedServiceStore<RedisKeyspace>(StoreName.Keyspace, [], keyspace));
-        return keyspace;
     }
 
     /// <summary>Gets the one clock.</summary>

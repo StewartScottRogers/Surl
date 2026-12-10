@@ -83,7 +83,7 @@ public sealed class XmppServer(XmppServerOptions? options = null)
     private readonly XmppServerOptions options = options ?? XmppServerOptions.Default;
 
     // The streams this instance has bound, which its stanzas are routed between (decision 5).
-    private readonly XmppSessionRegistry sessions = new();
+    private readonly XmppSessionRegistry sessions = new(options?.AccountBook ?? new XmppAccountBook(TimeProvider.System));
 
     /// <inheritdoc/>
     public IReadOnlyList<string> Schemes { get; } = Array.AsReadOnly(["xmpp"]);

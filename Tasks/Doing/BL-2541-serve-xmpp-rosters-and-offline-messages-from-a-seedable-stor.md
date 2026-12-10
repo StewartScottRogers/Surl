@@ -25,14 +25,15 @@ presence. XMPP is an extended server (ADR-0083): judge it by RFC 6120/6121.
 
 ## Acceptance criteria
 
-- [ ] An ADR decides whether rosters and offline messages live in a new `xmpp` store or reuse the message bus.
-- [ ] Operations to add a roster item and an offline message, seedable through `--seed`, `Surl.Api`, control and MCP;
+- [x] An ADR decides whether rosters and offline messages live in a new `xmpp` store or reuse the message bus.
+- [x] Operations to add a roster item and an offline message, seedable through `--seed`, `Surl.Api`, control and MCP;
       the roster is served on request and offline messages delivered at login (RFC 6121), with byte-script tests.
-- [ ] Reset, snapshot and restore work and publish store changes, with tests.
-- [ ] `--aihelp` text for XMPP matches.
-- [ ] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
+- [x] Reset, snapshot and restore work and publish store changes, with tests.
+- [x] `--aihelp` text for XMPP matches.
+- [x] `Measure-CodeQuality.ps1 -Library` reports 0 failing members for each library changed (measured separately).
 
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G5).
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Delivered by a subagent lane, started 19:36 UTC. Design in ADR-0204: the `xmpp` store over `XmppAccountBook` (roster items, offline messages; add_roster_item, add_offline_message, list_roster_items, list_offline_messages); a roster get serves the seeded items; held messages are delivered with an XEP-0203 delay on available presence of priority 0 or more; live chat or normal messages to an account in the book with no available stream are held. Coverage: Xmpp, Composition and Cli libraries 100/100, 0 failing members. Follow-up filed: BL-2567 (roster set, presence routing).

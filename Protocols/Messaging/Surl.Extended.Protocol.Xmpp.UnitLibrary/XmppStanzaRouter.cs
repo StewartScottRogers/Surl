@@ -159,8 +159,27 @@ internal sealed class XmppStanzaRouter(
             return Deliver(message, recipients);
         }
 
-        return type == "headline" ? DropAsync(message, "no stream of the account is available") : ReplyErrorAsync(message, Cancel, ServiceUnavailable);
+        if (type == "headline")
+        {
+            return DropAsync(message, "no stream of the account is available");
+        }
+
+        return IsHeldOffline(message, target) ? Task.CompletedTask : ReplyErrorAsync(message, Cancel, ServiceUnavailable);
     }
+
+    // RFC 6121 8.5.2.2.2 and XEP-0160: a normal or chat message to the bare JID of an account in the book waits for it.
+    private bool IsHeldOffline(XElement message, XmppJid target)
+    {
+        if (target.Resource is not null || !registry.Book.TryHold(target, Routed(message), context.ExchangeId))
+        {
+            return false;
+        }
+
+        context.Log.Note($"A message from {session.FullJid} was held for {target.Bare}, which has no available stream.");
+        return true;
+    }
+
+    private XElement Routed(XElement message) => XElement.Parse(XmppStanzaText.Routed(message, session.FullJid));
 
     // RFC 6121 4.7.2.3 and 4.5.1; with no rosters, directed and subscription presence go nowhere (3.1.3).
     private Task AnswerPresenceAsync(XElement presence, bool isDirected)
@@ -186,7 +205,23 @@ internal sealed class XmppStanzaRouter(
 
         registry.SetPresence(session, isAvailable: true, priority.Value);
         context.Log.Note($"{session.FullJid} is available at priority {priority.Value}.");
+        DeliverOffline(priority.Value);
         return Task.CompletedTask;
+    }
+
+    // XEP-0160 2: the messages held for the account go to a stream that becomes available with a priority of 0 or more.
+    private void DeliverOffline(int priority)
+    {
+        if (priority < 0)
+        {
+            return;
+        }
+
+        foreach (var held in registry.Book.TakeOffline(session.BareJid, context.ExchangeId))
+        {
+            session.Deliver(held.Stanza);
+            context.Log.Note($"Delivered {held.Id} from {held.From} to {session.FullJid}.");
+        }
     }
 
     // RFC 6121 4.7.2.3: an xs:byte, 0 when absent.
@@ -256,7 +291,7 @@ internal sealed class XmppStanzaRouter(
         }
 
         return type == "get" && child.Name == RosterQuery && target.HasBare(session.BareJid)
-            ? new(XmppStanzaText.EmptyRoster, null)
+            ? new(registry.Book.RosterQuery(session.BareJid), null)
             : Discovery(type, child, XmppStanzaText.AccountInfo);
     }
 

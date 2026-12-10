@@ -635,6 +635,9 @@ public static partial class SurlServerComposition
         registry.AddBuiltIn(
             ScriptedResponseStoreRegistration.For(services.RegisterScriptedResponses(), instruments.Events),
             ServesScheme(served, "http", "https"));
+        registry.AddBuiltIn(
+            XmppAccountStoreRegistration.For(services.RegisterXmppAccountBook(), instruments.Events),
+            ServesScheme(served, "xmpp", "xmpps"));
         ControlledUploads(servers, contentStore, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
         additionalStores.ToList().ForEach(store => registry.AddBuiltIn(store));
         return new ComposedStores(registry);

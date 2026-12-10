@@ -769,3 +769,5 @@ Decision 5's response override answers a `SurlFault`, so it can choose only what
 text or a `body=` text, a delay, a drop), and it is a .NET callback no other host reaches. A test that needs a method's
 success answer (`POST /orders` giving `201 {"id":1}`) or the request body it sent uses the `routes` store of
 [ADR-0201](ADR-0201-a-test-scripts-http-answers-through-the-routes-store.md); a fault rule still wins over a route.
+## Amendment 2026-12-10: XMPP rosters and offline messages are the `xmpp` store (BL-2541)
+A test that needs an XMPP account to have contacts, or a message to wait for an account that is away, uses the `xmpp` store of [ADR-0204](ADR-0204-a-test-seeds-xmpp-rosters-and-offline-messages-through-the-xmpp-store.md), reached like every store through the generic store operations.
