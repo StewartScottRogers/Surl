@@ -8,7 +8,7 @@ depends-on: [BL-2532]
 touches: [README.md, Application/Surl.Mcp/README.md, Application/Surl.Api/README.md, Documentation/Wiki/Surl-As-A-Stand-In.md, Documentation/Wiki/Glossary.md, Application/Surl.Mcp.UnitLibrary/GetEventsTool.cs, Application/Surl.Mcp.UnitLibrary/PutFileTool.cs, Application/Surl.Mcp.UnitLibrary/SeedMailTool.cs, Application/Surl.Mcp.UnitLibrary/PublishMessageTool.cs, Application/Surl.Mcp.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2533 — Align the MCP tool, control route and Surl.Api property inventories with the code
 
@@ -51,3 +51,4 @@ From the 2026-12-10 alignment audit (outside the store system):
 - 2026-12-10: Coordinator: BL-2529 added `SurlServer.StopFailure` and exit 23 for a store save failure at stop but left the Surl.Api README alone (BL-2531's file); document both in the README here.
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Delivered. Verified against Program.cs (43 registrations) and ControlEndpoint.cs routes: root README gained set_file_read_only and a row for list_store_operations/run_store_operation; the Mcp README gained the two store tools and the change filter; the stand-in wiki gained set_file_read_only and PUT/DELETE /v1/read-only-files/<path> (its other routes were already correct). get_events' description names change; put_file, seed_mail and publish_message descriptions lead with the 4 MiB message limit (two new tests in StartServerToolTests). Root README and Api README no longer say every property is an option; the Api README names the non-option properties, has a row for each of the 15 layer-2 properties, and documents StopFailure and exit 23 (BL-2529). Root README Status and Releases figures are dated and link the releases page. No README-list test added: it would need a README parser; a one-off script confirmed each list names all 43 tools. Measure-CodeQuality.ps1 -Library Surl.Mcp.UnitLibrary: 0 failing members.
+- 2026-12-10: Doing -> Done. Tool, route and Surl.Api property inventories match the code; tool descriptions lead with the 4 MiB limit; StopFailure documented
