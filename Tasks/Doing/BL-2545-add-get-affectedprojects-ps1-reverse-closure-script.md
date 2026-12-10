@@ -22,15 +22,26 @@ Plan A1 in `Documentation/Planning/Project-Split-Plan.md` (section 3; recommenda
 
 ## Acceptance criteria
 
-- [ ] `Get-AffectedProjects.ps1 -From <ref> -To <ref>` prints the changed projects plus every project that references them transitively (reads ProjectReference items from the csproj files), one path per line, and says when the full suite is required.
-- [ ] A change in Surl.Protocol.Abstractions, or in any solution-wide file listed in Context, yields every project.
-- [ ] A help-only change in Surl.Cli yields Cli, Composition, Api, Mcp, Console, Control and their tests.
-- [ ] Verified by running it over 5 recorded git ranges, whose refs and outputs are written in Notes.
-- [ ] The script is plain PowerShell with no module or Python dependency and runs under `powershell -NoProfile`.
+- [x] `Get-AffectedProjects.ps1 -From <ref> -To <ref>` prints the changed projects plus every project that references them transitively (reads ProjectReference items from the csproj files), one path per line, and says when the full suite is required.
+- [x] A change in Surl.Protocol.Abstractions, or in any solution-wide file listed in Context, yields every project.
+- [x] A help-only change in Surl.Cli yields Cli, Composition, Api, Mcp, Console, Control and their tests.
+- [x] Verified by running it over 5 recorded git ranges, whose refs and outputs are written in Notes.
+- [x] The script is plain PowerShell with no module or Python dependency and runs under `powershell -NoProfile`.
 
 ## Notes
 
 Phase A has no freeze. Never edit anything but the script.
+
+Usage: `powershell -NoProfile -File Get-AffectedProjects.ps1 -From <ref> [-To <ref>]` (`-To` defaults to HEAD). Standard output is one repository-relative csproj path per line; status lines start with `# ` and say whether the full suite is required and why. Callers keep lines that do not start with `# `. Closure is read from the csproj files in the working tree, so check `-To` out first. Files outside any project folder (Tasks, Documentation, root scripts) affect no project. Run under Windows PowerShell 5.1 (the `powershell` runs below) and pwsh 7.6.
+
+Verified ranges (real commits of factory/phase-1; the sixth is the solution-wide case):
+
+1. `010e21eec~1..010e21eec`, help-only change in Surl.Cli (AiHelp*, ManualText and their tests): `# Full suite not required: 2 changed project(s), 13 affected of 167.` Output: Surl.Api, Surl.Api.UnitTests, Surl.Cli.UnitLibrary, Surl.Cli.UnitTests, Surl.Composition.UnitLibrary, Surl.Composition.UnitTests, Surl.Console, Surl.Console.UnitTests, Surl.Control.UnitTests, Surl.Mcp, Surl.Mcp.UnitLibrary, Surl.Mcp.UnitTests, Surl.Conformance.UnitTests. Surl.Control.UnitLibrary is not in it because it does not reference Cli; only its tests do.
+2. `095669811~1..095669811`, Surl.Protocol.Abstractions change: `# FULL SUITE REQUIRED: Surl.Protocol.Abstractions changed: Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreChangedEvent.cs`, all 167 projects printed.
+3. `3ed492030~1..3ed492030`, Http routes feature: 8 changed, 15 affected (Api, Cli, Composition, Console, Control tests, Mcp, Conformance tests, Http and their tests).
+4. `229281648~1..229281648`, Composition/Mcp session publish: 7 changed, 28 affected, full suite not required.
+5. `6c87d3146~1..d9608fe9b`, documents and tasks only: 0 changed, 0 affected, empty output.
+6. `9082fa787~1..9082fa787`, Directory.Packages.props: `# FULL SUITE REQUIRED: solution-wide file changed: Directory.Packages.props`, all projects printed.
 
 ## Log
 
