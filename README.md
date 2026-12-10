@@ -25,7 +25,7 @@ on the same schedule as the video above.*
 by state and refreshes itself every few minutes. One card per Surl dark factory lane joins it
 once the Surl dark factory publishes its lane status ([ADR-0029](Documentation/Planning/Decisions/ADR-0029-the-live-task-board-page-reads-the-task-tree-and-a-board-branch-status-json.md)).*
 
-## Status: in active development, 2026-11-26
+## Status: in active development (figures below dated 2026-11-26 and 2026-11-27)
 
 Work began on 2026-09-28, paused on 2026-10-01 and resumed on 2026-11-04. The
 [live task board](https://stewartscottrogers.github.io/Surl/board/) shows what is open.
@@ -41,9 +41,10 @@ Where it stands:
   decision records.
 - **Gates.** CI builds and runs the fast tests on Windows, Linux and macOS before anything
   merges to `master`.
-- **Releases.** `v0.1.0` was tagged on 2026-11-16. The latest release on 2026-11-27 is
-  `v0.1.12`, with binaries for six platforms and both NuGet packages (see
-  [Download](#download)).
+- **Releases.** `v0.1.0` was tagged on 2026-11-16. On 2026-11-27 the latest was `v0.1.12`, with binaries for
+  six platforms and both NuGet packages; later releases exist, so see the
+  [releases page](https://github.com/StewartScottRogers/Surl/releases) for the current one and
+  [Download](#download).
 
 ### What is built
 
@@ -544,8 +545,10 @@ var server = await SurlServer.StartAsync(options);
 var exitCode = await server.StopAsync();   // SurlExitCode.Ok
 ```
 
-Every property is a spelling of a `surl` option, and a start `surl` would refuse throws
-`SurlServerStartException`. With `RecordExchanges` set, `server.Exchanges` holds each exchange's
+Most properties are spellings of a `surl` option; the rest (`RecordExchanges` and its bounds
+`MaxRecorded*`, `HookTimeLimit`, `Files`, `Log`, `ProtocolServers`, `Stores`, `AreExtensionsTurnedOn`, `TimeProvider`, the
+start-time seeds) configure the host and the test, not the command line. A start `surl` would
+refuse throws `SurlServerStartException`. With `RecordExchanges` set, `server.Exchanges` holds each exchange's
 bytes, its listen URL and its scheme. The [package's README](Application/Surl.Api/README.md) covers
 the rest: queries and waits, fault rules, hooks, seeding, reset and snapshots, and a test's own
 protocol server. The NuGet package `Surly.Surl.Api` is on nuget.org from 0.1.12
@@ -564,7 +567,8 @@ registers these tools:
 | --- | --- |
 | Run servers | `start_server`, `list_servers`, `stop_server` |
 | Watch what happens | `get_exchanges`, `get_events`, `wait_for_event` |
-| Change the stores | `seed_mail`, `put_file`, `delete_file`, `publish_message`, `set_key`, `add_ldap_entries`, `add_dns_zone` |
+| Change the stores | `seed_mail`, `put_file`, `delete_file`, `set_file_read_only`, `publish_message`, `set_key`, `add_ldap_entries`, `add_dns_zone` |
+| Any store, by its own operations | `list_store_operations`, `run_store_operation` |
 | Read the stores back | `list_mailboxes`, `list_messages`, `read_message`, `read_file`, `list_files`, `browse_queue`, `read_retained_message`, `read_log`, `read_key`, `list_keys`, `read_directory`, `read_zone` |
 | Manage accounts | `add_account`, `remove_account`, `set_account_password`, `add_proxy_account`, `remove_proxy_account`, `set_proxy_account_password`, `add_tls_srp_account`, `remove_tls_srp_account`, `set_tls_srp_account_password` |
 | Reset, snapshot and restore (all stores, or the set named in `stores`) | `reset_server`, `snapshot_server`, `restore_server` |
@@ -675,8 +679,8 @@ dotnet tool install -g Surly.Surl.Mcp    # or run it with: dnx Surly.Surl.Mcp
 ```
 
 From the first release after `v0.1.12`, the `surl` command line is to be on nuget.org too, as the
-.NET tool `Surly.Surl.Console`, and that release is to hold its `.nupkg` file; no release has
-pushed it yet (2026-11-27). It needs the .NET 10 SDK:
+.NET tool `Surly.Surl.Console`, and that release is to hold its `.nupkg` file; as of 2026-11-27 no
+release had pushed it, so check nuget.org and the releases page before relying on it. It needs the .NET 10 SDK:
 
 ```
 dotnet tool install -g Surly.Surl.Console            # installs the surl command

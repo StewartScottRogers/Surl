@@ -17,8 +17,9 @@ public static class PublishMessageTool
     internal const string Description =
         "Publish a message on a topic (optionally retained for later subscribers) or put one into an existing queue "
         + "on a running Surl server's message bus, as a client would, so its MQTT and other messaging servers deliver "
-        + "it. A retained message is kept on any topic, even one outside the server's --topic ...;retain filters "
-        + "(a seed is explicit test setup). Give the payload as UTF-8 text or base64, at most 16 MiB.";
+        + "it. The whole `tools/call` message is at most 4 MiB (4194304 bytes), which binds before the bus's own "
+        + "limit of 16 MiB for the payload. A retained message is kept on any topic, even one outside the server's "
+        + "--topic ...;retain filters (a seed is explicit test setup). Give the payload as UTF-8 text or base64.";
 
     /// <summary>The tool's input schema.</summary>
     internal const string InputSchema = """
