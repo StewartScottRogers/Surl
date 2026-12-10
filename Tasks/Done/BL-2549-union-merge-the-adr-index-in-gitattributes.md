@@ -8,7 +8,7 @@ depends-on: []
 touches: [.gitattributes]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2549 — Union-merge the ADR index in .gitattributes
 
@@ -39,3 +39,4 @@ Verification commands (throwaway clone): `git checkout -b a`, append row 9991, c
 - 2026-12-10: Deferred -> Backlog. Stewart gave the go on 2026-12-10: Phase A starts after PR #200 merged
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Verified in a throwaway clone (deleted afterwards, never pushed): clone of the branch with the rule, branch a appended row 9991 and branch b (from the same base) appended row 9992 to Decisions/README.md; `git rebase a` on b printed 'Successfully rebased', exit 0, no conflict, and the file held both rows in order. Rule documented with its limits (same-row amendments duplicate the row, order is not sorted, same ADR number twice, header edits) in the README Index section. Requirements.md and Glossary.md have no union rule.
+- 2026-12-10: Doing -> Done. Union merge rule added and verified by a rebase of two appended ADR rows
