@@ -8,7 +8,7 @@ depends-on: [BL-2464, BL-2475]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlStoreRegistration.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CustomProtocolServers.cs, Application/Surl.Api/SurlProtocolServices.cs, Application/Surl.Api/SurlServer.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerTests.CustomStores.cs]
 requirement: FR-061
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2476 — Let a Surl.Api test register its own store through SurlServerOptions.Stores
 
@@ -30,11 +30,11 @@ is refused for `ProtocolServers`. Update `Application/Surl.Api/CLAUDE.md` and th
 
 ## Acceptance criteria
 
-- [ ] A test adds a store `calendar` and a protocol server that takes it with `GetStore<T>()`, starts the server, and shows the server and the test reach the same store instance.
-- [ ] A test shows `SurlServer.ResetAsync([calendar])` resets only it, and `SnapshotAsync`/`RestoreAsync` round-trip it beside `mail`.
-- [ ] Tests show a null entry, the name `mail`, a duplicate name and an unknown dependency each refused at `StartAsync` with ADR-0200's exception, the parameter name `options`, and nothing bound.
-- [ ] `dotnet build Application/Surl.Api -warnaserror` is clean.
-- [ ] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Api`, with no test needing `TestCategory=Integration`.
+- [x] A test adds a store `calendar` and a protocol server that takes it with `GetStore<T>()`, starts the server, and shows the server and the test reach the same store instance.
+- [x] A test shows `SurlServer.ResetAsync([calendar])` resets only it, and `SnapshotAsync`/`RestoreAsync` round-trip it beside `mail`.
+- [x] Tests show a null entry, the name `mail`, a duplicate name and an unknown dependency each refused at `StartAsync` with ADR-0200's exception, the parameter name `options`, and nothing bound.
+- [x] `dotnet build Application/Surl.Api -warnaserror` is clean.
+- [x] Fast tests pass and `Measure-CodeQuality.ps1` reports 100% line and branch coverage for `Surl.Api`, with no test needing `TestCategory=Integration`.
 
 ## Notes
 
@@ -47,3 +47,4 @@ is refused for `ProtocolServers`. Update `Application/Surl.Api/CLAUDE.md` and th
 - 2026-12-09: ADR-0200 decision 4 (BL-2460): `public sealed record SurlStoreRegistration(StoreName Name, Func<SurlProtocolServices, ISurlStore> Create)`; `StartAsync` maps each `StoreRegistrationException` to `ArgumentException` with parameter `options` and the same text.
 - 2026-12-09: Reshaped for parallelism (coordinator request 2026-12-09): no longer depends on BL-2474; `SurlProtocolServices.GetStore<T>()` forwards to `ComposedProtocolServices.GetStore<T>()`, which BL-2473 adds (reached through BL-2475), and nothing here needs the typed properties gone. The two tasks both edit `SurlProtocolServices.cs`, so `touches` keeps them apart. Touches narrowed from the two `Surl.Api` projects to the files named in Context, the new `SurlStoreRegistration.cs` and the new test file `SurlServerTests.CustomStores.cs` (put every test there; test-only store and server types go in new files of their own).
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. Surl.Api tests register their own store through SurlServerOptions.Stores; GetStore<T>() on SurlProtocolServices; refusals are ArgumentException
