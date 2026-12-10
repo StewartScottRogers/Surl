@@ -37,3 +37,4 @@ banner timestamp (`Pop3ProtocolServer.cs:132`) is APOP challenge material: leave
 ## Log
 
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G8).
+- 2026-12-10: Backlog -> Doing.
