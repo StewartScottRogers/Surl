@@ -8,7 +8,7 @@ depends-on: [BL-2492, BL-2497]
 touches: [Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests]
 requirement: none
 created: 2026-12-09
-completed:
+completed: 2026-12-09
 ---
 # BL-2513 — Filter surl-mcp's event tools by change through SurlEventQuery.Change
 
@@ -41,3 +41,4 @@ a .NET test filter store changes by one rule.
 
 - 2026-12-09: Created by the coordinator: BL-2492 and BL-2497 landed in parallel with two change filters.
 - 2026-12-09: Backlog -> Doing.
+- 2026-12-09: Doing -> Done. surl-mcp's change filter now goes through SurlEventQuery.Change
