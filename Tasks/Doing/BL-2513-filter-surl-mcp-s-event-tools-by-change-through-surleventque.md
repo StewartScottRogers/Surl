@@ -40,3 +40,4 @@ a .NET test filter store changes by one rule.
 ## Log
 
 - 2026-12-09: Created by the coordinator: BL-2492 and BL-2497 landed in parallel with two change filters.
+- 2026-12-09: Backlog -> Doing.
