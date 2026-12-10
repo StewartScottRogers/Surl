@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Terminal/Surl.Protocol.Telnet.UnitLibrary, Protocols/Terminal/Surl.Protocol.Telnet.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Cli.UnitLibrary, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2542 — Let a test script the telnet conversation
 
@@ -37,3 +37,4 @@ scripted banner and replies reach curl's output unchanged.
 - 2026-12-10: Created by the coordinator from the stand-in fitness audit (gap G6).
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Delivered by a Sonnet lane, started 20:02 UTC. ADR-0205 (telnet store: set_banner, set_prompt, add_reply, list_script, read_lines). Measured with pinned curl 8.21.0: scripted banner, prompt and reply reach stdout unchanged (fixture scripted-conversation); a live pinned-curl test against seeded surl passes. Coverage: Telnet, Composition and Cli each 100/100 with 0 failing members.
+- 2026-12-10: Doing -> Done. A test scripts the telnet banner, prompt and line replies through the telnet store (ADR-0205); pinned curl prints them unchanged
