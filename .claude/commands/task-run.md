@@ -94,7 +94,11 @@ C. Inside the lock, keep it short:
         move the task, commit, push origin HEAD:factory/phase-1.
       - Push rejected: still holding the lock, repeat C from step 1.
    4. A failure you cannot fix in about a minute: remove the lock, fix outside, start over.
-D. Remove the lock (Remove-Item Z:\repos\Surl.lanes\integrate.lock) only after the push
+D. Before removing the lock, prove the push landed: git fetch origin, then
+   git rev-parse origin/factory/phase-1 must equal git rev-parse HEAD. Run git and task-board.ps1
+   on their own; never pipe them into tail, head or other Unix tools (PowerShell has none, and a
+   failed pipe hides a push that never ran).
+   Remove the lock (Remove-Item Z:\repos\Surl.lanes\integrate.lock) only after the push
    succeeded or when giving up, and only because you created it. Report how many seconds you
    held it, which path (unmoved or moved), and the affected-set status line.
 ```
