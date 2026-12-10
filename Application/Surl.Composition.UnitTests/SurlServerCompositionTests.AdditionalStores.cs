@@ -1,5 +1,6 @@
 using System.Text;
 using Surl.Content;
+using Surl.Extended.Protocol.Amqp0;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Composition;
@@ -272,6 +273,79 @@ public sealed partial class SurlServerCompositionTests
         StringAssert.Contains(log, "disk full");
         var disk = (InMemoryContentFileSystem)seams.DataDirectoryFileSystem!;
         Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(Path.Join(Path.GetFullPath("served"), ".surl", "kept", "entries")));
+    }
+
+    [TestMethod]
+    [DataRow(typeof(IOException))]
+    [DataRow(typeof(UnauthorizedAccessException))]
+    public async Task ComposeAsync_AnAdditionalStoreWhoseLoadThrowsAFileError_IsRefusedAsCouldNotRead(Type failureType)
+    {
+        var failure = (Exception)Activator.CreateInstance(failureType, "cannot open")!;
+        var start = await StartWithAdditionalStoresAsync(
+            new StartTestSeams(), [], Calendar(new CalendarTestStore("calendar") { LoadFailure = failure }));
+
+        Assert.IsNull(start.Serving);
+        Assert.AreEqual(SurlExitCode.CouldNotReadFile, start.Failure!.ExitCode);
+        var line = start.Failure.Lines.Single();
+        StringAssert.StartsWith(line, "(37) Could not read ");
+        StringAssert.EndsWith(line, ": cannot open");
+        Assert.IsFalse(start.Failure.IsStoreRegistrationRefusal);
+    }
+
+    [TestMethod]
+    public async Task ComposeAsync_AnAdditionalStoreDependingOnExchanges_LoadsAfterTheAmqp0Exchanges()
+    {
+        var disk = new InMemoryContentFileSystem(TimeProvider.System);
+        var exchangeFile = Path.Join(Path.GetFullPath("served"), ".surl", Amqp0ExchangeFiles.StateFolderName, Amqp0ExchangeFiles.ExchangesFileName);
+        disk.CreateDirectory(Path.GetDirectoryName(exchangeFile)!);
+        using (var file = disk.CreateFileForAsyncWrite(exchangeFile))
+        {
+            file.Write("not an exchange file"u8);
+        }
+
+        var calendar = new CalendarTestStore("calendar", "exchanges");
+        var seams = new StartTestSeams().Seams with
+        {
+            DataDirectoryFileSystem = disk,
+            AreExtensionsTurnedOn = true,
+            AdditionalStores = [Calendar(calendar)],
+        };
+
+        var start = await SurlServerComposition.ComposeAsync(ParseWithAmqp("--directory", "served", "amqp://127.0.0.1:0"), seams, TestContext.CancellationToken);
+
+        Assert.AreEqual(SurlExitCode.CouldNotReadFile, start.Failure!.ExitCode);
+        Assert.AreEqual(0, calendar.LoadCalls);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AStoreWhoseSaveThrowsAnythingButAFileError_IsWarnedAboutAndTheOthersAreStillSaved()
+    {
+        var seams = new StartTestSeams().Seams;
+        var broken = new CalendarTestStore("broken") { SaveFailure = new InvalidOperationException("odd") };
+        var kept = new CalendarTestStore("kept", "broken") { Entries = ["lunch"] };
+        await using var serving = (await StartOverDirectoryAsync(seams, Calendar(broken), Calendar(kept))).Serving!;
+
+        var log = await ServeAndStopAsync(serving);
+
+        StringAssert.Contains(log, "warning: Could not save the broken store in ");
+        StringAssert.Contains(log, "odd");
+        var disk = (InMemoryContentFileSystem)seams.DataDirectoryFileSystem!;
+        Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(Path.Join(Path.GetFullPath("served"), ".surl", "kept", "entries")));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ServingThrows_StillSavesTheStoresAndTheExceptionPropagates()
+    {
+        var baseSeams = new StartTestSeams().Seams;
+        var seams = baseSeams with { CreateListenerFactory = _ => throw new InvalidOperationException("no listeners") };
+        var store = new CalendarTestStore("calendar") { Entries = ["lunch"] };
+        await using var serving = (await StartOverDirectoryAsync(seams, Calendar(store))).Serving!;
+
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => serving.ServeAsync(StartTestSeams.Outputs(new StringWriter()), TestContext.CancellationToken));
+
+        var disk = (InMemoryContentFileSystem)baseSeams.DataDirectoryFileSystem!;
+        Assert.AreEqual(ContentEntryKind.File, disk.GetEntryKind(Path.Join(Path.GetFullPath("served"), ".surl", "calendar", "entries")));
     }
 
     [TestMethod]

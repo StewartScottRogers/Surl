@@ -36,10 +36,13 @@ internal sealed class CalendarTestStore(string name, params string[] dependencie
         }));
     }
 
-    public StoreLoadException? LoadFailure { get; init; }
+    public Exception? LoadFailure { get; init; }
+
+    public int LoadCalls { get; private set; }
 
     public async Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken)
     {
+        LoadCalls++;
         if (LoadFailure is not null)
         {
             throw LoadFailure;

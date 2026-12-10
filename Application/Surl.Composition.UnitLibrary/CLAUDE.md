@@ -65,14 +65,14 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   listen URLs after the command line's: how `Surl.Api` serves a test's own server (BL-813).
 - `SurlServerCompositionSeams.AdditionalStores` (`AdditionalStore(StoreName Name, Func<ComposedProtocolServices, ISurlStore> Create)`,
   ADR-0200 decision 4, BL-2475): after the built-ins load, `ComposeUnderTheLockAsync` creates each in list order (before any
-  additional protocol server, so its `Create` can call `GetStore<T>()`), adds it with `StoreRegistry.Add`, then walks the registry
-  again to load them. A built-in name (`served_content` included), a name given twice, a folder that is not a store name or is a built-in's (`StoreFolderNames`, BL-2526), a dependency no store registers (`served_content` included), or a store made with another name than
+  additional protocol server, so its `Create` can call `GetStore<T>()`), adds it with `StoreRegistry.Add`; they are loaded by the one registry walk that runs after the servers are composed and the
+  AMQP 0-9-1 exchanges registered (BL-2527), so a store depending on `exchanges` loads after them. A store whose load throws an
+  `IOException` or `UnauthorizedAccessException` is `(37) Could not read <store folder>: <reason>`. A built-in name (`served_content` included), a name given twice, a folder that is not a store name or is a built-in's (`StoreFolderNames`, BL-2526), a dependency no store registers (`served_content` included), or a store made with another name than
   declared is `(2)` with `StoreRegistrationException`'s text and binds nothing. `ComposedStores` takes them last, in
   `StoreOrdering.DeriveResetOrder`'s order, so a store with no dependency follows every built-in. Whether a store on disk refuses
   reset, snapshot and restore is the store's own. Tests: `SurlServerCompositionTests.AdditionalStores.cs`.
-- Saving (ADR-0200 Amendment 2026-12-09, BL-2519): when `ComposedServing.ServeAsync` ends, `ComposedStores.SaveAsync` calls each
-  held store's `SaveAsync` over `<data directory>/.surl/<FolderName ?? name>`, only with `--directory`; an `IOException` or
-  `UnauthorizedAccessException` is a `surl: warning: Could not save ...` log line and the rest still save. Built-ins' saves do nothing.
+- Saving (ADR-0200 Amendments 2026-12-09, BL-2519, BL-2527): when `ComposedServing.ServeAsync` ends, even by an exception, `ComposedStores.SaveAsync` calls each
+  held store's `SaveAsync` over `<data directory>/.surl/<FolderName ?? name>`, only with `--directory`; any exception is a `surl: warning: Could not save ...` log line and the rest still save. Built-ins' saves do nothing.
   Tests: `SurlServerCompositionTests.AdditionalStores.cs`.
 - `--http3` (ADR-0082 decision 6, BL-384): `ServerTlsComposition.QuicCertificate` is the served
   certificate as a `QuicServerCertificate` (DER chain and private key), and the start adds an
@@ -149,7 +149,7 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   `ContentFileSystemStoreFolder`'s own file system and path (its internal `FileSystem` and `RootPath`), so they keep saving to
   `--directory` after the start, and read nothing when the folder is not durable; any other `IStoreFolder` is copied into
   memory first. `AMQP 0-9-1` exchanges are registered after the servers are composed (`RegisterAmqp0Exchanges`) and a second
-  walk loads only them. `ComposedProtocolServices.GetStore<T>()` reads the same registry (`Stores`). It loads the
+  walk loads them together with the additional stores (BL-2527). `ComposedProtocolServices.GetStore<T>()` reads the same registry (`Stores`). It loads the
   `ServiceState` after the data-directory lock: the one `MessageBus` (one message bounded by `--max-filesize`), which the
   MQTT server for `mqtt` and `mqtts` keeps its retained messages on (BL-635), the one mail store, the LDAP server over its
   directory, then the one `ObjectMetadataIndex` of the served root (kept in `<path>/.surl/objects/index` with `--directory`),

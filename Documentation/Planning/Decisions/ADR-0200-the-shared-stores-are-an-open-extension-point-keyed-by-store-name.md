@@ -626,3 +626,18 @@ checked it, so a store named or foldered `objects` wrote into the object metadat
    store registers.`; before, it passed the first check and threw an uncaught `StoreRegistrationException` from the second.
 4. Each refusal is exit 2 before anything binds and sets `IsStoreRegistrationRefusal`. `ContentFileSystemStoreFolder.ForStore`
    also throws `ArgumentException` for a folder name with an empty, `.`, `..`, `\` or `:` segment.
+
+## Amendment 2026-12-09 (BL-2527): load and save failures of a host's store, and when the load runs
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-09.
+
+1. **A load that lets a file error out is `(37)`.** `StoreLoadWalk` turns an `IOException` or `UnauthorizedAccessException` from
+   any store's `LoadAsync` into `(37) Could not read <store folder>: <reason>`; no file is known, so the folder's description
+   stands in. `StoreLoadException` and `ServiceStateLoadException` keep their own text.
+2. **Any exception from a save is a warning.** `ComposedStores.SaveAsync` catches every exception from a store's save, writes the
+   existing `Could not save the <store> store in <folder>: <reason>` line and still saves the rest; the serve outcome is unchanged.
+3. **The save at serve end runs when serving throws too** (`ComposedServing.ServeAsync`, a `finally`); the exception still propagates.
+4. **One load walk, after the exchanges.** The start registers the additional stores (and refuses a bad registration as `(2)`),
+   composes the servers, registers the AMQP 0-9-1 exchanges, and only then walks the registry once, so a store that depends on
+   `exchanges` loads after them. Before, a first walk before the servers skipped the optional dependency. A load failure of an
+   additional store is now reported after the servers are composed, still before anything binds.
