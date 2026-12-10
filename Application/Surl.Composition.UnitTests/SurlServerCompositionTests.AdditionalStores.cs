@@ -123,6 +123,15 @@ public sealed partial class SurlServerCompositionTests
     }
 
     [TestMethod]
+    public async Task ComposeAsync_AdditionalStoresDependingOnEachOther_AreRefusedAsARegistration()
+    {
+        var start = await StartWithAdditionalStoresAsync(
+            new StartTestSeams(), [], Calendar(new CalendarTestStore("a", "b")), Calendar(new CalendarTestStore("b", "a")));
+
+        AssertRefused(start, "(2) The stores depend on each other in a cycle: a, b.");
+    }
+
+    [TestMethod]
     public async Task ComposeAsync_AnAdditionalStoreCreatedWithAnotherName_IsRefused()
     {
         var start = await StartWithAdditionalStoresAsync(
@@ -231,5 +240,6 @@ public sealed partial class SurlServerCompositionTests
         Assert.IsNull(start.Serving);
         Assert.AreEqual(SurlExitCode.FailedInit, start.Failure!.ExitCode);
         CollectionAssert.AreEqual(new[] { line }, start.Failure.Lines.ToArray());
+        Assert.IsTrue(start.Failure.IsStoreRegistrationRefusal);
     }
 }

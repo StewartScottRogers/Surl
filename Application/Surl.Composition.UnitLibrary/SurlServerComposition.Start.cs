@@ -171,10 +171,15 @@ public static partial class SurlServerComposition
 
     // A route the mail store refuses, or a store registered wrongly, is a mistake in the options (2); a file a store
     // could not read is (37).
-    private static SurlServerStart RefuseLoad(string failureMessage) =>
-        Refuse(
-            failureMessage.StartsWith("(2)", StringComparison.Ordinal) ? SurlExitCode.FailedInit : SurlExitCode.CouldNotReadFile,
-            failureMessage);
+    private static SurlServerStart RefuseLoad(string failureMessage, bool isStoreRegistrationRefusal = false) =>
+        new(
+            new SurlStartFailure(
+                failureMessage.StartsWith("(2)", StringComparison.Ordinal) ? SurlExitCode.FailedInit : SurlExitCode.CouldNotReadFile,
+                [failureMessage])
+            {
+                IsStoreRegistrationRefusal = isStoreRegistrationRefusal,
+            },
+            null);
 
     // --auth gssapi without --keytab (ADR-0057, decision 1), then an --ssh-ciphers or --ssh-macs
     // name surl cannot offer (ADR-0066): the first refusal of the options' consistency.
@@ -502,10 +507,11 @@ public static partial class SurlServerComposition
         // The account book is held by every instance but is not loaded by the walk; registering it here lets an additional
         // store depend on `accounts` (ADR-0200 decision 4). The registry ComposedStores builds holds the controlling entry.
         registry.AddBuiltIn(new LoadedServiceStore<Surl.Authentication.AccountBook>(Surl.Protocol.Abstractions.StoreName.Accounts, [], authentication.Policy.Settings.Accounts));
-        var (additionalStores, additionalStoreFailure) = await AddAdditionalStoresAsync(seams, registry, walk, services, cancellationToken);
+        var (additionalStores, additionalStoreFailure, isRegistrationRefusal) =
+            await AddAdditionalStoresAsync(seams, registry, walk, services, cancellationToken);
         if (additionalStoreFailure is not null)
         {
-            return RefuseLoad(additionalStoreFailure);
+            return RefuseLoad(additionalStoreFailure, isRegistrationRefusal);
         }
 
         IProtocolServer[] servers =
@@ -540,8 +546,8 @@ public static partial class SurlServerComposition
 
     // The host's own stores (ADR-0200 decision 4): created in list order after the built-ins, loaded by a walk of the
     // registry, and returned in the order a reset visits them (what each declares it depends on, then list order). A
-    // refusal is the "(2) ..." text the load walk uses.
-    private static async Task<(IReadOnlyList<ISurlStore> Stores, string? FailureMessage)> AddAdditionalStoresAsync(
+    // refusal is the "(2) ..." text the load walk uses; IsRegistrationRefusal says the registration (not a load) was refused.
+    private static async Task<(IReadOnlyList<ISurlStore> Stores, string? FailureMessage, bool IsRegistrationRefusal)> AddAdditionalStoresAsync(
         SurlServerCompositionSeams seams,
         StoreRegistry registry,
         StoreLoadWalk walk,
@@ -552,18 +558,20 @@ public static partial class SurlServerComposition
         try
         {
             added.AddRange(seams.AdditionalStores.Select(additional => additional.AddTo(registry, services)));
+            // The load walk derives this same order; deriving it here marks a cycle or unknown dependency as a registration refusal.
+            StoreOrdering.DeriveLoadOrder(registry.Stores);
         }
         catch (StoreRegistrationException failure)
         {
-            return ([], $"(2) {failure.Message}");
+            return ([], $"(2) {failure.Message}", true);
         }
 
         if (await walk.RunAsync(cancellationToken) is { } loadFailure)
         {
-            return ([], loadFailure);
+            return ([], loadFailure, false);
         }
 
-        return ([.. StoreOrdering.DeriveResetOrder(registry.Stores).Where(added.Contains)], null);
+        return ([.. StoreOrdering.DeriveResetOrder(registry.Stores).Where(added.Contains)], null, false);
     }
 
     // The --seed items, in order, once every store is composed and before any listener binds (ADR-0200 decision 5, BL-2489);
