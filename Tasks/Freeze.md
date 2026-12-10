@@ -7,4 +7,17 @@ listed under Allowed tasks. Nothing is frozen while Frozen paths has no items.
 
 ## Frozen paths
 
+- Application/Surl.Cli.UnitLibrary
+- Application/Surl.Cli.UnitTests
+- Application/Surl.Console
+- Application/Surl.Console.UnitTests
+- Application/Surl.Mcp.UnitLibrary
+
 ## Allowed tasks
+
+- BL-2552
+- BL-2555
+- BL-2558
+- BL-2559
+- BL-2560
+- BL-2561

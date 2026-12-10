@@ -165,3 +165,4 @@ measuring through `Measure-IntegrationThroughput.ps1`.
 ## Log
 
 - 2026-12-10: Written by BL-2551. The branch-from SHA and the start conditions marked "not yet" are open; see decision 11.
+- 2026-12-10: The refactor branches from master at 4166e1e34 (PR #202's merge of factory/phase-1 at 380ff5763). CI passed on Windows, Linux and macOS for 380ff5763: ci.yml run 48639820766 and release.yml run 48639820681 (macOS jobs re-run after runner losses and one time-out, which BL-2568 fixed). git worktree list showed only the main checkout. Recorded by the coordinator.
