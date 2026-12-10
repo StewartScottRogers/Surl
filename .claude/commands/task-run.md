@@ -60,3 +60,45 @@ the first `Blocked` so the user sees it before more work piles on top.
 
 For each task, report its ID, its outcome, what now works, the projects touched, test
 counts, and the IDs of any tasks filed. Do not commit unless the user asks.
+
+## Integration steps (dark factory lane; ADR-0202)
+A lane that works a claimed task in its own worktree lands it on `factory/phase-1` with a
+short lock: verify outside, confirm inside. The coordinator pastes the block below into
+each subagent brief; keep the two in step.
+
+```
+INTEGRATION STEPS (short lock, ADR-0202). Use PowerShell only.
+A. Outside the lock (as long as it takes; others keep landing meanwhile):
+   1. git fetch origin; git rebase origin/factory/phase-1 (resolve conflicts here).
+   2. dotnet build Surl.slnx -warnaserror must be clean; dotnet test Surl.slnx --filter
+      "TestCategory!=Integration" green (count every project's Passed!/Failed! line; after
+      any fix rerun the whole fast suite).
+   3. $verified = git rev-parse origin/factory/phase-1 (the head you rebased onto).
+B. Acquire the lock, in the foreground, never in a loop or background job:
+   New-Item -ItemType Directory Z:\repos\Surl.lanes\integrate.lock   (NO -Force)
+   Success means you own it. "already exists" means wait with a sleep-only timer
+   (Start-Sleep 20) and retry; leave no timers running. Note the time you got it.
+C. Inside the lock, keep it short:
+   1. git fetch origin.
+   2. If git rev-parse origin/factory/phase-1 equals $verified, nothing moved: run
+      .claude\skills\task-board\task-board.ps1 dedupe -Since origin/factory/phase-1, move
+      the task (task-board.ps1 move -Id <ID> -To Done -Reason "..."), commit, and
+      git push origin HEAD:factory/phase-1.
+   3. If it moved: git rebase origin/factory/phase-1.
+      - Conflict: git rebase --abort, REMOVE THE LOCK, resolve outside (back to A), start over.
+      - Clean: run dedupe -Since origin/factory/phase-1; dotnet build Surl.slnx -warnaserror
+        (incremental, must be clean); then
+        powershell -NoProfile -File Test-AffectedProjects.ps1 -From $verified
+        (runs only the test projects Get-AffectedProjects.ps1 names for $verified..HEAD, or the
+        whole fast suite when it prints "# FULL SUITE REQUIRED"; it must end "TESTS PASSED");
+        move the task, commit, push origin HEAD:factory/phase-1.
+      - Push rejected: still holding the lock, repeat C from step 1.
+   4. A failure you cannot fix in about a minute: remove the lock, fix outside, start over.
+D. Remove the lock (Remove-Item Z:\repos\Surl.lanes\integrate.lock) only after the push
+   succeeded or when giving up, and only because you created it. Report how many seconds you
+   held it, which path (unmoved or moved), and the affected-set status line.
+```
+
+The coordinator times the first 10 integrations after ADR-0202 lands (median and p90 of the
+lock hold), runs the whole fast suite at least every 10 integrations and before each frozen
+merge pull request, and relies on CI on three operating systems before every merge to `master`.

@@ -188,11 +188,21 @@ is the coordinator:
 - **Limits.** At most as many tasks as `task-board.ps1 capacity` allows, never two whose
   `touches` overlap, never more than 9 subagents, and everything Surl runs together under
   64 GB of RAM. The machine's 128 GB is shared with other agents.
-- **Integration.** Each subagent integrates behind the mkdir lock
-  `Z:\repos\Surl.lanes\integrate.lock`, held from fetch to successful push and removed
-  only by the subagent that made it. While it holds the lock, it rebases onto
-  `origin/factory/phase-1`, runs `task-board.ps1 dedupe`, gets a clean whole-solution
-  build and green fast tests, moves the task, and pushes to `factory/phase-1`.
+- **Integration** (verify outside the lock, confirm inside it; ADR-0202). Outside the lock
+  a subagent rebases onto `origin/factory/phase-1`, gets a clean whole-solution
+  `dotnet build -warnaserror` and green fast tests, and records the SHA it verified
+  against. It then takes the mkdir lock `Z:\repos\Surl.lanes\integrate.lock` (`New-Item
+  -ItemType Directory` without `-Force`, in the foreground; "already exists" means wait
+  with a sleep-only timer and retry, never a background loop), fetches, and: if origin has
+  not moved, runs `task-board.ps1 dedupe`, moves the task, commits and pushes; if it has
+  moved, rebases (on a conflict it aborts, releases the lock, resolves outside and starts
+  over), runs `dedupe`, builds the solution, runs `Test-AffectedProjects.ps1 -From
+  <verified SHA>` (only the test projects `Get-AffectedProjects.ps1` names, or the whole
+  fast suite when it says the full suite is required), then moves, commits and pushes. The
+  lock is removed only by the subagent that made it, after the push or when giving up. The
+  coordinator pastes the ready-made block from `.claude/commands/task-run.md` ("Integration
+  steps") into each brief, runs the whole fast suite at least every 10 integrations, and
+  times the first 10 integrations after ADR-0202 lands.
 - **CI.** A task that needs a CI result dispatches it once with `dispatch-workflow.ps1` and
   parks in `Blocked` with "Waiting for run:<id>". The coordinator watches the run and puts
   the task back on the board when it completes. A dispatch on `factory/phase-1` cancels
