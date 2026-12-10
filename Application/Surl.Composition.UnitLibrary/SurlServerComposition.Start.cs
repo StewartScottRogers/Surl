@@ -581,7 +581,7 @@ public static partial class SurlServerComposition
     // Every store a test seeds, resets, snapshots and restores, behind one surface (ADR-0124, decision 3). The keyspace, the
     // zones and the directory exist only when a listen URL serves them (ADR-0158 Amendment 1, BL-1410). Each is registered
     // in the registry ComposedStores is built from, held under the conditions below; the order a reset visits them in is
-    // derived from what they declare (StoreOrdering), a store with no dependency following the one registered before it.
+    // derived from what they declare (StoreOrdering, BuiltInStoreOrder), so the sequence they are registered in does not matter for the built-ins.
     private static ComposedStores ComposeStores(
         SurlCommandLine served,
         IProtocolServer[] servers,

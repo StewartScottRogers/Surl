@@ -72,6 +72,17 @@ public sealed partial class SurlServerCompositionTests
     }
 
     [TestMethod]
+    public async Task ComposeAsync_AnAdditionalStoreDependingOnAnOptionalBuiltInThisInstanceDoesNotHold_StartsAndFollowsTheRest()
+    {
+        var start = await StartWithAdditionalStoresAsync(
+            new StartTestSeams(), [], Calendar(new CalendarTestStore("calendar", "exchanges", "keyspace", "uploads")));
+
+        await using var serving = start.Serving!;
+        Assert.AreEqual(new StoreName("calendar"), serving.Stores.RegisteredStoreOrder[^1]);
+        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.Exchanges);
+    }
+
+    [TestMethod]
     public async Task ComposeAsync_AnAdditionalStoreNamedLikeABuiltIn_IsRefusedAndNothingIsBound()
     {
         var start = await StartWithAdditionalStoresAsync(new StartTestSeams(), [], Calendar(new CalendarTestStore("mail")));

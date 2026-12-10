@@ -26,7 +26,7 @@ internal sealed class ComposedStoreRegistration(
     public StoreName Name => store;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies { get; init; } = [];
+    public IReadOnlyList<StoreName> Dependencies { get; init; } = BuiltInStoreOrder.Before(store);
 
     /// <inheritdoc />
     public IReadOnlyList<StoreName> LoadsAfter { get; init; } = [];

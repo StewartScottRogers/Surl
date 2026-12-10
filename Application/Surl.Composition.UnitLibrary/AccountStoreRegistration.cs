@@ -28,7 +28,7 @@ internal sealed class AccountStoreRegistration : ISurlStore
     public StoreName Name => StoreName.Accounts;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies => [];
+    public IReadOnlyList<StoreName> Dependencies => BuiltInStoreOrder.Before(Name);
 
     /// <inheritdoc />
     public IReadOnlyList<StoreName> LoadsAfter => [];

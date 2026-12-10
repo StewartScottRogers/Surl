@@ -487,3 +487,25 @@ server sends changes.
   first-reported malformed file is allowed to change.
 - Costs: two orders to declare, a fourth argument type to learn (`Bytes` as base64 in JSON and UTF-8 on the command
   line), and a duplicated spelling (`Store` and `StoreName`) in `SurlEventQuery` until a major version.
+
+## Amendment 2026-12-09 (BL-2515): the built-ins declare their reset order, and an absent optional built-in is skipped
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-09.
+
+1. **Dependencies, not LoadsAfter.** Reset, snapshot and restore order comes from `Dependencies` (decision 3), so each
+   built-in registration declares as its `Dependencies` every built-in before it in the sequence content, mail, bus,
+   accounts, proxy accounts, TLS-SRP accounts, keyspace, directory, exchanges, producers, sessions, zones, uploads
+   (`BuiltInStoreOrder`, one list as data). The table in decision 3 now reads "every built-in before it" in the
+   `Dependencies` column, and registering the built-ins in any other sequence derives the same order. The full prefix,
+   not just the previous store, is declared so that an absent optional store in the middle loses no ordering.
+2. **The chain never reaches the load walk.** Declared with `LoadsAfter` (content after directory, mail after bus,
+   directory after mail) the chain would be a cycle, so it is declared only on the registrations of the registry
+   `ComposedStores` is built from; the load walk's registry holds `LoadedServiceStore`s, which keep declaring none.
+3. **An absent optional built-in is skipped.** The proxy accounts, TLS-SRP accounts, keyspace, directory, exchanges,
+   producers, sessions, zones and uploads exist only when composed or served. A `Dependencies` or `LoadsAfter` entry
+   naming one that the registry does not hold is satisfied, never refused; `StoreOrdering` still refuses a name that is
+   not a built-in's and is not registered ("depends on 'nope', which no store registers").
+4. **Chosen for criterion 3 of BL-2515: start, not refuse.** An additional store depending on `exchanges` with no AMQP
+   0-9-1 server composed starts, and comes after every store the instance holds. Refusing would make a test's own store
+   depend on which protocols a given instance serves, against "Composable"; skipping costs nothing, as there is no
+   exchange store to order after. Pinned by `ComposeAsync_AnAdditionalStoreDependingOnAnOptionalBuiltInThisInstanceDoesNotHold_StartsAndFollowsTheRest`.

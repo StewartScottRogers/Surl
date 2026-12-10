@@ -182,8 +182,8 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   in `ComposedStores.RegisteredStoreOrder`, in that order (a restore: the stores the snapshot holds, in the order
   taken); `ResetAsync` and `TakeSnapshotAsync` also take one `StoreName`, and all three also take a set of them (BL-2462: registrations, `RegisteredStoreOrder`, `ComposedSnapshot.StoreNames`, `TakenSnapshot.Store` and `ComposedStoreException.Store` are `StoreName`s; `ComposedSnapshot.Stores` lists only the built-in ones as `StoreKind`s, and `StoreKind` overloads forward until BL-2466 deletes them; a refusal names a built-in store by its `StoreKind` member name, a custom one by its text)
   (ADR-0195, BL-2291; below). The built-in stores come first four always (content, mail, bus, accounts) and the others
-  follow them, each only when composed or served, in the order `ComposeStores` registers them (BL-2515 will derive it from
-  declarations): proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
+  follow them, each only when composed or served, in the order `BuiltInStoreOrder` declares (BL-2515; derived from
+  each one's `Dependencies`, never from registration order): proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
   sessions, DNS zones, uploads. The Redis keyspace, the LDAP directory and the DNS zones are held only when a
   listen URL serves them (`redis` or `rediss`, `ldap` or `ldaps`, `dns`; ADR-0158 Amendment 1). The
   first refusal stops a whole-instance operation with a `ComposedStoreException`
@@ -272,11 +272,11 @@ horizontal library may reference it (ADR-0099 decision 11, held by
   is the class those over delegates share (a `TakenSnapshot` delegate is adapted to the `StoreSnapshot`; its `FolderName`
   is `null`, and its `LoadAsync` and `SaveAsync` do nothing). `ContentFileSystemStoreFolder` is the `IStoreFolder` a store
   loads through: `<data directory>/.surl/<folder>` on the content file system, the `.surl` root read-only as its
-  `StateRoot`, refusing a path that leaves the folder. The built-ins declare no `Dependencies`; `LoadsAfter` is content
+  `StateRoot`, refusing a path that leaves the folder. Each built-in declares every built-in before it in `BuiltInStoreOrder` as its `Dependencies` (a dependency on an optional built-in the instance does not hold is skipped, so an additional store may depend on `exchanges` with no AMQP server); `LoadsAfter` is content
   after directory, mail after bus, directory after mail, zones after content, exchanges after zones; the mail
   registration declares `StoreAgreement(accounts, ...)`, which `ComposedStores` runs after a reset or restore that reached
-  exactly one of the two. The built-ins' reset order is still the sequence `ComposeStores` registers them in, until
-  BL-2515; `StoreLoadWalk` calls each store's own `LoadAsync` (BL-2512); and an
+  exactly one of the two. The reset registry is never load-ordered (its chain would cycle with `LoadsAfter`);
+  `StoreLoadWalk` calls each store's own `LoadAsync` (BL-2512); and an
   additional store's dependency on `accounts` is refused until BL-2516. Tests: `BuiltInStoreDeclarationsTests`,
   `StoreRegistryTests`, `StoreOrderingTests`, `ComposedStoresAgreementTests`.
 

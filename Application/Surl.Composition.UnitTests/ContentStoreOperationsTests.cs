@@ -205,7 +205,7 @@ public sealed class ContentStoreOperationsTests
         Assert.IsNull(content.FolderName);
         Assert.IsEmpty(await folder.ListAsync(string.Empty, TestContext.CancellationToken));
         CollectionAssert.AreEqual(new[] { StoreName.Directory }, content.LoadsAfter.ToArray());
-        Assert.IsEmpty(content.Dependencies);
+        CollectionAssert.AreEqual(BuiltInStoreOrder.Before(content.Name).ToArray(), content.Dependencies.ToArray());
         Assert.IsEmpty(content.Agreements);
     }
 

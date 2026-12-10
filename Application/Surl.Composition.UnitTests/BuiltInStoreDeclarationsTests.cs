@@ -22,7 +22,10 @@ public sealed class BuiltInStoreDeclarationsTests
 
         foreach (var store in stores)
         {
-            Assert.AreEqual(0, store.Dependencies.Count, store.Name.Text);
+            CollectionAssert.AreEqual(
+                BuiltInStoreOrder.Before(store.Name).ToArray(),
+                store.Dependencies.ToArray(),
+                store.Name.Text);
             Assert.IsNull(store.FolderName, store.Name.Text);
         }
 
@@ -35,6 +38,26 @@ public sealed class BuiltInStoreDeclarationsTests
         AssertLoadsAfter(stores, StoreName.Keyspace);
         AssertLoadsAfter(stores, StoreName.Sessions);
         AssertLoadsAfter(stores, StoreName.Uploads);
+    }
+
+    [TestMethod]
+    public async Task RegisteredStores_RegisteredInReverse_DeriveTheSameResetOrder()
+    {
+        await using var serving = await StartAsync("redis://127.0.0.1:6379/", "dns://127.0.0.1:5300/", "ldap://127.0.0.1:3389/");
+
+        var derived = StoreOrdering.DeriveResetOrder([.. serving.Stores.RegisteredStores.Reverse()]);
+
+        CollectionAssert.AreEqual(serving.Stores.RegisteredStoreOrder.ToArray(), derived.Select(store => store.Name).ToArray());
+        Assert.IsGreaterThan(4, derived.Count);
+    }
+
+    [TestMethod]
+    public void BuiltInStoreOrder_ANameThatIsNotABuiltIn_HasNothingBeforeItAndIsNotOptional()
+    {
+        Assert.AreEqual(0, BuiltInStoreOrder.Before(new StoreName("calendar")).Count);
+        Assert.IsFalse(BuiltInStoreOrder.IsOptional(new StoreName("calendar")));
+        Assert.IsFalse(BuiltInStoreOrder.IsOptional(StoreName.Accounts));
+        Assert.IsTrue(BuiltInStoreOrder.IsOptional(StoreName.Exchanges));
     }
 
     [TestMethod]

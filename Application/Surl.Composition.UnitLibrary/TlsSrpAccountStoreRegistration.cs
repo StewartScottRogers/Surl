@@ -27,7 +27,7 @@ internal sealed class TlsSrpAccountStoreRegistration(
     public StoreName Name => StoreName.TlsSrpAccounts;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies => [];
+    public IReadOnlyList<StoreName> Dependencies => BuiltInStoreOrder.Before(Name);
 
     /// <inheritdoc />
     public IReadOnlyList<StoreName> LoadsAfter => [];

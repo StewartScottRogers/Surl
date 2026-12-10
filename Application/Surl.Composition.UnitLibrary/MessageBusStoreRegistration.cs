@@ -27,7 +27,7 @@ internal sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus) : I
     public StoreName Name => StoreName.Bus;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies { get; } = [];
+    public IReadOnlyList<StoreName> Dependencies { get; } = BuiltInStoreOrder.Before(StoreName.Bus);
 
     /// <inheritdoc />
     public IReadOnlyList<StoreName> LoadsAfter { get; } = [];

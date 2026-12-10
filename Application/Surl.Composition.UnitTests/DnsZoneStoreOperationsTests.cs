@@ -163,7 +163,7 @@ public sealed class DnsZoneStoreOperationsTests
         await store.SaveAsync(null!, TestContext.CancellationToken);
 
         Assert.AreEqual(StoreName.Zones, store.Name);
-        Assert.IsEmpty(store.Dependencies);
+        CollectionAssert.AreEqual(BuiltInStoreOrder.Before(store.Name).ToArray(), store.Dependencies.ToArray());
         CollectionAssert.AreEqual(new[] { StoreName.Content }, store.LoadsAfter.ToArray());
         Assert.IsEmpty(store.Agreements);
         Assert.IsNull(store.FolderName);

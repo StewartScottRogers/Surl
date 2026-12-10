@@ -298,9 +298,9 @@ follows every built-in store, and a cycle ends the start with the same refusal. 
 
 - A dependency on `accounts` is refused ("depends on 'accounts', which no store registers"), so the recipe depends on
   `mail`; BL-2516 lifts that.
-- The built-in stores' own reset order still comes from the sequence the composition registers them in, not from
-  declarations, and a dependency on an optional built-in the instance does not hold (`exchanges` with no AMQP 0-9-1 server)
-  is not yet settled; BL-2515 covers both.
+- The built-in stores' own reset order comes from the `Dependencies` each declares, and a dependency on an optional
+  built-in the instance does not hold (`exchanges` with no AMQP 0-9-1 server) is skipped, so the start goes ahead
+  (ADR-0200, amendment 2026-12-09, BL-2515).
 
 **4. Reach it from the protocol server.** `services.GetStore<T>()` (on `SurlProtocolServices`) finds the one store whose
 `Instance` is a `T`: a test's own store, or the domain object of a built-in one. It throws `InvalidOperationException`

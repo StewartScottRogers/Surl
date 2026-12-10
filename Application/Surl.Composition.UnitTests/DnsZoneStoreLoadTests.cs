@@ -119,7 +119,7 @@ public sealed class DnsZoneStoreLoadTests
         Assert.AreEqual(StoreName.Zones, store.Name);
         Assert.AreEqual("dns", store.FolderName);
         CollectionAssert.AreEqual(new[] { StoreName.Content }, store.LoadsAfter.ToArray());
-        Assert.IsEmpty(store.Dependencies);
+        CollectionAssert.AreEqual(BuiltInStoreOrder.Before(store.Name).ToArray(), store.Dependencies.ToArray());
         Assert.IsEmpty(store.Agreements);
         Assert.HasCount(3, store.Operations);
         Assert.AreEqual(1, afterReset);

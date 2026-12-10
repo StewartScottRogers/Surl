@@ -154,7 +154,7 @@ public sealed class MailStoreOperationsTests
         var registration = new MailStoreRegistration(serving.Stores.Mail, new MailOwnerAgreement(serving.Stores.Accounts, serving.Stores.Mail));
 
         Assert.AreEqual(StoreName.Mail, registration.Name);
-        Assert.IsEmpty(registration.Dependencies);
+        CollectionAssert.AreEqual(BuiltInStoreOrder.Before(registration.Name).ToArray(), registration.Dependencies.ToArray());
         CollectionAssert.AreEqual(new[] { StoreName.Bus }, registration.LoadsAfter.ToArray());
         Assert.AreEqual(StoreName.Accounts, registration.Agreements.Single().Partner);
         Assert.IsNull(registration.FolderName);

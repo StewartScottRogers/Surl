@@ -34,7 +34,7 @@ internal sealed class MailStoreRegistration : ISurlStore
     public StoreName Name => StoreName.Mail;
 
     /// <inheritdoc />
-    public IReadOnlyList<StoreName> Dependencies => [];
+    public IReadOnlyList<StoreName> Dependencies => BuiltInStoreOrder.Before(Name);
 
     /// <inheritdoc />
     public IReadOnlyList<StoreName> LoadsAfter => [StoreName.Bus];
