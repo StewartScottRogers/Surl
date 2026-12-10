@@ -48,8 +48,8 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
   - `GetEventsTool` (`get_events`): `server_id`, `after_sequence`, `kinds` (derived from the event records, `EventToolFilter.AllKinds`; today `exchange_started`,
     `exchange_ended`, `login_judged`, `store_changed`, `fault_applied`, `hook_failed`, `consumer_group_changed`, `cookie_received`; `exchange_bytes` is in the enum too but is never kept, so it finds nothing and its description says so, BL-1551), `scheme`, `listen_url`,
     `account`, `store` (a `StoreKind` in snake_case; a schema enum), `name` (a store change's name, exactly or as a
-    segment prefix), `change` (a store change's name, BL-2497, ADR-0200 decision 6: any valid `StoreChangeName`, matched by
-    `EventToolFilter.Matches` so only a `store_changed` event of that change matches; an invalid one is `isError`
+    segment prefix), `change` (a store change's name, BL-2497, ADR-0200 decision 6: any valid `StoreChangeName`, passed
+    to `Surl.Api` as `SurlEventQuery.Change`, so only a `store_changed` event of that change matches; an invalid one is `isError`
     `change must be a lower-case name of letters, digits and single underscores`) and `max_events` (1 to 500, default 100), found with `SurlServer.FindEvents`. Result `{events,
     has_more, dropped_event_count}`, oldest first.
   - `WaitForEventTool` (`wait_for_event`): the same filters and `timeout_ms` (1 to 60000, default 10000),

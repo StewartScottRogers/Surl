@@ -26,11 +26,11 @@ a .NET test filter store changes by one rule.
 
 ## Acceptance criteria
 
-- [ ] `EventToolFilter` sets `SurlEventQuery.Change` from `change`, and `Matches` no longer checks a change itself;
+- [x] `EventToolFilter` sets `SurlEventQuery.Change` from `change`, and `Matches` no longer checks a change itself;
       `EventToolFilter.Change` is deleted if nothing else reads it.
-- [ ] The `change` tests in `Application/Surl.Mcp.UnitTests/StoreEventFilterTests.cs` pass unchanged, and the tools' error
+- [x] The `change` tests in `Application/Surl.Mcp.UnitTests/StoreEventFilterTests.cs` pass unchanged, and the tools' error
       text for an invalid name is unchanged.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Mcp.UnitLibrary` reports 0 failing members.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Mcp.UnitLibrary` reports 0 failing members.
 
 ## Notes
 

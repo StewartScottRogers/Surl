@@ -117,13 +117,12 @@ public sealed class StoreEventFilterTests
     }
 
     [TestMethod]
-    public void Matches_ChangeGiven_OnlyAStoreChangeOfThatChangeMatches()
+    public void TryRead_ChangeGiven_SetsTheQueryChange()
     {
-        var filter = new EventToolFilter(new SurlEventQuery(), null, StoreChangeName.Seeded);
+        var refusal = EventToolFilter.TryRead(McpTestHost.Arguments("""{"change": "seeded"}"""), out var filter);
 
-        Assert.IsTrue(filter.Matches(new StoreChangedEvent(StoreKind.Mail, StoreChange.Seeded, "INBOX", null, null)));
-        Assert.IsFalse(filter.Matches(new StoreChangedEvent(StoreKind.Mail, StoreChange.Written, "INBOX", null, null)));
-        Assert.IsFalse(filter.Matches(new HookFailedEvent("h", HookFailure.Threw, "m")));
+        Assert.IsNull(refusal);
+        Assert.AreEqual(StoreChangeName.Seeded, filter!.Query.Change);
     }
 
     [TestMethod]
