@@ -188,6 +188,7 @@ internal sealed class FakeControlTarget : IControlTarget
 
     public Task ResetAsync(IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken)
     {
+        RefuseUnheld(selectedStores);
         Record($"Reset{Named(selectedStores)}");
 
         return Task.CompletedTask;
@@ -195,6 +196,7 @@ internal sealed class FakeControlTarget : IControlTarget
 
     public Task<IControlSnapshot> SnapshotAsync(IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken)
     {
+        RefuseUnheld(selectedStores);
         Record($"Snapshot{Named(selectedStores)}");
         IControlSnapshot snapshot = new FakeSnapshot(++snapshotCount);
         Snapshots.Add(snapshot);
@@ -204,9 +206,20 @@ internal sealed class FakeControlTarget : IControlTarget
 
     public Task RestoreAsync(IControlSnapshot snapshot, IReadOnlyCollection<StoreName>? selectedStores, CancellationToken cancellationToken)
     {
+        RefuseUnheld(selectedStores);
         Record($"Restore {((FakeSnapshot)snapshot).Number}{Named(selectedStores)}");
 
         return Task.CompletedTask;
+    }
+
+    // As the composed target answers a store it does not hold.
+    private void RefuseUnheld(IReadOnlyCollection<StoreName>? selectedStores)
+    {
+        var missing = selectedStores?.Cast<StoreName?>().FirstOrDefault(store => !HeldStoreNames.Contains(store!.Value));
+        if (missing is { } store)
+        {
+            throw new ControlRefusalException(ControlRefusalKind.Conflict, $"{PascalCase(store)}: This instance does not hold this store.");
+        }
     }
 
     // Nothing for null, so a call without a selection reads as the bare member name.

@@ -64,5 +64,46 @@ public sealed class ControlCustomStoreNamesTests
         Assert.AreEqual("HTTP/1.1 204 No Content", StatusLine(response));
         CollectionAssert.AreEqual(new[] { "Reset [Zones]" }, inner.Calls);
     }
+
+    private static FakeControlTarget TargetHoldingOnlyContent()
+    {
+        var target = new FakeControlTarget();
+        target.HeldStoreNames.Clear();
+        target.HeldStoreNames.Add(StoreName.Content);
+
+        return target;
+    }
+
+    [TestMethod]
+    [DataRow("/v1/reset?stores=directory")]
+    [DataRow("/v1/snapshots?stores=directory")]
+    [DataRow("/v1/snapshots/p1/restore?stores=directory")]
+    public async Task StoreSelection_WellKnownStoreTheInstanceDoesNotHold_Is409WithTheTargetsText(string requestTarget)
+    {
+        var endpoint = Endpoint(TargetHoldingOnlyContent());
+        await ServeAsync(endpoint, Request("POST", "/v1/snapshots"), new ManualTimeProvider(), TestContext.CancellationToken);
+
+        var response = await ServeAsync(endpoint, Request("POST", requestTarget), new ManualTimeProvider(), TestContext.CancellationToken);
+
+        Assert.AreEqual("HTTP/1.1 409 Conflict", StatusLine(response));
+        Assert.AreEqual("{\"error\":\"conflict\",\"message\":\"Directory: This instance does not hold this store.\"}", Body(response));
+    }
+
+    [TestMethod]
+    public async Task FindEventsAsync_WellKnownStoreTheInstanceDoesNotHold_Is200AndEmpty()
+    {
+        var response = await ServeAsync(Endpoint(TargetHoldingOnlyContent()), Request("GET", "/v1/events?store=keyspace"), new ManualTimeProvider(), TestContext.CancellationToken);
+
+        Assert.AreEqual("HTTP/1.1 200 OK", StatusLine(response));
+        StringAssert.Contains(Body(response), "\"events\":[]");
+    }
+
+    [TestMethod]
+    public async Task StoreSelection_NameThatIsNeitherWellKnownNorHeld_Is400()
+    {
+        var response = await ServeAsync(Endpoint(TargetHoldingOnlyContent()), Request("POST", "/v1/reset?stores=nope"), new ManualTimeProvider(), TestContext.CancellationToken);
+
+        Assert.AreEqual("HTTP/1.1 400 Bad Request", StatusLine(response));
+    }
 }
 

@@ -37,9 +37,11 @@ Namespace `Surl.Control`.
 - Reset, snapshot and restore (`POST /v1/reset`, `POST /v1/snapshots`, `POST /v1/snapshots/{id}/restore`) act on
   every store (a restore: every store the snapshot holds), or on those the query key `stores` names (ADR-0195
   decision 8, BL-2287): names separated by commas, spelled as the event `store` filter takes them
-  (`ControlStoreNames`, which reads `IControlTarget.StoreNames`, the stores the instance holds, custom ones included;
-  ADR-0200, BL-2463), a name given twice counting once. An empty value, an empty element or an unknown name is
-  `400`, judged before the snapshot is looked up. `IControlTarget.ResetAsync`, `SnapshotAsync` and `RestoreAsync`
+  (`ControlStoreNames`, which accepts every `StoreName.WellKnown` name plus each custom name
+  `IControlTarget.StoreNames` lists; ADR-0200, BL-2463, BL-2525), a name given twice counting once. An empty value, an
+  empty element or a name that is neither well known nor held is `400`, judged before the snapshot is looked up; a
+  well-known store the instance does not hold is the target's `409` (`<Store>: This instance does not hold this store.`),
+  and as an event `store` filter it matches nothing, so the list is empty. `IControlTarget.ResetAsync`, `SnapshotAsync` and `RestoreAsync`
   take them as `StoreName`s in `selectedStores`, `null` when the key is absent; a store not held, or not in the snapshot, is the
   target's `409`.
 - Generic store routes (ADR-0200 decision 5, BL-2485; `ControlStoreOperationRequests`): `GET /v1/stores` lists every store
