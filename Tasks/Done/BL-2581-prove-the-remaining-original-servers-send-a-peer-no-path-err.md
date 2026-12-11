@@ -8,7 +8,7 @@ depends-on: [BL-2576, BL-2578]
 touches: [Protocols/Messaging/Surl.Protocol.Ldap.UnitTests/PeerDisclosureTests.cs, Protocols/Messaging/Surl.Protocol.Mqtt.UnitTests/PeerDisclosureTests.cs, Protocols/Proxy/Surl.Protocol.Socks.UnitTests/PeerDisclosureTests.cs, Protocols/Terminal/Surl.Protocol.Telnet.UnitTests/PeerDisclosureTests.cs]
 requirement: NFR-019
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2581 — Prove the remaining original servers send a peer no path, error text, user name or version (NFR-019: ldap, mqtt, socks, telnet)
 
@@ -35,3 +35,4 @@ Layer 2 of ADR-0207: for each scheme named in the title, a test class `PeerDiscl
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. ldap, mqtt, socks and telnet servers proven to send a peer no planted path, user name, error text or version; schemes moved to Checked
