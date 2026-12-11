@@ -8,7 +8,7 @@ depends-on: [BL-2576, BL-2578]
 touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests/PeerDisclosureTests.cs, Protocols/Http/Surl.Extended.Protocol.SignalR.UnitTests/PeerDisclosureTests.cs, Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitTests/PeerDisclosureTests.cs, Protocols/Http/Surl.Extended.Protocol.McpServer.UnitTests/PeerDisclosureTests.cs, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests/PeerDisclosureTests.cs, Protocols/Http/Surl.Extended.Protocol.Coap.UnitTests/PeerDisclosureTests.cs]
 requirement: NFR-019
 created: 2026-12-10
-completed:
+completed: 2026-12-11
 ---
 # BL-2585 — Prove the extended HTTP-hosted servers send a peer no path, error text, user name or version (NFR-019: grpc, signalr, socketio, mcp, webtransport, coap)
 
@@ -37,3 +37,4 @@ All six servers answered without a planted value; no leak found, no fix task fil
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. grpc, signalr, socketio, mcp, webtransport and coap each have a PeerDisclosureTests class proving no planted path, user name, message or version reaches a peer; the schemes are Checked
