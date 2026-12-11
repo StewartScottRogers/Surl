@@ -8,7 +8,7 @@ depends-on: [BL-2587]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary/SftpSession.Writes.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary/SftpSession.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests/SftpSessionTests.Writes.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests/SftpSessionTests.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests/SshContentChannelHandlersTests.cs]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2588 — Answer an empty SFTP upload under an out-of-space fault as ADR-0129 Amendment 4 decides
 
@@ -36,14 +36,14 @@ ADR-0129 Amendment 4 (BL-2587) decides, so upstream curl no longer exits 0 with 
 
 ## Acceptance criteria
 
-- [ ] A test in `SshContentChannelHandlersTests` (or `SftpSessionTests.Writes.cs`) plays OPEN for upload then CLOSE
+- [x] A test in `SshContentChannelHandlersTests` (or `SftpSessionTests.Writes.cs`) plays OPEN for upload then CLOSE
       with no WRITE under an `out-of-space` rule and asserts the reply Amendment 4 names, byte for byte, and what the
       share then holds.
-- [ ] The same test asserts exactly one `FaultAppliedEvent` is published for the session.
-- [ ] A test proves an empty upload with no matching rule still stores an empty file and answers `OK`.
-- [ ] The test at `SshContentChannelHandlersTests.cs` line 133 is changed or kept as Amendment 4 says.
-- [ ] The comment at `SftpSession.Writes.cs` line 21 names every request whose reply is "No space left on device".
-- [ ] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary -warnaserror` is clean and
+- [x] The same test asserts exactly one `FaultAppliedEvent` is published for the session.
+- [x] A test proves an empty upload with no matching rule still stores an empty file and answers `OK`.
+- [x] The test at `SshContentChannelHandlersTests.cs` line 133 is changed or kept as Amendment 4 says.
+- [x] The comment at `SftpSession.Writes.cs` line 21 names every request whose reply is "No space left on device".
+- [x] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary -warnaserror` is clean and
       `Surl.Protocol.Ssh.UnitLibrary` keeps 100% line and branch coverage, measured; no test needs
       `TestCategory=Integration`.
 
@@ -53,3 +53,4 @@ ADR-0129 Amendment 4 (BL-2587) decides, so upstream curl no longer exits 0 with 
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. An SFTP upload OPEN under an out-of-space fault answers SSH_FX_FAILURE No space left on device (ADR-0129 Amendment 4); empty uploads now see the fault.
