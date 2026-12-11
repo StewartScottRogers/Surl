@@ -8,7 +8,7 @@ depends-on: [BL-2577]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-11
 ---
 # BL-2596 — Remove peer-reachable exception text from the FTP, SCP and SFTP servers (PeerDisclosureSourceScan KnownHits)
 
@@ -34,3 +34,4 @@ Every site reached only the operator log, never a peer: FTP reply text is fixed 
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. FTP, SCP and SFTP carry no exception text to a peer; KnownHits rows removed
