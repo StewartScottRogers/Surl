@@ -50,3 +50,4 @@ Oracle: upstream curl (BL-2621).
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0209 decided: grammar `<pattern>=<Name>: <value>`, max 64, reserved list and refusal texts in decision 5, category http, reader named ConfiguredResponseHeaderReader.
+- 2026-12-11: Backlog -> Doing.
