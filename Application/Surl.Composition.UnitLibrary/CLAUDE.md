@@ -25,7 +25,9 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   message bus, LDAP server, policy, `TimeProvider`, SSH host keys and algorithms, the TLS-upgrade,
   `--ws-echo` and `--http3` flags, and the `--set-cookie` list, `Cookies`, which the HTTP server
   for `http` and `https` sets (ADR-0189, BL-1673), as the HTTP/3 server does: the start gives it
-  `SurlCommandLine.Cookies` too (BL-1679)). `https`, `imaps`, `ldaps`, `pop3s`, `smtps` and `wss` are
+  `SurlCommandLine.Cookies` too (BL-1679)). `ComposedProtocolServices.ResponseHeaders`, the `--add-header` list as
+  `ResponseHeaderDefinition`s, reaches the HTTP server through its registration and the HTTP/3 server through
+  `ComposeHttp3ProtocolServer` (ADR-0209, BL-2618). `https`, `imaps`, `ldaps`, `pop3s`, `smtps` and `wss` are
   `ProtocolServerRegistration.ImplicitTls` entries, an `ImplicitTlsSchemeServer` over the server an
   earlier entry built (`ComposedProtocolServices.ComposedServerFor`). A new protocol server is one
   entry there, and in the same change gets its `--aihelp` facts in `Surl.Cli` (root `CLAUDE.md`,

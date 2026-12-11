@@ -377,6 +377,12 @@ public sealed record SurlCommandLine
     public IReadOnlyList<CookieDefinition> Cookies { get; init; } = [];
 
     /// <summary>
+    /// The fields from every <c>--add-header</c>, in command-line order, at most 64 (ADR-0209 decision 3). None by
+    /// default. <c>Surl.Composition</c> hands them to the HTTP and HTTP/3 servers.
+    /// </summary>
+    public IReadOnlyList<ConfiguredResponseHeader> ResponseHeaders { get; init; } = [];
+
+    /// <summary>
     /// <c>--control</c>: the listen URL of the test control endpoint, always <c>http</c> on loopback
     /// (ADR-0124 decision 7); null, the default, serves none. The last one given wins.
     /// </summary>

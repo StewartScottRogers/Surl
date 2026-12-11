@@ -46,6 +46,7 @@ public static class CommandLineParser
     private const string UserLdapLongName = "user-ldap";
     private const string FaultLongName = "fault";
     private const string SetCookieLongName = "set-cookie";
+    private const string AddHeaderLongName = "add-header";
     private const string MailDomainLongName = "mail-domain";
     private const string MailboxLongName = "mailbox";
     private const string MailAliasLongName = "mail-alias";
@@ -422,6 +423,7 @@ public static class CommandLineParser
         {
             FaultLongName => CountFault(reading, reportedName),
             SetCookieLongName => CountCookie(reading, reportedName),
+            AddHeaderLongName => CountResponseHeader(reading, reportedName),
             GroupLongName => CountItemOption(reading.GroupOptionNames, reportedName),
             _ => null,
         };
@@ -682,6 +684,15 @@ public static class CommandLineParser
     private static CommandLineParseResult? CountCookie(CommandLineReading reading, string reportedName) =>
         reading.CommandLine.Cookies.Count > ConfiguredCookieReader.MaxCookies
             ? RefusedOption(reportedName, ConfiguredCookieReader.TooManyCookies)
+            : null;
+
+    /// <summary>
+    /// Refuses the <c>--add-header</c> past <see cref="ConfiguredResponseHeaderReader.MaxHeaders"/> (ADR-0209 decision 3),
+    /// counted across the command line and every config file; null otherwise.
+    /// </summary>
+    private static CommandLineParseResult? CountResponseHeader(CommandLineReading reading, string reportedName) =>
+        reading.CommandLine.ResponseHeaders.Count > ConfiguredResponseHeaderReader.MaxHeaders
+            ? RefusedOption(reportedName, ConfiguredResponseHeaderReader.TooManyHeaders)
             : null;
 
     /// <summary>

@@ -105,5 +105,10 @@ public static partial class SurlServerComposition
             commandLine.Cookies)
         {
             ScriptedResponses = scriptedResponses,
+            ResponseHeaders = ComposeResponseHeaders(commandLine),
         };
+
+    /// <summary>The HTTP servers' own form of every <c>--add-header</c>, in command-line order (ADR-0209).</summary>
+    private static ResponseHeaderDefinition[] ComposeResponseHeaders(SurlCommandLine commandLine) =>
+        [.. commandLine.ResponseHeaders.Select(header => new ResponseHeaderDefinition(header.PathPattern, header.Name, header.Value))];
 }

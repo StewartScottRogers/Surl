@@ -92,7 +92,7 @@ Read from source on 2026-12-11:
      text.
    - The control endpoint starts no server (ADR-0189 amendment 2), so it has no field.
    - `--aihelp`: the option sits in category `http` only (the `http` topic page and `--aihelp all`), argument `<field>`
-     described as "Add a response field to matching HTTP answers (repeatable)", default "no fields added".
+     described as "Add a response field (repeatable)" (the longer wording overran the 79-column help page, BL-2618), default "no fields added".
      Its example and prose are BL-2620's.
 8. **The RateLimit quota is served by routes, with no new mechanism** (ADR-0201 amendment, decision 8). `--add-header` adds
    the fixed `RateLimit-Policy` or `RateLimit` value to every answer; the count that turns the answer into `429` past N

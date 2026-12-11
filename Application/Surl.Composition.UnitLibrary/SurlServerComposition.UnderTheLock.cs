@@ -100,6 +100,7 @@ public static partial class SurlServerComposition
             MqttHoldSubscriptionCount = commandLine.MqttHoldSubscriptionCount,
             Mqtt5DisconnectsAfterRetained = commandLine.Mqtt5DisconnectAfterRetained,
             Cookies = commandLine.Cookies,
+            ResponseHeaders = ComposeResponseHeaders(commandLine),
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,

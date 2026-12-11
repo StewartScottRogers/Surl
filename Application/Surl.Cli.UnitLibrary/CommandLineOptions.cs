@@ -359,6 +359,8 @@ internal static class CommandLineOptions
             new("<store>:<op>[;...]", "Seed a store before serving (repeatable)", ["testing"], IsInShortList: false, Default: "no seeds")),
         WithArgument<CookieDefinition>("set-cookie", null, ConfiguredCookieReader.Reading, (c, v) => c with { Cookies = [.. c.Cookies, v] },
             new("<cookie>", "Set a cookie on HTTP replies (repeatable)", ["http"], IsInShortList: false, Default: "no cookies set")),
+        WithArgument<ConfiguredResponseHeader>("add-header", null, ConfiguredResponseHeaderReader.Reading, (c, v) => c with { ResponseHeaders = [.. c.ResponseHeaders, v] },
+            new("<field>", "Add a response field (repeatable)", ["http"], IsInShortList: false, Default: "no fields added")),
         WithArgument<string>("control", null, OptionArgumentReader.ControlListenUrlText, (c, _) => c,
             new("<listen URL>", "Serve the test control endpoint", ["security", "testing"], IsInShortList: false, Default: "off",
                 ControlExplanation)),

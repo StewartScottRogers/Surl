@@ -289,6 +289,12 @@ public sealed class ComposedProtocolServices(
     public IReadOnlyList<CookieDefinition> Cookies { get; init; } = [];
 
     /// <summary>
+    /// Gets every <c>--add-header</c>, in command-line order, which the HTTP server and the HTTP/3 server add to the
+    /// answers each pattern matches (ADR-0209); none unless set.
+    /// </summary>
+    public IReadOnlyList<ResponseHeaderDefinition> ResponseHeaders { get; init; } = [];
+
+    /// <summary>
     /// Finds the server an earlier entry of a composition over these services built for
     /// <paramref name="scheme"/>, so a second registration (an implicit-TLS scheme) shares it.
     /// </summary>

@@ -321,6 +321,7 @@ public sealed class HelpTextTests
         AssertOutput(
             answer,
             Row(38, "    --abstract-unix-socket <name>", "Listen on an abstract socket (Linux)"),
+            Row(38, "    --add-header <field>", "Add a response field (repeatable)"),
             Row(38, "    --aihelp <topic>", "Markdown help for AI agents"),
             Row(38, "    --allow-anonymous", "Accept most logins or none (warns)"),
             Row(38, "    --allow-plaintext-auth", "Accept passwords in clear (warns)"),
@@ -566,6 +567,7 @@ public sealed class HelpTextTests
         AssertOutput(
             HelpText.Answer("http"),
             "http: HTTP and HTTPS protocol",
+            Row(34, "    --add-header <field>", "Add a response field (repeatable)"),
             Row(34, "    --allow-anonymous", "Accept most logins or none (warns)"),
             Row(34, "    --allow-plaintext-auth", "Accept passwords in clear (warns)"),
             Row(34, "    --auth <methods>", "Authentication methods accepted"),
