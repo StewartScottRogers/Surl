@@ -40,3 +40,4 @@ Oracle: specification: RFC 9293 section 3.8 (retransmission, window management, 
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: 15 retransmissions, TIME-WAIT 2 minutes, no congestion control or SACK; one criterion added.
+- 2026-12-11: Backlog -> Doing.
