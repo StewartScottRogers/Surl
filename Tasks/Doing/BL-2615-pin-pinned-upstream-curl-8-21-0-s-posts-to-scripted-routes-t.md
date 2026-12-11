@@ -31,10 +31,10 @@ The three cases:
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlPostsToSurlScriptedRoutesTests` holds the three cases, each `[TestCategory("Integration")]`, and each passes on Windows with the pinned build present.
-- [ ] Each case checks curl's exit code (0), the status, and the body byte for byte against the seed.
-- [ ] Each case reads the request back with `read_requests` and checks that the body curl sent is the one recorded with `Record-CurlExchange.ps1`. The recorded fixture bytes are committed beside the test, as the other upstream test classes do.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests (`TestCategory!=Integration`) pass.
+- [x] `UpstreamCurlPostsToSurlScriptedRoutesTests` holds the three cases, each `[TestCategory("Integration")]`, and each passes on Windows with the pinned build present.
+- [x] Each case checks curl's exit code (0), the status, and the body byte for byte against the seed.
+- [x] Each case reads the request back with `read_requests` and checks that the body curl sent is the one recorded with `Record-CurlExchange.ps1`. The recorded fixture bytes are committed beside the test, as the other upstream test classes do.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests (`TestCategory!=Integration`) pass.
 
 ## Notes
 
