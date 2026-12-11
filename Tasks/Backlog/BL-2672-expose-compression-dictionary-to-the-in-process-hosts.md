@@ -22,7 +22,8 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [ ] `start_server` gains no field: the option goes through its existing `arguments` (ADR-0214 decision 9), so `Surl.Mcp.UnitLibrary` is not changed.
+- [ ] The member (``CompressionDictionaries``) exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
 - [ ] A test in `SurlServerTests.CompressionDictionary.cs`, with `Files` holding a dictionary and a page, gets `Use-As-Dictionary` on the dictionary and a `dcz` page for a request naming the dictionary's hash.
 - [ ] A test in `StartServerToolTests.cs` starts a server with the option in `arguments`, and `get_exchanges` shows `Use-As-Dictionary`.
 - [ ] `Application/Surl.Api/CLAUDE.md` names the member.
@@ -33,3 +34,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Amended by ADR-0214 (BL-2668): see the criteria and Context; the ADR is the design.
