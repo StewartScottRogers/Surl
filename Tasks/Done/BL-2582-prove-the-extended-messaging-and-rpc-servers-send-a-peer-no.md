@@ -8,7 +8,7 @@ depends-on: [BL-2576, BL-2578]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitTests/PeerDisclosureTests.cs,Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests/PeerDisclosureTests.cs,Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitTests/PeerDisclosureTests.cs,Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests/PeerDisclosureTests.cs,Protocols/Messaging/Surl.Extended.Protocol.Nats.UnitTests/PeerDisclosureTests.cs,Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitTests/PeerDisclosureTests.cs,Protocols/Messaging/Surl.Extended.Protocol.Xmpp.UnitTests/PeerDisclosureTests.cs,Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitTests/PeerDisclosureTests.cs]
 requirement: NFR-019
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2582 — Prove the extended messaging servers and Redis send a peer no path, error text, user name or version (NFR-019: amqp, amqp1, kafka, mqtt5, nats, stomp, xmpp, redis)
 
@@ -22,12 +22,12 @@ Layer 2 of ADR-0207: for each scheme named in the title, a test class `PeerDiscl
 
 ## Acceptance criteria
 
-- [ ] Each of amqp, amqps, amqp1, amqp1s, kafka, kafkas, mqtt5, mqtt5s, mqtt5+ws, nats, natss, stomp, stomps, xmpp, xmpps, redis and rediss has a `PeerDisclosureTests` class in its `.UnitTests` project that uses `PlantedPeerSecrets`.
-- [ ] Each class drives at least a failed login or refused command, a missing or unreadable object, an internal fault (an injected store or filesystem exception carrying the planted path, user name and message), and a limit refusal, and asserts every byte the peer receives is free of the planted values.
-- [ ] A server whose answer did contain a planted value is fixed in its own library, with the fix covered; a fix too big for this task is filed as a task, not absorbed.
-- [ ] The schemes' rows leave `KnownGaps` in `PeerDisclosureCoverageTests` and move to `Checked` naming these classes; the coverage tests pass.
-- [ ] Version numbers in a peer-bound byte are only those Amendment 9 decision 2 names, each from its constant; no other.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests of the touched projects pass with 100% line and branch coverage kept.
+- [x] Each of amqp, amqps, amqp1, amqp1s, kafka, kafkas, mqtt5, mqtt5s, mqtt5+ws, nats, natss, stomp, stomps, xmpp, xmpps, redis and rediss has a `PeerDisclosureTests` class in its `.UnitTests` project that uses `PlantedPeerSecrets`.
+- [x] Each class drives at least a failed login or refused command, a missing or unreadable object, an internal fault (an injected store or filesystem exception carrying the planted path, user name and message), and a limit refusal, and asserts every byte the peer receives is free of the planted values.
+- [x] A server whose answer did contain a planted value is fixed in its own library, with the fix covered; a fix too big for this task is filed as a task, not absorbed.
+- [x] The schemes' rows leave `KnownGaps` in `PeerDisclosureCoverageTests` and move to `Checked` naming these classes; the coverage tests pass.
+- [x] Version numbers in a peer-bound byte are only those Amendment 9 decision 2 names, each from its constant; no other.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests of the touched projects pass with 100% line and branch coverage kept.
 
 ## Notes
 
@@ -35,3 +35,4 @@ Layer 2 of ADR-0207: for each scheme named in the title, a test class `PeerDiscl
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. Eight PeerDisclosureTests classes prove no planted value reaches a peer; 17 schemes Checked
