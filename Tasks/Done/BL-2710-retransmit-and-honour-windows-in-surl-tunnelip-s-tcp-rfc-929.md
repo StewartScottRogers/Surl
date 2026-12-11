@@ -8,7 +8,7 @@ depends-on: [BL-2709]
 touches: [Protocols/Proxy/Surl.TunnelIp.UnitLibrary, Protocols/Proxy/Surl.TunnelIp.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2710 — Retransmit and honour windows in Surl.TunnelIp's TCP (RFC 9293, RFC 6298)
 
@@ -28,11 +28,11 @@ Oracle: specification: RFC 9293 section 3.8 (retransmission, window management, 
 
 ## Acceptance criteria
 
-- [ ] A segment whose ACK never comes is resent after the RTO, then with doubled backoff, and the connection is reset after the retry limit (tests with a manual `TimeProvider`).
-- [ ] Out-of-order segments within the window are held and delivered in order once the gap fills (a test).
-- [ ] A zero window stops sending and probes on the persist timer, and a window update resumes (a test).
-- [ ] The RTO follows RFC 6298's formulas for a sequence of measured round trips (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A segment whose ACK never comes is resent after the RTO, then with doubled backoff, and the connection is reset after the retry limit (tests with a manual `TimeProvider`).
+- [x] Out-of-order segments within the window are held and delivered in order once the gap fills (a test).
+- [x] A zero window stops sending and probes on the persist timer, and a window update resumes (a test).
+- [x] The RTO follows RFC 6298's formulas for a sequence of measured round trips (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -48,3 +48,4 @@ Oracle: specification: RFC 9293 section 3.8 (retransmission, window management, 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: 15 retransmissions, TIME-WAIT 2 minutes, no congestion control or SACK; one criterion added.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Retransmission on RFC 6298's timer, out-of-order reassembly, peer window with zero-window probes, RST after 15 retransmissions, FIN-WAIT-2 timeout of 60 s; library at 100% line and branch coverage
