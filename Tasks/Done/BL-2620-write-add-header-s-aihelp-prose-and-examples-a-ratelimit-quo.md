@@ -8,7 +8,7 @@ depends-on: [BL-2618]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Http.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2620 — Write --add-header's --aihelp prose and examples, a RateLimit quota among them
 
@@ -24,9 +24,9 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The http topic's prose names `--add-header`, its grammar, `*`, and what ADR-0209 says it never adds.
-- [ ] `AiHelpExamples.Http.cs` has three examples, each with its `curl -i` line: Structured Fields, a digest on one path, and the RateLimit quota.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The http topic's prose names `--add-header`, its grammar, `*`, and what ADR-0209 says it never adds.
+- [x] `AiHelpExamples.Http.cs` has three examples, each with its `curl -i` line: Structured Fields, a digest on one path, and the RateLimit quota.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
@@ -35,3 +35,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0209 decided: the RateLimit quota is routes with `times` plus a 429 route (ADR-0201 amendment decision 8) and --add-header only adds the static fixed RateLimit-Policy; prose says it never adds framing, connection, authentication, Set-Cookie, Content-Type/Encoding/Range fields and never computes a digest.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. surl --aihelp http explains --add-header and shows Structured Fields, Content-Digest and RateLimit quota examples
