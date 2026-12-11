@@ -8,7 +8,7 @@ depends-on: [BL-2663]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2664 — Open direct-tcpip channels to allowed destinations through the origin connector (RFC 4254 section 7.2)
 
@@ -50,3 +50,4 @@ Oracle: specification (ADR-0210). Test bytes are written from:
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0051 Amendment 3 decided: SshForwardingRule, reasons 1/2/4, events, delay/drop/error faults; criteria adjusted.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. The SSH server opens direct-tcpip channels to allowed destinations through the origin connector, with reasons 1/2/4, faults, events and SshForwardingRule
