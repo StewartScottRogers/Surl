@@ -8,7 +8,7 @@ depends-on: [BL-2653]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.WebDav.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2654 — Expose --webdav to the in-process hosts
 
@@ -35,3 +35,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; the member is SurlServerOptions.WebDav (bool); writes use the existing AllowUploads; the webdav store's operations reach hosts through DescribeStores, RunStoreOperationAsync and surl-mcp's run_store_operation (BL-2786).
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. WebDAV exposed as SurlServerOptions.WebDav and through start_server; Surl.Api measured 100% line and branch
