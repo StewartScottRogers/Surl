@@ -1,5 +1,5 @@
 ---
-id: BL-2795
+id: BL-2802
 title: Name ssh_forwarded_channel in the hosts' event-kind lists and add an SSH-client end-to-end forwarding test through Surl.Api
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2795 — Name ssh_forwarded_channel in the hosts' event-kind lists and add an SSH-client end-to-end forwarding test through Surl.Api
+# BL-2802 — Name ssh_forwarded_channel in the hosts' event-kind lists and add an SSH-client end-to-end forwarding test through Surl.Api
 
 ## Goal
 
