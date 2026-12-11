@@ -60,7 +60,7 @@ internal sealed partial class HttpRequestAnswerer
     // client that left during a delay, gives the dropped answer instead. Null when no rule
     // applies, or when the rule's reply does not fit the HTTP error shape. The WWW-Authenticate
     // fields are those WwwAuthenticateValuesForChosenError gives for the chosen status.
-    private async Task<HttpAnswer?> AnswerChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues)
+    internal async Task<HttpAnswer?> AnswerChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues)
     {
         var path = RequestPath(request.Target);
         var found = await HttpCommandFaults.FindAndApplyWithClientOutcomeAsync(context, request.Method, path, accountName, holdConnection);

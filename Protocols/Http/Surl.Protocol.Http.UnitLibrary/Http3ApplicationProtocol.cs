@@ -4,8 +4,10 @@ using System.Security.Cryptography.X509Certificates;
 using Surl.Content;
 using Surl.Cookies;
 using Surl.HttpMessage;
+using Surl.HttpServing;
 using Surl.Protocol.Abstractions;
 using Surl.Quic;
+using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
 namespace Surl.Protocol.Http;
 
@@ -22,8 +24,9 @@ namespace Surl.Protocol.Http;
 /// <param name="context">The exchange.</param>
 /// <param name="scriptedResponses">The scripted answers (ADR-0201); null for none.</param>
 /// <param name="responseHeaders">The extra response fields (ADR-0209); null for none.</param>
+/// <param name="openIdProvider">The OpenID provider (ADR-0211); null for none.</param>
 internal sealed class Http3ApplicationProtocol(
-    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null)
+    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null)
     : IQuicApplicationProtocol
 {
     private volatile bool hasStarted;
@@ -46,9 +49,11 @@ internal sealed class Http3ApplicationProtocol(
         // Surl.Tls13 numbers its cipher suites by their IANA values, as TlsCipherSuite does.
         var tlsSession = new TlsSession(
             SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, clientCertificate);
-        var answerer = new HttpRequestAnswerer(context, contentStore, authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context)), scriptedResponses: scriptedResponses);
+        var session = authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context));
+        var answerer = new HttpRequestAnswerer(context, contentStore, openIdProvider is null ? session : new OpenIdProviderAuthenticationSession(session, openIdProvider, context), scriptedResponses: scriptedResponses);
+        IHttpRequestHandler handler = openIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, openIdProvider);
         var options = new Http3ServerOptions { ServerFieldValue = HttpResponseHead.ServerName };
-        var streamAnswers = new Http3StreamAnswerWriter(new ResponseHeaderHandler(new CookieHandler(answerer, cookies, context), responseHeaders ?? []), context);
+        var streamAnswers = new Http3StreamAnswerWriter(new ResponseHeaderHandler(new CookieHandler(handler, cookies, context), responseHeaders ?? []), context);
         await new Http3ConnectionServer(streamAnswers, options, context).ServeAsync(connection, cancellationToken);
     }
 }

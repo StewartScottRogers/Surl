@@ -54,21 +54,31 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
     /// </summary>
     /// <param name="value">The token value presented.</param>
     /// <returns>What the book knows of the token.</returns>
-    public OAuth2TokenState Check(string value)
+    public OAuth2TokenState Check(string value) => Lookup(value).State;
+
+    /// <summary>
+    /// Says whether a token is live, and who it stands for when the book has held it.
+    /// </summary>
+    /// <param name="value">The token value presented.</param>
+    /// <returns>The state and, unless the token is unknown, its principal.</returns>
+    public OAuth2TokenLookup Lookup(string value)
     {
         lock (gate)
         {
             if (!entriesByValueHash.TryGetValue(HashValue(value), out var entry))
             {
-                return OAuth2TokenState.Unknown;
+                return new OAuth2TokenLookup(OAuth2TokenState.Unknown, null);
             }
 
+            var principal = new OAuth2Principal(entry.Subject, entry.ClientId, entry.Scope);
             if (entry.IsRevoked)
             {
-                return OAuth2TokenState.Revoked;
+                return new OAuth2TokenLookup(OAuth2TokenState.Revoked, principal);
             }
 
-            return timeProvider.GetUtcNow() >= entry.ExpiresAt ? OAuth2TokenState.Expired : OAuth2TokenState.Live;
+            var state = timeProvider.GetUtcNow() >= entry.ExpiresAt ? OAuth2TokenState.Expired : OAuth2TokenState.Live;
+
+            return new OAuth2TokenLookup(state, principal);
         }
     }
 

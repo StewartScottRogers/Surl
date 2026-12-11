@@ -21,3 +21,4 @@ Built so far (BL-2625), the client credentials grant of RFC 6749 section 4.4:
 Namespace `Surl.OpenIdProvider`. References `Surl.Protocol.Abstractions`, `Surl.HttpMessage` and
 `Surl.HttpServing` (ADR-0002's table); `Surl.Jose` joins when signed tokens are built. Never a protocol
 server. Unit-test bytes are written from RFC 6749, never from the Curl port (ADR-0003, ADR-0210).
+BL-2626 adds `OpenIdProvider` - what the HTTP server hosts: `Claims(path)`, `AnswerAsync` (the token endpoint), `TryAcceptToken` and `IsExpiredOrRevoked` for Bearer logins - with `OAuth2Principal` and `OAuth2TokenBook.Lookup`.

@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Surl.Http3.UnitLibrary\Surl.Http3.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.HttpMessage.UnitLibrary\Surl.HttpMessage.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.HttpServing.UnitLibrary\Surl.HttpServing.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.OpenIdProvider.UnitLibrary\Surl.OpenIdProvider.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Qpack.UnitLibrary\Surl.Qpack.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Quic.UnitLibrary\Surl.Quic.UnitLibrary.csproj" />
   </ItemGroup>

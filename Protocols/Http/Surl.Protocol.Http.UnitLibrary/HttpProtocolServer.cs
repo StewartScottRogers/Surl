@@ -6,6 +6,7 @@ using Surl.Hpack;
 using Surl.HttpMessage;
 using Surl.HttpServing;
 using Surl.Protocol.Abstractions;
+using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
 namespace Surl.Protocol.Http;
 
@@ -252,6 +253,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public IReadOnlyList<ResponseHeaderDefinition>? ResponseHeaders { get; init; }
 
     /// <summary>
+    /// The OpenID provider (ADR-0211): it answers every path it claims before the login and the content store, and its live
+    /// tokens are accepted as Bearer logins; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public OpenIdProviderHost? OpenIdProvider { get; init; }
+
+    /// <summary>
     /// The one scheme answered: <c>http</c>. <c>surl</c> serves <c>https</c> with this same
     /// server, registered through <c>Surl.Composition</c>'s <c>ImplicitTlsSchemeServer</c> on
     /// connections the serving engine has already secured with TLS (ADR-0020).
@@ -279,7 +286,8 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(context);
 
-        var authenticationSession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
+        var policySession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
+        var authenticationSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
         var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses), connection, context);
         if (connection.TlsSession is { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
         {
@@ -312,15 +320,20 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     // a cleartext connection's, and every answer without --http3, are left as they are.
     // Cookies (ADR-0189) are added outside it, so they reach every answer.
     // The response header fields (ADR-0209) are added outside both, after the cookies.
-    private ResponseHeaderHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context) =>
-        new(
+    // The OpenID provider's claimed paths (ADR-0211) are answered innermost, so the fields above reach them too.
+    private ResponseHeaderHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context)
+    {
+        IHttpRequestHandler inner = OpenIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, OpenIdProvider);
+
+        return new(
             new CookieHandler(
                 advertisesHttp3 && connection is { TlsSession: not null, LocalEndPoint: IPEndPoint local }
-                    ? new AltSvcAdvertisingHandler(answerer, local.Port)
-                    : answerer,
+                    ? new AltSvcAdvertisingHandler(inner, local.Port)
+                    : inner,
                 cookies,
                 context),
             ResponseHeaders ?? []);
+    }
 
     // The preface has what is left of the first head clock (ADR-0006, amendment 6), as the
     // HTTP/1.x head read after a mismatch does, so the two share that one clock. When it runs out

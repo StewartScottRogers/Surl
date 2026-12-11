@@ -184,7 +184,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
 
     // The path of an origin-form target, or of an absolute-form one (RFC 9112, section 3.2.2),
     // without its query. An absolute-form target with no path is "/".
-    private static string RequestPath(string requestTarget)
+    internal static string RequestPath(string requestTarget)
     {
         var path = requestTarget;
         if (requestTarget.StartsWith(AbsoluteFormPrefix, StringComparison.OrdinalIgnoreCase))
