@@ -160,3 +160,43 @@ now lists the `.UnitTests` projects that hold its disclosure tests, and `PeerDis
 project, that a `PeerDisclosureTests` class is declared there and that its source mentions `PlantedPeerSecrets`. A
 further test fails when any `.UnitTests` project declares `PeerDisclosureTests` but is in no row, so a new project cannot
 add the class unlisted. A test over a temporary tree pins that a project that lost its class fails while another keeps one.
+
+## Amendment 4 (BL-2602, 2026-12-11): layer 1 reads exception text where it is extracted, and lists each such place
+
+Decided by Claude under Stewart's delegation. BL-2595 to BL-2599 cleared `KnownHits` partly by moving caught text out of
+the `catch` block: into a `Reason`, `Fault` or `FilePath` property of an exception class, into a returned or thrown
+exception built by a factory (`Because(path, cause)`, `new IOException(failure.Message, failure)`), or into a helper that
+takes the exception (`StorageFailureText`, `RefuseAfterFailureAsync`, `SftpWriteFailure`). The catch-scoped rule cannot see
+any of those, and the two real leaks the batch found (the AMQP 0-9-1 close text, the MCP tool failure text) were written
+that way, so a third would pass too.
+
+Decision: the scan follows the text to **where it is extracted** instead of where it is sent, and every such place is
+listed by name.
+- A value declared as an exception (parameter, local, field, pattern variable, or the variable of a `{ Failure: { } x }`
+  property pattern) is held to the catch rule's uses (`.Message`, `.ToString()`, `.StackTrace`, `.GetType()`, `.Source`,
+  `.InnerException`, interpolation, concatenation) anywhere in the file; so is `InnerException.Message`.
+- In a file that declares an exception class, a bare read of its own `Message` (`Reason => Message`) and every `string`
+  property or field the class declares (`Fault`, `FilePath`, `ReplyText`) is a hit, because a catch can read and relay it.
+- A use inside a statement that calls the operator's log stays exempt, as before. A hit reads
+  `exception value in <member>`.
+- `PeerDisclosureExceptionTextSites` lists each hit's file and member with what it is for (`OperatorOnly`,
+  `TypeTestOnly`, `SurlAuthored`, `PeerOwnValue`) and the `.UnitTests` project whose layer-2 `PeerDisclosureTests` plants
+  exception text behind the server path that reaches it. A test fails for a hit with no row, a row the scan no longer
+  finds, a row listed twice, and a proof project without `PeerDisclosureTests.cs` using `PlantedPeerSecrets`. The 45 rows
+  of today were each read; the proof project is the consumer's, checked for existence, not for reaching that member, so
+  that pointer's correctness is a review matter.
+
+Why a later server cannot join silently: a row is keyed by file and member, not by server, so a new server's file, and a
+new member in a listed file, both fail until someone edits the table in a visible change that must name a proof project. A
+second use inside a listed member is not seen; layer 2 is there for that.
+
+Rejected:
+- **(a) Following values to a peer-bound writer** (data flow from a caught exception to a writer): needs a semantic model;
+  a regex cannot know which call is peer-bound, and base-class-library-only rules out a compiler API.
+- **(b) One named type for operator-only text, every site moved onto it**: about 45 sites across 30 libraries, each held to
+  100% coverage, for a type the scan would still have to recognise by name and a server could skip by not using it. The
+  extraction point is where the scan already works.
+- **A per-file or per-library allow-list**: a new server's file could be added wholesale without reading it; per-member
+  rows with a proof project make each addition a specific claim.
+- **Flagging every member read of a catch variable** (`exception.Code`, `.TimedOut`): about 70 more hits, nearly all
+  codes and flags; the text-carrying members are caught at their declaration instead.

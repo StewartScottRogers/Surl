@@ -35,10 +35,10 @@ The existing layer-2 tests (`PlantedPeerSecrets`) already prove the peer's bytes
 
 ## Acceptance criteria
 
-- [ ] ADR-0207 has an amendment choosing the approach, with the reasons and the rejected options.
-- [ ] Every site listed above is either caught by the widened scan and shown operator-only, or moved onto the chosen shape. A test pins that a planted exception message at a representative site never reaches the peer's bytes.
-- [ ] A new test plants a peer-bound write of exception text routed through a property or helper, and shows the check fails on it.
-- [ ] `PeerDisclosureSourceScanTests` passes, the whole fast suite is green, and every production library changed is at 100% line and branch coverage measured with `Measure-CodeQuality.ps1 -Library`.
+- [x] ADR-0207 has an amendment choosing the approach, with the reasons and the rejected options.
+- [x] Every site listed above is either caught by the widened scan and shown operator-only, or moved onto the chosen shape. A test pins that a planted exception message at a representative site never reaches the peer's bytes.
+- [x] A new test plants a peer-bound write of exception text routed through a property or helper, and shows the check fails on it.
+- [x] `PeerDisclosureSourceScanTests` passes, the whole fast suite is green, and every production library changed is at 100% line and branch coverage measured with `Measure-CodeQuality.ps1 -Library`.
 
 ## Notes
 
