@@ -25,7 +25,8 @@ namespace Surl.WebDav;
 /// </para>
 /// </remarks>
 /// <param name="store">The content store the entries are removed from.</param>
-public sealed class DeleteAnswerer(ContentStore store)
+/// <param name="state">When given, the dead properties of each removed entry are dropped with it (ADR-0213 decision 6).</param>
+public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null)
 {
     /// <summary>The deepest folder a <c>DELETE</c> removes, counted from the request's own folder as 0.</summary>
     public const int MaxFolderDepth = 64;
@@ -58,7 +59,7 @@ public sealed class DeleteAnswerer(ContentStore store)
 
         if (status.Kind == ContentEntryKind.File)
         {
-            return WebDavWriteTarget.Plain(store.DeleteFile(mapping) == ContentChangeResult.Done ? 204 : 403);
+            return WebDavWriteTarget.Plain(DeleteFileAndItsProperties(mapping, request.RequestPath) ? 204 : 403);
         }
 
         if (WebDavHref.LastSegmentOf(request.RequestPath).Length == 0)
@@ -100,9 +101,24 @@ public sealed class DeleteAnswerer(ContentStore store)
         }
 
         bool removed = store.RemoveEmptyDirectory(mapping) == ContentChangeResult.Done;
-        if (!removed)
+        if (removed)
+        {
+            state?.DropTree(WebDavHref.Of(requestPath, false));
+        }
+        else
         {
             walk.Fail(requestPath, true);
+        }
+
+        return removed;
+    }
+
+    private bool DeleteFileAndItsProperties(ContentPathMapping mapping, string requestPath)
+    {
+        bool removed = store.DeleteFile(mapping) == ContentChangeResult.Done;
+        if (removed)
+        {
+            state?.DropTree(WebDavHref.Of(requestPath, false));
         }
 
         return removed;
@@ -119,7 +135,7 @@ public sealed class DeleteAnswerer(ContentStore store)
             return RemoveFolder(walk, memberPath, mapping, depth);
         }
 
-        bool removed = store.DeleteFile(mapping) == ContentChangeResult.Done;
+        bool removed = DeleteFileAndItsProperties(mapping, memberPath);
         if (!removed)
         {
             walk.Fail(memberPath, false);

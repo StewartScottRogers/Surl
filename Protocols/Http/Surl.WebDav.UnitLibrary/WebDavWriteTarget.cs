@@ -45,6 +45,19 @@ internal static class WebDavWriteTarget
     /// <returns>The answer.</returns>
     public static WebDavAnswer Plain(int statusCode) => new(statusCode, [], []);
 
+    /// <summary>An XML answer: its <c>Content-Type</c> and exact <c>Content-Length</c>.</summary>
+    /// <param name="statusCode">The status code.</param>
+    /// <param name="body">The XML bytes.</param>
+    /// <returns>The answer.</returns>
+    public static WebDavAnswer Xml(int statusCode, byte[] body) =>
+        new(
+            statusCode,
+            [
+                new("Content-Type", "application/xml; charset=utf-8"),
+                new("Content-Length", body.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ],
+            body);
+
     /// <summary>A success with no body: <c>Content-Length: 0</c> and nothing else.</summary>
     /// <param name="statusCode">The status code.</param>
     /// <returns>The answer.</returns>

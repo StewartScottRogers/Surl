@@ -1,4 +1,3 @@
-using System.Xml;
 using System.Xml.Linq;
 
 namespace Surl.WebDav;
@@ -9,10 +8,10 @@ namespace Surl.WebDav;
 internal static class PropfindBodyReader
 {
     /// <summary>The most bytes a body may hold (ADR-0213 decision 4).</summary>
-    public const int MaxBodyBytes = 1_048_576;
+    public const int MaxBodyBytes = WebDavXml.MaxBodyBytes;
 
     /// <summary>The deepest element nesting accepted (ADR-0213 decision 10).</summary>
-    public const int MaxElementDepth = 64;
+    public const int MaxElementDepth = WebDavXml.MaxElementDepth;
 
     /// <summary>The most properties one <c>prop</c> element may name (ADR-0213 decision 10).</summary>
     public const int MaxNamedProperties = 1000;
@@ -31,46 +30,7 @@ internal static class PropfindBodyReader
             return PropfindQuery.AllProperties;
         }
 
-        try
-        {
-            return IsWithinLimits(body) ? ToQuery(Load(body).Root!) : null;
-        }
-        catch (XmlException)
-        {
-            return null;
-        }
-    }
-
-    private static XmlReaderSettings Settings() => new()
-    {
-        DtdProcessing = DtdProcessing.Prohibit,
-        XmlResolver = null,
-        MaxCharactersInDocument = MaxBodyBytes,
-        IgnoreComments = true,
-        IgnoreProcessingInstructions = true,
-    };
-
-    // A first pass over the bytes that also proves them well formed, so the second never builds a deep tree.
-    private static bool IsWithinLimits(byte[] body)
-    {
-        using var stream = new MemoryStream(body, writable: false);
-        using var reader = XmlReader.Create(stream, Settings());
-        while (reader.Read())
-        {
-            if (reader.NodeType == XmlNodeType.Element && reader.Depth >= MaxElementDepth)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static XDocument Load(byte[] body)
-    {
-        using var stream = new MemoryStream(body, writable: false);
-        using var reader = XmlReader.Create(stream, Settings());
-        return XDocument.Load(reader);
+        return WebDavXml.TryLoadRoot(body) is { } root ? ToQuery(root) : null;
     }
 
     private static PropfindQuery? ToQuery(XElement root)

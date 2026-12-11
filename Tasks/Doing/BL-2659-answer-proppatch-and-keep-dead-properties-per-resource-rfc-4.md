@@ -26,13 +26,15 @@ Oracle: specification (ADR-0210): RFC 4918 section 9.2, and the examples in 9.2.
 
 ## Acceptance criteria
 
-- [ ] A `PROPPATCH` setting two properties answers `207` with `200` for each, and `PROPFIND` then returns them (tests).
-- [ ] A `PROPPATCH` that also sets a protected live property answers `403` for it and `424` for the rest, and changes nothing (a test).
-- [ ] `remove` drops a property (a test).
-- [ ] Reset, snapshot and restore treat dead properties as ADR-0213 decides (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A `PROPPATCH` setting two properties answers `207` with `200` for each, and `PROPFIND` then returns them (tests).
+- [x] A `PROPPATCH` that also sets a protected live property answers `403` for it and `424` for the rest, and changes nothing (a test).
+- [x] `remove` drops a property (a test).
+- [x] Reset, snapshot and restore treat dead properties as ADR-0213 decides (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+WebDavState did not exist yet; this task creates it in Surl.WebDav (dead properties only; BL-2660 adds locks, BL-2786 registers it as the webdav store and its operations). PROPFIND and DELETE take it as an optional argument. A share the caller may only read is not detected by PROPPATCH (ContentPathMapping.DeniesWrites is internal to Surl.Content); the HTTP server's allow-uploads rule gates writes. Measured 2026-12-11: Surl.WebDav.UnitLibrary 100% line, 100% branch, worst CRAP 8, 0 failing members. Oracle was RFC 4918 only (kind A); upstream curl was not measured.
 
 ## Log
 

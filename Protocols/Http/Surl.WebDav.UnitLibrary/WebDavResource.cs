@@ -12,7 +12,8 @@ namespace Surl.WebDav;
 /// <param name="IsCollection">Whether it is a folder.</param>
 /// <param name="Length">A file's length; ignored for a folder.</param>
 /// <param name="LastModifiedUtc">When it was last written.</param>
-internal sealed record WebDavResource(string Href, string DisplayName, bool IsCollection, long Length, DateTimeOffset LastModifiedUtc)
+/// <param name="DeadProperties">The dead properties it has, listed after the live ones; none when <see langword="null"/>.</param>
+internal sealed record WebDavResource(string Href, string DisplayName, bool IsCollection, long Length, DateTimeOffset LastModifiedUtc, IReadOnlyList<XElement>? DeadProperties = null)
 {
     /// <summary>
     /// The live properties the resource has, in the order they are listed. A folder has no <c>getcontentlength</c>,
@@ -40,6 +41,12 @@ internal sealed record WebDavResource(string Href, string DisplayName, bool IsCo
 
         return properties;
     }
+
+    /// <summary>
+    /// Every property the resource has: the live ones, then its dead ones in the order they were set.
+    /// </summary>
+    /// <returns>The properties, each with its value.</returns>
+    public IReadOnlyList<XElement> AllProperties() => [.. LiveProperties(), .. DeadProperties ?? []];
 
     // The RFC 9110 IMF-fixdate at the second precision GET's Last-Modified has.
     private static string HttpDateOf(DateTimeOffset time) =>

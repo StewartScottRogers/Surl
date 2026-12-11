@@ -21,7 +21,21 @@ the Curl port is never a client.
   A success has no body and a plain error has none either: the HTTP server must tell them apart by status when it
   wires these in. `PUT` is not here: it stays in the HTTP server's answerer (ADR-0213 decision 2), which already
   answers `409` for a missing parent and `507` for `out-of-space`.
-- `WebDavRequest`, `WebDavAnswer` - public. No `HttpRequest`, no `HttpAnswer`, no socket: the library never learns
+- `ProppatchAnswerer` (BL-2659) - public: `Answer(WebDavRequest)` reads a `propertyupdate` body (`set` and `remove`
+  in order) and keeps dead properties in a `WebDavState`. Always `207` with one `D:response`, one `propstat` per status in
+  ascending status order. All or nothing: when all can be applied each is `200`; a property in `DAV:` is `403` with the
+  `cannot-modify-protected-property` precondition and the rest `424`; a value over 8,192 bytes, a 65th property on a
+  resource or a 10,001st in all is `507` for that instruction and the rest `424`; nothing changes unless all are `200`. A
+  `remove` of a missing property succeeds. `413` for a body over 1 MiB, `400` for a body that is not a `propertyupdate`,
+  `404` for a missing path. Whether writes are allowed at all stays the HTTP server's rule. A share the caller may only
+  read is not detected here (`ContentPathMapping.DeniesWrites` is internal to `Surl.Content`).
+- `WebDavState` (BL-2659) - public: one per server instance, no static state, thread safe. Dead properties keyed by the
+  resource's href without a trailing slash (`WebDavHref.KeyOf`): `PropertiesOf`, `Apply` (all or nothing, returns the
+  index of the first refused `set` or -1), `DropTree`, `Reset`, `Snapshot` and `Restore` (`WebDavStateSnapshot`,
+  `DeadPropertyEntry`). `PropfindAnswerer` and `DeleteAnswerer` take it as an optional second argument: `PROPFIND` lists
+  dead properties after the live ones, `DELETE` drops them with the resource. Registering it as the `webdav` store is
+  BL-2786; locks join it in BL-2660; `COPY` and `MOVE` carrying properties is BL-2658.
+- `WebDavRequest`, `WebDavAnswer`, `DeadPropertyInstruction` - public. No `HttpRequest`, no `HttpAnswer`, no socket: the library never learns
   which HTTP version carried the request.
 - `PropfindBodyReader`, `WebDavDepthField`, `WebDavHref`, `WebDavResource`, `MultistatusWriter`, `WebDavNames` -
   internal, visible to `Surl.WebDav.UnitTests` only.

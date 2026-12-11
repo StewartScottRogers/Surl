@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml.Linq;
 using Surl.Content;
 
 namespace Surl.WebDav;
@@ -16,7 +17,8 @@ namespace Surl.WebDav;
 /// sent and no answer carries exception text.
 /// </remarks>
 /// <param name="store">The content store the path is read from.</param>
-public sealed class PropfindAnswerer(ContentStore store)
+/// <param name="state">The dead properties, listed after the live ones; none are listed when <see langword="null"/>.</param>
+public sealed class PropfindAnswerer(ContentStore store, WebDavState? state = null)
 {
     /// <summary>The most members one answer lists (ADR-0213 decision 4).</summary>
     public const int MaxMembers = 10_000;
@@ -66,7 +68,8 @@ public sealed class PropfindAnswerer(ContentStore store)
             WebDavHref.LastSegmentOf(request.RequestPath),
             isCollection,
             status.Length ?? 0,
-            status.LastModifiedUtc);
+            status.LastModifiedUtc,
+            DeadPropertiesOf(WebDavHref.Of(request.RequestPath, isCollection)));
         List<WebDavResource> resources = [self];
         if (isCollection && depth == WebDavDepth.One)
         {
@@ -83,12 +86,14 @@ public sealed class PropfindAnswerer(ContentStore store)
         return Xml(207, body);
     }
 
-    private static WebDavResource MemberOf(WebDavResource folder, ContentDirectoryEntry member)
+    private WebDavResource MemberOf(WebDavResource folder, ContentDirectoryEntry member)
     {
         bool isCollection = member.Kind == ContentEntryKind.Directory;
         string href = folder.Href + Uri.EscapeDataString(member.Name) + (isCollection ? "/" : string.Empty);
-        return new WebDavResource(href, member.Name, isCollection, member.Length ?? 0, member.LastModifiedUtc);
+        return new WebDavResource(href, member.Name, isCollection, member.Length ?? 0, member.LastModifiedUtc, DeadPropertiesOf(href));
     }
+
+    private IReadOnlyList<XElement>? DeadPropertiesOf(string href) => state?.PropertiesOf(WebDavHref.KeyOf(href));
 
     private static WebDavAnswer Plain(int statusCode) => new(statusCode, [], []);
 

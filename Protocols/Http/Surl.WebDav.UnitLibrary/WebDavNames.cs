@@ -24,6 +24,11 @@ internal static class WebDavNames
 
     public static readonly XName Error = Dav + "error";
     public static readonly XName PropfindFiniteDepth = Dav + "propfind-finite-depth";
+    public static readonly XName CannotModifyProtectedProperty = Dav + "cannot-modify-protected-property";
+
+    public static readonly XName PropertyUpdate = Dav + "propertyupdate";
+    public static readonly XName Set = Dav + "set";
+    public static readonly XName Remove = Dav + "remove";
 
     public static readonly XName ResourceType = Dav + "resourcetype";
     public static readonly XName Collection = Dav + "collection";

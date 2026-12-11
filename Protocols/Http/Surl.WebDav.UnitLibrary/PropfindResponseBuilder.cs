@@ -11,7 +11,7 @@ internal static class PropfindResponseBuilder
     private const string NotFound = "HTTP/1.1 404 Not Found";
 
     /// <summary>
-    /// Builds the response: a <c>200</c> propstat of what the query asks for and the resource has and, for a named
+    /// Builds the response: a <c>200</c> propstat of what the query asks for and the resource has (live and dead) and, for a named
     /// property it does not have, a <c>404</c> propstat naming it.
     /// </summary>
     /// <param name="resource">The resource.</param>
@@ -19,7 +19,7 @@ internal static class PropfindResponseBuilder
     /// <returns>The <c>D:response</c> element.</returns>
     public static XElement Build(WebDavResource resource, PropfindQuery query)
     {
-        IReadOnlyList<XElement> live = resource.LiveProperties();
+        IReadOnlyList<XElement> live = resource.AllProperties();
         List<XElement> propstats = [];
         switch (query.Kind)
         {
