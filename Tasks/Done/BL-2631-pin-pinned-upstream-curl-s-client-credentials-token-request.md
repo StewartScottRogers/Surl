@@ -8,7 +8,7 @@ depends-on: [BL-2627]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlGetsAnOAuth2TokenFromSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2631 — Pin pinned upstream curl's client credentials token request and Bearer call against surl
 
@@ -29,9 +29,9 @@ Cases:
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlGetsAnOAuth2TokenFromSurlTests` holds the three cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
-- [ ] The recorded request bytes for cases 1 and 2 are committed as fixtures beside the test, and the test checks that `surl` read those bytes as RFC 6749 section 2.3.1 says.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `UpstreamCurlGetsAnOAuth2TokenFromSurlTests` holds the three cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
+- [x] The recorded request bytes for cases 1 and 2 are committed as fixtures beside the test, and the test checks that `surl` read those bytes as RFC 6749 section 2.3.1 says.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
@@ -40,3 +40,5 @@ Cases:
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: upstream curl only, with generic options; no Curl port client. Cases 1 and 2 are Basic and body client authentication.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Pinned: curl 8.21.0 exits 0 on all recordings; 8 Integration tests pass. Found and fixed: the provider's answers had no Content-Length, so curl waited for a close (exit 28 on a timeout).
+- 2026-12-11: Doing -> Done. Pinned upstream curl's Basic and body client credentials requests and Bearer call against surl; provider answers now carry Content-Length
