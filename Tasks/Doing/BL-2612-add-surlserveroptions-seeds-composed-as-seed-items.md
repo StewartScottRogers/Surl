@@ -40,3 +40,4 @@ Oracle: upstream curl. The HTTP answer a route gives is pinned in BL-2615. Here 
 
 - 2026-12-11: Created.
 - 2026-12-11: BL-2609 decided the place: after `--set-cookie`, before `--log-level`; `AdditionalArguments` seeds apply after these. Seeds are gone after reset unless `keep_on_reset`.
+- 2026-12-11: Backlog -> Doing.
