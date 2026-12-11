@@ -14,7 +14,7 @@ completed:
 
 ## Goal
 
-`surl --directory site --odoh-target --odoh-proxy dns://127.0.0.1:5353/ http://127.0.0.1:8080/` (in ADR-0222's final names and grammar) serves the configs, the target and the proxy on the HTTP listener, answered from the DNS zones.
+`surl --dns-transport https --self-signed --odoh-target --odoh-proxy --odoh-proxy-insecure --directory zones dns://127.0.0.1:0` serves the configs, the target and the proxy on the DNS-over-HTTPS listener, answered from the DNS zones.
 
 ## Context
 
@@ -24,7 +24,7 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] `ObliviousDohOptionTests` covers the valid forms and each refusal (with extensions off, without a DNS listen URL, a bad key file), with exit codes and texts.
+- [ ] `ObliviousDohOptionTests` covers the valid forms of `--odoh-target`, `--odoh-proxy`, `--odoh-key`, `--odoh-seed` and `--odoh-proxy-insecure` and each refusal (extensions off is `UnsupportedProtocol`; no `dns` listen URL serving `https`; key or seed without the target; insecure without the proxy; a bad key file), with exit codes and texts, and the two constant warnings of ADR-0222 decisions 4 and 7.
 - [ ] A composition test sends a sealed query to the proxy path of the composed HTTP listener and opens the zone's answer.
 - [ ] Any key file option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
 - [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and both `CLAUDE.md` files name the options.
@@ -35,3 +35,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0222 decided: ODoH rides the DoH listener, not the HTTP listener; the goal example is corrected; options are --odoh-target, --odoh-proxy, --odoh-key, --odoh-seed, --odoh-proxy-insecure; criteria extended.

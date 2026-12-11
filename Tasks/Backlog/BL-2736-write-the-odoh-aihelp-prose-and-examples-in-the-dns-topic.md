@@ -28,7 +28,7 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The prose names the options, paths, proxy limits and key source.
+- [ ] The prose names the five options, the three paths (`/.well-known/odohconfigs`, `/dns-query`, `/odoh-proxy`), that the well-known path is a convention RFC 9230 does not define, the loopback limit and `--proxy-allow-origin`, and the key source (file, seed, random).
 - [ ] One example starts the target and proxy and fetches the configs with upstream curl.
 - [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
@@ -37,3 +37,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0222 names the options, paths and limits; criterion adjusted.

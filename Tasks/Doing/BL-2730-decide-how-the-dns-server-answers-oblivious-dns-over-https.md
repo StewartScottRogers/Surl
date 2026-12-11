@@ -37,15 +37,15 @@ DnsQuery is an extended server, so its unit tests replay bytes written from the 
 
 ## Acceptance criteria
 
-- [ ] `ADR-0222-the-dns-server-answers-oblivious-dns-over-https.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0222-the-dns-server-answers-oblivious-dns-over-https.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the HPKE suite (DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM, as RFC 9230 section 6 requires at least);
   - the key's source (generated from the seedable random source, or a file);
   - the opt-in for target and proxy;
   - their paths;
   - the DnsQuery ADR-0002 table row.
-- [ ] The ADR decides the proxy's limits: which targets it may reach (none but the instance's own unless a test widens it, as secure by default requires), the outbound seam it uses (`IOriginConnector`), and its error answers (RFC 9230 section 4.3's).
-- [ ] Stand-in: what the event stream shows (the query opened, the name asked, the answer sealed), the faults that apply, determinism of the key and the responses, and that the zones are the DNS store's.
-- [ ] The ADR names the `SurlServerOptions` reach, `start_server`'s reach and the `dns` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
+- [x] The ADR decides the proxy's limits: which targets it may reach (none but the instance's own unless a test widens it, as secure by default requires), the outbound seam it uses (`IOriginConnector`), and its error answers (RFC 9230 section 4.3's).
+- [x] Stand-in: what the event stream shows (the query opened, the name asked, the answer sealed), the faults that apply, determinism of the key and the responses, and that the zones are the DNS store's.
+- [x] The ADR names the `SurlServerOptions` reach, `start_server`'s reach and the `dns` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
 

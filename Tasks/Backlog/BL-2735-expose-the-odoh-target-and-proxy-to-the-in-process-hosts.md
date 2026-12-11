@@ -22,7 +22,7 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The members exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
+- [ ] The members are `OdohTarget`, `OdohProxy`, `OdohKey` (hex string), `OdohSeed` (`long?`) and `OdohProxyInsecure` (ADR-0222 decision 6); they exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
 - [ ] A test in `SurlServerTests.ObliviousDoh.cs` fetches the configs, sends a sealed query through the proxy over the fake listener, and opens the zone's answer.
 - [ ] A test in `StartServerToolTests.cs` starts with the options in `arguments`, and `get_exchanges` shows the proxy and target exchanges.
 - [ ] `Application/Surl.Api/CLAUDE.md` names the members.
@@ -33,3 +33,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0222 names the five SurlServerOptions members; criterion adjusted.
