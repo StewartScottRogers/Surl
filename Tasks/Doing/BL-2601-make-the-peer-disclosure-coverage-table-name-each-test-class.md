@@ -31,3 +31,4 @@ ADR-0207 layer 2 (`Application/Surl.Composition.UnitTests/PeerDisclosureCoverage
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-11: Backlog -> Doing.

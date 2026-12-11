@@ -31,3 +31,4 @@ BL-2577 (ADR-0207 layer 1, NFR-019) found catch-variable uses of Message, GetTyp
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-11: Backlog -> Doing.
