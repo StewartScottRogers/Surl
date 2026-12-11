@@ -45,3 +45,4 @@ Most of these features ride original schemes (`http`, `https`, `sftp`, `ws`), so
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

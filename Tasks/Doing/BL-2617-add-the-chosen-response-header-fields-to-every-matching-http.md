@@ -43,3 +43,4 @@ Stand-in: the fields are fixed configuration. There is no store and no event bey
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0209 decided: decorator as CookieHandler; appended after existing fields, never replaced; every answer the handler gives (files, routes, 304, 4xx/5xx, HEAD); not pre-parse 400s, fault drops or the proxy.
+- 2026-12-11: Backlog -> Doing.
