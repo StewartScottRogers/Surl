@@ -52,3 +52,4 @@ ADR-0129 Amendment 4 (BL-2587) decides, so upstream curl no longer exits 0 with 
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
