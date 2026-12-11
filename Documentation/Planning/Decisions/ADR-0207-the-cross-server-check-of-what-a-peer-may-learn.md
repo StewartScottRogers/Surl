@@ -1,0 +1,130 @@
+# ADR-0207 — One cross-server check proves what a peer may learn (NFR-019)
+
+- **Status:** Accepted
+- **Date:** 2026-12-10
+- **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-10, in BL-2576. The
+  coordinator decided the same day that the check NFR-019 waits on is built; this record decides its design.
+- **Builds on:** [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) section 3 and
+  [Amendment 9](ADR-0006-hardening-for-internet-facing-use.md#amendment-9-bl-2145-2026-12-02-which-version-numbers-a-peer-may-be-sent)
+  (what a peer may learn, and which versions it may be sent), and the pattern of
+  `Application/Surl.Composition.UnitTests/LimitRefusalWriteDeadlineCoverageTests.cs` (NFR-017) and
+  `Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs`.
+- **Judged by:** the repository itself. No upstream curl behaviour is involved: the question is what surl sends, not
+  what curl does (ADR-0003 is untouched; nothing here cites the Curl port).
+
+## Context
+
+`Documentation/Product/Requirements.md` NFR-019 is `Draft [waits on a check across every server, which does not
+exist]`. Its target, from ADR-0006 section 3 and Amendment 9: no local path, exception message or type, stack trace,
+operating-system error text or user name in any byte sent to a peer; no version of surl, .NET or the operating system,
+except MCP `serverInfo.version` and the protocol-semantics constants of Amendment 9 decision 2's table (NATS `INFO`,
+Redis `HELLO`, Azure `x-ms-version`).
+
+Read from source on 2026-12-10: about 60 servers and extended servers write error answers. A bare `.Message` appears
+about 260 times under `Protocols/` and `Foundation/` (outside tests), and almost all of them are surl's own error models
+(`S3ErrorBody`, `GcsErrorBody`, `OciErrorBody` and the like carry a `Message` of their own). Of the APIs that name a
+user, a machine or a version (`Environment.UserName`, `Environment.Version`, `RuntimeInformation`, `OSVersion`),
+none is used under `Protocols/` or `Foundation/`; the only uses are in `Application/` (`VersionText`,
+`CommandLineRunner`, `SurlMcpHelpText`), which print to the operator, not to a peer. So the claim is true today and
+nothing keeps it true.
+
+## Decision
+
+1. **Two layers, one rule that holds for a server added later.** Neither layer lists the servers it trusts.
+   - **Layer 1, the source scan** (static, covers every server by construction). `PeerDisclosureSourceScanTests` in
+     `Foundation/Surl.Protocol.Abstractions.UnitTests`, beside `ProtocolIsolationTests`, reads every non-test `*.cs` of
+     every `*.UnitLibrary` under `Protocols/` and `Foundation/`, found by walking from `Surl.slnx`. It fails on:
+     - inside a `catch (T name)` block or exception filter: `name.Message`, `name.ToString()`, `name.StackTrace`,
+       `name.GetType()`, `name.Source`, `name.InnerException`, and interpolating or concatenating `name`. A bare
+       `.Message` is not scanned: it would flag surl's own error models, and the catch-scoped form flags exactly the
+       exception text that must not reach a peer;
+     - anywhere: `Environment.UserName`, `Environment.UserDomainName`, `Environment.MachineName`,
+       `Environment.Version`, `Environment.OSVersion`, `RuntimeInformation.`, `FileVersionInfo`,
+       `AssemblyInformationalVersion`, `GetName().Version` and `GetLastPInvokeErrorMessage`.
+     A new library under `Protocols/` or `Foundation/` is read the day it exists, so it needs no registration to be
+     held to the rule. Today's scan is expected to find nothing; a hit it finds is fixed, or filed and listed in the
+     test's `KnownHits` table with its task (checked to name a task on the board).
+   - **Layer 2, the per-scheme disclosure tests** (dynamic, proves the bytes). `PeerDisclosureCoverageTests` in
+     `Application/Surl.Composition.UnitTests` holds NFR-017's three tables: `Checked` (a scheme with the test classes
+     that prove it), `NothingToSend` (a scheme with no peer, with why: `mcp+stdio` speaks on standard input and
+     output) and `KnownGaps` (a scheme with the task that adds its tests). Every scheme of
+     `ProtocolServerRegistrations.Original` and `ExtendedProtocolServers.Registrations` must be in exactly one row, so
+     **a server registered later has no row and the tests fail until its author gives it one**; a `KnownGaps` row
+     must name a task on the board, so a gap cannot be left unowned. A fifth test requires each class named in
+     `Checked` to mention `PlantedPeerSecrets`, so a class cannot be named without using the planted values. Each named
+     class, `PeerDisclosureTests` in the server's own `.UnitTests` project, plants a Windows path, a POSIX path, a user
+     name, an exception message and a version string behind the server's failure paths (a failed login or refused
+     command, a missing or unreadable object, an injected store or filesystem exception carrying the planted values, a
+     limit refusal), drives them with the server's existing test doubles, and asserts the bytes the peer receives hold
+     none of them in raw, UTF-8 or UTF-16 form. `PlantedPeerSecrets` lives in one file,
+     `Foundation/Surl.Protocol.Abstractions.UnitTests/PlantedPeerSecrets.cs`, linked into each test project that sets
+     `UsesPlantedPeerSecrets` through `Directory.Build.targets` (a link, not a project reference, so test projects stay
+     independent).
+2. **Amendment 9's allowed versions need no allow-list in either layer.**
+   - Layer 1 does not forbid a string that is a constant. The NATS `INFO` version (`NatsInfo.ServedVersion`), the
+     Redis `HELLO` version (`RedisConnectionCommands.ReportedVersion`), Azure's `x-ms-version` and the protocol
+     versions of decision 2's last row are literals in the source, none read from the build, the runtime or the
+     operating system, so none matches a forbidden form. A version a new server read from a build would match
+     (`AssemblyInformationalVersion`, `GetName().Version`, `Environment.Version`) and fail.
+   - The one number that changes with a build, MCP `serverInfo.version` (Amendment 9 decision 3), is exempt by **exact
+     file path and exact symbol** in layer 1: `McpServerIdentity`, and nothing else. A second server cannot join the
+     exemption by being an MCP server or by sitting in the same folder; a use in any other file fails. Adding to the
+     exemption is an edit to the test, visible in review, and Amendment 9 decision 4 already says only MCP may send
+     such a number.
+   - Layer 2 treats a version as a planted value: the test plants a version string, so a server that echoes the
+     host's version fails, and a server's own constant cannot equal the planted string.
+3. **Why both layers.** The scan alone proves a server contains no such call; it cannot see a path that arrives
+   inside a message the server did not build (a store exception whose text holds a path, relayed by a general `catch`
+   into an error body is caught, but a path in a value read from a store and echoed is not). The disclosure tests alone
+   prove only the failure paths their author thought of, and a new server's author can write too few. Together the scan
+   closes the API-level doors for every server automatically and the tests prove, per scheme, the bytes.
+4. **Out of scope, said so.**
+   - **The verbose log is the operator's, not a peer's** (ADR-0006 section 3, last bullet). The scan does not flag a
+     use inside a statement that calls a member of an `IExchangeLog`-typed field or parameter declared in the same
+     file; nothing else is exempt. NFR-020 governs what the log may hold.
+   - **A test's own protocol servers (`SurlServerOptions`) are not surl's code** and are not held to the check; they
+     are the test's, and the scan and table read only `Protocols/` and `Foundation/` and the registrations.
+   - `Application/` hosts print to the operator and, for `surl-mcp`, to an agent's own client on standard input and
+     output; they are not scanned. The MCP `serverInfo.version` exception is the only thing a host sends a peer-like
+     reader that changes with a build.
+5. **NFR-019 moves from `Draft` to `Enforced by`** the two test classes when every layer is built, in the last task
+   below, and not before: the requirement stays `Draft` while any row is in `KnownGaps`.
+
+## Build tasks
+
+All name BL-2576 in `depends-on`; each is one project family with at most two projects of production change and its
+own acceptance criteria.
+
+| Task | Builds | Depends on |
+| --- | --- | --- |
+| BL-2577 | Layer 1: `PeerDisclosureSourceScanTests` | BL-2576 |
+| BL-2578 | Layer 2 frame: `PeerDisclosureCoverageTests` with every scheme in `KnownGaps` against its family task, `PlantedPeerSecrets`, the `Directory.Build.targets` link | BL-2576 |
+| BL-2579 | HTTP family: http, https, ws, wss, rtsp, HTTP proxy | BL-2576, BL-2578 |
+| BL-2580 | File, mail and lookup: ftp, smtp, imap, pop3, dict, gopher, tftp, smb, scp, sftp | BL-2576, BL-2578 |
+| BL-2581 | Original messaging, proxy and terminal: ldap, mqtt, socks, telnet | BL-2576, BL-2578 |
+| BL-2582 | Extended messaging and Redis: amqp, amqp1, kafka, mqtt5, nats, stomp, xmpp, redis | BL-2576, BL-2578 |
+| BL-2583 | Object stores, registry and DNS: s3, az, gs, oci, dns | BL-2576, BL-2578 |
+| BL-2585 | Extended HTTP-hosted: grpc, signalr, socketio, mcp, webtransport, coap | BL-2576, BL-2578 |
+| BL-2584 | `Requirements.md` NFR-019 to `Enforced by` | BL-2576, BL-2577 to BL-2583, BL-2585 |
+
+## Rejected
+
+- **A coverage table alone.** It proves only what each author wrote and says nothing about a call a test never
+  reaches; a forgotten `ex.Message` in a rare path would pass.
+- **A dynamic check over every composed server with one shared harness.** The servers differ in framing and in what a
+  failure looks like, so one harness would either reimplement each protocol or reach only the ones with a common
+  exchange. The per-server tests already own their doubles; the table makes sure each exists.
+- **A source scan alone, or a scan for bare `.Message`.** A bare `.Message` flags about 260 error-model uses and would
+  need an allow-list of files, which a new server could join silently; the catch-scoped form does not, and scans for
+  user name and version APIs are exact. The scan alone cannot see values that reach a peer through data.
+- **Exempting the allowed versions by scheme or by an allow-list of servers.** A scheme-keyed exemption lets a new
+  server join by being named; constants need no exemption, and the one build-varying number is pinned to a file and a
+  symbol.
+
+## Consequences
+
+- A server added to either registration fails `PeerDisclosureCoverageTests` until it has a row, and a new library under
+  `Protocols/` or `Foundation/` is read by the scan without being named anywhere.
+- Layer 1 can miss exception text relayed through a helper that takes the exception as an argument and formats it;
+  layer 2 is the catch for that, and a reviewer adding such a helper adds its tests.
+- No production or test code is changed by this record; the tasks above do that work.

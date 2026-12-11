@@ -33,14 +33,16 @@ Stand-in aspect: none directly. The check is a build-time and unit-test guard, w
 
 ## Acceptance criteria
 
-- [ ] `Documentation/Planning/Decisions/ADR-0207-the-cross-server-check-of-what-a-peer-may-learn.md` exists, is marked "Decided by Claude under Stewart's delegation", names NFR-019 and ADR-0006 section 3 and Amendment 9, and lists the options above with why each was chosen or rejected.
-- [ ] The ADR names the project and test class or classes that will hold the check, and how a server registered later makes it fail until the server is covered.
-- [ ] The ADR says how the check handles Amendment 9's allowed versions and the MCP `serverInfo.version` exception without an allow-list that a new server could join silently.
-- [ ] The ADR states whether the verbose log and a test's own protocol servers are in scope.
-- [ ] The tasks that build the check are filed with `task-board.ps1 new` and listed in the ADR. Each follows `.claude/agents/task-planner.md` step 3: at most two projects, about 300 lines of production code, six acceptance criteria, and one protocol family per task where the work repeats per server. The last one moves NFR-019's status in `Requirements.md` from `Draft` to `Enforced by` the check. Every one names this task in `depends-on` and names files, not hot projects, in `touches`.
-- [ ] No production or test code is changed by this task.
+- [x] `Documentation/Planning/Decisions/ADR-0207-the-cross-server-check-of-what-a-peer-may-learn.md` exists, is marked "Decided by Claude under Stewart's delegation", names NFR-019 and ADR-0006 section 3 and Amendment 9, and lists the options above with why each was chosen or rejected.
+- [x] The ADR names the project and test class or classes that will hold the check, and how a server registered later makes it fail until the server is covered.
+- [x] The ADR says how the check handles Amendment 9's allowed versions and the MCP `serverInfo.version` exception without an allow-list that a new server could join silently.
+- [x] The ADR states whether the verbose log and a test's own protocol servers are in scope.
+- [x] The tasks that build the check are filed with `task-board.ps1 new` and listed in the ADR. Each follows `.claude/agents/task-planner.md` step 3: at most two projects, about 300 lines of production code, six acceptance criteria, and one protocol family per task where the work repeats per server. The last one moves NFR-019's status in `Requirements.md` from `Draft` to `Enforced by` the check. Every one names this task in `depends-on` and names files, not hot projects, in `touches`.
+- [x] No production or test code is changed by this task.
 
 ## Notes
+
+Decided in ADR-0207: layer 1 catch-scoped source scan, layer 2 NFR-017-style per-scheme table with planted secrets. Build tasks BL-2577 to BL-2585 (BL-2584 last).
 
 ## Log
 
