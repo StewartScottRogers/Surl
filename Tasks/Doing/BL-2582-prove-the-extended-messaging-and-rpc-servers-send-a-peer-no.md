@@ -34,3 +34,4 @@ Layer 2 of ADR-0207: for each scheme named in the title, a test class `PeerDiscl
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
