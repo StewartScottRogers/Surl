@@ -8,7 +8,7 @@ depends-on: [BL-2609]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary/ScriptedHttpResponses.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/ScriptedHttpRoute.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/ScriptedHttpResponsesTests.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/HttpRequestAnswererTests.ScriptedResponses.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2610 — Let a scripted HTTP route answer an exact byte body
 
@@ -28,11 +28,11 @@ Stand-in: the routes store already resets, snapshots and publishes events (ADR-0
 
 ## Acceptance criteria
 
-- [ ] `ScriptedHttpResponses` has a way to add a route with a `ReadOnlyMemory<byte>` (or `byte[]`) body. A test in `ScriptedHttpResponsesTests.cs` shows bytes that are not valid UTF-8 (0x00, 0xFF, 0x80) kept exactly.
-- [ ] A test in `HttpRequestAnswererTests.ScriptedResponses.cs` answers `POST /connect.v1.Svc/Call` with status 200, `Content-Type: application/connect+proto` and the envelope bytes. The test reads back exactly those bytes and a matching `Content-Length`.
-- [ ] A byte body past 1 MiB, or one given for 204, 205 or 304, is refused with the same text as a text body.
-- [ ] Snapshot and restore give back the byte body unchanged (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `ScriptedHttpResponses` has a way to add a route with a `ReadOnlyMemory<byte>` (or `byte[]`) body. A test in `ScriptedHttpResponsesTests.cs` shows bytes that are not valid UTF-8 (0x00, 0xFF, 0x80) kept exactly.
+- [x] A test in `HttpRequestAnswererTests.ScriptedResponses.cs` answers `POST /connect.v1.Svc/Call` with status 200, `Content-Type: application/connect+proto` and the envelope bytes. The test reads back exactly those bytes and a matching `Content-Length`.
+- [x] A byte body past 1 MiB, or one given for 204, 205 or 304, is refused with the same text as a text body.
+- [x] Snapshot and restore give back the byte body unchanged (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -41,3 +41,4 @@ Stand-in: the routes store already resets, snapshots and publishes events (ADR-0
 - 2026-12-11: Created.
 - 2026-12-11: BL-2609 decided the store decodes `body_base64`; the default content type for a byte body (`application/octet-stream`) is applied by BL-2611's store registration, not here.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ScriptedHttpResponses.AddBytesBody adds exact byte bodies; tests for non-UTF-8 bytes, Connect envelope answer, refusals, snapshot; Http library at 100%.
