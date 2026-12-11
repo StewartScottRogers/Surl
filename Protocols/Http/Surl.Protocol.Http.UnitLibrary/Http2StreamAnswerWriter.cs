@@ -91,8 +91,55 @@ internal sealed class Http2StreamAnswerWriter(IHttpRequestHandler answerer, Exch
         }
     }
 
+    // RFC 9113 section 8.1: HEADERS with no content-length, one DATA frame per piece as it is handed over,
+    // then an empty DATA frame with END_STREAM once the producer completes. A producer that throws, or is
+    // cancelled, resets the stream and never claims a clean end; a failed write is the stream's, and goes on up.
+    private async Task WriteStreamedAsync(Http2RequestStream stream, HttpAnswerBody.Streamed streamed, HttpAnswer answer, CancellationToken cancellationToken)
+    {
+        await stream.WriteHeadersAsync(HeaderFields(answer), endStream: false);
+        var hasFailedWrite = false;
+        try
+        {
+            await streamed.WriteAsync(
+                async (piece, _) =>
+                {
+                    if (piece.IsEmpty)
+                    {
+                        return;
+                    }
+
+                    try
+                    {
+                        await stream.WriteDataAsync(piece, endStream: false);
+                    }
+                    catch
+                    {
+                        hasFailedWrite = true;
+                        throw;
+                    }
+                },
+                cancellationToken);
+        }
+        catch (Exception producerFailure) when (!hasFailedWrite)
+        {
+            context.Log.Note($"Stream {stream.Id}: the streamed body's producer failed ({producerFailure.GetType().Name}: {producerFailure.Message}); the stream was reset with INTERNAL_ERROR.");
+            await stream.ResetAsync(Http2ErrorCode.InternalError, "its streamed body's producer failed");
+
+            return;
+        }
+
+        await stream.WriteDataAsync(ReadOnlyMemory<byte>.Empty, endStream: true);
+    }
+
     private async Task WriteAsync(Http2RequestStream stream, HttpAnswer answer, CancellationToken cancellationToken)
     {
+        if (answer.Body is HttpAnswerBody.Streamed streamed)
+        {
+            await WriteStreamedAsync(stream, streamed, answer, cancellationToken);
+
+            return;
+        }
+
         var bodyLength = BodyLength(answer.Body);
         await stream.WriteHeadersAsync(HeaderFields(answer), bodyLength == 0);
         if (bodyLength == 0)

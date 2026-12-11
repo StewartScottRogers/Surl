@@ -83,6 +83,91 @@ public sealed class Http2StreamAnswerWriterTests
         CollectionAssert.AreEqual(expected, judged.Fields.ToArray());
     }
 
+    [TestMethod]
+    [Timeout(30000, CooperativeCancellation = true)]
+    public async Task ServeStreamAsync_StreamedBody_SendsHeadersWithNoContentLengthOneDataFramePerPieceThenEndStream()
+    {
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: false, TestContext.CancellationToken);
+        var body = new HttpAnswerBody.Streamed(async (write, token) =>
+        {
+            await write(HttpServerHarness.Ascii("data: one\n\n"), token);
+            await write(ReadOnlyMemory<byte>.Empty, token);
+            await write(HttpServerHarness.Ascii("data: two\n\n"), token);
+        });
+        var answer = new HttpAnswer(HttpStatus.Ok, [new("Content-Type", "text/event-stream")], body, IsRefusal: false, LeavesRequestBodyUnread: false);
+        var writer = new Http2StreamAnswerWriter(new FixedAnswerHandler(answer), Context());
+
+        await writer.ServeStreamAsync(test.Stream, TestContext.CancellationToken);
+
+        var response = Http2TestClient.Responses(test.Connection.WrittenBytes)[1];
+        Assert.AreEqual("200", response.Status);
+        Assert.IsFalse(response.Fields.Any(field => field.Name == "content-length"));
+        Assert.IsFalse(response.EndedOnHeaders);
+        CollectionAssert.AreEqual(new[] { 11, 11, 0 }, response.DataFrameLengths);
+        Assert.AreEqual("data: one\n\ndata: two\n\n", response.BodyText);
+        Assert.IsTrue(response.EndedOnData);
+        Assert.IsNull(response.ResetCode);
+    }
+
+    [TestMethod]
+    [Timeout(30000, CooperativeCancellation = true)]
+    public async Task ServeStreamAsync_StreamedBodyWhoseProducerThrows_ResetsTheStreamAndDoesNotEndItCleanly()
+    {
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: false, TestContext.CancellationToken);
+        var body = new HttpAnswerBody.Streamed(async (write, token) =>
+        {
+            await write(HttpServerHarness.Ascii("one"), token);
+            throw new InvalidOperationException("the source broke");
+        });
+        var answer = new HttpAnswer(HttpStatus.Ok, [], body, IsRefusal: false, LeavesRequestBodyUnread: false);
+        var log = new RecordingExchangeLog();
+        var writer = new Http2StreamAnswerWriter(new FixedAnswerHandler(answer), HttpServerHarness.Context(log, TimeProvider.System, TestContext.CancellationToken));
+
+        await writer.ServeStreamAsync(test.Stream, TestContext.CancellationToken);
+
+        var response = Http2TestClient.Responses(test.Connection.WrittenBytes)[1];
+        Assert.AreEqual("one", response.BodyText);
+        Assert.IsFalse(response.EndedOnData);
+        Assert.AreEqual(Http2ErrorCode.InternalError, response.ResetCode);
+        Assert.AreEqual("its streamed body's producer failed", test.Resets.Single().Reason);
+        Assert.IsTrue(log.Notes.ToArray().Any(note => note.Contains("the source broke", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    [Timeout(30000, CooperativeCancellation = true)]
+    public async Task ServeStreamAsync_StreamedBodyWhoseProducerIsCancelled_ResetsTheStream()
+    {
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: false, TestContext.CancellationToken);
+        var body = new HttpAnswerBody.Streamed((_, _) => Task.FromCanceled(new CancellationToken(canceled: true)));
+        var answer = new HttpAnswer(HttpStatus.Ok, [], body, IsRefusal: false, LeavesRequestBodyUnread: false);
+        var writer = new Http2StreamAnswerWriter(new FixedAnswerHandler(answer), Context());
+
+        await writer.ServeStreamAsync(test.Stream, TestContext.CancellationToken);
+
+        var response = Http2TestClient.Responses(test.Connection.WrittenBytes)[1];
+        Assert.IsFalse(response.EndedOnData);
+        Assert.AreEqual(Http2ErrorCode.InternalError, response.ResetCode);
+    }
+
+    [TestMethod]
+    [Timeout(30000, CooperativeCancellation = true)]
+    public async Task ServeStreamAsync_StreamedBodyWhoseWriteFails_RethrowsAndDoesNotResetTheStream()
+    {
+        using var ended = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: false, ended.Token);
+        var body = new HttpAnswerBody.Streamed(async (write, token) =>
+        {
+            await ended.CancelAsync();
+            await write(HttpServerHarness.Ascii("one"), token);
+        });
+        var answer = new HttpAnswer(HttpStatus.Ok, [], body, IsRefusal: false, LeavesRequestBodyUnread: false);
+        var writer = new Http2StreamAnswerWriter(new FixedAnswerHandler(answer), Context());
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => writer.ServeStreamAsync(test.Stream, TestContext.CancellationToken));
+
+        Assert.IsEmpty(test.Resets);
+    }
+
     private ExchangeContext Context() => HttpServerHarness.Context(new RecordingExchangeLog(), TimeProvider.System, TestContext.CancellationToken);
 
     private sealed class FixedAnswerHandler(HttpAnswer answer, bool readsBody = false) : IHttpRequestHandler

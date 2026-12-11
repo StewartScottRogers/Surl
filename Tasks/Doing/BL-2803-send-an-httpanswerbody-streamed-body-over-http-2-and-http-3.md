@@ -24,13 +24,15 @@ Oracle: specification (ADR-0210): RFC 9113 section 8.1 (a response is `HEADERS`,
 
 ## Acceptance criteria
 
-- [ ] Over HTTP/2, a `Streamed` answer is `HEADERS` with no `content-length`, one `DATA` frame per piece, flushed when handed over, then `END_STREAM` when the producer completes (a test).
-- [ ] Over HTTP/3, the same with `HEADERS` and `DATA` frames and a clean stream end (a test).
-- [ ] An empty piece writes nothing, and a producer that throws or is cancelled resets the stream and does not claim a clean end (tests).
-- [ ] The `HttpAnswerBody.Streamed` XML comment no longer says only the HTTP/1.x writer sends one.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+- [x] Over HTTP/2, a `Streamed` answer is `HEADERS` with no `content-length`, one `DATA` frame per piece, flushed when handed over, then `END_STREAM` when the producer completes (a test).
+- [x] Over HTTP/3, the same with `HEADERS` and `DATA` frames and a clean stream end (a test).
+- [x] An empty piece writes nothing, and a producer that throws or is cancelled resets the stream and does not claim a clean end (tests).
+- [x] The `HttpAnswerBody.Streamed` XML comment no longer says only the HTTP/1.x writer sends one.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+Over HTTP/2 and HTTP/3 a failed write (stream or connection ended) is rethrown, not counted as the producer failing; only a producer failure resets. Coverage of Surl.Protocol.Http.UnitLibrary: 0 failing members.
 
 ## Log
 
