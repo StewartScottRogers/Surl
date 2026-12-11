@@ -8,7 +8,7 @@ depends-on: [BL-2609, BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0212-the-otlp-http-receiver.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md, Documentation/Planning/Decisions/ADR-0002-mirror-the-curl-ports-project-map.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2641 — Decide the OTLP/HTTP receiver's design
 
@@ -51,3 +51,4 @@ Oracle: mixed.
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0212 decides the OTLP/HTTP receiver, the otlp store, surfaces and follow-on task changes
