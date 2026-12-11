@@ -10,4 +10,9 @@ public enum ProviderRandomKind
     /// The value of an access token.
     /// </summary>
     AccessToken,
+
+    /// <summary>
+    /// The private scalar of the made signing key.
+    /// </summary>
+    SigningKey,
 }

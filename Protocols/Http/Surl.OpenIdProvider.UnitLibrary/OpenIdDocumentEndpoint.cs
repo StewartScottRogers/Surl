@@ -1,0 +1,104 @@
+using System.Buffers;
+using System.Text.Json;
+using Surl.HttpMessage;
+using Surl.HttpServing;
+using Surl.Jose;
+
+namespace Surl.OpenIdProvider;
+
+/// <summary>
+/// The two documents the provider publishes (ADR-0211, decision 7): the discovery document of OpenID Connect Discovery 1.0
+/// section 3 and RFC 8414 section 2, and the JWK Set of RFC 7517 section 5 holding the public signing key alone. Both are
+/// <c>application/json</c> and <c>Cache-Control: no-store</c>, so a test that changes a key never meets a stale copy.
+/// </summary>
+/// <param name="tokenPath">The token endpoint's path, which the document names as <c>token_endpoint</c>.</param>
+/// <param name="random">Where the signing key's private scalar is drawn from, once, when a document is first answered.</param>
+internal sealed class OpenIdDocumentEndpoint(string tokenPath, IProviderRandom random)
+{
+    private readonly Lazy<JsonWebKey> signingKey = new(() => OAuth2SigningKey.CreatePublicKey(random));
+
+    /// <summary>The path of the OpenID Connect discovery document (OpenID Connect Discovery 1.0 section 4).</summary>
+    public const string OpenIdConfigurationPath = "/.well-known/openid-configuration";
+
+    /// <summary>The path of the authorization server metadata (RFC 8414 section 3).</summary>
+    public const string AuthorizationServerMetadataPath = "/.well-known/oauth-authorization-server";
+
+    /// <summary>The path of the JWK Set, named by <c>jwks_uri</c>.</summary>
+    public const string JwksPath = "/oauth2/jwks";
+
+    /// <summary>
+    /// Says whether a path is one of the documents'.
+    /// </summary>
+    /// <param name="path">The request path, without its query.</param>
+    /// <returns><see langword="true"/> for the three document paths.</returns>
+    public static bool Claims(string path) =>
+        path is OpenIdConfigurationPath or AuthorizationServerMetadataPath or JwksPath;
+
+    /// <summary>
+    /// Answers a request made to a document path.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <param name="path">The request path, without its query; one that <see cref="Claims"/> accepts.</param>
+    /// <param name="issuer">The issuer, or <see langword="null"/> when none is known.</param>
+    /// <returns>The document for <c>GET</c>; <c>405</c> for another method; <c>503</c> when no issuer is known.</returns>
+    public HttpAnswer Answer(HttpRequest request, string path, string? issuer)
+    {
+        if (request.Method != "GET")
+        {
+            return Plain(request, HttpStatus.MethodNotAllowed, [new("Allow", "GET")]);
+        }
+
+        if (issuer is null)
+        {
+            return Plain(request, HttpStatus.ServiceUnavailable, []);
+        }
+
+        return path == JwksPath
+            ? Json(request, $$"""{"keys":[{{signingKey.Value.ToJson()}}]}""")
+            : Json(request, DiscoveryDocument(issuer));
+    }
+
+    private string DiscoveryDocument(string issuer)
+    {
+        var json = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(json))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("issuer", issuer);
+            writer.WriteString("token_endpoint", issuer + tokenPath);
+            writer.WriteString("jwks_uri", issuer + JwksPath);
+            WriteStrings(writer, "response_types_supported", ["code"]);
+            WriteStrings(writer, "grant_types_supported", ["client_credentials"]);
+            WriteStrings(writer, "subject_types_supported", ["public"]);
+            WriteStrings(writer, "id_token_signing_alg_values_supported", [signingKey.Value.Algorithm!]);
+            WriteStrings(writer, "token_endpoint_auth_methods_supported", ["client_secret_basic", "client_secret_post"]);
+            writer.WriteEndObject();
+        }
+
+        return System.Text.Encoding.UTF8.GetString(json.WrittenSpan);
+    }
+
+    private static void WriteStrings(Utf8JsonWriter writer, string name, string[] values)
+    {
+        writer.WriteStartArray(name);
+        foreach (var value in values)
+        {
+            writer.WriteStringValue(value);
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static HttpAnswer Json(HttpRequest request, string json) =>
+        Answer(
+            request,
+            HttpStatus.Ok,
+            [new("Content-Type", "application/json"), new("Cache-Control", "no-store")],
+            new HttpAnswerBody.Bytes(System.Text.Encoding.UTF8.GetBytes(json)));
+
+    private static HttpAnswer Plain(HttpRequest request, HttpStatus status, List<KeyValuePair<string, string>> fields) =>
+        Answer(request, status, [.. fields, new("Cache-Control", "no-store")], HttpAnswerBody.None);
+
+    private static HttpAnswer Answer(HttpRequest request, HttpStatus status, List<KeyValuePair<string, string>> fields, HttpAnswerBody body) =>
+        new(status, fields, body, IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);
+}

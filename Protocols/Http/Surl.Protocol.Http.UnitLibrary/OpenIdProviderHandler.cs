@@ -1,4 +1,6 @@
 using Surl.HttpServing;
+using Surl.OpenIdProvider;
+using Surl.Protocol.Abstractions;
 using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
 namespace Surl.Protocol.Http;
@@ -11,7 +13,8 @@ namespace Surl.Protocol.Http;
 /// </summary>
 /// <param name="answerer">The answerer that handles every unclaimed request and finds the fault rule's chosen error.</param>
 /// <param name="provider">The provider whose claimed paths are answered here.</param>
-internal sealed class OpenIdProviderHandler(HttpRequestAnswerer answerer, OpenIdProviderHost provider) : IHttpRequestHandler
+/// <param name="context">The exchange, whose listener is the issuer when the provider has none chosen.</param>
+internal sealed class OpenIdProviderHandler(HttpRequestAnswerer answerer, OpenIdProviderHost provider, ExchangeContext context) : IHttpRequestHandler
 {
     /// <inheritdoc/>
     public async Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken)
@@ -22,6 +25,6 @@ internal sealed class OpenIdProviderHandler(HttpRequestAnswerer answerer, OpenId
         }
 
         return await answerer.AnswerChosenErrorAsync(request, accountName: null, verdictValues: [])
-            ?? await provider.AnswerAsync(request, cancellationToken);
+            ?? await provider.AnswerAsync(request, cancellationToken, ListenerOrigin.Of(context));
     }
 }

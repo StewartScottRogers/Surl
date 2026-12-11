@@ -51,7 +51,7 @@ internal sealed class Http3ApplicationProtocol(
             SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, clientCertificate);
         var session = authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context));
         var answerer = new HttpRequestAnswerer(context, contentStore, openIdProvider is null ? session : new OpenIdProviderAuthenticationSession(session, openIdProvider, context), scriptedResponses: scriptedResponses);
-        IHttpRequestHandler handler = openIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, openIdProvider);
+        IHttpRequestHandler handler = openIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, openIdProvider, context);
         var options = new Http3ServerOptions { ServerFieldValue = HttpResponseHead.ServerName };
         var streamAnswers = new Http3StreamAnswerWriter(new ResponseHeaderHandler(new CookieHandler(handler, cookies, context), responseHeaders ?? []), context);
         await new Http3ConnectionServer(streamAnswers, options, context).ServeAsync(connection, cancellationToken);

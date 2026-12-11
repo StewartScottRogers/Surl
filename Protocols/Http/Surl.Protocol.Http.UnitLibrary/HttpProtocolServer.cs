@@ -323,7 +323,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     // The OpenID provider's claimed paths (ADR-0211) are answered innermost, so the fields above reach them too.
     private ResponseHeaderHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context)
     {
-        IHttpRequestHandler inner = OpenIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, OpenIdProvider);
+        IHttpRequestHandler inner = OpenIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, OpenIdProvider, context);
 
         return new(
             new CookieHandler(

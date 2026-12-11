@@ -11,8 +11,19 @@ namespace Surl.OpenIdProvider;
 /// <param name="tokenEndpoint">The token endpoint, which answers requests made to <paramref name="tokenPath"/>.</param>
 /// <param name="tokens">The book the provider's tokens are issued into and checked against.</param>
 /// <param name="tokenPath">The token endpoint's path.</param>
-public sealed class OpenIdProvider(ClientCredentialsTokenEndpoint tokenEndpoint, OAuth2TokenBook tokens, string tokenPath = OpenIdProvider.DefaultTokenPath)
+/// <param name="random">Where the made signing key's private scalar is drawn from; the cryptographic source when <see langword="null"/>.</param>
+/// <param name="issuer">The issuer to publish; when <see langword="null"/> the origin of the first request's listener is fixed as the issuer.</param>
+public sealed class OpenIdProvider(
+    ClientCredentialsTokenEndpoint tokenEndpoint,
+    OAuth2TokenBook tokens,
+    string tokenPath = OpenIdProvider.DefaultTokenPath,
+    IProviderRandom? random = null,
+    string? issuer = null)
 {
+    private readonly OpenIdDocumentEndpoint documents = new(tokenPath, random ?? new CryptographicProviderRandom());
+    private readonly object issuerGate = new();
+    private string? fixedIssuer = issuer;
+
     /// <summary>
     /// The token endpoint's path unless another is given (ADR-0211, decision 3).
     /// </summary>
@@ -23,16 +34,26 @@ public sealed class OpenIdProvider(ClientCredentialsTokenEndpoint tokenEndpoint,
     /// </summary>
     /// <param name="path">The request path, without its query.</param>
     /// <returns><see langword="true"/> for a path the provider claims, which shadows any file or route of that path.</returns>
-    public bool Claims(string path) => string.Equals(path, tokenPath, StringComparison.Ordinal);
+    public bool Claims(string path) => string.Equals(path, tokenPath, StringComparison.Ordinal) || OpenIdDocumentEndpoint.Claims(path);
 
     /// <summary>
     /// Answers a request made to a claimed path.
     /// </summary>
     /// <param name="request">The request, whichever HTTP version carried it.</param>
     /// <param name="cancellationToken">Cuts the body read off.</param>
+    /// <param name="listenerOrigin">
+    /// The origin of the listener the request arrived on (see <see cref="ListenerOrigin"/>), which the first request fixes as the
+    /// issuer unless one was given; never the request's <c>Host</c>, which a peer chooses.
+    /// </param>
     /// <returns>The answer.</returns>
-    public Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken) =>
-        tokenEndpoint.AnswerAsync(request, cancellationToken);
+    public Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? listenerOrigin = null)
+    {
+        var path = PathOf(request.Target);
+
+        return string.Equals(path, tokenPath, StringComparison.Ordinal)
+            ? tokenEndpoint.AnswerAsync(request, cancellationToken)
+            : Task.FromResult(documents.Answer(request, path, FixIssuer(listenerOrigin)));
+    }
 
     /// <summary>
     /// Says whether a Bearer token is one the provider issued and still honours.
@@ -55,4 +76,19 @@ public sealed class OpenIdProvider(ClientCredentialsTokenEndpoint tokenEndpoint,
     /// <returns><see langword="true"/> for an expired or revoked token, <see langword="false"/> for a live or an unknown one.</returns>
     public bool IsExpiredOrRevoked(ReadOnlySpan<byte> token) =>
         tokens.Check(Encoding.Latin1.GetString(token)) is OAuth2TokenState.Expired or OAuth2TokenState.Revoked;
+
+    private string? FixIssuer(string? listenerOrigin)
+    {
+        lock (issuerGate)
+        {
+            return fixedIssuer ??= listenerOrigin;
+        }
+    }
+
+    private static string PathOf(string target)
+    {
+        var query = target.IndexOf('?', StringComparison.Ordinal);
+
+        return query < 0 ? target : target[..query];
+    }
 }
