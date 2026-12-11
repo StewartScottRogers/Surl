@@ -8,7 +8,7 @@ depends-on: [BL-2617]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitLibrary/ConfiguredResponseHeaderReader.cs, Application/Surl.Cli.UnitTests/CommandLineParserResponseHeaderTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2618 — Add the --add-header option
 
@@ -31,18 +31,18 @@ Oracle: upstream curl (BL-2621).
 
 ## Acceptance criteria
 
-- [ ] `CommandLineParserResponseHeaderTests` covers the following, each refusal being `FailedInit` (2) with `surl: option --add-header: <reason>` and no value echoed:
+- [x] `CommandLineParserResponseHeaderTests` covers the following, each refusal being `FailedInit` (2) with `surl: option --add-header: <reason>` and no value echoed:
   - a valid item;
   - several items kept in order;
   - an item with no `=`;
   - an empty field name;
   - a reserved field ADR-0209 refuses;
   - a value with CR or LF.
-- [ ] The parsed list reaches `HttpProtocolServer` and `Http3ProtocolServer` through `ComposedProtocolServices`, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` names the new member.
-- [ ] The reader refuses with the ADR-0209 decision 5 texts (no `=`/`:`, pattern not `*` or `/...`, bad name, reserved field named, CR/LF/NUL, item too long, more than 64 items); the option is in category `http` only, argument `<field>`, default "no fields added".
-- [ ] `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option and its reader.
-- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass (the option appears on each of its categories' pages).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Cli.UnitLibrary` and `Surl.Composition.UnitLibrary` stay at 100% line and branch coverage.
+- [x] The parsed list reaches `HttpProtocolServer` and `Http3ProtocolServer` through `ComposedProtocolServices`, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` names the new member.
+- [x] The reader refuses with the ADR-0209 decision 5 texts (no `=`/`:`, pattern not `*` or `/...`, bad name, reserved field named, CR/LF/NUL, item too long, more than 64 items); the option is in category `http` only, argument `<field>`, default "no fields added".
+- [x] `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option and its reader.
+- [x] `AiHelpFactsTests` and `AiHelpTextTests` pass (the option appears on each of its categories' pages).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Cli.UnitLibrary` and `Surl.Composition.UnitLibrary` stay at 100% line and branch coverage.
 
 ## Notes
 
@@ -51,3 +51,4 @@ Oracle: upstream curl (BL-2621).
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0209 decided: grammar `<pattern>=<Name>: <value>`, max 64, reserved list and refusal texts in decision 5, category http, reader named ConfiguredResponseHeaderReader.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. surl --add-header works on the command line and in -K files and reaches the HTTP and HTTP/3 servers; Cli and Composition at 100%
