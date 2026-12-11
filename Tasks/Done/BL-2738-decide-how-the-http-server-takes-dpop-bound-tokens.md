@@ -8,7 +8,7 @@ depends-on: [BL-2622, BL-2623]
 touches: [Documentation/Planning/Decisions/ADR-0223-the-http-server-takes-dpop-bound-tokens.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md, Documentation/Planning/Decisions/ADR-0002-mirror-the-curl-ports-project-map.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2738 — Decide how the HTTP server takes DPoP-bound tokens
 
@@ -45,3 +45,4 @@ Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuil
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0223 decides the HTTP server takes DPoP-bound tokens (RFC 9449); build tasks BL-2739 to BL-2744, BL-2822, BL-2823 filed
