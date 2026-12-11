@@ -1,20 +1,20 @@
 ---
-id: BL-2580
-title: Prove the file, mail and lookup servers send a peer no path, error text, user name or version (NFR-019: ftp, smtp, imap, pop3, dict, gopher, tftp, smb, ssh)
+id: BL-2579
+title: Prove the HTTP family sends a peer no path, error text, user name or version (NFR-019: http, https, ws, wss, rtsp, HTTP proxy)
 priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2576, BL-2578]
-touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests/PeerDisclosureTests.cs, Protocols/Mail/Surl.Protocol.Smtp.UnitTests/PeerDisclosureTests.cs, Protocols/Mail/Surl.Protocol.Imap.UnitTests/PeerDisclosureTests.cs, Protocols/Mail/Surl.Protocol.Pop3.UnitTests/PeerDisclosureTests.cs, Protocols/Lookup/Surl.Protocol.Dict.UnitTests/PeerDisclosureTests.cs, Protocols/Lookup/Surl.Protocol.Gopher.UnitTests/PeerDisclosureTests.cs, Protocols/FileTransfer/Surl.Protocol.Tftp.UnitTests/PeerDisclosureTests.cs, Protocols/FileTransfer/Surl.Protocol.Smb.UnitTests/PeerDisclosureTests.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests/PeerDisclosureTests.cs]
+touches: [Protocols/Http/Surl.Protocol.Http.UnitTests/PeerDisclosureTests.cs, Protocols/Http/Surl.Protocol.Ws.UnitTests/PeerDisclosureTests.cs, Protocols/Http/Surl.Protocol.Rtsp.UnitTests/PeerDisclosureTests.cs, Protocols/Http/Surl.Protocol.HttpProxy.UnitTests/PeerDisclosureTests.cs]
 requirement: NFR-019
 created: 2026-12-10
 completed:
 ---
-# BL-2580 — Prove the file, mail and lookup servers send a peer no path, error text, user name or version (NFR-019: ftp, smtp, imap, pop3, dict, gopher, tftp, smb, ssh)
+# BL-2579 — Prove the HTTP family sends a peer no path, error text, user name or version (NFR-019: http, https, ws, wss, rtsp, HTTP proxy)
 
 ## Goal
 
-The file-transfer, mail and lookup servers' tests prove no byte sent to a peer holds a planted path, error text, user name or version.
+The HTTP family's tests prove no byte sent to a peer holds a planted path, error text, user name or version.
 
 ## Context
 
@@ -22,7 +22,7 @@ Layer 2 of ADR-0207: for each scheme named in the title, a test class `PeerDiscl
 
 ## Acceptance criteria
 
-- [ ] Each of ftp, ftps, smtp, smtps, imap, imaps, pop3, pop3s, dict, gopher, gophers, tftp, smb, smbs, scp and sftp (SSH's banner stays `SSH-2.0-surl`) has a `PeerDisclosureTests` class in its `.UnitTests` project that uses `PlantedPeerSecrets`.
+- [ ] Each of http, https, ws, wss, rtsp and the HTTP proxy has a `PeerDisclosureTests` class in its `.UnitTests` project that uses `PlantedPeerSecrets`.
 - [ ] Each class drives at least a failed login or refused command, a missing or unreadable object, an internal fault (an injected store or filesystem exception carrying the planted path, user name and message), and a limit refusal, and asserts every byte the peer receives is free of the planted values.
 - [ ] A server whose answer did contain a planted value is fixed in its own library, with the fix covered; a fix too big for this task is filed as a task, not absorbed.
 - [ ] The schemes' rows leave `KnownGaps` in `PeerDisclosureCoverageTests` and move to `Checked` naming these classes; the coverage tests pass.
@@ -34,3 +34,4 @@ Layer 2 of ADR-0207: for each scheme named in the title, a test class `PeerDiscl
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
