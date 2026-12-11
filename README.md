@@ -584,6 +584,14 @@ options from the same text. Listen URLs must be loopback unless the host was sta
 `--allow-non-loopback`, and local paths are confined by `--root`. See
 [`Application/Surl.Mcp/README.md`](Application/Surl.Mcp/README.md).
 
+### Surl.Mcp on Glama
+
+[![StewartScottRogers/Surl MCP server](https://glama.ai/mcp/servers/StewartScottRogers/Surl/badges/score.svg)](https://glama.ai/mcp/servers/StewartScottRogers/Surl)
+
+`Surl.Mcp` is listed in the [Glama MCP server directory](https://glama.ai/mcp/servers/StewartScottRogers/Surl).
+There you can browse its tools and check its quality score, and try it in the browser with
+[MCP Inspector](https://glama.ai/mcp/inspector) before installing it.
+
 ## Use Surl as a stand-in in your tests
 
 Surl is built to be run against in place of a real mail server, bucket, broker or file site in someone
