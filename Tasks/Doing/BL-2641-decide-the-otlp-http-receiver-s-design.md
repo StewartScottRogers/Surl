@@ -31,19 +31,19 @@ Oracle: mixed.
 
 ## Acceptance criteria
 
-- [ ] `ADR-0212-the-otlp-http-receiver.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides the following:
+- [x] `ADR-0212-the-otlp-http-receiver.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides the following:
   - placement: `Protocols/Http/Surl.Otlp.UnitLibrary`, added to ADR-0002 decision 3's table by an amendment;
   - the option (planning name `--otlp-receiver`), its grammar and default paths;
   - the HTTP versions served;
   - the answers to an unknown content type (`415`), a malformed body (`400`) and gzip `Content-Encoding`.
-- [ ] Stand-in:
+- [x] Stand-in:
   - the `otlp` store: what it keeps per export (signal, resource attributes, and per span: trace id, span id, parent, name, kind, start and end times, attributes; metric names, points and log records to the depth ADR-0212 fixes), its bounds, and its read operations;
   - reset, snapshot and restore;
   - the `StoreChangedEvent` per export;
   - the faults that apply (for example `error;reply=503` to make an exporter retry).
-- [ ] The surfaces: the `SurlServerOptions` member, `start_server`'s reach, the `--aihelp` topic, and how `surl-mcp` reads the store (`run_store_operation`).
-- [ ] The ADR states what the receiver is not: no forwarding, and no OTLP over gRPC (an extended `grpc` matter, named as possible later work).
-- [ ] `Documentation/Product/Requirements.md` gains the receiver's row.
+- [x] The surfaces: the `SurlServerOptions` member, `start_server`'s reach, the `--aihelp` topic, and how `surl-mcp` reads the store (`run_store_operation`).
+- [x] The ADR states what the receiver is not: no forwarding, and no OTLP over gRPC (an extended `grpc` matter, named as possible later work).
+- [x] `Documentation/Product/Requirements.md` gains the receiver's row.
 
 ## Notes
 

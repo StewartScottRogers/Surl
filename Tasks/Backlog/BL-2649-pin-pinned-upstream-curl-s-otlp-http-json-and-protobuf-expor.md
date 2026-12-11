@@ -31,9 +31,11 @@ Oracle: the HTTP exchange is upstream curl's. The reference win-x64 build in `Up
 - [ ] `UpstreamCurlExportsTelemetryToSurlTests` holds the four cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
 - [ ] Each case checks curl's exit code (0), the `200`, the empty response body (zero bytes for protobuf, `{}` for JSON), and the record the `otlp` store keeps.
 - [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [ ] Three failure cases are pinned too: `Content-Type: text/plain` (`415`, exit 0, and exit 22 with `-f`), a truncated protobuf body (`400` with a `google.rpc.Status` body in protobuf) and a gzip body (`-H "Content-Encoding: gzip"`, accepted), each recorded first with `Record-CurlExchange.ps1`.
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0212 (BL-2641) decided: three failure cases (415, 400 Status body, gzip) are added to the four success cases, per decision 11.

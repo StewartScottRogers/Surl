@@ -28,9 +28,12 @@ Oracle: specification (ADR-0210): `opentelemetry-proto`'s `metrics/v1/metrics.pr
 - [ ] A protobuf and a JSON logs export with severity, body and attributes decode to the expected records (tests).
 - [ ] Malformed input of each signal is a named result, never an exception (tests).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [ ] Each metric type keeps what ADR-0212 decision 5 fixes: `gauge` and `sum` the value (`int` or `double`), temporality and monotonic flag; `histogram` count, sum, minimum, maximum, bucket counts, explicit bounds; `exponential_histogram` and `summary` count and sum only; exemplars are decoded then dropped (tests).
+- [ ] A log record keeps time, observed time, severity number and text, body (a non-string body as JSON text), attributes, trace id, span id, flags and event name (a test).
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0212 (BL-2641) decided: metrics depth is fixed in ADR-0212 decision 5 (histogram buckets kept, exponential histogram and summary count and sum only); log body non-string is JSON text.

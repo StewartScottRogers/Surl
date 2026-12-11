@@ -14,7 +14,7 @@ completed:
 
 ## Goal
 
-`surl --otlp-receiver http://127.0.0.1:4318/` answers OTLP/HTTP exports. The option uses ADR-0212's final name and grammar.
+`surl --allow-anonymous --otlp-receiver http://127.0.0.1:4318/` answers OTLP/HTTP exports. `--otlp-receiver` is a flag and `--otlp-path-prefix` sets a base path (ADR-0212 decision 2).
 
 ## Context
 
@@ -28,9 +28,12 @@ The option row carries its `OptionHelp` and argument type. The receiver is wired
 - [ ] With the option, the composed HTTP servers share one receiver whose sink is the `otlp` store (once BL-2645 lands; until then the sink is a no-op, which the CLAUDE.md entry states). Without it, there is no receiver.
 - [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` name the option and member.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+- [ ] `--otlp-receiver` is a flag with no argument; `--otlp-path-prefix <path>` starts with `/`, has no `?`, `#`, `..`, `%` or trailing `/` (one is dropped), is at most 128 bytes, and needs the flag; each refusal is exit 2 with `surl: option <name>: <reason>` (`OtlpReceiverOptionTests`).
+- [ ] `--otlp-receiver` without an `http://` or `https://` listen URL is refused (`needs an HTTP listen URL`); the options are in categories `http` and `testing` and readable from a `-K` file.
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0212 (BL-2641) decided: the option is a flag (the listen URL is the usual positional one) with a separate `--otlp-path-prefix`; no warning is written; see decision 2.

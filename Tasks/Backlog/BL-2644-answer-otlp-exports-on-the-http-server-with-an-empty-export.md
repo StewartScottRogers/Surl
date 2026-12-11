@@ -17,7 +17,7 @@ completed:
 Given an OTLP receiver, the HTTP server answers `POST` to the receiver's paths as follows, over every HTTP version ADR-0212 names, and hands each decoded export to a sink the store will use:
 - `200`, with the empty response in the request's encoding;
 - `415` for an unknown content type;
-- `400` for a malformed body.
+- `400` for a malformed body (a `google.rpc.Status` body, ADR-0212 decision 3).
 
 ## Context
 
@@ -36,9 +36,14 @@ Stand-in: the sink is an interface the composition fills with the `otlp` store (
 - [ ] A fault rule on the path answers before the receiver, and the sink receives nothing (a test).
 - [ ] Without a receiver, every answer is as before (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [ ] The receiver sits after the routes: a `--route` for `/v1/traces` answers instead of it, and a request the login refuses never reaches it (tests).
+- [ ] A `400` and a `413` carry a `google.rpc.Status` body in the request's encoding and `Content-Type` (ADR-0212 decision 3), a `415` (content type, or a `Content-Encoding` that is not `identity` or `gzip`) and a `405` with `Allow: POST` carry ADR-0186's text, and a bad gzip body is `400` (tests).
+- [ ] A decoded size past 16 MiB is `413`, and a path outside the three (with the prefix of `--otlp-path-prefix`) is answered as before (tests).
+- [ ] One receiver serves HTTP/1.1, HTTP/2 and HTTP/3 through the shared `HttpRequestAnswerer` (a test per version).
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0212 (BL-2641) decided: the order is login, fault and limit, routes, receiver, content store; the `400` and `413` bodies are a Status message in the request's encoding (the specification overrides ADR-0186 there), `415` and `405` keep ADR-0186's text; gzip and identity only, 16 MiB bound.

@@ -27,9 +27,11 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - [ ] A test in `StartServerToolTests.cs` starts a receiver through `start_server`, and `run_store_operation` reads a posted span.
 - [ ] `Application/Surl.Api/CLAUDE.md` names the member.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [ ] `SurlServerOptions.OtlpReceiver` (a `bool`) and `OtlpPathPrefix` (a `string?`) exist, composed as `--otlp-receiver` and `--otlp-path-prefix`; a prefix the option refuses is an `ArgumentException` (tests).
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0212 (BL-2641) decided: the members are `OtlpReceiver` (bool) and `OtlpPathPrefix` (string?), `start_server` takes `--otlp-receiver` and `--otlp-path-prefix` through `arguments` with no new tool, and the store is read with the generic store tools.

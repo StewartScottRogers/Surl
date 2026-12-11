@@ -27,9 +27,11 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 - [ ] The prose names the option, the three paths, the two content types, the `200`, `400` and `415` answers, and the `otlp` store's read operations.
 - [ ] One example serves the receiver and shows the `curl --json` export.
 - [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [ ] The prose goes in the `http` topic (no new topic, so `AiHelpTopics.cs`, `HelpCategories.cs` and the topic list in `AiHelpTextTests` are untouched), names `--otlp-receiver` and `--otlp-path-prefix`, and says a `Retry-After` is a `--route` with `times`.
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0212 (BL-2641) decided: the receiver is in the `http` topic, no new topic; options `--otlp-receiver` and `--otlp-path-prefix`.
