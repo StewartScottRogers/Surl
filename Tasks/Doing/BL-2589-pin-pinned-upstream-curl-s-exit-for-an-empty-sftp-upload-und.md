@@ -43,3 +43,4 @@ A live conformance test proves that pinned upstream curl 8.21.0, uploading an em
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
