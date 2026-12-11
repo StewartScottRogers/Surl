@@ -1,3 +1,4 @@
+using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Surl.Cli;
@@ -183,10 +184,15 @@ public sealed class ServerTlsComposition : IDisposable
     /// <param name="commandLine">The parsed command line.</param>
     /// <param name="timeProvider">Supplies "now" for the throwaway certificate and client-chain verification.</param>
     /// <param name="readFile">Reads a TLS option file's bytes (the <c>ReadStartFile</c> seam); <see langword="null"/> reads the disk.</param>
+    /// <param name="createCertificateContext">Makes the served certificate context (see <see cref="ServerTlsSettings"/>); <see langword="null"/> makes the operating system's.</param>
     /// <returns>The composition, which the caller disposes once serving has ended.</returns>
     /// <exception cref="TlsFileLoadException">A <c>--cert</c>, <c>--key</c> or <c>--cacert</c> file cannot be loaded, or under TLS-SRP the <c>--cert</c> certificate's key is not RSA.</exception>
     /// <exception cref="TlsSrpAccountsException">A <c>--srp-verifiers</c> or <c>--srp-groups</c> file cannot be read or is malformed, or a TLS-SRP user is given twice.</exception>
-    public static ServerTlsComposition Compose(SurlCommandLine commandLine, TimeProvider timeProvider, Func<string, byte[]>? readFile = null)
+    public static ServerTlsComposition Compose(
+        SurlCommandLine commandLine,
+        TimeProvider timeProvider,
+        Func<string, byte[]>? readFile = null,
+        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext = null)
     {
         if (!commandLine.ListenUrls.Any(listenUrl => NeedsTls(commandLine, listenUrl)))
         {
@@ -205,7 +211,7 @@ public sealed class ServerTlsComposition : IDisposable
         try
         {
             return commandLine.CertificateFile is { } certificateFile
-                ? ComposeFromFiles(commandLine, certificateFile, trustAnchors, timeProvider, readFile)
+                ? ComposeFromFiles(commandLine, certificateFile, trustAnchors, timeProvider, readFile, createCertificateContext)
                 : ComposeWithThrowaway(commandLine, trustAnchors, timeProvider);
         }
         catch (TlsFileLoadException)
@@ -353,7 +359,8 @@ public sealed class ServerTlsComposition : IDisposable
         string certificateFile,
         IReadOnlyList<X509Certificate2> trustAnchors,
         TimeProvider timeProvider,
-        Func<string, byte[]>? readFile)
+        Func<string, byte[]>? readFile,
+        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext)
     {
         var loaded = ServerCertificateFileLoader.Load(
             certificateFile,
@@ -362,7 +369,18 @@ public sealed class ServerTlsComposition : IDisposable
             MapKeyFormat(commandLine.KeyType),
             commandLine.KeyPassphrase,
             readFile);
-        var settings = CreateSettings(commandLine, loaded.Certificate, loaded.IntermediateCertificates, trustAnchors, timeProvider);
+        ServerTlsSettings settings;
+        try
+        {
+            settings = CreateSettings(commandLine, loaded.Certificate, loaded.IntermediateCertificates, trustAnchors, timeProvider, createCertificateContext);
+        }
+        catch (CryptographicException failure)
+        {
+            // The chain could not be built (Windows' chain engine fails on a crowded CA store, ADR-0208): a certificate problem, not a crash.
+            loaded.Dispose();
+            throw new TlsFileLoadException(
+                TlsFileLoadFailure.ServerCertificateUnusable, $"{certificateFile}: {failure.Message}", failure);
+        }
 
         var quicCertificate = ComposeQuicCertificate(commandLine, loaded.Certificate, loaded.IntermediateCertificates);
 
@@ -374,7 +392,7 @@ public sealed class ServerTlsComposition : IDisposable
     {
         var throwaway = ThrowawayServerCertificate.Create(
             timeProvider, commandLine.ListenUrls.Select(listenUrl => listenUrl.Host));
-        var settings = CreateSettings(commandLine, throwaway, [], trustAnchors, timeProvider);
+        var settings = CreateSettings(commandLine, throwaway, [], trustAnchors, timeProvider, null);
 
         var quicCertificate = ComposeQuicCertificate(commandLine, throwaway, []);
 
@@ -404,8 +422,9 @@ public sealed class ServerTlsComposition : IDisposable
         X509Certificate2 certificate,
         IReadOnlyList<X509Certificate2> intermediateCertificates,
         IReadOnlyList<X509Certificate2> trustAnchors,
-        TimeProvider timeProvider) =>
-        new(certificate, intermediateCertificates, trustAnchors, timeProvider)
+        TimeProvider timeProvider,
+        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext) =>
+        new(certificate, intermediateCertificates, trustAnchors, timeProvider, createCertificateContext)
         {
             AcceptedVersions = new TlsVersionRange(commandLine.LowestTlsVersion, commandLine.HighestTlsVersion),
         };

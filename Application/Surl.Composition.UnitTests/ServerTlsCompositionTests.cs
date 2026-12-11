@@ -316,6 +316,24 @@ public sealed class ServerTlsCompositionTests
     }
 
     [TestMethod]
+    public void Compose_TheCertificateContextCannotBeBuilt_IsServerCertificateUnusableNamingTheCertFile()
+    {
+        using var files = TestCertificateFiles.Create();
+        var commandLine = Parse("https://127.0.0.1:0/") with { CertificateFile = files.CertificateFile, KeyFile = files.KeyFile };
+
+        var failure = Assert.ThrowsExactly<TlsFileLoadException>(() => ServerTlsComposition.Compose(
+            commandLine,
+            TimeProvider.System,
+            createCertificateContext: (_, _) => throw new CryptographicException("An unknown chain building error occurred")));
+
+        var (exitCode, lines) = ServerTlsComposition.DescribeTlsFileFailure(failure, null);
+        Assert.AreEqual(SurlExitCode.CertificateProblem, exitCode);
+        Assert.AreEqual(
+            $"(58) Could not load the server certificate: {files.CertificateFile}: An unknown chain building error occurred",
+            Assert.ContainsSingle(lines));
+    }
+
+    [TestMethod]
     public void Compose_TlsSrpWithAnUnreadableCertificate_Throws()
     {
         using var files = TestCertificateFiles.Create();

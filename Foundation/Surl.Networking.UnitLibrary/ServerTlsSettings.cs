@@ -29,6 +29,12 @@ public sealed class ServerTlsSettings : IDisposable
     private readonly SslStreamCertificateContext? certificateContext;
     private readonly ClientCertificateVerifier? clientCertificateVerifier;
     private readonly byte[][] intermediateCertificateChain = [];
+    private readonly IUserIntermediateStore? userIntermediateStore;
+    private readonly IReadOnlyList<X509Certificate2> intermediatesToRemoveOnDispose = [];
+
+    private static SslStreamCertificateContext CreateOfflineCertificateContext(
+        X509Certificate2 certificate, X509Certificate2Collection intermediates) =>
+        SslStreamCertificateContext.Create(certificate, intermediates, offline: true);
 
     /// <summary>
     /// Creates the settings for serving <paramref name="certificate"/>.
@@ -45,11 +51,29 @@ public sealed class ServerTlsSettings : IDisposable
     /// <param name="timeProvider">Supplies the time a client certificate chain is verified at.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="certificate"/> has no private key.</exception>
+    /// <param name="createCertificateContext">
+    /// Makes the certificate context from the serving certificate and the intermediates;
+    /// <see langword="null"/> makes it with <see cref="SslStreamCertificateContext.Create(X509Certificate2, X509Certificate2Collection?, bool, SslCertificateTrust?)"/>, offline.
+    /// </param>
+    /// <exception cref="CryptographicException">The certificate context cannot be built, as when Windows' chain engine fails on a crowded certificate store (ADR-0208).</exception>
     public ServerTlsSettings(
         X509Certificate2 certificate,
         IReadOnlyList<X509Certificate2> intermediateCertificates,
         IReadOnlyList<X509Certificate2> clientTrustAnchors,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext = null)
+        : this(certificate, intermediateCertificates, clientTrustAnchors, timeProvider, createCertificateContext,
+            UserIntermediateStores.For(OperatingSystem.IsWindows()))
+    {
+    }
+
+    internal ServerTlsSettings(
+        X509Certificate2 certificate,
+        IReadOnlyList<X509Certificate2> intermediateCertificates,
+        IReadOnlyList<X509Certificate2> clientTrustAnchors,
+        TimeProvider timeProvider,
+        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext,
+        IUserIntermediateStore userIntermediateStore)
     {
         ArgumentNullException.ThrowIfNull(certificate);
         ArgumentNullException.ThrowIfNull(intermediateCertificates);
@@ -63,8 +87,20 @@ public sealed class ServerTlsSettings : IDisposable
 
         intermediateCertificateChain = [.. intermediateCertificates.Select(intermediate => intermediate.RawData)];
         servingCertificate = ServerCertificateImport.ReimportForServing(certificate, OperatingSystem.IsLinux());
-        certificateContext = SslStreamCertificateContext.Create(
-            servingCertificate, [.. intermediateCertificates], offline: true);
+        this.userIntermediateStore = userIntermediateStore;
+        intermediatesToRemoveOnDispose = UserIntermediateStores.FindAbsent(intermediateCertificates, userIntermediateStore);
+        try
+        {
+            certificateContext = (createCertificateContext ?? CreateOfflineCertificateContext)(
+                servingCertificate, [.. intermediateCertificates]);
+        }
+        catch
+        {
+            servingCertificate.Dispose();
+            UserIntermediateStores.RemoveAll(intermediatesToRemoveOnDispose, userIntermediateStore);
+            throw;
+        }
+
         clientCertificateVerifier = clientTrustAnchors.Count == 0
             ? null
             : new ClientCertificateVerifier(clientTrustAnchors, timeProvider);
@@ -140,9 +176,18 @@ public sealed class ServerTlsSettings : IDisposable
     } = TlsVersionRange.Default;
 
     /// <summary>
-    /// Disposes the re-imported serving certificate, if any. Calling it twice is harmless.
+    /// Disposes the re-imported serving certificate, if any, and removes from the user's intermediate
+    /// store the intermediates that building the certificate context added there (ADR-0208); ones the
+    /// store held before stay. Calling it twice is harmless.
     /// </summary>
-    public void Dispose() => servingCertificate?.Dispose();
+    public void Dispose()
+    {
+        servingCertificate?.Dispose();
+        if (userIntermediateStore is not null)
+        {
+            UserIntermediateStores.RemoveAll(intermediatesToRemoveOnDispose, userIntermediateStore);
+        }
+    }
 
     /// <summary>
     /// Whether the hand-built TLS 1.3 stream may serve a handshake under these settings (ADR-0157,
