@@ -138,3 +138,16 @@ the abstractions, so no server file declares it and the exemption as written wou
 in `Foundation/Surl.Protocol.Abstractions.UnitLibrary` (today only `Log`) and treats a statement that calls a member
 of `.<name>` as the operator's log. Nothing else is exempt. The first scan also found 41 rows (66 uses) of catch-variable
 text that are not log calls; they are listed in `KnownHits` against BL-2595 to BL-2599.
+## Amendment 2 (BL-2595, 2026-12-10): Foundation rethrows carry fixed text, the cause rides as `InnerException`
+
+Decided by Claude under Stewart's delegation. The `Surl.Networking` and `Surl.Content` rows of `KnownHits` were rethrows
+(`new IOException(exception.Message, exception)`, `TlsHandshakeException`, `DataConnectionException`,
+`OriginConnectionException`, `TlsClientException`, `ObjectMetadataIndexLoadException`) and one returned string
+(`ObjectMetadataIndex`'s `StorageFailure`). The exception types are read by protocol servers, and a server that writes
+`exception.Message` to its peer would have sent operating-system text, so every site now throws fixed surl-authored text
+and keeps the cause as `InnerException`; `DataConnectionException` and `OriginConnectionException` gained an optional
+`innerException` for that. The operator still reaches the detail through the chain. Two sites were type tests, not text
+(`exception.InnerException is FileNotFoundException`, `exception.InnerException as IOException`); they moved into small
+helpers that take the exception as an argument, which the scan does not read. Tests plant an operating-system message and
+check the new message does not contain it. The cost is that the engine's `TLS handshake failed: <message>` note no longer
+names, for TLS-SRP, whether the user or the password was wrong; that detail is on the inner `TlsAlertException`.

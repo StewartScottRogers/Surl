@@ -14,17 +14,6 @@ public sealed class PeerDisclosureSourceScanTests
     /// </summary>
     private static readonly (string Path, string Rule, string TaskId)[] KnownHits =
     [
-        ("Foundation/Surl.Content.UnitLibrary/ObjectMetadataIndex.cs", "catch variable 'exception' member", "BL-2595"),
-        ("Foundation/Surl.Networking.UnitLibrary/AcceptRace.cs", "catch variable 'exception' member", "BL-2595"),
-        ("Foundation/Surl.Networking.UnitLibrary/ClientTrustAnchorFileLoader.cs", "catch variable 'exception' member", "BL-2595"),
-        ("Foundation/Surl.Networking.UnitLibrary/DatagramDemultiplexer.cs", "catch variable 'exception' member", "BL-2595"),
-        ("Foundation/Surl.Networking.UnitLibrary/DemultiplexedDatagramFlow.cs", "catch variable 'exception' member", "BL-2595"),
-        ("Foundation/Surl.Networking.UnitLibrary/ServerTlsHandshake.cs", "catch variable 'exception' member", "BL-2595"),
-        ("Foundation/Surl.Networking.UnitLibrary/SocketDataConnectionOpener.cs", "catch variable 'exception' member", "BL-2595"),
-        ("Foundation/Surl.Networking.UnitLibrary/SocketOriginConnector.cs", "catch variable 'exception' member", "BL-2595"),
-        ("Foundation/Surl.Networking.UnitLibrary/SocketPassiveDataListener.cs", "catch variable 'exception' member", "BL-2595"),
-        ("Foundation/Surl.Networking.UnitLibrary/StreamConnection.cs", "catch variable 'exception' member", "BL-2595"),
-        ("Foundation/Surl.Networking.UnitLibrary/TlsClientConnector.cs", "catch variable 'exception' member", "BL-2595"),
         ("Protocols/Http/Surl.Extended.Protocol.Coap.UnitLibrary/CoapMessageReader.cs", "catch variable 'fault' member", "BL-2597"),
         ("Protocols/Http/Surl.Extended.Protocol.SignalR.UnitLibrary/SignalRHubSession.cs", "catch variable 'failure' member", "BL-2597"),
         ("Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitLibrary/SocketIoSession.cs", "catch variable 'failure' member", "BL-2597"),

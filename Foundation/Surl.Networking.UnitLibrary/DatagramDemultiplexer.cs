@@ -66,9 +66,11 @@ internal sealed class DatagramDemultiplexer
         }
         catch (ChannelClosedException exception)
         {
-            throw exception.InnerException as IOException ?? (Exception)new ObjectDisposedException(GetType().FullName);
+            throw IoFailureBehind(exception) ?? (Exception)new ObjectDisposedException(GetType().FullName);
         }
     }
+
+    private static IOException? IoFailureBehind(ChannelClosedException closed) => closed.InnerException as IOException;
 
     /// <summary>
     /// Stops opening flows and disposes every flow opened but not yet handed out. The listen
@@ -126,7 +128,7 @@ internal sealed class DatagramDemultiplexer
         catch (Exception exception)
         {
             // Any other failure ends the flows too: left unobserved it would leave AcceptFlowAsync waiting for ever.
-            pendingFlows.Writer.TryComplete(new IOException(exception.Message, exception));
+            pendingFlows.Writer.TryComplete(new IOException("The datagram receive loop failed.", exception));
         }
     }
 

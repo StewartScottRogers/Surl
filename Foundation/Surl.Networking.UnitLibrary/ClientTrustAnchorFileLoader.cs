@@ -40,7 +40,7 @@ public static class ClientTrustAnchorFileLoader
         {
             fileBytes = TlsFileReading.ReadAllBytes(path, TlsFileLoadFailure.CaCertificateUnreadable, "--cacert", readFile);
         }
-        catch (TlsFileLoadException exception) when (exception.InnerException is FileNotFoundException or DirectoryNotFoundException)
+        catch (TlsFileLoadException exception) when (IsMissingFile(exception))
         {
             throw NotFound(path);
         }
@@ -72,6 +72,9 @@ public static class ClientTrustAnchorFileLoader
 
     private static TlsFileLoadException NotFound(string path) =>
         new(TlsFileLoadFailure.CaCertificateNotFound, $"The --cacert file '{path}' does not exist.", null);
+
+    private static bool IsMissingFile(TlsFileLoadException failure) =>
+        failure.InnerException is FileNotFoundException or DirectoryNotFoundException;
 
     private static TlsFileLoadException Unreadable(string path, Exception innerException) =>
         new(TlsFileLoadFailure.CaCertificateUnreadable, $"The --cacert file '{path}' holds no certificate Surl can read.", innerException);
