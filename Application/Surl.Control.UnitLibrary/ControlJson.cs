@@ -79,6 +79,18 @@ internal sealed record ControlEventJson
     public int? GenerationId { get; init; }
 
     public string? Value { get; init; }
+
+    public string? PeerPublicKey { get; init; }
+
+    public string? State { get; init; }
+
+    public long? PacketsReceived { get; init; }
+
+    public long? PacketsSent { get; init; }
+
+    public long? BytesReceived { get; init; }
+
+    public long? BytesSent { get; init; }
 }
 
 /// <summary>The answer to <c>GET /v1/events</c>.</summary>

@@ -21,6 +21,7 @@ public sealed class SurlEventFactsTests
         [new HookFailedEvent("h1", HookFailure.Threw, "boom"), SurlEventKind.HookFailed, null],
         [new ConsumerGroupChangedEvent(7, "kafka", "g1", ConsumerGroupChange.MemberJoined, "m1", 1, "bob"), SurlEventKind.ConsumerGroupChanged, 7L],
         [new CookieReceivedEvent(8, "http", "sid", "abc"), SurlEventKind.CookieReceived, 8L],
+        [new TunnelSessionEvent(5, "wireguard", "a2V5", TunnelSessionEvent.Established, 1, 2, 3, 4), SurlEventKind.TunnelSession, 5L],
         [new UnknownEvent(), null, null],
     ];
 

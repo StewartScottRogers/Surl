@@ -32,4 +32,7 @@ public enum SurlEventKind
 
     /// <summary>A <see cref="CookieReceivedEvent"/>: a client sent a cookie in a <c>Cookie</c> header.</summary>
     CookieReceived,
+
+    /// <summary>A <see cref="TunnelSessionEvent"/>: a tunnel session was established, rekeyed or ended.</summary>
+    TunnelSession,
 }

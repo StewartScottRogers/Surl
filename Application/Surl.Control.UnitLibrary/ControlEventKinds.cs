@@ -25,6 +25,7 @@ internal static class ControlEventKinds
         NameOfType(typeof(HookFailedEvent)),
         NameOfType(typeof(ConsumerGroupChangedEvent)),
         NameOfType(typeof(CookieReceivedEvent)),
+        NameOfType(typeof(TunnelSessionEvent)),
     };
 
     /// <summary>The kind a record type's events have, as <see cref="SurlEvent.KindName"/> spells it.</summary>

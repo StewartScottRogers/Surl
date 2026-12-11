@@ -23,6 +23,7 @@ public sealed class ControlEventMemberWriterTests
         new HookFailedEvent("h1", HookFailure.Threw, "x"),
         new ConsumerGroupChangedEvent(7, "kafka", "orders", ConsumerGroupChange.MemberJoined, "c-1", 1, "alice"),
         new CookieReceivedEvent(8, "http", "sid", "abc123"),
+        new TunnelSessionEvent(8, "wireguard", "a2V5", TunnelSessionEvent.Established, 1, 2, 3, 4),
     ];
 
     private static IEnumerable<Type> ExportedEventTypes() =>
