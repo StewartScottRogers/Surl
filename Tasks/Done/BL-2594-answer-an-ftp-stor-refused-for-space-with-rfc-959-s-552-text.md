@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary/FtpCommandResponder.cs, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests/FtpStoreExchangeTests.cs, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests/FtpTlsTests.cs, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests/FtpUploadTests.cs]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2594 — Answer an FTP STOR refused for space with RFC 959's 552 text, Exceeded storage allocation
 
@@ -47,3 +47,4 @@ Only a string constant and three asserted strings changed; no branch or line was
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. An FTP/FTPS STOR refused by an out-of-space fault is answered 552 Exceeded storage allocation (RFC 959 text); code unchanged
