@@ -45,3 +45,4 @@ Stand-in: `PROPFIND` reads the shared content store, so a file put over FTP, SFT
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; order login, faults, routes, WebDAV, content store; GET, HEAD and PUT stay in the answerer; OPTIONS answers DAV: 1 (1, 2 once LOCK is built) and Allow; every method not yet built is 501; the authentication session must treat every method but GET, HEAD, OPTIONS and PROPFIND as a write. With --webdav off, PROPFIND and the others stay 501 and OPTIONS, DELETE stay 405.
+- 2026-12-11: Backlog -> Doing.
