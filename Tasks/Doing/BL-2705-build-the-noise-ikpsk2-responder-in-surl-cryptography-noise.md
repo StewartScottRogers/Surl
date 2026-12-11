@@ -47,3 +47,4 @@ A handshake run by this library's own initiator and responder must agree. The te
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: the AEAD is written inside Noise (not shared with Hpke or Tls13), and the initiator is public API; two criteria added.
+- 2026-12-11: Backlog -> Doing.
