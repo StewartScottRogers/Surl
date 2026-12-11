@@ -4,7 +4,7 @@ title: Expose --dpop-required to the in-process hosts
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2741]
+depends-on: [BL-2741, BL-2823]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.Dpop.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11

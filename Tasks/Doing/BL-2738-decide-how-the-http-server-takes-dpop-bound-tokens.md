@@ -28,16 +28,16 @@ Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuil
 
 ## Acceptance criteria
 
-- [ ] `ADR-0223-the-http-server-takes-dpop-bound-tokens.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0223-the-http-server-takes-dpop-bound-tokens.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the opt-in's name (planning `--dpop-required`) and whether it may name a key thumbprint per token;
   - the algorithms accepted;
   - the `iat` window on the injected clock;
   - how long `jti` values are remembered;
   - the nonce opt-in and nonce lifetime;
   - where the checks live (with the ADR-0002 row).
-- [ ] The ADR gives the exact `401` answers: `WWW-Authenticate: DPoP error="invalid_token"`, `"invalid_dpop_proof"` or `"use_dpop_nonce"` with `algs`, and `DPoP-Nonce`.
-- [ ] Stand-in: what the event stream shows (the proof judged and why), that the remembered `jti` values are cleared on reset, determinism of nonces (seeded source), and the faults that apply.
-- [ ] The ADR names the `SurlServerOptions` member, `start_server`'s reach and the `auth` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
+- [x] The ADR gives the exact `401` answers: `WWW-Authenticate: DPoP error="invalid_token"`, `"invalid_dpop_proof"` or `"use_dpop_nonce"` with `algs`, and `DPoP-Nonce`.
+- [x] Stand-in: what the event stream shows (the proof judged and why), that the remembered `jti` values are cleared on reset, determinism of nonces (seeded source), and the faults that apply.
+- [x] The ADR names the `SurlServerOptions` member, `start_server`'s reach and the `auth` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
 

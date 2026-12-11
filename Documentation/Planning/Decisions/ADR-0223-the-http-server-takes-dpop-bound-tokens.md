@@ -16,7 +16,7 @@
   [ADR-0224](ADR-0224-the-privacy-pass-issuer-and-origin.md) (the shape followed).
 - **Amends:** ADR-0002 decision 3's table (two rows; see decision 1), and ADR-0182 by one field (decision 9).
 - **Acted on by:** BL-2739 (the checker), BL-2740 (the HTTP server), BL-2741 (options), BL-2742 (`Surl.Api` and `surl-mcp`),
-  BL-2743 (`--aihelp`), BL-2744 (upstream curl pin) and the two tasks this ADR files: BL-2821 (the `dpop` store and
+  BL-2743 (`--aihelp`), BL-2744 (upstream curl pin) and the two tasks this ADR files: BL-2823 (the `dpop` store and
   `DpopEvent`) and BL-2822 (the provider issues DPoP-bound tokens).
 - **Oracle:** the specification, kind A under ADR-0210: RFC 9449 (OAuth 2.0 Demonstrating Proof of Possession), with RFC 7638
   (thumbprints, in `Surl.Jose`), RFC 7515 and 7518 (JWS), RFC 6750 (the `WWW-Authenticate` field's shape) and RFC 3986 section 6.2
@@ -216,9 +216,9 @@ In, not later, but built after the resource side, because the resource side alon
    (`Reason`: `bearer-not-allowed`, `token-unknown`, `token-expired`, `token-key-mismatch`), `NonceIssued` and `TokenBound` (the
    provider bound a token; `Thumbprint` is the key's). No event holds a proof, a token, a nonce, a `jti` or a signature
    (`Thumbprint` is a public key's hash, the one value a test needs to write `--dpop-bind`). A change to the replay set also
-   publishes one `StoreChangedEvent` (`dpop/proofs/<n>`, as ADR-0212's `traces/12/3`). BL-2821 adds the record to
+   publishes one `StoreChangedEvent` (`dpop/proofs/<n>`, as ADR-0212's `traces/12/3`). BL-2823 adds the record to
    `Surl.Protocol.Abstractions` and follows ADR-0171 so it reaches `Surl.Api`, `Surl.Mcp` and the control endpoint. Recording,
-   assertions, `get_exchanges` and hooks subscribe to the one stream. Until BL-2821 lands, BL-2740 publishes the exchange and the
+   assertions, `get_exchanges` and hooks subscribe to the one stream. Until BL-2823 lands, BL-2740 publishes the exchange and the
    `LoginJudgedEvent` only.
 3. **Seed.** There is nothing to seed except nonces (`--dpop-seed`, decision 8) and, in BL-2822, tokens through ADR-0211's
    `oauth2` store `mint_token`, which BL-2822 extends with an optional `jkt`, so a test starts with a bound token and
@@ -246,7 +246,7 @@ In, not later, but built after the resource side, because the resource side alon
   proof with the BCL's `ECDsa` (or through `Surl.Jose`, which `Surl.Api` already ships beside the provider), sends it through
   the fake listener, is served, replays it and reads `invalid_dpop_proof`; the `dpop` store reaches the rest.
 - **`surl-mcp`**: `start_server` takes the same through `arguments`, so no new tool; `get_exchanges` shows the `401` and its
-  `WWW-Authenticate`, and (BL-2821) the `DpopEvent`s; the store tools reach the `dpop` store. The server opens no outbound
+  `WWW-Authenticate`, and (BL-2823) the `DpopEvent`s; the store tools reach the `dpop` store. The server opens no outbound
   connection and nothing widens, so no `--allow-non-loopback` rule is added.
 - **`--aihelp`**: the `auth` topic gains the prose (BL-2743), with `http` and `testing` pages listing the options; no new topic,
   since DPoP is an authentication scheme, not a protocol with a scheme, and no new `SurlExitCode` member. The example shows
@@ -276,7 +276,7 @@ Each change is logged in the task:
   nonce, in HTTP/1.x, HTTP/2 and HTTP/3.
 - **BL-2741** uses decision 2's names, grammar and refusals.
 - **BL-2742** names decision 8's members; **BL-2743** puts the prose in the `auth` topic; **BL-2744** pins decision 9's requests.
-- **Two tasks are filed:** BL-2821 (the `dpop` store, `DpopEvent`, its ADR-0171 reach; BL-2742 depends on it), and BL-2822 (decision
+- **Two tasks are filed:** BL-2823 (the `dpop` store, `DpopEvent`, its ADR-0171 reach; BL-2742 depends on it), and BL-2822 (decision
   5: the provider's DPoP-bound tokens, `cnf.jkt`, the `jkt` of `mint_token`, the authorization-server nonce).
 
 ## Consequences
