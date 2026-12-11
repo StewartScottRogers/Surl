@@ -15,7 +15,7 @@ namespace Surl.Composition.Stores;
 /// A write goes to a temporary file beside the target, then replaces it; a write that fails deletes the
 /// temporary file and leaves the target as it was.
 /// </remarks>
-public sealed class ContentFileSystemStoreFolder : IStoreFolder
+internal sealed class ContentFileSystemStoreFolder : IStoreFolder
 {
     /// <summary>The name of the folder under the data directory that holds every store's files: <c>.surl</c>.</summary>
     public const string StateFolderName = ".surl";

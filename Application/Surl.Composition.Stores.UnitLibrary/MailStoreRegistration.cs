@@ -23,7 +23,7 @@ public sealed class MailStoreRegistration : ISurlStore
     /// <summary>Joins the mail store to the agreement that keeps its owners the accounts' owners.</summary>
     /// <param name="mail">The instance's mail store.</param>
     /// <param name="ownerAgreement">Makes the mail owners agree with the account book.</param>
-    public MailStoreRegistration(MailboxStore mail, MailOwnerAgreement ownerAgreement)
+    internal MailStoreRegistration(MailboxStore mail, MailOwnerAgreement ownerAgreement)
     {
         this.mail = mail;
         this.ownerAgreement = ownerAgreement;

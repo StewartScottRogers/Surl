@@ -9,7 +9,7 @@ namespace Surl.Composition.Stores;
 /// (ADR-0195, decision 4). Hosts add and remove accounts concurrently, so each of the three changes both
 /// under one lock and none sees another half done.
 /// </summary>
-public sealed class MailOwnerAgreement
+internal sealed class MailOwnerAgreement
 {
     private readonly AccountBook accounts;
     private readonly MailboxStore mail;
