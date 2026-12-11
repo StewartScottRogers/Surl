@@ -28,13 +28,17 @@ Oracle: specification (ADR-0210): RFC 6749 sections 1.5 and 6, and RFC 6750 sect
 
 ## Acceptance criteria
 
-- [ ] A refresh request with a live refresh token gets a new access token. A spent, revoked or unknown refresh token is `invalid_grant` (tests).
-- [ ] The provider's check of an access token past `exp` on the injected clock yields the RFC 6750 section 3.1 `invalid_token` challenge (a test).
-- [ ] Client credentials tokens get no refresh token, as RFC 6749 section 4.4.3 says (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A refresh request with a live refresh token gets a new access token. A spent, revoked or unknown refresh token is `invalid_grant` (tests).
+- [x] The provider's check of an access token past `exp` on the injected clock yields the RFC 6750 section 3.1 `invalid_token` challenge (a test).
+- [x] Client credentials tokens get no refresh token, as RFC 6749 section 4.4.3 says (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
+- Expired-token challenge: BL-2626's HTTP hosting already writes it (`OpenIdProviderAuthenticationSession`, `Bearer realm="surl", error="invalid_token"`), so no HTTP follow-up. The provider now owns the text too: `OpenIdProvider.ChallengeForRefusedToken` / `InvalidTokenChallenge`, tested against the injected clock. The host still holds its own copy of the string; it can switch to the provider's with no behaviour change.
+- Added `OAuth2RefreshTokenBook` (rotating, SHA-256 only, injected clock, `ProviderRandomKind.RefreshToken`), `RefreshTokenGrant`, and a `refreshTokens` parameter on `ClientCredentialsTokenEndpoint`. A `scope` on refresh may only narrow (`invalid_scope` otherwise, token not spent); no ID token on refresh.
+- Not wired here (BL-2637 owns the options and composition): construction of the book from `--oauth2-refresh-lifetime`, and the `oauth2` store reset/snapshot/revoke of refresh tokens.
+- Measured with Measure-CodeQuality.ps1 -Library Surl.OpenIdProvider.UnitLibrary: line 100, branch 100, 226 members, 0 failing, worst CRAP 9.
 ## Log
 
 - 2026-12-11: Created.
