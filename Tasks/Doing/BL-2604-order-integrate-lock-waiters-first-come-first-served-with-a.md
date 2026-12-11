@@ -31,3 +31,4 @@ ADR-0202 Amendment 1 (2026-12-11, BL-2603) measured the 2026-12-10/11 batch: ret
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
