@@ -25,6 +25,7 @@ public sealed class ProtocolIsolationTests
     private const string Curve25519 = "Surl.Cryptography.Curve25519.UnitLibrary";
     private const string Curve448 = "Surl.Cryptography.Curve448.UnitLibrary";
     private const string Ed25519 = "Surl.Cryptography.Ed25519.UnitLibrary";
+    private const string Hpke = "Surl.Cryptography.Hpke.UnitLibrary";
     private const string Poly1305 = "Surl.Cryptography.Poly1305.UnitLibrary";
     private const string Rc4 = "Surl.Cryptography.Rc4.UnitLibrary";
     private const string Ripemd160 = "Surl.Cryptography.Ripemd160.UnitLibrary";
@@ -82,6 +83,7 @@ public sealed class ProtocolIsolationTests
         [Curve25519] = [],
         [Curve448] = [],
         [Ed25519] = [Curve25519],
+        [Hpke] = [ChaCha20, Curve25519, Poly1305],
         [MlKem] = [],
         [Poly1305] = [],
         [Rc4] = [],
@@ -242,6 +244,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Curve25519)]
     [DataRow(Curve448)]
     [DataRow(Ed25519)]
+    [DataRow(Hpke)]
     [DataRow(MlKem)]
     [DataRow(Poly1305)]
     [DataRow(Rc4)]
@@ -297,6 +300,9 @@ public sealed class ProtocolIsolationTests
     [DataRow(Dtls, Abstractions)]
     [DataRow(Dtls, Curve25519)]
     [DataRow(Http2, Abstractions)]
+    [DataRow(Hpke, ChaCha20)]
+    [DataRow(Hpke, Curve25519)]
+    [DataRow(Hpke, Poly1305)]
     [DataRow(Http2, Hpack)]
     [DataRow(Http3, Abstractions)]
     [DataRow(Http3, Quic)]

@@ -30,13 +30,13 @@ Oracle: specification. RFC 9180 Appendix A.1.1 (`DHKEM(X25519, HKDF-SHA256), HKD
 
 ## Acceptance criteria
 
-- [ ] The project and its `.UnitTests` twin exist in `Cryptography/`, are listed in `Surl.slnx` in ordinal order, have a `CLAUDE.md`, and have the library's `ProtocolIsolationTests` row (referencing `Surl.Cryptography.Curve25519.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary` and `Surl.Cryptography.Poly1305.UnitLibrary`).
-- [ ] RFC 9180 A.1.1's `shared_secret`, `key`, `base_nonce` and `exporter_secret` are reproduced from its `skEm`, `pkEm`, `skRm` and `info` (a test).
-- [ ] Each A.1.1 encryption (sequence numbers 0, 1, 2, 4, 255 and 256) opens to its plaintext, and a tampered tag is refused with a named result (tests).
-- [ ] Each A.1.1 export value is reproduced (a test).
-- [ ] RFC 9180 A.2.1 (`DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, ChaCha20Poly1305`): its `shared_secret`, `key`, `base_nonce`, first encryption and an export are reproduced (tests), and the AEAD is chosen by its id (`0x0001` or `0x0003`).
-- [ ] The sequence number refuses to wrap (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
+- [x] The project and its `.UnitTests` twin exist in `Cryptography/`, are listed in `Surl.slnx` in ordinal order, have a `CLAUDE.md`, and have the library's `ProtocolIsolationTests` row (referencing `Surl.Cryptography.Curve25519.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary` and `Surl.Cryptography.Poly1305.UnitLibrary`).
+- [x] RFC 9180 A.1.1's `shared_secret`, `key`, `base_nonce` and `exporter_secret` are reproduced from its `skEm`, `pkEm`, `skRm` and `info` (a test).
+- [x] Each A.1.1 encryption (sequence numbers 0, 1, 2, 4, 255 and 256) opens to its plaintext, and a tampered tag is refused with a named result (tests).
+- [x] Each A.1.1 export value is reproduced (a test).
+- [x] RFC 9180 A.2.1 (`DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, ChaCha20Poly1305`): its `shared_secret`, `key`, `base_nonce`, first encryption and an export are reproduced (tests), and the AEAD is chosen by its id (`0x0001` or `0x0003`).
+- [x] The sequence number refuses to wrap (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
 
 ## Notes
 
