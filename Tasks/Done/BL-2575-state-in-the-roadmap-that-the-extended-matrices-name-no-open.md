@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Roadmap.md]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2575 — State in the roadmap that the extended matrices name no open task and that v0.1.18 is the latest release
 
@@ -49,3 +49,4 @@ No stand-in aspect: this is a prose correction in one planning document; no stor
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. Roadmap states the extended track is closed and v0.1.18 is the latest release, nuget.org versions rechecked 2026-12-10
