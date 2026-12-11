@@ -12,11 +12,13 @@ public sealed class ServerSentEventStream
     private TaskCompletionSource changed = NewSignal();
     private bool ended;
 
-    internal ServerSentEventStream(string path, ServerSentEventFile file, bool open)
+    internal ServerSentEventStream(string path, ServerSentEventFile file, bool open, int paceMilliseconds = 0, int keepAliveMilliseconds = 0)
     {
         Path = path;
         Open = open;
         RetryMilliseconds = file.RetryMilliseconds;
+        PaceMilliseconds = paceMilliseconds;
+        KeepAliveMilliseconds = keepAliveMilliseconds;
         items = [.. file.Items];
     }
 
@@ -28,6 +30,28 @@ public sealed class ServerSentEventStream
 
     /// <summary>The <c>retry</c> written at the head of each response; null for none.</summary>
     public int? RetryMilliseconds { get; }
+
+    /// <summary>The text written once at the head of each response: <c>retry: &lt;ms&gt;</c> and a blank line; empty with no retry.</summary>
+    /// <returns>The text.</returns>
+    public string RetryHeadText() => RetryMilliseconds is { } retry ? FormattableString.Invariant($"retry: {retry}\n\n") : string.Empty;
+
+    /// <summary>How long a response waits on the clock between the events it replays; 0 for no wait (ADR-0220 decision 7, <c>pace_ms</c>).</summary>
+    public int PaceMilliseconds { get; }
+
+    /// <summary>How long an open stream may sit with nothing written before a response writes a keep-alive comment; 0 for none (<c>keepalive_ms</c>).</summary>
+    public int KeepAliveMilliseconds { get; }
+
+    /// <summary>How many items the stream holds now.</summary>
+    public int ItemCount
+    {
+        get
+        {
+            lock (gate)
+            {
+                return items.Count;
+            }
+        }
+    }
 
     /// <summary>Whether <see cref="End"/> was called.</summary>
     public bool Ended

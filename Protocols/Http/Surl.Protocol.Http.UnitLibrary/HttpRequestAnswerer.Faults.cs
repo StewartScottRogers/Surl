@@ -82,9 +82,7 @@ internal sealed partial class HttpRequestAnswerer
 
         if (rule.Kind == FaultKind.Drop)
         {
-            return rule.AfterReceivedBytes is { } received
-                ? new ChosenError(null, request with { Body = new ReceivedBytesCutBody(request.Body, received, () => PublishBodyCut(rule, request.Method, path, received)) })
-                : new ChosenError(DroppedAnswer, request);
+            return DropOrCut(request, rule, path);
         }
 
         if (!HttpCommandFaults.TryReadChosenStatus(rule.Reply, out var code, out var reasonPhrase))
@@ -106,6 +104,18 @@ internal sealed partial class HttpRequestAnswerer
         return new ChosenError(rule.Body is null ? answer : WithChosenBody(request, answer, rule.Body), request);
     }
 
+    // A drop rule: with after-received-bytes it cuts the request body read; with after-bytes on a GET of an event stream it is
+    // handed back as the cut to make while the stream is written (ADR-0220 amendment 1); any other drop ends the exchange.
+    private ChosenError DropOrCut(HttpRequest request, FaultRule rule, string path)
+    {
+        if (rule.AfterReceivedBytes is { } received)
+        {
+            return new ChosenError(null, request with { Body = new ReceivedBytesCutBody(request.Body, received, () => PublishBodyCut(rule, request.Method, path, received)) });
+        }
+
+        return IsCutOfEventStream(request, rule) ? new ChosenError(null, request, rule) : new ChosenError(DroppedAnswer, request);
+    }
+
     // The body read reached the rule's count: one note and one FaultAppliedEvent; the answerer then ends the exchange unanswered.
     private void PublishBodyCut(FaultRule rule, string method, string path, long received)
     {
@@ -113,8 +123,8 @@ internal sealed partial class HttpRequestAnswerer
         context.Events.Publish(new FaultAppliedEvent(rule.Id, rule.Kind, FaultStage.Command, context.ExchangeId, path));
     }
 
-    // What the chosen-error step decided: the answer to give, or none, and the request to go on with.
-    private sealed record ChosenError(HttpAnswer? Answer, HttpRequest Request);
+    // What the chosen-error step decided: the answer to give, or none, the request to go on with, and the cut of an event stream to make.
+    private sealed record ChosenError(HttpAnswer? Answer, HttpRequest Request, FaultRule? Cut = null);
 
     // The WWW-Authenticate values a chosen error goes with. A let-in verdict's values are only login
     // success tokens (Negotiate's final token), never challenges, so a chosen 401 always replaces them

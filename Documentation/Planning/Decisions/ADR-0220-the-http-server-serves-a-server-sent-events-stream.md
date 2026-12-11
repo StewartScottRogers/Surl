@@ -272,3 +272,17 @@ here.
 - **Invent `id`s for added events.** A test asserts on what it sent. Refused.
 - **A mid-stream fault kind of its own.** `drop;after-bytes` already cuts mid-event, and `times` already means once.
   Refused.
+
+## Amendment 1 (2026-12-11, BL-2717): how the cut is made
+
+Decided by Claude under Stewart's delegation.
+
+- **The rule needs `stage=command`.** An `Accept`-stage drop (the default for `drop`) acts before the request's path is known, so
+  a rule scoped `path=/events` can match only at the `Command` stage. `drop;after-bytes=<n>;path=/events;stage=command` is
+  the mid-stream fault. A drop rule with after-bytes that meets a `GET` of a stream path no longer drops the exchange at
+  once: the answer is the `200` and the stream is cut as below. Any other drop is as before.
+- **`<n>` counts the bytes of the stream's text, not the head's.** The answerer decides a body and never sees a version's
+  framing (ADR-0081 decision 8), so it cannot count the head or a chunk's size lines. The pieces up to `<n>` are written,
+  the last one cut short, and the write then fails as on a dropped connection (an `IOException`, so HTTP/1.x aborts the
+  connection without the last chunk and HTTP/2 and HTTP/3 reset the stream). A stream shorter than `<n>` is not cut.
+- The rule's application is published as a `FaultAppliedEvent` at the cut.

@@ -137,4 +137,41 @@ public sealed class ServerSentEventStreamsTests
         Assert.ThrowsExactly<InvalidOperationException>(() => stream.Append(ServerSentEvent.CreateComment("one more")));
         Assert.ThrowsExactly<ArgumentNullException>(() => stream.Append(null!));
     }
+
+    [TestMethod]
+    public void Add_PaceAndKeepAlive_AreKeptWhenInRangeAndRefusedWhenNot()
+    {
+        var streams = new ServerSentEventStreams();
+
+        var stream = streams.Add("/e", FileOf(string.Empty), true, ServerSentEventStreams.MaxPaceMilliseconds, ServerSentEventStreams.MinKeepAliveMilliseconds);
+
+        Assert.AreEqual(60_000, stream.PaceMilliseconds);
+        Assert.AreEqual(100, stream.KeepAliveMilliseconds);
+        Assert.ThrowsExactly<ArgumentException>(() => streams.Add("/a", FileOf(string.Empty), true, -1));
+        Assert.ThrowsExactly<ArgumentException>(() => streams.Add("/b", FileOf(string.Empty), true, 60_001));
+        Assert.ThrowsExactly<ArgumentException>(() => streams.Add("/c", FileOf(string.Empty), true, 0, 99));
+        Assert.ThrowsExactly<ArgumentException>(() => streams.Add("/d", FileOf(string.Empty), true, 0, 3_600_001));
+        var withRetry = streams.Add("/f", FileOf("retry: 7\n\ndata: a\n\n"), false);
+        Assert.AreEqual(0, withRetry.PaceMilliseconds);
+        Assert.AreEqual("retry: 7\n\n", withRetry.RetryHeadText());
+        Assert.AreEqual(string.Empty, stream.RetryHeadText());
+    }
+
+    [TestMethod]
+    public void TryEnterReader_PastTheLimit_IsRefusedAndAPlaceDisposedOrOfAnEndedExchangeIsGivenBackOnce()
+    {
+        var streams = new ServerSentEventStreams();
+        using var ended = new CancellationTokenSource();
+        var places = Enumerable.Range(0, ServerSentEventStreams.MaxReaders).Select(_ => streams.TryEnterReader(ended.Token)!).ToList();
+
+        Assert.IsNull(streams.TryEnterReader(CancellationToken.None));
+        Assert.AreEqual(ServerSentEventStreams.MaxReaders, streams.ReaderCount);
+        places[0].Dispose();
+        places[0].Dispose();
+        Assert.AreEqual(ServerSentEventStreams.MaxReaders - 1, streams.ReaderCount);
+        ended.Cancel();
+        Assert.AreEqual(0, streams.ReaderCount);
+        Assert.IsNotNull(streams.TryEnterReader(new CancellationToken(canceled: true)));
+        Assert.AreEqual(0, streams.ReaderCount);
+    }
 }
