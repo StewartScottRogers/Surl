@@ -246,6 +246,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public ScriptedHttpResponses? ScriptedResponses { get; init; }
 
     /// <summary>
+    /// The extra response fields (ADR-0209), each added to every answer whose request path its pattern matches, after the
+    /// answer's own fields and its cookies; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public IReadOnlyList<ResponseHeaderDefinition>? ResponseHeaders { get; init; }
+
+    /// <summary>
     /// The one scheme answered: <c>http</c>. <c>surl</c> serves <c>https</c> with this same
     /// server, registered through <c>Surl.Composition</c>'s <c>ImplicitTlsSchemeServer</c> on
     /// connections the serving engine has already secured with TLS (ADR-0020).
@@ -305,13 +311,16 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     // With --http3, every answer on a TLS connection names HTTP/3 on the connection's own port;
     // a cleartext connection's, and every answer without --http3, are left as they are.
     // Cookies (ADR-0189) are added outside it, so they reach every answer.
-    private CookieHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context) =>
+    // The response header fields (ADR-0209) are added outside both, after the cookies.
+    private ResponseHeaderHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context) =>
         new(
-            advertisesHttp3 && connection is { TlsSession: not null, LocalEndPoint: IPEndPoint local }
-                ? new AltSvcAdvertisingHandler(answerer, local.Port)
-                : answerer,
-            cookies,
-            context);
+            new CookieHandler(
+                advertisesHttp3 && connection is { TlsSession: not null, LocalEndPoint: IPEndPoint local }
+                    ? new AltSvcAdvertisingHandler(answerer, local.Port)
+                    : answerer,
+                cookies,
+                context),
+            ResponseHeaders ?? []);
 
     // The preface has what is left of the first head clock (ADR-0006, amendment 6), as the
     // HTTP/1.x head read after a mismatch does, so the two share that one clock. When it runs out

@@ -42,7 +42,7 @@ internal sealed class CookieHandler(IHttpRequestHandler handler, IReadOnlyList<C
         }
     }
 
-    private static string PathOf(string target)
+    internal static string PathOf(string target)
     {
         var path = target;
         var schemeEnd = path.IndexOf("://", StringComparison.Ordinal);

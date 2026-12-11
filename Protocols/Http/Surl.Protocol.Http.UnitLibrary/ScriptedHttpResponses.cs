@@ -202,7 +202,7 @@ public sealed class ScriptedHttpResponses
     private static bool MatchesMethod(string routeMethod, string method) =>
         routeMethod == "*" || routeMethod == method || (routeMethod == "GET" && method == "HEAD");
 
-    private static bool MatchesPath(string pattern, string path)
+    internal static bool MatchesPath(string pattern, string path)
     {
         var patternAt = 0;
         var pathAt = 0;

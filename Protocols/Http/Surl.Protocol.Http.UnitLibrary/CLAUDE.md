@@ -144,6 +144,14 @@ every other field for each `CookieDefinition` the server was constructed with wh
 `OnListener` match. With none configured the reply is unchanged. Each server takes its cookies,
 from `Surl.Cookies.UnitLibrary`, as a constructor argument; neither reads command-line options.
 
+Response header fields (ADR-0209; BL-2617): `ResponseHeaderHandler` wraps the `CookieHandler` of each connection for
+HTTP/1.x, HTTP/2 streams, the `h2c` upgrade and HTTP/3 streams, and appends a field for each
+`ResponseHeaderDefinition` (path pattern, name, value) whose pattern matches the request path (query and fragment
+ignored; `*` matches every path, otherwise `*` matches any run, case-sensitive) after every field the answer already has
+and its cookies, in the order given; a repeated name stays two lines and the value is written as given. It reaches every
+answer the handler gives (files, routes, refusals, `304`, `HEAD`). `HttpProtocolServer.ResponseHeaders` and
+`Http3ProtocolServer.ResponseHeaders` (init-only, null for none) carry the list; parsing the option is BL-2618's.
+
 The upstream test cases' server half (ADR-0080 decision 2; BL-391) is a test seam the shipped
 `surl` never composes: `Surl.Conformance.UnitTests` composes `HttpUpstreamTestCaseServer` with one
 case's `HttpUpstreamTestCaseReplies` (its reply parts by name as bytes and its `<servercmd>`
