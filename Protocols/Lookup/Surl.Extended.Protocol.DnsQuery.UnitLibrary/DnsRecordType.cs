@@ -38,6 +38,9 @@ public enum DnsRecordType : ushort
     /// <summary>The EDNS(0) pseudo-record (RFC 6891 section 6).</summary>
     OPT = 41,
 
+    /// <summary>A certificate association for TLS, DANE (RFC 6698 section 2.1).</summary>
+    TLSA = 52,
+
     /// <summary>An incremental zone transfer, a QTYPE only (RFC 1995).</summary>
     IXFR = 251,
 

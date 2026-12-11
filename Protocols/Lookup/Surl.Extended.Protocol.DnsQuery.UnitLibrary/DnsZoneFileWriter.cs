@@ -46,6 +46,7 @@ internal static class DnsZoneFileWriter
         DnsTextData text => string.Join(' ', text.Strings.Select(piece => QuotedText(piece.Span))),
         DnsCertificationAuthorityAuthorizationData authorization =>
             $"{authorization.Flags} {authorization.Tag} {QuotedText(authorization.Value.Span)}",
+        DnsTlsaData tlsa => $"{tlsa.Usage} {tlsa.Selector} {tlsa.MatchingType} {Convert.ToHexString(tlsa.AssociationData.Span)}",
         _ => OpaqueText(DnsMessageWriter.WriteRecordData(data)),
     };
 
