@@ -8,7 +8,7 @@ depends-on: [BL-2572]
 touches: [Application/Surl.Composition.UnitTests/Amqp0ExchangeStoreTests.cs, Application/Surl.Composition.UnitTests/AzureStagedUploadStoreTests.cs, Application/Surl.Composition.UnitTests/GcsStagedUploadStoreTests.cs, Application/Surl.Composition.UnitTests/KafkaBrokerStoreTests.cs, Application/Surl.Composition.UnitTests/Mqtt5SessionStoreTests.cs, Application/Surl.Composition.UnitTests/OciStoreTests.cs, Application/Surl.Composition.UnitTests/S3UploadStoreTests.cs, Application/Surl.Composition.UnitTests/ScriptedResponseStoreTests.cs, Application/Surl.Composition.UnitTests/TelnetScriptStoreTests.cs, Application/Surl.Composition.UnitTests/XmppAccountStoreTests.cs, Application/Surl.Composition.UnitTests/ComposedControlTargetStoreOperationsTests.cs, Application/Surl.Composition.Stores.UnitTests/TestStoreInstance.cs]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2574 — Move the server-free broker, upload, session, scripted-response, Telnet and XMPP store tests to Composition.Stores.UnitTests
 
@@ -39,3 +39,4 @@ Part 3 of ADR-0206, test-only (no production change, no seam). Moved the server-
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Work started 18:55 (local) in a worktree.
+- 2026-12-10: Doing -> Done. The server-free broker, upload, scripted-response, Telnet and XMPP store tests live in Composition.Stores.UnitTests; Composition keeps only the server and command-line ones
