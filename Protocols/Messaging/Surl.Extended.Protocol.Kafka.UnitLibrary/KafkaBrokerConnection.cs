@@ -171,7 +171,7 @@ internal sealed class KafkaBrokerConnection(
         }
         catch (KafkaMalformedRequestException exception)
         {
-            return Closed($"A request could not be read ({exception.Message})");
+            return Closed($"A request could not be read ({exception.Reason})");
         }
     }
 

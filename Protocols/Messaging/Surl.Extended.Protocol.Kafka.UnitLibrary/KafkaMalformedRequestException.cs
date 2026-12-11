@@ -27,4 +27,7 @@ public sealed class KafkaMalformedRequestException : Exception
         : base(message, innerException)
     {
     }
+
+    /// <summary>What could not be read: surl's own text for the operator's log, never sent to a peer.</summary>
+    public string Reason => Message;
 }

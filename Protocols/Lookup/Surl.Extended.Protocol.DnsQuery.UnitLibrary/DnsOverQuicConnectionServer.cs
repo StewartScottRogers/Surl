@@ -110,7 +110,7 @@ public sealed class DnsOverQuicConnectionServer : IQuicApplicationProtocol
         }
         catch (DnsOverQuicProtocolException violation)
         {
-            await FailAsync(DnsOverQuicErrorCode.ProtocolError, violation.Message, failure);
+            await FailAsync(DnsOverQuicErrorCode.ProtocolError, violation.Reason, failure);
         }
         catch (OperationCanceledException)
         {
@@ -118,7 +118,8 @@ public sealed class DnsOverQuicConnectionServer : IQuicApplicationProtocol
         }
         catch (Exception fault)
         {
-            await FailAsync(DnsOverQuicErrorCode.InternalError, $"stream {stream.Id} failed: {fault.Message}", failure);
+            context.Log.Note($"DNS over QUIC stream {stream.Id} failed: {fault.Message}");
+            await FailAsync(DnsOverQuicErrorCode.InternalError, "a fault of the server's own", failure);
         }
     }
 

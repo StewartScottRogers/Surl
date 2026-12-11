@@ -116,7 +116,7 @@ public sealed class MailStoreFiles
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
-            throw new MailStoreLoadException(IndexPath, exception.Message, exception);
+            throw new MailStoreLoadException(IndexPath, exception);
         }
     }
 
@@ -137,7 +137,7 @@ public sealed class MailStoreFiles
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
-            throw new MailStoreLoadException(path, exception.Message, exception);
+            throw new MailStoreLoadException(path, exception);
         }
 
         if (!matches)
@@ -223,7 +223,7 @@ public sealed class MailStoreFiles
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
-            return exception.Message;
+            return StorageFailureText(exception);
         }
     }
 
@@ -240,9 +240,12 @@ public sealed class MailStoreFiles
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
-            return exception.Message;
+            return StorageFailureText(exception);
         }
     }
+
+    // The text goes to the operator's log through PendingMessage.StorageFailure (ADR-0053, decision 6), never into a reply.
+    private static string StorageFailureText(Exception failure) => failure.Message;
 
     private static bool IsStorageFailure(Exception exception) =>
         exception is IOException or UnauthorizedAccessException;

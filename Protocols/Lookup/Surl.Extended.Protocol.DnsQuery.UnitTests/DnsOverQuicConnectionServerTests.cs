@@ -240,6 +240,21 @@ public sealed class DnsOverQuicConnectionServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_AnswererFails_SendsThePeerNoBytesHoldingTheExceptionText()
+    {
+        var log = new RecordingExchangeLog();
+        var server = new DnsOverQuicConnectionServer(_ => throw new InvalidOperationException("the zones are gone"), Context(log));
+        using var client = await StartAsync(server);
+
+        client.SendQuery(0, Query("web.example.test", TypeA, id: 0));
+        await client.FinishAsync(Token);
+
+        Assert.IsEmpty(client.StreamSent(0).Data);
+        Assert.AreEqual((ulong)DnsOverQuicErrorCode.InternalError, client.CloseCode);
+        Assert.IsTrue(log.Notes.Any(note => note.Contains("the zones are gone", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ExchangeCancelled_CutsOpenStreamsOffAndClosesWithNoError()
     {
         using var exchange = new CancellationTokenSource();
