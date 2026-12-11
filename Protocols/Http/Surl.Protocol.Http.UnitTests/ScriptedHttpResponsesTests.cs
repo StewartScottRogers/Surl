@@ -119,6 +119,48 @@ public sealed class ScriptedHttpResponsesTests
     }
 
     [TestMethod]
+    public void AddBytesBody_BytesThatAreNotUtf8_AreKeptExactlyAndCopied()
+    {
+        var responses = new ScriptedHttpResponses();
+        byte[] given = [0x00, 0xFF, 0x80, 0xC3];
+
+        var route = responses.AddBytesBody("get", "/a", 200, given, "application/octet-stream", null, null, false);
+        given[0] = 7;
+
+        CollectionAssert.AreEqual(new byte[] { 0x00, 0xFF, 0x80, 0xC3 }, route.Body.ToArray());
+    }
+
+    [TestMethod]
+    public void AddBytesBody_BodyPastTheBoundOrFor204_IsRefusedWithTheTextFormsMessage()
+    {
+        var responses = new ScriptedHttpResponses();
+        var tooLong = new byte[ScriptedHttpResponses.MaxResponseBodyBytes + 1];
+
+        var longMessage = Assert.ThrowsExactly<ArgumentException>(() => responses.AddBytesBody("GET", "/a", 200, tooLong, null, null, null, false));
+        var textLongMessage = Assert.ThrowsExactly<ArgumentException>(() => responses.Add("GET", "/a", 200, new string((char)120, tooLong.Length), null, null, null, false));
+        var noBody = Assert.ThrowsExactly<ArgumentException>(() => responses.AddBytesBody("GET", "/a", 204, new byte[] { 1 }, null, null, null, false));
+        var textNoBody = Assert.ThrowsExactly<ArgumentException>(() => responses.Add("GET", "/a", 204, "x", null, null, null, false));
+
+        Assert.AreEqual(textLongMessage.Message, longMessage.Message);
+        Assert.AreEqual(textNoBody.Message, noBody.Message);
+        Assert.IsEmpty(responses.Routes);
+    }
+
+    [TestMethod]
+    public void TakeSnapshot_ByteBody_RestoresUnchanged()
+    {
+        var responses = new ScriptedHttpResponses();
+        byte[] body = [0x00, 0x00, 0x00, 0x00, 0x02, 0xFF, 0x80];
+        responses.AddBytesBody("POST", "/a", 200, body, null, null, null, false);
+        var (restore, _) = responses.TakeSnapshot();
+        responses.Reset();
+
+        restore();
+
+        CollectionAssert.AreEqual(body, responses.Routes.Single().Route.Body.ToArray());
+    }
+
+    [TestMethod]
     public void Add_BodyPastTheBound_AndTooManyRoutes_AreRefused()
     {
         var responses = new ScriptedHttpResponses();
