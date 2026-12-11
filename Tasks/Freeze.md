@@ -7,7 +7,6 @@ listed under Allowed tasks. Nothing is frozen while Frozen paths has no items.
 
 ## Frozen paths
 
-- Conformance
 
 ## Allowed tasks
 
