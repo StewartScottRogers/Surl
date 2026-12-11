@@ -32,14 +32,16 @@ The unit-test bytes are written from those sections and the section 4.4.2 and 4.
 
 ## Acceptance criteria
 
-- [ ] The project and its `.UnitTests` twin exist in `Protocols/Http/`, are listed in `Surl.slnx` in ordinal order, and have a `CLAUDE.md`. The library has its `ProtocolIsolationTests` row as ADR-0211's ADR-0002 amendment gives it.
-- [ ] A Basic-authenticated and a body-authenticated `client_credentials` request each get `200` with the section 5.1 members and `Cache-Control: no-store` (tests built on RFC 6749 4.4.2 and 4.4.3's example).
-- [ ] A wrong secret, an unknown client, a missing `grant_type`, an unsupported grant and both client authentication methods at once are each answered with the section 5.2 error and status (tests).
-- [ ] The token book says whether a token is live, and a token is expired once the injected clock passes its lifetime (a test with a manual `TimeProvider`).
-- [ ] Two books with the same random seed issue the same tokens (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
+- [x] The project and its `.UnitTests` twin exist in `Protocols/Http/`, are listed in `Surl.slnx` in ordinal order, and have a `CLAUDE.md`. The library has its `ProtocolIsolationTests` row as ADR-0211's ADR-0002 amendment gives it.
+- [x] A Basic-authenticated and a body-authenticated `client_credentials` request each get `200` with the section 5.1 members and `Cache-Control: no-store` (tests built on RFC 6749 4.4.2 and 4.4.3's example).
+- [x] A wrong secret, an unknown client, a missing `grant_type`, an unsupported grant and both client authentication methods at once are each answered with the section 5.2 error and status (tests).
+- [x] The token book says whether a token is live, and a token is expired once the injected clock passes its lifetime (a test with a manual `TimeProvider`).
+- [x] Two books with the same random seed issue the same tokens (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
 
 ## Notes
+
+Built in Protocols/Http/Surl.OpenIdProvider.UnitLibrary: ClientCredentialsTokenEndpoint, OAuth2ClientBook, OAuth2TokenBook, IProviderRandom (cryptographic and seeded). The library does not yet reference Surl.Jose (BL-2624 has not landed); ProtocolIsolationTests already allows it in the row. Measured 100% line, 100% branch, worst CRAP 8, 76 tests.
 
 ## Log
 

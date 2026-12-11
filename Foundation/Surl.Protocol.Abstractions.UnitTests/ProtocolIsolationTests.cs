@@ -37,12 +37,14 @@ public sealed class ProtocolIsolationTests
     private const string HttpMessage = "Surl.HttpMessage.UnitLibrary";
     private const string HttpProxy = "Surl.Protocol.HttpProxy.UnitLibrary";
     private const string HttpServing = "Surl.HttpServing.UnitLibrary";
+    private const string Jose = "Surl.Jose.UnitLibrary";
     private const string Kerberos = "Surl.Kerberos.UnitLibrary";
     private const string LineProtocol = "Surl.LineProtocol.UnitLibrary";
     private const string MailStore = "Surl.MailStore.UnitLibrary";
     private const string McpServing = "Surl.McpServing.UnitLibrary";
     private const string MessageBus = "Surl.MessageBus.UnitLibrary";
     private const string MlKem = "Surl.Cryptography.MlKem.UnitLibrary";
+    private const string OpenIdProvider = "Surl.OpenIdProvider.UnitLibrary";
     private const string Qpack = "Surl.Qpack.UnitLibrary";
     private const string Quic = "Surl.Quic.UnitLibrary";
     private const string Socks = "Surl.Protocol.Socks.UnitLibrary";
@@ -97,6 +99,7 @@ public sealed class ProtocolIsolationTests
         [MailStore] = [Abstractions, Content],
         [McpServing] = [],
         [MessageBus] = [Abstractions, Content],
+        [OpenIdProvider] = [Abstractions, HttpMessage, HttpServing, Jose],
         [Qpack] = [Hpack],
         [Quic] = [Abstractions, Tls13, ChaCha20, Poly1305],
         [Tls13] = [ChaCha20, Curve25519, Curve448, MlKem, Poly1305, Sm2],
@@ -255,6 +258,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(MailStore)]
     [DataRow(McpServing)]
     [DataRow(MessageBus)]
+    [DataRow(OpenIdProvider)]
     [DataRow(Qpack)]
     [DataRow(Quic)]
     [DataRow(Tls13)]
@@ -300,6 +304,10 @@ public sealed class ProtocolIsolationTests
     [DataRow(LineProtocol, Abstractions)]
     [DataRow(MailStore, Abstractions)]
     [DataRow(MailStore, Content)]
+    [DataRow(OpenIdProvider, Abstractions)]
+    [DataRow(OpenIdProvider, HttpMessage)]
+    [DataRow(OpenIdProvider, HttpServing)]
+    [DataRow(OpenIdProvider, Jose)]
     [DataRow(Qpack, Hpack)]
     [DataRow(Quic, Abstractions)]
     [DataRow(Quic, Tls13)]
@@ -354,6 +362,8 @@ public sealed class ProtocolIsolationTests
     [DataRow(LineProtocol, MailStore)]
     [DataRow(MailStore, LineProtocol)]
     [DataRow(MailStore, "Surl.Networking.UnitLibrary")]
+    [DataRow(OpenIdProvider, Content)]
+    [DataRow(OpenIdProvider, "Surl.Protocol.Http.UnitLibrary")]
     [DataRow(Qpack, Abstractions)]
     [DataRow(Qpack, Quic)]
     [DataRow(Quic, Hpack)]

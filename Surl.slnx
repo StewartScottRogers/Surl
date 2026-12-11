@@ -196,6 +196,8 @@
     <Project Path="Protocols/Http/Surl.HttpServing.UnitTests/Surl.HttpServing.UnitTests.csproj" />
     <Project Path="Protocols/Http/Surl.McpServing.UnitLibrary/Surl.McpServing.UnitLibrary.csproj" />
     <Project Path="Protocols/Http/Surl.McpServing.UnitTests/Surl.McpServing.UnitTests.csproj" />
+    <Project Path="Protocols/Http/Surl.OpenIdProvider.UnitLibrary/Surl.OpenIdProvider.UnitLibrary.csproj" />
+    <Project Path="Protocols/Http/Surl.OpenIdProvider.UnitTests/Surl.OpenIdProvider.UnitTests.csproj" />
     <Project Path="Protocols/Http/Surl.Protocol.Http.UnitLibrary/Surl.Protocol.Http.UnitLibrary.csproj" />
     <Project Path="Protocols/Http/Surl.Protocol.Http.UnitTests/Surl.Protocol.Http.UnitTests.csproj" />
     <Project Path="Protocols/Http/Surl.Protocol.HttpProxy.UnitLibrary/Surl.Protocol.HttpProxy.UnitLibrary.csproj" />

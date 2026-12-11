@@ -1,0 +1,23 @@
+# Surl.OpenIdProvider.UnitLibrary
+
+The OAuth 2.0 and OpenID Connect provider the HTTP server hosts (ADR-0211). It has no socket and no
+clock of its own: it takes a parsed `HttpRequest` and answers an `HttpAnswer`, and gets its
+`TimeProvider` and its `IProviderRandom` by injection.
+
+Built so far (BL-2625), the client credentials grant of RFC 6749 section 4.4:
+
+- `ClientCredentialsTokenEndpoint` - answers a token request: the client is authenticated by HTTP Basic
+  or by `client_id` and `client_secret` in the body, never both (section 2.3.1), and gets an opaque
+  Bearer token (section 5.1) or a section 5.2 error. Error bodies hold a fixed code and a fixed
+  description only (`OAuth2ErrorText`; NFR-019).
+- `OAuth2ClientBook` - the clients: ids and the SHA-256 of each secret, compared in constant time.
+- `OAuth2TokenBook` - the tokens: only the SHA-256 of a value is kept; `Check` says whether a token is
+  `Live`, `Expired`, `Revoked` or `Unknown` on the injected clock; `Seed`, `Reset`, `Snapshot` and
+  `Restore` are what BL-2628's `oauth2` store will call. A snapshot holds what remains of each lifetime.
+- `IProviderRandom` with `CryptographicProviderRandom` and `SeededProviderRandom` (HMAC-SHA256 in counter
+  mode, one stream per `ProviderRandomKind`). It is not `IIdentifierRandom`, which ADR-0124 decision 6
+  keeps free of secrets.
+
+Namespace `Surl.OpenIdProvider`. References `Surl.Protocol.Abstractions`, `Surl.HttpMessage` and
+`Surl.HttpServing` (ADR-0002's table); `Surl.Jose` joins when signed tokens are built. Never a protocol
+server. Unit-test bytes are written from RFC 6749, never from the Curl port (ADR-0003, ADR-0210).
