@@ -37,3 +37,4 @@ Oracle: upstream curl, pinned in BL-2621.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0209 decided: no dedicated start_server field; --add-header travels in `arguments` only (decision 7). ResponseHeaders is composed after Cookies and before Seeds.

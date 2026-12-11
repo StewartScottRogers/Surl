@@ -31,7 +31,7 @@ Stand-in: the fields are fixed configuration. There is no store and no event bey
 
 ## Acceptance criteria
 
-- [ ] A type in `Surl.Protocol.Http.UnitLibrary` holds the extra fields and their path patterns, with `*` and a literal pattern each matched by a test.
+- [ ] ResponseHeaderDefinition (pattern and field, ADR-0209 decision 2) and ResponseHeaderHandler, a decorator beside CookieHandler, in `Surl.Protocol.Http.UnitLibrary`: `*`, a literal path and a `/api/*` pattern each matched by a test, the query ignored. Matching fields are appended after the answer's own, in order, a repeated name stays two lines (tests).
 - [ ] A served file, a scripted route and each refusal kind ADR-0209 names get the matching fields over HTTP/1.1. Tests in the `HttpRequestAnswererTests` partials prove each one.
 - [ ] The same fields reach an HTTP/2 answer and an HTTP/3 answer, lower-cased as those versions require (tests).
 - [ ] A request whose path matches no pattern gets an answer byte for byte as before (a test).
@@ -42,3 +42,4 @@ Stand-in: the fields are fixed configuration. There is no store and no event bey
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0209 decided: decorator as CookieHandler; appended after existing fields, never replaced; every answer the handler gives (files, routes, 304, 4xx/5xx, HEAD); not pre-parse 400s, fault drops or the proxy.

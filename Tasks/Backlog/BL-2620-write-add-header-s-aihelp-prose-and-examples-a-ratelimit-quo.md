@@ -33,3 +33,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0209 decided: the RateLimit quota is routes with `times` plus a 429 route (ADR-0201 amendment decision 8) and --add-header only adds the static fixed RateLimit-Policy; prose says it never adds framing, connection, authentication, Set-Cookie, Content-Type/Encoding/Range fields and never computes a digest.

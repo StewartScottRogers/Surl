@@ -42,3 +42,4 @@ Cases:
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0209 decided: fields are added to 4xx answers too, so the 404 case is required, not conditional.
