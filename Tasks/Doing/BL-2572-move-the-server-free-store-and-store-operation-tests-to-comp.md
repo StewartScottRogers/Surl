@@ -33,3 +33,4 @@ Second part of BL-2569 (ADR-0206). BL-2569 moved the `ComposedStores*Tests` fami
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
