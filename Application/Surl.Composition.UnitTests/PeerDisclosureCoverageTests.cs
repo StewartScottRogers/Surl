@@ -19,6 +19,7 @@ public sealed class PeerDisclosureCoverageTests
     /// <summary>Servers proven to tell a peer none of the planted values, with the test classes that prove it.</summary>
     private static readonly (string[] Schemes, string[] TestClasses)[] Checked =
     [
+        (["http", "https", "ws", "wss", "rtsp"], ["PeerDisclosureTests"]),
     ];
 
     /// <summary>Servers with no peer to tell anything to, each with why.</summary>
@@ -30,7 +31,6 @@ public sealed class PeerDisclosureCoverageTests
     /// <summary>Servers with no check yet, each with the task that adds it. Remove a row when its task is done.</summary>
     private static readonly (string[] Schemes, string Task)[] KnownGaps =
     [
-        (["http", "https", "ws", "wss", "rtsp"], "BL-2579"),
         (["ftp", "ftps", "smtp", "smtps", "imap", "imaps", "pop3", "pop3s", "dict", "gopher", "gophers", "tftp", "smb", "smbs", "scp", "sftp"], "BL-2580"),
         (["ldap", "ldaps", "mqtt", "mqtts", "socks4", "socks4a", "socks5", "socks5h", "telnet"], "BL-2581"),
         (["amqp", "amqps", "amqp1", "amqp1s", "kafka", "kafkas", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "stomp", "stomps", "xmpp", "xmpps", "redis", "rediss"], "BL-2582"),
