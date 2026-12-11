@@ -51,6 +51,9 @@ public sealed record SurlFault
     /// <summary>How many bytes a <see cref="DropConnection"/> at accept lets the server send before it drops (<c>after-bytes</c>).</summary>
     public long? AfterBytes { get; init; }
 
+    /// <summary>How many bytes of request body a <see cref="DropConnection"/> reads before it cuts the body and aborts the connection (<c>after-received-bytes</c>, ADR-0221 decision 9); acts at the command stage, so <c>drop;after-received-bytes=600;command=PATCH</c> breaks the first append 600 bytes in. Not given with <see cref="AfterBytes"/> or at the accept stage; a scheme that reads no request body ignores it.</summary>
+    public long? AfterReceivedBytes { get; init; }
+
     /// <summary>
     /// How a <see cref="DropConnection"/> ends the connection (<c>close</c>, ADR-0188 decision 4): <see cref="FaultClose.Reset"/>,
     /// the default, aborts it; <see cref="FaultClose.Graceful"/> closes it so the peer sees an ordinary end of stream.
@@ -115,6 +118,7 @@ public sealed record SurlFault
         Stage = rule.Stage,
         DelayDuration = rule.DelayMilliseconds is { } milliseconds ? TimeSpan.FromMilliseconds(milliseconds) : null,
         AfterBytes = rule.AfterBytes,
+        AfterReceivedBytes = rule.AfterReceivedBytes,
         Close = rule.Close,
         Reply = rule.Reply,
         Body = rule.Body,
@@ -136,6 +140,7 @@ public sealed record SurlFault
         AddKey(item, "stage", Stage?.ToString().ToLowerInvariant());
         AddKey(item, "ms", DelayDuration is { } duration ? FormatMilliseconds(duration) : null);
         AddKey(item, "after-bytes", AfterBytes?.ToString(CultureInfo.InvariantCulture));
+        AddKey(item, "after-received-bytes", AfterReceivedBytes?.ToString(CultureInfo.InvariantCulture));
         AddKey(item, "close", Close == FaultClose.Reset ? null : Close.ToString().ToLowerInvariant());
         AddKey(item, "reply", Reply);
         AddKey(item, "body", Body);

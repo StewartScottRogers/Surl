@@ -52,6 +52,14 @@ public sealed record FaultRule(string Id, FaultKind Kind)
     public long? AfterBytes { get; init; }
 
     /// <summary>
+    /// How many bytes of request body a <see cref="FaultKind.Drop"/> rule lets the server read before it cuts the
+    /// body and aborts the connection (<c>after-received-bytes</c>, ADR-0221 decision 9). It implies
+    /// <see cref="FaultStage.Command"/>, cannot be combined with <see cref="AfterBytes"/>, and matches only a
+    /// <see cref="FaultPoint"/> whose <see cref="FaultPoint.ReadsRequestBody"/> is set.
+    /// </summary>
+    public long? AfterReceivedBytes { get; init; }
+
+    /// <summary>
     /// How a <see cref="FaultKind.Drop"/> rule ends the connection (<c>close</c>); defaults to
     /// <see cref="FaultClose.Reset"/> (ADR-0188, decision 1). The serving engine reads it for an
     /// <see cref="FaultStage.Accept"/>-stage drop with <see cref="AfterBytes"/> on a connection, and on a datagram

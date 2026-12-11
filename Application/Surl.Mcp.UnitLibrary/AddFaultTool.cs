@@ -64,6 +64,7 @@ public static class AddFaultTool
             Command = configured.Command,
             Stage = configured.Stage,
             AfterBytes = configured.AfterBytes,
+            AfterReceivedBytes = configured.AfterReceivedBytes,
             Body = configured.Body,
             Close = configured.Close ?? FaultClose.Reset,
             Times = configured.Times,

@@ -92,7 +92,7 @@ public sealed class FaultPlan : IFaultPlan
     {
         ArgumentNullException.ThrowIfNull(rule);
         var defaultStage = DefaultStageOf(rule.Kind);
-        var stage = rule.Stage ?? defaultStage;
+        var stage = rule.Stage ?? (rule.AfterReceivedBytes is null ? defaultStage : FaultStage.Command);
         var allowed = stage == defaultStage || (stage == FaultStage.Command && rule.Kind is FaultKind.Delay or FaultKind.Drop);
 
         return allowed
@@ -275,7 +275,26 @@ public sealed class FaultPlan : IFaultPlan
             throw new ArgumentOutOfRangeException(nameof(rule), rule.AfterBytes, "A fault rule's after-bytes must be 0 or more.");
         }
 
+        RefuseReceivedBytes(rule);
         RefuseDelay(rule);
+    }
+
+    private static void RefuseReceivedBytes(FaultRule rule)
+    {
+        if (rule.AfterReceivedBytes is null)
+        {
+            return;
+        }
+
+        if (rule.AfterReceivedBytes < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rule), rule.AfterReceivedBytes, "A fault rule's after-received-bytes must be 0 or more.");
+        }
+
+        if (rule.Kind != FaultKind.Drop || rule.AfterBytes is not null || rule.Stage == FaultStage.Accept)
+        {
+            throw new ArgumentException("after-received-bytes belongs to a Drop rule at the command stage without after-bytes.", nameof(rule));
+        }
     }
 
     private static void RefuseDelay(FaultRule rule)
@@ -294,6 +313,7 @@ public sealed class FaultPlan : IFaultPlan
 
     private static bool Matches(PlannedRule planned, FaultPoint point) =>
         planned.Stage == point.Stage
+        && (planned.Rule.AfterReceivedBytes is null || point.ReadsRequestBody)
         && MatchesScope(planned.Rule.Listener, planned.Rule.Scheme, planned.Rule.Account, point)
         && MatchesPath(planned.Rule.Path, point.Path)
         && MatchesIgnoringCase(planned.Rule.Command, point.Command);

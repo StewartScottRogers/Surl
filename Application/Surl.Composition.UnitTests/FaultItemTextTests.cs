@@ -41,6 +41,14 @@ public sealed class FaultItemTextTests
     }
 
     [TestMethod]
+    public void Format_AfterReceivedBytes_IsWrittenAfterAfterBytes()
+    {
+        var rule = new FaultRule("f1", FaultKind.Drop) { Command = "PATCH", AfterReceivedBytes = 600, Times = 1 };
+
+        Assert.AreEqual("drop;command=PATCH;after-received-bytes=600;times=1", FaultItemText.Format(rule));
+    }
+
+    [TestMethod]
     public void Format_AValueTheGrammarWouldSplit_PercentEncodesSeparatorsPercentAndControls()
     {
         var rule = new FaultRule("f1", FaultKind.RefuseLogin) { Account = "a;b,c=d%e\tf\u0085g é" };

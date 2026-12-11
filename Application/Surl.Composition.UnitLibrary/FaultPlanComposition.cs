@@ -52,6 +52,7 @@ public static class FaultPlanComposition
             Stage = fault.Stage,
             DelayMilliseconds = fault.DelayMilliseconds,
             AfterBytes = fault.AfterBytes,
+            AfterReceivedBytes = fault.AfterReceivedBytes,
             Close = fault.Close ?? FaultClose.Reset,
             Reply = fault.Reply,
             Body = fault.Body,

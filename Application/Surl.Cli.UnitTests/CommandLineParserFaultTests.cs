@@ -365,6 +365,41 @@ public sealed class CommandLineParserFaultTests
     }
 
     [TestMethod]
+    [DataRow("drop;after-received-bytes=600;command=PATCH", 600L, null)]
+    [DataRow("drop;after-received-bytes=0;path=/up;times=1", 0L, null)]
+    [DataRow("drop;after-received-bytes=2147483647;stage=command", int.MaxValue, FaultStage.Command)]
+    public void Parse_DropAfterReceivedBytes_IsRead(string item, long expected, FaultStage? stage)
+    {
+        var fault = Served("--fault", item, Url).Faults.Single();
+
+        Assert.AreEqual(expected, fault.AfterReceivedBytes);
+        Assert.AreEqual(stage, fault.Stage);
+        Assert.IsNull(fault.AfterBytes);
+    }
+
+    [TestMethod]
+    [DataRow("drop;after-received-bytes=5;after-bytes=5", "option --fault: key after-received-bytes cannot be given with key after-bytes")]
+    [DataRow("drop;after-received-bytes=5;after-bytes=5;stage=command", "option --fault: key after-received-bytes cannot be given with key after-bytes")]
+    [DataRow("drop;after-received-bytes=5;stage=accept", "option --fault: key after-received-bytes cannot be given at stage accept")]
+    [DataRow("drop;after-received-bytes=2147483648", "option --fault: key after-received-bytes must be a whole number from 0 to 2147483647")]
+    [DataRow("drop;after-received-bytes=-1", "option --fault: key after-received-bytes must be a whole number from 0 to 2147483647")]
+    [DataRow("delay;ms=1;after-received-bytes=5", "option --fault: key after-received-bytes does not apply to delay")]
+    [DataRow("error;scheme=http;reply=503;after-received-bytes=5", "option --fault: key after-received-bytes does not apply to error")]
+    public void Parse_BadAfterReceivedBytes_IsRefused(string item, string reason) =>
+        AssertOptionRefused(["--fault", item, Url], reason);
+
+    [TestMethod]
+    public void Parse_AfterReceivedBytesFromAConfigFile_EqualsTheSameItemOnTheCommandLine()
+    {
+        const string Item = "drop;after-received-bytes=600;command=PATCH";
+        var fromFile = CommandLineParser.Parse(["-K", "a.cfg", Url], [], new FakeConfigFileSource(("a.cfg", $"fault = \"{Item}\"\n")));
+
+        Assert.AreEqual(CommandLineOutcome.Serve, fromFile.Outcome, fromFile.Failure?.Message);
+        Assert.IsNotNull(fromFile.CommandLine);
+        CollectionAssert.AreEqual(Served("--fault", Item, Url).Faults.ToArray(), fromFile.CommandLine.Faults.ToArray());
+    }
+
+    [TestMethod]
     public void Parse_FaultRefusedInAConfigFile_IsLocated()
     {
         var result = CommandLineParser.Parse(["-K", "a.cfg", Url], [], new FakeConfigFileSource(("a.cfg", "verbose\nfault = nosuch\n")));

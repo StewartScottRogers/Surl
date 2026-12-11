@@ -47,6 +47,14 @@ public sealed class FaultPlanCompositionTests
     }
 
     [TestMethod]
+    public void ToRule_AfterReceivedBytes_IsCarriedOver()
+    {
+        var rule = FaultPlanComposition.ToRule(new ConfiguredFault(FaultKind.Drop) { AfterReceivedBytes = 600, Command = "PATCH" });
+
+        Assert.AreEqual(600L, rule.AfterReceivedBytes);
+    }
+
+    [TestMethod]
     public void Compose_NoFault_GivesANewEmptyPlanEachTime()
     {
         var first = FaultPlanComposition.Compose([]);

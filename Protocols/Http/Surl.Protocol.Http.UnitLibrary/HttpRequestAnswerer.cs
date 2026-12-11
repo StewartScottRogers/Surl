@@ -135,7 +135,9 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     // anonymous): a fault rule's chosen error, the upload limit, then method dispatch.
     private async Task<HttpAnswer> AnswerLetInRequestAsync(HttpRequest request, string? accountName, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
     {
-        var refusal = await AnswerChosenErrorAsync(request, accountName, challenges) ?? RefuseUploadPastLimit(request, challenges);
+        var chosen = await FindChosenErrorAsync(request, accountName, challenges, readsRequestBody: true);
+        request = chosen.Request;
+        var refusal = chosen.Answer ?? RefuseUploadPastLimit(request, challenges);
         if (refusal is not null)
         {
             return refusal;
@@ -291,6 +293,11 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     }
 
     private HttpAnswer RefuseBody(HttpRequest request, HttpRequestBodyDiscardOutcome bodyOutcome, IReadOnlyList<string> challenges) =>
+        request.Body is ReceivedBytesCutBody { WasCut: true }
+            ? DroppedAnswer
+            : RefuseBodyOutcome(request, bodyOutcome, challenges);
+
+    private HttpAnswer RefuseBodyOutcome(HttpRequest request, HttpRequestBodyDiscardOutcome bodyOutcome, IReadOnlyList<string> challenges) =>
         bodyOutcome == HttpRequestBodyDiscardOutcome.TooLarge
             ? RefuseTooLarge(request, challenges, $"the chunked body went past the upload limit of {context.Limits.MaxUploadBytes} bytes")
             : Refuse(request, HttpStatus.BadRequest, null, challenges, $"{request.Method} {request.Target}: the body was malformed or ended early");

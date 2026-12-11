@@ -60,31 +60,38 @@ internal sealed partial class HttpRequestAnswerer
     // client that left during a delay, gives the dropped answer instead. Null when no rule
     // applies, or when the rule's reply does not fit the HTTP error shape. The WWW-Authenticate
     // fields are those WwwAuthenticateValuesForChosenError gives for the chosen status.
-    internal async Task<HttpAnswer?> AnswerChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues)
+    internal async Task<HttpAnswer?> AnswerChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues) =>
+        (await FindChosenErrorAsync(request, accountName, verdictValues, readsRequestBody: false)).Answer;
+
+    // AnswerChosenErrorAsync for a request whose body is still to be read: a drop rule with after-received-bytes (ADR-0221
+    // decision 9) answers nothing yet and hands back the request with its body wrapped so the read is cut at that count.
+    private async Task<ChosenError> FindChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues, bool readsRequestBody)
     {
         var path = RequestPath(request.Target);
-        var found = await HttpCommandFaults.FindAndApplyWithClientOutcomeAsync(context, request.Method, path, accountName, holdConnection);
+        var found = await HttpCommandFaults.FindAndApplyWithClientOutcomeAsync(context, request.Method, path, accountName, holdConnection, readsRequestBody);
         if (found.ClientLeft is PeerWatchOutcome.PeerClosed or PeerWatchOutcome.PeerReset)
         {
-            return DroppedAnswer;
+            return new ChosenError(DroppedAnswer, request);
         }
 
         var rule = found.Rule;
         if (rule is null)
         {
-            return null;
+            return new ChosenError(null, request);
         }
 
         if (rule.Kind == FaultKind.Drop)
         {
-            return DroppedAnswer;
+            return rule.AfterReceivedBytes is { } received
+                ? new ChosenError(null, request with { Body = new ReceivedBytesCutBody(request.Body, received, () => PublishBodyCut(rule, request.Method, path, received)) })
+                : new ChosenError(DroppedAnswer, request);
         }
 
         if (!HttpCommandFaults.TryReadChosenStatus(rule.Reply, out var code, out var reasonPhrase))
         {
             context.Log.Note($"{request.Method} {request.Target}: fault rule {rule.Id}'s reply does not fit the HTTP error shape; answered as without it.");
 
-            return null;
+            return new ChosenError(null, request);
         }
 
         var status = new HttpStatus(code, reasonPhrase ?? ErrorReasonPhrases.GetValueOrDefault(code, string.Empty));
@@ -96,8 +103,18 @@ internal sealed partial class HttpRequestAnswerer
             ? Refuse(request, status, null, sentValues, $"{request.Method} {request.Target}: fault rule {rule.Id} chose the error, and the body announced was not read")
             : NonRefusalErrorAnswer(request, status, sentValues);
 
-        return rule.Body is null ? answer : WithChosenBody(request, answer, rule.Body);
+        return new ChosenError(rule.Body is null ? answer : WithChosenBody(request, answer, rule.Body), request);
     }
+
+    // The body read reached the rule's count: one note and one FaultAppliedEvent; the answerer then ends the exchange unanswered.
+    private void PublishBodyCut(FaultRule rule, string method, string path, long received)
+    {
+        context.Log.Note($"{method} {path}: the request body was cut after {received} bytes received and the connection dropped, unanswered, by fault rule {rule.Id}.");
+        context.Events.Publish(new FaultAppliedEvent(rule.Id, rule.Kind, FaultStage.Command, context.ExchangeId, path));
+    }
+
+    // What the chosen-error step decided: the answer to give, or none, and the request to go on with.
+    private sealed record ChosenError(HttpAnswer? Answer, HttpRequest Request);
 
     // The WWW-Authenticate values a chosen error goes with. A let-in verdict's values are only login
     // success tokens (Negotiate's final token), never challenges, so a chosen 401 always replaces them

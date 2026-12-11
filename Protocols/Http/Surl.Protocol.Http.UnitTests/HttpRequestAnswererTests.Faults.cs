@@ -29,7 +29,7 @@ public sealed partial class HttpRequestAnswererTests
 
         Assert.AreEqual(Latin1(RecordedResponse("fault-503-then-get")), Latin1(connection.WrittenBytes));
         Assert.AreEqual(new FaultAppliedEvent("f1", FaultKind.Error, FaultStage.Command, 1, "/a"), events.Events.OfType<FaultAppliedEvent>().Single());
-        Assert.AreEqual(new FaultPoint(FaultStage.Command) { ExchangeId = 1, ListenUrl = "http://127.0.0.1:18050/", Scheme = "http", Path = "/a", Command = "GET" }, plan.Points[0]);
+        Assert.AreEqual(new FaultPoint(FaultStage.Command) { ExchangeId = 1, ListenUrl = "http://127.0.0.1:18050/", Scheme = "http", Path = "/a", Command = "GET", ReadsRequestBody = true }, plan.Points[0]);
         Assert.AreEqual("/b", plan.Points[1].Path);
         Assert.Contains("GET /a: answered 503 Service Unavailable by fault rule f1.", log.Notes);
     }

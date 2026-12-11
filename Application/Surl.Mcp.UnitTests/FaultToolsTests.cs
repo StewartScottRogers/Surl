@@ -60,6 +60,14 @@ public sealed class FaultToolsTests
     }
 
     [TestMethod]
+    public void ToSurlFault_AfterReceivedBytes_IsCarried()
+    {
+        var configured = CommandLineParser.Parse(["http://127.0.0.1:0", "--fault", "drop;after-received-bytes=600;command=PATCH"]).CommandLine!.Faults[0];
+
+        Assert.AreEqual(600L, AddFaultTool.ToSurlFault(configured).AfterReceivedBytes);
+    }
+
+    [TestMethod]
     [DataRow("drop;after-bytes=10;close=graceful", FaultClose.Graceful)]
     [DataRow("drop;after-bytes=10;close=reset", FaultClose.Reset)]
     [DataRow("drop;after-bytes=10", FaultClose.Reset)]

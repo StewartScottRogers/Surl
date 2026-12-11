@@ -33,6 +33,7 @@
 - **Amended by (continued):** [ADR-0169](ADR-0169-what-a-quic-or-dtls-exchange-publishes-as-its-bytes.md) (decision 1: a QUIC or DTLS exchange also publishes its decrypted stream, datagram and record payloads and HTTP/3 decoded headers, as further layers of `ExchangeBytesEvent`).
 - **Amended by (continued):** [ADR-0170](ADR-0170-how-the-coaps-pre-shared-keys-the-proxy-accounts-and-the-tls-srp-accounts-are-judged-published-and-controlled.md) (decisions 1, 3 and 4: `coaps` pre-shared-key logins are published and refusable, and the proxy and TLS-SRP accounts become stores a test controls).
 - **Amended by (continued):** [ADR-0171](ADR-0171-how-a-new-surlevent-kind-reaches-surl-api-surl-mcp-and-the-control-endpoint.md) (decision 2: event kinds are an extension point; a new `SurlEvent` record carries its own exchange, scheme, account and members).
+- **Amended (2026-12-11, BL-2813):** decision 4's key table gains `after-received-bytes` (ADR-0221 decision 9): a `drop` cuts a request body after n bytes read, keeps them for the body's consumer, aborts the connection and publishes one `FaultAppliedEvent`; refused as `key after-received-bytes cannot be given with key after-bytes` and `key after-received-bytes cannot be given at stage accept`. A scheme that reads no request body ignores it (its point never matches).
 - **Amended (2026-11-21, BL-1518):** decision 4's `after-bytes` counts every byte the exchange sends on all its connections, data connections included; see the amendment before "Alternatives considered".
 - **Amended (2026-11-22, BL-1605):** decision 3's seed into a queue nobody declared is refused `UnknownQueue`, not created; see the second amendment before "Alternatives considered".
 - **Amended by (continued):** [ADR-0132 amendment 3](ADR-0132-how-the-account-book-changes-while-the-server-runs.md#amendment-3-2026-11-27-bl-1840-what-a-snapshot-holds-of-each-password) (2026-11-27, BL-1840; decision 3: an account snapshot is not "password hashes only", since some of a named account's derived credentials are its password's bytes).
@@ -352,6 +353,7 @@ files carry it; its head is the kind, and its attributes are:
 | `stage` | `accept` or `command` | `delay`, `drop` |
 | `ms` | 0 to 600000 | `delay` (required) |
 | `after-bytes` | 0 to 2^31-1 bytes sent | `drop` |
+| `after-received-bytes` | 0 to 2^31-1 bytes of request body read; implies `stage=command`; not with `after-bytes` or `stage=accept` (ADR-0221 decision 9, BL-2813) | `drop` |
 | `reply` | as the table above | `error` (required) |
 | `times` | 1 to 1000000 | all |
 
