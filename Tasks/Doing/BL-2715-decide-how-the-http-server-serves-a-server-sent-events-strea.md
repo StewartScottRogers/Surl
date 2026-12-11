@@ -46,3 +46,4 @@ Oracle: specification (ADR-0210), WHATWG HTML section 9.2 (Server-sent events: t
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
