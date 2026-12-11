@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2819 — Make the SSH direct-tcpip pending-connect close test deterministic
 
@@ -42,3 +42,4 @@ Start at `Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests/SshDirectTcpIpTests
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Race was in the test (Task.Yield); now waits on the abort signal; 50/50 runs pass
