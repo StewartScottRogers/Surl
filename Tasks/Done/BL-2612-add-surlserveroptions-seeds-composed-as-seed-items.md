@@ -8,7 +8,7 @@ depends-on: [BL-2609]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.Seeds.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2612 — Add SurlServerOptions.Seeds, composed as --seed items
 
@@ -28,11 +28,11 @@ Oracle: upstream curl. The HTTP answer a route gives is pinned in BL-2615. Here 
 
 ## Acceptance criteria
 
-- [ ] `SurlServerOptions.Seeds` (`IList<string>`) exists with an XML doc comment. Each item is composed as one `--seed` word pair after `--set-cookie` and before `--log-level` (ADR-0201 amendment 2026-12-11, decision 6) (a test in `SurlServerArgumentsTests.cs`).
-- [ ] A null item is an `ArgumentException`. A malformed item is `surl`'s own refusal, thrown as `SurlServerStartException` with `surl`'s text (tests).
-- [ ] A test in `SurlServerTests.Seeds.cs` starts an `http` instance through the fake listener with a `routes:add_route` seed for `POST /graphql`. A POST is answered 200 with the JSON body.
-- [ ] The `Application/Surl.Api/CLAUDE.md` list of composed members includes `Seeds`.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] `SurlServerOptions.Seeds` (`IList<string>`) exists with an XML doc comment. Each item is composed as one `--seed` word pair after `--set-cookie` and before `--log-level` (ADR-0201 amendment 2026-12-11, decision 6) (a test in `SurlServerArgumentsTests.cs`).
+- [x] A null item is an `ArgumentException`. A malformed item is `surl`'s own refusal, thrown as `SurlServerStartException` with `surl`'s text (tests).
+- [x] A test in `SurlServerTests.Seeds.cs` starts an `http` instance through the fake listener with a `routes:add_route` seed for `POST /graphql`. A POST is answered 200 with the JSON body.
+- [x] The `Application/Surl.Api/CLAUDE.md` list of composed members includes `Seeds`.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -41,3 +41,4 @@ Oracle: upstream curl. The HTTP answer a route gives is pinned in BL-2615. Here 
 - 2026-12-11: Created.
 - 2026-12-11: BL-2609 decided the place: after `--set-cookie`, before `--log-level`; `AdditionalArguments` seeds apply after these. Seeds are gone after reset unless `keep_on_reset`.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. SurlServerOptions.Seeds composes --seed items after --set-cookie; Surl.Api at 100%
