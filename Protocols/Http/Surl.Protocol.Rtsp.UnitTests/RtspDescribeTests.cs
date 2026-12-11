@@ -61,7 +61,9 @@ public sealed class RtspDescribeTests
         var (connection, log) = await ServeAsync([Ascii("DESCRIBE rtsp://h/clip.bin RTSP/1.0\r\nCSeq: 1\r\n\r\n")], TestContext.CancellationToken, fileSystem: fileSystem);
 
         Assert.AreEqual(ResponseHead("404 Not Found", "1"), Latin1(connection.WrittenBytes));
-        Assert.AreEqual($"RTSP DESCRIBE refused: 404 Not Found: {Path.Join(Root, "clip.bin")} could not be read (IOException: disk gone)", log.Notes[0]);
+        Assert.AreEqual($"{Path.Join(Root, "clip.bin")} could not be read (IOException: disk gone)", log.Notes[0]);
+        Assert.AreEqual("RTSP DESCRIBE refused: 404 Not Found: its content-store file could not be read", log.Notes[1]);
+        Assert.DoesNotContain("disk gone", Latin1(connection.WrittenBytes), StringComparison.Ordinal);
     }
 
     [TestMethod]

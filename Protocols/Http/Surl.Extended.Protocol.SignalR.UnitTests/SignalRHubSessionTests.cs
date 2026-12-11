@@ -485,7 +485,7 @@ public sealed partial class SignalRHubSessionTests
         await client.Serving.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.IsFalse(client.Connection.WritesCompleted);
-        Assert.IsTrue(harness.Log.Notes.Any(note => note.Contains("the connection failed (reset)", StringComparison.Ordinal)));
+        Assert.IsTrue(harness.Log.Notes.Any(note => note.Contains("The connection failed (reset)", StringComparison.Ordinal)));
     }
 
     [TestMethod]

@@ -222,7 +222,8 @@ internal sealed class WebSocketExchange : IDisposable
         }
         catch (IOException failure)
         {
-            CloseWith(InternalError, $"{entry.Path} could not be read ({failure.Message})");
+            context.Log.Note($"{entry.Path} could not be read ({failure.Message}).");
+            CloseWith(InternalError, "its content-store file could not be read");
 
             return null;
         }

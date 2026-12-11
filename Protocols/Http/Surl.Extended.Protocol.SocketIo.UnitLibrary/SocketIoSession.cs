@@ -191,7 +191,8 @@ internal sealed class SocketIoSession
         }
         catch (IOException failure)
         {
-            Decide(SocketIoSessionEnd.Silent($"the connection failed ({failure.Message})"));
+            context.Log.Note($"The connection failed ({failure.Message}).");
+            Decide(SocketIoSessionEnd.Silent("the connection failed"));
         }
     }
 

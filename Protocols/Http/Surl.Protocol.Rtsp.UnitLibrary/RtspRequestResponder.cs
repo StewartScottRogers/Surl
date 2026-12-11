@@ -360,7 +360,8 @@ internal sealed partial class RtspRequestResponder
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
-            whyNotFound = $"{mapping.Location} could not be read ({failure.GetType().Name}: {failure.Message})";
+            context.Log.Note($"{mapping.Location} could not be read ({failure.GetType().Name}: {failure.Message})");
+            whyNotFound = "its content-store file could not be read";
 
             return null;
         }

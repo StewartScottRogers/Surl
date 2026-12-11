@@ -540,3 +540,17 @@ limit at `int.MaxValue` (`--max-message 0` on the extended server), a line of 21
 
 A shorter line that the machine has too little memory to hold is not covered: that is exhaustion of the machine,
 not a length the session can name in advance.
+
+## Amendment 9 — a tool failure's exception text never reaches the client (BL-2597)
+
+Decided by Claude under Stewart's delegation (ADR-0207 layer 1, NFR-019).
+
+1. **`McpToolFailureException` is answered `isError` with the fixed text `The tool reported a failure.`** The
+   exception's message is reported to `McpSessionOptions.HandlerFailureReporter` as any handler failure is
+   (`tools/call <tool> failed: <type>: <message>`) and is not sent. Decision 1's wording "the message as its one text
+   block" is replaced by this.
+2. **A handler that wants the client to read a text returns `McpToolResult.FromFailure(text)`,** which decision 1
+   already named; the text is then the handler's own, written for the client. No tool in this repository threw the
+   exception for a client text.
+3. **`McpServerRegistry.AddTool` no longer copies the schema reader's message into its `ArgumentException`.** It
+   stays the inner exception.

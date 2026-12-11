@@ -614,7 +614,7 @@ public sealed partial class SocketIoSessionTests
         await client.Serving.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.AreEqual(written, client.Connection.WrittenBytes.Length);
-        Assert.IsTrue(harness.Log.Notes.Any(note => note.Contains("the connection failed (The connection was reset.)", StringComparison.Ordinal)));
+        Assert.IsTrue(harness.Log.Notes.Any(note => note.Contains("The connection failed (The connection was reset.)", StringComparison.Ordinal)));
     }
 
     [TestMethod]

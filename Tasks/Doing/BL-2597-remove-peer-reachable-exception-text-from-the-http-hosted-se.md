@@ -22,13 +22,16 @@ BL-2577 (ADR-0207 layer 1, NFR-019) found catch-variable uses of Message, GetTyp
 
 ## Acceptance criteria
 
-- [ ] Each of the files above is decided: no peer-bound write holds exception text, type or stack trace, shown by a test in the library's .UnitTests that plants an exception message and checks the bytes the peer receives.
-- [ ] The rows of KnownHits naming this task are removed and PeerDisclosureSourceScanTests passes.
-- [ ] `dotnet build -warnaserror` is clean and the library's fast tests pass, coverage unchanged at 100%.
+- [x] Each of the files above is decided: no peer-bound write holds exception text, type or stack trace, shown by a test in the library's .UnitTests that plants an exception message and checks the bytes the peer receives.
+- [x] The rows of KnownHits naming this task are removed and PeerDisclosureSourceScanTests passes.
+- [x] `dotnet build -warnaserror` is clean and the library's fast tests pass, coverage unchanged at 100%.
 
 ## Notes
+
+Sites: only the MCP tool failure text (McpToolMethods) reached a peer; now fixed text, exception reported to the host (ADR-0103 amendment 9). WebSocketExchange's close reason never goes on the wire (a CLOSE carries the code only) and every other site reached the operator's log only; those now log through context.Log.Note and keep fixed text elsewhere. CoapMessageReader's private exception carries its sentence in a Fault property (log-only; no log is available in the static reader).
 
 ## Log
 
 - 2026-12-10: Created.
 - 2026-12-11: Backlog -> Doing.
+

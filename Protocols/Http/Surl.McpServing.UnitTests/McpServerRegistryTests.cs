@@ -28,7 +28,8 @@ public sealed class McpServerRegistryTests
 
         ArgumentException exception = Assert.ThrowsExactly<ArgumentException>(() => registry.AddTool(Tool("t", schema)));
 
-        StringAssert.StartsWith(exception.Message, "The tool t has an input schema the core cannot check: ");
+        StringAssert.StartsWith(exception.Message, "The tool t has an input schema the core cannot check");
+        Assert.IsNotNull(exception.InnerException);
         Assert.AreEqual("tool", exception.ParamName);
         Assert.IsEmpty(registry.Tools);
     }

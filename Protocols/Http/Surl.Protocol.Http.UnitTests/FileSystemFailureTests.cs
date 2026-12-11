@@ -35,8 +35,10 @@ public sealed class FileSystemFailureTests
 
         Assert.AreEqual(method == "HEAD" ? NotFoundForHead + NotFoundForHead : NotFound + NotFound, Latin1(connection.WrittenBytes));
         Assert.IsFalse(connection.Aborted);
-        Assert.AreEqual($"{method} /file.txt: 404, {FilePath} could not be read ({failure.GetType().Name}: {failure.Message})", log.Notes[0]);
-        Assert.StartsWith($"{method} /missing: 404, nothing exists at", log.Notes[1]);
+        Assert.AreEqual($"{FilePath} could not be read ({failure.GetType().Name}: {failure.Message})", log.Notes[0]);
+        Assert.AreEqual($"{method} /file.txt: 404, its content-store file could not be read", log.Notes[1]);
+        Assert.DoesNotContain(failure.Message, Latin1(connection.WrittenBytes), StringComparison.Ordinal);
+        Assert.StartsWith($"{method} /missing: 404, nothing exists at", log.Notes[2]);
     }
 
     [TestMethod]

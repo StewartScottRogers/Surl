@@ -14,17 +14,6 @@ public sealed class PeerDisclosureSourceScanTests
     /// </summary>
     private static readonly (string Path, string Rule, string TaskId)[] KnownHits =
     [
-        ("Protocols/Http/Surl.Extended.Protocol.Coap.UnitLibrary/CoapMessageReader.cs", "catch variable 'fault' member", "BL-2597"),
-        ("Protocols/Http/Surl.Extended.Protocol.SignalR.UnitLibrary/SignalRHubSession.cs", "catch variable 'failure' member", "BL-2597"),
-        ("Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitLibrary/SocketIoSession.cs", "catch variable 'failure' member", "BL-2597"),
-        ("Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitLibrary/SocketIoWebSocketTransport.cs", "catch variable 'failure' member", "BL-2597"),
-        ("Protocols/Http/Surl.McpServing.UnitLibrary/McpServerRegistry.cs", "catch variable 'exception' member", "BL-2597"),
-        ("Protocols/Http/Surl.McpServing.UnitLibrary/McpToolMethods.cs", "catch variable 'failure' member", "BL-2597"),
-        ("Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http2StreamAnswerWriter.cs", "catch variable 'readFailure' member", "BL-2597"),
-        ("Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3StreamAnswerWriter.cs", "catch variable 'readFailure' member", "BL-2597"),
-        ("Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.cs", "catch variable 'failure' member", "BL-2597"),
-        ("Protocols/Http/Surl.Protocol.Rtsp.UnitLibrary/RtspRequestResponder.cs", "catch variable 'failure' member", "BL-2597"),
-        ("Protocols/Http/Surl.Protocol.Ws.UnitLibrary/WebSocketExchange.cs", "catch variable 'failure' member", "BL-2597"),
     ];
 
     private const string AbstractionsFolder = "Foundation/Surl.Protocol.Abstractions.UnitLibrary/";
