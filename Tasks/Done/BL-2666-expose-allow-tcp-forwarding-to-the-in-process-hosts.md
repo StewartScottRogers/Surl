@@ -37,4 +37,4 @@ The `start_server` path goes through `StartServerSafetyCheck`. Decided (ADR-0051
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0051 Amendment 3 decided two members (AllowTcpForwarding, TcpForwardingDestinations) and that start_server confines non-loopback destinations unless AllowNonLoopback; safety check added to scope (verify the two paths when claiming).
 - 2026-12-11: Backlog -> Doing.
-- 2026-12-11: Doing -> Done. SurlServerOptions.AllowTcpForwarding and TcpForwardingDestinations compose as the options; start_server refuses non-loopback forwarding destinations unless allowed; relay test and event-kind names filed as BL-2795
+- 2026-12-11: Doing -> Done. SurlServerOptions.AllowTcpForwarding and TcpForwardingDestinations compose as the options; start_server refuses non-loopback forwarding destinations unless allowed; relay test and event-kind names filed as BL-2802
