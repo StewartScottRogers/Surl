@@ -8,7 +8,7 @@ depends-on: [BL-2559, BL-2552]
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests, Application/Surl.Console, Application/Surl.Console.UnitTests, Application/Surl.Mcp.UnitLibrary]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2560 — Make CommandLineOutcome carry the request and let the hosts render it
 
@@ -41,3 +41,4 @@ Freeze area: `Application/Surl.Cli.*`, `Application/Surl.Console*`, `Application
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Subagent started work about 16:20 local; integration from 17:00.
+- 2026-12-10: Doing -> Done. CommandLineOutcome no longer names the help types; the parse result carries a typed CommandLineRequest and CommandLineRunner renders it, output byte-identical
