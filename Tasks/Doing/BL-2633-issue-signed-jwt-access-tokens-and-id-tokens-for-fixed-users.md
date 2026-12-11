@@ -39,3 +39,4 @@ Times come from the injected `TimeProvider`.
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: the made key is EC P-256 (ES256), an RSA key comes only from `--oauth2-signing-key`; ECDSA signature bytes are not repeatable, so tests compare claims. Token format is `--oauth2-token-format`, default `opaque`; ID tokens are always JWTs; a JWT access token must also be in the book to be live (revocable).
+- 2026-12-11: Backlog -> Doing.

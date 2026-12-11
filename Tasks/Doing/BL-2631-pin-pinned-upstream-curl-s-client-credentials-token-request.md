@@ -39,3 +39,4 @@ Cases:
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: upstream curl only, with generic options; no Curl port client. Cases 1 and 2 are Basic and body client authentication.
+- 2026-12-11: Backlog -> Doing.
