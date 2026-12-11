@@ -37,3 +37,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0051 Amendment 3 decided two options: switch --allow-tcp-forwarding (loopback) plus repeatable --tcp-forwarding-destination <host[:ports]|range[:ports]|*>; criteria and title adjusted.
+- 2026-12-11: Backlog -> Doing.
