@@ -24,9 +24,9 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The prose names the option, the properties, the `Depth` values and the `OPTIONS` answer.
-- [ ] One example serves WebDAV and shows the `curl -X PROPFIND` line.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The prose names the option, the properties, the `Depth` values and the `OPTIONS` answer.
+- [x] One example serves WebDAV and shows the `curl -X PROPFIND` line.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
