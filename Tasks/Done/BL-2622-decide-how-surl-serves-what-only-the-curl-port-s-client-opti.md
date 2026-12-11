@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0210-how-surl-serves-what-only-the-curl-ports-client-options-ask-for.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2622 — Decide how Surl serves what only the Curl port's client options ask for
 
@@ -46,3 +46,4 @@ Most of these features ride original schemes (`http`, `https`, `sftp`, `ws`), so
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0210 decides how surl serves features only the Curl port's client options ask for: three kinds, spec oracle, placement, opt-in, SURL_EXTENSIONS scope
