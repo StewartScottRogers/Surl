@@ -1,8 +1,7 @@
-using Surl.Cli;
 using Surl.Core;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// A test reads the LDAP directory back as LDIF through <see cref="ComposedStores"/> (ADR-0164 decision 9,
@@ -11,8 +10,6 @@ namespace Surl.Composition;
 [TestClass]
 public sealed class ComposedStoresDirectoryReadTests
 {
-    private const string ListenUrl = "ldap://127.0.0.1:0";
-
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
@@ -54,13 +51,6 @@ public sealed class ComposedStoresDirectoryReadTests
         Assert.AreEqual(ComposedReadOutcome.TooLarge, running.Stores.ReadDirectoryLdif().Outcome);
     }
 
-    private async Task<ComposedServing> ComposeAsync()
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            CommandLineParser.Parse(["--allow-anonymous", ListenUrl]).CommandLine!,
-            new StartTestSeams(new FakeListenerFactory()).Seams,
-            TestContext.CancellationToken);
-        Assert.IsNull(start.Failure);
-        return start.Serving!;
-    }
+    private static Task<TestStoreInstance> ComposeAsync() =>
+        Task.FromResult(TestStoreInstance.Create(allowAnonymous: true, withDirectory: true));
 }

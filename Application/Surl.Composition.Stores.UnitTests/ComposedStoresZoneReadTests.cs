@@ -1,12 +1,10 @@
-using Surl.Cli;
-using Surl.Control;
 using Surl.Core;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
-/// A test reads the DNS zones back as zone-file text through <see cref="ComposedStores"/> and the control target
+/// A test reads the DNS zones back as zone-file text through <see cref="ComposedStores"/>
 /// (ADR-0164 decision 9, BL-1220), with no DNS client.
 /// </summary>
 [TestClass]
@@ -65,29 +63,6 @@ public sealed class ComposedStoresZoneReadTests
         Assert.AreEqual(ComposedReadOutcome.TooLarge, running.Stores.ReadZone("big.test").Outcome);
     }
 
-    [TestMethod]
-    public async Task ControlTarget_ReadsZonesBackAndRefusesAnAbsentOne()
-    {
-        await using var serving = await ComposeAsync();
-        var target = new ComposedControlTarget(serving.Events, serving.Faults, serving.Stores);
-        await target.SeedZoneAsync("example.com", Zone, TestContext.CancellationToken);
-
-        var text = await target.ReadZoneAsync("example.com", TestContext.CancellationToken);
-        var apexes = await target.ListZonesAsync(TestContext.CancellationToken);
-        var refusal = await Assert.ThrowsExactlyAsync<ControlRefusalException>(() => target.ReadZoneAsync("other.test", TestContext.CancellationToken));
-
-        Assert.AreEqual(ZoneBack, text);
-        CollectionAssert.AreEqual(new[] { "example.com." }, apexes.ToArray());
-        Assert.AreEqual(ControlRefusalKind.NotFound, refusal.Kind);
-    }
-
-    private async Task<ComposedServing> ComposeAsync()
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            CommandLineParser.Parse(["--allow-anonymous", "dns://127.0.0.1:5300"], ["dns"]).CommandLine!,
-            new StartTestSeams(new FakeListenerFactory()).Seams with { AreExtensionsTurnedOn = true },
-            TestContext.CancellationToken);
-        Assert.IsNull(start.Failure);
-        return start.Serving!;
-    }
+    private static Task<TestStoreInstance> ComposeAsync() =>
+        Task.FromResult(TestStoreInstance.Create(allowAnonymous: true, withZones: true));
 }

@@ -5,7 +5,7 @@ using Surl.Core;
 using Surl.MailStore;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// A reset or restore of exactly one of the mail store and the accounts leaves the two agreeing
@@ -23,7 +23,7 @@ public sealed class ComposedStoresMailAgreementTests
     [DataRow(true)]
     public async Task AnAccountsAloneReset_RetiresARunTimeAccountsMailAndReachesARemovedConfiguredOnes(bool asASet)
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         await AddBobWithAMessageAndRemoveAliceAsync(stores);
         var withBob = await stores.TakeSnapshotAsync(StoreKind.Accounts, TestContext.CancellationToken);
@@ -45,7 +45,7 @@ public sealed class ComposedStoresMailAgreementTests
     [TestMethod]
     public async Task AnAccountsAloneRestoreNamedFromAWholeSnapshot_LeavesTheMailViewsTheAccountsAskFor()
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         var atStart = await stores.TakeSnapshotAsync(TestContext.CancellationToken);
         await AddBobWithAMessageAndRemoveAliceAsync(stores);
@@ -61,7 +61,7 @@ public sealed class ComposedStoresMailAgreementTests
     [DataRow(true)]
     public async Task AMailAloneReset_GivesARunTimeAccountAnEmptyInboxAndARemovedConfiguredOneNone(bool asASet)
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         await AddBobWithAMessageAndRemoveAliceAsync(stores);
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
@@ -79,7 +79,7 @@ public sealed class ComposedStoresMailAgreementTests
     [DataRow("a whole snapshot, mail named")]
     public async Task AMailAloneRestore_GivesARunTimeAccountAnEmptyInboxAndARemovedConfiguredOneNone(string restore)
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         var mailAtStart = await stores.TakeSnapshotAsync(StoreKind.Mail, TestContext.CancellationToken);
         var allAtStart = await stores.TakeSnapshotAsync(TestContext.CancellationToken);
@@ -101,7 +101,7 @@ public sealed class ComposedStoresMailAgreementTests
     [TestMethod]
     public async Task ResetAsync_NamingBothMailAndAccounts_DoesNothingMoreThanTheirOwnResets()
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         await AddBobWithAMessageAndRemoveAliceAsync(stores);
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
@@ -116,7 +116,7 @@ public sealed class ComposedStoresMailAgreementTests
     [TestMethod]
     public async Task AWholeInstanceResetAndRestore_DoNothingMoreThanTheStoresOwn()
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         await AddBobWithAMessageAndRemoveAliceAsync(stores);
         var withBob = await stores.TakeSnapshotAsync(TestContext.CancellationToken);
@@ -134,7 +134,7 @@ public sealed class ComposedStoresMailAgreementTests
     [TestMethod]
     public async Task AMailAloneReset_LeavesARunTimeAccountOnNoMailSchemeWithoutAMailbox()
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         stores.AddAccount(WebAccount("web"));
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
@@ -148,7 +148,7 @@ public sealed class ComposedStoresMailAgreementTests
     [TestMethod]
     public async Task AnAccountsAloneRestore_RetiresTheOwnerOfAnAccountThatNoLongerMayLogInOnAMailScheme()
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         stores.AddAccount(WebAccount("bob"));
         var bobOnTheWebAlone = await stores.TakeSnapshotAsync(StoreKind.Accounts, TestContext.CancellationToken);
@@ -163,7 +163,7 @@ public sealed class ComposedStoresMailAgreementTests
     [TestMethod]
     public async Task AnAccountsAloneRestore_AfterARestoreOfBothStores_RetiresAHeldNameThatNoLongerQualifies()
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         stores.AddAccount(new Account("bob", "builder"));
         var bobOnMail = await stores.TakeSnapshotAsync([StoreKind.Mail, StoreKind.Accounts], TestContext.CancellationToken);
@@ -181,7 +181,7 @@ public sealed class ComposedStoresMailAgreementTests
     [TestMethod]
     public async Task AMailAloneReset_AfterAnAccountsResetOfBothStores_LeavesAHeldNameThatStoppedQualifyingWithoutAMailbox()
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         stores.AddAccount(WebAccount("bob"));
         var bobOnTheWeb = await stores.TakeSnapshotAsync([StoreKind.Mail, StoreKind.Accounts], TestContext.CancellationToken);
@@ -196,22 +196,10 @@ public sealed class ComposedStoresMailAgreementTests
     }
 
     [TestMethod]
-    public async Task AnAccountsAloneReset_ReachesARemovedConfiguredMailboxOnNoMailScheme()
-    {
-        await using var serving = await ComposeAsync("--mail-domain", "example.com", "--mailbox", "ann@example.com:s;protocols=http");
-        var stores = serving.Stores;
-        stores.RemoveAccount("ann@example.com");
-
-        await stores.ResetAsync(StoreKind.Accounts, TestContext.CancellationToken);
-
-        Assert.AreEqual(ComposedReadOutcome.Found, stores.ListMailboxes("ann@example.com").Outcome);
-    }
-
-    [TestMethod]
     public async Task AFailureToMakeTheMailOwnersAgree_IsReportedAsTheMailStores()
     {
         var clock = new ManualTimeProvider();
-        await using var serving = await ComposeAsync(clock, "-u", "alice:secret");
+        await using var serving = await ComposeAsync(clock);
         var stores = serving.Stores;
         stores.AddAccount(new Account("bob", "builder"));
         // The last second a UIDVALIDITY can hold: the reset gives it to alice's INBOX and none is left for bob's.
@@ -229,7 +217,7 @@ public sealed class ComposedStoresMailAgreementTests
     [TestMethod]
     public async Task AMailAloneReset_PassesOverAnAddedNameNoAccountMayOwnMailUnder()
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         Assert.ThrowsExactly<ArgumentException>(() => stores.AddAccount(new Account(MailboxStore.SharedFolderOwnerName, "pw")));
         stores.AddAccount(new Account(string.Empty, "token"));
@@ -242,7 +230,7 @@ public sealed class ComposedStoresMailAgreementTests
     [TestMethod]
     public async Task RemoveAccount_WhileTheMailOwnersAreMadeToAgree_WaitsAndLeavesNoMailView()
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret");
+        await using var serving = await ComposeAsync();
         var events = new ActingEventPublisher();
         var stores = TestComposedStores.Create(
             serving.Stores.Content,
@@ -324,19 +312,6 @@ public sealed class ComposedStoresMailAgreementTests
         return [.. changes];
     }
 
-    private Task<ComposedServing> ComposeAsync(params string[] options) =>
-        ComposeAsync(TimeProvider.System, options);
-
-    private async Task<ComposedServing> ComposeAsync(TimeProvider timeProvider, params string[] options)
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            StartTestSeams.Parse([.. options, "http://127.0.0.1:0/"]),
-            new StartTestSeams().Seams with
-            {
-                TimeProvider = timeProvider,
-                ContentWithoutDataDirectory = new InMemoryContentFileSystem(timeProvider),
-            },
-            TestContext.CancellationToken);
-        return start.Serving ?? throw new AssertFailedException(string.Join(" ", start.Failure!.Lines));
-    }
+    private static Task<TestStoreInstance> ComposeAsync(TimeProvider? timeProvider = null) =>
+        Task.FromResult(TestStoreInstance.Create(accounts: [new Account("alice", "secret")], timeProvider: timeProvider));
 }

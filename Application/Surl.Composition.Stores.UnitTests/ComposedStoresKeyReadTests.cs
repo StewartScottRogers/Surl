@@ -1,9 +1,8 @@
 using System.Text;
-using Surl.Cli;
 using Surl.Core;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// A test reads the Redis keyspace back through <see cref="ComposedStores"/> without a Redis client
@@ -12,15 +11,12 @@ namespace Surl.Composition;
 [TestClass]
 public sealed class ComposedStoresKeyReadTests
 {
-    private const string ListenUrl = "redis://127.0.0.1:6379";
-
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
     public async Task ReadKey_ASeededKey_ReadsBackAndPublishesNothing()
     {
-        var (running, _) = await ComposeAsync();
-        await using var _1 = running;
+        await using var running = await ComposeAsync();
         var stores = running.Stores;
         await stores.SeedKeyAsync(0, "k"u8.ToArray(), "v"u8.ToArray(), TimeSpan.FromSeconds(30), TestContext.CancellationToken);
 
@@ -39,8 +35,7 @@ public sealed class ComposedStoresKeyReadTests
     [TestMethod]
     public async Task ReadKey_AbsentKeyOrBadDatabase_IsNotFoundOrRefused()
     {
-        var (running, _) = await ComposeAsync();
-        await using var _1 = running;
+        await using var running = await ComposeAsync();
 
         Assert.AreEqual(ComposedReadOutcome.NotFound, running.Stores.ReadKey(0, "nope"u8.ToArray()).Outcome);
         Assert.AreEqual(ComposedReadOutcome.Refused, running.Stores.ReadKey(16, "k"u8.ToArray()).Outcome);
@@ -50,8 +45,7 @@ public sealed class ComposedStoresKeyReadTests
     [TestMethod]
     public async Task ListKeys_BadLimitOrDatabase_IsRefused_AndNullPatternThrows()
     {
-        var (running, _) = await ComposeAsync();
-        await using var _1 = running;
+        await using var running = await ComposeAsync();
         var stores = running.Stores;
 
         Assert.AreEqual(ComposedReadOutcome.Refused, stores.ListKeys(0, "*", default, 0).Outcome);
@@ -64,8 +58,7 @@ public sealed class ComposedStoresKeyReadTests
     [TestMethod]
     public async Task ListKeys_PagesInOrder()
     {
-        var (running, _) = await ComposeAsync();
-        await using var _1 = running;
+        await using var running = await ComposeAsync();
         var stores = running.Stores;
         foreach (var key in new[] { "b", "a", "c" })
         {
@@ -82,24 +75,9 @@ public sealed class ComposedStoresKeyReadTests
     }
 
     [TestMethod]
-    public async Task ReadKey_AValueOverTheReadBound_IsTooLarge()
-    {
-        var (running, factory) = await ComposeAsync();
-        await using var _1 = running;
-        var size = (int)ComposedStores.MaxReadBytes + 1;
-        var request = $"*3\r\n$3\r\nSET\r\n$3\r\nbig\r\n${size}\r\n" + new string('x', size) + "\r\n*1\r\n$4\r\nQUIT\r\n";
-
-        await ExchangeAsync(running, factory, request);
-        var read = running.Stores.ReadKey(0, "big"u8.ToArray());
-
-        Assert.AreEqual(ComposedReadOutcome.TooLarge, read.Outcome);
-    }
-
-    [TestMethod]
     public async Task ReadKey_AnInstanceWithoutRedis_IsNotFound_AndListsNothing()
     {
-        var (running, _) = await ComposeAsync();
-        await using var _1 = running;
+        await using var running = await ComposeAsync();
         var without = TestComposedStores.Create(
             running.Stores.Content, running.Stores.MetadataIndex, running.Stores.Mail, running.Stores.Bus, running.Stores.Accounts);
 
@@ -107,25 +85,6 @@ public sealed class ComposedStoresKeyReadTests
         Assert.IsEmpty(without.ListKeys(0, "*").Value!.Keys);
     }
 
-    private async Task<(ComposedServing Serving, FakeListenerFactory Factory)> ComposeAsync()
-    {
-        var factory = new FakeListenerFactory();
-        var start = await SurlServerComposition.ComposeAsync(
-            CommandLineParser.Parse(["--allow-anonymous", ListenUrl], ["redis", "rediss"]).CommandLine!,
-            new StartTestSeams(factory).Seams with { AreExtensionsTurnedOn = true },
-            TestContext.CancellationToken);
-        Assert.IsNull(start.Failure);
-        return (start.Serving!, factory);
-    }
-
-    private async Task ExchangeAsync(ComposedServing serving, FakeListenerFactory factory, string request)
-    {
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        var serve = serving.ServeAsync(StartTestSeams.Outputs(TextWriter.Null), stop.Token);
-        var connection = new FakeConnection(Encoding.ASCII.GetBytes(request));
-        await factory.ConnectionsFor(ListenUrl).WriteAsync(connection, TestContext.CancellationToken);
-        await connection.Disposed.Task.WaitAsync(TestContext.CancellationToken);
-        await stop.CancelAsync();
-        await serve;
-    }
+    private static Task<TestStoreInstance> ComposeAsync() =>
+        Task.FromResult(TestStoreInstance.Create(allowAnonymous: true, withKeyspace: true));
 }

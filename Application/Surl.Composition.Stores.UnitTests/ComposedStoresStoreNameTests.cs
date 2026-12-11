@@ -1,7 +1,7 @@
 using Surl.Content;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// <see cref="ComposedStores"/> keys its registrations, snapshots and refusals by <see cref="StoreName"/>
@@ -141,12 +141,6 @@ public sealed class ComposedStoresStoreNameTests
         return Task.CompletedTask;
     }
 
-    private async Task<ComposedServing> ComposeAsync()
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            StartTestSeams.Parse("--allow-anonymous", "http://127.0.0.1:0/"),
-            new StartTestSeams().Seams with { ContentWithoutDataDirectory = new InMemoryContentFileSystem(TimeProvider.System) },
-            TestContext.CancellationToken);
-        return start.Serving!;
-    }
+    private static Task<TestStoreInstance> ComposeAsync() =>
+        Task.FromResult(TestStoreInstance.Create(allowAnonymous: true));
 }

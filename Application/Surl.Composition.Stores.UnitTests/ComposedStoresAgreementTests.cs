@@ -1,7 +1,7 @@
 using Surl.Content;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// A store's declared <see cref="StoreAgreement"/> runs after a reset or restore that covers exactly one of the two
@@ -74,33 +74,23 @@ public sealed class ComposedStoresAgreementTests
         CollectionAssert.AreEqual(new[] { "reset leader" }, log);
     }
 
-    private async Task<(ComposedStores Stores, List<string> Log)> ComposeWithTwoStoresAsync(bool agreementFails = false)
+    private Task<(ComposedStores Stores, List<string> Log)> ComposeWithTwoStoresAsync(bool agreementFails = false)
     {
-        var timeProvider = TimeProvider.System;
-        var start = await SurlServerComposition.ComposeAsync(
-            StartTestSeams.Parse(["http://127.0.0.1:0/"]),
-            new StartTestSeams().Seams with
-            {
-                TimeProvider = timeProvider,
-                ContentWithoutDataDirectory = new InMemoryContentFileSystem(timeProvider),
-            },
-            TestContext.CancellationToken);
-        var serving = start.Serving ?? throw new AssertFailedException(string.Join(" ", start.Failure!.Lines));
         List<string> log = [];
-        var built = serving.Stores;
+        var instance = TestStoreInstance.Create();
         var stores = TestComposedStores.Create(
-            built.Content,
-            built.MetadataIndex,
-            built.Mail,
-            built.Bus,
-            built.Accounts,
+            instance.Content,
+            instance.MetadataIndex,
+            instance.Mail,
+            instance.Bus,
+            instance.Accounts,
             additionalRegistrations:
             [
                 new LoggingStore(Leader, log, []),
                 new LoggingStore(Follower, log, [new StoreAgreement(Leader, _ => AgreeAsync(log, agreementFails))]),
             ]);
         log.Clear();
-        return (stores, log);
+        return Task.FromResult((stores, log));
     }
 
     private static Task AgreeAsync(List<string> log, bool fails)

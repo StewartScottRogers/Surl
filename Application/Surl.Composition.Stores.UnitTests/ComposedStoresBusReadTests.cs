@@ -3,7 +3,7 @@ using Surl.MessageBus;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// A test reads queue messages, retained messages and topic logs back through <see cref="ComposedStores"/>
@@ -113,12 +113,6 @@ public sealed class ComposedStoresBusReadTests
         Assert.ThrowsExactly<ArgumentNullException>(() => stores.ReadLog(null!));
     }
 
-    private async Task<ComposedServing> ComposeAsync()
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            StartTestSeams.Parse(["--allow-anonymous", "http://127.0.0.1:0/"]),
-            new StartTestSeams().Seams,
-            TestContext.CancellationToken);
-        return start.Serving!;
-    }
+    private static Task<TestStoreInstance> ComposeAsync() =>
+        Task.FromResult(TestStoreInstance.Create(allowAnonymous: true));
 }

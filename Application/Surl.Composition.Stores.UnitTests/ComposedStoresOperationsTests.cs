@@ -1,8 +1,7 @@
-using Surl.Cli;
 using Surl.Core;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// Describing and running a held store's operations by name (ADR-0200 decision 5, BL-2478), over test-only stores
@@ -131,7 +130,7 @@ public sealed class ComposedStoresOperationsTests
     private static Dictionary<string, StoreArgumentValue> Titled(string title) =>
         new() { ["title"] = StoreArgumentValue.Text(title) };
 
-    private static ComposedStores StoresWith(ComposedServing serving, params ISurlStore[] additional) =>
+    private static ComposedStores StoresWith(TestStoreInstance serving, params ISurlStore[] additional) =>
         TestComposedStores.Create(
             serving.Stores.Content,
             serving.Stores.MetadataIndex,
@@ -140,16 +139,8 @@ public sealed class ComposedStoresOperationsTests
             serving.Stores.Accounts,
             additionalRegistrations: additional);
 
-    private async Task<ComposedServing> ComposeAsync()
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            CommandLineParser.Parse(["--allow-anonymous", "http://127.0.0.1:8080"], []).CommandLine!,
-            new StartTestSeams(new FakeListenerFactory()).Seams,
-            TestContext.CancellationToken);
-        Assert.IsNull(start.Failure);
-
-        return start.Serving!;
-    }
+    private static Task<TestStoreInstance> ComposeAsync() =>
+        Task.FromResult(TestStoreInstance.Create(allowAnonymous: true));
 
     private sealed class CountingWriter : IStoreResultWriter
     {

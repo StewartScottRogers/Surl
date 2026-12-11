@@ -1,11 +1,12 @@
 using System.Text;
+using Surl.Authentication;
 using Surl.Content;
 using Surl.Core;
 using Surl.MailStore;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// A test reads delivered mail back through <see cref="ComposedStores"/> without an IMAP client
@@ -22,7 +23,7 @@ public sealed class ComposedStoresMailReadTests
     [TestMethod]
     public async Task ReadMessage_TwoSeededMessages_GiveTheirUidsSizesAndExactBytesInDeliveryOrder()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         await stores.SeedMailAsync("b@y", Encoding.ASCII.GetBytes(First), TestContext.CancellationToken);
         await stores.SeedMailAsync("b@y", Encoding.ASCII.GetBytes(Second), TestContext.CancellationToken);
@@ -46,7 +47,7 @@ public sealed class ComposedStoresMailReadTests
     [TestMethod]
     public async Task ListMessages_ALimitAndACursor_PageInUidOrder()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         await stores.SeedMailAsync("b@y", Encoding.ASCII.GetBytes(First), TestContext.CancellationToken);
         await stores.SeedMailAsync("b@y", Encoding.ASCII.GetBytes(Second), TestContext.CancellationToken);
@@ -63,7 +64,7 @@ public sealed class ComposedStoresMailReadTests
     [TestMethod]
     public async Task ListMessages_ALimitOutsideOneToAThousand_IsRefused()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = await ComposeAsync();
 
         Assert.AreEqual(ComposedReadOutcome.Refused, serving.Stores.ListMessages("b", "INBOX", 0, 0).Outcome);
         Assert.AreEqual(ComposedReadOutcome.Refused, serving.Stores.ListMessages("b", "INBOX", 0, 1001).Outcome);
@@ -72,7 +73,7 @@ public sealed class ComposedStoresMailReadTests
     [TestMethod]
     public async Task Reads_AnUnknownMailboxOrMessage_AreNotFound()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         await stores.SeedMailAsync("b@y", Encoding.ASCII.GetBytes(First), TestContext.CancellationToken);
 
@@ -88,7 +89,7 @@ public sealed class ComposedStoresMailReadTests
     [TestMethod]
     public async Task Reads_AnUnknownAccount_AreNotFound()
     {
-        await using var serving = await ComposeAsync("--allow-plaintext-auth", "-u", "alice:secret");
+        await using var serving = await ComposeAsync(allowAnonymous: false);
         var stores = serving.Stores;
 
         Assert.AreEqual(ComposedReadOutcome.NotFound, stores.ListMailboxes("nobody").Outcome);
@@ -99,7 +100,7 @@ public sealed class ComposedStoresMailReadTests
     [TestMethod]
     public async Task ReadMessage_AMessageLargerThanTheBound_IsRefusedNotTruncated()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         var big = new byte[(int)ComposedStores.MaxReadBytes + 1];
         Array.Fill(big, (byte)'x');
@@ -115,7 +116,7 @@ public sealed class ComposedStoresMailReadTests
     [TestMethod]
     public async Task Reads_LeaveFlagsUnchangedAndPublishNoStoreChange()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = await ComposeAsync();
         var stores = serving.Stores;
         await stores.SeedMailAsync("b@y", Encoding.ASCII.GetBytes(First), TestContext.CancellationToken);
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
@@ -131,12 +132,6 @@ public sealed class ComposedStoresMailReadTests
         Assert.IsFalse(subscription.TryRead(out _));
     }
 
-    private async Task<ComposedServing> ComposeAsync(params string[] options)
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            StartTestSeams.Parse([.. options, "http://127.0.0.1:0/"]),
-            new StartTestSeams().Seams with { ContentWithoutDataDirectory = new InMemoryContentFileSystem(TimeProvider.System) },
-            TestContext.CancellationToken);
-        return start.Serving!;
-    }
+    private static Task<TestStoreInstance> ComposeAsync(bool allowAnonymous = true) =>
+        Task.FromResult(TestStoreInstance.Create(allowAnonymous: allowAnonymous, accounts: allowAnonymous ? null : [new Account("alice", "secret")]));
 }
