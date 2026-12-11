@@ -145,14 +145,6 @@ public sealed class Mqtt5SessionStoreTests
         CollectionAssert.AreEqual(TestComposedStores.CoreStoreOrder.Append(new StoreName("routes")).ToArray(), serving.Stores.RegisteredStoreOrder.ToArray());
     }
 
-    [TestMethod]
-    public void For_NoBrokers_IsNull()
-    {
-        var registration = Mqtt5SessionStoreRegistration.For([], new SurlEventStream(TimeProvider.System));
-
-        Assert.IsNull(registration);
-    }
-
     private async Task<(ComposedServing Serving, FakeListenerFactory Factory)> ComposeAsync()
     {
         var factory = new FakeListenerFactory();

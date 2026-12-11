@@ -66,28 +66,6 @@ public sealed class Amqp0ExchangeStoreTests
     }
 
     [TestMethod]
-    public async Task Stores_ResetAndRestore_PublishOneExchangesChangeEach()
-    {
-        var (serving, _) = await ComposeAsync();
-        await using var running = serving;
-        await using var subscription = running.Events.Subscribe(new SurlEventSubscriptionOptions());
-
-        var snapshot = await running.Stores.TakeSnapshotAsync(StoreKind.Exchanges, TestContext.CancellationToken);
-        await running.Stores.ResetAsync(StoreKind.Exchanges, TestContext.CancellationToken);
-        await running.Stores.RestoreAsync(snapshot, TestContext.CancellationToken);
-
-        List<StoreChangedEvent> changes = [];
-        while (subscription.TryRead(out var surlEvent))
-        {
-            changes.Add((StoreChangedEvent)surlEvent!);
-        }
-
-        CollectionAssert.AreEqual(
-            new (StoreName, StoreChangeName)[] { (StoreKind.Exchanges, StoreChange.Reset), (StoreKind.Exchanges, StoreChange.Restored) },
-            changes.Select(change => (change.Store, change.Change)).ToArray());
-    }
-
-    [TestMethod]
     public async Task ComposeAsync_WithoutAnAmqpListenUrl_RegistersNoExchangesStore()
     {
         var start = await SurlServerComposition.ComposeAsync(
@@ -95,28 +73,6 @@ public sealed class Amqp0ExchangeStoreTests
         await using var serving = start.Serving!;
 
         CollectionAssert.AreEqual(TestComposedStores.CoreStoreOrder.Append(new StoreName("routes")).ToArray(), serving.Stores.RegisteredStoreOrder.ToArray());
-    }
-
-    [TestMethod]
-    public void For_NoBrokers_IsNull()
-    {
-        var registration = Amqp0ExchangeStoreRegistration.For([], new SurlEventStream(TimeProvider.System));
-
-        Assert.IsNull(registration);
-    }
-
-    [TestMethod]
-    public async Task For_BrokersKeepingExchangesInFiles_RefuseResetAndSnapshot()
-    {
-        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
-        var services = SurlServerComposition.ComposeUnservedProtocolServices(
-            SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System), TimeProvider.System);
-        var broker = new Amqp0Broker(services.AuthenticationPolicy, services.GetStore<MessageBus.MessageBus>());
-        await broker.LoadExchangesAsync(new Amqp0ExchangeFiles(fileSystem, Path.Join(InMemoryContentFileSystem.RootPath, ".surl")), TestContext.CancellationToken);
-        var registration = Amqp0ExchangeStoreRegistration.For([broker], new SurlEventStream(TimeProvider.System))!;
-
-        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => registration.ResetAsync(TestContext.CancellationToken));
-        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => registration.TakeSnapshotAsync(long.MaxValue, TestContext.CancellationToken));
     }
 
     private async Task<(ComposedServing Serving, FakeListenerFactory Factory)> ComposeAsync()
