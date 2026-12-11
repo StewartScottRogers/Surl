@@ -8,7 +8,7 @@ depends-on: [BL-2553]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2554 — Move the store registrations to Composition.Stores
 
@@ -22,11 +22,11 @@ Plan C3 (section 3), S1 in section 2.2: all `*StoreRegistration.cs` (about 22) a
 
 ## Acceptance criteria
 
-- [ ] All `*StoreRegistration.cs` files, `CoreStoreRegistrations` and their tests are in the Stores projects; none remain in Composition.
-- [ ] `dotnet build Surl.slnx -warnaserror` is clean and Comp and Stores fast tests pass.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` and `-Library Surl.Composition.Stores.UnitLibrary` (full assembly names) show 100% line and branch coverage, complexity 10 or under, CRAP 30 or under.
-- [ ] `ProtocolIsolationTests` pass.
-- [ ] Internal members that crossed the boundary are listed in Notes.
+- [x] All `*StoreRegistration.cs` files, `CoreStoreRegistrations` and their tests are in the Stores projects; none remain in Composition.
+- [x] `dotnet build Surl.slnx -warnaserror` is clean and Comp and Stores fast tests pass.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` and `-Library Surl.Composition.Stores.UnitLibrary` (full assembly names) show 100% line and branch coverage, complexity 10 or under, CRAP 30 or under.
+- [x] `ProtocolIsolationTests` pass.
+- [x] Internal members that crossed the boundary are listed in Notes.
 
 ## Notes
 
@@ -45,3 +45,4 @@ Internal members that crossed the boundary (31, made public with XML docs): 25 t
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10 16:49: Work started in a worktree.
+- 2026-12-10: Doing -> Done. Registrations, core registrations and their pure tests moved to Composition.Stores; coverage 100/100 both libraries
