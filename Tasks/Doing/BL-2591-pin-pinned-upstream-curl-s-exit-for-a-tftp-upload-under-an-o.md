@@ -36,11 +36,11 @@ A live conformance test proves what pinned upstream curl 8.21.0 does when its TF
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlFetchesFromSurlOverTftpTests` has a test `Upload_OutOfSpaceFault_<Outcome>` whose comment gives
+- [x] `UpstreamCurlFetchesFromSurlOverTftpTests` has a test `Upload_OutOfSpaceFault_<Outcome>` whose comment gives
       the measured exit code, stderr, the packet ERROR 3 replaced, and the pinned build, citing BL-2591.
-- [ ] It asserts the exit code and the exact trimmed stderr measured, or the follow-up task named above is filed.
-- [ ] It asserts the upload was not stored (a read of the same name fails as a missing file does).
-- [ ] The test passes with `dotnet test Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~UpstreamCurlFetchesFromSurlOverTftpTests"`,
+- [x] It asserts the exit code and the exact trimmed stderr measured, or the follow-up task named above is filed.
+- [x] It asserts the upload was not stored (a read of the same name fails as a missing file does).
+- [x] The test passes with `dotnet test Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~UpstreamCurlFetchesFromSurlOverTftpTests"`,
       and `dotnet build Conformance/Surl.Conformance.UnitTests -warnaserror` is clean.
 
 ## Notes

@@ -75,6 +75,36 @@ public sealed class UpstreamCurlFetchesFromSurlOverTftpTests
         }
     }
 
+    [TestMethod]
+    public async Task Upload_OutOfSpaceFault_ExitsRemoteDiskFullAndStoresNothing()
+    {
+        // BL-2591, measured with the pinned curl 8.21.0 (x86_64-w64-mingw32) in UpstreamCurlBuilds.json:
+        // the upload exits 70 (CURLE_REMOTE_DISK_FULL) and stderr is "curl: (70) Disk full or allocation
+        // exceeded", the text of ERROR 3. The fault is met at the commit (ADR-0129 Amendment 2 item 2), so the
+        // ERROR replaces the ACK of the last DATA block (block 1 of this one-block file), not the OACK.
+        // A read of the same name then exits 68 with "curl: (68) TFTP: File Not Found" and no bytes.
+        var localDirectory = Directory.CreateTempSubdirectory("surl-conformance-fault-");
+        try
+        {
+            var localFile = Path.Combine(localDirectory.FullName, "full.bin");
+            await File.WriteAllBytesAsync(localFile, "surl out of space"u8.ToArray(), TestContext.CancellationToken);
+            await using var surl = await SurlOnLoopback.StartInMemoryAsync(
+                "tftp", ["--allow-uploads", "--fault", "out-of-space;scheme=tftp;path=/full.bin"], TestContext.CancellationToken);
+            var upload = await PinnedUpstreamCurl.RunAsync(TestContext, ["-sS", "-T", localFile, surl.UrlOf("full.bin")]);
+            var read = await PinnedUpstreamCurl.RunAsync(TestContext, ["-sS", surl.UrlOf("full.bin")]);
+
+            Assert.AreEqual(70, upload.ExitCode, upload.StandardError);
+            Assert.AreEqual("curl: (70) Disk full or allocation exceeded", upload.StandardError.Trim());
+            Assert.AreEqual(68, read.ExitCode, read.StandardError);
+            Assert.AreEqual("curl: (68) TFTP: File Not Found", read.StandardError.Trim());
+            Assert.IsEmpty(read.StandardOutput);
+        }
+        finally
+        {
+            localDirectory.Delete(recursive: true);
+        }
+    }
+
     // Measures, with the pinned build, the exit code a surl serving an empty directory on disk
     // answers a read of a missing file with, and asserts a fresh in-memory surl answers the same.
     private async Task AssertFreshInMemorySurlAnswersAsMissingAsync(string fileName)
