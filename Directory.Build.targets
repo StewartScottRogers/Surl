@@ -1,0 +1,15 @@
+<Project>
+
+  <!--
+    ADR-0207 layer 2 (NFR-019): the planted peer-disclosure values live in one file,
+    Foundation/Surl.Protocol.Abstractions.UnitTests/PlantedPeerSecrets.cs. A test project that sets
+    UsesPlantedPeerSecrets to true links that file in, and no other project does. It is a link, not a
+    project reference, so test projects stay independent of one another. The project that owns the file
+    already compiles it, so it is not linked into itself.
+  -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.UnitTests')) And '$(UsesPlantedPeerSecrets)' == 'true' And '$(MSBuildProjectName)' != 'Surl.Protocol.Abstractions.UnitTests'">
+    <Compile Include="$(MSBuildThisFileDirectory)Foundation\Surl.Protocol.Abstractions.UnitTests\PlantedPeerSecrets.cs"
+             Link="PlantedPeerSecrets.cs" />
+  </ItemGroup>
+
+</Project>
