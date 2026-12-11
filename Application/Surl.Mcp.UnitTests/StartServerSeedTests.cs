@@ -1,4 +1,6 @@
+using System.Text;
 using System.Text.Json;
+using Surl.Api;
 using Surl.McpServing;
 
 namespace Surl.Mcp;
@@ -187,6 +189,79 @@ public sealed class StartServerSeedTests
         StoreToolsTests.AssertFailure(result, expected);
         Assert.IsNull(result.StructuredContent);
         await AssertNoServerAsync(host);
+    }
+
+    [TestMethod]
+    public void InputSchema_DeclaresSeedsAsAtMost64StringsNamingTheSeedGrammarAndListStoreOperations()
+    {
+        using var schema = JsonDocument.Parse(StartServerTool.InputSchema);
+
+        var seeds = schema.RootElement.GetProperty("properties").GetProperty("seeds");
+
+        Assert.AreEqual("array", seeds.GetProperty("type").GetString());
+        Assert.AreEqual("string", seeds.GetProperty("items").GetProperty("type").GetString());
+        Assert.AreEqual(64, seeds.GetProperty("maxItems").GetInt32());
+        StringAssert.Contains(seeds.GetProperty("description").GetString(), "--seed");
+        StringAssert.Contains(seeds.GetProperty("description").GetString(), "list_store_operations");
+    }
+
+    [TestMethod]
+    public async Task StartServer_ARoutesSeed_AnswersAPostWithTheSeededBody()
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            "POST /rpc HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            arguments = new[] { "--allow-anonymous" },
+            seeds = new[] { "routes:add_route;method=POST;path=/rpc;status=200;content_type=application/json;body={\"jsonrpc\":\"2.0\",\"result\":1,\"id\":1}" },
+        });
+
+        var started = await CallAsync(host.StartServer, arguments);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var reply = Encoding.ASCII.GetString(connection.WrittenToClient);
+        StringAssert.StartsWith(reply, "HTTP/1.1 200 OK\r\n");
+        StringAssert.Contains(reply, "application/json");
+        StringAssert.EndsWith(reply, "{\"jsonrpc\":\"2.0\",\"result\":1,\"id\":1}");
+    }
+
+    [TestMethod]
+    public async Task StartServer_ASeedInArguments_StillWorksAndComesAfterThoseInSeeds()
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            "GET /b HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            arguments = new[] { "--allow-anonymous", "--seed", "routes:add_route;method=GET;path=/b;status=200;content_type=text/plain;body=fromarguments" },
+            seeds = new[] { "routes:add_route;method=GET;path=/a;status=200;content_type=text/plain;body=fromseeds" },
+        });
+
+        var started = await CallAsync(host.StartServer, arguments);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        StringAssert.EndsWith(Encoding.ASCII.GetString(connection.WrittenToClient), "fromarguments");
+    }
+
+    [TestMethod]
+    public async Task StartServer_ASeedTheStoreRefuses_IsAnErrorWithItsTextLeavesNoServerAndUsesNoSlot()
+    {
+        await using var host = NewHost(new SurlMcpHostSettings { MaxServers = 1 });
+
+        var result = await CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://127.0.0.1:0"], "arguments": ["--allow-anonymous"], "seeds": ["routes:no_such_operation;x=1"]}""");
+
+        Assert.IsTrue(result.IsError);
+        Assert.IsNotEmpty(Assert.ContainsSingle(result.TextContent));
+        await AssertNoServerAsync(host);
+        var next = await CallAsync(host.StartServer, """{"listen_urls": ["http://127.0.0.1:0"]}""");
+        Assert.IsFalse(next.IsError, next.TextContent.FirstOrDefault());
     }
 
     private static McpTestHost NewHost(SurlMcpHostSettings? settings = null) => new(settings, areExtensionsTurnedOn: true);

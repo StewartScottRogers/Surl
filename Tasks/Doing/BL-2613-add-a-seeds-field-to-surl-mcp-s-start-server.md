@@ -26,12 +26,12 @@ Oracle: upstream curl, for the HTTP answers (BL-2615). This task is host plumbin
 
 ## Acceptance criteria
 
-- [ ] `start_server`'s input schema has `seeds` (an array of strings) with a description naming the `--seed` grammar and `list_store_operations`.
-- [ ] A test in `StartServerSeedTests.cs` starts an `http` server with `seeds: ["routes:add_route;method=POST;path=/rpc;status=200;content_type=application/json;body={\"jsonrpc\":\"2.0\",\"result\":1,\"id\":1}"]`. A POST to `/rpc` is answered with that body.
-- [ ] A test shows that `--seed` given in `arguments` still works as before.
-- [ ] A seed the store refuses is `isError` with its text. Nothing is left running, and no `MaxServers` slot is used (a test).
-- [ ] The `start_server` entry in `Application/Surl.Mcp.UnitLibrary/CLAUDE.md` names `seeds`.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Mcp.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `start_server`'s input schema has `seeds` (an array of strings) with a description naming the `--seed` grammar and `list_store_operations`.
+- [x] A test in `StartServerSeedTests.cs` starts an `http` server with `seeds: ["routes:add_route;method=POST;path=/rpc;status=200;content_type=application/json;body={\"jsonrpc\":\"2.0\",\"result\":1,\"id\":1}"]`. A POST to `/rpc` is answered with that body.
+- [x] A test shows that `--seed` given in `arguments` still works as before.
+- [x] A seed the store refuses is `isError` with its text. Nothing is left running, and no `MaxServers` slot is used (a test).
+- [x] The `start_server` entry in `Application/Surl.Mcp.UnitLibrary/CLAUDE.md` names `seeds`.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Mcp.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 

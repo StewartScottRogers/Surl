@@ -28,6 +28,8 @@ public static class StartServerTool
         "Start a Surl protocol server that listens on the given URLs and answers clients as `surl` with the same "
         + "options would. Returns its ID and the URLs it bound. Use port 0 to let the system choose a free port. "
         + "Read the `surl://aihelp` resources for every scheme and option. "
+        + "Script answers with seeds, one --seed item each (for example a routes:add_route seed that answers a POST); "
+        + "list_store_operations lists what a store takes. "
         + "Seed Redis keys with redis_keys, LDAP entries with directory_ldif and DNS zones with dns_zones; they are "
         + "held before any listener binds and `reset_server` returns the server to them. A seed a store refuses, "
         + "or one for a store no listen URL serves, starts nothing and is answered with the store's words, which for "
@@ -50,6 +52,8 @@ public static class StartServerTool
               "description": "In-memory content: '/'-separated relative path -> base64 bytes" },
             "cookies": { "type": "array", "items": { "type": "string" }, "maxItems": 64,
               "description": "surl --set-cookie values, one per cookie, e.g. session=t1;Path=/;HttpOnly" },
+            "seeds": { "type": "array", "items": { "type": "string" }, "maxItems": 64,
+              "description": "surl --seed values, one per seed, applied in order before any --seed in arguments, e.g. routes:add_route;method=POST;path=/rpc;status=200;content_type=application/json;body={\"ok\":true}. Each is <store>:<operation>;key=value;...; list_store_operations names the stores and operations" },
             "redis_keys": { "type": "array",
               "description": "Redis string keys held at start, each as set_key takes it",
               "items": { "type": "object",
@@ -120,6 +124,7 @@ public static class StartServerTool
             TimeProvider = servers.TimeProvider,
         };
         AddAll(options.Cookies, ReadStrings(arguments, "cookies"));
+        AddAll(options.Seeds, ReadStrings(arguments, "seeds"));
         var contentFailure = AddFiles(options, arguments) ?? StartTimeSeedArguments.AddTo(options, arguments);
         return contentFailure is not null
             ? McpToolResult.FromFailure(contentFailure)

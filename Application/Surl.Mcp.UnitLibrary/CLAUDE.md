@@ -16,7 +16,10 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
 - The tools, each a static class whose `Create(RunningSurlServers)` returns an `McpTool` with its hand-written
   description and input schema:
   - `StartServerTool` (`start_server`): `listen_urls`, `arguments` (surl's own words), `files` (UTF-8 text),
-    `files_base64` and `cookies` (at most 64, each the text `--set-cookie` takes, passed to
+    `files_base64`, `seeds` (at most 64 `--seed` items, each `<store>:<operation>;key=value;...`, passed in order to
+    `SurlServerOptions.Seeds` before any `--seed` in `arguments`; ADR-0201 amendment 2026-12-11, BL-2613; a seed the
+    store refuses is the `SurlSeedRefusedException` result below, a malformed one the start refusal with `surl`'s
+    `--seed` text) and `cookies` (at most 64, each the text `--set-cookie` takes, passed to
     `SurlServerOptions.Cookies`, ADR-0189; a bad entry is the start refusal below with `surl`'s
     `option --set-cookie: ...` text). It checks the listen URLs and words with `StartServerSafetyCheck`, then
     starts with exchanges recorded
