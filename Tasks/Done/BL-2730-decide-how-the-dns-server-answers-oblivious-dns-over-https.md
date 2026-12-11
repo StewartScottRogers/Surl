@@ -8,7 +8,7 @@ depends-on: [BL-2622, BL-2675]
 touches: [Documentation/Planning/Decisions/ADR-0222-the-dns-server-answers-oblivious-dns-over-https.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md, Documentation/Planning/Decisions/ADR-0002-mirror-the-curl-ports-project-map.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2730 — Decide how the DNS server answers Oblivious DNS over HTTPS
 
@@ -53,3 +53,4 @@ DnsQuery is an extended server, so its unit tests replay bytes written from the 
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0222 decides ODoH target and proxy on the DoH listener; BL-2805 and BL-2806 filed, BL-2731 to BL-2737 and BL-2785 adjusted
