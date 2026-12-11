@@ -689,8 +689,15 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             dataConnection.Abort();
             return fileRead || destination.ConnectionWriteFailed
                 ? NoteFailedTransfer(TransferAborted, "The client closed the data connection before the whole file was sent; the data connection was reset.")
-                : NoteFailedTransfer(FileUnreadable, $"{mapping.Location} could not be read after 150 was sent ({exception.GetType().Name}: {exception.Message}); the data connection was reset.");
+                : NoteFailedTransfer(FileUnreadable, $"{mapping.Location} could not be read after 150 was sent", exception, "the data connection was reset.");
         }
+    }
+
+    // The failure's text goes to the operator's log only; the reply is the fixed one given (ADR-0207).
+    private string NoteFailedTransfer(string reply, string subject, Exception failure, string outcome)
+    {
+        context.Log.Note($"{subject} ({failure.GetType().Name}: {failure.Message}); {outcome}");
+        return reply;
     }
 
     private string NoteFailedTransfer(string reply, string note)
@@ -799,7 +806,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             upload.AbortConnection();
             return upload.ConnectionReadFailed
                 ? NoteFailedTransfer(TransferAborted, "The data connection failed before the whole upload arrived; the partial upload was deleted and the data connection was reset.")
-                : NoteFailedTransfer("451 Cannot write the file", $"{mapping.Location} could not be written ({exception.GetType().Name}: {exception.Message}); the partial upload was deleted and the data connection was reset.");
+                : NoteFailedTransfer("451 Cannot write the file", $"{mapping.Location} could not be written", exception, "the partial upload was deleted and the data connection was reset.");
         }
     }
 
@@ -852,7 +859,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
         }
         catch (Exception exception) when (IsFileSystemFailure(exception))
         {
-            return ReplyAsync(NoteFailedTransfer("451 The change could not be made", $"A file-management command failed ({exception.GetType().Name}: {exception.Message}); answered 451."));
+            return ReplyAsync(NoteFailedTransfer("451 The change could not be made", "A file-management command failed", exception, "answered 451."));
         }
     }
 

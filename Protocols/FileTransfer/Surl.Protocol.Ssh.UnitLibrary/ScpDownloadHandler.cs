@@ -60,7 +60,7 @@ internal sealed class ScpDownloadHandler(ContentStore store, ContentCaller calle
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
-            return await RefuseAsync(channel, "read error", failure.Message, cancellationToken);
+            return await RefuseAfterFailureAsync(channel, "read error", failure, cancellationToken);
         }
     }
 
@@ -153,6 +153,10 @@ internal sealed class ScpDownloadHandler(ContentStore store, ContentCaller calle
 
         return false;
     }
+
+    // The cause is the operator's: only the fixed reason is written to the client.
+    private Task<uint> RefuseAfterFailureAsync(ISshChannelDataStream channel, string reason, Exception cause, CancellationToken cancellationToken) =>
+        RefuseAsync(channel, reason, cause.Message, cancellationToken);
 
     private async Task<uint> RefuseAsync(ISshChannelDataStream channel, string reason, string? detail, CancellationToken cancellationToken)
     {

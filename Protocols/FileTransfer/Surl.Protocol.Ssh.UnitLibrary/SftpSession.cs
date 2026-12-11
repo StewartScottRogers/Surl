@@ -165,7 +165,7 @@ internal sealed partial class SftpSession(ContentStore store, ContentCaller call
         }
         catch (SftpSessionEndedException ended)
         {
-            return (1, ended.Message);
+            return (1, ended.Reason);
         }
     }
 
@@ -226,9 +226,9 @@ internal sealed partial class SftpSession(ContentStore store, ContentCaller call
         }
         catch (Exception failure) when (IsStoreFailure(failure))
         {
-            var message = WritingRequests.Contains(request.Type) ? "Write failed" : "Read failed";
+            var refusal = new SftpWriteFailure(WritingRequests.Contains(request.Type) ? "Write failed" : "Read failed", failure);
 
-            return Refuse(request, string.Empty, SftpStatusCode.Failure, message, failure.Message);
+            return Refuse(request, string.Empty, SftpStatusCode.Failure, refusal.Message, refusal.Reason);
         }
     }
 

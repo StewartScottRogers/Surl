@@ -59,5 +59,5 @@ internal sealed class SftpHandle(string path, ContentPathMapping mapping, IReadO
     /// reason - after which every request on the handle but <c>CLOSE</c> gets that answer;
     /// <see langword="null"/> while the upload stands.
     /// </summary>
-    public (string Message, string Reason)? Discarded { get; set; }
+    public SftpWriteFailure? Discarded { get; set; }
 }

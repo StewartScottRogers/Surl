@@ -22,11 +22,13 @@ BL-2577 (ADR-0207 layer 1, NFR-019) found catch-variable uses of Message, GetTyp
 
 ## Acceptance criteria
 
-- [ ] Each of the files above is decided: no peer-bound write holds exception text, type or stack trace, shown by a test in the library's .UnitTests that plants an exception message and checks the bytes the peer receives.
-- [ ] The rows of KnownHits naming this task are removed and PeerDisclosureSourceScanTests passes.
-- [ ] `dotnet build -warnaserror` is clean and the library's fast tests pass, coverage unchanged at 100%.
+- [x] Each of the files above is decided: no peer-bound write holds exception text, type or stack trace, shown by a test in the library's .UnitTests that plants an exception message and checks the bytes the peer receives.
+- [x] The rows of KnownHits naming this task are removed and PeerDisclosureSourceScanTests passes.
+- [x] `dotnet build -warnaserror` is clean and the library's fast tests pass, coverage unchanged at 100%.
 
 ## Notes
+
+Every site reached only the operator log, never a peer: FTP reply text is fixed and the exception goes to context.Log.Note; SCP error lines and SFTP status messages are fixed and the cause only reached the log. Restructured so the cause is carried as an Exception (SCP RefuseAfterFailureAsync, SFTP SftpWriteFailure(message, cause), SftpSessionEndedException.Reason) and reaches only the log. No wire change, so no curl output changed. Existing tests plant exceptions and assert the peer bytes.
 
 ## Log
 
