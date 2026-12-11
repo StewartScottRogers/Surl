@@ -38,3 +38,4 @@ This is a shared contract. That is why `touches` names the whole project: it run
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: the seam is a connected-flow `IUdpOriginConnector` and `IUdpOriginFlow` with `InMemoryUdpOriginConnector`; the failure type is the existing `OriginConnectionException`; criterion 1 names them.
+- 2026-12-11: Backlog -> Doing.

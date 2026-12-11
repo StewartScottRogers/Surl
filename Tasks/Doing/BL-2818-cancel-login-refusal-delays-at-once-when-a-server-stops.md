@@ -34,3 +34,4 @@ A refusal delay is not useful work worth a grace period. Make the delay observe 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

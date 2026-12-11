@@ -35,3 +35,4 @@ Oracle: specification (ADR-0210): RFC 9113 section 8.1 (a response is `HEADERS`,
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

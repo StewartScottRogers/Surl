@@ -38,3 +38,4 @@ Oracle: specification (ADR-0210): the whitepaper section 5.4.2 (initiation layou
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: depends on BL-2789 (the event); adds IWireGuardRandom, the login event and the established event; three criteria added.
+- 2026-12-11: Backlog -> Doing.

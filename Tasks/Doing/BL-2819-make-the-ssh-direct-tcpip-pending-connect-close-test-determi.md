@@ -36,3 +36,4 @@ Start at `Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests/SshDirectTcpIpTests
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
