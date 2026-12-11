@@ -370,7 +370,7 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     }
 
     [TestMethod]
-    // Measured with the pinned 8.21.0 (BL-2544): surl refuses the WRITE, which curl acts on: exit 79, "curl: (79) Error in the SSH layer", nothing stored (BL-2534 measured exit 0 when the refusal came at the close).
+    // Measured with the pinned 8.21.0 (BL-2587): surl refuses the OPEN (ADR-0129 Amendment 4): exit 79, "curl: (79) Upload failed: Operation failed (4/-31)", nothing stored. BL-2544 measured "Error in the SSH layer" when the refusal came at the WRITE; BL-2534 measured exit 0 at the close.
     public async Task Upload_OutOfSpaceFault_Exits79AndStoresNothing()
     {
         await using var surl = await StartSurlAsync("--allow-uploads", "--fault", "out-of-space;scheme=sftp;path=/new.txt");
@@ -379,9 +379,24 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
         var result = await RunCurlAsync(surl, "-T", upload, surl.UrlOf("new.txt"));
 
         Assert.AreEqual(79, result.ExitCode, result.StandardError);
-        Assert.AreEqual("curl: (79) Error in the SSH layer", result.StandardError.Trim());
+        Assert.AreEqual("curl: (79) Upload failed: Operation failed (4/-31)", result.StandardError.Trim());
         Assert.IsFalse(File.Exists(ServedPath(surl, "new.txt")));
     }
+
+    [TestMethod]
+    // Measured with the pinned 8.21.0 (BL-2587): an empty upload refused at the OPEN exits 79, "curl: (79) Upload failed: Operation failed (4/-31)", nothing stored.
+    public async Task Upload_EmptyFileOutOfSpaceFault_Exits79AndStoresNothing()
+    {
+        await using var surl = await StartSurlAsync("--allow-uploads", "--fault", "out-of-space;scheme=sftp;path=/empty.txt");
+        var upload = await curlHome.WriteFileAsync("empty.txt", [], TestContext.CancellationToken);
+
+        var result = await RunCurlAsync(surl, "-T", upload, surl.UrlOf("empty.txt"));
+
+        Assert.AreEqual(79, result.ExitCode, result.StandardError);
+        Assert.AreEqual("curl: (79) Upload failed: Operation failed (4/-31)", result.StandardError.Trim());
+        Assert.IsFalse(File.Exists(ServedPath(surl, "empty.txt")));
+    }
+
     private static string ServedPath(SurlOnLoopback surl, string relativePath) =>
         Path.Combine(surl.ServedDirectory!, relativePath);
 
