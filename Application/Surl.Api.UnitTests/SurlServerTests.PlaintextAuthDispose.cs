@@ -11,10 +11,12 @@ public sealed partial class SurlServerTests
     {
         var seams = new ApiTestSeams();
         var options = BearerOptions(true);
-        options.TimeProvider = new ManualTimeProvider();
+        var clock = new ManualTimeProvider();
+        options.TimeProvider = clock;
         var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
         var connection = new FakeConnection(Encoding.ASCII.GetBytes(HttpGetWithBearer("wrong-token")));
         seams.ListenerFactory.Accept("http", connection);
+        await clock.WaitForTimerAsync(TimeSpan.FromSeconds(1), TestContext.CancellationToken);
 
         await server.DisposeAsync();
 
