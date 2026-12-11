@@ -8,7 +8,7 @@ depends-on: [BL-2608, BL-2607]
 touches: [Foundation/Surl.Networking.UnitLibrary/UserIntermediateStores.cs, Foundation/Surl.Networking.UnitLibrary/IntermediateStoreLeases.cs, Foundation/Surl.Networking.UnitTests/ServerTlsSettingsTests.cs, Application/Surl.Composition.UnitTests/TlsClientLdapDirectoryConnectorTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2804 — Fix PR 209's CI failures: Windows CA-store removal denied and macOS non-listening port
 
@@ -38,7 +38,7 @@ CI for the frozen merge PR #209 (`factory/merge-20261211-1237`, run 48860200270)
 - [x] Neither `ServerTlsSettingsTests` test depends on the real `CurrentUser\CA` store permitting removal.
 - [x] The LDAP "nothing listening" test asserts a refusal on every platform where one occurs, without a race. Any platform that answers differently is pinned in its own `OSCondition` test.
 - [x] `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage, with complexity of at most 10.
-- [ ] A CI run of the `CI` workflow on `factory/phase-1`, dispatched once with `dispatch-workflow.ps1`, is green on Windows, Linux and macOS for these tests. Record its run id in the Log.
+- [x] A CI run of the `CI` workflow on `factory/phase-1`, dispatched once with `dispatch-workflow.ps1`, is green on Windows, Linux and macOS for these tests. Record its run id in the Log.
 
 ## Notes
 
@@ -47,3 +47,5 @@ CI for the frozen merge PR #209 (`factory/merge-20261211-1237`, run 48860200270)
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Doing -> Blocked. Waiting for run:48873532910
+- 2026-12-11: Blocked -> Doing. CI run 48873532910 finished green
+- 2026-12-11: Doing -> Done. CI run 48873532910 green on Windows, Linux and macOS at 62af05934; merged to master in PR 210 (19a126451)
