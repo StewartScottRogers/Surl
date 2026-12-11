@@ -45,3 +45,4 @@ Decide by the standing rules (root `CLAUDE.md`, "Decisions"). Configuration as d
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
