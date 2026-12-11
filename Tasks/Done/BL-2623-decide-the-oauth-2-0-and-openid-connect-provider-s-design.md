@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0211-the-oauth-2-0-and-openid-connect-provider.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md, Documentation/Planning/Decisions/ADR-0002-mirror-the-curl-ports-project-map.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2623 — Decide the OAuth 2.0 and OpenID Connect provider's design
 
@@ -69,3 +69,4 @@ The chain this ADR governs:
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0211 decides the OAuth 2.0 and OpenID Connect provider: Surl.Jose and Surl.OpenIdProvider, options, oauth2 store, faults, determinism; chain BL-2624 to BL-2640 adjusted
