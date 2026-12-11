@@ -8,7 +8,7 @@ depends-on: [BL-2624, BL-2626]
 touches: [Protocols/Http/Surl.OpenIdProvider.UnitLibrary, Protocols/Http/Surl.OpenIdProvider.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2632 — Publish the provider's discovery document and JWKS (OpenID Connect Discovery 1.0, RFC 8414)
 
@@ -33,11 +33,11 @@ Oracle: specification (ADR-0210).
 
 ## Acceptance criteria
 
-- [ ] The discovery document holds every member section 3 marks REQUIRED for what is built, and `token_endpoint` and `jwks_uri` resolve on the same listener (tests).
-- [ ] The JWK Set holds the public signing key only, never a private member (`d`, `p`, `q`) (a test).
-- [ ] The same random seed gives the same JWK Set (a test).
-- [ ] Both answers are `application/json` with `Cache-Control` as ADR-0211 decides (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] The discovery document holds every member section 3 marks REQUIRED for what is built, and `token_endpoint` and `jwks_uri` resolve on the same listener (tests).
+- [x] The JWK Set holds the public signing key only, never a private member (`d`, `p`, `q`) (a test).
+- [x] The same random seed gives the same JWK Set (a test).
+- [x] Both answers are `application/json` with `Cache-Control` as ADR-0211 decides (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -46,3 +46,4 @@ Oracle: specification (ADR-0210).
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: discovery and JWKS answer `Cache-Control: no-store`; the issuer is the listener's origin (never `Host`), fixed at the first request, or `--oauth2-issuer` (BL-2637); the seeded key makes the same JWKS and `kid`.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Discovery document and JWKS published by OpenIdProvider; library 100% covered; build clean, fast tests green
