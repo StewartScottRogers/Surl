@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortBesideUpstreamCurlOverSshTests.cs]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2571 — Sftp_Quote_Unsupported_Exits21 fails: upstream curl exits 0 for sftp -Q chmod
 
@@ -22,9 +22,9 @@ Found by BL-2563 (2026-12-10): in `Conformance/Surl.Conformance.CurlPort.UnitTes
 
 ## Acceptance criteria
 
-- [ ] The Log names the commit where the test started failing and why.
-- [ ] Either Surl's SFTP answer or the test's expectation (and name) is corrected, justified by pinned upstream curl 8.21.0's exit code and the SFTP specification, with no Curl-port result used as an expected value.
-- [ ] The test passes when run with its Integration category, and coverage of any changed library is 100% (`Measure-CodeQuality.ps1 -Library`).
+- [x] The Log names the commit where the test started failing and why.
+- [x] Either Surl's SFTP answer or the test's expectation (and name) is corrected, justified by pinned upstream curl 8.21.0's exit code and the SFTP specification, with no Curl-port result used as an expected value.
+- [x] The test passes when run with its Integration category, and coverage of any changed library is 100% (`Measure-CodeQuality.ps1 -Library`).
 
 ## Notes
 
@@ -35,3 +35,4 @@ Found by BL-2563 (2026-12-10): in `Conformance/Surl.Conformance.CurlPort.UnitTes
 - 2026-12-10: Started 18:08 (lane subagent).
 - 2026-12-10: Cause: 3ee7416fd (BL-2363, 2026-12-03) made Surl answer SETSTAT with PERMISSIONS (chmod) successfully, so upstream curl 8.21.0 exits 0 for `-Q "chmod 0600 /a.txt"`; that commit moved the chmod row from Quote_Unsupported_Exits21 to Quote_AcceptedOrFailureAllowed_DownloadsTheFile in UpstreamCurlTransfersFilesWithSurlOverSftpTests, but the mirror in CurlPortBesideUpstreamCurlOverSshTests (then in Surl.Conformance.UnitTests) was not updated. Surl's answer is right (SFTP: SETSTAT with PERMISSIONS is a valid request); the test was stale.
 - 2026-12-10: Fix: moved the chmod DataRow in CurlPortBesideUpstreamCurlOverSshTests from Sftp_Quote_Unsupported_Exits21 to Sftp_Quote_AcceptedOrFailureAllowed_DownloadsTheFile (expects exit 0 and the file bytes, judged beside pinned upstream curl). Test-only change; no production library changed, so no coverage run. No Curl-port result is used as an expected value. Sftp_Quote tests run: 19 passed, 0 failed.
+- 2026-12-10: Doing -> Done. The mirror test now expects exit 0 for sftp -Q chmod, as pinned upstream curl and Surl agree since BL-2363
