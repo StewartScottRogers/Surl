@@ -118,7 +118,7 @@ public sealed class TunnelTcpDataTests
 
     [TestMethod]
     [Timeout(10000)]
-    public async Task Receive_DataAheadOfTheNextExpectedByte_IsDroppedAndTheLastAckRepeated()
+    public async Task Receive_DataAheadOfTheNextExpectedByte_IsHeldAndTheLastAckRepeated()
     {
         var (harness, listener, connection) = await OpenAsync();
         await using var _l = listener;
@@ -127,7 +127,7 @@ public sealed class TunnelTcpDataTests
         var repeated = harness.TakeSent().Single();
         var inOrder = harness.Send(TcpFlags.Ack, ClientNext, ServerNext, Bytes(4));
 
-        Assert.AreEqual(TunnelReceiveOutcome.TcpOutOfOrderDropped, outcome);
+        Assert.AreEqual(TunnelReceiveOutcome.TcpOutOfOrderQueued, outcome);
         Assert.AreEqual(ClientNext, repeated.Acknowledgement);
         Assert.AreEqual(TunnelReceiveOutcome.TcpSegmentAccepted, inOrder);
         Assert.AreEqual(4, await connection.ReadAsync(new byte[16], CancellationToken.None));
@@ -135,14 +135,14 @@ public sealed class TunnelTcpDataTests
 
     [TestMethod]
     [Timeout(10000)]
-    public async Task Receive_AFinAheadOfTheNextExpectedByte_IsDroppedAndTheLastAckRepeated()
+    public async Task Receive_AFinAheadOfTheNextExpectedByte_WaitsForTheGapAndTheLastAckIsRepeated()
     {
         var (harness, listener, connection) = await OpenAsync();
         await using var _l = listener;
 
         var outcome = harness.Send(TcpFlags.Fin | TcpFlags.Ack, ClientNext + 3, ServerNext);
 
-        Assert.AreEqual(TunnelReceiveOutcome.TcpOutOfOrderDropped, outcome);
+        Assert.AreEqual(TunnelReceiveOutcome.TcpOutOfOrderQueued, outcome);
         Assert.AreEqual(ClientNext, harness.TakeSent().Single().Acknowledgement);
         Assert.IsFalse(connection.ReadAsync(new byte[1], CancellationToken.None).AsTask().IsCompleted);
     }
@@ -185,9 +185,9 @@ public sealed class TunnelTcpDataTests
     [DataRow(-100, 1, TunnelReceiveOutcome.TcpOutsideWindowDropped)] // starts and ends before the window: an old duplicate
     [DataRow(-1, 1, TunnelReceiveOutcome.TcpOutsideWindowDropped)] // the last byte before the window
     [DataRow(-1, 2, TunnelReceiveOutcome.TcpSegmentAccepted)] // the first byte is old, the second is the next expected
-    [DataRow(3, 1, TunnelReceiveOutcome.TcpOutOfOrderDropped)] // a hole before it: acceptable in the window, but out of order
+    [DataRow(3, 1, TunnelReceiveOutcome.TcpOutOfOrderQueued)] // a hole before it: acceptable in the window, so held
     [DataRow(8, 1, TunnelReceiveOutcome.TcpOutsideWindowDropped)] // starts at the end of the window of 8 bytes
-    [DataRow(7, 4, TunnelReceiveOutcome.TcpOutOfOrderDropped)] // starts in the window and ends past it
+    [DataRow(7, 4, TunnelReceiveOutcome.TcpOutOfOrderQueued)] // starts in the window and ends past it: the byte inside is held
     public async Task Receive_DataAtVariousOffsets_GetsTheRightOutcome(int offset, int length, TunnelReceiveOutcome expected)
     {
         var (harness, listener, connection) = await OpenAsync(new TcpLimits(BufferBytes: 8));

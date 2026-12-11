@@ -39,8 +39,8 @@ public enum TunnelReceiveOutcome
     /// <summary>A segment of a connection that was acted on: an acknowledgement taken in, data queued, a FIN or a window update.</summary>
     TcpSegmentAccepted,
 
-    /// <summary>Data or a FIN that starts after the next expected byte; it was dropped and the last acknowledgement repeated (BL-2710 keeps such segments).</summary>
-    TcpOutOfOrderDropped,
+    /// <summary>Data or a FIN that starts after the next expected byte; the part inside the receive window is held until the gap fills, and the last acknowledgement was repeated.</summary>
+    TcpOutOfOrderQueued,
 
     /// <summary>A segment outside the receive window, or one that acknowledges bytes never sent; it was dropped and the last acknowledgement repeated, or in a handshake nothing was sent.</summary>
     TcpOutsideWindowDropped,

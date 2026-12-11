@@ -4,9 +4,9 @@ using Surl.Protocol.Abstractions;
 namespace Surl.TunnelIp;
 
 /// <summary>
-/// The user-space IPv4 endpoint of ADR-0219 decision 4, as far as BL-2708 and BL-2709 build it: it takes packets in, answers ICMP echo,
+/// The user-space IPv4 endpoint of ADR-0219 decision 4, as far as BL-2708 to BL-2710 build it: it takes packets in, answers ICMP echo,
 /// answers UDP to a port nobody serves with ICMP port unreachable, accepts passive TCP connections on the ports it listens on
-/// (see <see cref="ListenTcp"/>), and hands what it writes to a sink. All its state is its own.
+/// (see <see cref="ListenTcp"/>) and keeps them alive across loss with retransmission, and hands what it writes to a sink. All its state is its own.
 /// </summary>
 public sealed class TunnelEndpoint
 {
@@ -23,7 +23,7 @@ public sealed class TunnelEndpoint
     /// <summary>Creates an endpoint.</summary>
     /// <param name="address">The endpoint's own address inside the tunnel.</param>
     /// <param name="sink">Where the packets it writes go.</param>
-    /// <param name="timeProvider">The clock TIME-WAIT is measured on.</param>
+    /// <param name="timeProvider">The clock TIME-WAIT is measured on and the source of the retransmission, persist and FIN-WAIT-2 timers.</param>
     /// <param name="random">Where initial sequence numbers come from; a seeded source makes them repeat (ADR-0219 decision 4).</param>
     /// <param name="mtu">The tunnel MTU, 576 to 1500; the MSS offered is the MTU less 40.</param>
     /// <param name="tcpLimits">The TCP bounds; null for <see cref="TcpLimits.Default"/>.</param>

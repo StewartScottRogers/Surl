@@ -105,5 +105,15 @@ public sealed class ByteQueueAndLimitsTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(new TcpLimits(BufferBytes: 0).Validate);
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(new TcpLimits(BufferBytes: 65536).Validate);
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(new TcpLimits(TimeWait: TimeSpan.FromSeconds(-1)).Validate);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(new TcpLimits(MaxRetransmissions: 0).Validate);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(new TcpLimits(FinWait2Timeout: TimeSpan.FromSeconds(-1)).Validate);
+    }
+
+    [TestMethod]
+    public void TcpLimits_Default_RetriesFifteenTimesAndWaitsSixtySecondsInFinWait2()
+    {
+        Assert.AreEqual(15, TcpLimits.Default.MaxRetransmissions);
+        Assert.AreEqual(TimeSpan.FromSeconds(60), TcpLimits.Default.EffectiveFinWait2Timeout);
+        Assert.AreEqual(TimeSpan.FromSeconds(5), new TcpLimits(FinWait2Timeout: TimeSpan.FromSeconds(5)).EffectiveFinWait2Timeout);
     }
 }

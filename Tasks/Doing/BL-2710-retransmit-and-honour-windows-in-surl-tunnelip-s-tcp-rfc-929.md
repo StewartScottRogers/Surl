@@ -36,6 +36,13 @@ Oracle: specification: RFC 9293 section 3.8 (retransmission, window management, 
 
 ## Notes
 
+- FIN-WAIT-2 gap from BL-2709: neither ADR-0219 nor RFC 9293 names a timeout, so `TcpLimits.FinWait2Timeout` defaults to 60 seconds (Linux's `tcp_fin_timeout`), after which the connection is reset. A configurable limit, tested with the manual clock.
+- Design: one `ITimer` per connection from the injected `TimeProvider`, re-armed for the next deadline (retransmit, persist or FIN-WAIT-2). `RetransmissionTimeout` holds RFC 6298's formulas (G = 1 ms; 3 s after a retransmitted SYN-ACK, section 5.7).
+- Zero window: the persist probe is one byte of queued data sent on the RTO; the retransmission timer then repeats it, and an expiry that follows an answer from a peer still advertising a zero window is not counted against the retry limit, so a live peer is probed indefinitely while a silent one is reset after 15.
+- On expiry everything unacknowledged is resent from the oldest byte (no SACK, so there is no way to tell which segment was lost).
+- `TunnelReceiveOutcome.TcpOutOfOrderDropped` became `TcpOutOfOrderQueued` (the segment is now held); `TcpLimits` gained `MaxRetransmissions` and `FinWait2Timeout` at the end of its parameters.
+- The test project's `ManualTimeProvider` now implements `CreateTimer`, firing timers in due order as `Advance` passes them.
+
 ## Log
 
 - 2026-12-11: Created.

@@ -4,13 +4,24 @@ using Surl.Protocol.Abstractions;
 namespace Surl.TunnelIp;
 
 /// <summary>
-/// One TCP connection that a peer opened toward a listened port (RFC 9293 section 3.10). Every method runs under the stack's lock,
-/// segments are handled in order only, and nothing is retransmitted yet (ADR-0219 decision 4; BL-2710 adds it).
+/// One TCP connection that a peer opened toward a listened port (RFC 9293 section 3.10). Every method runs under the stack's lock.
+/// Unacknowledged bytes are retransmitted on RFC 6298's timer, out-of-order data is held within the receive window, a zero peer window
+/// is probed, and a connection is reset after the retry limit or a FIN-WAIT-2 that never ends (ADR-0219 decision 4). One timer from the
+/// injected <see cref="TimeProvider"/> serves all of it: it is armed for whichever deadline is next (<see cref="Rearm"/>).
 /// </summary>
 internal sealed class TcpConnection : IConnection
 {
     private const int DefaultSendSegmentSize = 536;
     private const int MinimumSendSegmentSize = 64;
+
+    private enum TimerKind
+    {
+        Retransmit,
+        Persist,
+        FinWait2,
+    }
+
+    private readonly record struct TimerPlan(TimerKind Kind, long Started, TimeSpan Length);
 
     private readonly TcpStack stack;
     private readonly TunnelTcpListener listener;
@@ -35,9 +46,20 @@ internal sealed class TcpConnection : IConnection
     private bool finReceived;
     private bool failed;
     private long timeWaitStarted;
+    private readonly ReassemblyQueue reassembly = new();
+    private readonly RetransmissionTimeout retransmissionTimeout = new();
+    private ITimer? timer;
+    private long retransmitStarted;
+    private long? persistStarted;
+    private long finWait2Started;
+    private uint? pendingFinSequence;
+    private uint? timedSequenceEnd;
+    private long timedStarted;
+    private int retransmissions;
+    private bool peerAnswered;
+    private bool handshakeRetransmitted;
 
     internal TcpConnection(TcpStack stack, TunnelTcpListener listener, IPEndPoint localEndPoint, IPEndPoint remoteEndPoint, TcpSegment syn, uint initialSendSequence, int ourSegmentSize)
-
     {
         this.stack = stack;
         this.listener = listener;
@@ -54,6 +76,9 @@ internal sealed class TcpConnection : IConnection
         receiveBuffer = new ByteQueue(stack.Limits.BufferBytes);
         sendBuffer = new ByteQueue(stack.Limits.BufferBytes);
         SendSynAck();
+        retransmitStarted = stack.TimeProvider.GetTimestamp();
+        StartTiming(sendNext);
+        Rearm();
     }
 
     /// <inheritdoc />
@@ -122,6 +147,7 @@ internal sealed class TcpConnection : IConnection
 
                 bytes = bytes[sendBuffer.Enqueue(bytes.Span)..];
                 Transmit();
+                Rearm();
                 if (bytes.IsEmpty)
                 {
                     return;
@@ -154,8 +180,7 @@ internal sealed class TcpConnection : IConnection
         {
             if (!failed)
             {
-                Send(Build(TcpFlags.Rst | TcpFlags.Ack, sendNext));
-                Fail();
+                SendResetAndFail();
             }
         }
     }
@@ -180,12 +205,17 @@ internal sealed class TcpConnection : IConnection
         throw new NotSupportedException("A tunnel connection cannot upgrade to TLS yet (ADR-0219 decision 5).");
 
     /// <summary>Handles one segment for this connection's four-tuple.</summary>
-    internal TunnelReceiveOutcome Process(TcpSegment segment) => state switch
+    internal TunnelReceiveOutcome Process(TcpSegment segment)
     {
-        TcpConnectionState.SynReceived => ProcessSynReceived(segment),
-        TcpConnectionState.TimeWait => ProcessTimeWait(segment),
-        _ => ProcessSynchronized(segment),
-    };
+        var outcome = state switch
+        {
+            TcpConnectionState.SynReceived => ProcessSynReceived(segment),
+            TcpConnectionState.TimeWait => ProcessTimeWait(segment),
+            _ => ProcessSynchronized(segment),
+        };
+        Rearm();
+        return outcome;
+    }
 
     private TunnelReceiveOutcome ProcessSynReceived(TcpSegment segment)
     {
@@ -227,6 +257,13 @@ internal sealed class TcpConnection : IConnection
     private TunnelReceiveOutcome Establish(TcpSegment finalAck)
     {
         state = TcpConnectionState.Established;
+        MeasureRoundTrip(finalAck.Acknowledgement);
+        if (handshakeRetransmitted)
+        {
+            retransmissionTimeout.RaiseAfterHandshakeRetransmission();
+        }
+
+        retransmissions = 0;
         sendUnacknowledged = finalAck.Acknowledgement;
         sendWindow = finalAck.Window;
         if (!listener.TryEnqueue(this))
@@ -279,15 +316,10 @@ internal sealed class TcpConnection : IConnection
             return AcknowledgeAndReport(TunnelReceiveOutcome.TcpOutsideWindowDropped);
         }
 
-        if (segment.SequenceLength > 0 && (int)(segment.Sequence - receiveNext) > 0)
-        {
-            Transmit();
-            return AcknowledgeAndReport(TunnelReceiveOutcome.TcpOutOfOrderDropped);
-        }
-
+        var outOfOrder = segment.SequenceLength > 0 && (int)(segment.Sequence - receiveNext) > 0;
         AcceptText(segment);
         Transmit();
-        return TunnelReceiveOutcome.TcpSegmentAccepted;
+        return outOfOrder ? TunnelReceiveOutcome.TcpOutOfOrderQueued : TunnelReceiveOutcome.TcpSegmentAccepted;
     }
 
     private TunnelReceiveOutcome ProcessReset(TcpSegment segment)
@@ -325,9 +357,11 @@ internal sealed class TcpConnection : IConnection
         }
 
         var advance = (int)(segment.Acknowledgement - sendUnacknowledged);
+        var windowWasClosed = sendWindow == 0;
         if (advance >= 0)
         {
             sendWindow = segment.Window;
+            peerAnswered = true;
         }
 
         if (advance > 0)
@@ -335,11 +369,19 @@ internal sealed class TcpConnection : IConnection
             Acknowledge(segment.Acknowledgement, advance);
         }
 
+        if (windowWasClosed && sendWindow > 0 && sendNext != sendUnacknowledged)
+        {
+            RetransmitOutstanding();
+        }
+
         return true;
     }
 
     private void Acknowledge(uint acknowledgement, int advance)
     {
+        MeasureRoundTrip(acknowledgement);
+        retransmissions = 0;
+        retransmitStarted = stack.TimeProvider.GetTimestamp();
         var finAcknowledged = finSent && acknowledgement == sendNext;
         sendBuffer.Discard(advance - (finAcknowledged ? 1 : 0));
         sendUnacknowledged = acknowledgement;
@@ -356,6 +398,7 @@ internal sealed class TcpConnection : IConnection
         if (state == TcpConnectionState.FinWait1)
         {
             state = TcpConnectionState.FinWait2;
+            finWait2Started = stack.TimeProvider.GetTimestamp();
         }
         else if (state == TcpConnectionState.Closing)
         {
@@ -368,40 +411,52 @@ internal sealed class TcpConnection : IConnection
         }
     }
 
+    /// <summary>Takes in the data and FIN of a segment: what is next in order is queued, what is ahead of it is held, and an acknowledgement says how far the data runs.</summary>
     private void AcceptText(TcpSegment segment)
     {
-        if (finReceived)
+        if (finReceived || segment.SequenceLength == 0)
         {
             return;
         }
 
-        var accepted = AcceptPayload(segment);
-        var finAccepted = segment.Flags.HasFlag(TcpFlags.Fin) && receiveNext == segment.Sequence + (uint)segment.Payload.Length;
+        var before = receiveNext;
+        AcceptPayload(segment);
+        if (segment.Flags.HasFlag(TcpFlags.Fin))
+        {
+            pendingFinSequence = segment.Sequence + (uint)segment.Payload.Length;
+        }
+
+        receiveNext = reassembly.TakeInOrder(receiveNext, receiveBuffer);
+        var finAccepted = pendingFinSequence == receiveNext;
         if (finAccepted)
         {
             AcceptFin();
         }
 
-        if (accepted > 0 || finAccepted)
+        SendAck();
+        if (receiveNext != before || finAccepted)
         {
-            SendAck();
             changed.Pulse();
         }
     }
 
-    /// <summary>Queues the part of the payload that is next in order (the front of a retransmission already received is cut off).</summary>
-    private int AcceptPayload(TcpSegment segment)
+    /// <summary>Queues the part of the payload that is next in order (the front of a retransmission already received is cut off) or holds a payload that starts ahead.</summary>
+    private void AcceptPayload(TcpSegment segment)
     {
-        var skip = (int)(receiveNext - segment.Sequence);
-        if (skip < 0 || skip >= segment.Payload.Length)
+        var ahead = (int)(segment.Sequence - receiveNext);
+        if (ahead > 0)
         {
-            return 0;
+            reassembly.Add(receiveNext, receiveBuffer.Free, segment.Sequence, segment.Payload.Span);
+            return;
         }
 
-        var take = Math.Min(segment.Payload.Length - skip, receiveBuffer.Free);
-        receiveBuffer.Enqueue(segment.Payload.Span.Slice(skip, take));
-        receiveNext += (uint)take;
-        return take;
+        var skip = -ahead;
+        if (skip < segment.Payload.Length)
+        {
+            var take = Math.Min(segment.Payload.Length - skip, receiveBuffer.Free);
+            receiveBuffer.Enqueue(segment.Payload.Span.Slice(skip, take));
+            receiveNext += (uint)take;
+        }
     }
 
     private void AcceptFin()
@@ -434,6 +489,7 @@ internal sealed class TcpConnection : IConnection
         {
             finQueued = true;
             Transmit();
+            Rearm();
         }
     }
 
@@ -447,6 +503,7 @@ internal sealed class TcpConnection : IConnection
             var data = new byte[size];
             sendBuffer.Peek(inFlight, data);
             Send(Build(TcpFlags.Psh | TcpFlags.Ack, sendNext, data));
+            NoteNewSegmentSent(size);
             sendNext += (uint)size;
         }
 
@@ -472,9 +529,173 @@ internal sealed class TcpConnection : IConnection
     private void SendFin()
     {
         Send(Build(TcpFlags.Fin | TcpFlags.Ack, sendNext));
+        NoteNewSegmentSent(1);
         sendNext++;
         finSent = true;
         state = state == TcpConnectionState.CloseWait ? TcpConnectionState.LastAck : TcpConnectionState.FinWait1;
+    }
+
+    /// <summary>Notes that a segment of <paramref name="sequenceLength"/> new sequence numbers left: the retransmission timer starts if nothing was outstanding, and a round trip is timed if none is (RFC 6298 section 3, Karn's rule).</summary>
+    private void NoteNewSegmentSent(int sequenceLength)
+    {
+        if (sendNext == sendUnacknowledged)
+        {
+            retransmitStarted = stack.TimeProvider.GetTimestamp();
+        }
+
+        if (timedSequenceEnd is null)
+        {
+            StartTiming(sendNext + (uint)sequenceLength);
+        }
+    }
+
+    private void StartTiming(uint sequenceEnd)
+    {
+        timedSequenceEnd = sequenceEnd;
+        timedStarted = stack.TimeProvider.GetTimestamp();
+    }
+
+    /// <summary>Takes a round-trip measurement when <paramref name="acknowledgement"/> covers the one segment being timed.</summary>
+    private void MeasureRoundTrip(uint acknowledgement)
+    {
+        if (timedSequenceEnd is { } end && (int)(acknowledgement - end) >= 0)
+        {
+            retransmissionTimeout.Measure(stack.TimeProvider.GetElapsedTime(timedStarted));
+            timedSequenceEnd = null;
+        }
+    }
+
+    /// <summary>Sends everything unacknowledged again from the oldest byte (the SYN-ACK in SYN-RECEIVED), restarts the timer, and forgets the round trip being timed (Karn's rule).</summary>
+    private void RetransmitOutstanding()
+    {
+        timedSequenceEnd = null;
+        retransmitStarted = stack.TimeProvider.GetTimestamp();
+        if (state == TcpConnectionState.SynReceived)
+        {
+            SendSynAck();
+            return;
+        }
+
+        var dataInFlight = (int)(sendNext - sendUnacknowledged) - (finSent ? 1 : 0);
+        for (var offset = 0; offset < dataInFlight; offset += sendSegmentSize)
+        {
+            var data = new byte[Math.Min(sendSegmentSize, dataInFlight - offset)];
+            sendBuffer.Peek(offset, data);
+            Send(Build(TcpFlags.Psh | TcpFlags.Ack, sendUnacknowledged + (uint)offset, data));
+        }
+
+        if (finSent)
+        {
+            Send(Build(TcpFlags.Fin | TcpFlags.Ack, sendNext - 1));
+        }
+    }
+
+    /// <summary>Arms the timer for the deadline that is next, or stops it when nothing waits; a closed connection drops it.</summary>
+    private void Rearm()
+    {
+        if (state == TcpConnectionState.Closed)
+        {
+            timer?.Dispose();
+            timer = null;
+            return;
+        }
+
+        if (CurrentPlan() is not { } plan)
+        {
+            timer!.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan); // the constructor armed it and only a closed connection drops it
+            return;
+        }
+
+        var remaining = TimeSpan.FromTicks(Math.Max(0, (plan.Length - stack.TimeProvider.GetElapsedTime(plan.Started)).Ticks));
+        timer ??= stack.TimeProvider.CreateTimer(OnTimer, null, remaining, Timeout.InfiniteTimeSpan);
+        timer.Change(remaining, Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>The deadline that is next: retransmission while anything is unacknowledged, the zero-window persist timer while data waits behind a closed window, the FIN-WAIT-2 limit; null when nothing waits.</summary>
+    private TimerPlan? CurrentPlan()
+    {
+        var outstanding = sendNext != sendUnacknowledged;
+        var persisting = !outstanding && sendWindow == 0 && sendBuffer.Count > 0;
+        persistStarted = persisting ? persistStarted ?? stack.TimeProvider.GetTimestamp() : null;
+        if (outstanding)
+        {
+            return new TimerPlan(TimerKind.Retransmit, retransmitStarted, retransmissionTimeout.Current);
+        }
+
+        if (persisting)
+        {
+            return new TimerPlan(TimerKind.Persist, persistStarted!.Value, retransmissionTimeout.Current);
+        }
+
+        return state == TcpConnectionState.FinWait2 ? new TimerPlan(TimerKind.FinWait2, finWait2Started, stack.Limits.EffectiveFinWait2Timeout) : null;
+    }
+
+    private void OnTimer(object? timerState)
+    {
+        lock (stack.Gate)
+        {
+            if (state != TcpConnectionState.Closed && CurrentPlan() is { } plan && stack.TimeProvider.GetElapsedTime(plan.Started) >= plan.Length)
+            {
+                Expire(plan.Kind);
+            }
+
+            Rearm();
+        }
+    }
+
+    private void Expire(TimerKind kind)
+    {
+        if (kind == TimerKind.Retransmit)
+        {
+            OnRetransmissionTimeout();
+        }
+        else if (kind == TimerKind.Persist)
+        {
+            SendZeroWindowProbe();
+        }
+        else
+        {
+            SendResetAndFail();
+        }
+    }
+
+    /// <summary>RFC 6298 section 5: backs the timeout off and retransmits, or resets the connection once the limit is spent; a peer that keeps answering a zero window is never given up on.</summary>
+    private void OnRetransmissionTimeout()
+    {
+        var zeroWindowAnswered = sendWindow == 0 && peerAnswered;
+        peerAnswered = false;
+        if (!zeroWindowAnswered)
+        {
+            if (retransmissions >= stack.Limits.MaxRetransmissions)
+            {
+                SendResetAndFail();
+                return;
+            }
+
+            retransmissions++;
+        }
+
+        handshakeRetransmitted |= state == TcpConnectionState.SynReceived;
+        retransmissionTimeout.BackOff();
+        RetransmitOutstanding();
+    }
+
+    /// <summary>RFC 9293 section 3.8.6.1: sends one byte of queued data into a closed window; the retransmission timer repeats it while the peer answers.</summary>
+    private void SendZeroWindowProbe()
+    {
+        var probe = new byte[1];
+        sendBuffer.Peek(0, probe);
+        retransmissionTimeout.BackOff();
+        peerAnswered = false;
+        Send(Build(TcpFlags.Psh | TcpFlags.Ack, sendNext, probe));
+        NoteNewSegmentSent(1);
+        sendNext++;
+    }
+
+    private void SendResetAndFail()
+    {
+        Send(Build(TcpFlags.Rst | TcpFlags.Ack, sendNext));
+        Fail();
     }
 
     private int TakeReceived(Span<byte> destination)
@@ -518,6 +739,7 @@ internal sealed class TcpConnection : IConnection
         failed = true;
         state = TcpConnectionState.Closed;
         stack.Remove(this);
+        Rearm();
         changed.Pulse();
     }
 

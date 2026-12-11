@@ -4,16 +4,72 @@ using Surl.Protocol.Abstractions;
 
 namespace Surl.TunnelIp;
 
-/// <summary>A clock a test moves by hand.</summary>
+/// <summary>A clock a test moves by hand; its timers fire, in the order they fall due, as <see cref="Advance"/> passes them.</summary>
 internal sealed class ManualTimeProvider : TimeProvider
 {
+    private readonly List<ManualTimer> timers = [];
     private long now;
 
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
+    /// <summary>The timers created and not yet disposed.</summary>
+    internal IReadOnlyList<ManualTimer> LiveTimers => timers;
+
     public override long GetTimestamp() => now;
 
-    internal void Advance(TimeSpan span) => now += span.Ticks;
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var timer = new ManualTimer(this, callback, state);
+        timer.Change(dueTime, period);
+        timers.Add(timer);
+        return timer;
+    }
+
+    internal void Advance(TimeSpan span)
+    {
+        var target = now + span.Ticks;
+        while (timers.Where(timer => timer.Due <= target).OrderBy(timer => timer.Due).FirstOrDefault() is { } next)
+        {
+            now = Math.Max(now, next.Due!.Value);
+            next.Fire();
+        }
+
+        now = target;
+    }
+
+    private void Remove(ManualTimer timer) => timers.Remove(timer);
+
+    /// <summary>A one-shot timer on the manual clock.</summary>
+    internal sealed class ManualTimer(ManualTimeProvider owner, TimerCallback callback, object? state) : ITimer
+    {
+        /// <summary>The timestamp it falls due at, or null when it is stopped.</summary>
+        internal long? Due { get; private set; }
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            Due = dueTime == Timeout.InfiniteTimeSpan ? null : owner.now + dueTime.Ticks;
+            return true;
+        }
+
+        /// <summary>Runs the callback now whether or not it is due, and stops the timer.</summary>
+        internal void Fire()
+        {
+            Due = null;
+            callback(state);
+        }
+
+        public void Dispose()
+        {
+            Due = null;
+            owner.Remove(this);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
 }
 
 /// <summary>A source of initial sequence numbers that gives 0x1000, 0x2000, 0x3000 and so on, one per call.</summary>
