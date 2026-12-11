@@ -42,3 +42,4 @@ Oracle: specification (ADR-0210). Pinned upstream curl 8.21.0's `--help all` (re
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0210 decision 3: Hyper-V socket and vsock are Surl.Networking transport options, not extended servers; SURL_EXTENSIONS does not affect them and the Curl port is never their client.

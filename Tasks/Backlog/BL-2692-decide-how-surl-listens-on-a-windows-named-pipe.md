@@ -41,3 +41,4 @@ Oracle: specification (ADR-0210). Pinned upstream curl 8.21.0's `--help all` (re
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0210 decision 3: a named pipe is a Surl.Networking transport option, not an extended server; SURL_EXTENSIONS does not affect it and the Curl port is never its client.

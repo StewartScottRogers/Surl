@@ -30,15 +30,15 @@ Most of these features ride original schemes (`http`, `https`, `sftp`, `ws`), so
 
 ## Acceptance criteria
 
-- [ ] `ADR-0210-how-surl-serves-what-only-the-curl-ports-client-options-ask-for.md` is marked "Decided by Claude under Stewart's delegation" and listed in the ADR README.
-- [ ] Oracle. Such a feature is judged by its specification (the RFC, or gRPC's `doc/PROTOCOL-WEB.md`, or the WHATWG section), and its unit tests replay bytes written from the specification. Where pinned upstream curl 8.21.0 can still drive the exchange with generic options (`-X`, `-H`, `-d`, `--data-binary`, `-u`, `--json`), the bytes it sends are measured with `Record-CurlExchange.ps1`, and an `Integration` test shows it completing. The Curl port is never a client of a feature on an original scheme, and the book's Python stand-ins are never references.
-- [ ] Placement:
+- [x] `ADR-0210-how-surl-serves-what-only-the-curl-ports-client-options-ask-for.md` is marked "Decided by Claude under Stewart's delegation" and listed in the ADR README.
+- [x] Oracle. Such a feature is judged by its specification (the RFC, or gRPC's `doc/PROTOCOL-WEB.md`, or the WHATWG section), and its unit tests replay bytes written from the specification. Where pinned upstream curl 8.21.0 can still drive the exchange with generic options (`-X`, `-H`, `-d`, `--data-binary`, `-u`, `--json`), the bytes it sends are measured with `Record-CurlExchange.ps1`, and an `Integration` test shows it completing. The Curl port is never a client of a feature on an original scheme, and the book's Python stand-ins are never references.
+- [x] Placement:
   - A feature of an original server stays in that server, or goes in a horizontal library beside it, added to ADR-0002 decision 3's table.
   - A new kind of listener no curl URL scheme names (the WireGuard peer, the MASQUE proxy) is a `Surl.Extended.Protocol.*` server with an extended listen scheme, off under `SURL_EXTENSIONS=0` (ADR-0083 decision 6).
   - The ADR says whether the Curl port may be such a server's `Integration` client when the traffic it carries is an original scheme.
   - Hand-built primitives (HPKE, Blind RSA, JOSE, BLAKE2s, Noise) each get their own `Cryptography/Surl.Cryptography.<Name>.UnitLibrary`, or `Surl.Jose.UnitLibrary`, built from the BCL only.
-- [ ] Hosts and stand-in. Every such feature is opt-in (secure by default) and reachable from `surl` (an option with its `--aihelp` facts, topic and example), from `Surl.Api` (a `SurlServerOptions` member) and from `surl-mcp`'s `start_server` (`arguments`, or a field). Each feature ADR states which shared store it uses, what it publishes on the event stream, and how a test seeds, resets, observes and injects faults into it.
-- [ ] The ADR lists the items of the report it governs, each with its option and its specification.
+- [x] Hosts and stand-in. Every such feature is opt-in (secure by default) and reachable from `surl` (an option with its `--aihelp` facts, topic and example), from `Surl.Api` (a `SurlServerOptions` member) and from `surl-mcp`'s `start_server` (`arguments`, or a field). Each feature ADR states which shared store it uses, what it publishes on the event stream, and how a test seeds, resets, observes and injects faults into it.
+- [x] The ADR lists the items of the report it governs, each with its option and its specification.
 
 ## Notes
 

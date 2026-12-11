@@ -42,7 +42,7 @@ What exists:
   - the allowed targets (loopback unless listed, as `--proxy-allow-origin`).
 - [ ] The ADR decides the outbound UDP seam: a new interface in `Surl.Protocol.Abstractions` with an in-memory fake, implemented by `Surl.Networking`, so the proxy constructs no `UdpClient`.
 - [ ] The ADR states CONNECT-IP's scope for a stand-in, for example UDP-in-IP payloads relayed through the same seam, with others answered with ICMP or dropped, and why.
-- [ ] Stand-in: what the event stream shows per tunnel, which faults apply (delay or drop of datagrams), and whether the Curl port may be an `Integration` client, per ADR-0210.
+- [ ] Stand-in: what the event stream shows per tunnel, which faults apply (delay or drop of datagrams), and the Curl port as an `Integration` client, which ADR-0210 decision 2 answers: yes for a kind C server, asserting the tunnel on the event stream only, never the tunnelled http (name the class `CurlPortClientRunsHttp3ThroughSurlMasqueTests`).
 - [ ] The ADR names the `SurlServerOptions` reach (a listen URL, plus any member), `start_server`'s reach and the `masque` `--aihelp` topic, and `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
@@ -50,3 +50,4 @@ What exists:
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0210 decided: the Curl port may be an Integration client of the MASQUE proxy (kind C), tunnel only; criterion adjusted.

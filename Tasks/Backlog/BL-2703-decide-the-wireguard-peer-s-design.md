@@ -47,7 +47,7 @@ Hand-built pieces (root `CLAUDE.md`), each in its own library:
   - what the event stream shows (handshake as login judged, each inner exchange as an exchange);
   - which faults apply (drop handshakes, delay packets);
   - determinism (ephemeral keys and counters from the seeded source);
-  - whether the Curl port may be an `Integration` client, per ADR-0210, given the tunnelled traffic is `http`.
+  - the Curl port as an `Integration` client, which ADR-0210 decision 2 answers: yes for a kind C server, asserting the handshake and carried packets on the event stream only, never the tunnelled http (name the test class).
 - [ ] The ADR names the `SurlServerOptions` reach, `start_server`'s reach and the `wireguard` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
@@ -55,3 +55,4 @@ Hand-built pieces (root `CLAUDE.md`), each in its own library:
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0210 decided: the Curl port may be an Integration client of the WireGuard peer (kind C), tunnel only; criterion adjusted.
