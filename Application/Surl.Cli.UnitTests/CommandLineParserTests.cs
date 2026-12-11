@@ -1210,6 +1210,16 @@ public sealed class CommandLineParserTests
         Assert.IsNull(CommandLineParser.Parse([Url]).HelpSubject);
     }
 
+    [TestMethod]
+    public void Request_CarriesTheOutcomeAndItsSubjectOrTopic()
+    {
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowHelp, "all"), CommandLineParseResult.ShowHelp("all").Request);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowAiHelp, "http"), CommandLineParseResult.ShowAiHelp("http").Request);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowAiHelp, null), CommandLineParseResult.ShowAiHelp(null).Request);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowVersion, null), CommandLineParseResult.ShowVersion.Request);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowManual, null), CommandLineParseResult.ShowManual.Request);
+    }
+
     // --aihelp (ADR-0046 decision 1).
 
     [TestMethod]

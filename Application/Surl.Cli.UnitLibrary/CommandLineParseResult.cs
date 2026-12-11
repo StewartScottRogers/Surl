@@ -30,6 +30,17 @@ public sealed class CommandLineParseResult
     public CommandLineOutcome Outcome { get; }
 
     /// <summary>
+    /// What was asked: <see cref="Outcome"/> with the help subject or AI help topic that goes with it
+    /// (<see langword="null"/> for every other outcome). The host renders it.
+    /// </summary>
+    public CommandLineRequest Request => new(Outcome, Outcome switch
+    {
+        CommandLineOutcome.ShowHelp => HelpSubject,
+        CommandLineOutcome.ShowAiHelp => AiHelpTopic,
+        _ => null,
+    });
+
+    /// <summary>
     /// The command line to serve when <see cref="Outcome"/> is <see cref="CommandLineOutcome.Serve"/>;
     /// otherwise <see langword="null"/>.
     /// </summary>
