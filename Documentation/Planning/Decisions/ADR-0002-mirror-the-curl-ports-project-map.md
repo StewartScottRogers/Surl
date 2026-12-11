@@ -23,6 +23,7 @@
 - **Amended:** decision 3's table by [ADR-0157](ADR-0157-how-surl-serves-tls-1-3-where-sslstream-cannot-so-macos-passes-upstream-test-4001.md) (2026-11-14): its decision 2 has `Surl.Tls13.UnitLibrary`'s record layer use `Surl.Cryptography.ChaCha20.UnitLibrary` and `Surl.Cryptography.Poly1305.UnitLibrary`, and BL-1145 added both references the same day. ADR-0157's header does not name this table; the change is recorded here on 2026-11-27 by BL-1836.
 - **Amended:** decision 3's table by [ADR-0189](ADR-0189-the-http-server-sets-cookies-from-set-cookie-options-and-publishes-the-cookies-curl-sends-back.md) (2026-11-24), whose decision 7 has `Surl.Cookies.UnitLibrary`, in `Foundation/`, reference `Surl.Protocol.Abstractions.UnitLibrary` only and the HTTP server use it. The project has existed since the Phase 0 shell; on 2026-11-24 BL-1660 added `Surl.Protocol.Http.UnitLibrary`'s reference to it and let `ProtocolIsolationTests` allow it. ADR-0189's header says it amends nothing; the row is recorded here on 2026-11-27 by BL-1836.
 - **Amended:** decision 3's table by [ADR-0211](ADR-0211-the-oauth-2-0-and-openid-connect-provider.md) (2026-12-11), which adds two libraries for the OAuth 2.0 and OpenID Connect provider: in `Cryptography/`, `Surl.Jose.UnitLibrary` (JWS, JWK, JWT and RFC 7638 thumbprints from `RSA` and `ECDsa`), referencing nothing, and in `Protocols/Http/`, `Surl.OpenIdProvider.UnitLibrary`, referencing `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.HttpMessage.UnitLibrary`, `Surl.HttpServing.UnitLibrary` and `Surl.Jose.UnitLibrary`; and lets `Surl.Protocol.Http.UnitLibrary` reference `Surl.OpenIdProvider.UnitLibrary`. BL-2624 and BL-2625 create the projects and BL-2626 adds the HTTP server's reference. No other protocol server references either library.
+- **Amended:** decision 3's table by [ADR-0215](ADR-0215-the-oblivious-http-relay-and-gateway.md) (2026-12-11), which adds two libraries for the Oblivious HTTP relay and gateway: in `Cryptography/`, `Surl.Cryptography.Hpke.UnitLibrary` (RFC 9180 base mode, DHKEM X25519 with HKDF-SHA256, AES-128-GCM and ChaCha20-Poly1305), referencing `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary` and `Surl.Cryptography.Poly1305.UnitLibrary`, and in `Protocols/Http/`, `Surl.ObliviousHttp.UnitLibrary` (Binary HTTP and the RFC 9458 encapsulation), referencing `Surl.Cryptography.Hpke.UnitLibrary`; and lets `Surl.Protocol.Http.UnitLibrary` reference both. BL-2676 and BL-2677 create the projects, BL-2678 adds `Surl.ObliviousHttp`'s reference and BL-2679 the HTTP server's. No other protocol server references either library.
 
 ## Context
 
@@ -72,6 +73,7 @@ Three questions followed:
    | `Surl.Cryptography.Curve25519.UnitLibrary` (ADR-0048) | nothing |
    | `Surl.Cryptography.Curve448.UnitLibrary` (ADR-0147) | nothing |
    | `Surl.Cryptography.Ed25519.UnitLibrary` (ADR-0048) | `Surl.Cryptography.Curve25519.UnitLibrary` |
+   | `Surl.Cryptography.Hpke.UnitLibrary` (ADR-0215) | `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` |
    | `Surl.Cryptography.MlKem.UnitLibrary` (ADR-0082) | nothing |
    | `Surl.Cryptography.Poly1305.UnitLibrary` (ADR-0048) | nothing |
    | `Surl.Cryptography.Rc4.UnitLibrary` (ADR-0051) | nothing |
@@ -91,6 +93,7 @@ Three questions followed:
    | `Surl.MailStore.UnitLibrary` (ADR-0050) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Content.UnitLibrary` |
    | `Surl.McpServing.UnitLibrary` (ADR-0103) | nothing |
    | `Surl.MessageBus.UnitLibrary` (ADR-0100) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Content.UnitLibrary` |
+   | `Surl.ObliviousHttp.UnitLibrary` (ADR-0215) | `Surl.Cryptography.Hpke.UnitLibrary` |
    | `Surl.OpenIdProvider.UnitLibrary` (ADR-0211) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.HttpMessage.UnitLibrary`, `Surl.HttpServing.UnitLibrary`, `Surl.Jose.UnitLibrary` |
    | `Surl.Qpack.UnitLibrary` (ADR-0082) | `Surl.Hpack.UnitLibrary` |
    | `Surl.Quic.UnitLibrary` (ADR-0082, ADR-0086) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Tls13.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` |

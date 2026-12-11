@@ -14,7 +14,7 @@ completed:
 
 ## Goal
 
-`surl --ohttp-gateway /gateway http://127.0.0.1:8081/` runs a gateway in front of its own content, and `surl --ohttp-relay /relay=http://127.0.0.1:8081/gateway http://127.0.0.1:8080/` runs a relay in front of it. The options use ADR-0215's final names and grammar.
+`surl --ohttp-gateway /gateway http://127.0.0.1:8081/` runs a gateway in front of its own content, and `surl --ohttp-relay /relay=http://127.0.0.1:8081/gateway http://127.0.0.1:8080/` runs a relay in front of it. The options use ADR-0215's final names and grammar: also `--ohttp-key <file>` and `--ohttp-seed <n>`, which warns `warning: --ohttp-seed makes the Oblivious HTTP gateway key and every response nonce predictable`.
 
 ## Context
 
@@ -35,3 +35,4 @@ A key-file option is read through `ReadStartFile` and classified in `CommandLine
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0215 decisions 3, 4 and 7: the options are --ohttp-gateway <path> (one), --ohttp-relay <path>=<http URL> (up to 16), --ohttp-key <file> (64 hex digits; a path member) and --ohttp-seed <n> (warns); the key and seed need a gateway; categories http, security, testing; an https gateway URL is refused with exit 2.

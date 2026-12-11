@@ -28,7 +28,7 @@ Oracle: specification (ADR-0210): RFC 9458 section 6 (the relay's duties: no cli
 
 - [ ] A `message/ohttp-req` POST to the relay path reaches the in-memory gateway with only the fields ADR-0215 lets pass, and the gateway's answer comes back byte for byte (tests).
 - [ ] The client's address and its `Forwarded`, `Cookie` and `Authorization` fields never reach the gateway (a test).
-- [ ] A gateway that cannot be reached is `502` (or what ADR-0215 decides) with a fixed text (a test).
+- [ ] A gateway that cannot be reached is `502` with the text `bad gateway`, a timeout is `504` with `gateway timeout`, and a body over 1 MiB is `413` (tests).
 - [ ] A POST of another media type to the relay path is `415` (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
@@ -37,3 +37,4 @@ Oracle: specification (ADR-0210): RFC 9458 section 6 (the relay's duties: no cli
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0215 decision 4: forwarded fields are exactly Host, Content-Type, Content-Length, Connection: close and Accept: message/ohttp-res; no Via or Forwarded added; unreachable gateway 502 (text bad gateway), timeout 504 (text gateway timeout), body over 1 MiB 413; http gateway URLs only (https is a filed follow-on task); a relay path equal to the gateway path is refused at start.

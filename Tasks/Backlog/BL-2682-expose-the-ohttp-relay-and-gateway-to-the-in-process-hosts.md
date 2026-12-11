@@ -22,7 +22,7 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The members exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
+- [ ] The members `OhttpGatewayPath`, `OhttpRelays`, `OhttpKey` and `OhttpSeed` exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
 - [ ] A test in `SurlServerTests.ObliviousHttp.cs` starts a gateway instance with a file, reads its key configuration, seals a `GET` with a test client built from `Surl.ObliviousHttp`, and opens the sealed `200` holding the file.
 - [ ] A test in `StartServerToolTests.cs` starts a gateway through `start_server`, and `get_exchanges` shows the `message/ohttp-res` answer.
 - [ ] `Application/Surl.Api/CLAUDE.md` names the members.
@@ -33,3 +33,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0215 decision 7: the members are OhttpGatewayPath, OhttpRelays (path and gateway URL pairs), OhttpKey (hex digits as a string) and OhttpSeed; start_server takes the option names through arguments; get_exchanges shows the outer exchange and the ObliviousRequestEvent.

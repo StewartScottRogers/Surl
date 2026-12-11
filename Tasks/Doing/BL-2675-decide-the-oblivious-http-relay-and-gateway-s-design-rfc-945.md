@@ -30,15 +30,15 @@ Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuil
 
 ## Acceptance criteria
 
-- [ ] `ADR-0215-the-oblivious-http-relay-and-gateway.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides placement: `Cryptography/Surl.Cryptography.Hpke.UnitLibrary` (HPKE, BCL `AesGcm` and HKDF, X25519 from `Surl.Cryptography.Curve25519`) and `Protocols/Http/Surl.ObliviousHttp.UnitLibrary` (Binary HTTP and OHTTP), each added to ADR-0002 decision 3's table by an amendment.
-- [ ] The gateway: the option (planning name `--ohttp-gateway <path>`), where the key configuration is served, how its key is chosen (generated from the seedable random source, or a key file), and that an inner request is answered by the same instance's HTTP answerer (the target co-located, as RFC 9458 allows), so routes, files and logins apply to it.
-- [ ] The relay: the option (planning name `--ohttp-relay <path>=<gateway URL>`), forwarding through `IOriginConnector` with only the fields RFC 9458 section 6 allows, and confined to loopback in `surl-mcp`.
-- [ ] Stand-in:
+- [x] `ADR-0215-the-oblivious-http-relay-and-gateway.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides placement: `Cryptography/Surl.Cryptography.Hpke.UnitLibrary` (HPKE, BCL `AesGcm` and HKDF, X25519 from `Surl.Cryptography.Curve25519`) and `Protocols/Http/Surl.ObliviousHttp.UnitLibrary` (Binary HTTP and OHTTP), each added to ADR-0002 decision 3's table by an amendment.
+- [x] The gateway: the option (planning name `--ohttp-gateway <path>`), where the key configuration is served, how its key is chosen (generated from the seedable random source, or a key file), and that an inner request is answered by the same instance's HTTP answerer (the target co-located, as RFC 9458 allows), so routes, files and logins apply to it.
+- [x] The relay: the option (planning name `--ohttp-relay <path>=<gateway URL>`), forwarding through `IOriginConnector` with only the fields RFC 9458 section 6 allows, and confined to loopback in `surl-mcp`.
+- [x] Stand-in:
   - what the event stream shows, both the outer exchange and the decapsulated inner request;
   - which faults apply at the relay and at the gateway;
   - how a test reads the key configuration back;
   - determinism of the key and of the response nonces under a seed.
-- [ ] The ADR names the `SurlServerOptions` members, `start_server`'s reach and the `--aihelp` topic, and `Documentation/Product/Requirements.md` gains the row.
+- [x] The ADR names the `SurlServerOptions` members, `start_server`'s reach and the `--aihelp` topic, and `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
 
@@ -46,3 +46,4 @@ Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuil
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Decided in ADR-0215; follow-on tasks BL-2676 to BL-2683 amended and BL-2784 and BL-2785 filed.

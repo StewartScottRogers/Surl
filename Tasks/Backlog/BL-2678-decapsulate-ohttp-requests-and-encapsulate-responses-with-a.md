@@ -32,6 +32,7 @@ Oracle: specification (ADR-0210). The test vector is RFC 9458 Appendix A's compl
 - [ ] The key configuration written for Appendix A's key equals the appendix's bytes (a test).
 - [ ] Appendix A's encapsulated request opens to its Binary HTTP request (a test).
 - [ ] Appendix A's response, sealed with its response nonce, equals the appendix's encapsulated response (a test).
+- [ ] A key made from a seed is the same each run, and its response nonces repeat per label (tests).
 - [ ] An unknown key id, an unsupported KEM, KDF or AEAD, and a failed open are each a named result that the gateway maps to RFC 9458 section 5.2's answer (tests).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
@@ -40,3 +41,4 @@ Oracle: specification (ADR-0210). The test vector is RFC 9458 Appendix A's compl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0215 decisions 2, 5, 8 and 9: the key configuration has key id 1, KEM 0x0020 and both AEADs (0x0001, 0x0003), as Appendix A; named results UnknownKeyId, UnsupportedSuite, TruncatedMessage, OpenFailed, MalformedBinaryHttp and TooLarge; adds IOhttpRandom (cryptographic, and HMAC-SHA256 counter-mode seeded by --ohttp-seed, one stream per label) for the key and response nonces.
