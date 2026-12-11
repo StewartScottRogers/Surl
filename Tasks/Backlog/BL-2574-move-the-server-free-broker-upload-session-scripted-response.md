@@ -1,5 +1,5 @@
 ---
-id: BL-2573
+id: BL-2574
 title: Move the server-free broker, upload, session, scripted-response, Telnet and XMPP store tests to Composition.Stores.UnitTests
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-10
 completed:
 ---
-# BL-2573 — Move the server-free broker, upload, session, scripted-response, Telnet and XMPP store tests to Composition.Stores.UnitTests
+# BL-2574 — Move the server-free broker, upload, session, scripted-response, Telnet and XMPP store tests to Composition.Stores.UnitTests
 
 ## Goal
 
