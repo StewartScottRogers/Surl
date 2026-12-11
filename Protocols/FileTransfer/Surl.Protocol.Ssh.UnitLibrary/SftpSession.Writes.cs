@@ -325,6 +325,12 @@ internal sealed partial class SftpSession
             return RefuseOpening(request, subject, outcome);
         }
 
+        // ADR-0129 Amendment 4 item 3: a resize on a full disk is met as an OPEN is, before the file is touched.
+        if (await upload.RefuseIfOutOfSpaceAsync(cancellationToken))
+        {
+            return Refuse(request, subject, SftpStatusCode.Failure, NoSpace.Message, NoSpace.Reason);
+        }
+
         var failure = await ResizeFailureAsync(upload, length) ?? await CommitFailureAsync(upload);
 
         return failure is { } refused ? Refuse(request, subject, SftpStatusCode.Failure, refused.Message, refused.Reason) : null;

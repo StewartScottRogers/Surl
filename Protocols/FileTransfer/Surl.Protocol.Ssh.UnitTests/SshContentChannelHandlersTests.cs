@@ -195,6 +195,37 @@ public sealed class SshContentChannelHandlersTests
         Assert.AreEqual(1L, events.Events.OfType<StoreChangedEvent>().Single().ExchangeId);
     }
 
+    [TestMethod]
+    public async Task ForSftp_SetStatSizeUnderAnOutOfSpaceRule_AnswersNoSpaceLeftOnDeviceAndKeepsTheSize()
+    {
+        var faults = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "sftp://127.0.0.1:47301/" });
+
+        var run = await RunSftpAsync(
+            "bob",
+            new RecordingSurlEventPublisher(),
+            faults,
+            Request(9, 1, Text("/team/doc.txt"), UInt32(1), UInt64(2)));
+
+        // ADR-0129 Amendment 4 item 3.
+        CollectionAssert.AreEqual(Status(1, 4, "No space left on device"), run[0]);
+        Assert.AreEqual("kept", ShareText("doc.txt"));
+    }
+
+    [TestMethod]
+    public async Task ForSftp_SetStatSizeWithNoMatchingRule_ResizesTheFile()
+    {
+        var faults = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "sftp://127.0.0.1:1/" });
+
+        var run = await RunSftpAsync(
+            "bob",
+            new RecordingSurlEventPublisher(),
+            faults,
+            Request(9, 1, Text("/team/doc.txt"), UInt32(1), UInt64(2)));
+
+        CollectionAssert.AreEqual(Status(1, 0, "Success"), run[0]);
+        Assert.AreEqual("ke", ShareText("doc.txt"));
+    }
+
     private static SshScpCommand Sink(string path) => new(false, false, false, path);
 
     private Task<List<byte[]>> RunSftpAsync(string? accountName, params byte[][] requests) =>
@@ -247,6 +278,14 @@ public sealed class SshContentChannelHandlersTests
         WriteFile(files, "kept", "doc.txt");
 
         return files;
+    }
+
+    private string ShareText(string name)
+    {
+        using var stream = shareFiles.OpenFileForAsyncRead(Path.Join(InMemoryContentFileSystem.RootPath, name));
+        using var reader = new StreamReader(stream);
+
+        return reader.ReadToEnd();
     }
 
     private string[] ShareNames() =>
