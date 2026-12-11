@@ -8,7 +8,7 @@ depends-on: [BL-2808]
 touches: [Foundation/Surl.Core.UnitLibrary, Foundation/Surl.Core.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2818 — Cancel login-refusal delays at once when a server stops
 
@@ -40,3 +40,4 @@ A refusal delay is not useful work worth a grace period. Make the delay observe 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Coverage measured (Measure-CodeQuality.ps1 on Surl.Authentication and Surl.Composition): 0 failing members.
+- 2026-12-11: Doing -> Done. Refusal delays end at once on stop; coverage measured
