@@ -27,9 +27,119 @@ public sealed class PeerDisclosureSourceScanTests
 
         var hits = ScanProduction(root)
             .Where(hit => !KnownHits.Any(known => known.Path == hit.Path && known.Rule == hit.Rule))
+            .Where(hit => !PeerDisclosureExceptionTextSites.All.Any(site => site.Path == hit.Path && site.Rule == hit.Rule))
             .ToList();
 
-        Assert.IsEmpty(hits, "Peer-bound disclosure (ADR-0207 layer 1):" + Environment.NewLine + string.Join(Environment.NewLine, hits));
+        Assert.IsEmpty(hits, "Peer-bound disclosure (ADR-0207 layer 1; a place that reads exception text needs a row in PeerDisclosureExceptionTextSites, Amendment 4):" + Environment.NewLine + string.Join(Environment.NewLine, hits));
+    }
+
+    [TestMethod]
+    public void ExceptionTextSites_EachIsStillFoundAndNamesAProofProjectThatPlantsPeerSecrets()
+    {
+        var root = ProtocolIsolationTests.RepositoryRoot();
+        var hits = ScanProduction(root).ToList();
+
+        var stale = PeerDisclosureExceptionTextSites.All.Where(site => !hits.Any(hit => hit.Path == site.Path && hit.Rule == site.Rule)).ToList();
+        var unproven = PeerDisclosureExceptionTextSites.All.Where(site => !ProofProjectPlantsPeerSecrets(root, site.ProofProject)).ToList();
+        var duplicated = PeerDisclosureExceptionTextSites.All.GroupBy(site => (site.Path, site.Member)).Where(group => group.Count() > 1).ToList();
+
+        Assert.IsEmpty(stale, "PeerDisclosureExceptionTextSites rows the scan no longer finds; remove them.");
+        Assert.IsEmpty(unproven, "PeerDisclosureExceptionTextSites rows whose proof project has no PeerDisclosureTests that uses PlantedPeerSecrets.");
+        Assert.IsEmpty(duplicated, "PeerDisclosureExceptionTextSites rows listed twice.");
+    }
+
+    [TestMethod]
+    public void ProofProjectPlantsPeerSecrets_ProjectWithAndWithoutTheClass_IsTrueAndFalse()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "surl-proof-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "With"));
+            Directory.CreateDirectory(Path.Combine(root, "Without"));
+            File.WriteAllText(Path.Combine(root, "With", "PeerDisclosureTests.cs"), "class PeerDisclosureTests { string s = PlantedPeerSecrets.Message; }");
+            File.WriteAllText(Path.Combine(root, "Without", "PeerDisclosureTests.cs"), "class PeerDisclosureTests { }");
+
+            Assert.IsTrue(ProofProjectPlantsPeerSecrets(root, "With"));
+            Assert.IsFalse(ProofProjectPlantsPeerSecrets(root, "Without"));
+            Assert.IsFalse(ProofProjectPlantsPeerSecrets(root, "Missing"));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void Scan_ExceptionTextMovedIntoAHelperTakingTheException_IsHitNamingTheHelper()
+    {
+        var source = "class C\n{\n    private static string StorageFailureText(Exception failure) => failure.Message;\n}\n";
+
+        var hits = PeerDisclosureSourceScan.Scan("Protocols/X/C.cs", source);
+
+        Assert.HasCount(1, hits);
+        Assert.AreEqual("exception value in StorageFailureText", hits[0].Rule);
+        Assert.AreEqual(3, hits[0].Line);
+    }
+
+    [TestMethod]
+    public void Scan_ExceptionTextMovedIntoAConstructorOrFactoryFromTheCause_IsHit()
+    {
+        var source = "class LoadException : Exception\n{\n    public static LoadException Because(string path, Exception cause) => new(path, cause.Message, cause);\n}\n";
+
+        var hits = PeerDisclosureSourceScan.Scan("Protocols/X/C.cs", source);
+
+        Assert.HasCount(1, hits);
+        Assert.AreEqual("exception value in Because", hits[0].Rule);
+    }
+
+    [TestMethod]
+    public void Scan_ExceptionClassThatExposesItsMessageOrCarriesAString_IsHitAtTheMember()
+    {
+        var source = "internal sealed class Ended(string reason) : Exception(reason)\n{\n    public string Reason => Message;\n    public string Fault { get; } = reason;\n}\n";
+
+        var hits = PeerDisclosureSourceScan.Scan("Protocols/X/C.cs", source);
+
+        CollectionAssert.AreEquivalent(new[] { "exception value in Reason", "exception value in Fault" }, hits.Select(hit => hit.Rule).ToArray());
+    }
+
+    [TestMethod]
+    public void Scan_PlantedPeerBoundWriteOfExceptionTextRoutedThroughAPropertyAndAHelper_IsHit()
+    {
+        var source = "class Failure(Exception cause) : Exception\n{\n    public string Text { get; } = cause.Message;\n}\n"
+            + "class Server\n{\n    void M() { try { } catch (Failure failure) { Send(failure.Text); } }\n    string Describe(Exception problem) => $\"500 {problem.InnerException?.Message}\";\n}\n";
+
+        var hits = PeerDisclosureSourceScan.Scan("Protocols/X/C.cs", source);
+
+        Assert.IsTrue(hits.Any(hit => hit.Line == 3), "the property that stores the cause's text");
+        Assert.IsTrue(hits.Any(hit => hit.Line == 8), "the helper that formats the exception for a reply");
+    }
+
+    [TestMethod]
+    public void Scan_ExceptionTextInsideTheOperatorsLogStatement_IsNotHit()
+    {
+        var source = "class C(IExchangeLog log)\n{\n    void Note(Exception failure) => log.Write(failure.Message);\n}\n";
+
+        var hits = PeerDisclosureSourceScan.Scan("a.cs", source);
+
+        Assert.IsEmpty(hits);
+    }
+
+    [TestMethod]
+    public void Scan_PropertyPatternVariableOnAFailureProperty_IsFollowed()
+    {
+        var source = "class C\n{\n    string M(Result r) => r switch { { Failure: { } failure } => failure.Message, _ => null };\n}\n";
+
+        var hits = PeerDisclosureSourceScan.Scan("a.cs", source);
+
+        Assert.HasCount(1, hits);
+    }
+
+    [TestMethod]
+    public void Scan_AStringPropertyOutsideAnExceptionClass_IsNotHit()
+    {
+        var hits = PeerDisclosureSourceScan.Scan("a.cs", "class Named\n{\n    public string Reason => Message;\n}\n");
+
+        Assert.IsEmpty(hits);
     }
 
     [TestMethod]
@@ -148,11 +258,12 @@ public sealed class PeerDisclosureSourceScanTests
     }
 
     [TestMethod]
-    public void Scan_VariableUseAfterTheCatchBlock_IsNotHit()
+    public void Scan_ExceptionNamedVariableUsedAfterTheCatchBlock_IsHitAsAnExceptionValue()
     {
         var hits = PeerDisclosureSourceScan.Scan("a.cs", "try { } catch (Exception ex) { Log(); }\nvar ex = new Thing();\nvar t = ex.Message;");
 
-        Assert.IsEmpty(hits);
+        Assert.HasCount(1, hits);
+        Assert.StartsWith(PeerDisclosureSourceScan.ExceptionValueRulePrefix, hits[0].Rule, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -295,6 +406,12 @@ public sealed class PeerDisclosureSourceScanTests
             .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
             .Where(file => !file.Contains("/bin/", StringComparison.Ordinal) && !file.Contains("/obj/", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal);
+
+    private static bool ProofProjectPlantsPeerSecrets(string root, string proofProject)
+    {
+        var file = Path.Combine(root, proofProject, "PeerDisclosureTests.cs");
+        return File.Exists(file) && File.ReadAllText(file).Contains("PlantedPeerSecrets", StringComparison.Ordinal);
+    }
 
     private static bool TaskIsOnBoard(string root, string taskId)
     {

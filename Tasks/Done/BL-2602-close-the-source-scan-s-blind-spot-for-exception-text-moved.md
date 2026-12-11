@@ -8,7 +8,7 @@ depends-on: [BL-2597]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitTests/PeerDisclosureSourceScan.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/PeerDisclosureSourceScanTests.cs, Documentation/Planning/Decisions/ADR-0207-the-cross-server-check-of-what-a-peer-may-learn.md]
 requirement: NFR-019
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2602 — Close the source scan's blind spot for exception text moved into properties and helpers (ADR-0207)
 
@@ -35,10 +35,10 @@ The existing layer-2 tests (`PlantedPeerSecrets`) already prove the peer's bytes
 
 ## Acceptance criteria
 
-- [ ] ADR-0207 has an amendment choosing the approach, with the reasons and the rejected options.
-- [ ] Every site listed above is either caught by the widened scan and shown operator-only, or moved onto the chosen shape. A test pins that a planted exception message at a representative site never reaches the peer's bytes.
-- [ ] A new test plants a peer-bound write of exception text routed through a property or helper, and shows the check fails on it.
-- [ ] `PeerDisclosureSourceScanTests` passes, the whole fast suite is green, and every production library changed is at 100% line and branch coverage measured with `Measure-CodeQuality.ps1 -Library`.
+- [x] ADR-0207 has an amendment choosing the approach, with the reasons and the rejected options.
+- [x] Every site listed above is either caught by the widened scan and shown operator-only, or moved onto the chosen shape. A test pins that a planted exception message at a representative site never reaches the peer's bytes.
+- [x] A new test plants a peer-bound write of exception text routed through a property or helper, and shows the check fails on it.
+- [x] `PeerDisclosureSourceScanTests` passes, the whole fast suite is green, and every production library changed is at 100% line and branch coverage measured with `Measure-CodeQuality.ps1 -Library`.
 
 ## Notes
 
@@ -46,3 +46,4 @@ The existing layer-2 tests (`PlantedPeerSecrets`) already prove the peer's bytes
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Scan follows exception text to where it is extracted; 45 sites listed with proof projects (ADR-0207 Amendment 4)

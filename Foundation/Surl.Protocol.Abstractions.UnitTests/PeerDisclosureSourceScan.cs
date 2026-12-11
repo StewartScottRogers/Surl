@@ -54,7 +54,10 @@ internal static partial class PeerDisclosureSourceScan
             found.AddRange(pattern.Matches(code).Select(match => (match.Index, rule)));
         }
 
-        found.AddRange(CatchVariableUses(code));
+        var catchUses = CatchVariableUses(code).ToList();
+        found.AddRange(catchUses);
+        var catchIndexes = catchUses.Select(use => use.Index).ToHashSet();
+        found.AddRange(ExceptionValueUses(code).Where(use => !catchIndexes.Contains(use.Index)));
         return found
             .Where(hit => !IsInsideLogStatement(code, hit.Index, logNames, logProperties))
             .Where(hit => !IsMcpVersionExemption(relativePath, code, hit.Index))
@@ -109,6 +112,89 @@ internal static partial class PeerDisclosureSourceScan
             }
         }
     }
+
+    /// <summary>The prefix of a <see cref="PeerDisclosureHit.Rule"/> for exception text read outside a catch block (Amendment 4).</summary>
+    internal const string ExceptionValueRulePrefix = "exception value";
+
+    [GeneratedRegex(@"\b(?:[\w.]*Exception|Exception)\??\s+(\w+)\s*(?=[,;)=}]|\bin\b)")]
+    private static partial Regex ExceptionDeclarationPattern();
+
+    [GeneratedRegex(@"\b\w*(?:Exception|Failure|Cause|Error)\w*\s*:\s*\{\s*\}\s+(\w+)")]
+    private static partial Regex ExceptionPropertyPatternVariablePattern();
+
+    [GeneratedRegex(@"\bInnerException\s*\??\s*\.\s*(Message|ToString|StackTrace)\b")]
+    private static partial Regex InnerExceptionTextPattern();
+
+    /// <summary>
+    /// Amendment 4: text read from a value declared as an exception (parameter, local, field, pattern variable or a
+    /// property pattern on a failure) or from <c>InnerException</c>, wherever it is, not only inside a catch block. This is
+    /// where a lane moved a caught message into a property, a returned exception or a helper. Each hit reads
+    /// <c>in &lt;member&gt;</c>, the member that holds the use.
+    /// </summary>
+    private static IEnumerable<(int Index, string Rule)> ExceptionValueUses(string code)
+    {
+        var names = ExceptionDeclarationPattern().Matches(code).Select(match => match.Groups[1].Value)
+            .Concat(ExceptionPropertyPatternVariablePattern().Matches(code).Select(match => match.Groups[1].Value))
+            .Where(name => name != "_")
+            .Distinct()
+            .ToList();
+        foreach (var name in names)
+        {
+            var escaped = Regex.Escape(name);
+            var uses = new[]
+            {
+                $@"(?<![\w.]){escaped}\s*\??\s*\.\s*(?:Message|ToString|StackTrace|GetType|Source|InnerException)\b",
+                $@"{HoleStart}\s*{escaped}\s*[,:{HoleEnd}]",
+                $@"\+\s*{escaped}(?![\w.(])|(?<![\w.]){escaped}\s*\+(?!\+)",
+            };
+            foreach (var use in uses)
+            {
+                foreach (Match match in Regex.Matches(code, use, RegexOptions.CultureInvariant))
+                {
+                    yield return (match.Index, ExceptionValueRule(code, match.Index));
+                }
+            }
+        }
+
+        foreach (Match match in InnerExceptionTextPattern().Matches(code))
+        {
+            yield return (match.Index, ExceptionValueRule(code, match.Index));
+        }
+
+        if (ExceptionSubclassPattern().IsMatch(code))
+        {
+            foreach (Match match in OwnMessageReadPattern().Matches(code))
+            {
+                yield return (match.Index, ExceptionValueRule(code, match.Index));
+            }
+
+            foreach (Match match in TextMemberPattern().Matches(code).Where(match => match.Groups[1].Value != "Message"))
+            {
+                yield return (match.Index, $"{ExceptionValueRulePrefix} in {match.Groups[1].Value}");
+            }
+        }
+    }
+
+    /// <summary>A <c>string</c> property or field an exception class declares: text that a catch can read and pass on (Amendment 4).</summary>
+    [GeneratedRegex(@"\b(?:public|internal|private|protected)\s+(?:(?:static|sealed|override|virtual|readonly|new)\s+)*string\??\s+(\w+)\s*(?:\{|=>|=|;)")]
+    private static partial Regex TextMemberPattern();
+
+    [GeneratedRegex(@"\bclass\s+\w+[^{;=]*:\s*(?:[\w.]*Exception)\b")]
+    private static partial Regex ExceptionSubclassPattern();
+
+    /// <summary>An exception's own <c>Message</c> read by name inside its class, as in <c>public string Reason =&gt; Message;</c>.</summary>
+    [GeneratedRegex(@"(?<!string\s)(?<![\w.@])(?:(?:base|this)\s*\.\s*)?Message\b(?!\s*(?:=[^=>]|\{))")]
+    private static partial Regex OwnMessageReadPattern();
+
+    private static string ExceptionValueRule(string code, int index) =>
+        $"{ExceptionValueRulePrefix} in {EnclosingMember(code, index)}";
+
+    /// <summary>The name of the constructor, method or property whose declaration most recently precedes <paramref name="index"/>.</summary>
+    private static string EnclosingMember(string code, int index) =>
+        MemberOrConstructorPattern().Matches(code[..index]).LastOrDefault()?.Groups[1].Value ?? "(type)";
+
+    [GeneratedRegex(@"\b(?:public|internal|private|protected)\s+(?:(?:static|sealed|override|virtual|async|unsafe|new|readonly)\s+)*(?:[\w<>\[\]?,.]+\s+)?(\w+)\s*(?:\(|=>|\{\s*get)")]
+    private static partial Regex MemberOrConstructorPattern();
 
     private static int EndOfCatchBlock(string code, int afterHeader)
     {
