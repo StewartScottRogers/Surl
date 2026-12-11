@@ -112,6 +112,8 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.GsPlaintext),
         nameof(SurlCommandLine.ThrowawayHostKey),
         nameof(SurlCommandLine.AllowWeakSshAlgorithms),
+        nameof(SurlCommandLine.AllowTcpForwarding),
+        nameof(SurlCommandLine.TcpForwardingDestinations),
         nameof(SurlCommandLine.SshCiphers),
         nameof(SurlCommandLine.SshMacs),
         nameof(SurlCommandLine.WsEcho),
