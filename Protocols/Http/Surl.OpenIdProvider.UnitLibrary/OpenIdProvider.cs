@@ -15,18 +15,23 @@ namespace Surl.OpenIdProvider;
 /// <param name="issuer">The issuer to publish; when <see langword="null"/> the origin of the first request's listener is fixed as the issuer.</param>
 /// <param name="jwtIssuer">
 /// The signer of JWT access tokens, which the JWK Set then publishes the key of and which a Bearer login must verify against; give
-/// the same one to <paramref name="tokenEndpoint"/>. When <see langword="null"/>, <paramref name="random"/> makes a key for the JWK Set alone.
+/// the same one to <paramref name="tokenEndpoint"/>. When <see langword="null"/>, the ID token signer of <paramref name="tokenEndpoint"/>
+/// is the key, and without one <paramref name="random"/> makes a key for the JWK Set alone.
 /// </param>
+/// <param name="authorization">The authorization endpoint of the code grant; when <see langword="null"/> its path is not claimed and discovery does not name it.</param>
 public sealed class OpenIdProvider(
     ClientCredentialsTokenEndpoint tokenEndpoint,
     OAuth2TokenBook tokens,
     string tokenPath = OpenIdProvider.DefaultTokenPath,
     IProviderRandom? random = null,
     string? issuer = null,
-    OAuth2JwtIssuer? jwtIssuer = null)
+    OAuth2JwtIssuer? jwtIssuer = null,
+    OAuth2AuthorizationEndpoint? authorization = null)
 {
-    private readonly OpenIdDocumentEndpoint documents =
-        new(tokenPath, jwtIssuer?.SigningKey ?? new OAuth2SigningKey(random ?? new CryptographicProviderRandom()));
+    private readonly OpenIdDocumentEndpoint documents = new(
+        tokenPath,
+        jwtIssuer?.SigningKey ?? tokenEndpoint.IdTokenIssuer?.SigningKey ?? new OAuth2SigningKey(random ?? new CryptographicProviderRandom()),
+        authorization);
     private readonly object issuerGate = new();
     private string? fixedIssuer = issuer;
 
@@ -50,7 +55,10 @@ public sealed class OpenIdProvider(
     /// </summary>
     /// <param name="path">The request path, without its query.</param>
     /// <returns><see langword="true"/> for a path the provider claims, which shadows any file or route of that path.</returns>
-    public bool Claims(string path) => string.Equals(path, tokenPath, StringComparison.Ordinal) || OpenIdDocumentEndpoint.Claims(path);
+    public bool Claims(string path) =>
+        string.Equals(path, tokenPath, StringComparison.Ordinal)
+        || OpenIdDocumentEndpoint.Claims(path)
+        || (authorization is not null && path == OAuth2AuthorizationEndpoint.AuthorizePath);
 
     /// <summary>
     /// Answers a request made to a claimed path.
@@ -67,9 +75,15 @@ public sealed class OpenIdProvider(
         var path = PathOf(request.Target);
         var knownIssuer = FixIssuer(listenerOrigin);
 
-        return string.Equals(path, tokenPath, StringComparison.Ordinal)
-            ? tokenEndpoint.AnswerAsync(request, cancellationToken, knownIssuer)
-            : Task.FromResult(documents.Answer(request, path, knownIssuer));
+        if (string.Equals(path, tokenPath, StringComparison.Ordinal))
+        {
+            return tokenEndpoint.AnswerAsync(request, cancellationToken, knownIssuer);
+        }
+
+        return Task.FromResult(
+            authorization is not null && path == OAuth2AuthorizationEndpoint.AuthorizePath
+                ? authorization.Answer(request)
+                : documents.Answer(request, path, knownIssuer));
     }
 
     /// <summary>

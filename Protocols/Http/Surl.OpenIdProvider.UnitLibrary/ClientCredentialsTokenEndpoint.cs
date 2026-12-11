@@ -24,14 +24,36 @@ namespace Surl.OpenIdProvider;
 /// When given, access tokens are RFC 9068 JWTs it signs (ADR-0211, decision 7), and each is also seeded into the book so it can be
 /// revoked; when <see langword="null"/>, access tokens are opaque.
 /// </param>
+/// <param name="codes">
+/// When given, the endpoint also serves <c>grant_type=authorization_code</c> (RFC 6749 section 4.1.3, RFC 7636 section 4.6) for the
+/// codes the authorization endpoint issued into this book; public clients may then authenticate with <c>client_id</c> alone.
+/// </param>
+/// <param name="idTokenIssuer">
+/// Signs the ID tokens of the code grant; when <see langword="null"/>, <paramref name="jwtIssuer"/> does. One of them is needed with <paramref name="codes"/>.
+/// </param>
 public sealed class ClientCredentialsTokenEndpoint(
     OAuth2ClientBook clients,
     OAuth2TokenBook tokens,
     int tokenLifetimeSeconds,
-    OAuth2JwtIssuer? jwtIssuer = null)
+    OAuth2JwtIssuer? jwtIssuer = null,
+    OAuth2CodeBook? codes = null,
+    OAuth2JwtIssuer? idTokenIssuer = null)
 {
+    private readonly AuthorizationCodeTokenGrant? codeGrant = codes is null
+        ? null
+        : new AuthorizationCodeTokenGrant(
+            codes,
+            tokens,
+            jwtIssuer,
+            idTokenIssuer ?? jwtIssuer ?? throw new ArgumentException("An ID token issuer is needed when codes are served.", nameof(idTokenIssuer)),
+            tokenLifetimeSeconds);
+
+    /// <summary>
+    /// The signer of ID tokens when the authorization code grant is served, whose key the JWK Set must publish; otherwise <see langword="null"/>.
+    /// </summary>
+    internal OAuth2JwtIssuer? IdTokenIssuer => codeGrant?.IdTokenIssuer;
+
     private const int MaxBodyBytes = 8192;
-    private const int MaxScopeTokens = 16;
     private const string FormContentType = "application/x-www-form-urlencoded";
 
     /// <summary>
@@ -92,14 +114,66 @@ public sealed class ClientCredentialsTokenEndpoint(
             return ErrorAnswer(request, error, challenges: false);
         }
 
-        var credentials = usedBasic ? ReadBasicCredentials(authorization!) : ReadBodyCredentials(form);
-        if (credentials is not { } client || !clients.Authenticate(client.Id, client.Secret))
+        var isCodeGrant = form["grant_type"] == "authorization_code";
+        var clientId = AuthenticateClient(authorization, form, isCodeGrant);
+        if (clientId is null)
         {
             return ErrorAnswer(request, OAuth2Error.InvalidClient, challenges: usedBasic);
         }
 
+        return isCodeGrant ? AnswerCodeGrant(request, clientId, form, issuer) : AnswerClientCredentials(request, clientId, form, issuer);
+    }
+
+    private string? AuthenticateClient(string? authorization, Dictionary<string, string> form, bool isCodeGrant)
+    {
+        var credentials = authorization is not null ? ReadBasicCredentials(authorization) : ReadBodyCredentials(form);
+        if (credentials is { } client && clients.Authenticate(client.Id, client.Secret))
+        {
+            return client.Id;
+        }
+
+        var isPublicClient = isCodeGrant && authorization is null && credentials is null
+            && form.TryGetValue("client_id", out var publicId) && clients.IsPublic(publicId);
+
+        return isPublicClient ? form["client_id"] : null;
+    }
+
+    private HttpAnswer AnswerCodeGrant(HttpRequest request, string clientId, Dictionary<string, string> form, string? issuer)
+    {
+        var outcome = codeGrant!.Exchange(clientId, form, issuer);
+        if (outcome.NeedsIssuer)
+        {
+            return NoIssuerAnswer(request);
+        }
+
+        if (outcome.Error is { } error)
+        {
+            return ErrorAnswer(request, error, challenges: false);
+        }
+
+        var token = outcome.Token!;
+
+        return JsonAnswer(request, HttpStatus.Ok, challenges: false, writer =>
+        {
+            writer.WriteString("access_token", token.Value);
+            writer.WriteString("token_type", "Bearer");
+            writer.WriteNumber("expires_in", token.ExpiresInSeconds);
+            if (token.Scope is not null)
+            {
+                writer.WriteString("scope", token.Scope);
+            }
+
+            if (outcome.IdToken is not null)
+            {
+                writer.WriteString("id_token", outcome.IdToken);
+            }
+        });
+    }
+
+    private HttpAnswer AnswerClientCredentials(HttpRequest request, string clientId, Dictionary<string, string> form, string? issuer)
+    {
         var scope = form.GetValueOrDefault("scope");
-        if (scope is not null && !IsScope(scope))
+        if (scope is not null && !OAuth2Scope.IsValid(scope))
         {
             return ErrorAnswer(request, OAuth2Error.InvalidScope, challenges: false);
         }
@@ -109,7 +183,7 @@ public sealed class ClientCredentialsTokenEndpoint(
             return NoIssuerAnswer(request);
         }
 
-        var token = IssueToken(client.Id, scope, issuer);
+        var token = IssueToken(clientId, scope, issuer);
 
         return JsonAnswer(request, HttpStatus.Ok, challenges: false, writer =>
         {
@@ -136,7 +210,7 @@ public sealed class ClientCredentialsTokenEndpoint(
             IsRefusal: false,
             LeavesRequestBodyUnread: request.Body.IsAnnounced);
 
-    private static OAuth2Error? FindRequestError(bool usedBasic, Dictionary<string, string> form)
+    private OAuth2Error? FindRequestError(bool usedBasic, Dictionary<string, string> form)
     {
         if (usedBasic && (form.ContainsKey("client_id") || form.ContainsKey("client_secret")))
         {
@@ -148,41 +222,18 @@ public sealed class ClientCredentialsTokenEndpoint(
             return OAuth2Error.InvalidRequest;
         }
 
-        return grantType == "client_credentials" ? null : OAuth2Error.UnsupportedGrantType;
+        var isServed = grantType == "client_credentials" || (grantType == "authorization_code" && codeGrant is not null);
+
+        return isServed ? null : OAuth2Error.UnsupportedGrantType;
     }
+
     private static (string Id, string Secret)? ReadBodyCredentials(Dictionary<string, string> form) =>
         form.TryGetValue("client_id", out var id) && form.TryGetValue("client_secret", out var secret) ? (id, secret) : null;
 
-    private static (string Id, string Secret)? ReadBasicCredentials(string authorization)
-    {
-        const string scheme = "Basic ";
-        if (!authorization.StartsWith(scheme, StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        var encoded = authorization[scheme.Length..].Trim();
-        var decoded = new byte[encoded.Length];
-        if (!Convert.TryFromBase64String(encoded, decoded, out var length))
-        {
-            return null;
-        }
-        var userPass = Encoding.UTF8.GetString(decoded, 0, length);
-        var colon = userPass.IndexOf(':', StringComparison.Ordinal);
-
-        return colon < 0 ? null : (OAuth2Form.Decode(userPass[..colon]), OAuth2Form.Decode(userPass[(colon + 1)..]));
-    }
-
-    private static bool IsScope(string scope)
-    {
-        var scopeTokens = scope.Split(' ');
-
-        return scopeTokens.Length <= MaxScopeTokens
-            && scopeTokens.All(scopeToken => scopeToken.Length > 0 && scopeToken.All(IsScopeCharacter));
-    }
-
-    private static bool IsScopeCharacter(char character) =>
-        character is '!' or (>= '#' and <= '[') or (>= ']' and <= '~');
+    private static (string Id, string Secret)? ReadBasicCredentials(string authorization) =>
+        BasicAuthorization.Read(authorization) is { } credentials
+            ? (OAuth2Form.Decode(credentials.UserId), OAuth2Form.Decode(credentials.Password))
+            : null;
 
     private static HttpAnswer ErrorAnswer(HttpRequest request, OAuth2Error error, bool challenges) =>
         JsonAnswer(request, challenges ? HttpStatus.Unauthorized : HttpStatus.BadRequest, challenges, writer =>

@@ -13,7 +13,8 @@ namespace Surl.OpenIdProvider;
 /// </summary>
 /// <param name="tokenPath">The token endpoint's path, which the document names as <c>token_endpoint</c>.</param>
 /// <param name="key">The signing key, whose public half the JWK Set publishes.</param>
-internal sealed class OpenIdDocumentEndpoint(string tokenPath, OAuth2SigningKey key)
+/// <param name="authorization">The authorization endpoint, which the document then names; <see langword="null"/> when the code grant is not served.</param>
+internal sealed class OpenIdDocumentEndpoint(string tokenPath, OAuth2SigningKey key, OAuth2AuthorizationEndpoint? authorization = null)
 {
 
     /// <summary>The path of the OpenID Connect discovery document (OpenID Connect Discovery 1.0 section 4).</summary>
@@ -64,13 +65,26 @@ internal sealed class OpenIdDocumentEndpoint(string tokenPath, OAuth2SigningKey 
         {
             writer.WriteStartObject();
             writer.WriteString("issuer", issuer);
+            if (authorization is not null)
+            {
+                writer.WriteString("authorization_endpoint", issuer + OAuth2AuthorizationEndpoint.AuthorizePath);
+            }
+
             writer.WriteString("token_endpoint", issuer + tokenPath);
             writer.WriteString("jwks_uri", issuer + JwksPath);
             WriteStrings(writer, "response_types_supported", ["code"]);
-            WriteStrings(writer, "grant_types_supported", ["client_credentials"]);
+            WriteStrings(writer, "grant_types_supported", authorization is null ? ["client_credentials"] : ["client_credentials", "authorization_code"]);
             WriteStrings(writer, "subject_types_supported", ["public"]);
             WriteStrings(writer, "id_token_signing_alg_values_supported", [key.PublicKey.Algorithm!]);
-            WriteStrings(writer, "token_endpoint_auth_methods_supported", ["client_secret_basic", "client_secret_post"]);
+            WriteStrings(
+                writer,
+                "token_endpoint_auth_methods_supported",
+                authorization is null ? ["client_secret_basic", "client_secret_post"] : ["client_secret_basic", "client_secret_post", "none"]);
+            if (authorization is not null)
+            {
+                WriteStrings(writer, "code_challenge_methods_supported", authorization.AllowsPlainChallenge ? ["S256", "plain"] : ["S256"]);
+            }
+
             writer.WriteEndObject();
         }
 

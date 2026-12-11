@@ -20,4 +20,9 @@ public enum ProviderRandomKind
     /// The <c>jti</c> of a JWT access token.
     /// </summary>
     TokenId,
+
+    /// <summary>
+    /// The value of an authorization code.
+    /// </summary>
+    AuthorizationCode,
 }

@@ -13,6 +13,8 @@ public sealed class OAuth2ClientBook
 {
     private readonly Dictionary<string, byte[]> secretHashes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, byte[]> startedSecretHashes = new(StringComparer.Ordinal);
+    private readonly HashSet<string> publicIds = new(StringComparer.Ordinal);
+    private readonly HashSet<(string ClientId, string RedirectUri)> redirectUris = [];
     private readonly object gate = new();
 
     /// <summary>
@@ -31,7 +33,7 @@ public sealed class OAuth2ClientBook
         bool added;
         lock (gate)
         {
-            added = secretHashes.TryAdd(id, HashSecret(secret));
+            added = !publicIds.Contains(id) && secretHashes.TryAdd(id, HashSecret(secret));
         }
 
         if (added)
@@ -52,7 +54,8 @@ public sealed class OAuth2ClientBook
         bool removed;
         lock (gate)
         {
-            removed = secretHashes.Remove(id);
+            removed = secretHashes.Remove(id) | publicIds.Remove(id);
+            redirectUris.RemoveWhere(registration => registration.ClientId == id);
         }
 
         if (removed)
@@ -71,7 +74,83 @@ public sealed class OAuth2ClientBook
     {
         lock (gate)
         {
-            return [.. secretHashes.Keys.Order(StringComparer.Ordinal)];
+            return [.. secretHashes.Keys.Concat(publicIds).Order(StringComparer.Ordinal)];
+        }
+    }
+
+    /// <summary>
+    /// Adds a public client: one with no secret, for the code grant with PKCE (ADR-0211, decision 4). Public clients and redirect
+    /// URIs are what the options give at start, so <see cref="Reset"/> and snapshots leave them as they are.
+    /// </summary>
+    /// <param name="id">The client id, compared ordinally.</param>
+    /// <returns><see langword="false"/> when a client of that id is already in the book.</returns>
+    public bool AddPublic(string id)
+    {
+        bool added;
+        lock (gate)
+        {
+            added = !secretHashes.ContainsKey(id) && publicIds.Add(id);
+        }
+
+        if (added)
+        {
+            Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, ClientName(id)));
+        }
+
+        return added;
+    }
+
+    /// <summary>
+    /// Says whether a client is a public one.
+    /// </summary>
+    /// <param name="id">The client id.</param>
+    /// <returns><see langword="true"/> for a client added with <see cref="AddPublic"/>.</returns>
+    public bool IsPublic(string id)
+    {
+        lock (gate)
+        {
+            return publicIds.Contains(id);
+        }
+    }
+
+    /// <summary>
+    /// Says whether a client, confidential or public, is in the book.
+    /// </summary>
+    /// <param name="id">The client id.</param>
+    /// <returns><see langword="true"/> when the book holds the client.</returns>
+    public bool IsKnown(string id)
+    {
+        lock (gate)
+        {
+            return secretHashes.ContainsKey(id) || publicIds.Contains(id);
+        }
+    }
+
+    /// <summary>
+    /// Registers a redirect URI for a client (RFC 6749 section 3.1.2.2).
+    /// </summary>
+    /// <param name="id">The client id.</param>
+    /// <param name="redirectUri">The URI, which an authorize request must repeat exactly.</param>
+    /// <returns><see langword="false"/> for a client not in the book or a URI already registered for it.</returns>
+    public bool AddRedirectUri(string id, string redirectUri)
+    {
+        lock (gate)
+        {
+            return (secretHashes.ContainsKey(id) || publicIds.Contains(id)) && redirectUris.Add((id, redirectUri));
+        }
+    }
+
+    /// <summary>
+    /// Says whether a redirect URI is one registered for a client, compared exactly (RFC 6749 section 3.1.2.3).
+    /// </summary>
+    /// <param name="id">The client id.</param>
+    /// <param name="redirectUri">The URI presented.</param>
+    /// <returns><see langword="true"/> only for an exact, ordinal match.</returns>
+    public bool IsRegisteredRedirectUri(string id, string redirectUri)
+    {
+        lock (gate)
+        {
+            return redirectUris.Contains((id, redirectUri));
         }
     }
 
