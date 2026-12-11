@@ -8,7 +8,7 @@ depends-on: [BL-2577]
 touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Content.UnitLibrary]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-11
 ---
 # BL-2595 — Remove peer-reachable exception text from Foundation networking and content rethrows (PeerDisclosureSourceScan KnownHits)
 
@@ -34,3 +34,4 @@ Every site now throws fixed text with the cause as InnerException (ADR-0207 Amen
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Networking and Content rethrows carry fixed text with the cause as InnerException; BL-2595 KnownHits rows removed
