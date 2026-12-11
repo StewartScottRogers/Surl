@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0129-what-the-content-store-publishes-and-how-it-runs-out-of-space.md, Documentation/Planning/Decisions/ADR-0080-how-surl-plays-the-server-half-of-upstream-curls-test-cases.md, Foundation/Surl.Content.UnitLibrary/CLAUDE.md, Protocols/FileTransfer/Surl.Protocol.Smb.UnitLibrary/SmbStatus.cs, Conformance/Surl.Conformance.UnitTests/UpstreamCurlTransfersFilesWithSurlOverSmbTests.cs]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2593 — Correct the documents that misdescribe the SMB no-space status and ADR-0080's case 614 chmod answer
 
@@ -41,19 +41,19 @@ and the `SftpSession.Writes.cs` line 21 comment is BL-2588 (it edits that file).
 
 ## Acceptance criteria
 
-- [ ] ADR-0129 Amendment 2 item 3 names the SMB reply as DOS-class `ERRHRD/ERRdiskfull` (`0x00270003`) for both the
+- [x] ADR-0129 Amendment 2 item 3 names the SMB reply as DOS-class `ERRHRD/ERRdiskfull` (`0x00270003`) for both the
       refused write and the following close, says why it is not the NT status (curl does not set the NT-status flag),
       and carries a dated note "(corrected in BL-2593; it read `STATUS_DISK_FULL`)".
-- [ ] `Foundation/Surl.Content.UnitLibrary/CLAUDE.md` names the SMB reply as `ERRHRD/ERRdiskfull` and contains no
+- [x] `Foundation/Surl.Content.UnitLibrary/CLAUDE.md` names the SMB reply as `ERRHRD/ERRdiskfull` and contains no
       `STATUS_DISK_FULL`.
-- [ ] The comment on `Upload_OutOfSpaceFault_Exits25AndStoresNothing` names `ERRHRD/ERRdiskfull`; the test code is
+- [x] The comment on `Upload_OutOfSpaceFault_Exits25AndStoresNothing` names `ERRHRD/ERRdiskfull`; the test code is
       unchanged.
-- [ ] The `<summary>` of `SmbStatus.DiskFull` says it answers a write past `--max-filesize` and a write or close
+- [x] The `<summary>` of `SmbStatus.DiskFull` says it answers a write past `--max-filesize` and a write or close
       refused by an `out-of-space` fault rule; the constant's value is unchanged.
-- [ ] ADR-0080 line 723 keeps its text with an inline note that ADR-0054 Amendment 3 (BL-2363) answers `chmod 444`
+- [x] ADR-0080 line 723 keeps its text with an inline note that ADR-0054 Amendment 3 (BL-2363) answers `chmod 444`
       `OK`, and its header gains `- **Amended:** <date> in BL-2593, the BL-2340 amendment's Consequences (case 614's
       chmod is answered OK since ADR-0054 Amendment 3).`
-- [ ] `git grep -n "STATUS_DISK_FULL\|0xC000007F"` finds it only under `Tasks/` and in ADR-0129's correction note, and
+- [x] `git grep -n "STATUS_DISK_FULL\|0xC000007F"` finds it only under `Tasks/` and in ADR-0129's correction note, and
       `dotnet build Protocols/FileTransfer/Surl.Protocol.Smb.UnitLibrary -warnaserror` is clean.
 
 ## Notes
@@ -62,3 +62,4 @@ and the `SftpSession.Writes.cs` line 21 comment is BL-2588 (it edits that file).
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. SMB no-space reply documented as DOS-class ERRHRD/ERRdiskfull (0x00270003); ADR-0080 case 614 note says chmod is answered OK since ADR-0054 Amendment 3
