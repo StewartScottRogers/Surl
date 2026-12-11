@@ -44,3 +44,4 @@ Oracle: specification (ADR-0083): RFC 6698 section 2.1 (wire format: usage, sele
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

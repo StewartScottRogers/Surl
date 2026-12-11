@@ -47,3 +47,4 @@ Configuration as data: the model only grows. Add arguments; do not repurpose `bo
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
