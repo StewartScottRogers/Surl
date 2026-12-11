@@ -4,7 +4,7 @@ title: Move NFR-019 from Draft to Enforced by the cross-server check (ADR-0207, 
 priority: Normal
 assignee: Claude
 pipeline: docs
-depends-on: [BL-2576, BL-2577, BL-2578, BL-2579, BL-2580, BL-2581, BL-2582, BL-2583, BL-2585, BL-2595, BL-2596, BL-2597, BL-2598, BL-2599]
+depends-on: [BL-2576, BL-2577, BL-2578, BL-2579, BL-2580, BL-2581, BL-2582, BL-2583, BL-2585, BL-2595, BL-2596, BL-2597, BL-2598, BL-2599, BL-2602]
 touches: [Documentation/Product/Requirements.md]
 requirement: NFR-019
 created: 2026-12-10
@@ -33,3 +33,4 @@ Last step of ADR-0207. ADR-0207 (`Documentation/Planning/Decisions/ADR-0207-the-
 
 - 2026-12-10: Created.
 - 2026-12-10: Now also depends on BL-2595 to BL-2599, the source-scan KnownHits fixes BL-2577 filed; NFR-019 is not enforced while KnownHits holds rows.
+- 2026-12-11: Now also depends on BL-2602; the source scan cannot see exception text moved into properties and helpers, so NFR-019 is not enforced until that is closed.
