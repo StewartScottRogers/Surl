@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0224-the-privacy-pass-issuer-and-origin.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md, Documentation/Planning/Decisions/ADR-0002-mirror-the-curl-ports-project-map.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2745 — Decide the Privacy Pass issuer and origin's design
 
@@ -51,3 +51,4 @@ Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuil
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0224 decides the Privacy Pass issuer and origin: token type 2 now, BlindRsa and PrivacyPass libraries; type 1, the store and event filed as BL-2810 to BL-2812
