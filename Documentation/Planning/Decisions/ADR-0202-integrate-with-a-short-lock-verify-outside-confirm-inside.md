@@ -172,3 +172,12 @@ Considered and rejected:
 
 Measure again after BL-2604 to BL-2606 land: the next 10 integrations should show a moved-path wait p90 under 15 minutes
 and no wait over 30. If they do not, reopen the in-lock cap above with that data.
+
+## Amendment 2 (2026-12-11): the ticket queue in front of the lock (BL-2604)
+
+Decided by Claude under Stewart's delegation. Amendment 1 chose first-come-first-served tickets; this is how they work.
+
+- **Ticket.** A directory `Z:\repos\Surl.lanes\integrate.queue\<yyyyMMddHHmmssfff UTC>-<task id>`, made by `.claude/skills/task-board/integrate-queue.ps1 take`. Creating a directory without `-Force` is atomic on Windows, so two lanes never share one (a clash in the same millisecond moves the stamp on by one). Names sort ordinally, so the first name is the oldest.
+- **Turn.** `turn` answers YES only when the ticket is first. The lane then runs the unchanged lock acquire and removes its ticket at once; a lane that gives up or aborts removes it too. Waiting stays a foreground `Start-Sleep 20` and a new `turn`; no loop, job or timer.
+- **Stale rule.** Each `turn` refreshes the ticket's LastWriteTime as a heartbeat. A ticket silent for more than 300 seconds (15 missed polls) belonged to a crashed or cancelled lane; `turn` and `sweep` remove it, and a lane told GONE takes a new ticket (it loses its place, which is the price of a lost heartbeat). The lock holder has already removed its ticket, so a long hold never makes one stale.
+- **Tests.** `integrate-queue.ps1 selftest` checks order, same-millisecond clashes, repeat takes, stale removal and removal, in a temporary folder (the repository has no other PowerShell test pattern, so the script carries its own).

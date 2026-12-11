@@ -74,10 +74,20 @@ A. Outside the lock (as long as it takes; others keep landing meanwhile):
       "TestCategory!=Integration" green (count every project's Passed!/Failed! line; after
       any fix rerun the whole fast suite).
    3. $verified = git rev-parse origin/factory/phase-1 (the head you rebased onto).
-B. Acquire the lock, in the foreground, never in a loop or background job:
-   New-Item -ItemType Directory Z:\repos\Surl.lanes\integrate.lock   (NO -Force)
-   Success means you own it. "already exists" means wait with a sleep-only timer
-   (Start-Sleep 20) and retry; leave no timers running. Note the time you got it.
+B. Queue, then acquire the lock (first come, first served; ADR-0202 Amendment 2). Foreground only,
+   never a loop or background job:
+   1. $ticket = powershell -NoProfile -File .claude\skills\task-board\integrate-queue.ps1 take -TaskId <ID>
+      (take it as soon as step A3 is done; it is a directory in Z:\repos\Surl.lanes\integrate.queue).
+   2. Ask: powershell -NoProfile -File .claude\skills\task-board\integrate-queue.ps1 turn -Ticket $ticket
+      It prints YES (yours is the oldest) or NO <n> of <m>; on NO run Start-Sleep 20 on its own and ask
+      again (each ask is your heartbeat; a ticket silent for 300 s is removed as stale, and "GONE"
+      means take a new ticket). Do not touch the lock until it says YES.
+   3. On YES acquire the lock, on its own, in the foreground:
+      New-Item -ItemType Directory Z:\repos\Surl.lanes\integrate.lock   (NO -Force)
+      Success means you own it: remove your ticket at once (integrate-queue.ps1 remove -Ticket $ticket).
+      "already exists" means the previous holder is still finishing: Start-Sleep 20, retry this
+      step (keep your ticket). Leave no timers running. Note the time you got the lock.
+   Remove your ticket too when you give up or abort before getting the lock.
 C. Inside the lock, keep it short:
    1. git fetch origin.
    2. If git rev-parse origin/factory/phase-1 equals $verified, nothing moved: run
@@ -93,7 +103,8 @@ C. Inside the lock, keep it short:
         whole fast suite when it prints "# FULL SUITE REQUIRED"; it must end "TESTS PASSED");
         move the task, commit, push origin HEAD:factory/phase-1.
       - Push rejected: still holding the lock, repeat C from step 1.
-   4. A failure you cannot fix in about a minute: remove the lock, fix outside, start over.
+   4. A failure you cannot fix in about a minute: remove the lock, fix outside, start over
+      (take a new ticket when you are ready again).
 D. Before removing the lock, prove the push landed: git fetch origin, then
    git rev-parse origin/factory/phase-1 must equal git rev-parse HEAD. Run git and task-board.ps1
    on their own; never pipe them into tail, head or other Unix tools (PowerShell has none, and a

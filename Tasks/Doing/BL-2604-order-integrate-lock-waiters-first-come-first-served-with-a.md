@@ -28,6 +28,17 @@ ADR-0202 Amendment 1 (2026-12-11, BL-2603) measured the 2026-12-10/11 batch: ret
 
 ## Notes
 
+Design in ADR-0202 Amendment 2. Demonstration (real script, temporary queue, tickets taken A, B, C 20 ms apart, asked in the order C, B, A):
+
+```
+...-BL-C: NO 3 of 3
+...-BL-B: NO 2 of 3
+...-BL-A: YES
+after A and B removed, C: YES
+```
+
+`integrate-queue.ps1 selftest` (8 checks) ends SELFTEST PASSED. Only Markdown and .ps1 files changed, so the build and fast suite were skipped.
+
 ## Log
 
 - 2026-12-11: Created.
