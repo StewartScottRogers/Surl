@@ -8,7 +8,7 @@ depends-on: [BL-2665]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Ssh.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Ssh.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2667 — Write --allow-tcp-forwarding's --aihelp prose and examples
 
@@ -24,10 +24,10 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The ssh topic's prose names both options (`--allow-tcp-forwarding`, `--tcp-forwarding-destination`), the destination grammar, the default (loopback) and the refusal reason codes.
-- [ ] The security topic lists both options with their warning texts (ADR-0051 Amendment 3 decision 5).
-- [ ] One example starts a bastion and shows the warning.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The ssh topic's prose names both options (`--allow-tcp-forwarding`, `--tcp-forwarding-destination`), the destination grammar, the default (loopback) and the refusal reason codes.
+- [x] The security topic lists both options with their warning texts (ADR-0051 Amendment 3 decision 5).
+- [x] One example starts a bastion and shows the warning.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
@@ -36,3 +36,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0051 Amendment 3 decided two options; criteria adjusted.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. --aihelp ssh prose and bastion example, security prose; coverage 0 failing, fast suite green
