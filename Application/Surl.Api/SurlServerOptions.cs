@@ -257,6 +257,14 @@ public sealed class SurlServerOptions
     public IList<string> Cookies { get; } = [];
 
     /// <summary>
+    /// The fields every matching HTTP answer carries besides its own (<c>--add-header</c>, once per item, in order;
+    /// ADR-0209), each item as <c>surl</c> reads the option's value: <c>&lt;path pattern&gt;=&lt;Name&gt;: &lt;value&gt;</c>, for
+    /// example <c>*=Repr-Digest: sha-256=:AAAA:</c>. None by default. A item <c>surl</c> would refuse refuses the start
+    /// with its text. May not hold null.
+    /// </summary>
+    public IList<string> ResponseHeaders { get; } = [];
+
+    /// <summary>
     /// The store seeds applied when the instance starts (<c>--seed</c>, once each, in order; ADR-0201), each item as
     /// <c>surl</c> reads the option's value: <c>&lt;store&gt;:&lt;operation&gt;;key=value;...</c>, for example
     /// <c>routes:add_route;method=POST;path=/graphql;status=200;content_type=application/json;body={...}</c>. None by default.
