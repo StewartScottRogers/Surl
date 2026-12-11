@@ -8,7 +8,7 @@ depends-on: [BL-2576]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitTests/PeerDisclosureSourceScanTests.cs]
 requirement: NFR-019
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2577 — Build the source scan that finds a peer-bound write of a path, exception text, user name or version (NFR-019, ADR-0207 layer 1)
 
@@ -37,3 +37,4 @@ Scan: PeerDisclosureSourceScan (lexer that blanks comments and strings, keeps in
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. PeerDisclosureSourceScanTests (ADR-0207 layer 1) reads every Protocols and Foundation library; today's 41 hit rows are in KnownHits against BL-2595 to BL-2599
