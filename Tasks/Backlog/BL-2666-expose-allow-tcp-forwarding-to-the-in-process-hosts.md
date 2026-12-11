@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2665]
-touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.TcpForwarding.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
+touches: [Application/Surl.Mcp.UnitLibrary/StartServerSafetyCheck.cs, Application/Surl.Mcp.UnitTests/StartServerSafetyCheckTests.cs, Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.TcpForwarding.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
 completed:
@@ -20,11 +20,11 @@ A .NET test hosts an SSH bastion in process with the `SurlServerOptions` member 
 
 Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 1. The C# twin is "an in-process Surl.Api SSH server as the bastion"; the agent twin is "a surl-mcp `start_server` bastion, so the opt-in should pass through `arguments`". BL-2665 added the option.
 
-The `start_server` path goes through `StartServerSafetyCheck`. Record in Notes whether forwarding destinations should be confined to loopback unless `AllowNonLoopback` is set, as listen URLs are. If they should, add that check to `StartServerSafetyCheck.cs` and its tests, and add both files to this task's touches before starting.
+The `start_server` path goes through `StartServerSafetyCheck`. Decided (ADR-0051 Amendment 3 decision 7): a destination other than loopback is refused in `start_server` unless `AllowNonLoopback` is set. Add that check to `StartServerSafetyCheck.cs` and its tests, and add both files to this task's touches before starting.
 
 ## Acceptance criteria
 
-- [ ] The `SurlServerOptions` member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [ ] `SurlServerOptions.AllowTcpForwarding` (bool) and `TcpForwardingDestinations` (IReadOnlyList<string>) exist with XML doc comments, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
 - [ ] A test in `SurlServerTests.TcpForwarding.cs` starts an `sftp` instance with the member, opens a `direct-tcpip` channel through the fake listener to the in-memory origin, and relays bytes.
 - [ ] A test in `StartServerToolTests.cs` starts a bastion with `arguments: ["--allow-tcp-forwarding", ...]`, and the start log shows the warning.
 - [ ] `Application/Surl.Api/CLAUDE.md` names the member.
@@ -35,3 +35,4 @@ The `start_server` path goes through `StartServerSafetyCheck`. Record in Notes w
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0051 Amendment 3 decided two members (AllowTcpForwarding, TcpForwardingDestinations) and that start_server confines non-loopback destinations unless AllowNonLoopback; safety check added to scope (verify the two paths when claiming).

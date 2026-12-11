@@ -24,8 +24,8 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The ssh topic's prose names the option, its destination grammar, the default (loopback) and the refusal reason codes.
-- [ ] The security topic lists the option with its warning text.
+- [ ] The ssh topic's prose names both options (`--allow-tcp-forwarding`, `--tcp-forwarding-destination`), the destination grammar, the default (loopback) and the refusal reason codes.
+- [ ] The security topic lists both options with their warning texts (ADR-0051 Amendment 3 decision 5).
 - [ ] One example starts a bastion and shows the warning.
 - [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
@@ -34,3 +34,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0051 Amendment 3 decided two options; criteria adjusted.

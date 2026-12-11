@@ -1,6 +1,6 @@
 ---
 id: BL-2665
-title: Add the --allow-tcp-forwarding option
+title: Add the --allow-tcp-forwarding and --tcp-forwarding-destination options
 priority: Normal
 assignee: Claude
 pipeline: feature
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2665 — Add the --allow-tcp-forwarding option
+# BL-2665 — Add the --allow-tcp-forwarding and --tcp-forwarding-destination options
 
 ## Goal
 
@@ -24,8 +24,9 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] `AllowTcpForwardingOptionTests` covers the bare option (loopback), a listed destination, several destinations, and each refusal with its exit code and text.
-- [ ] The start warning is written exactly as the amendment words it, in the form the other loosening warnings use (`surl: warning: --allow-tcp-forwarding: ...`) (a test).
+- [ ] `AllowTcpForwardingOptionTests` covers the bare switch (loopback), `--tcp-forwarding-destination` once and repeated, the destination grammar, a destination without the switch (exit 2), a malformed destination (exit 2), and each refusal with its exit code and text.
+- [ ] The start warnings (one for the switch, one per destination) are written exactly as ADR-0051 Amendment 3 decision 5 words them (a test).
+- [ ] The composed SSH server gets an `AllowedOriginRule` of loopback widened by the listed ranges (or every address for `*`) in its origin connector (a test).
 - [ ] The composed SSH server gets the allowed list and the origin connector, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
 - [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
@@ -35,3 +36,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0051 Amendment 3 decided two options: switch --allow-tcp-forwarding (loopback) plus repeatable --tcp-forwarding-destination <host[:ports]|range[:ports]|*>; criteria and title adjusted.
