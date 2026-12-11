@@ -8,7 +8,7 @@ depends-on: [BL-2632]
 touches: [Protocols/Http/Surl.OpenIdProvider.UnitLibrary, Protocols/Http/Surl.OpenIdProvider.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2633 — Issue signed JWT access tokens and ID tokens for fixed users (RFC 9068, OpenID Connect Core 1.0)
 
@@ -42,3 +42,4 @@ Built in `Surl.OpenIdProvider`: `OAuth2JwtIssuer` (access and ID tokens; the acc
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: the made key is EC P-256 (ES256), an RSA key comes only from `--oauth2-signing-key`; ECDSA signature bytes are not repeatable, so tests compare claims. Token format is `--oauth2-token-format`, default `opaque`; ID tokens are always JWTs; a JWT access token must also be in the book to be live (revocable).
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. OAuth2JwtIssuer issues RFC 9068 JWT access tokens and OpenID Connect ID tokens signed with the JWKS key; the token endpoint and Bearer acceptance honour JWTs; library at 100% coverage
