@@ -36,3 +36,4 @@ Start at `CommitFailureAsync` and the SETSTAT handling in `Protocols/FileTransfe
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-11: Backlog -> Doing.
