@@ -8,7 +8,7 @@ depends-on: [BL-2623]
 touches: [Protocols/Http/Surl.OpenIdProvider.UnitLibrary, Protocols/Http/Surl.OpenIdProvider.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2625 — Build the client credentials grant in Surl.OpenIdProvider (RFC 6749 section 4.4)
 
@@ -48,3 +48,4 @@ Built in Protocols/Http/Surl.OpenIdProvider.UnitLibrary: ClientCredentialsTokenE
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: the book takes an `IProviderRandom` (cryptographic and seeded implementations; HMAC-SHA256 counter mode per kind), not `IIdentifierRandom`, which ADR-0124 decision 6 keeps free of secrets. The "same seed, same tokens" test uses the seeded one. Client secrets are kept as SHA-256 and compared in constant time; errors are fixed codes and fixed descriptions only (NFR-019).
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Client credentials grant (RFC 6749 4.4) built in Surl.OpenIdProvider: Basic or body client auth, section 5.1 token and 5.2 errors, token book with TimeProvider and seeded random; 100% line and branch
