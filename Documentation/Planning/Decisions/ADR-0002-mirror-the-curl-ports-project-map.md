@@ -30,6 +30,7 @@
 - **Amended:** decision 3's table by [ADR-0216](ADR-0216-the-masque-proxy.md) (2026-12-11), which adds no library to the table: the MASQUE proxy, `Surl.Extended.Protocol.Masque.UnitLibrary` in `Protocols/Proxy/`, is a protocol server and not in the table, and its outbound UDP seam is an interface in `Surl.Protocol.Abstractions` with its socket implementation in `Surl.Networking`. The server references `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Http3.UnitLibrary`, `Surl.Quic.UnitLibrary` and `Surl.TunnelIp.UnitLibrary` (packet codecs only), and `ProtocolIsolationTests` allows exactly those; no other protocol server references it. BL-2688 creates the project and the allowance.
 - **Amended:** decision 3's table by [ADR-0222](ADR-0222-the-dns-server-answers-oblivious-dns-over-https.md) (2026-12-11), which adds no library: `Surl.Extended.Protocol.DnsQuery.UnitLibrary` (an extended server) may reference `Surl.Cryptography.Hpke.UnitLibrary` (ADR-0215) for Oblivious DoH, and nothing else new. BL-2731 adds the project reference and its `ProtocolIsolationTests` row.
 - **Amended:** decision 3's table by [ADR-0224](ADR-0224-the-privacy-pass-issuer-and-origin.md) (2026-12-11), which adds three libraries for the Privacy Pass issuer and origin: in `Cryptography/`, `Surl.Cryptography.BlindRsa.UnitLibrary` (RFC 9474 RSABSSA-SHA384-PSS-Deterministic and seeded 2048-bit key generation), referencing nothing, and `Surl.Cryptography.Voprf.UnitLibrary` (RFC 9497 VOPRF on P-384 with SHA-384 and RFC 9380 hash to curve, for token type 1), referencing nothing; in `Protocols/Http/`, `Surl.PrivacyPass.UnitLibrary` (RFC 9577 and RFC 9578 encodings, the token key and its key ID, the issuer directory, the origin's token checks and a test client), referencing `Surl.Cryptography.BlindRsa.UnitLibrary` (and `Surl.Cryptography.Voprf.UnitLibrary` once BL-2809 adds type 1); and lets `Surl.Protocol.Http.UnitLibrary` reference `Surl.PrivacyPass.UnitLibrary` and `Surl.Cryptography.BlindRsa.UnitLibrary`. BL-2746, BL-2747 and BL-2808 create the projects and their `ProtocolIsolationTests` rows and BL-2748 adds the HTTP server's references. No other protocol server references any of them.
+- **Amended:** decision 3's table by [ADR-0223](ADR-0223-the-http-server-takes-dpop-bound-tokens.md) (2026-12-11), which adds one library for DPoP proof checking, in `Protocols/Http/`: `Surl.Dpop.UnitLibrary` (RFC 9449 proof checks, the replay set and the nonce source), referencing `Surl.Jose.UnitLibrary` only; and lets `Surl.Protocol.Http.UnitLibrary` and `Surl.OpenIdProvider.UnitLibrary` reference it. `Surl.Authentication.UnitLibrary` does not hold it, because no protocol server may reference that library. BL-2739 creates the project and its `ProtocolIsolationTests` row, BL-2740 adds the HTTP server's reference and BL-2822 the provider's.
 
 ## Context
 
@@ -91,6 +92,7 @@ Three questions followed:
    | `Surl.Cryptography.Srp.UnitLibrary` (ADR-0122) | nothing |
    | `Surl.Cryptography.UnitLibrary` | nothing |
    | `Surl.Cryptography.Voprf.UnitLibrary` (ADR-0224) | nothing |
+   | `Surl.Dpop.UnitLibrary` (ADR-0223) | `Surl.Jose.UnitLibrary` |
    | `Surl.Dtls.UnitLibrary` (ADR-0084, ADR-0087) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary` |
    | `Surl.Hpack.UnitLibrary` (ADR-0081) | nothing |
    | `Surl.Http2.UnitLibrary` (ADR-0086) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Hpack.UnitLibrary` |
@@ -104,7 +106,7 @@ Three questions followed:
    | `Surl.McpServing.UnitLibrary` (ADR-0103) | nothing |
    | `Surl.MessageBus.UnitLibrary` (ADR-0100) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Content.UnitLibrary` |
    | `Surl.ObliviousHttp.UnitLibrary` (ADR-0215) | `Surl.Cryptography.Hpke.UnitLibrary` |
-   | `Surl.OpenIdProvider.UnitLibrary` (ADR-0211) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.HttpMessage.UnitLibrary`, `Surl.HttpServing.UnitLibrary`, `Surl.Jose.UnitLibrary` |
+   | `Surl.OpenIdProvider.UnitLibrary` (ADR-0211) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.HttpMessage.UnitLibrary`, `Surl.HttpServing.UnitLibrary`, `Surl.Jose.UnitLibrary`, `Surl.Dpop.UnitLibrary` (ADR-0223) |
    | `Surl.Otlp.UnitLibrary` (ADR-0212) | `Surl.Protocol.Abstractions.UnitLibrary` |
    | `Surl.PrivacyPass.UnitLibrary` (ADR-0224) | `Surl.Cryptography.BlindRsa.UnitLibrary` |
    | `Surl.WebDav.UnitLibrary` (ADR-0213) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Content.UnitLibrary` |
