@@ -8,7 +8,7 @@ depends-on: [BL-2597]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitTests/PeerDisclosureSourceScan.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/PeerDisclosureSourceScanTests.cs, Documentation/Planning/Decisions/ADR-0207-the-cross-server-check-of-what-a-peer-may-learn.md]
 requirement: NFR-019
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2602 — Close the source scan's blind spot for exception text moved into properties and helpers (ADR-0207)
 
@@ -46,3 +46,4 @@ The existing layer-2 tests (`PlantedPeerSecrets`) already prove the peer's bytes
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Scan follows exception text to where it is extracted; 45 sites listed with proof projects (ADR-0207 Amendment 4)
