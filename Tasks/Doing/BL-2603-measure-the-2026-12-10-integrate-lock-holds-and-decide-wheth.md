@@ -32,11 +32,13 @@ Options to weigh, measured against these numbers: a FIFO ticket queue instead of
 
 ## Acceptance criteria
 
-- [ ] A table in an ADR-0202 amendment lists each integration of the batch: task, lock wait, hold, path, and affected-set size, from the lanes' reports and the git log.
-- [ ] The amendment states the median and p90 hold and wait, and names the three biggest causes, with evidence.
-- [ ] The amendment decides, marked "Decided by Claude under Stewart's delegation", whether the integration steps change. If they do, it files one task per change with `task-board.ps1 new`, and `.claude/commands/task-run.md`'s "Integration steps" block is updated in the same task or a filed one.
+- [x] A table in an ADR-0202 amendment lists each integration of the batch: task, lock wait, hold, path, and affected-set size, from the lanes' reports and the git log.
+- [x] The amendment states the median and p90 hold and wait, and names the three biggest causes, with evidence.
+- [x] The amendment decides, marked "Decided by Claude under Stewart's delegation", whether the integration steps change. If they do, it files one task per change with `task-board.ps1 new`, and `.claude/commands/task-run.md`'s "Integration steps" block is updated in the same task or a filed one.
 
 ## Notes
+
+ADR-0202 Amendment 1 holds the table, median and p90, causes and decision. Median hold 243 s, p90 720 s; median wait 480 s, p90 2400 s (estimates, unknowns left out). Filed BL-2604, BL-2605, BL-2606.
 
 ## Log
 
