@@ -13,3 +13,17 @@ The canned answer was `HTTP/1.1 200 OK` with a two-byte JSON body. The files are
 | `oauth2-bearer-call` | `-sS --oauth2-bearer tok-0123456789_abc-DEF <url>/hello.txt` | `GET`, `Authorization: Bearer tok-0123456789_abc-DEF` |
 
 The `Host` field names the recorder's port; the test replaces it with surl's.
+
+## WebDAV request fixtures (BL-2656)
+
+Recorded the same way on 2026-12-11 from the same pinned build; every case exited 0 and the canned answer was an empty `200`.
+Each request is sent to `http://127.0.0.1:<port>/` with `-sS -X <method>`; `<body>` is `<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><allprop/></propfind>`.
+
+| Folder | Extra `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `webdav-propfind-depth0-empty` | `-X PROPFIND -H "Depth: 0"` | `PROPFIND /`, `Depth: 0`, no body |
+| `webdav-propfind-depth1-empty` | `-X PROPFIND -H "Depth: 1"` | `PROPFIND /`, `Depth: 1`, no body |
+| `webdav-propfind-depth0-allprop` | `-H "Depth: 0" -H "Content-Type: application/xml" --data <body>` | `Depth: 0`, `Content-Length: 82`, the body |
+| `webdav-propfind-depth1-allprop` | `-H "Depth: 1" -H "Content-Type: application/xml" --data <body>` | `Depth: 1`, `Content-Length: 82`, the body |
+| `webdav-propfind-no-depth` | `-X PROPFIND` | `PROPFIND /`, no `Depth` field |
+| `webdav-options` | `-X OPTIONS` | `OPTIONS /` |

@@ -1,0 +1,9 @@
+PROPFIND / HTTP/1.1
+Host: 127.0.0.1:18765
+User-Agent: curl/8.21.0
+Accept: */*
+Depth: 0
+Content-Type: application/xml
+Content-Length: 82
+
+<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><allprop/></propfind>
