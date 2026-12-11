@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0051-the-ssh-transport-host-keys-and-user-authentication.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2663 — Decide in an ADR-0051 amendment how the SSH server opens direct-tcpip channels when allowed
 
@@ -28,12 +28,12 @@ The report asks that destinations be limited to loopback or a list, "as `--proxy
 
 ## Acceptance criteria
 
-- [ ] ADR-0051 gains a dated amendment, "Decided by Claude under Stewart's delegation", that decides:
+- [x] ADR-0051 gains a dated amendment, "Decided by Claude under Stewart's delegation", that decides:
   - the option (planning name `--allow-tcp-forwarding`) and its grammar for allowed destinations (host or prefix, and port), with loopback only when given bare;
   - that it is a loosening that warns at start.
-- [ ] The amendment decides how the channel reaches the destination: through `IOriginConnector`, so the protocol server constructs no socket and tests run in memory. It also decides the reason code for a destination not allowed (1) and for a connect that fails (2, connect failed), and the window and packet sizes.
-- [ ] The amendment decides what the event stream shows (an exchange per forwarded channel, or the SSH exchange's own events) and which fault rules apply (`drop` and `delay`, scoped by `command=direct-tcpip`).
-- [ ] The amendment names `SurlServerOptions`' member, `start_server`'s reach through `arguments`, and the `ssh` and `security` `--aihelp` topics.
+- [x] The amendment decides how the channel reaches the destination: through `IOriginConnector`, so the protocol server constructs no socket and tests run in memory. It also decides the reason code for a destination not allowed (1) and for a connect that fails (2, connect failed), and the window and packet sizes.
+- [x] The amendment decides what the event stream shows (an exchange per forwarded channel, or the SSH exchange's own events) and which fault rules apply (`drop` and `delay`, scoped by `command=direct-tcpip`).
+- [x] The amendment names `SurlServerOptions`' member, `start_server`'s reach through `arguments`, and the `ssh` and `security` `--aihelp` topics.
 
 ## Notes
 
@@ -41,3 +41,4 @@ The report asks that destinations be limited to loopback or a list, "as `--proxy
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0051 Amendment 3 decides the SSH direct-tcpip opt-in; BL-2664 to BL-2667 adjusted
