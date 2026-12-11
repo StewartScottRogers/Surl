@@ -8,7 +8,7 @@ depends-on: [BL-2577]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitLibrary, Protocols/Messaging/Surl.MessageBus.UnitLibrary, Protocols/Messaging/Surl.Protocol.Ldap.UnitLibrary]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-11
 ---
 # BL-2599 — Remove peer-reachable exception text from the AMQP 0-9-1, message bus and LDAP code (PeerDisclosureSourceScan KnownHits)
 
@@ -34,3 +34,4 @@ Decided per site, no allow-list. Peer-bound: Amqp0BrokerConnection.Channels and 
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. AMQP 0-9-1, message bus and LDAP no longer read exception text in catch blocks; peer close text is surl-authored (ReplyText); KnownHits BL-2599 rows removed
