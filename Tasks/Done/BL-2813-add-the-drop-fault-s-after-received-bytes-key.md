@@ -8,7 +8,7 @@ depends-on: [BL-2723]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/FaultRule.cs, Foundation/Surl.Core.UnitLibrary/FaultPlan.cs, Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Api/SurlFault.cs, Documentation/Planning/Decisions/ADR-0124-surl-is-a-stand-in-for-tests.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2813 — Add the drop fault's after-received-bytes key
 
@@ -35,3 +35,4 @@ Source: ADR-0221 (BL-2723), from item 13 of `Z:\repos\Surly\Documentation\Bug-Re
 - 2026-12-11: ADR-0221 filed this task.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Note for the Surly book: the recipe's spelling `drop;after-bytes=<n>;command=PATCH` is refused; use `drop;after-received-bytes=<n>;command=PATCH` (ADR-0221 decision 9). Built: FaultRule.AfterReceivedBytes, FaultPoint.ReadsRequestBody, the --fault key (also -K), SurlFault.AfterReceivedBytes, the HTTP body cut (ReceivedBytesCutBody), --aihelp testing text, ADR-0124 table. Coverage measured 100% line and branch, 0 failing members, for Protocol.Abstractions, Core, HttpMessage, Protocol.Http, Cli, Composition, Mcp.UnitLibrary, Api and Cli.Help.
+- 2026-12-11: Doing -> Done. drop;after-received-bytes=<n> cuts an HTTP request body after n bytes, hands them to the consumer, aborts the connection and publishes one FaultAppliedEvent; --fault, -K, SurlFault, aihelp and ADR-0124 carry it
