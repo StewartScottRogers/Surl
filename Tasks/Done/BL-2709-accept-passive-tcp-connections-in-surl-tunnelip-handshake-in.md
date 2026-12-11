@@ -8,7 +8,7 @@ depends-on: [BL-2708]
 touches: [Protocols/Proxy/Surl.TunnelIp.UnitLibrary, Protocols/Proxy/Surl.TunnelIp.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2709 — Accept passive TCP connections in Surl.TunnelIp: handshake, in-order data, FIN and RST (RFC 9293)
 
@@ -29,11 +29,11 @@ Oracle: specification: RFC 9293 sections 3.5 (connection establishment), 3.6 (cl
 
 ## Acceptance criteria
 
-- [ ] A SYN to a listened port gets a SYN-ACK with the MSS option, and the final ACK yields an `IConnection` (a test).
-- [ ] Data segments in order are read from the connection and acknowledged, and bytes written to the connection leave as segments within the peer's window (tests).
-- [ ] A FIN from the peer ends reading. Closing the connection sends FIN. A SYN to an unlistened port gets RST (tests).
-- [ ] A segment with a bad checksum or outside the window is dropped (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A SYN to a listened port gets a SYN-ACK with the MSS option, and the final ACK yields an `IConnection` (a test).
+- [x] Data segments in order are read from the connection and acknowledged, and bytes written to the connection leave as segments within the peer's window (tests).
+- [x] A FIN from the peer ends reading. Closing the connection sends FIN. A SYN to an unlistened port gets RST (tests).
+- [x] A segment with a bad checksum or outside the window is dropped (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -42,3 +42,4 @@ Oracle: specification: RFC 9293 sections 3.5 (connection establishment), 3.6 (cl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: ISN from IIdentifierRandom (so --random-seed repeats it); MSS from --wireguard-mtu (MTU less 40); limits are in decision 4. Criteria unchanged.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Passive TCP in Surl.TunnelIp: handshake with MSS, in-order data with ACK, FIN both ways, RST; 100% line and branch coverage; 94 fast test projects green
