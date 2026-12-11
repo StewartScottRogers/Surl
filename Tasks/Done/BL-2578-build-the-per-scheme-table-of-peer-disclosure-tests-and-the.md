@@ -8,7 +8,7 @@ depends-on: [BL-2576]
 touches: [Application/Surl.Composition.UnitTests/PeerDisclosureCoverageTests.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/PlantedPeerSecrets.cs, Directory.Build.targets]
 requirement: NFR-019
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2578 — Build the per-scheme table of peer-disclosure tests and the planted-secrets values (NFR-019, ADR-0207 layer 2)
 
@@ -37,3 +37,4 @@ PlantedPeerSecrets (namespace Surl.PeerDisclosure) compiles natively in Surl.Pro
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. PeerDisclosureCoverageTests table (every scheme in a row), PlantedPeerSecrets and its Directory.Build.targets link built
