@@ -16,10 +16,11 @@ internal sealed partial class SftpSession
     private const uint OpenExclusively = 0x00000020;
     private const uint OpenFlagsDefined = 0x0000003F;
 
-    private static readonly (string Message, string Reason) TooLarge = ("File too large", "past --max-filesize");
+    private static readonly SftpWriteFailure TooLarge = new("File too large", "past --max-filesize");
 
-    // An out-of-space fault at the commit: SSH_FX_FAILURE, as OpenSSH's server answers a full disk.
-    private static readonly (string Message, string Reason) NoSpace = ("No space left on device", "refused by an out-of-space fault rule");
+    // An out-of-space fault: SSH_FX_FAILURE, as OpenSSH's server answers a full disk. It is the reply to the OPEN
+    // of an upload (ADR-0129 Amendment 4), which asks the fault rules once; the WRITE and the CLOSE never refuse it.
+    private static readonly SftpWriteFailure NoSpace = new("No space left on device", "refused by an out-of-space fault rule");
 
     // The requests whose store failure is answered Write failed rather than Read failed: CLOSE
     // included, since only closing an upload touches the store.
@@ -63,6 +64,12 @@ internal sealed partial class SftpSession
             return RefuseOpening(request, subject, outcome);
         }
 
+        // ADR-0129 Amendment 4: asked here, since curl sends no WRITE for an empty file and only logs a failed CLOSE.
+        if (await upload.RefuseIfOutOfSpaceAsync(cancellationToken))
+        {
+            return Refuse(request, subject, SftpStatusCode.Failure, NoSpace.Message, NoSpace.Reason);
+        }
+
         NotePermissionsNotKept(request, canonical!, wasThere ? null : attributes.Permissions);
 
         return Issue(request, subject, new SftpHandle(canonical!, mapping, null)
@@ -97,7 +104,7 @@ internal sealed partial class SftpSession
             : null;
     }
 
-    private async Task<(ContentUploadOpeningResult Result, ContentUploadSession? Session, string? Failure)> OpenUploadAsync(
+    private async Task<(ContentUploadOpeningResult Result, ContentUploadSession? Session, Exception? Failure)> OpenUploadAsync(
         ContentPathMapping mapping, ContentUploadOpening opening, CancellationToken cancellationToken)
     {
         try
@@ -108,14 +115,14 @@ internal sealed partial class SftpSession
         }
         catch (Exception failure) when (IsStoreFailure(failure))
         {
-            return (ContentUploadOpeningResult.NotPermitted, null, failure.Message);
+            return (ContentUploadOpeningResult.NotPermitted, null, failure);
         }
     }
 
     // Decision 9's answers for an upload the store did not open: its failure, or why not.
-    private byte[] RefuseOpening(SftpRequest request, string subject, (ContentUploadOpeningResult Result, ContentUploadSession? Session, string? Failure) outcome) => outcome switch
+    private byte[] RefuseOpening(SftpRequest request, string subject, (ContentUploadOpeningResult Result, ContentUploadSession? Session, Exception? Failure) outcome) => outcome switch
     {
-        { Failure: { } failure } => Refuse(request, subject, SftpStatusCode.Failure, "Write failed", failure),
+        { Failure: { } failure } => Refuse(request, subject, SftpStatusCode.Failure, "Write failed", failure.Message),
         { Result: ContentUploadOpeningResult.NotPermitted } => Refuse(request, subject, SftpStatusCode.PermissionDenied, "Permission denied", "not permitted there"),
         { Result: ContentUploadOpeningResult.IsADirectory } => Refuse(request, subject, SftpStatusCode.Failure, "Is a directory"),
         { Result: ContentUploadOpeningResult.Exists } => Refuse(request, subject, SftpStatusCode.Failure, "File already exists"),
@@ -146,7 +153,7 @@ internal sealed partial class SftpSession
         var at = handle.Appends ? (ulong)handle.Upload!.Length : offset;
         var failure = at > (ulong)(long.MaxValue - data.Length)
             ? TooLarge
-            : await UploadFailureAsync(handle.Upload!, () => WriteUnlessOutOfSpaceAsync(handle.Upload!, (long)at, data, cancellationToken));
+            : await UploadFailureAsync(handle.Upload!, () => handle.Upload!.WriteAtAsync((long)at, data, cancellationToken));
         if (failure is not null)
         {
             return await DiscardAsync(request, handle, failure.Value);
@@ -156,13 +163,6 @@ internal sealed partial class SftpSession
 
         return SftpReply.Status(request.Id, SftpStatusCode.Ok, "Success");
     }
-
-    // BL-2544: upstream curl acts on a refusal of the WRITE, not on one at the CLOSE, so the
-    // out-of-space fault rules are asked before the first byte is written.
-    private static async Task<ContentUploadResult> WriteUnlessOutOfSpaceAsync(ContentUploadSession upload, long at, ReadOnlyMemory<byte> data, CancellationToken cancellationToken) =>
-        await upload.RefuseIfOutOfSpaceAsync(cancellationToken)
-            ? ContentUploadResult.TooLarge
-            : await upload.WriteAtAsync(at, data, cancellationToken);
 
     // A handle a WRITE or an FSETSTAT SIZE may act on: open, an upload, not discarded.
     private SftpHandle? WritableHandle(SftpRequest request, ReadOnlyMemory<byte> handleBytes) =>
@@ -182,7 +182,7 @@ internal sealed partial class SftpSession
     }
 
     // A write or resize that went past --max-filesize, that an out-of-space fault rule refused, or that the store failed; null when it was made.
-    private static async Task<(string Message, string Reason)?> UploadFailureAsync(ContentUploadSession upload, Func<Task<ContentUploadResult>> change)
+    private static async Task<SftpWriteFailure?> UploadFailureAsync(ContentUploadSession upload, Func<Task<ContentUploadResult>> change)
     {
         try
         {
@@ -190,13 +190,13 @@ internal sealed partial class SftpSession
         }
         catch (Exception failure) when (IsStoreFailure(failure))
         {
-            return ("Write failed", failure.Message);
+            return new SftpWriteFailure("Write failed", failure);
         }
     }
 
     // Decision 9: a failed write discards the upload; every later request on the handle but CLOSE
     // gets the same answer.
-    private async Task<byte[]> DiscardAsync(SftpRequest request, SftpHandle handle, (string Message, string Reason) failure)
+    private async Task<byte[]> DiscardAsync(SftpRequest request, SftpHandle handle, SftpWriteFailure failure)
     {
         handle.Discarded = failure;
         await handle.Upload!.DisposeAsync();
@@ -256,23 +256,17 @@ internal sealed partial class SftpSession
     }
 
     // The commit is not cancelled: a rename cut off half way would leave the temporary file behind.
-    private static async Task<(string Message, string Reason)?> CommitFailureAsync(ContentUploadSession upload)
+    private static async Task<SftpWriteFailure?> CommitFailureAsync(ContentUploadSession upload)
     {
         try
         {
             var committed = await upload.CommitAsync(CancellationToken.None);
-            if (committed == ContentUploadResult.Written)
-            {
-                return null;
-            }
 
-            return upload.WasRefusedAsOutOfSpace
-                ? NoSpace
-                : ("Write failed", "the target can no longer take a file");
+            return committed == ContentUploadResult.Written ? null : new SftpWriteFailure("Write failed", "the target can no longer take a file");
         }
         catch (Exception failure) when (IsStoreFailure(failure))
         {
-            return ("Write failed", failure.Message);
+            return new SftpWriteFailure("Write failed", failure);
         }
     }
 
@@ -331,12 +325,18 @@ internal sealed partial class SftpSession
             return RefuseOpening(request, subject, outcome);
         }
 
+        // ADR-0129 Amendment 4 item 3: a resize on a full disk is met as an OPEN is, before the file is touched.
+        if (await upload.RefuseIfOutOfSpaceAsync(cancellationToken))
+        {
+            return Refuse(request, subject, SftpStatusCode.Failure, NoSpace.Message, NoSpace.Reason);
+        }
+
         var failure = await ResizeFailureAsync(upload, length) ?? await CommitFailureAsync(upload);
 
         return failure is { } refused ? Refuse(request, subject, SftpStatusCode.Failure, refused.Message, refused.Reason) : null;
     }
 
-    private static async Task<(string Message, string Reason)?> ResizeFailureAsync(ContentUploadSession upload, ulong length)
+    private static async Task<SftpWriteFailure?> ResizeFailureAsync(ContentUploadSession upload, ulong length)
     {
         if (length > long.MaxValue)
         {

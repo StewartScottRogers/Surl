@@ -114,7 +114,7 @@ internal sealed class AcceptRace<TAccepted>
         }
         catch (SocketException exception)
         {
-            throw new IOException(exception.Message, exception);
+            throw new IOException("The accept failed.", exception);
         }
     }
 

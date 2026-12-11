@@ -48,7 +48,7 @@ public sealed class DnsZoneFolder
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DnsZoneFileException)
             {
-                throw new DnsZoneLoadException(filePath, exception.Message, exception);
+                throw new DnsZoneLoadException(filePath, exception);
             }
         }
 

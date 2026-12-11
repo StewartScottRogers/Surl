@@ -51,7 +51,8 @@ public sealed class StreamConnectionTlsLoginJudgeTests
 
         var failure = await Assert.ThrowsExactlyAsync<TlsHandshakeException>(() => connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask());
 
-        StringAssert.Contains(failure.Message, "login refused for 'jsmith'");
+        Assert.AreEqual("The TLS handshake failed.", failure.Message);
+        StringAssert.Contains(failure.InnerException!.Message, "login refused for 'jsmith'");
         Assert.IsNull(connection.TlsSession);
         CollectionAssert.AreEqual(new[] { "ask:jsmith", "judged:jsmith:False" }, judge.Calls);
     }

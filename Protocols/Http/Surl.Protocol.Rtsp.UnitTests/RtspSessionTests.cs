@@ -154,7 +154,8 @@ public sealed class RtspSessionTests
         await serving;
 
         Assert.AreEqual(ResponseHead("404 Not Found", "2", SessionField), RtspOutput.Heads(connection.WrittenBytes)[1]);
-        Assert.AreEqual($"RTSP PLAY refused: 404 Not Found: {Path.Join(Root, "clip.bin")} could not be read (IOException: gone)", log.Notes[1]);
+        Assert.AreEqual($"{Path.Join(Root, "clip.bin")} could not be read (IOException: gone)", log.Notes[1]);
+        Assert.AreEqual("RTSP PLAY refused: 404 Not Found: its content-store file could not be read", log.Notes[2]);
     }
 
     [TestMethod]

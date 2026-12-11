@@ -1604,7 +1604,7 @@ public sealed partial class MailboxStore
         }
         catch (InvalidDataException malformed)
         {
-            throw new MailStoreLoadException(files.IndexPath, malformed.Message, malformed);
+            throw new MailStoreLoadException(files.IndexPath, malformed);
         }
 
         foreach (var body in contents.Bodies.Values)

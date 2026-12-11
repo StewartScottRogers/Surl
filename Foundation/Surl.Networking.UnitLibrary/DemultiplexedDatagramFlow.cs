@@ -100,7 +100,7 @@ internal sealed class DemultiplexedDatagramFlow : IDatagramFlow
         }
         catch (SocketException exception)
         {
-            throw new IOException(exception.Message, exception);
+            throw new IOException("The datagram could not be sent.", exception);
         }
     }
 
@@ -176,7 +176,7 @@ internal sealed class DemultiplexedDatagramFlow : IDatagramFlow
         }
         catch (SocketException exception)
         {
-            throw new IOException(exception.Message, exception);
+            throw new IOException("The datagram socket could not be bound.", exception);
         }
     }
 
@@ -217,7 +217,7 @@ internal sealed class DemultiplexedDatagramFlow : IDatagramFlow
         }
         catch (SocketException exception)
         {
-            throw new IOException(exception.Message, exception);
+            throw new IOException("The datagram could not be received.", exception);
         }
     }
 }

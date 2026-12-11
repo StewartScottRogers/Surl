@@ -73,7 +73,8 @@ internal static class McpToolMethods
         }
         catch (McpToolFailureException failure)
         {
-            result = McpToolResult.FromFailure(failure.Message);
+            options.ReportHandlerFailure(CallMethod, tool!.Tool.Name, failure);
+            result = McpToolResult.FromFailure("The tool reported a failure.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

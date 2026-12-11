@@ -107,7 +107,7 @@ internal sealed class ServerTlsHandshake
         }
         catch (Exception exception) when (exception is TlsAlertException or IOException)
         {
-            throw new TlsHandshakeException(exception.Message, exception);
+            throw new TlsHandshakeException("The TLS handshake failed.", exception);
         }
     }
 
@@ -130,7 +130,7 @@ internal sealed class ServerTlsHandshake
         }
         catch (IOException exception)
         {
-            throw new TlsHandshakeException(exception.Message, exception);
+            throw new TlsHandshakeException("The first TLS record could not be read.", exception);
         }
 
         // ADR-0157 amendment 1: a listener limited to TLS 1.3 serves every hello that lists TLS 1.3.
@@ -178,7 +178,7 @@ internal sealed class ServerTlsHandshake
         }
         catch (Exception exception) when (exception is Tls13AlertException or IOException)
         {
-            throw new TlsHandshakeException(exception.Message, exception);
+            throw new TlsHandshakeException("The TLS 1.3 handshake failed.", exception);
         }
         finally
         {
@@ -200,7 +200,7 @@ internal sealed class ServerTlsHandshake
         }
         catch (Exception exception) when (exception is AuthenticationException or IOException)
         {
-            throw new TlsHandshakeException(exception.Message, exception);
+            throw new TlsHandshakeException("The TLS handshake failed.", exception);
         }
         finally
         {

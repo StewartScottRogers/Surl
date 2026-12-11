@@ -32,7 +32,7 @@ internal static class SmbStatus
     /// <summary><c>ERRHRD/ERRgeneral</c>: the content store failed to read or write the file.</summary>
     public const uint GeneralFailure = 0x001F0003;
 
-    /// <summary><c>ERRHRD/ERRdiskfull</c>: a write past <c>--max-filesize</c>; curl exits 25.</summary>
+    /// <summary><c>ERRHRD/ERRdiskfull</c>: a write past <c>--max-filesize</c>, and a write or close refused by an <c>out-of-space</c> fault rule; curl exits 25.</summary>
     public const uint DiskFull = 0x00270003;
 
     /// <summary><c>ERRSRV/ERRerror</c>: a message that does not decode, past <c>--max-message</c>, or out of turn.</summary>

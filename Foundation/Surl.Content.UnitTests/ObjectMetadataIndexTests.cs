@@ -518,8 +518,10 @@ public sealed class ObjectMetadataIndexTests
         var exception = await Assert.ThrowsExactlyAsync<ObjectMetadataIndexLoadException>(() => fixture.Index.LoadAsync(CancellationToken.None));
 
         Assert.AreEqual(IndexPath, exception.FilePath);
-        Assert.AreEqual("The read failed.", exception.Message);
+        Assert.AreEqual("The object metadata index could not be read.", exception.Message);
+        Assert.DoesNotContain("The read failed.", exception.Message);
         Assert.IsInstanceOfType<IOException>(exception.InnerException);
+        Assert.AreEqual("The read failed.", exception.InnerException.Message);
     }
 
     [TestMethod]
@@ -759,7 +761,7 @@ public sealed class ObjectMetadataIndexTests
         var cached = await fixture.Index.ReadAsync("x.txt", CancellationToken.None);
 
         Assert.AreEqual(ObjectMetadataStoreOutcome.Stored, stored.Outcome);
-        Assert.AreEqual("The write failed.", stored.StorageFailure);
+        Assert.AreEqual("The object metadata index could not be written.", stored.StorageFailure);
         Assert.AreEqual("text/plain", cached.Properties!.ContentType);
         Assert.AreEqual(fixture.FileSystem.CreatedFiles[^1], fixture.FileSystem.DeletedFiles[^1]);
     }
@@ -774,7 +776,7 @@ public sealed class ObjectMetadataIndexTests
         var reading = await fixture.Index.ReadAsync("x.txt", CancellationToken.None);
 
         Assert.AreEqual(HelloETag, reading.Properties!.ETag);
-        Assert.AreEqual("The write failed.", reading.StorageFailure);
+        Assert.AreEqual("The object metadata index could not be written.", reading.StorageFailure);
     }
 
     [TestMethod]

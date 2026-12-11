@@ -13,7 +13,7 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// Whether <see cref="UpstreamTestCaseSelector"/> lets a case naming the server past its
 /// <c>server-not-built:&lt;name&gt;</c> skip (ADR-0080 decision 3). <see langword="true"/> does not
 /// by itself mean the upstream test-case run composes a server half: the <c>rtsp</c> and
-/// <c>rtsp-ipv6</c> rows are <see langword="true"/>, and <c>Surl.Conformance.UnitTests</c>'
+/// <c>rtsp-ipv6</c> rows are <see langword="true"/>, and <c>Surl.Conformance.UpstreamTestCases.UnitTests</c>'
 /// <c>UpstreamTestCasesAgainstSurlTests</c> composes none for them, every <c>rtsp</c> case at tag
 /// <c>curl-8_21_0</c> being a libtest program (ADR-0080's 2026-11-27 amendment).
 /// </param>

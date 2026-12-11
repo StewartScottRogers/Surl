@@ -88,7 +88,7 @@ public sealed class TlsClientConnector
         }
         catch (SocketException exception)
         {
-            throw HostNotFound(host, exception.Message, exception);
+            throw HostNotFound(host, "the name could not be resolved", exception);
         }
     }
 
@@ -107,7 +107,7 @@ public sealed class TlsClientConnector
             {
                 lastFailure = new TlsClientException(
                     exception.SocketErrorCode == SocketError.ConnectionRefused ? TlsClientFailure.Refused : TlsClientFailure.Unreachable,
-                    $"{host} could not be reached at {target}: {exception.Message}",
+                    $"{host} could not be reached at {target}.",
                     exception);
             }
         }

@@ -214,6 +214,36 @@ public sealed class UpstreamCurlUploadsToSurlOverFtpTests
         Assert.AreEqual("curl: (70) Exceeded storage allocation", result.StandardError.Trim());
         Assert.IsFalse(File.Exists(ServedPath(surl, "b.txt")));
     }
+    // Measured with the pinned upstream curl 8.21.0 build in UpstreamCurlBuilds.json (BL-2592): implicit FTPS takes the
+    // same STOR path as plain FTP and curl exits 70.
+    [TestMethod]
+    public async Task UploadOverImplicitFtps_OutOfSpaceFault_ExitsRemoteDiskFullAndWritesNothing()
+    {
+        await using var surl = await StartSurlOverSchemeAsync(
+            "ftps", "--self-signed", "--allow-uploads", "--fault", "out-of-space;scheme=ftps;path=/b.txt");
+
+        var result = await RunCurlAsync("-k", "-T", await WriteUploadAsync(), surl.UrlOf("b.txt"));
+
+        Assert.AreEqual(RemoteDiskFull, result.ExitCode, result.StandardError);
+        Assert.AreEqual("curl: (70) Exceeded storage allocation", result.StandardError.Trim());
+        Assert.IsFalse(File.Exists(ServedPath(surl, "b.txt")));
+    }
+
+    // Measured with the pinned upstream curl 8.21.0 build in UpstreamCurlBuilds.json (BL-2592): explicit TLS
+    // (--ssl-reqd) takes the same STOR path as plain FTP and curl exits 70.
+    [TestMethod]
+    public async Task UploadOverExplicitTls_OutOfSpaceFault_ExitsRemoteDiskFullAndWritesNothing()
+    {
+        await using var surl = await StartSurlOverSchemeAsync(
+            "ftp", "--self-signed", "--allow-uploads", "--fault", "out-of-space;scheme=ftp;path=/b.txt");
+
+        var result = await RunCurlAsync("-k", "--ssl-reqd", "-T", await WriteUploadAsync(), surl.UrlOf("b.txt"));
+
+        Assert.AreEqual(RemoteDiskFull, result.ExitCode, result.StandardError);
+        Assert.AreEqual("curl: (70) Exceeded storage allocation", result.StandardError.Trim());
+        Assert.IsFalse(File.Exists(ServedPath(surl, "b.txt")));
+    }
+
     private static string[] Split(string options) => options.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     private static string ServedPath(SurlOnLoopback surl, string relativePath) =>
@@ -227,8 +257,10 @@ public sealed class UpstreamCurlUploadsToSurlOverFtpTests
     private Task<string> WriteLargeUploadAsync() =>
         localFiles.WriteFileAsync("large.bin", new byte[LargeUploadLength], TestContext.CancellationToken);
 
-    private Task<SurlOnLoopback> StartSurlAsync(params string[] options) =>
-        SurlOnLoopback.StartAsync("ftp", ServedFiles, [], ["--allow-anonymous", .. options], TestContext.CancellationToken);
+    private Task<SurlOnLoopback> StartSurlAsync(params string[] options) => StartSurlOverSchemeAsync("ftp", options);
+
+    private Task<SurlOnLoopback> StartSurlOverSchemeAsync(string scheme, params string[] options) =>
+        SurlOnLoopback.StartAsync(scheme, ServedFiles, [], ["--allow-anonymous", .. options], TestContext.CancellationToken);
 
     private Task<UpstreamCurlRunResult> RunCurlAsync(params string[] arguments) =>
         PinnedUpstreamCurl.RunAsync(TestContext, ["-sS", .. arguments]);

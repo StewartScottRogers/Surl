@@ -55,7 +55,7 @@ public sealed class McpServerRegistry
         }
         catch (ArgumentException exception)
         {
-            throw new ArgumentException($"The tool {tool.Name} has an input schema the core cannot check: {exception.Message}", nameof(tool), exception);
+            throw new ArgumentException($"The tool {tool.Name} has an input schema the core cannot check", nameof(tool), exception);
         }
 
         McpRegisteredTool registered = new(tool, inputSchemaJson, inputSchema);

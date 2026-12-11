@@ -202,6 +202,8 @@ public sealed class TlsClientConnectorTests
             () => connector.ConnectAsync("nowhere.invalid", 636, true, Timeout, TestContext.CancellationToken).AsTask());
 
         Assert.AreEqual(TlsClientFailure.HostNotFound, exception.Failure);
+        Assert.IsInstanceOfType<SocketException>(exception.InnerException);
+        Assert.DoesNotContain(exception.InnerException.Message, exception.Message);
     }
 
     [TestMethod]

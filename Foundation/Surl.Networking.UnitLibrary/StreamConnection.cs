@@ -234,7 +234,7 @@ internal sealed class StreamConnection : IConnection
         }
         catch (SocketException exception)
         {
-            throw new IOException(exception.Message, exception);
+            throw new IOException("The send side could not be shut down.", exception);
         }
         catch (ObjectDisposedException exception) when (aborted)
         {

@@ -106,7 +106,7 @@ internal sealed class SocketPassiveDataListener : IPassiveDataListener
         catch (IOException exception)
         {
             throw new DataConnectionException(
-                DataConnectionFailure.Unreachable, $"The passive data listener failed: {exception.Message}");
+                DataConnectionFailure.Unreachable, "The passive data listener failed.", exception);
         }
     }
 

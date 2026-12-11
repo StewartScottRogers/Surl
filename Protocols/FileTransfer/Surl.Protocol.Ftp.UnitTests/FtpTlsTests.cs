@@ -273,7 +273,7 @@ public sealed class FtpTlsTests
         await Server(contentStore: FtpUploadTests.Store(fileSystem, faults: faults)).ServeAsync(
             control, Context(new ManualTimeProvider(), TestContext.CancellationToken, dataConnections: Passive(dataConnection), scheme: "ftps"));
 
-        StringAssert.EndsWith(Text(control.WrittenBytes), PassiveReply + "150 Opening data connection for b.txt\r\n552 Insufficient storage space\r\n");
+        StringAssert.EndsWith(Text(control.WrittenBytes), PassiveReply + "150 Opening data connection for b.txt\r\n552 Exceeded storage allocation\r\n");
         Assert.IsTrue(dataConnection.UpgradeRequested);
         Assert.IsTrue(dataConnection.Disposed);
         Assert.IsTrue(dataConnection.WritesCompleted);

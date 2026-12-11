@@ -40,7 +40,7 @@ internal sealed partial class Amqp0BrokerConnection
         }
         catch (Amqp0ChannelException exception)
         {
-            CloseChannel(channel, exception.ReplyCode, exception.Message, Amqp0BasicMethodId.ClassId, Amqp0BasicMethodId.Publish);
+            CloseChannel(channel, exception.ReplyCode, exception.ReplyText, Amqp0BasicMethodId.ClassId, Amqp0BasicMethodId.Publish);
         }
     }
 

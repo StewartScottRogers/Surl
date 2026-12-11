@@ -10,13 +10,12 @@ public sealed class DnsZoneLoadException : Exception
 {
     /// <summary>Creates the exception.</summary>
     /// <param name="filePath">The full path of the zone file.</param>
-    /// <param name="reason">
-    /// Why it cannot be loaded, the exception's message: the read failure's message, or
+    /// <param name="innerException">
+    /// The exception behind it; its message is this exception's message: the read failure's message, or
     /// <c>line &lt;n&gt;: &lt;what&gt;</c>, or what alone when no line holds it.
     /// </param>
-    /// <param name="innerException">The exception behind it.</param>
-    public DnsZoneLoadException(string filePath, string reason, Exception innerException)
-        : base(reason, innerException)
+    public DnsZoneLoadException(string filePath, Exception innerException)
+        : base(innerException.Message, innerException)
     {
         FilePath = filePath;
     }

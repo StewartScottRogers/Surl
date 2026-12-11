@@ -164,7 +164,7 @@ public sealed class McpToolMethodsTests
     }
 
     [TestMethod]
-    public async Task AnswerCall_HandlerThrowsToolFailure_AnswersIsErrorWithItsMessage()
+    public async Task AnswerCall_HandlerThrowsToolFailure_AnswersIsErrorWithFixedTextAndNoneOfItsMessage()
     {
         McpServerRegistry registry = new();
         registry.AddTool(new McpTool("t", null, "d", """{"type":"object"}""", (_, _) => throw new McpToolFailureException("the port is in use")));
@@ -172,7 +172,7 @@ public sealed class McpToolMethodsTests
 
         string response = await AnswerAsync(dispatcher, """{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"t"}}""");
 
-        Assert.AreEqual("""{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"the port is in use"}],"isError":true}}""", response);
+        Assert.AreEqual("""{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"The tool reported a failure."}],"isError":true}}""", response);
     }
 
     [TestMethod]

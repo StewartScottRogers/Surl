@@ -62,6 +62,11 @@ You turn intent into tasks. You write files under `Tasks/` and nothing else.
    `Documentation/Planning/Decisions` or `Conformance` as a folder, and never a whole hot
    project (`Surl.Composition.*`, `Surl.Cli.*`, `Surl.Conformance.UnitTests`). For a decision
    record run `$TB next-adr` and name `Documentation/Planning/Decisions/ADR-NNNN-<slug>.md`.
+   A table, registry or ADR that several tasks add rows or amendments to is named by exact
+   path in every such task's `-Touches`, even when their projects differ (rule 4 in the
+   skill; ADR-0202 Amendment 1). Worked example: `PeerDisclosureCoverageTests.cs`, the
+   `KnownHits` table in `PeerDisclosureSourceScanTests.cs` and ADR-0207, which seven
+   NFR-019 tasks edited at once and so conflicted at nine rebases.
    `new` warns about the whole-project and folder cases,
    then fill `Goal`, `Context` and `Acceptance criteria` with an edit. Replace every
    template comment; no `<!-- -->` survives in a filed task. File in dependency order

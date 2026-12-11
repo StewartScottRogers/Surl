@@ -240,7 +240,7 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSmbTests
     }
 
     [TestMethod]
-    // Measured with static-curl 8.21.0 (BL-2544): surl refuses the WRITE with STATUS_DISK_FULL, which curl acts on: exit 25, "curl: (25) Upload failed (at start/before it took off)", nothing stored (BL-2534 measured exit 0 when the refusal came at the close).
+    // Measured with static-curl 8.21.0 (BL-2544): surl refuses the WRITE with ERRHRD/ERRdiskfull (0x00270003), which curl acts on: exit 25, "curl: (25) Upload failed (at start/before it took off)", nothing stored (BL-2534 measured exit 0 when the refusal came at the close).
     public async Task Upload_OutOfSpaceFault_Exits25AndStoresNothing()
     {
         await using var surl = await StartSurlAsync([.. AccountOptions, "--allow-uploads", "--fault", "out-of-space;scheme=smb;path=/files/up.txt"]);
@@ -252,6 +252,21 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSmbTests
         Assert.AreEqual("curl: (25) Upload failed (at start/before it took off)", result.StandardError.Trim());
         Assert.IsFalse(File.Exists(ServedPath(surl, "files/up.txt")));
     }
+
+    [TestMethod]
+    // Measured with static-curl 8.21.0 (BL-2590): an empty file still makes curl send an SMB WRITE, so the refusal with ERRHRD/ERRdiskfull comes at the write as for a non-empty file: exit 25, "curl: (25) Upload failed (at start/before it took off)", nothing stored. Unlike SFTP (BL-2587), SMB has no empty-file gap.
+    public async Task Upload_EmptyFileOutOfSpaceFault_Exits25AndStoresNothing()
+    {
+        await using var surl = await StartSurlAsync([.. AccountOptions, "--allow-uploads", "--fault", "out-of-space;scheme=smb;path=/files/empty.txt"]);
+        var upload = await curlHome.WriteFileAsync("empty.txt", [], TestContext.CancellationToken);
+
+        var result = await RunCurlAsync("-u", Account, "-T", upload, surl.UrlOf("files/empty.txt"));
+
+        Assert.AreEqual(25, result.ExitCode, result.StandardError);
+        Assert.AreEqual("curl: (25) Upload failed (at start/before it took off)", result.StandardError.Trim());
+        Assert.IsFalse(File.Exists(ServedPath(surl, "files/empty.txt")));
+    }
+
     private static string ServedPath(SurlOnLoopback surl, string path) =>
         Path.Combine(surl.ServedDirectory!, path.Replace('/', Path.DirectorySeparatorChar));
 

@@ -131,7 +131,7 @@ internal sealed partial class ScpUploadHandler(ContentStore store, ContentCaller
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
-            return await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: write error", failure.Message, cancellationToken);
+            return await RefuseAfterFailureAsync(channel, target.Rendered, $"{target.Rendered}: write error", failure, cancellationToken);
         }
     }
 
@@ -290,6 +290,10 @@ internal sealed partial class ScpUploadHandler(ContentStore store, ContentCaller
 
         return new ScpTarget(joined, rendered, SshContentPath.Map(store, caller, Encoding.UTF8.GetBytes(joined), out _), PathIsDirectory: true);
     }
+
+    // The cause is the operator's: only the fixed line is written to the client.
+    private Task<uint> RefuseAfterFailureAsync(ISshChannelDataStream channel, string subject, string line, Exception cause, CancellationToken cancellationToken) =>
+        RefuseAsync(channel, subject, line, cause.Message, cancellationToken);
 
     private async Task<uint> RefuseAsync(ISshChannelDataStream channel, string subject, string line, string? detail, CancellationToken cancellationToken)
     {

@@ -107,7 +107,8 @@ internal sealed class Http3StreamAnswerWriter(IHttpRequestHandler answerer, Exch
         }
         catch (Exception readFailure) when (readFailure is IOException or UnauthorizedAccessException)
         {
-            failure = $"could not be read after its HEADERS was sent ({readFailure.GetType().Name}: {readFailure.Message})";
+            context.Log.Note($"{file.Mapping.Location} read failed ({readFailure.GetType().Name}: {readFailure.Message}).");
+            failure = "could not be read after its HEADERS was sent";
         }
 
         if (failure is null)

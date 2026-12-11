@@ -25,4 +25,12 @@ public sealed class LdapDirectoryLoadException : Exception
     /// The full path of the directory's file.
     /// </summary>
     public string FilePath { get; }
+
+    /// <summary>
+    /// Creates the exception for a failure; the operator sees the failure's message and no peer is ever sent it.
+    /// </summary>
+    /// <param name="filePath">The full path of the directory's file.</param>
+    /// <param name="cause">The failure.</param>
+    /// <returns>The exception to throw.</returns>
+    public static LdapDirectoryLoadException Because(string filePath, Exception cause) => new(filePath, cause.Message, cause);
 }

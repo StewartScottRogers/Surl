@@ -22,6 +22,17 @@ public sealed class MailStoreLoadException : Exception
     }
 
     /// <summary>
+    /// Creates the exception for a file that could not be read or parsed, with the cause's message as the reason. The
+    /// text reaches the operator at startup only, never a peer.
+    /// </summary>
+    /// <param name="filePath">The full path of the file at fault.</param>
+    /// <param name="cause">The exception behind it, whose message is the reason.</param>
+    public MailStoreLoadException(string filePath, Exception cause)
+        : this(filePath, cause.Message, cause)
+    {
+    }
+
+    /// <summary>
     /// The full path of the file at fault: the index, or one message file.
     /// </summary>
     public string FilePath { get; }

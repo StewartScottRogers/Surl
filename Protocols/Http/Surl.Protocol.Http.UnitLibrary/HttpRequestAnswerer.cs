@@ -210,7 +210,9 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
-            return (null, $"{mapping.Location} could not be read ({failure.GetType().Name}: {failure.Message})");
+            context.Log.Note($"{mapping.Location} could not be read ({failure.GetType().Name}: {failure.Message})");
+
+            return (null, "its content-store file could not be read");
         }
     }
 

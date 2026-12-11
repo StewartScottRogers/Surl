@@ -689,7 +689,7 @@ public sealed class ObjectMetadataIndex
         }
         catch (InvalidDataException exception)
         {
-            throw new ObjectMetadataIndexLoadException(indexPath, exception.Message, exception);
+            throw new ObjectMetadataIndexLoadException(indexPath, MalformedIndexReason, exception);
         }
     }
 
@@ -711,7 +711,7 @@ public sealed class ObjectMetadataIndex
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
-            throw new ObjectMetadataIndexLoadException(indexPath, exception.Message, exception);
+            throw new ObjectMetadataIndexLoadException(indexPath, "The object metadata index could not be read.", exception);
         }
     }
 
@@ -819,7 +819,7 @@ public sealed class ObjectMetadataIndex
         catch (Exception exception) when (IsStorageFailure(exception))
         {
             DeleteTemporaryFile(temporaryPath);
-            return exception.Message;
+            return "The object metadata index could not be written.";
         }
     }
 

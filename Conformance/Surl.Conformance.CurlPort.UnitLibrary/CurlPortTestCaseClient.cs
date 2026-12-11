@@ -20,7 +20,7 @@ public sealed class CurlPortTestCaseClient(CurlPortClientRunner runner) : IUpstr
 
     /// <inheritdoc/>
     // Excluded from coverage: it starts a process through the runner, which the fast tests never do;
-    // the Integration tests in Surl.Conformance.UnitTests run it.
+    // the Integration tests in Surl.Conformance.CurlPort.UnitTests (CurlPortBesideUpstreamCurlOverUpstreamTestCasesTests) run it.
     [ExcludeFromCodeCoverage]
     public async Task<UpstreamTestCaseClientRun> RunAsync(
         IReadOnlyList<string> arguments,

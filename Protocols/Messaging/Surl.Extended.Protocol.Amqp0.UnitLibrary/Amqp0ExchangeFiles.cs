@@ -122,15 +122,15 @@ public sealed class Amqp0ExchangeFiles
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new Amqp0ExchangeLoadException(ExchangesPath, exception.Message, exception);
+            throw Amqp0ExchangeLoadException.Because(ExchangesPath, exception);
         }
 
         return Decode(bytes, maxExchanges, maxBindings)
             ?? throw new Amqp0ExchangeLoadException(ExchangesPath, MalformedFileReason);
     }
 
-    /// <summary>Writes <paramref name="bytes"/> as the whole file; returns the failure's message, or <see langword="null"/>.</summary>
-    internal async Task<string?> WriteAsync(byte[] bytes)
+    /// <summary>Writes <paramref name="bytes"/> as the whole file; returns the failure, or <see langword="null"/>.</summary>
+    internal async Task<Exception?> WriteAsync(byte[] bytes)
     {
         var temporaryPath = Path.Join(StateFolderPath, "." + ExchangesFileName + "-" + Guid.NewGuid().ToString("N"));
         try
@@ -147,7 +147,7 @@ public sealed class Amqp0ExchangeFiles
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             DeleteQuietly(temporaryPath);
-            return exception.Message;
+            return exception;
         }
     }
 

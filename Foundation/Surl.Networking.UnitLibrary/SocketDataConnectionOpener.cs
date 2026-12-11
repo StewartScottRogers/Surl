@@ -84,7 +84,7 @@ public sealed class SocketDataConnectionOpener : IDataConnectionOpener
         catch (SocketException exception)
         {
             throw new DataConnectionException(
-                DataConnectionFailure.Unreachable, $"No data listener could be bound on {address}: {exception.Message}");
+                DataConnectionFailure.Unreachable, $"No data listener could be bound on {address}.", exception);
         }
 
         return ValueTask.FromResult<IPassiveDataListener>(
@@ -121,7 +121,7 @@ public sealed class SocketDataConnectionOpener : IDataConnectionOpener
         catch (SocketException exception)
         {
             throw new DataConnectionException(
-                DataConnectionFailure.Unreachable, $"The data connection to {target} could not be opened: {exception.Message}");
+                DataConnectionFailure.Unreachable, $"The data connection to {target} could not be opened.", exception);
         }
     }
 

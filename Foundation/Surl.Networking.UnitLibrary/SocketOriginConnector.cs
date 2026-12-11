@@ -85,7 +85,7 @@ public sealed class SocketOriginConnector : IOriginConnector
         }
         catch (SocketException exception)
         {
-            throw HostNotFound(host, exception.Message);
+            throw HostNotFound(host, "the name could not be resolved", exception);
         }
     }
 
@@ -118,15 +118,16 @@ public sealed class SocketOriginConnector : IOriginConnector
             {
                 lastFailure = new OriginConnectionException(
                     exception.SocketErrorCode == SocketError.ConnectionRefused ? OriginConnectionFailure.Refused : OriginConnectionFailure.Unreachable,
-                    $"Origin {host} could not be reached at {target}: {exception.Message}");
+                    $"Origin {host} could not be reached at {target}.",
+                    exception);
             }
         }
 
         throw lastFailure!;
     }
 
-    private static OriginConnectionException HostNotFound(string host, string reason) =>
-        new(OriginConnectionFailure.HostNotFound, $"Origin {host} did not resolve: {reason}.");
+    private static OriginConnectionException HostNotFound(string host, string reason, Exception? cause = null) =>
+        new(OriginConnectionFailure.HostNotFound, $"Origin {host} did not resolve: {reason}.", cause);
 
     private StreamConnection CreateConnection(DataTransport transport) =>
         new(transport.Stream, transport.LocalEndPoint, transport.RemoteEndPoint, transport.Control, null, timeProvider);

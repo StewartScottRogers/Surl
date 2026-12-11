@@ -163,7 +163,9 @@ internal sealed class SocketIoWebSocketTransport
         }
         catch (IOException failure)
         {
-            return SocketIoSessionEnd.Silent($"the connection failed ({failure.Message})");
+            context.Log.Note($"The connection failed ({failure.Message}).");
+
+            return SocketIoSessionEnd.Silent("the connection failed");
         }
     }
 
@@ -198,7 +200,8 @@ internal sealed class SocketIoWebSocketTransport
         }
         catch (IOException failure)
         {
-            session.Decide(SocketIoSessionEnd.Silent($"the connection failed ({failure.Message})"));
+            context.Log.Note($"The connection failed ({failure.Message}).");
+            session.Decide(SocketIoSessionEnd.Silent("the connection failed"));
         }
     }
 

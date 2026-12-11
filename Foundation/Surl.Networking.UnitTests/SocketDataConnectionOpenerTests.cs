@@ -68,6 +68,8 @@ public sealed class SocketDataConnectionOpenerTests
             () => opener.StartPassiveListenerAsync(ControlLocal, ControlRemote, TestContext.CancellationToken).AsTask());
 
         Assert.AreEqual(DataConnectionFailure.Unreachable, exception.Failure);
+        Assert.IsInstanceOfType<SocketException>(exception.InnerException);
+        Assert.DoesNotContain(exception.InnerException.Message, exception.Message);
     }
 
     [TestMethod]
@@ -360,6 +362,8 @@ public sealed class SocketDataConnectionOpenerTests
             () => opener.ConnectActiveAsync(ControlRemote, PeerDataEnd, Timeout, TestContext.CancellationToken).AsTask());
 
         Assert.AreEqual(DataConnectionFailure.Unreachable, exception.Failure);
+        Assert.IsInstanceOfType<SocketException>(exception.InnerException);
+        Assert.DoesNotContain(exception.InnerException.Message, exception.Message);
     }
 
     [TestMethod]

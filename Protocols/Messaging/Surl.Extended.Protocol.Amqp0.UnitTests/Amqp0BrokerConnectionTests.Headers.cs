@@ -1,3 +1,4 @@
+using System.Text;
 using Surl.Content;
 using static Surl.Extended.Protocol.Amqp0.UnitTests.Amqp0ChannelTestBytes;
 using static Surl.Extended.Protocol.Amqp0.UnitTests.Amqp0TestBytes;
@@ -192,6 +193,8 @@ public sealed partial class Amqp0BrokerConnectionTests
 
         AssertAnswered(written, ExchangeDeclareOk(1));
         CollectionAssert.Contains(log.Notes.ToList(), "The exchange file was not written: The write failed.");
+        Assert.DoesNotContain("The write failed", Encoding.ASCII.GetString(written));
+        Assert.DoesNotContain("The delete failed", Encoding.ASCII.GetString(written));
         Assert.HasCount(1, fileSystem.DeletedFiles);
         var persisted = await files.ReadAsync(Amqp0ExchangeTable.MaxDeclaredExchanges, Amqp0ExchangeTable.MaxBindings, TestContext.CancellationToken);
         Assert.AreEqual("orders", persisted.Single().Name);

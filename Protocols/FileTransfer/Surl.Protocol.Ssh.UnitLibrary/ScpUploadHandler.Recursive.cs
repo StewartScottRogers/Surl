@@ -97,7 +97,7 @@ internal sealed partial class ScpUploadHandler
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
-            await RefuseAsync(channel, target.Rendered, $"{target.Rendered}: write error", failure.Message, cancellationToken);
+            await RefuseAfterFailureAsync(channel, target.Rendered, $"{target.Rendered}: write error", failure, cancellationToken);
 
             return false;
         }

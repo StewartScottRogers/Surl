@@ -91,7 +91,9 @@ public sealed class WsExchangeTests
         var (connection, log) = await ServeFramesAsync(false, TestContext.CancellationToken, fileSystem: fileSystem);
 
         Assert.AreEqual(Recorded101Head + "\x88\x02\x03\xF3", Latin1(connection.WrittenBytes));
-        Assert.Contains("Closing with 1011: /chat could not be read (disk failed)", log.Notes);
+        Assert.Contains("/chat could not be read (disk failed).", log.Notes);
+        Assert.Contains("Closing with 1011: its content-store file could not be read", log.Notes);
+        Assert.DoesNotContain("disk failed", Latin1(connection.WrittenBytes), StringComparison.Ordinal);
     }
 
     [TestMethod]

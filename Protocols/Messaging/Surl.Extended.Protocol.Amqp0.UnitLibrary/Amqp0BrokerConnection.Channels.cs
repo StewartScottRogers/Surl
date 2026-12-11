@@ -87,7 +87,7 @@ internal sealed partial class Amqp0BrokerConnection
         }
         catch (Amqp0ConnectionException exception)
         {
-            await CloseAsync(exception.ReplyCode, exception.Message, exception.ClassId, exception.MethodId);
+            await CloseAsync(exception.ReplyCode, exception.ReplyText, exception.ClassId, exception.MethodId);
             return false;
         }
     }
@@ -187,7 +187,7 @@ internal sealed partial class Amqp0BrokerConnection
         }
         catch (Amqp0ChannelException exception)
         {
-            CloseChannel(channel, exception.ReplyCode, exception.Message, method.ClassId, method.MethodId);
+            CloseChannel(channel, exception.ReplyCode, exception.ReplyText, method.ClassId, method.MethodId);
         }
     }
 

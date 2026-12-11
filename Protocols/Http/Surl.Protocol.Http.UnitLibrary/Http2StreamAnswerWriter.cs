@@ -138,7 +138,8 @@ internal sealed class Http2StreamAnswerWriter(IHttpRequestHandler answerer, Exch
         }
         catch (Exception readFailure) when (readFailure is IOException or UnauthorizedAccessException && !data.HasFailedWrite)
         {
-            failure = $"could not be read after the 200 header block was sent ({readFailure.GetType().Name}: {readFailure.Message})";
+            context.Log.Note($"{file.Mapping.Location} read failed ({readFailure.GetType().Name}: {readFailure.Message}).");
+            failure = "could not be read after the 200 header block was sent";
         }
 
         if (failure is not null)

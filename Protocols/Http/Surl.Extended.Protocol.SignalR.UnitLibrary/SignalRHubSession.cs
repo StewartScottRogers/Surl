@@ -329,7 +329,8 @@ internal sealed class SignalRHubSession : IDisposable, ISignalRBroadcastReceiver
         }
         catch (IOException failure)
         {
-            Decide(SignalRSessionEnd.Silent($"the connection failed ({failure.Message})"));
+            context.Log.Note($"The connection failed ({failure.Message}).");
+            Decide(SignalRSessionEnd.Silent("the connection failed"));
         }
     }
 

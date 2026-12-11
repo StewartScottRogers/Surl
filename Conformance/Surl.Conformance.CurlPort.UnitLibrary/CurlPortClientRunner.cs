@@ -89,7 +89,7 @@ public sealed class CurlPortClientRunner
     /// <returns>What the run produced.</returns>
     // Excluded from coverage: it starts a process, and the fast tests start none by design;
     // the start information and the result shapes it uses are fast-tested, and the
-    // Integration tests in Surl.Conformance.UnitTests run it against surl.
+    // Integration tests in Surl.Conformance.CurlPort.UnitTests (the CurlPortBesideUpstreamCurlOver*Tests) run it against surl.
     [ExcludeFromCodeCoverage]
     public async Task<CurlPortClientRunResult> RunAsync(
         IReadOnlyList<string> arguments,

@@ -54,7 +54,7 @@ public sealed class McpHandlerFailureReportTests
     }
 
     [TestMethod]
-    public async Task AnswerCall_HandlerFailsWithAToolFailure_ReportsNothing()
+    public async Task AnswerCall_HandlerFailsWithAToolFailure_ReportsItToTheHostAndNotToTheClient()
     {
         List<string> reports = [];
         McpServerRegistry registry = new();
@@ -63,7 +63,7 @@ public sealed class McpHandlerFailureReportTests
 
         await AnswerAsync(dispatcher, """{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"t"}}""");
 
-        Assert.IsEmpty(reports);
+        CollectionAssert.AreEqual(new[] { "tools/call t failed: Surl.McpServing.McpToolFailureException: no" }, reports);
     }
 
     private static async Task<McpRequestDispatcher> InitializedAsync(McpServerRegistry registry, Action<string>? reportHandlerFailure)

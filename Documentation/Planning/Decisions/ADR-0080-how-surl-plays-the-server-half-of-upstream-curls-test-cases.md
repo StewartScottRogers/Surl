@@ -24,6 +24,8 @@
   played in C#; decided, built by BL-2341 and BL-2342).
 - **Amended:** 2026-12-03 in BL-2341, that amendment's section 6 (the listing pattern gains the `.`
   `test613.pl` has after its fourth group, which BL-2340 had left out).
+- **Amended:** 2026-12-10 in BL-2593, the BL-2340 amendment's Consequences (case 614's chmod is answered OK
+  since ADR-0054 Amendment 3).
 - **Amends:** nothing. [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md) (only pinned
   builds run, never the Curl port), [ADR-0002](ADR-0002-mirror-the-curl-ports-project-map.md)
   decision 3 (`Surl.Conformance` references Abstractions only; protocol servers never reference each
@@ -721,6 +723,7 @@ has `sftp` and `IPv6` as the Windows x64, Linux and macOS pins do: they name onl
   resolve. A verdict need not be a pass. From the code and ADRs, unmeasured: 613 fails until the
   read-only listing is built; 615 (curl exit 9 uploading over `rofile.txt`) until BL-2321 and
   BL-2323 refuse it; and 614 sends `chmod 444`, which Surl answers `OP_UNSUPPORTED` (ADR-0054
-  decision 10), so it is expected to fail while that stands. BL-2343 records the verdicts and
+  decision 10), so it is expected to fail while that stands. (Since 2026-12-10, BL-2593: ADR-0054 Amendment 3,
+  BL-2363, answers `chmod 444` `OK`, so 614 no longer fails for that reason.) BL-2343 records the verdicts and
   files what fails.
 - Only the exact forms above are played. A new tag or a new form is a new amendment.

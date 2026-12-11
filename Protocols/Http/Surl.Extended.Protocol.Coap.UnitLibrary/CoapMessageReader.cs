@@ -48,7 +48,7 @@ public static class CoapMessageReader
         }
         catch (CoapFormatException fault)
         {
-            return CoapReadOutcome.FormatError(type, messageId, fault.Message);
+            return CoapReadOutcome.FormatError(type, messageId, fault.Fault);
         }
     }
 
@@ -142,5 +142,9 @@ public static class CoapMessageReader
         return taken;
     }
 
-    private sealed class CoapFormatException(string message) : Exception(message);
+    // Control flow inside the reader only; the fault is surl's own sentence, which reaches the operator's log and no peer.
+    private sealed class CoapFormatException(string fault) : Exception
+    {
+        public string Fault { get; } = fault;
+    }
 }
