@@ -8,7 +8,7 @@ depends-on: [BL-2633, BL-2628]
 touches: [Protocols/Http/Surl.OpenIdProvider.UnitLibrary, Protocols/Http/Surl.OpenIdProvider.UnitTests, Application/Surl.Composition.Stores.UnitLibrary/OAuth2StoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/OAuth2StoreOperationsTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2635 — Add the device authorization grant (RFC 8628) with approval a test controls
 
@@ -46,3 +46,4 @@ Polling speed is judged on the injected clock.
 - 2026-12-11: ADR-0211: approval is the `approve_device` and `deny_device` store operations only; no HTTP approval form; `GET` of the verification URI answers a fixed text note; `slow_down` raises the interval by 5 s.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Device grant built and tested; Surl.OpenIdProvider.UnitLibrary and Surl.Composition.Stores.UnitLibrary measured at 100% line and 100% branch, complexity at most 10.
+- 2026-12-11: Doing -> Done. Device authorization grant (RFC 8628) with approve_device and deny_device store operations built and tested; both libraries at 100% line and branch.
