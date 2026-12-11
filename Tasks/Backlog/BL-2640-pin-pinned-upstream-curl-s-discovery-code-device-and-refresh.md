@@ -4,7 +4,7 @@ title: Pin pinned upstream curl's discovery, code, device and refresh requests a
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2637, BL-2631]
+depends-on: [BL-2637, BL-2830, BL-2631]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlRunsOpenIdConnectFlowsAgainstSurlTests.cs]
 requirement: none
 created: 2026-12-11
@@ -40,3 +40,4 @@ Oracle: the provider's answers are judged by the RFCs (ADR-0210, ADR-0211). The 
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: upstream curl only, with generic options (`-d`, `-D -`, `--oauth2-bearer`); the authorize case sends the user with `-u`; the device approval is a store operation run through the control endpoint; no Curl port client.
+- 2026-12-11: task-planner: depends on BL-2830, which composes the device authorization endpoint this task's device flow needs.

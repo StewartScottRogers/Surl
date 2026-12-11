@@ -44,3 +44,4 @@ Decide whether the encoders really use the dictionary as a prefix (smaller outpu
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

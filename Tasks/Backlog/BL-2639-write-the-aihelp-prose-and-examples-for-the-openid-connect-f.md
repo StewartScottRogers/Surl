@@ -4,7 +4,7 @@ title: Write the --aihelp prose and examples for the OpenID Connect flows
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2637, BL-2630]
+depends-on: [BL-2637, BL-2830, BL-2630]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Auth.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Auth.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Testing.cs]
 requirement: none
 created: 2026-12-11
@@ -40,3 +40,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: a device flow is approved at the command line through the control endpoint, not `--seed` (a seed runs before any code exists); the example uses the control endpoint. The prose names the `oauth2` operations of decision 6.
+- 2026-12-11: task-planner: depends on BL-2830, which composes the device authorization endpoint this task's device flow needs.
