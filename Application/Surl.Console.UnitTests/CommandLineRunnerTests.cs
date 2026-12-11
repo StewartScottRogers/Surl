@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using Surl.Cli;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Content;
 using Surl.Core;
 using Surl.Networking;

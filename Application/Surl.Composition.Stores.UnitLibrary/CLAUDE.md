@@ -24,3 +24,4 @@ with it), `ComposedSnapshot` (the facade returns it), and `AccountGroupExpansion
 `AccountGroupMember` input types. `AccountGroupExpansion` names no command-line type: `Surl.Composition`'s `CommandLineAccountGroups`
 maps `ConfiguredGroup` and `ConfiguredMember` to them (ADR-0206 decision 8). `AccountStoreRegistration` and
 `ProxyAccountStoreRegistration` are internal again; the other registrations stay `public` until the server start moves (C5/C6).
+Holds since BL-2556 (C5), same namespace: StoresSavedWhenDisposed (saves the stores when a serving is disposed; public because ComposedServing calls it) and the data directory lock, DataDirectoryProbe, DataDirectoryLock and DataDirectoryLockOutcome (public: surl, Surl.Api and the start take them as seams).

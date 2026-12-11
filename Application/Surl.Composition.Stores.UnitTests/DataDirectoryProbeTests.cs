@@ -1,4 +1,4 @@
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 [TestClass]
 public sealed class DataDirectoryProbeTests

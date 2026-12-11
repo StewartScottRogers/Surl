@@ -1,3 +1,4 @@
+using Surl.Composition.Stores;
 using Surl.MailStore;
 using Surl.Protocol.Ldap;
 using System.Net;

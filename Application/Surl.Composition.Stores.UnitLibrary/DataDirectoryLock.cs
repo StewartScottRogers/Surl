@@ -1,4 +1,4 @@
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// Takes the data directory's lock (ADR-0031, decision 7): <c>&lt;path&gt;/.surl/lock</c>,

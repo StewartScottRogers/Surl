@@ -1,6 +1,6 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// What taking the data directory's <c>.surl/lock</c> file came to (ADR-0031, decision 7):

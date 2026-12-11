@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Console;

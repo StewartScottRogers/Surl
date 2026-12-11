@@ -2,6 +2,7 @@ using System.Formats.Asn1;
 using System.Text;
 using Surl.Cli;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Networking;
 using Surl.Protocol.Abstractions;
 using Surl.Protocol.Ldap;

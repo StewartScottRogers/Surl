@@ -1,4 +1,4 @@
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// Checks, before any listener starts, that the data directory can be opened (ADR-0007
