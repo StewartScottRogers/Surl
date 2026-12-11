@@ -18,7 +18,8 @@ internal sealed partial class SftpSession
 
     private static readonly (string Message, string Reason) TooLarge = ("File too large", "past --max-filesize");
 
-    // An out-of-space fault at the commit: SSH_FX_FAILURE, as OpenSSH's server answers a full disk.
+    // An out-of-space fault: SSH_FX_FAILURE, as OpenSSH's server answers a full disk. It is the reply to the OPEN
+    // of an upload (ADR-0129 Amendment 4), which asks the fault rules once; the WRITE and the CLOSE never refuse it.
     private static readonly (string Message, string Reason) NoSpace = ("No space left on device", "refused by an out-of-space fault rule");
 
     // The requests whose store failure is answered Write failed rather than Read failed: CLOSE
@@ -61,6 +62,12 @@ internal sealed partial class SftpSession
         if (outcome.Session is not { } upload)
         {
             return RefuseOpening(request, subject, outcome);
+        }
+
+        // ADR-0129 Amendment 4: asked here, since curl sends no WRITE for an empty file and only logs a failed CLOSE.
+        if (await upload.RefuseIfOutOfSpaceAsync(cancellationToken))
+        {
+            return Refuse(request, subject, SftpStatusCode.Failure, NoSpace.Message, NoSpace.Reason);
         }
 
         NotePermissionsNotKept(request, canonical!, wasThere ? null : attributes.Permissions);
@@ -146,7 +153,7 @@ internal sealed partial class SftpSession
         var at = handle.Appends ? (ulong)handle.Upload!.Length : offset;
         var failure = at > (ulong)(long.MaxValue - data.Length)
             ? TooLarge
-            : await UploadFailureAsync(handle.Upload!, () => WriteUnlessOutOfSpaceAsync(handle.Upload!, (long)at, data, cancellationToken));
+            : await UploadFailureAsync(handle.Upload!, () => handle.Upload!.WriteAtAsync((long)at, data, cancellationToken));
         if (failure is not null)
         {
             return await DiscardAsync(request, handle, failure.Value);
@@ -156,13 +163,6 @@ internal sealed partial class SftpSession
 
         return SftpReply.Status(request.Id, SftpStatusCode.Ok, "Success");
     }
-
-    // BL-2544: upstream curl acts on a refusal of the WRITE, not on one at the CLOSE, so the
-    // out-of-space fault rules are asked before the first byte is written.
-    private static async Task<ContentUploadResult> WriteUnlessOutOfSpaceAsync(ContentUploadSession upload, long at, ReadOnlyMemory<byte> data, CancellationToken cancellationToken) =>
-        await upload.RefuseIfOutOfSpaceAsync(cancellationToken)
-            ? ContentUploadResult.TooLarge
-            : await upload.WriteAtAsync(at, data, cancellationToken);
 
     // A handle a WRITE or an FSETSTAT SIZE may act on: open, an upload, not discarded.
     private SftpHandle? WritableHandle(SftpRequest request, ReadOnlyMemory<byte> handleBytes) =>
@@ -261,14 +261,8 @@ internal sealed partial class SftpSession
         try
         {
             var committed = await upload.CommitAsync(CancellationToken.None);
-            if (committed == ContentUploadResult.Written)
-            {
-                return null;
-            }
 
-            return upload.WasRefusedAsOutOfSpace
-                ? NoSpace
-                : ("Write failed", "the target can no longer take a file");
+            return committed == ContentUploadResult.Written ? null : ("Write failed", "the target can no longer take a file");
         }
         catch (Exception failure) when (IsStoreFailure(failure))
         {

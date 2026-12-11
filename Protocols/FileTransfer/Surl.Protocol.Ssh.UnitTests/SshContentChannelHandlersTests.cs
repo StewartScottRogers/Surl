@@ -130,23 +130,38 @@ public sealed class SshContentChannelHandlersTests
     }
 
     [TestMethod]
-    public async Task ForSftp_OutOfSpaceRuleForThisListenerAndNothingWritten_AnswersTheCloseFailureNoSpaceLeftOnDevice()
+    public async Task ForSftp_OutOfSpaceRuleForThisListenerAndNothingWritten_RefusesTheOpenWithNoSpaceLeftOnDevice()
     {
+        var events = new RecordingSurlEventPublisher();
         var faults = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "sftp://127.0.0.1:47301/" });
 
         var run = await RunSftpAsync(
             "bob",
-            new RecordingSurlEventPublisher(),
+            events,
             faults,
             Request(3, 1, Text("/team/new.txt"), UInt32(CurlUpload), UInt32(0)),
             Request(4, 2, Handle(0)));
 
-        CollectionAssert.AreEqual(Status(2, 4, "No space left on device"), run[1]);
+        // ADR-0129 Amendment 4: no handle is issued, so the CLOSE finds none.
+        CollectionAssert.AreEqual(Status(1, 4, "No space left on device"), run[0]);
         CollectionAssert.AreEqual(new[] { "doc.txt" }, ShareNames());
+        Assert.HasCount(1, events.Events.OfType<FaultAppliedEvent>().ToList());
     }
 
     [TestMethod]
-    public async Task ForSftp_OutOfSpaceRuleForThisListener_AnswersTheCloseFailureNoSpaceLeftOnDevice()
+    public async Task ForSftp_NoRuleAndNothingWritten_StoresAnEmptyFileAndAnswersSuccess()
+    {
+        var run = await RunSftpAsync(
+            "bob",
+            Request(3, 1, Text("/team/new.txt"), UInt32(CurlUpload), UInt32(0)),
+            Request(4, 2, Handle(0)));
+
+        CollectionAssert.AreEqual(Status(2, 0, "Success"), run[1]);
+        CollectionAssert.AreEqual(new[] { "doc.txt", "new.txt" }, ShareNames());
+    }
+
+    [TestMethod]
+    public async Task ForSftp_OutOfSpaceRuleForThisListener_RefusesTheOpenBeforeAnyWrite()
     {
         var faults = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "sftp://127.0.0.1:47301/" });
 
@@ -155,12 +170,9 @@ public sealed class SshContentChannelHandlersTests
             new RecordingSurlEventPublisher(),
             faults,
             Request(3, 1, Text("/team/new.txt"), UInt32(CurlUpload), UInt32(0)),
-            Request(6, 2, Handle(0), UInt64(0), Text("hello")),
-            Request(4, 3, Handle(0)));
+            Request(6, 2, Handle(0), UInt64(0), Text("hello")));
 
-        // BL-2544: the WRITE itself is refused, which is what upstream curl acts on.
-        CollectionAssert.AreEqual(Status(2, 4, "No space left on device"), run[1]);
-        CollectionAssert.AreEqual(Status(3, 4, "No space left on device"), run[2]);
+        CollectionAssert.AreEqual(Status(1, 4, "No space left on device"), run[0]);
         CollectionAssert.AreEqual(new[] { "doc.txt" }, ShareNames());
     }
 
