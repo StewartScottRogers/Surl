@@ -37,4 +37,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 ## Log
 
 - 2026-12-11: Created.
-- 2026-12-11: ADR-0224 (BL-2745): the topic is `auth` (confirmed); the example runs an issuer and a chosen path and shows upstream curl getting the `401` challenge; the prose names the seven options, the challenge fields (path-derived `redemption_context`), token type 2, spent once with the 100,000 cap, the key sources, `mint_token`, and that type 1 is BL-2809.
+- 2026-12-11: ADR-0224 (BL-2745): the topic is `auth` (confirmed); the example runs an issuer and a chosen path and shows upstream curl getting the `401` challenge; the prose names the seven options, the challenge fields (path-derived `redemption_context`), token type 2, spent once with the 100,000 cap, the key sources, `mint_token`, and that type 1 is BL-2812.

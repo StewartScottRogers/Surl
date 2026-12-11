@@ -1,5 +1,5 @@
 ---
-id: BL-2808
+id: BL-2811
 title: Build VOPRF on P-384 in Surl.Cryptography.Voprf (RFC 9497, RFC 9380)
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2808 — Build VOPRF on P-384 in Surl.Cryptography.Voprf (RFC 9497, RFC 9380)
+# BL-2811 — Build VOPRF on P-384 in Surl.Cryptography.Voprf (RFC 9497, RFC 9380)
 
 ## Goal
 

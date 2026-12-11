@@ -1,16 +1,16 @@
 ---
-id: BL-2809
+id: BL-2812
 title: Issue and redeem Privacy Pass token type 1 (private verification)
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2750, BL-2807, BL-2808]
+depends-on: [BL-2750, BL-2810, BL-2811]
 touches: [Protocols/Http/Surl.PrivacyPass.UnitLibrary, Protocols/Http/Surl.PrivacyPass.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2809 — Issue and redeem Privacy Pass token type 1 (private verification)
+# BL-2812 — Issue and redeem Privacy Pass token type 1 (private verification)
 
 ## Goal
 

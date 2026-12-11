@@ -4,7 +4,7 @@ title: Expose the Privacy Pass issuer and origin to the in-process hosts
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2750, BL-2807]
+depends-on: [BL-2750, BL-2810]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.PrivacyPass.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
@@ -33,4 +33,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
-- 2026-12-11: ADR-0224 (BL-2745): the members are `PrivacyPassIssuer`, `PrivacyPassIssuerPath`, `PrivacyPassIssuerName`, `PrivacyPassKey`, `PrivacyPassTokenKey`, `PrivacyPassSeed` and `RequirePrivateTokenPaths`; the test reads the key with the `privacy-pass` store's `read_key` and mints a token with `mint_token` (BL-2807), so this task now depends on BL-2807.
+- 2026-12-11: ADR-0224 (BL-2745): the members are `PrivacyPassIssuer`, `PrivacyPassIssuerPath`, `PrivacyPassIssuerName`, `PrivacyPassKey`, `PrivacyPassTokenKey`, `PrivacyPassSeed` and `RequirePrivateTokenPaths`; the test reads the key with the `privacy-pass` store's `read_key` and mints a token with `mint_token` (BL-2810), so this task now depends on BL-2810.

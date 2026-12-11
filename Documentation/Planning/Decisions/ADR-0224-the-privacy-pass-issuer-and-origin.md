@@ -16,8 +16,8 @@
   follows).
 - **Amends:** ADR-0002 decision 3's table (three rows; see decision 1).
 - **Acted on by:** BL-2746 (blind RSA), BL-2747 (encodings), BL-2748 (issuer), BL-2749 (origin), BL-2750 (options), BL-2751
-  (`Surl.Api` and `surl-mcp`), BL-2752 (`--aihelp`), BL-2753 (upstream curl pin), and the three tasks this ADR files (BL-2807 the
-  `privacy-pass` store and event, BL-2808 the VOPRF library, BL-2809 token type 1).
+  (`Surl.Api` and `surl-mcp`), BL-2752 (`--aihelp`), BL-2753 (upstream curl pin), and the three tasks this ADR files (BL-2810 the
+  `privacy-pass` store and event, BL-2811 the VOPRF library, BL-2812 token type 1).
 - **Oracle:** the specifications, kind A under ADR-0210: RFC 9576 (architecture: roles, issuer and origin separation), RFC 9577
   (sections 2.1 and 2.2: the `TokenChallenge`, the `PrivateToken` challenge with `token-key`, the `Authorization: PrivateToken
   token=` redemption, the `Token` layout), RFC 9578 (section 4: the issuer directory; section 5: the issuance request and
@@ -176,7 +176,7 @@ answers that as `500` with the fixed text `issuance failed`.
    `TokenAccepted` (the token was valid, unspent and the request served) and `TokenRefused` (`Reason`: one of decision 4's
    names, so a test sees why a token was judged as it was). No event holds the nonce, the blinded message, the signature, the
    token or any key but its public key ID (the nonce becomes visible only through `list_spent`). A spent-set change also
-   publishes one `StoreChangedEvent` (`privacy-pass/spent/<n>`, as ADR-0212's `traces/12/3`). BL-2807 (decision 9) adds the
+   publishes one `StoreChangedEvent` (`privacy-pass/spent/<n>`, as ADR-0212's `traces/12/3`). BL-2810 (decision 9) adds the
    record to `Surl.Protocol.Abstractions` and follows ADR-0171 so it reaches `Surl.Api`, `Surl.Mcp` and the control endpoint.
    Recording, assertions, `get_exchanges` and hooks subscribe to the one stream.
 3. **Seed, reset, snapshot.** Seeded by `--privacy-pass-key` or `--privacy-pass-seed` (the key) and by `mint_token` (a token);

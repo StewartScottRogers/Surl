@@ -1,5 +1,5 @@
 ---
-id: BL-2807
+id: BL-2810
 title: Add the privacy-pass store, PrivacyPassEvent and mint_token
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2807 — Add the privacy-pass store, PrivacyPassEvent and mint_token
+# BL-2810 — Add the privacy-pass store, PrivacyPassEvent and mint_token
 
 ## Goal
 
