@@ -4,8 +4,8 @@ using Surl.Core;
 using Surl.Extended.Protocol.DnsQuery;
 using Surl.Extended.Protocol.Redis;
 using Surl.MailStore;
-using Surl.Protocol.Ldap;
 using Surl.Protocol.Abstractions;
+using Surl.Protocol.Ldap;
 
 namespace Surl.Composition.Stores;
 
