@@ -92,8 +92,10 @@ public sealed class UpstreamCurlGetsAnOAuth2TokenFromSurlTests
 
         Assert.AreEqual(0, result.ExitCode, result.StandardError);
         var answer = Encoding.UTF8.GetString(result.StandardOutput);
-        StringAssert.StartsWith(answer, "HTTP/1.1 401");
-        StringAssert.Contains(answer, "WWW-Authenticate: Basic realm=\"oauth2\"");
+        // curl negotiates HTTP/2 by ALPN on Linux and macOS and HTTP/1.1 on the Schannel build (ADR-0081), so the
+        // version, the status line's spacing and the header-name case are not what this case pins.
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(answer.Split("\r\n")[0], @"^HTTP/(1\.1|2) 401\b"), answer);
+        StringAssert.Contains(answer, "WWW-Authenticate: Basic realm=\"oauth2\"", StringComparison.OrdinalIgnoreCase);
         StringAssert.Contains(answer, "\"error\":\"invalid_client\"");
         Assert.DoesNotContain("wrong", answer.Split("\r\n\r\n")[1]);
     }
