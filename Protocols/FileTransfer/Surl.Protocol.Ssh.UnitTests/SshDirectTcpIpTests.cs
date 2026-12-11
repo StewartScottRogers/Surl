@@ -451,16 +451,26 @@ public sealed class SshDirectTcpIpTests
     {
         var gated = new GatedOriginConnector(8080);
         var origin = new SshTestPipeConnection();
+        var settled = new SshTestPipeConnection();
+        gated.Inner.ScriptConnection("127.0.0.1", 8081, settled);
         var run = await StartAsync(new SshTcpForwarding(SshForwardingRule.LoopbackOnly, gated), new InMemoryOriginConnector(), null, null, null, null);
         run.Client.Send(OpenDirect());
         await gated.ConnectStarted.WaitAsync(TestContext.CancellationToken);
+        run.Client.Send(OpenDirect(port: 8081, clientChannel: 12));
+        await run.Client.ReceiveAsync();
+
+        // The server marks the connection as ending, and only then ends each open channel and closes
+        // its origin: the settled channel's origin being closed is the signal the open still pending
+        // meets an ending connection when it is released.
         run.Client.Connection.CloseClientWrites();
-        await Task.Yield();
+        await settled.AbortedSignal.WaitAsync(TestContext.CancellationToken);
 
         gated.Release(origin);
 
         await run.Serving.WaitAsync(TestContext.CancellationToken);
-        Assert.IsEmpty(run.Forwarded);
+        Assert.IsTrue(origin.Aborted);
+        Assert.HasCount(1, run.Forwarded.Where(forwarded => forwarded.Phase == SshForwardedChannelPhase.Opened));
+        Assert.IsEmpty(run.Forwarded.Where(forwarded => forwarded.Target == "127.0.0.1:8080"));
     }
 
     [TestMethod]

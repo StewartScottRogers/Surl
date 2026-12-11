@@ -19,6 +19,7 @@ internal sealed class SshTestPipeConnection : IConnection
     private byte[] pendingOutbound = [];
     private int pendingOutboundOffset;
     private readonly TaskCompletionSource writeStalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource abortedSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile bool stallsWrites;
 
     /// <summary>Completes when the first write starts to wait after <see cref="StallWrites"/>.</summary>
@@ -26,6 +27,9 @@ internal sealed class SshTestPipeConnection : IConnection
 
     /// <summary>Whether the server aborted the connection.</summary>
     public bool Aborted { get; private set; }
+
+    /// <summary>Completes when the server aborts or disposes the connection.</summary>
+    public Task AbortedSignal => abortedSignal.Task;
 
     public EndPoint LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 47301);
 
@@ -120,6 +124,7 @@ internal sealed class SshTestPipeConnection : IConnection
     public void Abort()
     {
         Aborted = true;
+        abortedSignal.TrySetResult();
         inbound.Writer.TryComplete();
         outbound.Writer.TryComplete();
     }

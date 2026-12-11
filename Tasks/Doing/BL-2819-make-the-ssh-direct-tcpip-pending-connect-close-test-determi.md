@@ -26,12 +26,17 @@ Start at `Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests/SshDirectTcpIpTests
 
 ## Acceptance criteria
 
-- [ ] The race is named in the task Notes, along with whether it was in the test or in production code.
-- [ ] The test waits on an explicit signal (a `TaskCompletionSource`, a fake connector's gate, or the like), not on a delay.
-- [ ] The test passes 50 runs in a row, run in a loop with `--filter`, and the loop's result is in the task Notes.
-- [ ] Every library touched stays at 100% line and branch coverage.
+- [x] The race is named in the task Notes, along with whether it was in the test or in production code.
+- [x] The test waits on an explicit signal (a `TaskCompletionSource`, a fake connector's gate, or the like), not on a delay.
+- [x] The test passes 50 runs in a row, run in a loop with `--filter`, and the loop's result is in the task Notes.
+- [x] Every library touched stays at 100% line and branch coverage.
 
 ## Notes
+
+- Race: in the test, not production. After the client ended its writes the test did a single `Task.Yield()` and then released the pending connect, so on a loaded machine the release could run before the server had marked the connection as ending, and the open was then confirmed. Production code is right: `RegisterReserved` checks `ending` under `channelsGate`.
+- Fix: the test opens a second channel to a settled origin, ends the client writes, and waits on that origin's new `SshTestPipeConnection.AbortedSignal` (a `TaskCompletionSource`), which the server completes only after marking the connection as ending. Then it releases the gated connect and asserts the pending origin was aborted and no channel opened for it.
+- Loop: 50 runs in a row of the test with `--filter` and `--no-build`: pass=50 fail=0.
+- Coverage: only test code changed; no library touched.
 
 ## Log
 
