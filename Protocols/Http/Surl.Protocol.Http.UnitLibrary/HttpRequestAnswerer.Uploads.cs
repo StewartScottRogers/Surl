@@ -133,7 +133,7 @@ internal sealed partial class HttpRequestAnswerer
         List<KeyValuePair<string, string>> fields = [new("Date", FormatHttpDate(Now())), new("Server", HttpResponseHead.ServerName)];
         if (LookUpFileStatus(target.Mapping).Status is { } storedStatus)
         {
-            fields.Add(new("ETag", ETagOf(storedStatus)));
+            fields.Add(new("ETag", storedStatus.StrongETag()));
         }
 
         if (!target.Replaces)
@@ -153,8 +153,8 @@ internal sealed partial class HttpRequestAnswerer
         var status = LookUpFileStatus(mapping).Status;
         var failed = status is null
             ? EntityTagsOf(request, "If-Match") is not null
-            : IsPreconditionUnmet(request, ModificationSecond(status.LastModifiedUtc), ETagOf(status))
-                || (EntityTagsOf(request, "If-None-Match") is { } ifNoneMatch && TagListMatches(ifNoneMatch, ETagOf(status), isStrong: false));
+            : IsPreconditionUnmet(request, ModificationSecond(status.LastModifiedUtc), status.StrongETag())
+                || (EntityTagsOf(request, "If-None-Match") is { } ifNoneMatch && TagListMatches(ifNoneMatch, status.StrongETag(), isStrong: false));
         if (!failed)
         {
             return null;

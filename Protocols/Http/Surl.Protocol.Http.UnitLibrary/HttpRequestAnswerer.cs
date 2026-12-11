@@ -339,7 +339,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         var now = Now();
         var lastModified = FormatHttpDate(status.LastModifiedUtc < now ? status.LastModifiedUtc : now);
         var lastModifiedUtc = status.LastModifiedUtc < now ? status.LastModifiedUtc : now;
-        var eTag = ETagOf(status);
+        var eTag = status.StrongETag();
         if (ConditionAnswer(request, lastModifiedUtc, eTag, challenges) is { } conditionAnswer)
         {
             return conditionAnswer;

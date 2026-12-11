@@ -190,3 +190,7 @@ stamp still matches, and drops a stale record. They sit beside the entries in me
 the index file, never counted in `Count` - at most `MaxEntries` of them (stale ones dropped first,
 then a new key is not recorded), and a reset or restore forgets them. The OCI registry uses them so a
 blob is hashed once per stamp.
+
+Entity tags (ADR-0213 decision 4, BL-2651): `ContentFileStatus.StrongETag()` formats a file's strong tag, its last-write
+UTC ticks and its length in lower-case hexadecimal, in quotes. The HTTP server's `ETag` field and WebDAV's `getetag`
+property both call it, so they cannot disagree.

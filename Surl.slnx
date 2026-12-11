@@ -214,6 +214,8 @@
     <Project Path="Protocols/Http/Surl.Qpack.UnitTests/Surl.Qpack.UnitTests.csproj" />
     <Project Path="Protocols/Http/Surl.Quic.UnitLibrary/Surl.Quic.UnitLibrary.csproj" />
     <Project Path="Protocols/Http/Surl.Quic.UnitTests/Surl.Quic.UnitTests.csproj" />
+    <Project Path="Protocols/Http/Surl.WebDav.UnitLibrary/Surl.WebDav.UnitLibrary.csproj" />
+    <Project Path="Protocols/Http/Surl.WebDav.UnitTests/Surl.WebDav.UnitTests.csproj" />
     <Project Path="Protocols/Http/Surl.WebSocket.UnitLibrary/Surl.WebSocket.UnitLibrary.csproj" />
     <Project Path="Protocols/Http/Surl.WebSocket.UnitTests/Surl.WebSocket.UnitTests.csproj" />
   </Folder>

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Surl.Content;
 
 /// <summary>
@@ -11,4 +13,17 @@ public sealed record ContentFileStatus(long Length, DateTimeOffset LastModifiedU
     /// Whether the file is read-only (ADR-0198 decision 5).
     /// </summary>
     public bool IsReadOnly { get; init; }
+
+    /// <summary>
+    /// Formats the file's strong entity-tag: its last-write time in UTC ticks and its length, each in
+    /// lower-case hexadecimal, joined by <c>-</c> and in double quotes (ADR-0184 decision 2).
+    /// </summary>
+    /// <remarks>
+    /// The one place the tag is made, so the HTTP server's <c>ETag</c> field and WebDAV's
+    /// <c>getetag</c> property (ADR-0213 decision 4) cannot disagree. It reads no body and the time
+    /// is not clamped to the clock.
+    /// </remarks>
+    /// <returns>The tag, quotes included.</returns>
+    public string StrongETag() =>
+        string.Create(CultureInfo.InvariantCulture, $"\"{LastModifiedUtc.UtcTicks:x}-{Length:x}\"");
 }

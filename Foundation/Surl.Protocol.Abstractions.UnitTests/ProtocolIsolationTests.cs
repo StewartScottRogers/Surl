@@ -52,6 +52,7 @@ public sealed class ProtocolIsolationTests
     private const string Tls13 = "Surl.Tls13.UnitLibrary";
     private const string TlsSrp = "Surl.TlsSrp.UnitLibrary";
     private const string WebSocket = "Surl.WebSocket.UnitLibrary";
+    private const string WebDav = "Surl.WebDav.UnitLibrary";
     private const string ExtendedRedis = "Surl.Extended.Protocol.Redis.UnitLibrary";
     private const string ExtendedServerPrefix = "Surl.Extended.Protocol.";
     private const string Composition = "Surl.Composition.UnitLibrary";
@@ -107,6 +108,7 @@ public sealed class ProtocolIsolationTests
         [Quic] = [Abstractions, Tls13, ChaCha20, Poly1305],
         [Tls13] = [ChaCha20, Curve25519, Curve448, MlKem, Poly1305, Sm2],
         [TlsSrp] = [Srp],
+        [WebDav] = [Abstractions, Content],
         [WebSocket] = [Abstractions, HttpMessage],
     };
 
@@ -268,6 +270,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Quic)]
     [DataRow(Tls13)]
     [DataRow(TlsSrp)]
+    [DataRow(WebDav)]
     [DataRow(WebSocket)]
     public void ForbiddenProtocolReferences_AllowedLibrary_IsNotForbidden(string referenced)
     {
@@ -316,6 +319,8 @@ public sealed class ProtocolIsolationTests
     [DataRow(OpenIdProvider, HttpMessage)]
     [DataRow(OpenIdProvider, HttpServing)]
     [DataRow(OpenIdProvider, Jose)]
+    [DataRow(WebDav, Abstractions)]
+    [DataRow(WebDav, Content)]
     [DataRow(Qpack, Hpack)]
     [DataRow(Quic, Abstractions)]
     [DataRow(Quic, Tls13)]
@@ -372,6 +377,8 @@ public sealed class ProtocolIsolationTests
     [DataRow(MailStore, "Surl.Networking.UnitLibrary")]
     [DataRow(OpenIdProvider, Content)]
     [DataRow(OpenIdProvider, "Surl.Protocol.Http.UnitLibrary")]
+    [DataRow(WebDav, "Surl.Protocol.Http.UnitLibrary")]
+    [DataRow(WebDav, "Surl.Networking.UnitLibrary")]
     [DataRow(Qpack, Abstractions)]
     [DataRow(Qpack, Quic)]
     [DataRow(Quic, Hpack)]
