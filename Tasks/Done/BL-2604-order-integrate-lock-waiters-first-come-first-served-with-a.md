@@ -8,7 +8,7 @@ depends-on: [BL-2603]
 touches: [.claude/commands/task-run.md, .claude/skills/task-board/integrate-queue.ps1]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2604 — Order integrate.lock waiters first-come-first-served with a ticket queue
 
@@ -22,9 +22,9 @@ ADR-0202 Amendment 1 (2026-12-11, BL-2603) measured the 2026-12-10/11 batch: ret
 
 ## Acceptance criteria
 
-- [ ] A script .claude/skills/task-board/integrate-queue.ps1 takes a ticket, says whether it is the oldest, and removes one; it has no background loop.
-- [ ] The 'Integration steps' block in .claude/commands/task-run.md says to take a ticket before step B, to acquire the lock only when the ticket is the oldest, and to remove the ticket with the lock.
-- [ ] A demonstration in Notes: three tickets taken in a known order are served in that order.
+- [x] A script .claude/skills/task-board/integrate-queue.ps1 takes a ticket, says whether it is the oldest, and removes one; it has no background loop.
+- [x] The 'Integration steps' block in .claude/commands/task-run.md says to take a ticket before step B, to acquire the lock only when the ticket is the oldest, and to remove the ticket with the lock.
+- [x] A demonstration in Notes: three tickets taken in a known order are served in that order.
 
 ## Notes
 
@@ -43,3 +43,4 @@ after A and B removed, C: YES
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Ticket queue integrate-queue.ps1, task-run block and ADR-0202 Amendment 2
