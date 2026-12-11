@@ -8,7 +8,7 @@ depends-on: [BL-2627]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Auth.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Auth.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2630 — Write the --aihelp prose and examples for the client credentials token endpoint
 
@@ -29,9 +29,9 @@ curl --oauth2-bearer <token> https://.../hello.txt
 
 ## Acceptance criteria
 
-- [ ] The prose names each option, the default path and lifetime, the error answers, and the `oauth2` store's operations.
-- [ ] One example serves a token endpoint and shows the two curl lines above.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The prose names each option, the default path and lifetime, the error answers, and the `oauth2` store's operations.
+- [x] One example serves a token endpoint and shows the two curl lines above.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
@@ -40,3 +40,4 @@ curl --oauth2-bearer <token> https://.../hello.txt
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: topic `auth` (no new protocol topic); the example uses `--oauth2-allow-http` only if its listener is plain, else TLS options; prose names `--oauth2-allow-http` and the fixed error answers.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Auth topic prose and token endpoint example added; tests and coverage green
