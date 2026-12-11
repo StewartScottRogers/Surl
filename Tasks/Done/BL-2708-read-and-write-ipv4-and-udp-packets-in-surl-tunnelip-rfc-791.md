@@ -8,7 +8,7 @@ depends-on: [BL-2703]
 touches: [Protocols/Proxy/Surl.TunnelIp.UnitLibrary, Protocols/Proxy/Surl.TunnelIp.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2708 — Read and write IPv4 and UDP packets in Surl.TunnelIp (RFC 791, RFC 768, RFC 1071)
 
@@ -24,11 +24,11 @@ Oracle: specification: RFC 791 (IPv4 header), RFC 768 (UDP), RFC 1071 (checksum)
 
 ## Acceptance criteria
 
-- [ ] The project and its `.UnitTests` twin exist in `Protocols/Proxy/`, are listed in `Surl.slnx` in ordinal order, have a `CLAUDE.md`, and have the library's `ProtocolIsolationTests` row as ADR-0219's amendment gives it.
-- [ ] A hand-written IPv4 UDP packet parses to its addresses, ports and payload, and the packet the library writes back has valid header and UDP checksums (tests).
-- [ ] A bad header checksum, a fragment, options and a length mismatch are each a named result (tests).
-- [ ] An ICMP echo request gets an echo reply with a valid checksum (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
+- [x] The project and its `.UnitTests` twin exist in `Protocols/Proxy/`, are listed in `Surl.slnx` in ordinal order, have a `CLAUDE.md`, and have the library's `ProtocolIsolationTests` row as ADR-0219's amendment gives it.
+- [x] A hand-written IPv4 UDP packet parses to its addresses, ports and payload, and the packet the library writes back has valid header and UDP checksums (tests).
+- [x] A bad header checksum, a fragment, options and a length mismatch are each a named result (tests).
+- [x] An ICMP echo request gets an echo reply with a valid checksum (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
 
 ## Notes
 
@@ -37,3 +37,4 @@ Oracle: specification: RFC 791 (IPv4 header), RFC 768 (UDP), RFC 1071 (checksum)
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: IPv4 only here (IPv6 is BL-2791), datagram listeners on UDP are BL-2790; adds the endpoint and sink shape as a criterion.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Surl.TunnelIp reads and writes IPv4, UDP and ICMP echo and port unreachable; 100% line and branch coverage, 52 tests.
