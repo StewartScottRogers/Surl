@@ -8,7 +8,7 @@ depends-on: [BL-2588]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary/SftpSession.Writes.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests/SshContentChannelHandlersTests.cs]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-11
 ---
 # BL-2600 — Answer an SFTP SETSTAT SIZE under an out-of-space fault No space left on device again
 
@@ -26,10 +26,10 @@ Start at `CommitFailureAsync` and the SETSTAT handling in `Protocols/FileTransfe
 
 ## Acceptance criteria
 
-- [ ] A SETSTAT with the SIZE attribute on a listener whose `out-of-space` rule matches the path is answered `SSH_FX_FAILURE` with the message "No space left on device", and the file's size is unchanged.
-- [ ] A unit test in `Surl.Protocol.Ssh.UnitTests` pins that reply, and a second test pins that the same SETSTAT with no matching rule succeeds.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ssh.UnitLibrary` reports 100% line and 100% branch coverage, with no member over complexity 10 or CRAP 30.
-- [ ] ADR-0129 Amendment 4 item 3 is true of the code as it stands; if the wording needs a correction, it gets an amendment note, not a silent edit.
+- [x] A SETSTAT with the SIZE attribute on a listener whose `out-of-space` rule matches the path is answered `SSH_FX_FAILURE` with the message "No space left on device", and the file's size is unchanged.
+- [x] A unit test in `Surl.Protocol.Ssh.UnitTests` pins that reply, and a second test pins that the same SETSTAT with no matching rule succeeds.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ssh.UnitLibrary` reports 100% line and 100% branch coverage, with no member over complexity 10 or CRAP 30.
+- [x] ADR-0129 Amendment 4 item 3 is true of the code as it stands; if the wording needs a correction, it gets an amendment note, not a silent edit.
 
 ## Notes
 
@@ -37,3 +37,4 @@ Start at `CommitFailureAsync` and the SETSTAT handling in `Protocols/FileTransfe
 
 - 2026-12-10: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. An SFTP SETSTAT SIZE under an out-of-space fault answers No space left on device again and leaves the file alone
