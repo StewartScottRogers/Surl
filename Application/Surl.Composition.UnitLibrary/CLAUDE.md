@@ -61,7 +61,9 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   the wrapped server. For the exchange log the router returns the proxy server's redactor on every listen URL it
   routes, origin ones included, since `ExchangeRedactionContext` does not say which kind it is (ADR-0182 Amendment 8;
   `ProxyRedactionCompositionTests`). The proxy reaches origins through `ComposedProtocolServices.OriginConnector` (a `SocketOriginConnector`
-  over `ProxyComposition.ComposeAllowedOriginRule`, or `SurlServerCompositionSeams.CreateOriginConnector`) and judges
+  over `ProxyComposition.ComposeAllowedOriginRule`, or `SurlServerCompositionSeams.CreateOriginConnector`), opens outbound UDP flows through `ComposedProtocolServices.UdpOriginConnector`
+  (a `SocketUdpOriginConnector` over that same rule object, so it also refuses the instance's own end points; ADR-0216, BL-2686; `null`
+  in the two scheme-only compositions), and judges
   `Proxy-Authorization` by `ComposedProtocolServices.ProxyAuthenticationPolicy`
   (`AuthenticationComposition.ComposeProxyPolicy`, over `-U` and `--proxy-user-file` alone, with
   `AuthenticationSettings.RequiresLoginWithoutAccounts` set, so an empty `--proxy-user-file` or the removal of the last

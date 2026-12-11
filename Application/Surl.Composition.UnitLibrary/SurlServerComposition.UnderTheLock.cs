@@ -80,7 +80,9 @@ public static partial class SurlServerComposition
         }
 
         var boundProxyEndPoints = new BoundProxyEndPoints();
-        var originConnector = ComposeOriginConnector(commandLine, seams, boundProxyEndPoints);
+        // The one rule --proxy-allow-origin and the proxy listen URLs make (ADR-0088 decision 2), which the TCP and UDP origin connectors share (ADR-0216).
+        var allowedOrigins = ProxyComposition.ComposeAllowedOriginRule(commandLine, boundProxyEndPoints);
+        var originConnector = CreateOriginConnector(seams, allowedOrigins);
         var services = new ComposedProtocolServices(
             contentStore,
             loaded.State,
@@ -105,6 +107,7 @@ public static partial class SurlServerComposition
             WebDav = WebDavComposition.Compose(commandLine, contentStore),
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
+            UdpOriginConnector = new SocketUdpOriginConnector(allowedOrigins, seams.TimeProvider),
             SshTcpForwarding = TcpForwardingComposition.Compose(commandLine, rule => CreateOriginConnector(seams, rule)),
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,
             SocksGssApiLogin = ComposeSocksGssApiLogin(authentication.Policy.Settings.KerberosAcceptor),

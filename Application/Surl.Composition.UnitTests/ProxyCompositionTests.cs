@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Surl.Cli;
+using Surl.Networking;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
 
@@ -325,6 +326,36 @@ public sealed class ProxyCompositionTests
         await using var serving = start.Serving!;
 
         Assert.IsNull(start.Failure);
+    }
+
+    [TestMethod]
+    public async Task Start_ComposedServices_OfferTheUdpOriginConnectorOverTheRuleTheTcpConnectorGot()
+    {
+        AllowedOriginRule? tcpRule = null;
+        ComposedProtocolServices? services = null;
+        var seams = new StartTestSeams().Seams with
+        {
+            CreateOriginConnector = rule =>
+            {
+                tcpRule = rule;
+                return new InMemoryOriginConnector();
+            },
+            AreExtensionsTurnedOn = true,
+            ComposeExtendedProtocolServers = extended =>
+            {
+                services = extended.ComposedServices;
+                return [];
+            },
+        };
+
+        var start = await SurlServerComposition.ComposeAsync(CommandLine("http://127.0.0.1:3128"), seams, TestContext.CancellationToken);
+        await using var serving = start.Serving!;
+
+        Assert.IsNotNull(tcpRule);
+        Assert.IsInstanceOfType<SocketUdpOriginConnector>(services!.UdpOriginConnector);
+        var exception = await Assert.ThrowsExactlyAsync<OriginConnectionException>(
+            () => services.UdpOriginConnector.ConnectAsync("127.0.0.1", 3128, TimeSpan.FromSeconds(5), TestContext.CancellationToken).AsTask());
+        Assert.AreEqual(OriginConnectionFailure.NotAllowed, exception.Failure);
     }
 
     [TestMethod]

@@ -62,7 +62,8 @@ public sealed class SocketOriginConnector : IOriginConnector
 
         try
         {
-            var admitted = AdmittedEndPoints(host, port, await ResolveAsync(host, linked.Token));
+            var addresses = await OriginResolution.ResolveAsync(sockets.ResolveAsync, host, linked.Token);
+            var admitted = OriginResolution.AdmittedEndPoints(rule, host, port, addresses);
 
             return await ConnectFirstAsync(host, admitted, linked.Token);
         }
@@ -71,37 +72,6 @@ public sealed class SocketOriginConnector : IOriginConnector
             throw new OriginConnectionException(
                 OriginConnectionFailure.TimedOut, $"Origin {host}:{port} did not accept within {timeout}.");
         }
-    }
-
-    private async Task<IPAddress[]> ResolveAsync(string host, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var addresses = await sockets.ResolveAsync(host, cancellationToken);
-
-            return addresses.Length > 0
-                ? addresses
-                : throw HostNotFound(host, "it has no addresses");
-        }
-        catch (SocketException exception)
-        {
-            throw HostNotFound(host, "the name could not be resolved", exception);
-        }
-    }
-
-    private IPEndPoint[] AdmittedEndPoints(string host, int port, IPAddress[] addresses)
-    {
-        var admitted = addresses
-            .Select(address => new IPEndPoint(DataConnectionPeer.Normalize(address), port))
-            .Distinct()
-            .Where(rule.Admits)
-            .ToArray();
-
-        return admitted.Length > 0
-            ? admitted
-            : throw new OriginConnectionException(
-                OriginConnectionFailure.NotAllowed,
-                $"Origin {host}:{port} is not an allowed origin: the rule admits none of {string.Join(", ", addresses.Select(address => address.ToString()))}.");
     }
 
     private async Task<IConnection> ConnectFirstAsync(string host, IPEndPoint[] targets, CancellationToken cancellationToken)
@@ -125,9 +95,6 @@ public sealed class SocketOriginConnector : IOriginConnector
 
         throw lastFailure!;
     }
-
-    private static OriginConnectionException HostNotFound(string host, string reason, Exception? cause = null) =>
-        new(OriginConnectionFailure.HostNotFound, $"Origin {host} did not resolve: {reason}.", cause);
 
     private StreamConnection CreateConnection(DataTransport transport) =>
         new(transport.Stream, transport.LocalEndPoint, transport.RemoteEndPoint, transport.Control, null, timeProvider);

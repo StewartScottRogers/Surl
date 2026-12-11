@@ -24,14 +24,15 @@ The TCP origin connector already in `Surl.Networking` is the model, with its des
 
 ## Acceptance criteria
 
-- [ ] The socket implementation sends a datagram to a loopback UDP echo bound by the test and receives the echo (a fast test on loopback, not `Integration`, as the other loopback tests in `Surl.Networking.UnitTests` are).
-- [ ] A destination the seam refuses, an unresolvable host, and a send after disposal each give the seam's failure type (tests). `SocketUdpOriginConnector` holds the same `AllowedOriginRule` object as the TCP connector and refuses the instance's own bound end points (tests).
-- [ ] `ComposedProtocolServices` exposes the seam, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` names it.
-- [ ] The tests pass on Windows, Linux and macOS, with no platform-only text.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage.
+- [x] The socket implementation sends a datagram to a loopback UDP echo bound by the test and receives the echo (a fast test on loopback, not `Integration`, as the other loopback tests in `Surl.Networking.UnitTests` are).
+- [x] A destination the seam refuses, an unresolvable host, and a send after disposal each give the seam's failure type (tests). `SocketUdpOriginConnector` holds the same `AllowedOriginRule` object as the TCP connector and refuses the instance's own bound end points (tests).
+- [x] `ComposedProtocolServices` exposes the seam, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` names it.
+- [x] The tests pass on Windows, Linux and macOS, with no platform-only text.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
+Measured with Measure-CodeQuality.ps1 -Library Surl.Networking.UnitLibrary: 0 failing members (100% line, 100% branch, CA1502 <= 10, CRAP <= 30). The resolve-then-check steps moved into OriginResolution, which the TCP connector uses too.
 ## Log
 
 - 2026-12-11: Created.

@@ -221,6 +221,15 @@ protocol server.
   `FakeOriginSockets`, and `SocketOriginConnectorLoopbackTests` are fast tests on real
   loopback sockets (a listener reached by `127.0.0.1` and `localhost`, a closed port, a
   `.invalid` name, a refused origin), which BL-551 asked for outside `Integration`.
+- Outbound UDP flows (ADR-0216, decision 4; BL-2686). `SocketUdpOriginConnector` (public, constructed with the same
+  `AllowedOriginRule` object as `SocketOriginConnector`, so it refuses the instance's own bound end points too, and an
+  optional `TimeProvider`) implements `IUdpOriginConnector`: it resolves (`HostNotFound`), keeps the admitted addresses
+  (`NotAllowed`; `OriginResolution` is the resolve-then-check both connectors share), and connects a UDP socket to the first
+  that accepts (`Unreachable` when none does; never `Refused`, as connecting sends nothing). The timeout covers resolution
+  (`TimedOut`). `SocketUdpOriginFlow` is the flow over that connected socket: it receives only the destination's datagrams,
+  skips an ICMP error reported on a receive (`ConnectionReset` or `ConnectionRefused`), cuts a long datagram to the buffer,
+  refuses a send over 65507 bytes, throws `ObjectDisposedException` on a send after disposal and returns -1 from a receive.
+  `SocketUdpOriginConnectorTests` are fast tests on loopback port 0 over a fake resolver where the rule alone is tested.
 - TLS client connections to an operator-named host (ADR-0149 decisions 5 and 11; BL-1068).
   `TlsClientConnector` (public, constructed with the extra trust-anchor certificates and an
   optional `TimeProvider`) resolves and connects as `SocketOriginConnector` does but with **no

@@ -253,6 +253,12 @@ public sealed class ComposedProtocolServices(
     public IOriginConnector? OriginConnector { get; init; }
 
     /// <summary>
+    /// Gets how a server opens outbound UDP flows to origins (ADR-0216 decision 4): a <c>SocketUdpOriginConnector</c>
+    /// over the very allowed-origin rule <see cref="OriginConnector"/> is composed over; <see langword="null"/> when none is composed.
+    /// </summary>
+    public IUdpOriginConnector? UdpOriginConnector { get; init; }
+
+    /// <summary>
     /// Gets the <c>direct-tcpip</c> forwarding the SSH server is given (ADR-0051 Amendment 3): the destinations a client may
     /// open channels to and the connector that reaches them; <see langword="null"/> without <c>--allow-tcp-forwarding</c>.
     /// </summary>
