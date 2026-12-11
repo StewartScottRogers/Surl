@@ -46,3 +46,4 @@ Write test bytes by hand from those field numbers.
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: the library references `Surl.Protocol.Abstractions.UnitLibrary` only; the protobuf reader is copied from the grpc server, not shared; JSON enums are integers only; Status writer added.
+- 2026-12-11: Backlog -> Doing.
