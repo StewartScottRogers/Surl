@@ -25,6 +25,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The Curl-port checks play upstream test cases beside upstream curl through CaseRun and CaseClient (BL-2563). -->
+    <InternalsVisibleTo Include="Surl.Conformance.CurlPort.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 

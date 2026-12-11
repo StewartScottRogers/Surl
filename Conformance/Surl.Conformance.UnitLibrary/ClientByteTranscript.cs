@@ -55,7 +55,7 @@ public sealed class ClientByteTranscript
 
     /// <summary>
     /// Gets a copy of every connection's bytes, in connection order, for
-    /// <see cref="CurlPortSurlSide.ClientRequestBytes"/>.
+    /// <c>CurlPortSurlSide.ClientRequestBytes</c>.
     /// </summary>
     /// <returns>One array per connection.</returns>
     public IReadOnlyList<byte[]> ToConnections()

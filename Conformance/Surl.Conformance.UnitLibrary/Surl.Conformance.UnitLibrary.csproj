@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Surl.Conformance.CurlPort.UnitLibrary" />
+    <InternalsVisibleTo Include="Surl.Conformance.CurlPort.UnitTests" />
     <InternalsVisibleTo Include="Surl.Conformance.UnitTests" />
     <InternalsVisibleTo Include="Surl.Conformance.UpstreamTestCases.UnitLibrary" />
     <InternalsVisibleTo Include="Surl.Conformance.UpstreamTestCases.UnitTests" />

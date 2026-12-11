@@ -1,4 +1,4 @@
-#:project Conformance/Surl.Conformance.UnitLibrary/Surl.Conformance.UnitLibrary.csproj
+#:project Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
 #:property CustomAfterMicrosoftCommonTargets=$(MSBuildProjectDirectory)\CurlPortLibcurlReference.targets
 
 // The Curl port's twin of Run-LibcurlWebSocketScript.cs (ADR-0089 decision 1 (c)): the same command
@@ -31,6 +31,7 @@ using Libcurl.Misc.ErrorText;
 using Libcurl.Options;
 using Libcurl.WebSocket;
 using Surl.Conformance;
+using Surl.Conformance.CurlPort;
 
 return await CurlPortLibcurlWebSocketDriver.RunAsync(args);
 

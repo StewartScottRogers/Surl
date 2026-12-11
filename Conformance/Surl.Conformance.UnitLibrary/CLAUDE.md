@@ -19,6 +19,13 @@ Since BL-2562 the interpreter of upstream curl's test cases (every `UpstreamTest
 `Surl.Conformance.UpstreamTestCases.UnitTests`. This library keeps the harness. The sections below still describe the
 interpreter in full; read its type names and "the tests'" in them accordingly.
 
+Since BL-2563 every Curl-port type (`CurlPort*`, `PinnedCurlPortClient`, `UnpinnedCurlPortClientException`, `Libcurl*`,
+`PinnedLibcurlChoice`, `RequestBytesNormalisation`, `WebSocketFrameUnmasking` and the three `UpstreamTestCasePort*`
+types) lives in `Surl.Conformance.CurlPort.UnitLibrary` (namespace `Surl.Conformance.CurlPort`), and its tests, the
+`CurlPortBesideUpstreamCurl*` Phase 7 tests among them, in `Surl.Conformance.CurlPort.UnitTests`. Where the text below
+says a Curl-port type is "here" or "in `Surl.Conformance.UnitTests`", read that project; the harness types stay. The
+rule that keeps the port out of every expected value is stated in that library's `CLAUDE.md`.
+
 Only builds pinned in `UpstreamCurlBuilds.json` run here as the oracle; the Curl port is never
 the oracle, a test client of Surl or an expected value (ADR-0003). It runs here only as the thing
 measured: in the extended servers' `Integration` tests (ADR-0083) and in Phase 7, beside pinned

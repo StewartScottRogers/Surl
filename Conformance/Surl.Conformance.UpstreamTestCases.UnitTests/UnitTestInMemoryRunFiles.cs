@@ -5,7 +5,7 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// <summary>
 /// A test case run's files held in memory by path.
 /// </summary>
-public sealed class UnitTestInMemoryRunFiles : IUpstreamTestCaseRunFiles
+internal sealed class UnitTestInMemoryRunFiles : IUpstreamTestCaseRunFiles
 {
     private readonly Dictionary<string, byte[]> files = new(StringComparer.Ordinal);
 

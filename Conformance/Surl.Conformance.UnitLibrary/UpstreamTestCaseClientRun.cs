@@ -28,16 +28,4 @@ public sealed record UpstreamTestCaseClientRun(int? ExitCode, byte[] StandardOut
 
         return new UpstreamTestCaseClientRun(run.ExitCode, run.StandardOutput, run.StandardError);
     }
-
-    /// <summary>
-    /// Takes the run of the pinned Curl port client.
-    /// </summary>
-    /// <param name="run">The run.</param>
-    /// <returns>The run in the shared shape.</returns>
-    public static UpstreamTestCaseClientRun From(CurlPortClientRunResult run)
-    {
-        ArgumentNullException.ThrowIfNull(run);
-
-        return new UpstreamTestCaseClientRun(run.ExitCode, run.StandardOutput, run.StandardError);
-    }
 }

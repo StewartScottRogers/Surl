@@ -1,4 +1,4 @@
-#:project Conformance/Surl.Conformance.UnitLibrary/Surl.Conformance.UnitLibrary.csproj
+#:project Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
 #:property CustomAfterMicrosoftCommonTargets=$(MSBuildProjectDirectory)\CurlPortLibcurlReference.targets
 
 // The Curl port's twin of Run-LibcurlRtspScript.cs (ADR-0089 decision 1 (c)): the same command line
@@ -35,6 +35,7 @@ using Libcurl.Info;
 using Libcurl.Misc.ErrorText;
 using Libcurl.Options;
 using Surl.Conformance;
+using Surl.Conformance.CurlPort;
 
 return await CurlPortLibcurlRtspDriver.RunAsync(args);
 

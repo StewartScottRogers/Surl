@@ -5,7 +5,7 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// <summary>
 /// Builds test case environments and turns Latin-1 text into bytes and back, for the parser's tests.
 /// </summary>
-public static class UpstreamTestCaseText
+internal static class UpstreamTestCaseText
 {
     public static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_700_000_000);
 

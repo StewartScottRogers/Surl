@@ -342,6 +342,11 @@ jobs:
           SURL_EXECUTABLE: ${{ github.workspace }}/published/${{ matrix.executable || 'surl' }}
         run: dotnet test Conformance/Surl.Conformance.UnitTests -c Release --filter "FullyQualifiedName~Surl.Conformance"
 
+      - name: Curl-port checks against the published binary (BL-2563)
+        env:
+          SURL_EXECUTABLE: ${{ github.workspace }}/published/${{ matrix.executable || 'surl' }}
+        run: dotnet test Conformance/Surl.Conformance.CurlPort.UnitTests -c Release --filter "FullyQualifiedName~Surl.Conformance"
+
       - name: Upstream test-case tests (BL-2562)
         run: dotnet test Conformance/Surl.Conformance.UpstreamTestCases.UnitTests -c Release --filter "FullyQualifiedName~Surl.Conformance"
 

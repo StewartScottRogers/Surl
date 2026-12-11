@@ -284,7 +284,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
     /// One pinned build as a case's client: the build, its runner, its features and its
     /// selection.
     /// </summary>
-    public sealed class CaseClient
+    internal sealed class CaseClient
     {
         public CaseClient(UpstreamCurlLocation location)
             : this(
@@ -335,7 +335,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
     /// the Debug build and <c>libtests</c> binary where pinned, the generated certificates, the
     /// SSH keys, the TLS-SRP accounts and the work folder.
     /// </summary>
-    public sealed class CaseRun
+    internal sealed class CaseRun
     {
         private readonly CaseClient reference;
         private readonly CaseClient? smb;
@@ -403,11 +403,11 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         /// or an admitted libtest case's program from the <c>libtests</c> binary), then with
         /// <paramref name="port"/> (ADR-0089 decisions 1(b) and 2).
         /// </summary>
-        public async Task<IReadOnlyList<UpstreamTestCasePortRow>> RunBesideAsync(IEnumerable<string> paths, CaseClient port)
+        public async Task<IReadOnlyList<(int Number, string Family, UpstreamTestCaseResult Upstream, UpstreamTestCaseResult Port)>> RunBesideAsync(IEnumerable<string> paths, CaseClient port)
         {
             using var keys = fileServers;
             using var tlsSettings = WriteCertificates();
-            var rows = new ConcurrentBag<UpstreamTestCasePortRow>();
+            var rows = new ConcurrentBag<(int Number, string Family, UpstreamTestCaseResult Upstream, UpstreamTestCaseResult Port)>();
             var options = new ParallelOptions
             {
                 MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 16),
@@ -420,7 +420,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 var source = await File.ReadAllBytesAsync(path, cancellationToken);
                 var upstream = await RunCaseAsync(number, source, tlsSettings, null, cancellationToken);
                 var ported = await RunCaseAsync(number, source, tlsSettings, port, cancellationToken);
-                rows.Add(new UpstreamTestCasePortRow(number, FamilyOf(source), upstream, ported));
+                rows.Add((number, FamilyOf(source), upstream, ported));
             });
 
             return [.. rows.OrderBy(row => row.Number)];

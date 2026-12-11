@@ -5,11 +5,47 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The same cap on workers as the Conformance suite, for the same reason (BL-1090): these tests also start real processes. -->
+    <Compile Remove="$(MSBuildThisFileDirectory)..\..\MSTestSettings.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\MSTestSettings.cs" Link="MSTestSettings.cs" />
+    <!-- Helpers the Conformance suite owns and these tests also use (BL-2563): compiled into both assemblies, internal in each. PinnedUpstreamCurl, ClientBytesRelay, SshTestKeys and the other helpers the upstream test-case tests link are reached through that project's InternalsVisibleTo instead. -->
+    <Compile Include="..\Surl.Conformance.UnitTests\AccountsFile.cs" Link="Shared\AccountsFile.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\ClientKexInitRecorder.cs" Link="Shared\ClientKexInitRecorder.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\DigestChallengeRelay.cs" Link="Shared\DigestChallengeRelay.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\FakeUpstreamCurlFileAccess.cs" Link="Shared\FakeUpstreamCurlFileAccess.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\KerberosAccountsFile.cs" Link="Shared\KerberosAccountsFile.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\PublishedSurlProcess.cs" Link="Shared\PublishedSurlProcess.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\SshLogNotes.cs" Link="Shared\SshLogNotes.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\SshTestHostCertificates.cs" Link="Shared\SshTestHostCertificates.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\StoredMail.cs" Link="Shared\StoredMail.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\IsolatedCurlHome.cs" Link="Shared\IsolatedCurlHome.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\KerberosTestKdcOnLoopback.cs" Link="Shared\KerberosTestKdcOnLoopback.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\LdapConformanceDirectory.cs" Link="Shared\LdapConformanceDirectory.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\SurlOnLoopback.cs" Link="Shared\SurlOnLoopback.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\TestCertificateAuthority.cs" Link="Shared\TestCertificateAuthority.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\WindowsX64ReferenceBuildOnlyAttribute.cs" Link="Shared\WindowsX64ReferenceBuildOnlyAttribute.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="Surl.Conformance.UpstreamTestCases" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="UpstreamTestCases\data\**;UpstreamTestCases\certs\**;UpstreamTestCases\COPYING;UpstreamTestCases\SHA256SUMS" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Surl.Conformance.CurlPort.UnitLibrary\Surl.Conformance.CurlPort.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Conformance.UnitLibrary\Surl.Conformance.UnitLibrary.csproj" />
+    <!-- The Curl-port checks play upstream test cases beside upstream curl through the runner's test helpers (BL-2563). -->
+    <ProjectReference Include="..\Surl.Conformance.UpstreamTestCases.UnitLibrary\Surl.Conformance.UpstreamTestCases.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Conformance.UpstreamTestCases.UnitTests\Surl.Conformance.UpstreamTestCases.UnitTests.csproj" />
+    <ProjectReference Include="..\..\Application\Surl.Api\Surl.Api.csproj" />
+    <ProjectReference Include="..\..\Application\Surl.Console\Surl.Console.csproj" />
+    <ProjectReference Include="..\..\Application\Surl.Mcp\Surl.Mcp.csproj" />
+    <ProjectReference Include="..\..\Cryptography\Surl.Kerberos.TestKdc.UnitLibrary\Surl.Kerberos.TestKdc.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Cryptography\Surl.TlsSrp.UnitLibrary\Surl.TlsSrp.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>
