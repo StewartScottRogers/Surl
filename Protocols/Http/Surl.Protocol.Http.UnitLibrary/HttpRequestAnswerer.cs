@@ -4,6 +4,7 @@ using Surl.Content;
 using Surl.HttpMessage;
 using Surl.HttpServing;
 using Surl.Protocol.Abstractions;
+using Surl.WebDav;
 
 namespace Surl.Protocol.Http;
 
@@ -37,6 +38,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     private readonly IHttpAuthenticationSession authenticationSession;
     private readonly IConnection? holdConnection;
     private readonly ScriptedHttpResponses? scriptedResponses;
+    private readonly PropfindAnswerer? webDav;
 
     /// <summary>
     /// Creates an answerer for one connection.
@@ -45,10 +47,12 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     /// <param name="contentStore">Where request paths are looked up.</param>
     /// <param name="authenticationSession">The connection's authentication session, which judges every request.</param>
     /// <param name="scriptedResponses">The scripted answers (ADR-0201), asked once a request is let in; null for none.</param>
+    /// <param name="webDav">The WebDAV answerer (ADR-0213), asked after the routes and before the content store; null when <c>--webdav</c> is off.</param>
     /// <param name="holdConnection">The connection a command-stage delay watches for the client leaving (ADR-0141 amendment 2): the HTTP/1.x connection one request owns at a time; <see langword="null"/> for HTTP/2 and HTTP/3 streams, which share theirs.</param>
-    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null)
+    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null)
     {
         this.scriptedResponses = scriptedResponses;
+        this.webDav = webDav;
         this.holdConnection = holdConnection;
         this.context = context;
         this.contentStore = contentStore;
@@ -142,6 +146,11 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
             return scripted;
         }
 
+        if (await AnswerWebDavAsync(request, accountName, challenges, cancellationToken) is { } webDavAnswer)
+        {
+            return webDavAnswer;
+        }
+
         if (request.Method is "GET" or "HEAD")
         {
             return await AnswerFromContentStoreAsync(request, ContentCallerOf(accountName), challenges, cancellationToken);
@@ -226,11 +235,15 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     // What the authentication session is shown of a request: never its body (ADR-0032, section 6).
     // Over HTTP/2 and HTTP/3 the host is the :authority, never a field, and upstream curl signs it
     // as `host` (ADR-0043 amendment, BL-1547), so the session is handed one when none was received.
-    private static HttpAuthenticationRequest AuthenticationRequest(HttpRequest request) => new(
+    private HttpAuthenticationRequest AuthenticationRequest(HttpRequest request) => new(
         request.Method,
         request.Target,
-        request.Method is not ("GET" or "HEAD"),
+        IsWrite(request.Method),
         FieldsWithHost(request));
+
+    // Every method but GET and HEAD is a write to the login rule; with WebDAV on, OPTIONS and PROPFIND are reads (ADR-0213 decision 3).
+    private bool IsWrite(string method) =>
+        method is not ("GET" or "HEAD") && !(webDav is not null && method is "OPTIONS" or "PROPFIND");
 
     private static KeyValuePair<string, string>[] FieldsWithHost(HttpRequest request)
     {
@@ -287,7 +300,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         var isKnown = MethodsRefusedWithAllow.Contains(request.Method, StringComparer.Ordinal);
         var status = isKnown ? HttpStatus.MethodNotAllowed : HttpStatus.NotImplemented;
 
-        var allow = contentStore.ExposureOptions.AllowUploads ? AllowedMethodsWithUploads : AllowedMethods;
+        var allow = webDav is not null ? WebDavAllow : contentStore.ExposureOptions.AllowUploads ? AllowedMethodsWithUploads : AllowedMethods;
 
         return Refuse(request, status, isKnown ? allow : null, challenges, $"{request.Method} {request.Target}: the method is not served");
     }

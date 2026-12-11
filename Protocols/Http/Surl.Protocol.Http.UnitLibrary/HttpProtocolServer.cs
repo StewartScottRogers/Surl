@@ -6,6 +6,7 @@ using Surl.Hpack;
 using Surl.HttpMessage;
 using Surl.HttpServing;
 using Surl.Protocol.Abstractions;
+using Surl.WebDav;
 using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
 namespace Surl.Protocol.Http;
@@ -259,6 +260,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public OpenIdProviderHost? OpenIdProvider { get; init; }
 
     /// <summary>
+    /// The WebDAV answerer (ADR-0213), asked after the routes and before the content store; <see langword="null"/> when
+    /// <c>--webdav</c> is off, which leaves every answer unchanged.
+    /// </summary>
+    public PropfindAnswerer? WebDav { get; init; }
+
+    /// <summary>
     /// The one scheme answered: <c>http</c>. <c>surl</c> serves <c>https</c> with this same
     /// server, registered through <c>Surl.Composition</c>'s <c>ImplicitTlsSchemeServer</c> on
     /// connections the serving engine has already secured with TLS (ADR-0020).
@@ -291,7 +298,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
 
         var policySession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
         var authenticationSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
-        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses), connection, context);
+        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav), connection, context);
         if (connection.TlsSession is { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
         {
             await new Http1ConnectionServer(answerer, context).ServeAsync(connection);
@@ -300,7 +307,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         }
 
         // HTTP/2 streams share the connection, so their answerer holds none (ADR-0141 amendment 2).
-        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses), connection, context);
+        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav), connection, context);
         var preface = new Http2ConnectionPreface();
         if (!await ReadPrefaceWithinFirstHeadTimeLeftAsync(preface, connection, context))
         {

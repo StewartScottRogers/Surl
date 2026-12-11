@@ -32,11 +32,11 @@ Stand-in: `PROPFIND` reads the shared content store, so a file put over FTP, SFT
 
 ## Acceptance criteria
 
-- [ ] With WebDAV on, `PROPFIND` with `Depth: 0` and with `Depth: 1` is answered `207 Multi-Status`, `Content-Type: application/xml; charset=utf-8`, over each HTTP version (tests).
-- [ ] `Depth: infinity` is `403` with the `propfind-finite-depth` precondition body, and a missing `Depth` is taken as `infinity`, as section 9.1 says (tests).
-- [ ] A file added through the content store after start appears in the next `PROPFIND` (a test).
-- [ ] With WebDAV off, `PROPFIND` and the other WebDAV methods are answered exactly as today (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [x] With WebDAV on, `PROPFIND` with `Depth: 0` and with `Depth: 1` is answered `207 Multi-Status`, `Content-Type: application/xml; charset=utf-8`, over each HTTP version (tests).
+- [x] `Depth: infinity` is `403` with the `propfind-finite-depth` precondition body, and a missing `Depth` is taken as `infinity`, as section 9.1 says (tests).
+- [x] A file added through the content store after start appears in the next `PROPFIND` (a test).
+- [x] With WebDAV off, `PROPFIND` and the other WebDAV methods are answered exactly as today (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
 - [ ] Every method but `GET`, `HEAD`, `OPTIONS` and `PROPFIND` is judged as a write by the login rule (a test), and `OPTIONS` answers `DAV: 1` with the read-only `Allow` (a test).
 
 ## Notes

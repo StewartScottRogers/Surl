@@ -3,6 +3,7 @@ using Surl.Content;
 using Surl.Cookies;
 using Surl.Http3;
 using Surl.Protocol.Abstractions;
+using Surl.WebDav;
 using Surl.Quic;
 using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
@@ -90,6 +91,12 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     public OpenIdProviderHost? OpenIdProvider { get; init; }
 
     /// <summary>
+    /// The WebDAV answerer (ADR-0213), asked after the routes and before the content store; <see langword="null"/> when
+    /// <c>--webdav</c> is off, which leaves every answer unchanged.
+    /// </summary>
+    public PropfindAnswerer? WebDav { get; init; }
+
+    /// <summary>
     /// Creates the redactor of the decrypted-bytes notes of one HTTP/3 connection: it withholds the
     /// <c>authorization</c> and <c>proxy-authorization</c> values of request header blocks (ADR-0182, BL-1424).
     /// </summary>
@@ -129,7 +136,7 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
             DecryptedBytes = context.DecryptedBytes,
         };
         using var random = RandomNumberGenerator.Create();
-        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider);
+        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav);
 
         // Once HTTP/3 is served, cancelling the exchange is the HTTP/3 server's to answer, with
         // GOAWAY and CONNECTION_CLOSE H3_NO_ERROR, and the flow loop ends after it (ADR-0082
