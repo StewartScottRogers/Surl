@@ -1,5 +1,5 @@
 ---
-id: BL-2787
+id: BL-2793
 title: Run the Curl port's WireGuard client against Surl's WireGuard peer and assert on the tunnel event
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2787 — Run the Curl port's WireGuard client against Surl's WireGuard peer and assert on the tunnel event
+# BL-2793 — Run the Curl port's WireGuard client against Surl's WireGuard peer and assert on the tunnel event
 
 ## Goal
 
