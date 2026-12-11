@@ -1,5 +1,5 @@
 ---
-id: BL-2813
+id: BL-2817
 title: Read a PROPFIND body under a login that checks the body
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2813 — Read a PROPFIND body under a login that checks the body
+# BL-2817 — Read a PROPFIND body under a login that checks the body
 
 ## Goal
 
