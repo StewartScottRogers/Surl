@@ -16,11 +16,15 @@ public sealed class PeerDisclosureTests
 
     public TestContext TestContext { get; set; } = null!;
 
-    public static IEnumerable<string> PlantedRoots => [PlantedPeerSecrets.WindowsPath, PlantedPeerSecrets.PosixPath];
-
     [TestMethod]
-    [DynamicData(nameof(PlantedRoots))]
-    public async Task MissingObject_UnderAPlantedRoot_SendsNoPlantedValue(string root)
+    public Task MissingObject_UnderAPlantedPosixRoot_SendsNoPlantedValue() => AssertMissingObjectSendsNoPlantedValueAsync(PlantedPeerSecrets.PosixPath);
+
+    /// <summary>A drive-letter root is a full path on Windows only; elsewhere the content store refuses it.</summary>
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public Task MissingObject_UnderAPlantedWindowsRoot_SendsNoPlantedValue() => AssertMissingObjectSendsNoPlantedValueAsync(PlantedPeerSecrets.WindowsPath);
+
+    private async Task AssertMissingObjectSendsNoPlantedValueAsync(string root)
     {
         var fileSystem = new UnitTestInMemoryContentFileSystem().AddDirectory(root);
         var request = RecordedUpgradeRequestWith("GET /chat ", "GET /missing ");
