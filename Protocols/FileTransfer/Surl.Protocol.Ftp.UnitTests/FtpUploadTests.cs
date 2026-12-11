@@ -224,7 +224,7 @@ public sealed class FtpUploadTests
         var written = await ServeLoggedInAsync(
             $"EPSV\r\n{command}\r\n", TestContext.CancellationToken, Passive(dataConnection), log, Store(fileSystem, faults: faults));
 
-        Assert.AreEqual(PassiveReply + $"150 Opening data connection for {command[5..]}\r\n552 Insufficient storage space\r\n", written);
+        Assert.AreEqual(PassiveReply + $"150 Opening data connection for {command[5..]}\r\n552 Exceeded storage allocation\r\n", written);
         Assert.AreEqual(FileText, ReadFile(fileSystem, "a.txt"));
         CollectionAssert.AreEquivalent(StandardRootEntries, RootEntries(fileSystem));
         AssertClosedNotReset(dataConnection);

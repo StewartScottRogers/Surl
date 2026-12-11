@@ -36,7 +36,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     private const string TransferAborted = "426 Connection closed; transfer aborted";
     private const string FileUnreadable = "451 Cannot read the file";
     private const string UploadTooLarge = "552 Upload exceeds the size limit";
-    private const string UploadOutOfSpace = "552 Insufficient storage space";
+    private const string UploadOutOfSpace = "552 Exceeded storage allocation";
     private const string NoSuchDirectory = "550 No such directory";
     private const string NotPermitted = "550 Not permitted";
     private const string NoSuchParentDirectory = "553 No such directory";

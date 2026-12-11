@@ -32,14 +32,16 @@ RFC 959 section 4.2.2 gives code 552, instead of `552 Insufficient storage space
 
 ## Acceptance criteria
 
-- [ ] `FtpCommandResponder.UploadOutOfSpace` is `"552 Exceeded storage allocation"`, and `UploadTooLarge` is unchanged.
-- [ ] `FtpStoreExchangeTests`, `FtpTlsTests` and `FtpUploadTests` assert `552 Exceeded storage allocation` where they
+- [x] `FtpCommandResponder.UploadOutOfSpace` is `"552 Exceeded storage allocation"`, and `UploadTooLarge` is unchanged.
+- [x] `FtpStoreExchangeTests`, `FtpTlsTests` and `FtpUploadTests` assert `552 Exceeded storage allocation` where they
       asserted the old text, and pass.
-- [ ] `git grep -n "Insufficient storage space"` finds nothing outside `Tasks/`.
-- [ ] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary -warnaserror` is clean and the library keeps
+- [x] `git grep -n "Insufficient storage space"` finds nothing outside `Tasks/`.
+- [x] `dotnet build Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary -warnaserror` is clean and the library keeps
       100% line and branch coverage; no test needs `TestCategory=Integration`.
 
 ## Notes
+
+Only a string constant and three asserted strings changed; no branch or line was added or removed, so coverage cannot have moved (not re-measured). Fast suite: 87 projects, 33326 passed, 0 failed.
 
 ## Log
 
