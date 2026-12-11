@@ -517,6 +517,23 @@ ahead as planned, Phases B to D in the order of section 3, with one change to D1
   exists by then. BL-2551 to BL-2563 are unchanged. The coordinator rewrites BL-2564's text when
   it is claimed.
 
+### 5a-D1. Measured after the splits (2026-12-10, BL-2564)
+
+Full figures and their limits are in the amendment to ADR-0206's Log. Beside the table above:
+
+| Measure | M1, after Phase A | After the splits (D1) |
+| --- | --- | --- |
+| Landings in the sample | 5 (12:29 to 13:01) | 15 (16:34 to 18:25, the C chain, BL-2569 to BL-2571) |
+| Busy gap median, per hour | 3.4 min, 17.7 (4 gaps) | 8.5 min, 7.1 (14 gaps); chain-bound, not comparable |
+| Most landings in 60 minutes | 5 | 9 |
+| Claim to done, median (p25, p75) | 17.2 min (15.4, 23.9) | 14.6 min (12.6, 22.8) |
+| Lock hold | median 40 s, p90 188 s (5 samples) | 52 s and 42 s (2 recorded samples; no median or p90) |
+| Simulated tasks per wave, cap 9, BL-1900 on | 6.82 at 39914f4db | 6.80 (673 tasks, 99 waves); past tasks keep their old touches, so no gain is visible yet |
+| Simulated tasks per wave from BL-2568 | n/a | 2.50 (5 tasks, 2 waves): too small to read |
+| Coverage gate | 84 assemblies at 100%/100% | 88 assemblies at 100%/100%, worst CRAP 10, 0 failing |
+
+The 8.06 prediction is untested until about 200 tasks exist that were filed with the new paths.
+
 ## 5b. C0 decided (2026-12-10, BL-2551)
 
 [ADR-0206](Decisions/ADR-0206-composition-stores-cli-help-and-the-conformance-runners-get-their-own-projects.md) records

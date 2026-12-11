@@ -10,16 +10,3 @@ listed under Allowed tasks. Nothing is frozen while Frozen paths has no items.
 
 ## Allowed tasks
 
-- BL-2553
-- BL-2554
-- BL-2555
-- BL-2556
-- BL-2557
-- BL-2558
-- BL-2559
-- BL-2560
-- BL-2561
-- BL-2562
-- BL-2563
-- BL-2564
-- BL-2569
