@@ -8,7 +8,7 @@ depends-on: [BL-2610]
 touches: [Application/Surl.Composition.Stores.UnitLibrary/ScriptedResponseStoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/ScriptedResponseStoreOperationsTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2611 — Add the body_base64 argument to the routes store's add_route
 
@@ -26,12 +26,12 @@ Oracle: upstream curl, measured in BL-2615. This task only exposes the argument.
 
 ## Acceptance criteria
 
-- [ ] `add_route` describes `body_base64` (Text, optional, base64), and `list_store_operations` lists it (a test).
-- [ ] A test in `ScriptedResponseStoreOperationsTests.cs` seeds a route with `body_base64` and finds those bytes answered.
-- [ ] `body` and `body_base64` given together, and base64 that does not decode, are each the store's refusal with a text naming the argument, never its value.
-- [ ] With `body_base64` and no `content_type` the route answers `application/octet-stream`; a given `content_type` is kept; the 1 MiB limit is on the decoded bytes (tests).
-- [ ] A `--seed routes:add_route;...;body_base64=AAEC/w==` item seeds the bytes 00 01 02 FF (a test through the seed path).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] `add_route` describes `body_base64` (Text, optional, base64), and `list_store_operations` lists it (a test).
+- [x] A test in `ScriptedResponseStoreOperationsTests.cs` seeds a route with `body_base64` and finds those bytes answered.
+- [x] `body` and `body_base64` given together, and base64 that does not decode, are each the store's refusal with a text naming the argument, never its value.
+- [x] With `body_base64` and no `content_type` the route answers `application/octet-stream`; a given `content_type` is kept; the 1 MiB limit is on the decoded bytes (tests).
+- [x] A `--seed routes:add_route;...;body_base64=AAEC/w==` item seeds the bytes 00 01 02 FF (a test through the seed path).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -40,3 +40,4 @@ Oracle: upstream curl, measured in BL-2615. This task only exposes the argument.
 - 2026-12-11: Created.
 - 2026-12-11: BL-2609 decided `body_base64` is Text (not Bytes) and defaults to `application/octet-stream`; criteria adjusted. A `--seed` item is 4096 characters, so a seeded body is about 3 KiB; larger bodies go through run_store_operation or the control endpoint.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. body_base64 added to add_route; coverage 100%, fast tests green
