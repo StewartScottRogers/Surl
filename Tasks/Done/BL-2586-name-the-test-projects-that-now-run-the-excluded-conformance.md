@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.CurlPort.UnitLibrary/CurlPortClientRunner.cs, Conformance/Surl.Conformance.CurlPort.UnitLibrary/CurlPortTestCaseClient.cs, Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary/UpstreamCurlTestCaseClient.cs, Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary/UpstreamLibtestTestCaseClient.cs, Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary/UpstreamTestCaseServer.cs, Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary/UpstreamTestCaseServers.cs]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2586 — Name the test projects that now run the excluded Conformance members after the split
 
@@ -56,3 +56,4 @@ The exclusion comments in `Conformance/Surl.Conformance.UnitLibrary/UpstreamCurl
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. Comments in the Conformance CurlPort and UpstreamTestCases libraries now name the test projects that run the excluded members
