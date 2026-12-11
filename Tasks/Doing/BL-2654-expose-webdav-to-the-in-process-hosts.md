@@ -22,11 +22,11 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.WebDav.cs`, through the fake listener with `Files` holding two files and a folder, gets a `207` from `PROPFIND` with `Depth: 1` listing all three.
-- [ ] A test in `StartServerToolTests.cs` starts a server with `--webdav` in `arguments` (or the field ADR-0213 decided), puts a file with `put_file`, and `get_exchanges` shows the `207` listing it.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the member.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.WebDav.cs`, through the fake listener with `Files` holding two files and a folder, gets a `207` from `PROPFIND` with `Depth: 1` listing all three.
+- [x] A test in `StartServerToolTests.cs` starts a server with `--webdav` in `arguments` (or the field ADR-0213 decided), puts a file with `put_file`, and `get_exchanges` shows the `207` listing it.
+- [x] `Application/Surl.Api/CLAUDE.md` names the member.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
 
