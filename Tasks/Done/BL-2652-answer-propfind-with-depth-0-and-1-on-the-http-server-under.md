@@ -8,7 +8,7 @@ depends-on: [BL-2651]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2652 — Answer PROPFIND with Depth 0 and 1 on the HTTP server under --webdav
 
@@ -37,7 +37,7 @@ Stand-in: `PROPFIND` reads the shared content store, so a file put over FTP, SFT
 - [x] A file added through the content store after start appears in the next `PROPFIND` (a test).
 - [x] With WebDAV off, `PROPFIND` and the other WebDAV methods are answered exactly as today (a test).
 - [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
-- [ ] Every method but `GET`, `HEAD`, `OPTIONS` and `PROPFIND` is judged as a write by the login rule (a test), and `OPTIONS` answers `DAV: 1` with the read-only `Allow` (a test).
+- [x] Every method but `GET`, `HEAD`, `OPTIONS` and `PROPFIND` is judged as a write by the login rule (a test), and `OPTIONS` answers `DAV: 1` with the read-only `Allow` (a test).
 
 ## Notes
 
@@ -46,3 +46,4 @@ Stand-in: `PROPFIND` reads the shared content store, so a file put over FTP, SFT
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; order login, faults, routes, WebDAV, content store; GET, HEAD and PUT stay in the answerer; OPTIONS answers DAV: 1 (1, 2 once LOCK is built) and Allow; every method not yet built is 501; the authentication session must treat every method but GET, HEAD, OPTIONS and PROPFIND as a write. With --webdav off, PROPFIND and the others stay 501 and OPTIONS, DELETE stay 405.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. PROPFIND, OPTIONS and 501 for unbuilt WebDAV methods dispatched to Surl.WebDav over HTTP/1.1, HTTP/2 and HTTP/3
