@@ -8,7 +8,7 @@ depends-on: [BL-2552]
 touches: [Conformance, CLAUDE.md, .github/workflows/ci.yml, .github/workflows/release.yml]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2562 — Move the upstream test-case runner to Surl.Conformance.UpstreamTestCases
 
@@ -46,3 +46,4 @@ Left for C10 (BL-2563): the Curl-port tests still use `UpstreamTestCasesAgainstS
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Pushed 56099e8df (lock held 52 s, unmoved path); ci.yml dispatched, run 48677167359 passed all six jobs.
 - 2026-12-10: Subagent started 16:35 local; the move, the csproj and workflow edits and the measurements done by about 17:05.
+- 2026-12-10: Doing -> Done. The upstream test-case interpreter and its tests now live in Surl.Conformance.UpstreamTestCases; the data folder stays put; CI run 48677167359 passed on three systems
