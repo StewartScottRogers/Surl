@@ -31,6 +31,12 @@ A hang at dispose is a stand-in defect: a test suite that uses a fake clock must
 
 ## Notes
 
+Cause (outside Surl.Api, in `Surl.Core.UnitLibrary`): `ServingEngine` shuts down by waiting `shutdownGracePeriod` (5 s) for the in-flight exchanges, measured on the injected `TimeProvider` (`InFlightExchanges.WaitForAllAsync`), and only then cancels them. With `--allow-plaintext-auth` a refused login (a wrong or expired token) is answered after the 1 s refusal delay, also on the injected clock, so an exchange is parked on a timer a `ManualTimeProvider` never fires. Dispose then waits for a grace period that never ends. Without the switch the plain-http refusal is undelayed, so nothing hung.
+
+Fix: `InFlightExchanges.WaitForAllAsync` now ends the grace period at the first of the injected clock and the system clock, so a stopped server gives up on parked exchanges after 5 s real time with the manual clock untouched. Test: `SurlServerTests.PlaintextAuthDispose.cs` (`[Timeout]`, hung before the fix) and `InFlightExchangesTests`.
+
+`SurlServerTests.OAuth2.cs` now sets `AllowPlaintextAuthentication`; the expired token waits out the refusal delay on the manual clock (`WaitForTimerAsync` then `Advance(1 s)`), and gets `401` with `WWW-Authenticate: Bearer ... error="invalid_token"`.
+
 ## Log
 
 - 2026-12-11: Created.

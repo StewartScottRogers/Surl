@@ -15,6 +15,7 @@ public sealed partial class SurlServerTests
         var options = ApiTestSeams.Options(Http);
         options.OAuth2Clients.Add(new SurlOAuth2Client("app", OAuth2Secret));
         options.OAuth2AllowPlainHttp = true;
+        options.AllowPlaintextAuthentication = true;
         options.OAuth2TokenPath = "/oauth/token";
         options.OAuth2TokenLifetime = TimeSpan.FromSeconds(30);
         options.Accounts.Add(new SurlAccount("alice", "pw")); options.Files["hello.txt"] = "hello"u8.ToArray();
@@ -42,12 +43,19 @@ public sealed partial class SurlServerTests
             .RootElement.GetProperty("access_token").GetString()!;
         var fetched = await ServeAsync(seams, "http", HttpGetWithBearer(token));
         clock.Advance(TimeSpan.FromSeconds(31));
-        var refused = await ServeAsync(seams, "http", HttpGetWithBearer(token));
+        var refusedConnection = new FakeConnection(Encoding.ASCII.GetBytes(HttpGetWithBearer(token)));
+        seams.ListenerFactory.Accept("http", refusedConnection);
+        await clock.WaitForTimerAsync(TimeSpan.FromSeconds(1), TestContext.CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await refusedConnection.Disposed.WaitAsync(ExchangeTimeLimit, TestContext.CancellationToken);
+        var refused = Encoding.ASCII.GetString(refusedConnection.WrittenToClient);
 
         StringAssert.StartsWith(tokenReply, "HTTP/1.1 200 OK\r\n");
         StringAssert.StartsWith(fetched, "HTTP/1.1 200 OK\r\n");
         StringAssert.EndsWith(fetched, "hello");
-        StringAssert.StartsWith(refused, "HTTP/1.1 403 ");
+        StringAssert.StartsWith(refused, "HTTP/1.1 401 ");
+        StringAssert.Contains(refused, "WWW-Authenticate: Bearer");
+        StringAssert.Contains(refused, "error=\"invalid_token\"");
         Assert.DoesNotContain("hello", refused[(refused.IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4)..]);
     }
 

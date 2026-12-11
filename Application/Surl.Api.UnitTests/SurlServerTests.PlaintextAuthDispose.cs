@@ -1,0 +1,23 @@
+using System.Text;
+
+namespace Surl.Api;
+
+// BL-2808: a server with --allow-plaintext-auth on a ManualTimeProvider stops without the clock moving.
+public sealed partial class SurlServerTests
+{
+    [TestMethod]
+    [Timeout(30000)]
+    public async Task DisposeAsync_PlaintextAuthServerOnAManualClockWithARefusedLoginWaiting_FinishesWithoutTheClockMoving()
+    {
+        var seams = new ApiTestSeams();
+        var options = BearerOptions(true);
+        options.TimeProvider = new ManualTimeProvider();
+        var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(HttpGetWithBearer("wrong-token")));
+        seams.ListenerFactory.Accept("http", connection);
+
+        await server.DisposeAsync();
+
+        Assert.IsTrue(connection.Disposed.IsCompleted);
+    }
+}
