@@ -89,6 +89,7 @@ internal sealed class TestStoreInstance : IAsyncDisposable
     /// <param name="proxyAccounts">The proxy accounts, as <c>-U name:password</c> would give them; none registers no proxy account store.</param>
     /// <param name="tlsSrpAccounts">The TLS-SRP accounts; none registers no TLS-SRP account store.</param>
     /// <param name="tlsSrpSalts">Draws the salt of a TLS-SRP account added later; the cryptographic source when <see langword="null"/>.</param>
+    /// <param name="additionalStoresOverEvents">Builds stores that publish on the instance's event stream, registered after <paramref name="additionalStores"/>.</param>
     /// <returns>The instance.</returns>
     public static TestStoreInstance Create(
         bool allowAnonymous = false,
@@ -103,7 +104,8 @@ internal sealed class TestStoreInstance : IAsyncDisposable
         long maxUploadBytes = 0,
         IReadOnlyList<Account>? proxyAccounts = null,
         TlsSrpAccounts? tlsSrpAccounts = null,
-        IIdentifierRandom? tlsSrpSalts = null)
+        IIdentifierRandom? tlsSrpSalts = null,
+        IReadOnlyList<Func<SurlEventStream, ISurlStore>>? additionalStoresOverEvents = null)
     {
         var clock = timeProvider ?? TimeProvider.System;
         var fileSystem = files ?? new InMemoryContentFileSystem(clock);
@@ -120,7 +122,7 @@ internal sealed class TestStoreInstance : IAsyncDisposable
         var bus = new MessageBus.MessageBus(clock, maxMessageBytes: maxUploadBytes > 0 ? maxUploadBytes : long.MaxValue, events: events, faults: faults);
         var accountBook = new AccountBook(accountList, events);
         var metadataIndex = new ObjectMetadataIndex(fileSystem, content.ServedRoot, persists: false);
-        List<ISurlStore> registered = [.. additionalStores ?? []];
+        List<ISurlStore> registered = [.. additionalStores ?? [], .. (additionalStoresOverEvents ?? []).Select(build => build(events))];
         if (tlsSrpAccounts is not null)
         {
             registered.Add(new TlsSrpAccountStoreRegistration(

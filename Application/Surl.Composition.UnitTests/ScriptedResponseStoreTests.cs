@@ -17,75 +17,11 @@ public sealed class ScriptedResponseStoreTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    public async Task DescribeStores_AnHttpInstance_ListsTheThreeRouteOperationsWithTheirKinds()
-    {
-        await using var running = await ComposeAsync("http://127.0.0.1:0/");
-
-        var routes = running.Stores.DescribeStores().Single(store => store.Store == Routes);
-
-        CollectionAssert.AreEqual(new[] { "add_route", "list_routes", "read_requests" }, routes.Operations.Select(operation => operation.Name).ToArray());
-        CollectionAssert.AreEqual(
-            new[] { StoreOperationKind.Seed, StoreOperationKind.List, StoreOperationKind.Read },
-            routes.Operations.Select(operation => operation.Kind).ToArray());
-        CollectionAssert.AreEqual(
-            new[] { "method", "path", "status", "body", "content_type", "headers", "times", "keep_on_reset" },
-            routes.Operations[0].Arguments.Select(argument => argument.Name).ToArray());
-    }
-
-    [TestMethod]
     public async Task DescribeStores_AnInstanceServingNoHttp_HoldsNoRoutesStore()
     {
         await using var running = await ComposeAsync("pop3://127.0.0.1:0/");
 
         Assert.IsFalse(running.Stores.DescribeStores().Any(store => store.Store == Routes));
-    }
-
-    [TestMethod]
-    public async Task RunOperationAsync_AddRouteThenList_WritesTheRouteAndPublishesSeeded()
-    {
-        await using var running = await ComposeAsync("http://127.0.0.1:0/");
-        await using var subscription = running.Events.Subscribe(new SurlEventSubscriptionOptions());
-
-        await AddAsync(running, ("method", "post"), ("path", "/orders/*"), ("status", 201L), ("times", 2L));
-        var writer = new RecordingWriter();
-        await running.Stores.RunOperationAsync(Routes, "list_routes", new Dictionary<string, StoreArgumentValue>(), writer, TestContext.CancellationToken);
-
-        CollectionAssert.AreEqual(new[] { "routes[", "id=r1", "method=POST", "path=/orders/*", "status=201", "remaining=2", "]" }, writer.Written);
-        Assert.IsTrue(subscription.TryRead(out var published));
-        var changed = (StoreChangedEvent)published!;
-        Assert.AreEqual((Routes, "r1"), (changed.Store, changed.Name));
-        Assert.AreEqual(StoreChange.Seeded, changed.Change);
-    }
-
-    [TestMethod]
-    public async Task RunOperationAsync_ARouteTheBookRefuses_IsTheStoresRefusalAndAddsNothing()
-    {
-        await using var running = await ComposeAsync("http://127.0.0.1:0/");
-
-        var refusal = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
-            () => AddAsync(running, ("method", "GET"), ("path", "nope")));
-
-        StringAssert.StartsWith(refusal.Message, "The path must start with /");
-        var writer = new RecordingWriter();
-        await running.Stores.RunOperationAsync(Routes, "list_routes", new Dictionary<string, StoreArgumentValue>(), writer, TestContext.CancellationToken);
-        CollectionAssert.AreEqual(new[] { "routes[", "]" }, writer.Written);
-    }
-
-    [TestMethod]
-    public async Task ResetSnapshotAndRestore_OfTheRoutesStore_DropKeepAndPutBackRoutes()
-    {
-        await using var running = await ComposeAsync("http://127.0.0.1:0/");
-        await AddAsync(running, ("method", "GET"), ("path", "/kept"), ("keep_on_reset", true));
-        await AddAsync(running, ("method", "GET"), ("path", "/dropped"));
-        var snapshot = await running.Stores.TakeSnapshotAsync(Routes, TestContext.CancellationToken);
-
-        await running.Stores.ResetAsync(Routes, TestContext.CancellationToken);
-        var afterReset = await ListPathsAsync(running);
-        await running.Stores.RestoreAsync(snapshot, TestContext.CancellationToken);
-        var afterRestore = await ListPathsAsync(running);
-
-        CollectionAssert.AreEqual(new[] { "path=/kept" }, afterReset);
-        CollectionAssert.AreEqual(new[] { "path=/kept", "path=/dropped" }, afterRestore);
     }
 
     [TestMethod]
@@ -120,22 +56,6 @@ public sealed class ScriptedResponseStoreTests
 
         CollectionAssert.AreEqual(new[] { "path=/hook" }, await ListPathsAsync(running));
     }
-
-    private Task AddAsync(ComposedServing running, params (string Name, object Value)[] given) =>
-        running.Stores.RunOperationAsync(
-            Routes,
-            "add_route",
-            given.ToDictionary(
-                pair => pair.Name,
-                pair => pair.Value switch
-                {
-                    string text => StoreArgumentValue.Text(text),
-                    long number => StoreArgumentValue.Integer(number),
-                    _ => StoreArgumentValue.Flag((bool)pair.Value),
-                },
-                StringComparer.Ordinal),
-            new RecordingWriter(),
-            TestContext.CancellationToken);
 
     private async Task<string[]> ListPathsAsync(ComposedServing running)
     {

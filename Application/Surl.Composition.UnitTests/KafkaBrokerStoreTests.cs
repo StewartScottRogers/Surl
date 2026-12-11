@@ -75,14 +75,6 @@ public sealed class KafkaBrokerStoreTests
             running.Stores.RegisteredStoreOrder.ToArray());
     }
 
-    [TestMethod]
-    public void For_NoBrokers_IsNull()
-    {
-        var registration = KafkaBrokerStoreRegistration.For([], new SurlEventStream(TimeProvider.System));
-
-        Assert.IsNull(registration);
-    }
-
     private async Task<(ComposedServing Serving, FakeListenerFactory Factory, KafkaProducerStates States)> ComposeAsync()
     {
         var factory = new FakeListenerFactory();

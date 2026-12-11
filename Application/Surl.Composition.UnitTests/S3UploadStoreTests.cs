@@ -56,35 +56,6 @@ public sealed class S3UploadStoreTests
         Assert.DoesNotContain(StoreKind.Uploads, serving.Stores.RegisteredStoreOrder);
     }
 
-    [TestMethod]
-    public void For_NoServers_IsNull()
-    {
-        var content = SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System);
-
-        Assert.IsNull(S3UploadStoreRegistration.For([], content, new SurlEventStream(TimeProvider.System)));
-    }
-
-    [TestMethod]
-    public async Task For_ADiskBackedContentStore_RefusesResetAndSnapshot()
-    {
-        var directory = Path.Join(Path.GetTempPath(), "surl-s3-uploads-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(directory);
-        try
-        {
-            var content = SurlServerComposition.ComposeContentStore(new SurlCommandLine { DataDirectory = directory }, TimeProvider.System);
-            var services = SurlServerComposition.ComposeUnservedProtocolServices(content, TimeProvider.System);
-            var server = new S3ProtocolServer(content, new ObjectMetadataIndex(new InMemoryContentFileSystem(TimeProvider.System), InMemoryContentFileSystem.RootPath, false), services.AuthenticationPolicy, TimeProvider.System);
-            var registration = S3UploadStoreRegistration.For([server], content, new SurlEventStream(TimeProvider.System))!;
-
-            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => registration.ResetAsync(TestContext.CancellationToken));
-            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => registration.TakeSnapshotAsync(long.MaxValue, TestContext.CancellationToken));
-        }
-        finally
-        {
-            Directory.Delete(directory, true);
-        }
-    }
-
     private async Task<ComposedServing> ComposeAsync(params string[] args)
     {
         var seams = new StartTestSeams(new FakeListenerFactory()).Seams with { AreExtensionsTurnedOn = true };

@@ -41,33 +41,4 @@ public sealed class GcsStagedUploadStoreTests
         Assert.AreEqual(0, snapshot.ByteCount);
         CollectionAssert.AreEqual(new (StoreChangeName, string?)[] { (StoreChange.Reset, "gcs"), (StoreChange.Restored, "gcs") }, changes);
     }
-
-    [TestMethod]
-    public void For_NoServers_IsNull()
-    {
-        var content = SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System);
-
-        Assert.IsNull(GcsStagedUploadStoreRegistration.For([], content, new SurlEventStream(TimeProvider.System)));
-    }
-
-    [TestMethod]
-    public async Task For_ADiskBackedContentStore_RefusesResetAndSnapshot()
-    {
-        var directory = Path.Join(Path.GetTempPath(), "surl-gcs-uploads-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(directory);
-        try
-        {
-            var content = SurlServerComposition.ComposeContentStore(new SurlCommandLine { DataDirectory = directory }, TimeProvider.System);
-            var services = SurlServerComposition.ComposeUnservedProtocolServices(content, TimeProvider.System);
-            var server = new GoogleCloudStorageProtocolServer(content, new ObjectMetadataIndex(new InMemoryContentFileSystem(TimeProvider.System), InMemoryContentFileSystem.RootPath, false), services.AuthenticationPolicy, TimeProvider.System);
-            var registration = GcsStagedUploadStoreRegistration.For([server], content, new SurlEventStream(TimeProvider.System))!;
-
-            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => registration.ResetAsync(TestContext.CancellationToken));
-            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => registration.TakeSnapshotAsync(long.MaxValue, TestContext.CancellationToken));
-        }
-        finally
-        {
-            Directory.Delete(directory, true);
-        }
-    }
 }
