@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0221-the-http-server-accepts-resumable-uploads.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2723 — Decide how the HTTP server accepts resumable uploads
 
@@ -59,3 +59,4 @@ Decision: ADR-0221. Spec texts read 2026-12-11 (tus 1.0.0; draft -05 = interop 6
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0221 decides resumable uploads: separate --resumable-uploads opt-in, in-memory staging, tus and draft-05 rules, uploads store, after-received-bytes fault; BL-2813 to BL-2816 filed
