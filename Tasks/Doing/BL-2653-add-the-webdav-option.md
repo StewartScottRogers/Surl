@@ -24,11 +24,11 @@ The option row carries its `OptionHelp` and argument type, and it is wired into 
 
 ## Acceptance criteria
 
-- [ ] `WebDavOptionTests` covers the option given, given twice, and negated, if ADR-0213 makes it negatable.
-- [ ] With the option, the composed HTTP servers answer WebDAV methods. Without it, they do not. `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
-- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
-- [ ] Given without `--list-directories`, `--webdav` writes the constant warning of ADR-0213 decision 3 to standard error on start (a test).
+- [x] `WebDavOptionTests` covers the option given, given twice, and negated, if ADR-0213 makes it negatable.
+- [x] With the option, the composed HTTP servers answer WebDAV methods. Without it, they do not. `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
+- [x] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+- [x] Given without `--list-directories`, `--webdav` writes the constant warning of ADR-0213 decision 3 to standard error on start (a test).
 
 ## Notes
 
