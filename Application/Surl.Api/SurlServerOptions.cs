@@ -257,6 +257,16 @@ public sealed class SurlServerOptions
     public IList<string> Cookies { get; } = [];
 
     /// <summary>
+    /// The store seeds applied when the instance starts (<c>--seed</c>, once each, in order; ADR-0201), each item as
+    /// <c>surl</c> reads the option's value: <c>&lt;store&gt;:&lt;operation&gt;;key=value;...</c>, for example
+    /// <c>routes:add_route;method=POST;path=/graphql;status=200;content_type=application/json;body={...}</c>. None by default.
+    /// Seeds in <see cref="ConfigFiles"/> and <see cref="AdditionalArguments"/> apply after these. As on <c>surl</c>, a seed
+    /// is gone after a reset unless it says <c>keep_on_reset</c>, and a seed <c>surl</c> would refuse refuses the start
+    /// with its text. May not hold null.
+    /// </summary>
+    public IList<string> Seeds { get; } = [];
+
+    /// <summary>
     /// The string keys the Redis keyspace holds before any listener binds, set in order (a later one replaces an
     /// earlier one of the same database and key); none by default, and not a <c>surl</c> option. A reset returns the
     /// keyspace to them (ADR-0158, decisions 3 and 4); a server with a <see cref="DataDirectory"/> or a share on

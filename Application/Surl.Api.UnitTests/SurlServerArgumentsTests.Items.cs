@@ -27,6 +27,7 @@ public sealed partial class SurlServerArgumentsTests
         options.TopicAccess.Add("ta");
         options.Cookies.Add("c1");
         options.Cookies.Add("c2");
+        options.Seeds.Add("routes:add_route;method=POST;path=/x");
         options.ConfigFiles.Add("c.conf");
         options.AdditionalArguments.Add("--allow-uploads");
 
@@ -38,7 +39,8 @@ public sealed partial class SurlServerArgumentsTests
                 HttpListenUrl, "--group", "g=a", "--mail-domain", "d", "--mailbox", "m", "--mailbox-file", "mf",
                 "--mail-alias", "al", "--mail-catch-all", "ca", "--shared-folder", "sf", "--share", "s",
                 "--share-access", "sa", "--bucket", "b", "--topic", "t", "--queue", "q", "--topic-map", "tm",
-                "--topic-access", "ta", "--set-cookie", "c1", "--set-cookie", "c2", "--config", "c.conf", "--allow-uploads",
+                "--topic-access", "ta", "--set-cookie", "c1", "--set-cookie", "c2",
+                "--seed", "routes:add_route;method=POST;path=/x", "--config", "c.conf", "--allow-uploads",
             },
             actual.ToArray());
     }
@@ -182,6 +184,27 @@ public sealed partial class SurlServerArgumentsTests
         options.Cookies.Add(null!);
 
         Assert.ThrowsExactly<ArgumentException>(() => SurlServerArguments.ThrowIfMisused(options));
+    }
+
+    [TestMethod]
+    public void ThrowIfMisused_ANullSeed_IsAnArgumentException()
+    {
+        var options = ApiTestSeams.Options(HttpListenUrl);
+        options.Seeds.Add(null!);
+
+        Assert.ThrowsExactly<ArgumentException>(() => SurlServerArguments.ThrowIfMisused(options));
+    }
+
+    [TestMethod]
+    public void Compose_SeedsAreBeforeTheLogLevel()
+    {
+        var options = ApiTestSeams.Options(HttpListenUrl);
+        options.Seeds.Add("s1");
+        options.LogLevel = Surl.Output.LogLevel.Error;
+
+        var actual = SurlServerArguments.Compose(options).ToList();
+
+        Assert.IsLessThan(actual.IndexOf("--log-level"), actual.IndexOf("--seed"));
     }
 
     [TestMethod]

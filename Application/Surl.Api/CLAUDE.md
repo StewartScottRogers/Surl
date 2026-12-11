@@ -123,6 +123,10 @@ measures it by name.
 - Cookies (BL-1675, ADR-0189): `SurlServerOptions.Cookies` is an `IList<string>`, each item a `--set-cookie`
   value composed once per item after `--topic-access`; a null item is an `ArgumentException`, every other refusal
   is `surl`'s. Cookies received over HTTP/1.x, HTTP/2 and HTTP/3 are `SurlEventKind.CookieReceived` events.
+- Seeds (BL-2612, ADR-0201 amendment 2026-12-11): `SurlServerOptions.Seeds` is an `IList<string>`, each item a `--seed`
+  value (`routes:add_route;method=POST;path=/graphql;...`) composed once per item after `--set-cookie` and before
+  `--log-level`; seeds in `AdditionalArguments` apply after these. A null item is an `ArgumentException`, every other
+  refusal is `surl`'s. As on `surl`, a seed is gone after a reset unless it says `keep_on_reset`.
 - A test's own stores (BL-2476, ADR-0200 decision 4; the wiki's "Adding a store" is the walk-through, `StandInCustomStoreRecipeTests`
   the recipe): `SurlServerOptions.Stores` holds `SurlStoreRegistration(Name, Create)` records, listed beside
   `SurlServerOptions.ProtocolServers`. `Create` takes `SurlProtocolServices`, whose `GetStore<T>()` forwards to
