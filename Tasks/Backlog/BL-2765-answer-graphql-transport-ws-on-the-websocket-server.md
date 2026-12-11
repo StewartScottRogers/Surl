@@ -1,0 +1,36 @@
+---
+id: BL-2765
+title: Answer graphql-transport-ws on the WebSocket server
+priority: Low
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2764]
+touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2765 — Answer graphql-transport-ws on the WebSocket server
+
+## Goal
+
+When a client chooses `graphql-transport-ws`, the WebSocket server answers its opening messages and sends the events ADR-0225 names, through the subprotocol seam BL-2764 built.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 21. ADR-0225 (BL-2763) decides where this handler lives (planning: in `Surl.Protocol.Ws`) and where its events come from. If ADR-0225 places it elsewhere, change this task's touches to that project before starting.
+
+Oracle: specification: graphql-ws's `PROTOCOL.md` (github.com/enisdenjo/graphql-ws): `connection_init` and `connection_ack`, `ping` and `pong`, `subscribe` with an `id`, `next`, `error`, `complete`, and close codes 4400 (bad request), 4401 (unauthorized), 4408 (connection initialisation timeout), 4409 (subscriber already exists) and 4429 (too many initialisation requests). Test messages are written from that document. Message content is never judged by a client's output.
+
+## Acceptance criteria
+
+- [ ] `connection_init` gets `connection_ack`; each `subscribe` gets the events ADR-0225 names as `next` messages with its `id`, then `complete` (tests).
+- [ ] A `subscribe` before `connection_ack` closes with 4401, a duplicate `id` with 4409, a second `connection_init` with 4429, and a missing `connection_init` past the timeout on the injected clock with 4408 (tests).
+- [ ] Each message received and sent is published on the event stream as ADR-0225 names it (a test).
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

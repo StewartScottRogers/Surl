@@ -1,0 +1,37 @@
+---
+id: BL-2681
+title: Add the --ohttp-gateway and --ohttp-relay options
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2680]
+touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/ObliviousHttpOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2681 — Add the --ohttp-gateway and --ohttp-relay options
+
+## Goal
+
+`surl --ohttp-gateway /gateway http://127.0.0.1:8081/` runs a gateway in front of its own content, and `surl --ohttp-relay /relay=http://127.0.0.1:8081/gateway http://127.0.0.1:8080/` runs a relay in front of it. The options use ADR-0215's final names and grammar.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 5. ADR-0215 (BL-2675) fixes the names, grammar, categories, any key-file option and the refusals. BL-2679 and BL-2680 built the server side.
+
+A key-file option is read through `ReadStartFile` and classified in `CommandLinePathMembers.cs`. The gateway and relay go to the HTTP and HTTP/3 registrations with one line each, the relay with the composition's `IOriginConnector`.
+
+## Acceptance criteria
+
+- [ ] `ObliviousHttpOptionTests` covers each option's valid forms and refusals, with exit codes and texts.
+- [ ] With the options, the composed HTTP servers get the gateway and the relay. Without them, they get neither, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
+- [ ] Every path option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
+- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

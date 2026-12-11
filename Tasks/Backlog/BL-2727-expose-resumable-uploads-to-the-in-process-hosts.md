@@ -1,0 +1,35 @@
+---
+id: BL-2727
+title: Expose --resumable-uploads to the in-process hosts
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2726]
+touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.ResumableUploads.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2727 — Expose --resumable-uploads to the in-process hosts
+
+## Goal
+
+A .NET test turns resumable uploads on with the `SurlServerOptions` member ADR-0221 names, breaks the first `PATCH` with a fault, and sees the upload resume and complete. An agent does the same through `start_server`.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 13: "the C# and agent twins ... plan ... the fault-driven break". BL-2726 added the option. Faults already reach both hosts (`SurlServerOptions` fault members, `start_server` `arguments`).
+
+## Acceptance criteria
+
+- [ ] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [ ] A test in `SurlServerTests.ResumableUploads.cs` creates a tus upload through the fake listener with a `drop;after-bytes=<n>;command=PATCH` fault, sees the drop, reads the offset with `HEAD`, resumes, and finds the whole file in the store.
+- [ ] A test in `StartServerToolTests.cs` starts with the opt-in in `arguments`, and `get_exchanges` shows the creation, the dropped `PATCH` and the resumed `PATCH`.
+- [ ] `Application/Surl.Api/CLAUDE.md` names the member.
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

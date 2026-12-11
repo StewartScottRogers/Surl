@@ -1,0 +1,35 @@
+---
+id: BL-2783
+title: Write WebSocket over HTTP/2 and HTTP/3's --aihelp prose and examples
+priority: Low
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2782, BL-2770]
+touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Websocket.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Websocket.cs]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2783 — Write WebSocket over HTTP/2 and HTTP/3's --aihelp prose and examples
+
+## Goal
+
+`surl --aihelp websocket` says that a WebSocket may be opened by HTTP/1.1 `Upgrade`, by HTTP/2 extended CONNECT (RFC 8441) or by HTTP/3 extended CONNECT (RFC 9220). It covers which listen URLs serve each, any opt-in, and that pinned upstream curl 8.21.0 opens WebSocket by HTTP/1.1 only.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 7. BL-2782 finished the routing.
+
+Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows`. Upstream curl cannot open WebSocket over HTTP/2, so an example shows the server line and states the client must be one that speaks RFC 8441. It never shows the Curl port as the client, because `ws` is an original scheme. This task depends on BL-2770 only because both edit the websocket topic's files.
+
+## Acceptance criteria
+
+- [ ] The websocket prose names the three ways in, the listen URLs and any opt-in.
+- [ ] One example serves WebSocket with HTTP/2 extended CONNECT enabled.
+- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

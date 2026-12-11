@@ -1,0 +1,39 @@
+---
+id: BL-2728
+title: Write --resumable-uploads' --aihelp prose and examples
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2726, BL-2721]
+touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Http.cs]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2728 — Write --resumable-uploads' --aihelp prose and examples
+
+## Goal
+
+`surl --aihelp http` explains resumable uploads:
+- the opt-in and the two protocols;
+- where an incomplete upload lives;
+- the `409` and `412` rules;
+- how a test breaks an append with a `PATCH` fault.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 13. BL-2726 added the option.
+
+Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows`. The curl lines are upstream curl's, sending tus requests by hand (`-X POST -H "Tus-Resumable: 1.0.0" -H "Upload-Length: ..."`, then `-X PATCH --data-binary`), since 8.21.0 has no `--resumable-upload`. This task depends on BL-2721 only because both edit the http topic's files.
+
+## Acceptance criteria
+
+- [ ] The prose names the opt-in, both protocols, the staging rule, the error answers and the fault.
+- [ ] One example creates, appends and completes a tus upload with upstream curl's requests.
+- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

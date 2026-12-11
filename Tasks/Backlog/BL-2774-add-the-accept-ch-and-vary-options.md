@@ -1,0 +1,34 @@
+---
+id: BL-2774
+title: Add the --accept-ch and --vary options
+priority: Low
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2773, BL-2618]
+touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/ClientHintOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2774 — Add the --accept-ch and --vary options
+
+## Goal
+
+`surl --directory site --accept-ch Sec-CH-UA-Mobile --vary /=Sec-CH-UA-Mobile:?1=mobile.html http://127.0.0.1:8080/` (in ADR-0226's final names and grammar) sends `Accept-CH` and serves `mobile.html` at `/` to a mobile client.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 22. ADR-0226 (BL-2772) fixes the names, grammar and refusals. If it decides `Accept-CH` is sent with `--add-header`, this task adds only `--vary` and retitles itself. BL-2773 built the server side. A rule's file is resolved in the served folder, not as a local path, unless ADR-0226 says otherwise.
+
+## Acceptance criteria
+
+- [ ] `ClientHintOptionTests` covers the valid forms, repeats, and each refusal (a malformed rule, a field name that is not a token, a file outside the served folder), with exit codes and texts.
+- [ ] With the options, the composed HTTP servers answer by the rules. Without them, nothing changes, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
+- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

@@ -1,0 +1,36 @@
+---
+id: BL-2645
+title: Keep received telemetry in the otlp store with read operations and events
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2644]
+touches: [Application/Surl.Composition.Stores.UnitLibrary/OtlpStoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/OtlpStoreOperationsTests.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2645 — Keep received telemetry in the otlp store with read operations and events
+
+## Goal
+
+Every export the receiver accepts is kept in the `otlp` store, within the bounds ADR-0212 fixes. A test reads the spans, metrics and logs back through every host's generic store operations, waits for the store change, and resets, snapshots or restores the store.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 23 ("keep what arrived for the test to read (store events, the control endpoint, surl-mcp)"). ADR-0212 (BL-2641) names the operations. ADR-0200 says how a store is registered and described. The `routes` store (`ScriptedResponseStoreRegistration`) is the model for a store a server fills with requests.
+
+## Acceptance criteria
+
+- [ ] `OtlpStoreRegistration` describes the read operations ADR-0212 names (for example `read_spans`, `read_metrics`, `read_logs`), each filterable as it decides, and `run_store_operation` runs them (tests in `OtlpStoreOperationsTests.cs`).
+- [ ] Each accepted export publishes one `StoreChangedEvent` naming the signal and the count of records (a test).
+- [ ] The oldest records are dropped past the bound, and a read says that some were dropped (a test).
+- [ ] Reset empties the store, and snapshot and restore give back the records (tests).
+- [ ] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` lists the store, and it is held only by an instance with a receiver.
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.
