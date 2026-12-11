@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitTests/TlsClientLdapDirectoryConnectorTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2607 — Make TlsClientLdapDirectoryConnectorTests' nothing-listening test independent of a freed port
 
@@ -29,9 +29,9 @@ Read `TlsClientLdapDirectoryConnector` first, and use the seam it offers. The te
 
 ## Acceptance criteria
 
-- [ ] The test no longer connects to a port it freed. Its comment says how the failure is made certain.
-- [ ] It still asserts the same `IOException` outcome, and `Surl.Composition.UnitTests` passes.
-- [ ] Coverage of the library under test is unchanged: `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
+- [x] The test no longer connects to a port it freed. Its comment says how the failure is made certain.
+- [x] It still asserts the same `IOException` outcome, and `Surl.Composition.UnitTests` passes.
+- [x] Coverage of the library under test is unchanged: `Measure-CodeQuality.ps1 -Library Surl.Composition.UnitLibrary` reports 0 failing members.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Read `TlsClientLdapDirectoryConnector` first, and use the seam it offers. The te
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Test now binds a loopback socket it never listens on, so the port stays held and the connect is refused on every platform; coverage 0 failing members; fast tests green.
