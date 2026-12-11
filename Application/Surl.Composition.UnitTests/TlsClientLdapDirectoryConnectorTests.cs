@@ -37,8 +37,7 @@ public sealed class TlsClientLdapDirectoryConnectorTests
     [TestMethod]
     public async Task ConnectAsync_NothingListening_IsAnIOException()
     {
-        using var listener = Listen(out var port);
-        listener.Stop();
+        using var boundButNotListening = BindWithoutListening(out var port);
 
         await Assert.ThrowsAsync<IOException>(
             async () => await Connector().ConnectAsync(new LdapDirectoryEndpoint("127.0.0.1", port, UseTls: false), TestContext.CancellationToken));
@@ -69,8 +68,7 @@ public sealed class TlsClientLdapDirectoryConnectorTests
     [TestMethod]
     public async Task ConnectAsync_NothingListening_ReachesTheCallerAsARefusedTlsClientException()
     {
-        using var listener = Listen(out var port);
-        listener.Stop();
+        using var boundButNotListening = BindWithoutListening(out var port);
 
         var exception = await Assert.ThrowsExactlyAsync<TlsClientException>(
             async () => await Connector().ConnectAsync(new LdapDirectoryEndpoint("127.0.0.1", port, UseTls: false), TestContext.CancellationToken));
@@ -144,6 +142,19 @@ public sealed class TlsClientLdapDirectoryConnectorTests
         listener.Start();
         port = ((IPEndPoint)listener.LocalEndpoint).Port;
         return listener;
+    }
+
+    /// <summary>
+    /// Holds a loopback port that nothing listens on. The socket stays bound for the whole test, so no other process
+    /// can take the port, and a connect to a bound socket that never called Listen is refused on every platform.
+    /// (Stopping a listener and connecting to its freed port is not certain: another process may bind it in between.)
+    /// </summary>
+    private static Socket BindWithoutListening(out int port)
+    {
+        var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        port = ((IPEndPoint)socket.LocalEndPoint!).Port;
+        return socket;
     }
 
     private static X509Certificate2 ServerCertificate(string dnsName, bool includeLoopbackAddress = true)
