@@ -6,12 +6,19 @@ namespace Surl.OpenIdProvider;
 /// <summary>
 /// The clients that may ask for a token: each id with the SHA-256 of its secret, never the secret
 /// (ADR-0211, decision 3). A secret is compared in constant time, and an unknown id costs the same
-/// comparison, so the time does not say which of the two was wrong.
+/// comparison, so the time does not say which of the two was wrong. The clients given at start are kept
+/// by <see cref="Reset"/>; the ones added since are dropped.
 /// </summary>
 public sealed class OAuth2ClientBook
 {
     private readonly Dictionary<string, byte[]> secretHashes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, byte[]> startedSecretHashes = new(StringComparer.Ordinal);
     private readonly object gate = new();
+
+    /// <summary>
+    /// Tells whoever watches that a client was added or removed. The change names the client and never its secret.
+    /// </summary>
+    public event Action<OAuth2BookChange>? Changed;
 
     /// <summary>
     /// Adds a client.
@@ -21,9 +28,50 @@ public sealed class OAuth2ClientBook
     /// <returns><see langword="false"/> when a client of that id is already in the book.</returns>
     public bool Add(string id, string secret)
     {
+        bool added;
         lock (gate)
         {
-            return secretHashes.TryAdd(id, HashSecret(secret));
+            added = secretHashes.TryAdd(id, HashSecret(secret));
+        }
+
+        if (added)
+        {
+            Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, ClientName(id)));
+        }
+
+        return added;
+    }
+
+    /// <summary>
+    /// Removes a client, so it can no longer authenticate. Tokens it was issued stay until they expire or are revoked.
+    /// </summary>
+    /// <param name="id">The client id.</param>
+    /// <returns><see langword="false"/> when the book holds no client of that id.</returns>
+    public bool Remove(string id)
+    {
+        bool removed;
+        lock (gate)
+        {
+            removed = secretHashes.Remove(id);
+        }
+
+        if (removed)
+        {
+            Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Deleted, ClientName(id)));
+        }
+
+        return removed;
+    }
+
+    /// <summary>
+    /// Lists the ids of the clients held, which is all the book will say of them.
+    /// </summary>
+    /// <returns>The ids in ordinal order.</returns>
+    public IReadOnlyList<string> Ids()
+    {
+        lock (gate)
+        {
+            return [.. secretHashes.Keys.Order(StringComparer.Ordinal)];
         }
     }
 
@@ -46,6 +94,70 @@ public sealed class OAuth2ClientBook
 
         return known && sameSecret;
     }
+
+    /// <summary>
+    /// Takes the clients held now as the ones given at start, which <see cref="Reset"/> goes back to.
+    /// </summary>
+    public void KeepAsStarted()
+    {
+        lock (gate)
+        {
+            Copy(secretHashes, startedSecretHashes);
+        }
+    }
+
+    /// <summary>
+    /// Goes back to the clients given at start, dropping every client added since.
+    /// </summary>
+    public void Reset()
+    {
+        lock (gate)
+        {
+            Copy(startedSecretHashes, secretHashes);
+        }
+    }
+
+    /// <summary>
+    /// Takes the book as it stands: each client with the SHA-256 of its secret.
+    /// </summary>
+    /// <returns>The snapshot.</returns>
+    public OAuth2ClientBookSnapshot Snapshot()
+    {
+        lock (gate)
+        {
+            return new OAuth2ClientBookSnapshot(
+                [.. secretHashes
+                    .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                    .Select(pair => new OAuth2ClientRecord(pair.Key, Convert.ToHexStringLower(pair.Value)))]);
+        }
+    }
+
+    /// <summary>
+    /// Replaces the book's clients with a snapshot's. The clients given at start stay what <see cref="Reset"/> goes back to.
+    /// </summary>
+    /// <param name="snapshot">The snapshot to restore.</param>
+    public void Restore(OAuth2ClientBookSnapshot snapshot)
+    {
+        lock (gate)
+        {
+            secretHashes.Clear();
+            foreach (var client in snapshot.Clients)
+            {
+                secretHashes[client.Id] = Convert.FromHexString(client.SecretSha256);
+            }
+        }
+    }
+
+    private static void Copy(Dictionary<string, byte[]> from, Dictionary<string, byte[]> to)
+    {
+        to.Clear();
+        foreach (var pair in from)
+        {
+            to[pair.Key] = pair.Value;
+        }
+    }
+
+    private static string ClientName(string id) => "client/" + id;
 
     private static byte[] HashSecret(string secret) => SHA256.HashData(Encoding.UTF8.GetBytes(secret));
 }

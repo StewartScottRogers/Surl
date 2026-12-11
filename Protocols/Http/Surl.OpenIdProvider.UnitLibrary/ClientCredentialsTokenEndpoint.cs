@@ -35,6 +35,11 @@ public sealed class ClientCredentialsTokenEndpoint(
     private const string FormContentType = "application/x-www-form-urlencoded";
 
     /// <summary>
+    /// Gets the clients that may ask for a token, which the <c>oauth2</c> store adds to, removes from and resets.
+    /// </summary>
+    public OAuth2ClientBook Clients => clients;
+
+    /// <summary>
     /// Answers a request made to the token path.
     /// </summary>
     /// <param name="request">The request, whichever HTTP version carried it.</param>

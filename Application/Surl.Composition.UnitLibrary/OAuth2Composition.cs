@@ -33,6 +33,7 @@ internal static class OAuth2Composition
             clients.Add(client.Id, client.Secret);
         }
 
+        clients.KeepAsStarted();
         var tokens = new OAuth2TokenBook(timeProvider, new CryptographicProviderRandom());
         var endpoint = new ClientCredentialsTokenEndpoint(clients, tokens, commandLine.OAuth2TokenLifetimeSeconds);
         return new OpenIdProviderHost(endpoint, tokens, commandLine.OAuth2TokenPath);

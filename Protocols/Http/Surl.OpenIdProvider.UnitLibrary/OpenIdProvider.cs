@@ -31,6 +31,16 @@ public sealed class OpenIdProvider(
     private string? fixedIssuer = issuer;
 
     /// <summary>
+    /// Gets the clients the provider authenticates, which the <c>oauth2</c> store reaches.
+    /// </summary>
+    public OAuth2ClientBook Clients => tokenEndpoint.Clients;
+
+    /// <summary>
+    /// Gets the tokens the provider has issued, which the <c>oauth2</c> store reaches.
+    /// </summary>
+    public OAuth2TokenBook Tokens => tokens;
+
+    /// <summary>
     /// The token endpoint's path unless another is given (ADR-0211, decision 3).
     /// </summary>
     public const string DefaultTokenPath = "/oauth2/token";

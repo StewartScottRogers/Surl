@@ -375,3 +375,4 @@ the start compositions are also exercised through `CommandLineRunner` in
   (`FailedInit`) with `--seed <store>:<operation>: <reason>`. There is no `keepOnReset`: a whole-instance reset drops what a seed made
   unless the operation's own `keep_on_reset` argument was given. Tests: `SurlServerCompositionTests.Seeds.cs`, `SurlServerCompositionTests.SeedChecks.cs`.
 
+- The `oauth2` store (ADR-0211 decision 6, BL-2628): `ComposeStores` registers `OAuth2StoreRegistration.For(services.OpenIdProvider, events)` only when the instance has a provider and serves `http` or `https`; `OAuth2Composition.Compose` calls `OAuth2ClientBook.KeepAsStarted` after adding the option clients, so a reset keeps them. Tests: `OAuth2StoreCompositionTests`.

@@ -17,6 +17,11 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
     private long issuedCount;
 
     /// <summary>
+    /// Tells whoever watches that a token was issued or revoked. The change names the client and the token id, never the value.
+    /// </summary>
+    public event Action<OAuth2BookChange>? Changed;
+
+    /// <summary>
     /// Issues a token whose value is drawn from the provider's random source: 32 bytes in base64url.
     /// </summary>
     /// <param name="clientId">The client the token is for.</param>
@@ -39,14 +44,18 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
     /// <returns>The token as seeded.</returns>
     public OAuth2IssuedToken Seed(string value, string clientId, string subject, string? scope, int lifetimeSeconds)
     {
+        OAuth2IssuedToken issued;
         lock (gate)
         {
             var id = "token-" + (++issuedCount).ToString(System.Globalization.CultureInfo.InvariantCulture);
             var expiresAt = timeProvider.GetUtcNow().AddSeconds(lifetimeSeconds);
             entriesByValueHash[HashValue(value)] = new TokenEntry(id, clientId, subject, scope, expiresAt, IsRevoked: false);
-
-            return new OAuth2IssuedToken(id, value, clientId, subject, scope, lifetimeSeconds);
+            issued = new OAuth2IssuedToken(id, value, clientId, subject, scope, lifetimeSeconds);
         }
+
+        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, TokenName(clientId, issued.Id)));
+
+        return issued;
     }
 
     /// <summary>
@@ -89,6 +98,7 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
     /// <returns><see langword="false"/> when the book holds no token of that id.</returns>
     public bool Revoke(string tokenId)
     {
+        string clientId;
         lock (gate)
         {
             var match = entriesByValueHash.FirstOrDefault(pair => pair.Value.Id == tokenId);
@@ -98,9 +108,12 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
             }
 
             entriesByValueHash[match.Key] = match.Value with { IsRevoked = true };
-
-            return true;
+            clientId = match.Value.ClientId;
         }
+
+        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Deleted, TokenName(clientId, tokenId)));
+
+        return true;
     }
 
     /// <summary>
@@ -159,6 +172,8 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
             issuedCount = snapshot.IssuedCount;
         }
     }
+
+    private static string TokenName(string clientId, string tokenId) => "client/" + clientId + "/token/" + tokenId;
 
     private static string HashValue(string value) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
