@@ -1,5 +1,5 @@
 ---
-id: BL-2814
+id: BL-2818
 title: Cancel login-refusal delays at once when a server stops
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2814 — Cancel login-refusal delays at once when a server stops
+# BL-2818 — Cancel login-refusal delays at once when a server stops
 
 ## Goal
 

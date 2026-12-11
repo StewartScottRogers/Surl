@@ -1,5 +1,5 @@
 ---
-id: BL-2815
+id: BL-2819
 title: Make the SSH direct-tcpip pending-connect close test deterministic
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2815 — Make the SSH direct-tcpip pending-connect close test deterministic
+# BL-2819 — Make the SSH direct-tcpip pending-connect close test deterministic
 
 ## Goal
 

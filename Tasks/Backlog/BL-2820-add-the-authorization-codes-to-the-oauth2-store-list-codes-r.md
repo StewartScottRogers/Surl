@@ -1,5 +1,5 @@
 ---
-id: BL-2817
+id: BL-2820
 title: Add the authorization codes to the oauth2 store: list_codes, reset and snapshot
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2817 — Add the authorization codes to the oauth2 store: list_codes, reset and snapshot
+# BL-2820 — Add the authorization codes to the oauth2 store: list_codes, reset and snapshot
 
 ## Goal
 
