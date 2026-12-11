@@ -8,7 +8,7 @@ depends-on: [BL-2562]
 touches: [Conformance]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2563 — Move the Curl-port checks to Surl.Conformance.CurlPort
 
@@ -47,3 +47,4 @@ Coverage: CurlPort.UnitLibrary 100/100 (214 members, 0 failing); Conformance.Uni
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Subagent started about 17:00 local, on origin/factory/phase-1 at a3aea3cc8.
 - 2026-12-10: Sftp_Quote_Unsupported_Exits21 fails on the pre-move tree too (233bff7d1, Surl.Conformance.UnitTests): pre-existing, not caused by the move. Filed BL-2571.
+- 2026-12-10: Doing -> Done. The Curl-port checks live in Surl.Conformance.CurlPort.UnitLibrary and .UnitTests; ADR-0083 rule in the project CLAUDE.md; phase-7 workflow updated
