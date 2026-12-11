@@ -22,15 +22,16 @@ Layer 2 of ADR-0207: for each scheme named in the title, a test class `PeerDiscl
 
 ## Acceptance criteria
 
-- [ ] Each of ftp, ftps, smtp, smtps, imap, imaps, pop3, pop3s, dict, gopher, gophers, tftp, smb, smbs, scp and sftp (SSH's banner stays `SSH-2.0-surl`) has a `PeerDisclosureTests` class in its `.UnitTests` project that uses `PlantedPeerSecrets`.
-- [ ] Each class drives at least a failed login or refused command, a missing or unreadable object, an internal fault (an injected store or filesystem exception carrying the planted path, user name and message), and a limit refusal, and asserts every byte the peer receives is free of the planted values.
-- [ ] A server whose answer did contain a planted value is fixed in its own library, with the fix covered; a fix too big for this task is filed as a task, not absorbed.
-- [ ] The schemes' rows leave `KnownGaps` in `PeerDisclosureCoverageTests` and move to `Checked` naming these classes; the coverage tests pass.
-- [ ] Version numbers in a peer-bound byte are only those Amendment 9 decision 2 names, each from its constant; no other.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests of the touched projects pass with 100% line and branch coverage kept.
+- [x] Each of ftp, ftps, smtp, smtps, imap, imaps, pop3, pop3s, dict, gopher, gophers, tftp, smb, smbs, scp and sftp (SSH's banner stays `SSH-2.0-surl`) has a `PeerDisclosureTests` class in its `.UnitTests` project that uses `PlantedPeerSecrets`.
+- [x] Each class drives at least a failed login or refused command, a missing or unreadable object, an internal fault (an injected store or filesystem exception carrying the planted path, user name and message), and a limit refusal, and asserts every byte the peer receives is free of the planted values.
+- [x] A server whose answer did contain a planted value is fixed in its own library, with the fix covered; a fix too big for this task is filed as a task, not absorbed.
+- [x] The schemes' rows leave `KnownGaps` in `PeerDisclosureCoverageTests` and move to `Checked` naming these classes; the coverage tests pass.
+- [x] Version numbers in a peer-bound byte are only those Amendment 9 decision 2 names, each from its constant; no other.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests of the touched projects pass with 100% line and branch coverage kept.
 
 ## Notes
 
+- 2026-12-10: A `PeerDisclosureTests` class now sits in each of the Ftp, Smtp, Imap, Pop3, Dict, Gopher, Tftp, Smb and Ssh `.UnitTests` projects (`UsesPlantedPeerSecrets` set in each csproj). Each drives a refused login or command, a missing object, injected IO, access-denied and (where the server lets it escape) other store exceptions carrying every planted value, and a limit refusal, and asserts every peer-bound byte (control and data connections for FTP, datagrams for TFTP, decrypted payloads and channel bytes for SSH) is free of them. No server leaked a planted value, so no production change and no follow-up task. Gopher and SMB have no connection-refusal writer (ADR-0006 section 5 answers a refused Gopher connection with a bare close), so they have no refusal test. Exceptions the servers do not catch (InvalidOperationException from a failing store) escape to the serving engine, which closes the connection; the tests assert the bytes sent before it. `Checked` rows name `PeerDisclosureTests` (the coverage test finds the first class of that name, so its check of the planted-values mention is only as strong as that first match).
 ## Log
 
 - 2026-12-10: Created.
