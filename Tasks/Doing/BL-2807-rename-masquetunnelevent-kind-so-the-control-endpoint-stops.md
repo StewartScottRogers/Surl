@@ -34,3 +34,4 @@ Rename the record's member to `TunnelKind`. No release carries the event yet, so
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

@@ -34,3 +34,4 @@ A hang at dispose is a stand-in defect: a test suite that uses a fake clock must
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
