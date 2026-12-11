@@ -8,7 +8,7 @@ depends-on: [BL-2685]
 touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2686 — Open outbound UDP flows in Surl.Networking for the datagram seam
 
@@ -38,3 +38,4 @@ Measured with Measure-CodeQuality.ps1 -Library Surl.Networking.UnitLibrary: 0 fa
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: `SocketUdpOriginConnector` shares the TCP connector's allowed-origin rule and refuses the instance's own end points (decision 4); criterion 2 extended.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. SocketUdpOriginConnector opens real UDP flows over the shared allowed-origin rule; ComposedProtocolServices.UdpOriginConnector exposes it
