@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlTransfersFilesWithSurlOverSmbTests.cs]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2590 — Measure and pin static-curl 8.21.0's empty SMB upload under an out-of-space fault
 
@@ -48,3 +48,4 @@ Measured 2026-12-10 with static-curl 8.21.0: an empty file uploaded over SMB und
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. Static-curl 8.21.0 exits 25 with nothing stored for an empty SMB upload under out-of-space; pinned in a live test, no SMB gap
