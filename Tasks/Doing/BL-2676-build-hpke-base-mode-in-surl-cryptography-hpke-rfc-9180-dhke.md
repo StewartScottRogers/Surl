@@ -44,3 +44,4 @@ Oracle: specification. RFC 9180 Appendix A.1.1 (`DHKEM(X25519, HKDF-SHA256), HKD
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decision 1 and 9: the library also builds ChaCha20-Poly1305 (the key configuration advertises both AEADs, as RFC 9458 Appendix A does) and references Surl.Cryptography.ChaCha20 and Poly1305 as well as Curve25519; RFC 9180 A.2.1's vector is added.
+- 2026-12-11: Backlog -> Doing.
