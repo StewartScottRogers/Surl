@@ -1,5 +1,5 @@
 ---
-id: BL-2814
+id: BL-2821
 title: Hand MKCOL and DELETE to Surl.WebDav in the HTTP server's dispatch and answer a bodyless success
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2814 — Hand MKCOL and DELETE to Surl.WebDav in the HTTP server's dispatch and answer a bodyless success
+# BL-2821 — Hand MKCOL and DELETE to Surl.WebDav in the HTTP server's dispatch and answer a bodyless success
 
 ## Goal
 

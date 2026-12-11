@@ -42,11 +42,11 @@ Oracle: specification (ADR-0210).
 
 ## Notes
 
-MkcolAnswerer and DeleteAnswerer are new; PUT stays in the HTTP answerer (ADR-0213 decision 2), whose existing tests pin 409 for a missing parent (HttpRequestAnswererTests.Uploads) and 507 for out-of-space. The store publishes the Created and Deleted events (pinned here with a recording publisher). Wiring into the dispatch is BL-2814.
+MkcolAnswerer and DeleteAnswerer are new; PUT stays in the HTTP answerer (ADR-0213 decision 2), whose existing tests pin 409 for a missing parent (HttpRequestAnswererTests.Uploads) and 507 for out-of-space. The store publishes the Created and Deleted events (pinned here with a recording publisher). Wiring into the dispatch is BL-2821.
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; writes need --webdav, --allow-uploads and a login; DELETE of a folder is a loop in Surl.WebDav (the store gets no recursive delete); PUT stays in the answerer with only the lock hook added.
 - 2026-12-11: Backlog -> Doing.
-- 2026-12-11: Doing -> Done. MkcolAnswerer and DeleteAnswerer answer MKCOL and DELETE per RFC 4918 9.3 and 9.6 in Surl.WebDav; PUT stays in the HTTP answerer; wiring is BL-2814
+- 2026-12-11: Doing -> Done. MkcolAnswerer and DeleteAnswerer answer MKCOL and DELETE per RFC 4918 9.3 and 9.6 in Surl.WebDav; PUT stays in the HTTP answerer; wiring is BL-2821
