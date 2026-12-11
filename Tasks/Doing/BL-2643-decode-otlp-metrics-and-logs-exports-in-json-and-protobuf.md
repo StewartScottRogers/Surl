@@ -37,3 +37,4 @@ Oracle: specification (ADR-0210): `opentelemetry-proto`'s `metrics/v1/metrics.pr
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: metrics depth is fixed in ADR-0212 decision 5 (histogram buckets kept, exponential histogram and summary count and sum only); log body non-string is JSON text.
+- 2026-12-11: Backlog -> Doing.
