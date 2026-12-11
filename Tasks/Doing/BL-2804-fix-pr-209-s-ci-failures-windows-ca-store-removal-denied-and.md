@@ -1,5 +1,5 @@
 ---
-id: BL-2802
+id: BL-2804
 title: Fix PR 209's CI failures: Windows CA-store removal denied and macOS non-listening port
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2802 — Fix PR 209's CI failures: Windows CA-store removal denied and macOS non-listening port
+# BL-2804 — Fix PR 209's CI failures: Windows CA-store removal denied and macOS non-listening port
 
 ## Goal
 
@@ -34,10 +34,10 @@ CI for the frozen merge PR #209 (`factory/merge-20261211-1237`, run 48860200270)
 
 ## Acceptance criteria
 
-- [ ] `ServerTlsSettings.Dispose` (and `IntermediateStoreLeases.Release`) never throws when the store refuses removal. A unit test with a fake store that throws `CryptographicException` on `Remove` proves it, and shows the lease count still drops.
-- [ ] Neither `ServerTlsSettingsTests` test depends on the real `CurrentUser\CA` store permitting removal.
-- [ ] The LDAP "nothing listening" test asserts a refusal on every platform where one occurs, without a race. Any platform that answers differently is pinned in its own `OSCondition` test.
-- [ ] `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage, with complexity of at most 10.
+- [x] `ServerTlsSettings.Dispose` (and `IntermediateStoreLeases.Release`) never throws when the store refuses removal. A unit test with a fake store that throws `CryptographicException` on `Remove` proves it, and shows the lease count still drops.
+- [x] Neither `ServerTlsSettingsTests` test depends on the real `CurrentUser\CA` store permitting removal.
+- [x] The LDAP "nothing listening" test asserts a refusal on every platform where one occurs, without a race. Any platform that answers differently is pinned in its own `OSCondition` test.
+- [x] `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage, with complexity of at most 10.
 - [ ] A CI run of the `CI` workflow on `factory/phase-1`, dispatched once with `dispatch-workflow.ps1`, is green on Windows, Linux and macOS for these tests. Record its run id in the Log.
 
 ## Notes
