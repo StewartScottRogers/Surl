@@ -34,3 +34,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; the member is SurlServerOptions.WebDav (bool); writes use the existing AllowUploads; the webdav store's operations reach hosts through DescribeStores, RunStoreOperationAsync and surl-mcp's run_store_operation (BL-2786).
+- 2026-12-11: Backlog -> Doing.
