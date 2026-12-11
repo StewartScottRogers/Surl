@@ -8,7 +8,7 @@ depends-on: [BL-2577]
 touches: [Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary, Protocols/Mail/Surl.MailStore.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitLibrary]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-11
 ---
 # BL-2598 — Remove peer-reachable exception text from the DNS, mail store and Kafka code (PeerDisclosureSourceScan KnownHits)
 
@@ -22,9 +22,9 @@ BL-2577 (ADR-0207 layer 1, NFR-019) found catch-variable uses of Message, GetTyp
 
 ## Acceptance criteria
 
-- [ ] Each of the files above is decided: no peer-bound write holds exception text, type or stack trace, shown by a test in the library's .UnitTests that plants an exception message and checks the bytes the peer receives.
-- [ ] The rows of KnownHits naming this task are removed and PeerDisclosureSourceScanTests passes.
-- [ ] `dotnet build -warnaserror` is clean and the library's fast tests pass, coverage unchanged at 100%.
+- [x] Each of the files above is decided: no peer-bound write holds exception text, type or stack trace, shown by a test in the library's .UnitTests that plants an exception message and checks the bytes the peer receives.
+- [x] The rows of KnownHits naming this task are removed and PeerDisclosureSourceScanTests passes.
+- [x] `dotnet build -warnaserror` is clean and the library's fast tests pass, coverage unchanged at 100%.
 
 ## Notes
 
@@ -32,3 +32,5 @@ BL-2577 (ADR-0207 layer 1, NFR-019) found catch-variable uses of Message, GetTyp
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Each site is log or startup only (DoQ close reason, zone and mail load errors, storage failure text, Kafka note); fixed text reaches peers, pinned by tests; coverage measured 0 failing members for DnsQuery, MailStore and Kafka libraries.
+- 2026-12-11: Doing -> Done. scan rows removed; tests green; coverage measured
