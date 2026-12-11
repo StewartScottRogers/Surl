@@ -1,5 +1,5 @@
 ---
-id: BL-2824
+id: BL-2831
 title: Make two conformance and connector tests pass on Linux and macOS
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2824 — Make two conformance and connector tests pass on Linux and macOS
+# BL-2831 — Make two conformance and connector tests pass on Linux and macOS
 
 ## Goal
 
