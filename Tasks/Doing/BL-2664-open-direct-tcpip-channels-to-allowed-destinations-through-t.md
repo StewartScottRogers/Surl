@@ -49,3 +49,4 @@ Oracle: specification (ADR-0210). Test bytes are written from:
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0051 Amendment 3 decided: SshForwardingRule, reasons 1/2/4, events, delay/drop/error faults; criteria adjusted.
+- 2026-12-11: Backlog -> Doing.
