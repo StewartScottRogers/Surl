@@ -46,3 +46,4 @@ CI for the frozen merge PR #209 (`factory/merge-20261211-1237`, run 48860200270)
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Blocked. Waiting for run:48873532910
