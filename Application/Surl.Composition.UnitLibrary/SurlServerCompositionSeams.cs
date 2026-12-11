@@ -72,6 +72,13 @@ public sealed record SurlServerCompositionSeams(
     public Func<string, byte[]>? ReadStartFile { get; init; }
 
     /// <summary>
+    /// Counts, across every start that shares it, the intermediates a served certificate chain puts into the user's
+    /// intermediate store, so the last one to end removes them (ADR-0208). One start alone when <see langword="null"/>,
+    /// which is what <c>surl</c> passes; <c>Surl.Api</c> passes one shared by every server it starts in the process.
+    /// </summary>
+    public IntermediateStoreLeases? IntermediateStoreLeases { get; init; }
+
+    /// <summary>
     /// How <c>--user-ldap</c>'s directory is reached (ADR-0149 decision 11), so a test replays a directory in
     /// memory; the TLS client connector over sockets when <see langword="null"/>, which is what <c>surl</c> passes.
     /// </summary>

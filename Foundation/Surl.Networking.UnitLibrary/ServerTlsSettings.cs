@@ -29,8 +29,9 @@ public sealed class ServerTlsSettings : IDisposable
     private readonly SslStreamCertificateContext? certificateContext;
     private readonly ClientCertificateVerifier? clientCertificateVerifier;
     private readonly byte[][] intermediateCertificateChain = [];
-    private readonly IUserIntermediateStore? userIntermediateStore;
-    private readonly IReadOnlyList<X509Certificate2> intermediatesToRemoveOnDispose = [];
+    private readonly IntermediateStoreLeases? intermediateStoreLeases;
+    private readonly IReadOnlyList<X509Certificate2> leasedIntermediates = [];
+    private bool released;
 
     private static SslStreamCertificateContext CreateOfflineCertificateContext(
         X509Certificate2 certificate, X509Certificate2Collection intermediates) =>
@@ -55,25 +56,18 @@ public sealed class ServerTlsSettings : IDisposable
     /// Makes the certificate context from the serving certificate and the intermediates;
     /// <see langword="null"/> makes it with <see cref="SslStreamCertificateContext.Create(X509Certificate2, X509Certificate2Collection?, bool, SslCertificateTrust?)"/>, offline.
     /// </param>
+    /// <param name="intermediateStoreLeases">
+    /// Counts the intermediates this and every other settings object sharing it put into the user's intermediate store, so the
+    /// last one disposed removes them (ADR-0208); <see langword="null"/> counts for these settings alone.
+    /// </param>
     /// <exception cref="CryptographicException">The certificate context cannot be built, as when Windows' chain engine fails on a crowded certificate store (ADR-0208).</exception>
     public ServerTlsSettings(
         X509Certificate2 certificate,
         IReadOnlyList<X509Certificate2> intermediateCertificates,
         IReadOnlyList<X509Certificate2> clientTrustAnchors,
         TimeProvider timeProvider,
-        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext = null)
-        : this(certificate, intermediateCertificates, clientTrustAnchors, timeProvider, createCertificateContext,
-            UserIntermediateStores.For(OperatingSystem.IsWindows()))
-    {
-    }
-
-    internal ServerTlsSettings(
-        X509Certificate2 certificate,
-        IReadOnlyList<X509Certificate2> intermediateCertificates,
-        IReadOnlyList<X509Certificate2> clientTrustAnchors,
-        TimeProvider timeProvider,
-        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext,
-        IUserIntermediateStore userIntermediateStore)
+        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext = null,
+        IntermediateStoreLeases? intermediateStoreLeases = null)
     {
         ArgumentNullException.ThrowIfNull(certificate);
         ArgumentNullException.ThrowIfNull(intermediateCertificates);
@@ -87,8 +81,8 @@ public sealed class ServerTlsSettings : IDisposable
 
         intermediateCertificateChain = [.. intermediateCertificates.Select(intermediate => intermediate.RawData)];
         servingCertificate = ServerCertificateImport.ReimportForServing(certificate, OperatingSystem.IsLinux());
-        this.userIntermediateStore = userIntermediateStore;
-        intermediatesToRemoveOnDispose = UserIntermediateStores.FindAbsent(intermediateCertificates, userIntermediateStore);
+        this.intermediateStoreLeases = intermediateStoreLeases ?? new IntermediateStoreLeases();
+        leasedIntermediates = this.intermediateStoreLeases.Acquire(intermediateCertificates);
         try
         {
             certificateContext = (createCertificateContext ?? CreateOfflineCertificateContext)(
@@ -97,7 +91,7 @@ public sealed class ServerTlsSettings : IDisposable
         catch
         {
             servingCertificate.Dispose();
-            UserIntermediateStores.RemoveAll(intermediatesToRemoveOnDispose, userIntermediateStore);
+            this.intermediateStoreLeases.Release(leasedIntermediates);
             throw;
         }
 
@@ -183,9 +177,10 @@ public sealed class ServerTlsSettings : IDisposable
     public void Dispose()
     {
         servingCertificate?.Dispose();
-        if (userIntermediateStore is not null)
+        if (intermediateStoreLeases is not null && !released)
         {
-            UserIntermediateStores.RemoveAll(intermediatesToRemoveOnDispose, userIntermediateStore);
+            released = true;
+            intermediateStoreLeases.Release(leasedIntermediates);
         }
     }
 

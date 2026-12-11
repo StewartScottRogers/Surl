@@ -20,27 +20,6 @@ internal static class UserIntermediateStores
     public static IUserIntermediateStore For(bool isWindows) =>
         isWindows ? new CurrentUserIntermediateStore() : new NoIntermediateStore();
 
-    /// <summary>
-    /// The intermediates <paramref name="store"/> does not hold yet: the ones creating the context will add.
-    /// </summary>
-    /// <param name="intermediates">The intermediates being served.</param>
-    /// <param name="store">The store to ask.</param>
-    /// <returns>Those absent from it.</returns>
-    public static IReadOnlyList<X509Certificate2> FindAbsent(
-        IReadOnlyList<X509Certificate2> intermediates, IUserIntermediateStore store) =>
-        [.. intermediates.Where(intermediate => !store.Contains(intermediate))];
-
-    /// <summary>Removes each of <paramref name="certificates"/> from <paramref name="store"/>.</summary>
-    /// <param name="certificates">The ones to remove.</param>
-    /// <param name="store">The store to remove them from.</param>
-    public static void RemoveAll(IReadOnlyList<X509Certificate2> certificates, IUserIntermediateStore store)
-    {
-        foreach (var certificate in certificates)
-        {
-            store.Remove(certificate);
-        }
-    }
-
     private sealed class NoIntermediateStore : IUserIntermediateStore
     {
         public bool Contains(X509Certificate2 certificate) => true;

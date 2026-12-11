@@ -54,7 +54,8 @@ public static partial class SurlServerComposition
         ServerTlsComposition tls;
         try
         {
-            tls = ServerTlsComposition.Compose(commandLine, seams.TimeProvider, seams.ReadStartFile);
+            tls = ServerTlsComposition.Compose(
+                commandLine, seams.TimeProvider, seams.ReadStartFile, intermediateStoreLeases: seams.IntermediateStoreLeases);
         }
         catch (TlsFileLoadException failure)
         {

@@ -43,19 +43,31 @@ Windows 11 (a generated root, intermediate and leaf; the leaf re-imported from P
    already turns into `(58) Could not load the server certificate: <file>: <reason>`. The context factory is a seam
    (`ServerTlsSettings`' and `ServerTlsComposition.Compose`'s optional `createCertificateContext`), so a test
    proves the exit without a real store.
-3. Many starts in one process leave nothing behind, because each settings object removes what it added. Stale
+3. Many starts in one process leave nothing behind, because the last settings object to end removes what was added. Stale
    intermediates already piled up by older builds of Surl still crowd the store; clearing them is the user's, and the
    message names the file and carries .NET's reason.
 
 ## Consequences
 
-- Known limit: two instances serving the same chain at once share one store entry by thumbprint. The one that started
-  second finds it held and removes nothing; the first to dispose removes it, so the other then sends only its leaf
-  until it ends (a client that needs the intermediate fetches it by AIA or fails). Sharing it by a reference count would
-  need state shared between instances, which the stand-in rules forbid; distinct chains, as test suites generate, are
-  unaffected. Recorded as the cost of the choice.
+- Instances in one process share a count. `IntermediateStoreLeases` (public, injected, never static; safe between threads)
+  counts, for each intermediate thumbprint, the settings that put it into the store. The first settings to serve an
+  intermediate the store lacked leases it at one, a later one joins the count, and `Dispose` removes the entry only when
+  the count returns to zero. An intermediate the store already held, and no lease counts, is the user's and is never
+  touched. `SurlServerCompositionSeams.IntermediateStoreLeases` carries it into `ServerTlsComposition.Compose`; `surl`
+  leaves it `null` (one start, so a count of its own), and `Surl.Api` gives every server it starts through
+  `SurlServerHostSeams.Production` the one instance that record holds, so parallel tests serving one chain never remove
+  what another still serves.
+- Remaining limit: two `surl` processes (or two hosts that do not share the instance) serving one chain share the store
+  entry by thumbprint with no count between them. The first to end removes it, and the survivor then sends only its
+  leaf: a client that needs the intermediate fetches it by AIA or fails. Distinct chains, as test suites generate, are
+  unaffected.
+- Stale entries from older builds stay. The Surly book's machine already holds 37 `CN=Test Intermediate` copies; they
+  still make `Create` fail, now as `(58) Could not load the server certificate: <--cert file>: An unknown chain
+  building error occurred` instead of a crash. The user clears them in PowerShell, by subject, naming the chain's
+  intermediate: `Get-ChildItem Cert:\CurrentUser\CA | Where-Object Subject -eq 'CN=Test Intermediate' | Remove-Item`.
+  The message does not carry that line: it would put a Windows path in text a platform-neutral test pins.
 - Linux and macOS never touch the store (`UserIntermediateStores.For(isWindows: false)` holds everything and removes
   nothing).
-- Tests: `ServerTlsSettingsTests` (a fake store: removed and kept; the failure path; a Windows-only test that finds the
+- Tests: `ServerTlsSettingsTests` (a fake store: removed and kept; two settings on one chain, removed only by the last; the failure path; a Windows-only test that finds the
   intermediate in `Cert:\CurrentUser\CA` while serving and not after `Dispose`, removing it in its cleanup either way) and
   `ServerTlsCompositionTests` (a throwing context factory ends `(58)` naming the `--cert` file).

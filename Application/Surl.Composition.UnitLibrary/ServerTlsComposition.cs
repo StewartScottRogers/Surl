@@ -185,6 +185,7 @@ public sealed class ServerTlsComposition : IDisposable
     /// <param name="timeProvider">Supplies "now" for the throwaway certificate and client-chain verification.</param>
     /// <param name="readFile">Reads a TLS option file's bytes (the <c>ReadStartFile</c> seam); <see langword="null"/> reads the disk.</param>
     /// <param name="createCertificateContext">Makes the served certificate context (see <see cref="ServerTlsSettings"/>); <see langword="null"/> makes the operating system's.</param>
+    /// <param name="intermediateStoreLeases">Counts the intermediates put into the user's store across starts in one process (ADR-0208); <see langword="null"/> counts for this start alone.</param>
     /// <returns>The composition, which the caller disposes once serving has ended.</returns>
     /// <exception cref="TlsFileLoadException">A <c>--cert</c>, <c>--key</c> or <c>--cacert</c> file cannot be loaded, or under TLS-SRP the <c>--cert</c> certificate's key is not RSA.</exception>
     /// <exception cref="TlsSrpAccountsException">A <c>--srp-verifiers</c> or <c>--srp-groups</c> file cannot be read or is malformed, or a TLS-SRP user is given twice.</exception>
@@ -192,7 +193,8 @@ public sealed class ServerTlsComposition : IDisposable
         SurlCommandLine commandLine,
         TimeProvider timeProvider,
         Func<string, byte[]>? readFile = null,
-        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext = null)
+        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext = null,
+        IntermediateStoreLeases? intermediateStoreLeases = null)
     {
         if (!commandLine.ListenUrls.Any(listenUrl => NeedsTls(commandLine, listenUrl)))
         {
@@ -211,7 +213,7 @@ public sealed class ServerTlsComposition : IDisposable
         try
         {
             return commandLine.CertificateFile is { } certificateFile
-                ? ComposeFromFiles(commandLine, certificateFile, trustAnchors, timeProvider, readFile, createCertificateContext)
+                ? ComposeFromFiles(commandLine, certificateFile, trustAnchors, timeProvider, readFile, createCertificateContext, intermediateStoreLeases)
                 : ComposeWithThrowaway(commandLine, trustAnchors, timeProvider);
         }
         catch (TlsFileLoadException)
@@ -360,7 +362,8 @@ public sealed class ServerTlsComposition : IDisposable
         IReadOnlyList<X509Certificate2> trustAnchors,
         TimeProvider timeProvider,
         Func<string, byte[]>? readFile,
-        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext)
+        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext,
+        IntermediateStoreLeases? intermediateStoreLeases)
     {
         var loaded = ServerCertificateFileLoader.Load(
             certificateFile,
@@ -372,7 +375,7 @@ public sealed class ServerTlsComposition : IDisposable
         ServerTlsSettings settings;
         try
         {
-            settings = CreateSettings(commandLine, loaded.Certificate, loaded.IntermediateCertificates, trustAnchors, timeProvider, createCertificateContext);
+            settings = CreateSettings(commandLine, loaded.Certificate, loaded.IntermediateCertificates, trustAnchors, timeProvider, createCertificateContext, intermediateStoreLeases);
         }
         catch (CryptographicException failure)
         {
@@ -392,7 +395,7 @@ public sealed class ServerTlsComposition : IDisposable
     {
         var throwaway = ThrowawayServerCertificate.Create(
             timeProvider, commandLine.ListenUrls.Select(listenUrl => listenUrl.Host));
-        var settings = CreateSettings(commandLine, throwaway, [], trustAnchors, timeProvider, null);
+        var settings = CreateSettings(commandLine, throwaway, [], trustAnchors, timeProvider, null, null);
 
         var quicCertificate = ComposeQuicCertificate(commandLine, throwaway, []);
 
@@ -423,8 +426,9 @@ public sealed class ServerTlsComposition : IDisposable
         IReadOnlyList<X509Certificate2> intermediateCertificates,
         IReadOnlyList<X509Certificate2> trustAnchors,
         TimeProvider timeProvider,
-        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext) =>
-        new(certificate, intermediateCertificates, trustAnchors, timeProvider, createCertificateContext)
+        Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext,
+        IntermediateStoreLeases? intermediateStoreLeases) =>
+        new(certificate, intermediateCertificates, trustAnchors, timeProvider, createCertificateContext, intermediateStoreLeases)
         {
             AcceptedVersions = new TlsVersionRange(commandLine.LowestTlsVersion, commandLine.HighestTlsVersion),
         };

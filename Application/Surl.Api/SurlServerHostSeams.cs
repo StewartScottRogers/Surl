@@ -27,7 +27,16 @@ internal sealed record SurlServerHostSeams(
     /// environment.
     /// </summary>
     public static SurlServerHostSeams Production { get; } = new(
-        CreateSocketListenerFactory, DataDirectoryProbe.CanOpen, DataDirectoryLock.Take, new ProcessEnvironmentVariableReader());
+        CreateSocketListenerFactory, DataDirectoryProbe.CanOpen, DataDirectoryLock.Take, new ProcessEnvironmentVariableReader())
+    {
+        IntermediateStoreLeases = new IntermediateStoreLeases(),
+    };
+
+    /// <summary>
+    /// Counts the intermediates served chains put into the user's intermediate store, shared by every server this
+    /// process starts through <see cref="Production"/>, so one ending never removes what another still serves (ADR-0208).
+    /// </summary>
+    public IntermediateStoreLeases? IntermediateStoreLeases { get; init; }
 
     /// <summary>The file system a data directory is served through; the disk when <see langword="null"/>.</summary>
     public IContentFileSystem? DataDirectoryFileSystem { get; init; }
