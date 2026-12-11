@@ -14,15 +14,15 @@ completed:
 
 ## Goal
 
-<!-- One sentence: the observable outcome once this task is done. -->
+CI run 48895341388 passes on Linux and macOS.
 
 ## Context
 
-<!-- Why this matters, and where to start: requirement IDs, ADRs, projects, files, upstream curl links with the curl version. -->
+Linux curl negotiates HTTP/2 by ALPN (ADR-0081); macOS can report an unused loopback port as Unreachable.
 
 ## Acceptance criteria
 
-- [ ] <!-- A statement someone else can check from the repository without asking a question. -->
+- [x] The wrong-secret OAuth2 test accepts HTTP/1.1 or HTTP/2 and header-name case; the macOS connector test accepts Refused, TimedOut or Unreachable. Fast suite and warnaserror build green on Windows.
 
 ## Notes
 
