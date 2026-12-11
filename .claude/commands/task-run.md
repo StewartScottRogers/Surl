@@ -114,6 +114,6 @@ D. Before removing the lock, prove the push landed: git fetch origin, then
    held it, which path (unmoved or moved), and the affected-set status line.
 ```
 
-The coordinator times the first 10 integrations after ADR-0202 lands (median and p90 of the
+The coordinator starts no new lane while 3 or more lanes wait for the lock (the tickets `integrate-queue.ps1 list` prints; ADR-0202 Amendment 3), and takes a ticket and the lock for its own pushes to `factory/phase-1`. It times the first 10 integrations after ADR-0202 lands (median and p90 of the
 lock hold), runs the whole fast suite at least every 10 integrations and before each frozen
 merge pull request, and relies on CI on three operating systems before every merge to `master`.

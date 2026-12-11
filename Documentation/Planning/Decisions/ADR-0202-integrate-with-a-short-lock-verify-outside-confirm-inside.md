@@ -181,3 +181,13 @@ Decided by Claude under Stewart's delegation. Amendment 1 chose first-come-first
 - **Turn.** `turn` answers YES only when the ticket is first. The lane then runs the unchanged lock acquire and removes its ticket at once; a lane that gives up or aborts removes it too. Waiting stays a foreground `Start-Sleep 20` and a new `turn`; no loop, job or timer.
 - **Stale rule.** Each `turn` refreshes the ticket's LastWriteTime as a heartbeat. A ticket silent for more than 300 seconds (15 missed polls) belonged to a crashed or cancelled lane; `turn` and `sweep` remove it, and a lane told GONE takes a new ticket (it loses its place, which is the price of a lost heartbeat). The lock holder has already removed its ticket, so a long hold never makes one stale.
 - **Tests.** `integrate-queue.ps1 selftest` checks order, same-millisecond clashes, repeat takes, stale removal and removal, in a temporary folder (the repository has no other PowerShell test pattern, so the script carries its own).
+
+
+## Amendment 3 (2026-12-11): no new lane while 3 or more lanes wait (BL-2606)
+
+Decided by Claude under Stewart's delegation. Amendment 1 measured the lock busy about two thirds of a batch with 9 lanes running; the 9-lane and 64 GB caps stay as Stewart set them, and this is a coordinator rule below them.
+
+- **Rule.** The coordinator starts a new lane only while fewer than 3 lanes wait for the integrate lock. Three or more waiters mean the lock, not the lanes, is the bottleneck, so another lane only lengthens the queue and slows every in-lock build.
+- **Counting.** Waiters are the tickets `.claude\skills\task-board\integrate-queue.ps1 list` prints (Amendment 2), less the holder's own, who has already removed its ticket. A ticket of the coordinator's own counts like any other.
+- **Coordinator's own pushes.** Since 2026-12-10 22:47 the coordinator takes a queue ticket and the lock, with the same steps, for each of its own pushes to `factory/phase-1` (claims, moves, merges), so it queues behind lanes instead of racing them.
+- **Unchanged.** At most 9 subagents, everything under 64 GB, and `task-board.ps1 capacity`.
