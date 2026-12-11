@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2754 — Read and write TLSA records by name in DNS zone files (RFC 6698)
 
@@ -32,12 +32,12 @@ Oracle: specification (ADR-0083): RFC 6698 section 2.1 (wire format: usage, sele
 
 ## Acceptance criteria
 
-- [ ] `_443._tcp.www IN TLSA 3 1 1 <64 hex digits>` loads and is answered to a TLSA query with RDATA `03 01 01` followed by the 32 bytes (a test).
-- [ ] Hex split by white space and in parentheses across lines loads the same (a test).
-- [ ] A field above 255, odd-length hex, non-hex, and a missing field each refuse the file with exit 37 and a text naming the line (tests).
-- [ ] The zone writer writes the record as `TLSA 3 1 1 <hex>`, and that output reads back to the same record (a test).
-- [ ] The `TYPE52 \# 35 <hex>` form still loads, and as the same record (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] `_443._tcp.www IN TLSA 3 1 1 <64 hex digits>` loads and is answered to a TLSA query with RDATA `03 01 01` followed by the 32 bytes (a test).
+- [x] Hex split by white space and in parentheses across lines loads the same (a test).
+- [x] A field above 255, odd-length hex, non-hex, and a missing field each refuse the file with exit 37 and a text naming the line (tests).
+- [x] The zone writer writes the record as `TLSA 3 1 1 <hex>`, and that output reads back to the same record (a test).
+- [x] The `TYPE52 \# 35 <hex>` form still loads, and as the same record (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -45,3 +45,4 @@ Oracle: specification (ADR-0083): RFC 6698 section 2.1 (wire format: usage, sele
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. TLSA records read and write by name in DNS zone files (RFC 6698)
