@@ -8,7 +8,7 @@ depends-on: [BL-2554]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Api, Application/Surl.Mcp.UnitLibrary, Application/Surl.Control.UnitLibrary]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2555 — Move the ComposedStores facade to Composition.Stores
 
@@ -53,3 +53,4 @@ Measured (Measure-CodeQuality -Library, 2026-12-10 17:15), line and branch 100% 
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10 17:06: Lane work started (Opus, own worktree). Tests that start no server split off to BL-2569.
+- 2026-12-10: Doing -> Done. The ComposedStores facade, its partials and ComposedSnapshot now live in Surl.Composition.Stores; AccountGroupExpansion takes plain types; Api surface unchanged; tests that start no server split to BL-2569
