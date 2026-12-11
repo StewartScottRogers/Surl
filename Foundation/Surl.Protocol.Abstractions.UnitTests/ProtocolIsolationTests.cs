@@ -27,6 +27,7 @@ public sealed class ProtocolIsolationTests
     private const string Curve448 = "Surl.Cryptography.Curve448.UnitLibrary";
     private const string Ed25519 = "Surl.Cryptography.Ed25519.UnitLibrary";
     private const string Hpke = "Surl.Cryptography.Hpke.UnitLibrary";
+    private const string Noise = "Surl.Cryptography.Noise.UnitLibrary";
     private const string Poly1305 = "Surl.Cryptography.Poly1305.UnitLibrary";
     private const string Rc4 = "Surl.Cryptography.Rc4.UnitLibrary";
     private const string Ripemd160 = "Surl.Cryptography.Ripemd160.UnitLibrary";
@@ -90,6 +91,7 @@ public sealed class ProtocolIsolationTests
         [Ed25519] = [Curve25519],
         [Hpke] = [ChaCha20, Curve25519, Poly1305],
         [MlKem] = [],
+        [Noise] = [Blake2s, ChaCha20, Curve25519, Poly1305],
         [Poly1305] = [],
         [Rc4] = [],
         [Ripemd160] = [],
@@ -255,6 +257,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Ed25519)]
     [DataRow(Hpke)]
     [DataRow(MlKem)]
+    [DataRow(Noise)]
     [DataRow(Poly1305)]
     [DataRow(Rc4)]
     [DataRow(Ripemd160)]
@@ -314,6 +317,10 @@ public sealed class ProtocolIsolationTests
     [DataRow(Hpke, ChaCha20)]
     [DataRow(Hpke, Curve25519)]
     [DataRow(Hpke, Poly1305)]
+    [DataRow(Noise, Blake2s)]
+    [DataRow(Noise, ChaCha20)]
+    [DataRow(Noise, Curve25519)]
+    [DataRow(Noise, Poly1305)]
     [DataRow(Http2, Hpack)]
     [DataRow(Http3, Abstractions)]
     [DataRow(Http3, Quic)]
@@ -364,6 +371,8 @@ public sealed class ProtocolIsolationTests
     [DataRow(Blowfish, BcryptPbkdf)]
     [DataRow(Blake2s, Blowfish)]
     [DataRow(Blake2s, Poly1305)]
+    [DataRow(Noise, Abstractions)]
+    [DataRow(Noise, Hpke)]
     [DataRow(Cast128, Blowfish)]
     [DataRow(Kerberos, Cryptography)]
     [DataRow(Kerberos, Abstractions)]

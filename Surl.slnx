@@ -106,6 +106,8 @@
     <Project Path="Cryptography/Surl.Cryptography.Hpke.UnitTests/Surl.Cryptography.Hpke.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.MlKem.UnitLibrary/Surl.Cryptography.MlKem.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.MlKem.UnitTests/Surl.Cryptography.MlKem.UnitTests.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Noise.UnitLibrary/Surl.Cryptography.Noise.UnitLibrary.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Noise.UnitTests/Surl.Cryptography.Noise.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Poly1305.UnitLibrary/Surl.Cryptography.Poly1305.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Poly1305.UnitTests/Surl.Cryptography.Poly1305.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Rc4.UnitLibrary/Surl.Cryptography.Rc4.UnitLibrary.csproj" />
