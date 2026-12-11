@@ -8,7 +8,7 @@ depends-on: [BL-2795]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/MasqueTunnelEvent.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/MasqueTunnelEventTests.cs, Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2807 — Rename MasqueTunnelEvent.Kind so the control endpoint stops calling it fault_kind
 
@@ -24,10 +24,10 @@ Rename the record's member to `TunnelKind`. No release carries the event yet, so
 
 ## Acceptance criteria
 
-- [ ] `MasqueTunnelEvent` has `TunnelKind` and no member named `Kind`. Its XML doc no longer explains a `fault_kind` mapping.
-- [ ] The control endpoint's JSON for a `masque_tunnel` event carries `tunnel_kind` and no `fault_kind`. A control test pins this.
-- [ ] surl-mcp's event output for the same event carries `tunnel_kind`. A test pins it, and the Mcp `CLAUDE.md` and README match.
-- [ ] Every library touched stays at 100% line and branch coverage.
+- [x] `MasqueTunnelEvent` has `TunnelKind` and no member named `Kind`. Its XML doc no longer explains a `fault_kind` mapping.
+- [x] The control endpoint's JSON for a `masque_tunnel` event carries `tunnel_kind` and no `fault_kind`. A control test pins this.
+- [x] surl-mcp's event output for the same event carries `tunnel_kind`. A test pins it, and the Mcp `CLAUDE.md` and README match.
+- [x] Every library touched stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -35,3 +35,4 @@ Rename the record's member to `TunnelKind`. No release carries the event yet, so
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. TunnelKind rename done; control and surl-mcp write tunnel_kind; tests pin both
