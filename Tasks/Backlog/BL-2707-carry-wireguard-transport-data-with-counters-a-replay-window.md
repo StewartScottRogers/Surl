@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2706]
-touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests]
+touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests, Cryptography/Surl.Cryptography.ChaCha20.UnitLibrary, Cryptography/Surl.Cryptography.ChaCha20.UnitTests]
 requirement: none
 created: 2026-12-11
 completed:
@@ -42,3 +42,4 @@ Oracle: specification (ADR-0210): the whitepaper section 5.4.6 (transport data: 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0219 decided: touches adds Surl.Cryptography.ChaCha20 (HChaCha20); under-load rule, cookie rotation, three sessions and rekeyed/ended events; three criteria added.

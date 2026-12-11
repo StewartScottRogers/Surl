@@ -35,3 +35,4 @@ A key held in memory is passed through `ApiTestSeams.StartFiles`, as other key f
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0219 decided: member names are decision 7's; one criterion added.

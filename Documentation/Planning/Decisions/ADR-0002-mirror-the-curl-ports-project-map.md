@@ -26,6 +26,7 @@
 - **Amended:** decision 3's table by [ADR-0215](ADR-0215-the-oblivious-http-relay-and-gateway.md) (2026-12-11), which adds two libraries for the Oblivious HTTP relay and gateway: in `Cryptography/`, `Surl.Cryptography.Hpke.UnitLibrary` (RFC 9180 base mode, DHKEM X25519 with HKDF-SHA256, AES-128-GCM and ChaCha20-Poly1305), referencing `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary` and `Surl.Cryptography.Poly1305.UnitLibrary`, and in `Protocols/Http/`, `Surl.ObliviousHttp.UnitLibrary` (Binary HTTP and the RFC 9458 encapsulation), referencing `Surl.Cryptography.Hpke.UnitLibrary`; and lets `Surl.Protocol.Http.UnitLibrary` reference both. BL-2676 and BL-2677 create the projects, BL-2678 adds `Surl.ObliviousHttp`'s reference and BL-2679 the HTTP server's. No other protocol server references either library.
 - **Amended:** decision 3's table by [ADR-0213](ADR-0213-the-webdav-server.md) (2026-12-11), which adds one library for the WebDAV server, in `Protocols/Http/`: `Surl.WebDav.UnitLibrary` (RFC 4918 multistatus, `PROPFIND` and the writable methods, locks and dead properties), referencing `Surl.Protocol.Abstractions.UnitLibrary` and `Surl.Content.UnitLibrary`; and lets `Surl.Protocol.Http.UnitLibrary` reference it. BL-2651 creates the projects and the `ProtocolIsolationTests` row and BL-2652 adds the HTTP server's reference. No other protocol server references it.
 - **Amended:** decision 3's table by [ADR-0212](ADR-0212-the-otlp-http-receiver.md) (2026-12-11), which adds one library for the OTLP/HTTP receiver, in `Protocols/Http/`: `Surl.Otlp.UnitLibrary` (a hand-built protobuf wire reader, OTLP JSON and protobuf decoding of traces, metrics and logs, and the records the `otlp` store keeps), referencing `Surl.Protocol.Abstractions.UnitLibrary` only; and lets `Surl.Protocol.Http.UnitLibrary` reference it. BL-2642 creates the projects and the `ProtocolIsolationTests` row and BL-2644 adds the HTTP server's reference. No other protocol server references it.
+- **Amended:** decision 3's table by [ADR-0219](ADR-0219-the-wireguard-peer.md) (2026-12-11), which adds three libraries for the WireGuard peer: in `Cryptography/`, `Surl.Cryptography.Blake2s.UnitLibrary` (BLAKE2s, HMAC-BLAKE2s and WireGuard's `KDF1` to `KDF3`), referencing nothing, and `Surl.Cryptography.Noise.UnitLibrary` (`Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s`, responder and initiator), referencing `Surl.Cryptography.Blake2s`, `ChaCha20`, `Curve25519` and `Poly1305`; in `Protocols/Proxy/`, `Surl.TunnelIp.UnitLibrary` (a user-space IPv4, UDP and passive TCP endpoint), referencing `Surl.Protocol.Abstractions.UnitLibrary`. The WireGuard server, `Surl.Extended.Protocol.WireGuard.UnitLibrary`, is a protocol server and not in the table; it references `Surl.Cryptography.Noise`, `Blake2s`, `ChaCha20`, `Poly1305` and `Surl.TunnelIp`. BL-2704, BL-2705 and BL-2708 create the projects and their `ProtocolIsolationTests` rows. No original server references any of them.
 
 ## Context
 
@@ -69,6 +70,7 @@ Three questions followed:
    | `Surl.Content.UnitLibrary` | `Surl.Protocol.Abstractions.UnitLibrary` |
    | `Surl.Cookies.UnitLibrary` (ADR-0189) | `Surl.Protocol.Abstractions.UnitLibrary` |
    | `Surl.Cryptography.BcryptPbkdf.UnitLibrary` (ADR-0051, ADR-0061) | `Surl.Cryptography.Blowfish.UnitLibrary` |
+   | `Surl.Cryptography.Blake2s.UnitLibrary` (ADR-0219) | nothing |
    | `Surl.Cryptography.Blowfish.UnitLibrary` (ADR-0061) | nothing |
    | `Surl.Cryptography.Cast128.UnitLibrary` (ADR-0061) | nothing |
    | `Surl.Cryptography.ChaCha20.UnitLibrary` (ADR-0048) | nothing |
@@ -77,6 +79,7 @@ Three questions followed:
    | `Surl.Cryptography.Ed25519.UnitLibrary` (ADR-0048) | `Surl.Cryptography.Curve25519.UnitLibrary` |
    | `Surl.Cryptography.Hpke.UnitLibrary` (ADR-0215) | `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` |
    | `Surl.Cryptography.MlKem.UnitLibrary` (ADR-0082) | nothing |
+   | `Surl.Cryptography.Noise.UnitLibrary` (ADR-0219) | `Surl.Cryptography.Blake2s.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` |
    | `Surl.Cryptography.Poly1305.UnitLibrary` (ADR-0048) | nothing |
    | `Surl.Cryptography.Rc4.UnitLibrary` (ADR-0051) | nothing |
    | `Surl.Cryptography.Ripemd160.UnitLibrary` (ADR-0061) | nothing |
@@ -103,6 +106,7 @@ Three questions followed:
    | `Surl.Quic.UnitLibrary` (ADR-0082, ADR-0086) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Tls13.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` |
    | `Surl.Tls13.UnitLibrary` (ADR-0082, ADR-0147, ADR-0157) | `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary`, `Surl.Cryptography.Curve448.UnitLibrary`, `Surl.Cryptography.MlKem.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary`, `Surl.Cryptography.Sm2.UnitLibrary` |
    | `Surl.TlsSrp.UnitLibrary` (ADR-0122) | `Surl.Cryptography.Srp.UnitLibrary` |
+   | `Surl.TunnelIp.UnitLibrary` (ADR-0219) | `Surl.Protocol.Abstractions.UnitLibrary` |
    | `Surl.WebSocket.UnitLibrary` (ADR-0084) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.HttpMessage.UnitLibrary` |
 
    Every project the table names exists. `ProtocolIsolationTests`, in

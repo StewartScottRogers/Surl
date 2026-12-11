@@ -35,3 +35,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0219 decided: the scheme is wireguard, default port 51820, topic wireguard; by-address rule and public key line added; two criteria.

@@ -37,18 +37,18 @@ Hand-built pieces (root `CLAUDE.md`), each in its own library:
 
 ## Acceptance criteria
 
-- [ ] `ADR-0219-the-wireguard-peer.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0219-the-wireguard-peer.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the libraries above and their ADR-0002 decision 3 table rows (amended there);
   - the extended listen scheme and default port (`SURL_EXTENSIONS=0` turns it off);
   - the folder (`Protocols/Proxy/`).
-- [ ] The ADR decides the key options: the peer's private key (file, or generated from the seedable random source with its public key printed on the status line), each allowed client's public key and preshared key, and the tunnel addresses. It also decides their exit codes and refusals.
-- [ ] The ADR decides how tunnel TCP connections reach the instance's servers: the peer is a listener source for the composed servers by inner address and port, so no protocol server changes. It also decides which inner ports serve which listen URLs.
-- [ ] Stand-in:
+- [x] The ADR decides the key options: the peer's private key (file, or generated from the seedable random source with its public key printed on the status line), each allowed client's public key and preshared key, and the tunnel addresses. It also decides their exit codes and refusals.
+- [x] The ADR decides how tunnel TCP connections reach the instance's servers: the peer is a listener source for the composed servers by inner address and port, so no protocol server changes. It also decides which inner ports serve which listen URLs.
+- [x] Stand-in:
   - what the event stream shows (handshake as login judged, each inner exchange as an exchange);
   - which faults apply (drop handshakes, delay packets);
   - determinism (ephemeral keys and counters from the seeded source);
   - the Curl port as an `Integration` client, which ADR-0210 decision 2 answers: yes for a kind C server, asserting the handshake and carried packets on the event stream only, never the tunnelled http (name the test class).
-- [ ] The ADR names the `SurlServerOptions` reach, `start_server`'s reach and the `wireguard` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
+- [x] The ADR names the `SurlServerOptions` reach, `start_server`'s reach and the `wireguard` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
 
@@ -57,3 +57,4 @@ Hand-built pieces (root `CLAUDE.md`), each in its own library:
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0210 decided: the Curl port may be an Integration client of the WireGuard peer (kind C), tunnel only; criterion adjusted.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Decided in ADR-0219; filed BL-2787 to BL-2792.

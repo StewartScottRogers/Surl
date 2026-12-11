@@ -35,3 +35,4 @@ The registration with the composition is BL-2713's. Here the listener is tested 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0219 decided: this task builds TunnelListenerFactory and the by-address rule, the cryptokey check and the drop and delay faults; three criteria added. Datagram listeners, IPv6 and TLS are BL-2790, BL-2791 and BL-2792.

@@ -35,3 +35,4 @@ Oracle: specification: RFC 791 (IPv4 header), RFC 768 (UDP), RFC 1071 (checksum)
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0219 decided: IPv4 only here (IPv6 is BL-2791), datagram listeners on UDP are BL-2790; adds the endpoint and sink shape as a criterion.

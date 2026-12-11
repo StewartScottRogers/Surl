@@ -40,3 +40,4 @@ Oracle: specification: RFC 9293 sections 3.5 (connection establishment), 3.6 (cl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0219 decided: ISN from IIdentifierRandom (so --random-seed repeats it); MSS from --wireguard-mtu (MTU less 40); limits are in decision 4. Criteria unchanged.

@@ -41,3 +41,4 @@ Oracle: specification.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0219 decided: library placed as planned; its HMAC-BLAKE2s also backs the seeded random source (BL-2706). Criteria unchanged.
