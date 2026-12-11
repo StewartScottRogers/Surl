@@ -50,3 +50,4 @@ Oracle: mixed.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
