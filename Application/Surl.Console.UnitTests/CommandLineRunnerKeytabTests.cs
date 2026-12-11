@@ -1,6 +1,7 @@
 using Surl.Authentication;
 using Surl.Cli;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Kerberos;
 using Surl.Protocol.Abstractions;
 

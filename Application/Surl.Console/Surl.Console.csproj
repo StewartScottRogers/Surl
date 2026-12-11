@@ -56,11 +56,14 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Surl.Console.UnitTests" />
+    <InternalsVisibleTo Include="Surl.Conformance.CurlPort.UnitTests" />
     <InternalsVisibleTo Include="Surl.Conformance.UnitTests" />
+    <InternalsVisibleTo Include="Surl.Conformance.UpstreamTestCases.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Foundation\Surl.Authentication.UnitLibrary\Surl.Authentication.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Cli.Help.UnitLibrary\Surl.Cli.Help.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Cli.UnitLibrary\Surl.Cli.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Composition.UnitLibrary\Surl.Composition.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Foundation\Surl.Content.UnitLibrary\Surl.Content.UnitLibrary.csproj" />

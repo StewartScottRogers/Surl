@@ -1,12 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <Using Include="Surl.Composition.Stores" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Surl.Composition.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Foundation\Surl.Authentication.UnitLibrary\Surl.Authentication.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Cli.UnitLibrary\Surl.Cli.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Composition.Stores.UnitLibrary\Surl.Composition.Stores.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Control.UnitLibrary\Surl.Control.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Foundation\Surl.Content.UnitLibrary\Surl.Content.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Foundation\Surl.Cookies.UnitLibrary\Surl.Cookies.UnitLibrary.csproj" />

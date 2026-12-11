@@ -1,5 +1,6 @@
 using Surl.Authentication;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Content;
 using Surl.MailStore;
 using Surl.Protocol.Abstractions;
@@ -13,9 +14,9 @@ namespace Surl.Api;
 /// </summary>
 public sealed class SurlProtocolServices
 {
-    private readonly ComposedProtocolServices services;
+    private readonly IAdditionalStoreServices services;
 
-    internal SurlProtocolServices(ComposedProtocolServices services)
+    internal SurlProtocolServices(IAdditionalStoreServices services)
     {
         this.services = services;
         ContentStore = services.GetStore<Surl.Content.ContentStore>();

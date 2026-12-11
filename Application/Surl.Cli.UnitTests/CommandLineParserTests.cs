@@ -1202,12 +1202,15 @@ public sealed class CommandLineParserTests
     }
 
     [TestMethod]
-    public void HelpSubject_IsNullForEveryOutcomeButShowHelp()
+    public void Request_CarriesTheOutcomeAndItsSubjectOrTopic()
     {
-        Assert.IsNull(CommandLineParseResult.ShowVersion.HelpSubject);
-        Assert.IsNull(CommandLineParseResult.ShowManual.HelpSubject);
-        Assert.IsNull(CommandLineParser.Parse(["--no-such"]).HelpSubject);
-        Assert.IsNull(CommandLineParser.Parse([Url]).HelpSubject);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowHelp, "all"), CommandLineParseResult.ShowHelp("all").Request);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowAiHelp, "http"), CommandLineParseResult.ShowAiHelp("http").Request);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowAiHelp, null), CommandLineParseResult.ShowAiHelp(null).Request);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowVersion, null), CommandLineParseResult.ShowVersion.Request);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowManual, null), CommandLineParseResult.ShowManual.Request);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.Refused, null), CommandLineParser.Parse(["--no-such"]).Request);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.Serve, null), CommandLineParser.Parse([Url]).Request);
     }
 
     // --aihelp (ADR-0046 decision 1).
@@ -1231,8 +1234,7 @@ public sealed class CommandLineParserTests
         var result = CommandLineParser.Parse(arguments);
 
         Assert.AreEqual(CommandLineOutcome.ShowAiHelp, result.Outcome, result.Failure?.Message);
-        Assert.AreEqual(topic, result.AiHelpTopic);
-        Assert.IsNull(result.HelpSubject);
+        Assert.AreEqual(new CommandLineRequest(CommandLineOutcome.ShowAiHelp, topic), result.Request);
         Assert.IsNull(result.CommandLine);
         Assert.IsNull(result.Failure);
     }
@@ -1252,16 +1254,6 @@ public sealed class CommandLineParserTests
     [TestMethod]
     public void Parse_ErrorBeforeAiHelp_IsReported() =>
         AssertOptionRefused(["--nosuch", "--aihelp"], "option --nosuch: is unknown");
-
-    [TestMethod]
-    public void AiHelpTopic_IsNullForEveryOutcomeButShowAiHelp()
-    {
-        Assert.IsNull(CommandLineParseResult.ShowHelp("auth").AiHelpTopic);
-        Assert.IsNull(CommandLineParseResult.ShowVersion.AiHelpTopic);
-        Assert.IsNull(CommandLineParseResult.ShowManual.AiHelpTopic);
-        Assert.IsNull(CommandLineParser.Parse(["--no-such"]).AiHelpTopic);
-        Assert.IsNull(CommandLineParser.Parse([Url]).AiHelpTopic);
-    }
 
     // The SSH server options (ADR-0051 decisions 4 to 6).
 
@@ -1406,7 +1398,7 @@ public sealed class CommandLineParserTests
         var result = CommandLineParser.Parse(arguments);
 
         Assert.AreEqual(CommandLineOutcome.ShowHelp, result.Outcome, result.Failure?.Message);
-        Assert.AreEqual(subject, result.HelpSubject);
+        Assert.AreEqual(subject, result.Request.Subject);
     }
 
     private static SurlCommandLine Served(params string[] arguments)

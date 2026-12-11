@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Networking;
 using Surl.Protocol.Abstractions;
 

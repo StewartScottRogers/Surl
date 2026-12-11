@@ -1,5 +1,6 @@
 using System.Text;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.MailStore;
 using Surl.Protocol.Abstractions;
 

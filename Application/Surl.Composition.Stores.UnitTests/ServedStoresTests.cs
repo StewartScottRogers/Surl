@@ -1,0 +1,142 @@
+using System.Text;
+using Surl.Protocol.Abstractions;
+
+namespace Surl.Composition.Stores;
+
+/// <summary>
+/// The Redis keyspace, the DNS zones and the LDAP directory exist on an instance only when a listen URL serves them
+/// (ADR-0158 Amendment 1, BL-1410), so a seed of a store nobody serves is refused with the store named.
+/// </summary>
+[TestClass]
+public sealed class ServedStoresTests
+{
+    private const string Zone =
+        "$TTL 3600\n@ IN SOA ns.example.com. host.example.com. 1 7200 3600 1209600 300\nwww IN A 192.0.2.1\n";
+
+    private const string Ldif = "dn: dc=example,dc=com\nobjectClass: domain\ndc: example\n";
+
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    public async Task SeedKeyAsync_WithOnlyAnHttpListenUrl_IsRefusedAsHoldingNoKeyspace()
+    {
+        await using var serving = Create("http://127.0.0.1:0/");
+
+        var refusal = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => SeedKeyAsync(serving));
+
+        StringAssert.Contains(refusal.Message, "Redis keyspace");
+    }
+
+    [TestMethod]
+    public async Task SeedKeyAsync_WithARedisListenUrl_Seeds()
+    {
+        await using var serving = Create("http://127.0.0.1:0/", "redis://127.0.0.1:6379/");
+
+        await SeedKeyAsync(serving);
+    }
+
+    [TestMethod]
+    public async Task SeedZoneAsync_WithOnlyAnHttpListenUrl_IsRefusedAsHoldingNoZones()
+    {
+        await using var serving = Create("http://127.0.0.1:0/");
+
+        var refusal = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => SeedZoneAsync(serving));
+
+        StringAssert.Contains(refusal.Message, "DNS zones");
+    }
+
+    [TestMethod]
+    public async Task SeedZoneAsync_WithADnsListenUrl_Seeds()
+    {
+        await using var serving = Create("http://127.0.0.1:0/", "dns://127.0.0.1:5300/");
+
+        await SeedZoneAsync(serving);
+    }
+
+    [TestMethod]
+    public async Task SeedEntriesAsync_WithOnlyAnHttpListenUrl_IsRefusedAsHoldingNoDirectory()
+    {
+        await using var serving = Create("http://127.0.0.1:0/");
+
+        var refusal = await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => serving.Stores.SeedEntriesAsync(Ldif, TestContext.CancellationToken));
+
+        StringAssert.Contains(refusal.Message, "LDAP directory");
+    }
+
+    [TestMethod]
+    public async Task SeedEntriesAsync_WithAnLdapListenUrl_Seeds()
+    {
+        await using var serving = Create("http://127.0.0.1:0/", "ldap://127.0.0.1:0/");
+
+        await serving.Stores.SeedEntriesAsync(Ldif, TestContext.CancellationToken);
+    }
+
+    [TestMethod]
+    public async Task SeedKeyAsync_KeptOnResetWithOnlyAnHttpListenUrl_IsRefusedAsHoldingNoKeyspace()
+    {
+        await using var serving = Create("http://127.0.0.1:0/");
+
+        var refusal = await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => serving.Stores.SeedKeyAsync(0, new byte[1], new byte[1], null, keepOnReset: true, TestContext.CancellationToken));
+
+        Assert.AreEqual("This instance holds no Redis keyspace.", refusal.Message);
+    }
+
+    [TestMethod]
+    public async Task SeedEntriesAsync_KeptOnResetWithOnlyAnHttpListenUrl_IsRefusedAsHoldingNoDirectory()
+    {
+        await using var serving = Create("http://127.0.0.1:0/");
+
+        var refusal = await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => serving.Stores.SeedEntriesAsync(Ldif, keepOnReset: true, TestContext.CancellationToken));
+
+        Assert.AreEqual("This instance holds no LDAP directory.", refusal.Message);
+    }
+
+    [TestMethod]
+    public async Task SeedZoneAsync_KeptOnResetWithOnlyAnHttpListenUrl_IsRefusedAsHoldingNoZones()
+    {
+        await using var serving = Create("http://127.0.0.1:0/");
+
+        var refusal = await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => serving.Stores.SeedZoneAsync("example.com.", Zone, keepOnReset: true, TestContext.CancellationToken));
+
+        Assert.AreEqual("This instance holds no DNS zones.", refusal.Message);
+    }
+
+    [TestMethod]
+    public async Task RegisteredStoreOrder_ForAnHttpOnlyInstance_HoldsNoKeyspaceDirectoryOrZones()
+    {
+        await using var serving = Create("http://127.0.0.1:0/");
+
+        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.Keyspace);
+        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.Directory);
+        CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.Zones);
+    }
+
+    [TestMethod]
+    public async Task RegisteredStoreOrder_ForAnInstanceServingRedisDnsAndLdap_HoldsAllThree()
+    {
+        await using var serving = Create("redis://127.0.0.1:6379/", "dns://127.0.0.1:5300/", "ldap://127.0.0.1:3389/");
+
+        var order = serving.Stores.RegisteredStoreOrder.ToArray();
+        CollectionAssert.Contains(order, StoreName.Keyspace);
+        CollectionAssert.Contains(order, StoreName.Directory);
+        CollectionAssert.Contains(order, StoreName.Zones);
+    }
+
+    // An instance holding the keyspace, zones and directory only when a listen URL of that scheme serves them.
+    private static TestStoreInstance Create(params string[] listenUrls) =>
+        TestStoreInstance.Create(
+            allowAnonymous: true,
+            withKeyspace: listenUrls.Any(url => url.StartsWith("redis:", StringComparison.Ordinal)),
+            withZones: listenUrls.Any(url => url.StartsWith("dns:", StringComparison.Ordinal)),
+            withDirectory: listenUrls.Any(url => url.StartsWith("ldap:", StringComparison.Ordinal)));
+
+    private Task SeedKeyAsync(TestStoreInstance serving) =>
+        serving.Stores.SeedKeyAsync(0, Encoding.ASCII.GetBytes("k"), Encoding.ASCII.GetBytes("v"), null, TestContext.CancellationToken);
+
+    private Task SeedZoneAsync(TestStoreInstance serving) =>
+        serving.Stores.SeedZoneAsync("example.com.", Zone, TestContext.CancellationToken);
+}

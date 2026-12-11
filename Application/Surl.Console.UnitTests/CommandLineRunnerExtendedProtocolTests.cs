@@ -1,7 +1,9 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Surl.Cli;
+using Surl.Cli.Help;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Console;

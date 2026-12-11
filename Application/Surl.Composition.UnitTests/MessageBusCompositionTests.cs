@@ -221,7 +221,7 @@ public sealed class MessageBusCompositionTests
     }
 
     private static AccountGroupExpansion Groups() =>
-        AccountGroupExpansion.Compose(
+        CommandLineAccountGroups.Compose(
             [new ConfiguredGroup("staff", [new ConfiguredMember("alice", false), new ConfiguredMember("bob", false)])],
             ["alice", "bob", "carol"]).Expansion!;
 

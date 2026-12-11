@@ -9,6 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Surl.Cli.Help.UnitLibrary\Surl.Cli.Help.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Cli.UnitLibrary\Surl.Cli.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Control.UnitLibrary\Surl.Control.UnitLibrary.csproj" />
   </ItemGroup>

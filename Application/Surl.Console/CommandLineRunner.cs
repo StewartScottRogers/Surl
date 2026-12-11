@@ -1,7 +1,9 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Surl.Cli;
+using Surl.Cli.Help;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Content;
 using Surl.Networking;
 using Surl.Output;
@@ -132,10 +134,12 @@ internal sealed class CommandLineRunner(
     {
         var parsed = CommandLineParser.Parse(args, ComposeExtendedSchemes(), configFiles);
 
-        return parsed.Outcome switch
+        var request = parsed.Request;
+
+        return request.Kind switch
         {
-            CommandLineOutcome.ShowHelp => WriteHelp(output, error, HelpText.Answer(parsed.HelpSubject)),
-            CommandLineOutcome.ShowAiHelp => WriteHelp(output, error, AiHelpText.Answer(parsed.AiHelpTopic)),
+            CommandLineOutcome.ShowHelp => WriteHelp(output, error, HelpText.Answer(request.Subject)),
+            CommandLineOutcome.ShowAiHelp => WriteHelp(output, error, AiHelpText.Answer(request.Subject)),
             CommandLineOutcome.ShowVersion => WriteText(output, ComposeVersionText()),
             CommandLineOutcome.ShowManual => WriteText(output, ManualText.Text),
             CommandLineOutcome.Refused => WriteRefusal(parsed.IsSilenced ? TextWriter.Null : error, parsed.Failure!),

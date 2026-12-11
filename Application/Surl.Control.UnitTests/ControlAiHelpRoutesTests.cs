@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Surl.Cli;
+using Surl.Cli.Help;
 using static Surl.Control.ControlHarness;
 
 namespace Surl.Control;

@@ -188,11 +188,11 @@ jobs:
           openldap: 'true'
 
       - name: Build Surl
-        run: dotnet build Conformance/Surl.Conformance.UnitTests -c Release
+        run: dotnet build Conformance/Surl.Conformance.CurlPort.UnitTests -c Release
 
       - name: Phase 7 families and OpenLdap_ cases
         continue-on-error: true
-        run: dotnet test Conformance/Surl.Conformance.UnitTests -c Release --no-build --filter "FullyQualifiedName~CurlPortBesideUpstreamCurl" --logger trx --logger "console;verbosity=normal" --results-directory "${{ runner.temp }}/phase-7-results"
+        run: dotnet test Conformance/Surl.Conformance.CurlPort.UnitTests -c Release --no-build --filter "FullyQualifiedName~CurlPortBesideUpstreamCurl" --logger trx --logger "console;verbosity=normal" --results-directory "${{ runner.temp }}/phase-7-results"
 
       - name: Publish the results
         if: always()
@@ -264,11 +264,11 @@ jobs:
           "SURL_CURL_PORT_CI_SHA256=$hash" >> $env:GITHUB_ENV
 
       - name: Build Surl
-        run: dotnet build Conformance/Surl.Conformance.UnitTests -c Release
+        run: dotnet build Conformance/Surl.Conformance.CurlPort.UnitTests -c Release
 
       - name: Phase 7 families
         continue-on-error: true
-        run: dotnet test Conformance/Surl.Conformance.UnitTests -c Release --no-build --filter "FullyQualifiedName~CurlPortBesideUpstreamCurl" --logger trx --logger "console;verbosity=normal" --results-directory "${{ runner.temp }}/phase-7-results"
+        run: dotnet test Conformance/Surl.Conformance.CurlPort.UnitTests -c Release --no-build --filter "FullyQualifiedName~CurlPortBesideUpstreamCurl" --logger trx --logger "console;verbosity=normal" --results-directory "${{ runner.temp }}/phase-7-results"
 
       - name: Publish the results
         if: always()

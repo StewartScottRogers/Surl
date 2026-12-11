@@ -201,6 +201,10 @@ public static partial class SurlServerComposition
             : dataDirectoryFileSystem;
     }
 
+    // The part of the command line the mail store reads, handed to Surl.Composition.Stores as plain values (ADR-0206, decision 8).
+    private static MailStoreSettings MailStoreSettingsOf(SurlCommandLine commandLine) =>
+        new(commandLine.AllowAnonymous, commandLine.Limits.MaxUploadBytes, commandLine.DeliveredTo);
+
     private static ContentExposureOptions MapExposureOptions(SurlCommandLine commandLine) => new()
     {
         AllowUploads = commandLine.AllowUploads,
@@ -319,7 +323,7 @@ public static partial class SurlServerComposition
                 try
                 {
                     return (await MailStoreRegistration.LoadAsync(
-                        context, commandLine, accountNames, timeProvider, events, faults, token, mailDomains), null);
+                        context, MailStoreSettingsOf(commandLine), accountNames, timeProvider, events, faults, token, mailDomains), null);
                 }
                 catch (MailRouteException failure)
                 {

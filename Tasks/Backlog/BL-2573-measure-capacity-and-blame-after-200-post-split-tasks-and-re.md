@@ -1,0 +1,32 @@
+---
+id: BL-2573
+title: Measure capacity and blame after 200 post-split tasks and record whether the split paid
+priority: Low
+assignee: Claude
+pipeline: docs
+depends-on: []
+touches: [Documentation/Planning/Project-Split-Plan.md, Documentation/Planning/Decisions/ADR-0206-composition-stores-cli-help-and-the-conformance-runners-get-their-own-projects.md]
+requirement: none
+created: 2026-12-10
+completed:
+---
+# BL-2573 — Measure capacity and blame after 200 post-split tasks and record whether the split paid
+
+## Goal
+
+ADR-0206 records whether the project split raised capacity, measured on about 200 tasks filed after it.
+
+## Context
+
+BL-2564 (D1) could not measure the split's effect: only 5 tasks had been filed after C0, and past tasks keep their old `touches`. The plan predicted 8.06 tasks a wave against 6.94 before (Documentation/Planning/Project-Split-Plan.md sections 4, 5a and 5a-D1; ADR-0206 Log). Wait until about 200 tasks numbered BL-2573 or later exist, then run `Measure-IntegrationThroughput.ps1 -SimulateFrom 2573` (and its blame list of the paths that block most), plus the landing, claim-to-done and lock-hold figures.
+
+## Acceptance criteria
+
+- [ ] At least 150 tasks numbered BL-2573 or later exist when this runs (otherwise it stays in Backlog).
+- [ ] ADR-0206 gains a dated amendment with the simulated tasks per wave, the top blocking paths, and the landing, claim-to-done and lock-hold figures, compared with M1 and D1, saying whether the split paid.
+
+## Notes
+
+## Log
+
+- 2026-12-10: Created.

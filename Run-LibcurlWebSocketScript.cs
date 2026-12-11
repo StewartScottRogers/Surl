@@ -1,4 +1,4 @@
-#:project Conformance/Surl.Conformance.UnitLibrary/Surl.Conformance.UnitLibrary.csproj
+#:project Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
 
 // Drives the pinned upstream libcurl's WebSocket API (curl_ws_send, curl_ws_recv) through a
 // script of steps, so the client frames only libcurl's API sends - text, binary, fragments,
@@ -39,6 +39,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Surl.Conformance;
+using Surl.Conformance.CurlPort;
 
 return await LibcurlWebSocketDriver.RunAsync(args);
 

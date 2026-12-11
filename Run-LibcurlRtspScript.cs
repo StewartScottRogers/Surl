@@ -1,4 +1,4 @@
-#:project Conformance/Surl.Conformance.UnitLibrary/Surl.Conformance.UnitLibrary.csproj
+#:project Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
 
 // Drives the pinned upstream libcurl's RTSP requests (CURLOPT_RTSP_REQUEST) and its interleaved
 // receive through a script of steps on one easy handle, so the RTSP requests only libcurl's API
@@ -44,6 +44,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Surl.Conformance;
+using Surl.Conformance.CurlPort;
 
 return await LibcurlRtspDriver.RunAsync(args);
 

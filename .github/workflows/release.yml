@@ -29,7 +29,8 @@
 #     same composite action ci.yml uses (decision 2; BL-361 pinned linux-arm64, win-arm64 and
 #     osx-x64). win-x64's conformance run is local: CI has no pinned x64 Windows build.
 #   * linux-arm64, win-arm64 and osx-x64 also run the fast tests on their own runner
-#     (decision 4).
+#     (decision 4), in the fast-tests job beside publish, so a slow runner's test run cannot
+#     cancel a publish leg at its time limit (BL-2568).
 #
 # Native AOT cannot cross-compile between operating systems, so each package is built on
 # a runner of its own OS; osx-x64 builds on macos-15-intel, real x64 hardware (decision 3).
@@ -82,14 +83,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # fast-tests: the leg also runs the fast tests on its runner (ADR-0085, decision 4).
         # conformance: the conformance job runs against this leg's binary (decision 2).
         include:
           - { rid: win-x64,     runner: windows-latest,    archive: zip }
-          - { rid: win-arm64,   runner: windows-11-arm,    archive: zip,    fast-tests: true, conformance: true }
+          - { rid: win-arm64,   runner: windows-11-arm,    archive: zip,    conformance: true }
           - { rid: linux-x64,   runner: ubuntu-22.04,      archive: tar.gz, conformance: true }
-          - { rid: linux-arm64, runner: ubuntu-22.04-arm,  archive: tar.gz, fast-tests: true, conformance: true }
-          - { rid: osx-x64,     runner: macos-15-intel,    archive: tar.gz, fast-tests: true, conformance: true }
+          - { rid: linux-arm64, runner: ubuntu-22.04-arm,  archive: tar.gz, conformance: true }
+          - { rid: osx-x64,     runner: macos-15-intel,    archive: tar.gz, conformance: true }
           - { rid: osx-arm64,   runner: macos-latest,      archive: tar.gz, conformance: true }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
@@ -207,10 +207,6 @@ jobs:
           path: publish/surl${{ runner.os == 'Windows' && '.exe' || '' }}
           if-no-files-found: error
 
-      - name: Fast tests
-        if: matrix.fast-tests
-        run: dotnet test -c Release --filter "TestCategory!=Integration"
-
       - name: Package
         shell: bash
         run: |
@@ -250,6 +246,34 @@ jobs:
           name: ${{ env.MCP_PACKAGE }}
           path: ${{ env.MCP_PACKAGE }}
           if-no-files-found: error
+
+  # The fast tests on the three architectures ci.yml does not run them on (ADR-0085, decision 4;
+  # ci.yml covers windows-latest, ubuntu-latest and macos-latest). A job of its own, beside publish,
+  # so a slow runner cannot cancel a publish leg: on osx-x64 the tests took 6 to 26 minutes inside
+  # the publish job's 45 (BL-2568). Builds once, then tests with --no-build.
+  fast-tests:
+    name: Fast tests ${{ matrix.rid }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-arm64,   runner: windows-11-arm }
+          - { rid: linux-arm64, runner: ubuntu-22.04-arm }
+          - { rid: osx-x64,     runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Fast tests
+        run: dotnet test -c Release --no-build --filter "TestCategory!=Integration"
 
   conformance:
     name: Conformance against the published ${{ matrix.rid }}
@@ -317,6 +341,14 @@ jobs:
         env:
           SURL_EXECUTABLE: ${{ github.workspace }}/published/${{ matrix.executable || 'surl' }}
         run: dotnet test Conformance/Surl.Conformance.UnitTests -c Release --filter "FullyQualifiedName~Surl.Conformance"
+
+      - name: Curl-port checks against the published binary (BL-2563)
+        env:
+          SURL_EXECUTABLE: ${{ github.workspace }}/published/${{ matrix.executable || 'surl' }}
+        run: dotnet test Conformance/Surl.Conformance.CurlPort.UnitTests -c Release --filter "FullyQualifiedName~Surl.Conformance"
+
+      - name: Upstream test-case tests (BL-2562)
+        run: dotnet test Conformance/Surl.Conformance.UpstreamTestCases.UnitTests -c Release --filter "FullyQualifiedName~Surl.Conformance"
 
   # Packs Surl.Api (ADR-0099 decision 10), Surl.Mcp (ADR-0103 decision 7) and Surl.Console
   # (ADR-0191) as NuGet packages with the version surl gets, and keeps them as the nuget-packages
@@ -487,7 +519,7 @@ jobs:
 
   release:
     name: Create the GitHub release
-    needs: [publish, conformance, pass-rate, pack]
+    needs: [publish, fast-tests, conformance, pass-rate, pack]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

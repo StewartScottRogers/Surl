@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same cap on workers as the Conformance suite, for the same reason (BL-1090): these tests also start real processes. -->
+    <Compile Remove="$(MSBuildThisFileDirectory)..\..\MSTestSettings.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\MSTestSettings.cs" Link="MSTestSettings.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Helpers the Conformance suite owns and these tests also use (BL-2562). They are compiled into both
+      assemblies and stay internal in each, so neither assembly sees the other's copy.
+    -->
+    <Compile Include="..\Surl.Conformance.UnitTests\ArrivalOrderedReceivedLog.cs" Link="Shared\ArrivalOrderedReceivedLog.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\ClientBytesRelay.cs" Link="Shared\ClientBytesRelay.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\CurlVersionSamples.cs" Link="Shared\CurlVersionSamples.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\Http3GatewayCertificate.cs" Link="Shared\Http3GatewayCertificate.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\Libssh2KeyExchangeDefect.cs" Link="Shared\Libssh2KeyExchangeDefect.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\PinnedUpstreamCurl.cs" Link="Shared\PinnedUpstreamCurl.cs" />
+    <Compile Include="..\Surl.Conformance.UnitTests\SshTestKeys.cs" Link="Shared\SshTestKeys.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Curl-port checks play upstream test cases beside upstream curl through CaseRun and CaseClient (BL-2563). -->
+    <InternalsVisibleTo Include="Surl.Conformance.CurlPort.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The tracked upstream test input stays where it is, in Conformance\Surl.Conformance.UnitTests\UpstreamTestCases
+      (root CLAUDE.md and .claude\settings.json name that exact path; BL-2562, ADR-0206 log). It is copied beside
+      this assembly under the same relative names, so the tests read AppContext.BaseDirectory\UpstreamTestCases.
+    -->
+    <None Include="..\Surl.Conformance.UnitTests\UpstreamTestCases\data\**"
+          Link="UpstreamTestCases\data\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Surl.Conformance.UnitTests\UpstreamTestCases\certs\**"
+          Link="UpstreamTestCases\certs\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Surl.Conformance.UnitTests\UpstreamTestCases\COPYING;..\Surl.Conformance.UnitTests\UpstreamTestCases\SHA256SUMS"
+          Link="UpstreamTestCases\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Surl.Conformance.UpstreamTestCases.UnitLibrary\Surl.Conformance.UpstreamTestCases.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Conformance.UnitLibrary\Surl.Conformance.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Application\Surl.Api\Surl.Api.csproj" />
+    <ProjectReference Include="..\..\Application\Surl.Console\Surl.Console.csproj" />
+    <ProjectReference Include="..\..\Application\Surl.Mcp\Surl.Mcp.csproj" />
+    <ProjectReference Include="..\..\Cryptography\Surl.Kerberos.TestKdc.UnitLibrary\Surl.Kerberos.TestKdc.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Cryptography\Surl.TlsSrp.UnitLibrary\Surl.TlsSrp.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

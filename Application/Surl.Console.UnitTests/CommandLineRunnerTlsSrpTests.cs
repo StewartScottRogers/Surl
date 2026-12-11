@@ -6,6 +6,7 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Cryptography.Srp;
 using Surl.Networking;
 using Surl.Protocol.Abstractions;

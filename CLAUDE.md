@@ -229,9 +229,9 @@ and no `tests/`; do not create them.
 ```
 Surl/
 ├── Surl.slnx
-├── Application/           ← the three hosts Surl.Console, Surl.Api, Surl.Mcp (ADR-0098); Surl.Cli, Surl.Composition,
-│                            Surl.Mcp.UnitLibrary, Surl.Control
-├── Conformance/           ← Surl.Conformance
+├── Application/           ← the three hosts Surl.Console, Surl.Api, Surl.Mcp (ADR-0098); Surl.Cli, Surl.Cli.Help,
+│                            Surl.Composition, Surl.Composition.Stores, Surl.Mcp.UnitLibrary, Surl.Control
+├── Conformance/           ← Surl.Conformance, Surl.Conformance.UpstreamTestCases, Surl.Conformance.CurlPort
 ├── Cryptography/          ← Surl.Cryptography and its hand-built primitives (Surl.Cryptography.*), Surl.Tls13,
 │                            Surl.Tls13Stream, Surl.TlsSrp, Surl.Dtls, Surl.Kerberos, Surl.Kerberos.TestKdc
 ├── Foundation/            ← Surl.Protocol.Abstractions, Surl.Core, Surl.Networking, Surl.Content,
@@ -291,7 +291,7 @@ Each project folder may contain its own `CLAUDE.md` with project-specific rules;
   something false. The `align-and-document` agent owns this.
 - **`surl --aihelp` is how an agent learns the command line** - `surl --aihelp` for the
   overview and topic list, `surl --aihelp <topic>` or `surl --aihelp all` for the rest
-  (ADR-0046). Adding an option, a protocol server or a `SurlExitCode` member is not
+  (ADR-0046; ADR-0206: the help texts are `Surl.Cli.Help.UnitLibrary`'s, `AiHelpFactsTests` and `AiHelpTextTests` are `Surl.Cli.Help.UnitTests`', `CommandLineRunnerAiHelpTests` is `Surl.Console.UnitTests`'). Adding an option, a protocol server or a `SurlExitCode` member is not
   finished until its `--aihelp` facts and topic exist, and the completeness tests fail
   until they do:
   - an option needs its `OptionArgumentType`, which `WithArgument<T>` takes from its

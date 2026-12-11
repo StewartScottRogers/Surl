@@ -52,12 +52,13 @@ public sealed class ProtocolIsolationTests
     private const string ExtendedRedis = "Surl.Extended.Protocol.Redis.UnitLibrary";
     private const string ExtendedServerPrefix = "Surl.Extended.Protocol.";
     private const string Composition = "Surl.Composition.UnitLibrary";
+    private const string CompositionStores = "Surl.Composition.Stores.UnitLibrary";
 
     /// <summary>
     /// The composition roots (ADR-0099, decision 11): the hosts and the composition they share,
     /// which reference every protocol server and so may be referenced by none of them.
     /// </summary>
-    private static readonly string[] CompositionRoots = ["Surl.Console", Composition, "Surl.Api", "Surl.Mcp"];
+    private static readonly string[] CompositionRoots = ["Surl.Console", Composition, CompositionStores, "Surl.Api", "Surl.Mcp"];
 
     /// <summary>
     /// ADR-0002's table, with the rows and row references ADR-0048, ADR-0050, ADR-0051,
@@ -395,11 +396,26 @@ public sealed class ProtocolIsolationTests
     {
         var project = ProjectFile(RepositoryRoot(), Composition);
 
-        var hosts = CompositionRootReferences(ProjectReferences(project));
+        var hosts = CompositionRootReferences(ProjectReferences(project)).Where(root => root != CompositionStores).ToList();
 
         Assert.IsEmpty(
             hosts,
             $"{Composition} may reference no host (ADR-0099, decision 11): " + string.Join(", ", hosts));
+    }
+
+    [TestMethod]
+    public void CompositionStores_ReferencesNoHostNoCliAndNoComposition()
+    {
+        var project = ProjectFile(RepositoryRoot(), CompositionStores);
+
+        var forbidden = ProjectReferences(project)
+            .Where(referenced => CompositionRoots.Contains(referenced) || referenced == "Surl.Cli.UnitLibrary")
+            .ToList();
+
+        Assert.IsEmpty(
+            forbidden,
+            $"{CompositionStores} references no host, neither Surl.Cli nor Surl.Composition (ADR-0206, decision 4): "
+                + string.Join(", ", forbidden));
     }
 
     [TestMethod]

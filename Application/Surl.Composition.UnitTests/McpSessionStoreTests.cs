@@ -41,8 +41,4 @@ public sealed class McpSessionStoreTests
             new (StoreName, StoreChangeName, string?)[] { (StoreKind.Sessions, StoreChange.Reset, "mcp"), (StoreKind.Sessions, StoreChange.Restored, "mcp") },
             changes);
     }
-
-    [TestMethod]
-    public void For_NoServers_IsNull() =>
-        Assert.IsNull(McpSessionStoreRegistration.For([], new SurlEventStream(TimeProvider.System)));
 }

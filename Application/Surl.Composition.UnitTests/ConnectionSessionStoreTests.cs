@@ -49,8 +49,4 @@ public sealed class ConnectionSessionStoreTests
             },
             changes);
     }
-
-    [TestMethod]
-    public void For_NoServer_IsNull() =>
-        Assert.IsNull(ConnectionSessionStoreRegistration.For("signalr", isComposed: false, () => Task.CompletedTask, new SurlEventStream(TimeProvider.System)));
 }

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Surl.Api;
 using Surl.Cli;
+using Surl.Cli.Help;
 using Surl.McpServing;
 using Surl.Protocol.Abstractions;
 

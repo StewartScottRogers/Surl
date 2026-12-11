@@ -6,7 +6,7 @@ public sealed class UpstreamTestCaseClientRunTests
     [TestMethod]
     public void From_UpstreamRun_CarriesItsExitCodeOutputAndError()
     {
-        var run = UpstreamCurlRunResult.Exited(UpstreamTestCaseSelectorTests.ReferencePins()[0], 7, [1, 2], "e");
+        var run = UpstreamCurlRunResult.Exited(PinnedUpstreamCurl.ReferencePins()[0], 7, [1, 2], "e");
 
         var clientRun = UpstreamTestCaseClientRun.From(run);
 
@@ -17,23 +17,8 @@ public sealed class UpstreamTestCaseClientRunTests
     }
 
     [TestMethod]
-    public void From_PortRunStoppedAtItsTimeout_HasNoExitCode()
-    {
-        var port = CurlPortClientLocatorTests.Pin("/curl-port/curl", [0x4D]);
-        var run = CurlPortClientRunResult.StoppedAtTimeout(port, [3], "late");
-
-        var clientRun = UpstreamTestCaseClientRun.From(run);
-
-        Assert.IsNull(clientRun.ExitCode);
-        Assert.IsTrue(clientRun.TimedOut);
-        CollectionAssert.AreEqual(new byte[] { 3 }, clientRun.StandardOutput);
-        Assert.AreEqual("late", clientRun.StandardError);
-    }
-
-    [TestMethod]
     public void From_NullRun_Throws()
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => UpstreamTestCaseClientRun.From((UpstreamCurlRunResult)null!));
-        Assert.ThrowsExactly<ArgumentNullException>(() => UpstreamTestCaseClientRun.From((CurlPortClientRunResult)null!));
     }
 }

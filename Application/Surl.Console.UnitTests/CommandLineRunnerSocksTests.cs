@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Networking;
 using Surl.Protocol.Abstractions;
 
