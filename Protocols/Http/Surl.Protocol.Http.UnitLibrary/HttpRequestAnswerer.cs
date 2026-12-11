@@ -184,7 +184,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
 
     // The path of an origin-form target, or of an absolute-form one (RFC 9112, section 3.2.2),
     // without its query. An absolute-form target with no path is "/".
-    private static string RequestPath(string requestTarget)
+    internal static string RequestPath(string requestTarget)
     {
         var path = requestTarget;
         if (requestTarget.StartsWith(AbsoluteFormPrefix, StringComparison.OrdinalIgnoreCase))
@@ -339,7 +339,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         var now = Now();
         var lastModified = FormatHttpDate(status.LastModifiedUtc < now ? status.LastModifiedUtc : now);
         var lastModifiedUtc = status.LastModifiedUtc < now ? status.LastModifiedUtc : now;
-        var eTag = ETagOf(status);
+        var eTag = status.StrongETag();
         if (ConditionAnswer(request, lastModifiedUtc, eTag, challenges) is { } conditionAnswer)
         {
             return conditionAnswer;

@@ -35,6 +35,7 @@ public static class ScriptedResponseStoreRegistration
                 new StoreArgument("path", StoreArgumentType.Text, true, "The request path to match, without its query: literal text in which * matches any run of characters."),
                 new StoreArgument("status", StoreArgumentType.Integer, false, "The response status, 200 to 599; 200 when not given."),
                 new StoreArgument("body", StoreArgumentType.Text, false, "The response body, UTF-8; none when not given."),
+                new StoreArgument("body_base64", StoreArgumentType.Text, false, "The response body as base64, for bytes that are not UTF-8 text (up to 1 MiB decoded); not with body; the Content-Type is application/octet-stream unless content_type is given."),
                 new StoreArgument("content_type", StoreArgumentType.Text, false, "The Content-Type of the body; text/plain; charset=utf-8 when not given."),
                 new StoreArgument("headers", StoreArgumentType.Text, false, "More response header fields, one Name: value per line."),
                 new StoreArgument("times", StoreArgumentType.Integer, false, "How many requests the route answers before it stops matching; every request when not given."),
@@ -94,15 +95,7 @@ public static class ScriptedResponseStoreRegistration
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            var route = responses.Add(
-                values.Text("method")!,
-                values.Text("path")!,
-                (int)Math.Clamp(values.Integer("status") ?? 200, int.MinValue, int.MaxValue),
-                values.Text("body"),
-                values.Text("content_type"),
-                values.Text("headers"),
-                values.Integer("times") is { } times ? (int)Math.Clamp(times, int.MinValue, int.MaxValue) : null,
-                values.Flag("keep_on_reset"));
+            var route = AddRoute(responses, values);
             events.Publish(new StoreChangedEvent(Name, StoreChange.Seeded, route.Id, route.Body.Length, null));
             return Task.CompletedTask;
         }
@@ -110,6 +103,50 @@ public static class ScriptedResponseStoreRegistration
         {
             throw new StoreOperationRefusedException(refusal.Message);
         }
+    }
+
+    // body_base64 is Text the store decodes (ADR-0201 amendment 2026-12-11); a refusal names the argument, never its value.
+    private static ScriptedHttpRoute AddRoute(ScriptedHttpResponses responses, StoreArgumentValues values)
+    {
+        var status = (int)Math.Clamp(values.Integer("status") ?? 200, int.MinValue, int.MaxValue);
+        var times = values.Integer("times") is { } timesGiven ? (int)Math.Clamp(timesGiven, int.MinValue, int.MaxValue) : (int?)null;
+        var bodyBase64 = values.Text("body_base64");
+        if (bodyBase64 is null)
+        {
+            return responses.Add(values.Text("method")!, values.Text("path")!, status, values.Text("body"), values.Text("content_type"), values.Text("headers"), times, values.Flag("keep_on_reset"));
+        }
+
+        if (values.Text("body") is not null)
+        {
+            throw new ArgumentException("Give body or body_base64, not both.");
+        }
+
+        return responses.AddBytesBody(
+            values.Text("method")!,
+            values.Text("path")!,
+            status,
+            DecodeBase64Body(bodyBase64),
+            values.Text("content_type") ?? "application/octet-stream",
+            values.Text("headers"),
+            times,
+            values.Flag("keep_on_reset"));
+    }
+
+    private static byte[] DecodeBase64Body(string bodyBase64)
+    {
+        byte[] decoded;
+        try
+        {
+            decoded = Convert.FromBase64String(bodyBase64);
+        }
+        catch (FormatException)
+        {
+            throw new ArgumentException("body_base64 is not valid base64.");
+        }
+
+        return decoded.Length > ScriptedHttpResponses.MaxResponseBodyBytes
+            ? throw new ArgumentException($"body_base64 decodes to more than the {ScriptedHttpResponses.MaxResponseBodyBytes} bytes a route holds.")
+            : decoded;
     }
 
     private static Task WriteRoutes(IReadOnlyList<(ScriptedHttpRoute Route, int? Remaining)> routes, IStoreResultWriter writer)

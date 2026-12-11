@@ -1,0 +1,45 @@
+---
+id: BL-2637
+title: Add the options the OpenID Connect flows need: signing key, redirect URIs and users
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2634, BL-2635, BL-2636]
+touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/OpenIdConnectOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2637 — Add the options the OpenID Connect flows need: signing key, redirect URIs and users
+
+## Goal
+
+`surl` takes the OpenID Connect options ADR-0211 names, for example:
+- a signing key file;
+- each client's redirect URIs;
+- which accounts are the provider's users.
+
+With them, the discovery, code, device and refresh flows run against a key and users the test chose.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 24. ADR-0211 (BL-2623) fixes the names, grammar and refusals. BL-2632 to BL-2636 built the flows.
+
+A key file is read at start through `SurlServerCompositionSeams.ReadStartFile`, as `--key` is. A path option must be classified in `Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs`, or `CommandLinePathMembersTests` fails and `surl-mcp`'s root confinement would miss it.
+
+Oracle: specification (ADR-0210).
+
+## Acceptance criteria
+
+- [ ] `OpenIdConnectOptionTests` covers each option's valid forms and refusals. An unreadable or wrong-type key file is the exit code ADR-0211 names, with a message naming the file.
+- [ ] With a key file given, the JWKS publishes that key's public half (a composition-level test).
+- [ ] Every path-holding option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
+- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and both `CLAUDE.md` files name the options and members.
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.
+- 2026-12-11: ADR-0211: owns every option of ADR-0211 decision 4 and `--oauth2-seed` (decision 8): `--oauth2-public-client`, `--oauth2-redirect-uri`, `--oauth2-user`, `--oauth2-signing-key` (unreadable file `CouldNotReadFile` 37, wrong type or weak key `CertificateProblem` 58), `--oauth2-issuer`, `--oauth2-token-format`, `--oauth2-refresh-lifetime`, `--oauth2-allow-plain-pkce`, `--oauth2-seed`. Loosenings that warn: `--oauth2-allow-plain-pkce`, `--oauth2-seed`. Criteria added: the warnings are written at start (tests); `--oauth2-user` refuses an unknown account or claim.

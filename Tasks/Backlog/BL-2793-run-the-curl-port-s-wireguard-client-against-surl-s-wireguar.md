@@ -1,0 +1,34 @@
+---
+id: BL-2793
+title: Run the Curl port's WireGuard client against Surl's WireGuard peer and assert on the tunnel event
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2713]
+touches: [Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortClientTunnelsSurlWireGuardTests.cs]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2793 — Run the Curl port's WireGuard client against Surl's WireGuard peer and assert on the tunnel event
+
+## Goal
+
+A live Curl port client establishes a WireGuard tunnel to `surl`, and the test asserts on the tunnel layer's events: the handshake completed and packets were carried.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 10. ADR-0219 (BL-2703) is the design. ADR-0210 decision 2, kind C, lets the Curl port be an `Integration` client of this server, `CurlPortClientTunnelsSurlWireGuardTests` in `Surl.Conformance.CurlPort.UnitTests`, pinned by SHA-256 in `CurlPortBuilds.json`. The test starts the peer with `--wireguard-private-key` and the client's public key, and an inner `http` listener, runs the port's client with a wg-quick configuration, then asserts only on the instance's `LoginJudgedEvent` (`wireguard`, accepted) and `TunnelSessionEvent` (`established`, then `ended` with `PacketsReceived` above 0). It never asserts on the port's output or on the tunnelled HTTP, which an original server's own tests prove, and the port is never an expected value (ADR-0003). Inconclusive when the pinned port build is absent.
+
+## Acceptance criteria
+
+- [ ] `CurlPortClientTunnelsSurlWireGuardTests` is an `Integration` test that starts `surl` with the peer and runs the pinned Curl port client through it (a test).
+- [ ] It asserts the accepted `LoginJudgedEvent` and a `TunnelSessionEvent` `established` and `ended` with packets received, and nothing the port prints or the tunnelled HTTP bytes (a test).
+- [ ] It is Inconclusive, not failed, when the pinned port build is absent (a test).
+- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

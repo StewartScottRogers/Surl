@@ -1,0 +1,35 @@
+---
+id: BL-2775
+title: Expose --accept-ch and --vary to the in-process hosts
+priority: Low
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2774, BL-2619]
+touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.ClientHints.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2775 — Expose --accept-ch and --vary to the in-process hosts
+
+## Goal
+
+A .NET test sets the client-hint rules with the `SurlServerOptions` members ADR-0226 names, and an agent passes the options through `start_server`'s `arguments`.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 22 (the agent twin "today ... the same file is served whatever they say"). BL-2774 added the options.
+
+## Acceptance criteria
+
+- [ ] The members exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
+- [ ] A test in `SurlServerTests.ClientHints.cs` fetches `/` through the fake listener with and without `Sec-CH-UA-Mobile: ?1` and gets the two files, each with `Vary`.
+- [ ] A test in `StartServerToolTests.cs` starts with the options in `arguments`, and `get_exchanges` shows `Accept-CH` and the mobile file served.
+- [ ] `Application/Surl.Api/CLAUDE.md` names the members.
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

@@ -16,7 +16,10 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
 - The tools, each a static class whose `Create(RunningSurlServers)` returns an `McpTool` with its hand-written
   description and input schema:
   - `StartServerTool` (`start_server`): `listen_urls`, `arguments` (surl's own words), `files` (UTF-8 text),
-    `files_base64` and `cookies` (at most 64, each the text `--set-cookie` takes, passed to
+    `files_base64`, `seeds` (at most 64 `--seed` items, each `<store>:<operation>;key=value;...`, passed in order to
+    `SurlServerOptions.Seeds` before any `--seed` in `arguments`; ADR-0201 amendment 2026-12-11, BL-2613; a seed the
+    store refuses is the `SurlSeedRefusedException` result below, a malformed one the start refusal with `surl`'s
+    `--seed` text) and `cookies` (at most 64, each the text `--set-cookie` takes, passed to
     `SurlServerOptions.Cookies`, ADR-0189; a bad entry is the start refusal below with `surl`'s
     `option --set-cookie: ...` text). It checks the listen URLs and words with `StartServerSafetyCheck`, then
     starts with exchanges recorded
@@ -49,7 +52,7 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
     `stop_server`. Its description names the cut (65536 bytes of each exchange, 1 MiB in all) and the `is_cut`,
     `shown_bytes` and `recorded_bytes` members, building the numbers from `RecordedExchangeWriter`'s constants (BL-1550).
   - `GetEventsTool` (`get_events`): `server_id`, `after_sequence`, `kinds` (derived from the event records, `EventToolFilter.AllKinds`; today `exchange_started`,
-    `exchange_ended`, `login_judged`, `store_changed`, `fault_applied`, `hook_failed`, `consumer_group_changed`, `cookie_received`; `exchange_bytes` is in the enum too but is never kept, so it finds nothing and its description says so, BL-1551), `scheme`, `listen_url`,
+    `exchange_ended`, `login_judged`, `store_changed`, `fault_applied`, `hook_failed`, `consumer_group_changed`, `cookie_received`, `tunnel_session`; `exchange_bytes` is in the enum too but is never kept, so it finds nothing and its description says so, BL-1551), `scheme`, `listen_url`,
     `account`, `store` (any valid store name the server holds, BL-2518: a string in the schema, not an enum; one no store holds is `isError` `the server holds no store named '<name>'`, a malformed one `store must be a lower-case name of letters, digits and single underscores`), `name` (a store change's name, exactly or as a
     segment prefix), `change` (a store change's name, BL-2497, ADR-0200 decision 6: any valid `StoreChangeName`, passed
     to `Surl.Api` as `SurlEventQuery.Change`, so only a `store_changed` event of that change matches; an invalid one is `isError`

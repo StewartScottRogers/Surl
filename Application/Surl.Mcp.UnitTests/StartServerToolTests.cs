@@ -13,6 +13,32 @@ public sealed class StartServerToolTests
 
     public TestContext TestContext { get; set; } = null!;
 
+    // BL-2619 (ADR-0209 decision 7): --add-header travels in start_server's arguments.
+    [TestMethod]
+    public async Task StartServer_AddHeaderInArguments_PutsTheFieldInTheAnswerGetExchangesShows()
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            "GET /hello.txt HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            files = new { hello_txt = "x" },
+            arguments = new[] { "--allow-anonymous", "--add-header", "*=Cache-Status: surl; hit" },
+        }).Replace("hello_txt", "hello.txt", StringComparison.Ordinal);
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.Contains(sent, "Cache-Status: surl; hit");
+    }
+
     [TestMethod]
     public void Description_NamesTheFourMiBMessageLimitAndPointsAtPutFile()
     {
@@ -190,6 +216,35 @@ public sealed class StartServerToolTests
             host.StartServer, """{"listen_urls": ["http://0.0.0.0:0"]}""", TestContext.CancellationToken);
 
         Assert.IsFalse(result.IsError);
+    }
+
+    [TestMethod]
+    public async Task Handler_ABastionWithTcpForwarding_StartsAndTheStartLogShowsTheWarning()
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["sftp://127.0.0.1:0"], "arguments": ["--throwaway-hostkey", "--allow-tcp-forwarding"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsFalse(result.IsError);
+        Assert.Contains(
+            "surl: warning: --allow-tcp-forwarding: a logged-in SSH client may open TCP connections to loopback",
+            Strings(result.StructuredContent!.Value, "log_lines"));
+    }
+
+    [TestMethod]
+    public async Task Handler_ABastionForwardingToANonLoopbackDestination_IsRefusedWithoutAllowNonLoopback()
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["sftp://127.0.0.1:0"], "arguments": ["--throwaway-hostkey", "--allow-tcp-forwarding", "--tcp-forwarding-destination", "*"]}""",
+            TestContext.CancellationToken);
+
+        AssertRefused(result, "the forwarding destination * is not loopback");
     }
 
     [TestMethod]
@@ -445,6 +500,31 @@ public sealed class StartServerToolTests
     [TestMethod]
     public void Create_NullServers_Throws() =>
         Assert.ThrowsExactly<ArgumentNullException>(() => StartServerTool.Create(null!));
+
+    // BL-2755: a TLSA line (RFC 6698 section 2.2) in dns_zones is held and listed back in presentation form.
+    [TestMethod]
+    public async Task Handler_DnsZoneWithATlsaLine_IsListedBackWithTheTlsaRecordInPresentationForm()
+    {
+        const string digest = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
+        var zoneText = "$TTL 3600\n@ IN SOA ns.example.com. host.example.com. 1 7200 3600 1209600 300\n"
+            + $"_443._tcp.www IN TLSA 3 1 1 {digest}\n";
+        await using var host = new McpTestHost(null, areExtensionsTurnedOn: true);
+
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            JsonSerializer.Serialize(new
+            {
+                listen_urls = new[] { "dns://127.0.0.1:0" },
+                arguments = new[] { "--allow-anonymous" },
+                dns_zones = new[] { new { apex = "example.com", zone_text = zoneText } },
+            }),
+            TestContext.CancellationToken);
+        var zone = await McpTestHost.CallAsync(host.ReadZone, """{"server_id": "s1", "apex": "example.com"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        Assert.IsFalse(zone.IsError, zone.TextContent.FirstOrDefault());
+        StringAssert.Contains(zone.StructuredContent!.Value.GetProperty("zone").GetString()!, $"TLSA 3 1 1 {digest}");
+    }
 
     private static string[] Strings(JsonElement structured, string name) =>
         [.. structured.GetProperty(name).EnumerateArray().Select(item => item.GetString()!)];

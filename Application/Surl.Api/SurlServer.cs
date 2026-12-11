@@ -481,6 +481,7 @@ public sealed partial class SurlServer : IAsyncDisposable
         {
             DataDirectoryFileSystem = host.DataDirectoryFileSystem,
             ReadStartFile = host.ReadStartFile,
+            IntermediateStoreLeases = host.IntermediateStoreLeases,
             CanOpenShareDirectory = host.CanOpenDataDirectory,
             ShareFileSystem = host.DataDirectoryFileSystem,
             ContentWithoutDataDirectory = await InMemoryFiles.ComposeAsync(options.Files, timeProvider, cancellationToken),

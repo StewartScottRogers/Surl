@@ -1,0 +1,36 @@
+---
+id: BL-2767
+title: Answer STOMP v12.stomp on the WebSocket server
+priority: Low
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2764]
+touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2767 — Answer STOMP v12.stomp on the WebSocket server
+
+## Goal
+
+When a client chooses `v12.stomp`, the WebSocket server answers its opening messages and sends the events ADR-0225 names, through the subprotocol seam BL-2764 built.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 21. ADR-0225 (BL-2763) decides where this handler lives (planning: in `Surl.Protocol.Ws`) and where its events come from. If ADR-0225 places it elsewhere, change this task's touches to that project before starting.
+
+Oracle: specification: STOMP 1.2 (stomp.github.io/stomp-specification-1.2.html): `CONNECT` or `STOMP` and `CONNECTED` with `version:1.2`, `SUBSCRIBE` with `id` and `destination`, `MESSAGE` with `subscription` and `message-id`, `SEND`, `RECEIPT`, `ERROR`, `DISCONNECT`, NULL-terminated frames. Test messages are written from that document. Message content is never judged by a client's output.
+
+## Acceptance criteria
+
+- [ ] `CONNECT` gets `CONNECTED`; `SUBSCRIBE` to a destination gets each message ADR-0225 names as `MESSAGE`; a `SEND` with `receipt` gets `RECEIPT` (tests).
+- [ ] A frame before `CONNECT` and a malformed frame each get `ERROR` and a close (tests).
+- [ ] Each message received and sent is published on the event stream as ADR-0225 names it (a test).
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

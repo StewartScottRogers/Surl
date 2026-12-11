@@ -25,6 +25,7 @@ using Surl.Protocol.Abstractions;
 using Surl.Protocol.Http;
 using Surl.Protocol.Ldap;
 using Surl.TlsSrp;
+using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
 namespace Surl.Composition;
 
@@ -36,8 +37,12 @@ public static partial class SurlServerComposition
         SurlCommandLine commandLine, SurlServerCompositionSeams seams, BoundProxyEndPoints boundProxyEndPoints)
     {
         var rule = ProxyComposition.ComposeAllowedOriginRule(commandLine, boundProxyEndPoints);
-        return seams.CreateOriginConnector is { } create ? create(rule) : new SocketOriginConnector(rule, seams.TimeProvider);
+        return CreateOriginConnector(seams, rule);
     }
+
+    // The host's seam when it gives one, else a socket connector on the one clock; the SSH forwarding takes its own over its own rule.
+    private static IOriginConnector CreateOriginConnector(SurlServerCompositionSeams seams, AllowedOriginRule rule) =>
+        seams.CreateOriginConnector is { } create ? create(rule) : new SocketOriginConnector(rule, seams.TimeProvider);
 
     private static SurlServerStart ComposeServing(
         SurlCommandLine commandLine,
@@ -49,12 +54,14 @@ public static partial class SurlServerComposition
         QuicCertificateSource quicCertificateSource,
         IDisposable? dataDirectoryLock,
         BoundProxyEndPoints boundProxyEndPoints,
-        ScriptedHttpResponses? scriptedResponses = null)
+        ScriptedHttpResponses? scriptedResponses = null,
+        OpenIdProviderHost? openIdProvider = null)
     {
         ServerTlsComposition tls;
         try
         {
-            tls = ServerTlsComposition.Compose(commandLine, seams.TimeProvider, seams.ReadStartFile);
+            tls = ServerTlsComposition.Compose(
+                commandLine, seams.TimeProvider, seams.ReadStartFile, intermediateStoreLeases: seams.IntermediateStoreLeases);
         }
         catch (TlsFileLoadException failure)
         {
@@ -77,7 +84,7 @@ public static partial class SurlServerComposition
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
-            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses)]
+            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider)]
             : servers;
         return new SurlServerStart(
             null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints));
@@ -93,7 +100,8 @@ public static partial class SurlServerComposition
         QuicServerCertificate quicCertificate,
         IReadOnlyList<X509Certificate2> clientTrustAnchors,
         TimeProvider timeProvider,
-        ScriptedHttpResponses? scriptedResponses) =>
+        ScriptedHttpResponses? scriptedResponses,
+        OpenIdProviderHost? openIdProvider) =>
         new(
             contentStore,
             policy,
@@ -104,5 +112,11 @@ public static partial class SurlServerComposition
             commandLine.Cookies)
         {
             ScriptedResponses = scriptedResponses,
+            ResponseHeaders = ComposeResponseHeaders(commandLine),
+            OpenIdProvider = openIdProvider,
         };
+
+    /// <summary>The HTTP servers' own form of every <c>--add-header</c>, in command-line order (ADR-0209).</summary>
+    private static ResponseHeaderDefinition[] ComposeResponseHeaders(SurlCommandLine commandLine) =>
+        [.. commandLine.ResponseHeaders.Select(header => new ResponseHeaderDefinition(header.PathPattern, header.Name, header.Value))];
 }

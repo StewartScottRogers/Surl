@@ -63,7 +63,10 @@ Public, what a server uses:
   `ReadClientSettingsAsync`, `ReadCapsuleAsync` (every type returned, the handler drops unknown
   ones; past `--max-message` resets `H3_EXCESSIVE_LOAD`, a FIN inside one `H3_MESSAGE_ERROR`),
   `WriteCapsuleAsync` (one `DATA` frame), `ReceiveDatagramAsync` (128 wait, oldest dropped),
-  `SendDatagramAsync` (quarter stream ID prefixed), `AcceptStreamAsync` and
+  `SendDatagramAsync` (quarter stream ID prefixed), `SendHttpDatagramAsync` (BL-2687: a QUIC
+  `DATAGRAM` when the client sent `H3_DATAGRAM` = 1 and the frame fits its `max_datagram_frame_size`,
+  else a `DATAGRAM` capsule, else dropped and `false`; the proxy's way to send, since it never requires
+  datagrams), `AcceptStreamAsync` and
   `OpenUnidirectionalStreamAsync` (type and session ID written first); and (BL-894)
   `CloseConnection` (the whole connection, `CONNECTION_CLOSE` with the handler's code, e.g.
   `WT_REQUIREMENTS_NOT_MET` cast to `Http3ErrorCode`), `IsShuttingDown` and `AddShutdownWrite`

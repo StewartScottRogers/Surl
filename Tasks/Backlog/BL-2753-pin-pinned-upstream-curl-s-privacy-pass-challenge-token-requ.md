@@ -1,0 +1,39 @@
+---
+id: BL-2753
+title: Pin pinned upstream curl's Privacy Pass challenge, token request and redemption against surl
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2750]
+touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlRedeemsAPrivateTokenAtSurlTests.cs]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2753 — Pin pinned upstream curl's Privacy Pass challenge, token request and redemption against surl
+
+## Goal
+
+An `Integration` test class shows pinned upstream curl 8.21.0 doing the whole exchange against `surl`'s issuer and origin, with the test doing the client's cryptography in C#:
+1. curl gets the `401` challenge;
+2. curl posts a `TokenRequest` built by the test (`--data-binary @file -H "Content-Type: application/private-token-request"`) and receives the `TokenResponse`;
+3. curl redeems the finalized token with `-H "Authorization: PrivateToken token=..."` and is served `200`;
+4. a second redemption is refused.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 18.
+
+Oracle: the server is judged by RFC 9577 and RFC 9578 (ADR-0210, ADR-0224). The requests are upstream curl's. The reference win-x64 build in `UpstreamCurlBuilds.json` (SHA-256 0E773709...8778; `--help all` read 2026-12-11) has `--data-binary` and `-H` but no `--privacy-pass`. Record each request with `Record-CurlExchange.ps1` first. Never use the Curl port.
+
+## Acceptance criteria
+
+- [ ] `UpstreamCurlRedeemsAPrivateTokenAtSurlTests` holds the cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
+- [ ] Each case checks curl's exit code, the status and the `WWW-Authenticate` value, and the token response finalizes to a valid token in the test.
+- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

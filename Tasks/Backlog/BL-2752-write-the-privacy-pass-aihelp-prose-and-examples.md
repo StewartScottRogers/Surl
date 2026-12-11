@@ -1,0 +1,39 @@
+---
+id: BL-2752
+title: Write the Privacy Pass --aihelp prose and examples
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2750, BL-2743]
+touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Auth.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Auth.cs]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2752 — Write the Privacy Pass --aihelp prose and examples
+
+## Goal
+
+The `--aihelp` topic ADR-0224 names (planning: `auth`) explains the issuer and origin options:
+- the challenge;
+- the token type;
+- the spent-token rule;
+- where the key comes from.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 18. BL-2750 added the options.
+
+Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows`. Upstream curl has no `--privacy-pass`, so the example shows upstream curl getting the `401` challenge. If ADR-0224 chooses a topic other than `auth`, change this task's touches to that topic's files before starting. This task depends on BL-2743 only because both edit the auth topic's files.
+
+## Acceptance criteria
+
+- [ ] The prose names the options, the challenge, the token type, the spent-token rule and the key source.
+- [ ] One example shows a chosen path answered with the challenge.
+- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

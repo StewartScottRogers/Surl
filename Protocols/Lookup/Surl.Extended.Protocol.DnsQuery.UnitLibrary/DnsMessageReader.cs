@@ -35,6 +35,7 @@ public static class DnsMessageReader
             cursor.ReadUInt16(), cursor.ReadUInt16(), cursor.ReadUInt16(), cursor.ReadName()),
         [DnsRecordType.OPT] = ReadOptions,
         [DnsRecordType.CAA] = ReadCertificationAuthorityAuthorization,
+        [DnsRecordType.TLSA] = ReadTlsa,
     };
 
     /// <summary>Reads <paramref name="message"/>, one whole DNS message.</summary>
@@ -159,6 +160,9 @@ public static class DnsMessageReader
 
         return new DnsOptData(options);
     }
+
+    private static DnsTlsaData ReadTlsa(DnsMessageCursor cursor) =>
+        new(cursor.ReadUInt8(), cursor.ReadUInt8(), cursor.ReadUInt8(), cursor.ReadBytes(cursor.Limit - cursor.Position));
 
     private static DnsCertificationAuthorityAuthorizationData ReadCertificationAuthorityAuthorization(DnsMessageCursor cursor)
     {

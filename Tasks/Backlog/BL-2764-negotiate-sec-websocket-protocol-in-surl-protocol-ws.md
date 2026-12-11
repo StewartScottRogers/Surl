@@ -1,0 +1,38 @@
+---
+id: BL-2764
+title: Negotiate Sec-WebSocket-Protocol in Surl.Protocol.Ws
+priority: Low
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2763]
+touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2764 — Negotiate Sec-WebSocket-Protocol in Surl.Protocol.Ws
+
+## Goal
+
+The WebSocket server is given the subprotocols it serves, through the seam ADR-0225 decides. It picks the first one the client offers in `Sec-WebSocket-Protocol` that it serves, names it in the `101`, and hands the session to that subprotocol's handler. When none match, it answers as ADR-0225 says. The chosen subprotocol is published.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 21. ADR-0225 (BL-2763) is the design. `WebSocketUpgradeResponder` builds the `101`, and `WsProtocolServer` runs the session. Subprotocol handlers come in BL-2765 to BL-2767; here a test handler is used.
+
+Oracle: upstream curl and RFC 6455 sections 1.9, 4.2.2 and 11.3.4 (field syntax, comma-separated tokens, the server echoes exactly one). BL-2771 pins pinned upstream curl 8.21.0's handshake.
+
+## Acceptance criteria
+
+- [ ] An offer `Sec-WebSocket-Protocol: a, b` with `b` served gets a `101` with `Sec-WebSocket-Protocol: b`, and the test handler runs (a test).
+- [ ] An offer of nothing served gets the `101` ADR-0225 decides, without the field (a test).
+- [ ] A malformed field is handled as RFC 6455 and ADR-0225 say (a test).
+- [ ] With no subprotocols configured, the server behaves exactly as before, echo included (a test).
+- [ ] The chosen subprotocol is published on the event stream (a test).
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

@@ -99,6 +99,7 @@ public sealed class SshProtocolServer : IConnectionProtocolServer
     private readonly ISshAuthenticationPolicy authenticationPolicy;
     private readonly SshReExchangeLimits reExchangeLimits;
     private readonly ISshChannelHandlers channelHandlers;
+    private readonly SshTcpForwarding? tcpForwarding;
 
     /// <summary>
     /// Creates an SSH server that serves <paramref name="hostKeys"/>, offers <paramref name="offer"/>
@@ -133,6 +134,29 @@ public sealed class SshProtocolServer : IConnectionProtocolServer
     }
 
     /// <summary>
+    /// Creates a server that serves <paramref name="contentStore"/> over SCP and SFTP and opens
+    /// <c>direct-tcpip</c> channels as <paramref name="tcpForwarding"/> allows (RFC 4254, section
+    /// 7.2; ADR-0051 Amendment 3).
+    /// </summary>
+    /// <param name="hostKeys">The host keys.</param>
+    /// <param name="offer">The algorithms offered.</param>
+    /// <param name="authenticationPolicy">The login.</param>
+    /// <param name="randomSource">The randomness.</param>
+    /// <param name="contentStore">The files served.</param>
+    /// <param name="tcpForwarding">The destinations a client may open channels to and how they are reached.</param>
+    public SshProtocolServer(
+        SshHostKeySet hostKeys,
+        SshAlgorithmOffer offer,
+        ISshAuthenticationPolicy authenticationPolicy,
+        ISshRandomSource randomSource,
+        ContentStore contentStore,
+        SshTcpForwarding tcpForwarding)
+        : this(hostKeys, offer, authenticationPolicy, randomSource, SshReExchangeLimits.Default, new SshContentChannelHandlers(contentStore), tcpForwarding)
+    {
+        ArgumentNullException.ThrowIfNull(tcpForwarding);
+    }
+
+    /// <summary>
     /// Creates an SSH server that re-keys itself at <paramref name="reExchangeLimits"/>.
     /// </summary>
     /// <param name="hostKeys">The host keys; <paramref name="offer"/>'s host-key algorithms are theirs.</param>
@@ -144,6 +168,7 @@ public sealed class SshProtocolServer : IConnectionProtocolServer
     /// The handlers an accepted <c>exec</c> or <c>subsystem</c> goes to;
     /// <see cref="SshNoChannelHandlers"/> when <see langword="null"/>.
     /// </param>
+    /// <param name="tcpForwarding">The <c>direct-tcpip</c> channels allowed, or <see langword="null"/> to refuse them all.</param>
     /// <exception cref="ArgumentException"><paramref name="offer"/> names a host-key algorithm no key in <paramref name="hostKeys"/> signs with.</exception>
     internal SshProtocolServer(
         SshHostKeySet hostKeys,
@@ -151,7 +176,8 @@ public sealed class SshProtocolServer : IConnectionProtocolServer
         ISshAuthenticationPolicy authenticationPolicy,
         ISshRandomSource randomSource,
         SshReExchangeLimits reExchangeLimits,
-        ISshChannelHandlers? channelHandlers = null)
+        ISshChannelHandlers? channelHandlers = null,
+        SshTcpForwarding? tcpForwarding = null)
     {
         ArgumentNullException.ThrowIfNull(hostKeys);
         ArgumentNullException.ThrowIfNull(offer);
@@ -169,6 +195,7 @@ public sealed class SshProtocolServer : IConnectionProtocolServer
         this.authenticationPolicy = authenticationPolicy;
         this.reExchangeLimits = reExchangeLimits;
         this.channelHandlers = channelHandlers ?? SshNoChannelHandlers.Instance;
+        this.tcpForwarding = tcpForwarding;
     }
 
     /// <summary>
@@ -202,7 +229,7 @@ public sealed class SshProtocolServer : IConnectionProtocolServer
                 () => headTimeout.CancelAfter(Timeout.InfiniteTimeSpan),
                 offer.AllowsWeakAlgorithms,
                 LoginExchange.Of(context));
-            var connectionProtocol = new SshConnectionProtocol(transport, authentication, channelHandlers, context);
+            var connectionProtocol = new SshConnectionProtocol(transport, authentication, channelHandlers, context, tcpForwarding);
 
             // However the message loop ends, every channel ends and its handler returns before
             // the loop's outcome - its exception included - is taken up below.

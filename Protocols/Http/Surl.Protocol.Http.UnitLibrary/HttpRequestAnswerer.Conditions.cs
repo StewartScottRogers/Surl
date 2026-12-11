@@ -27,11 +27,6 @@ internal sealed partial class HttpRequestAnswerer
         "ddd MMM  d HH':'mm':'ss yyyy",
     ];
 
-    // The strong entity-tag of a file: its last-write time in UTC ticks and its length, in lower-case
-    // hexadecimal (ADR-0184, decision 2). It reads no body and is not clamped to the clock.
-    private static string ETagOf(ContentFileStatus status) =>
-        string.Create(CultureInfo.InvariantCulture, $"\"{status.LastModifiedUtc.UtcTicks:x}-{status.Length:x}\"");
-
     // The 304 or 412 the request's conditions decide, or null when the file is served. The
     // modification time is compared at the second precision Last-Modified is sent at.
     private HttpAnswer? ConditionAnswer(HttpRequest request, DateTimeOffset lastModified, string eTag, IReadOnlyList<string> challenges)

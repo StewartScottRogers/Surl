@@ -82,6 +82,21 @@ public sealed partial class SurlServerTests
         Assert.IsFalse(Encoding.ASCII.GetBytes(reply).AsSpan().IndexOf("Content-Length"u8) >= 0);
     }
 
+    [TestMethod]
+    public async Task SeedOption_AddRouteWithBodyBase64_AnswersTheDecodedBytes()
+    {
+        var seams = new ApiTestSeams();
+        var options = AnonymousHookOptions();
+        options.AdditionalArguments.Add("--seed");
+        options.AdditionalArguments.Add("routes:add_route;method=POST;path=/x;body_base64=AAEC/w==");
+        await using var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
+
+        var reply = await ServeBytesAsync(seams, "http", Encoding.ASCII.GetBytes("POST /x HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+
+        StringAssert.Contains(Encoding.ASCII.GetString(reply), "Content-Type: application/octet-stream");
+        Assert.IsTrue(reply.AsSpan().EndsWith(new byte[] { 0, 1, 2, 255 }));
+    }
+
     // Scripted answers sit behind the login like every answer: without an account the test lets anonymous clients in.
     private static SurlServerOptions AnonymousHookOptions()
     {

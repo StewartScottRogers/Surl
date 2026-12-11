@@ -93,6 +93,31 @@ public sealed partial class SurlServerArgumentsTests
     }
 
     [TestMethod]
+    public void Parse_TcpForwarding_ComposesWhatTheTwoForwardingOptionsCompose()
+    {
+        var options = ApiTestSeams.Options("sftp://127.0.0.1:0");
+        options.ThrowawayHostKey = true;
+        options.AllowTcpForwarding = true;
+        options.TcpForwardingDestinations = ["db.test:5432", "10.1.0.0/16:443"];
+
+        var actual = AssertComposesAsSurl(
+            options, "sftp://127.0.0.1:0", "--throwaway-hostkey", "--allow-tcp-forwarding",
+            "--tcp-forwarding-destination", "db.test:5432", "--tcp-forwarding-destination", "10.1.0.0/16:443");
+
+        Assert.IsTrue(actual.AllowTcpForwarding);
+        CollectionAssert.AreEqual(new[] { "db.test:5432", "10.1.0.0/16:443" }, actual.TcpForwardingDestinations.ToArray());
+    }
+
+    [TestMethod]
+    public void TcpForwardingDestinations_AssignedNull_IsEmpty()
+    {
+        var options = new SurlServerOptions { TcpForwardingDestinations = null };
+
+        Assert.IsEmpty(options.TcpForwardingDestinations!);
+        Assert.IsFalse(options.AllowTcpForwarding);
+    }
+
+    [TestMethod]
     public void Parse_EveryLimit_ComposesWhatEachLimitOptionComposes()
     {
         var options = ApiTestSeams.Options(HttpListenUrl);
@@ -355,6 +380,7 @@ public sealed partial class SurlServerArgumentsTests
         CollectionAssert.AreEqual(expected.ListenUrls.ToArray(), actual.ListenUrls.ToArray());
         CollectionAssert.AreEqual(expected.Accounts.ToArray(), actual.Accounts.ToArray());
         CollectionAssert.AreEqual(expected.HostKeyFiles.ToArray(), actual.HostKeyFiles.ToArray());
+        CollectionAssert.AreEqual(expected.TcpForwardingDestinations.ToArray(), actual.TcpForwardingDestinations.ToArray());
         CollectionAssert.AreEqual(expected.GivenAuthenticationMethods?.ToArray(), actual.GivenAuthenticationMethods?.ToArray());
         Assert.AreEqual(
             expected with
@@ -362,6 +388,7 @@ public sealed partial class SurlServerArgumentsTests
                 ListenUrls = actual.ListenUrls,
                 Accounts = actual.Accounts,
                 HostKeyFiles = actual.HostKeyFiles,
+                TcpForwardingDestinations = actual.TcpForwardingDestinations,
                 GivenAuthenticationMethods = actual.GivenAuthenticationMethods,
             },
             actual);

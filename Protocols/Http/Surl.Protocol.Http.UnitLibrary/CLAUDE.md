@@ -144,6 +144,14 @@ every other field for each `CookieDefinition` the server was constructed with wh
 `OnListener` match. With none configured the reply is unchanged. Each server takes its cookies,
 from `Surl.Cookies.UnitLibrary`, as a constructor argument; neither reads command-line options.
 
+Response header fields (ADR-0209; BL-2617): `ResponseHeaderHandler` wraps the `CookieHandler` of each connection for
+HTTP/1.x, HTTP/2 streams, the `h2c` upgrade and HTTP/3 streams, and appends a field for each
+`ResponseHeaderDefinition` (path pattern, name, value) whose pattern matches the request path (query and fragment
+ignored; `*` matches every path, otherwise `*` matches any run, case-sensitive) after every field the answer already has
+and its cookies, in the order given; a repeated name stays two lines and the value is written as given. It reaches every
+answer the handler gives (files, routes, refusals, `304`, `HEAD`). `HttpProtocolServer.ResponseHeaders` and
+`Http3ProtocolServer.ResponseHeaders` (init-only, null for none) carry the list; parsing the option is BL-2618's.
+
 The upstream test cases' server half (ADR-0080 decision 2; BL-391) is a test seam the shipped
 `surl` never composes: `Surl.Conformance.UnitTests` composes `HttpUpstreamTestCaseServer` with one
 case's `HttpUpstreamTestCaseReplies` (its reply parts by name as bytes and its `<servercmd>`
@@ -177,3 +185,4 @@ Expected bytes come from a build pinned in `UpstreamCurlBuilds.json`, measured w
 `Record-CurlExchange.ps1`, and never from the Curl port (ADR-0003).
 
 Scripted answers (ADR-0201, BL-2539): `HttpProtocolServer.ScriptedResponses` and `Http3ProtocolServer.ScriptedResponses` (init-only, null for none) hold the instance's one `ScriptedHttpResponses`, which `HttpRequestAnswerer.ScriptedResponses.cs` asks once a request is let in, after a fault rule's chosen error and the upload limit and before the content store and method dispatch: the first route that matches (a method or `*`; a path pattern in which `*` matches any run) answers its status, fields and body, and the request, its body read through a 1 MiB cap, is kept for the test to read back. With no route nothing changes. Routes are added through `Surl.Composition`'s `routes` store.
+OpenID provider (ADR-0211; BL-2626): `HttpProtocolServer.OpenIdProvider` and `Http3ProtocolServer.OpenIdProvider` (init-only, null for none) carry the instance's one `Surl.OpenIdProvider.OpenIdProvider`; parsing its options is BL-2627's. With one, `OpenIdProviderHandler` is the innermost decorator of each connection's answerer (HTTP/1.x, HTTP/2 streams, the `h2c` upgrade and HTTP/3 streams, under `AltSvcAdvertisingHandler`, `CookieHandler` and `ResponseHeaderHandler`): a request whose path (query ignored) the provider claims skips the login, is answered first by a fault rule's chosen error (`HttpRequestAnswerer.AnswerChosenErrorAsync`) and otherwise by the provider; every other request goes to the answerer unchanged. `OpenIdProviderAuthenticationSession` wraps the policy's session: an `Authorization: Bearer` token the provider holds live is a login (one `LoginJudgedEvent`, mechanism `bearer-oauth2`, account the principal's name; `refuse-login` still refuses it); any other request, and any token the provider does not honour, is judged by the policy as before, an expired or revoked token's `401` carrying `Bearer realm="surl", error="invalid_token"`. With no provider nothing is wrapped and every answer is unchanged. Not yet done: withholding the claimed paths' bodies from the exchange log (ADR-0211 decision 2, last bullet).

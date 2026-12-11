@@ -920,3 +920,93 @@ decision 2's measured lists already hold.
    `--allow-weak-ssh-algorithms` refusal had already been lifted), so the check and its
    `(2) --<option> is not available in this build` text were removed with it, and the exit-code
    guidance for 2 no longer names it.
+
+## Amendment 3 - How the SSH server opens `direct-tcpip` channels when allowed (BL-2663, 2026-12-11)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-11, in BL-2663, from the Surly book's
+item 1 (`Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`). It is a **kind A** feature
+of an original server ([ADR-0210](ADR-0210-how-surl-serves-what-only-the-curl-ports-client-options-ask-for.md) decisions 1 to
+6). The code it plans is `Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary/SshConnectionProtocol.cs` (built by BL-2664),
+the option (BL-2665), the hosts (BL-2666) and `--aihelp` (BL-2667).
+
+**Oracle.** RFC 4254 section 7.2 (`direct-tcpip`), section 5.1 (`CHANNEL_OPEN`, reason codes), sections 5.2 and 5.3 (data,
+window, `EOF`, `CLOSE`), and RFC 4253 for the transport the channel rides. Pinned upstream curl 8.21.0 has no `--ssh-jump`
+(`--help all`, read 2026-12-11) and libssh2 inside it opens no `direct-tcpip` channel, so no upstream run exists. The
+Curl port is not a client of an original server and is not evidence. Unit tests replay RFC 4254 bytes. With
+forwarding off, "refused with reason 1" is what the code already does.
+
+1. **Two options, both off by default.** `--allow-tcp-forwarding` is a switch with no argument: a logged-in client may open
+   `direct-tcpip` channels to **loopback** (`127.0.0.0/8`, `::1` and the name `localhost`), any port.
+   `--tcp-forwarding-destination <destination>` is repeatable and widens it. Why two: `surl`'s option grammar gives an option
+   one argument type, and `--proxy-allow-origin`'s own words ("also connect to besides loopback") split in the same way;
+   a bare switch keeps the common test (a bastion to a loopback service) one flag. `--tcp-forwarding-destination` without
+   `--allow-tcp-forwarding` is `(2) --tcp-forwarding-destination needs --allow-tcp-forwarding`, because a list that silently
+   did nothing, or that silently turned forwarding on, would hide a mistake. Both are in the `ssh` and `security`
+   categories, and both are read from a `-K` file. Without `--allow-tcp-forwarding` nothing changes: every `direct-tcpip`
+   is refused with reason 1 as today.
+2. **Destination grammar** (`<destination>`): `*` (every host and port), or `<host>[:<ports>]`, where `<host>` is a DNS
+   name (matched case-insensitively and exactly, no wildcard), an IPv4 or IPv6 address, or an address with `/prefix` (a
+   range, as `--proxy-allow-origin` takes it), an IPv6 address in brackets when `:<ports>` follows; `<ports>` is `<port>`,
+   `<low>-<high>` or `*`, 1 to 65535, and absent means any port. Examples: `127.0.0.1:8080`, `db.test:5432`,
+   `10.1.0.0/16:443`, `[::1]:8000-8100`, `*`. Anything else is `(2) --tcp-forwarding-destination: not a destination`.
+   A destination decides on the **host string in the channel request** (RFC 4254 section 7.2 sends a host name or address
+   as text) and the port; a listed name is matched as text, and the `AllowedOriginRule` of decision 3 also judges every
+   address the name resolves to.
+3. **How the channel reaches the destination.** Through `IOriginConnector` (`Surl.Protocol.Abstractions`, ADR-0088
+   decision 2), the seam the HTTP proxy and SOCKS use, so the SSH library constructs no socket and its tests use
+   `InMemoryOriginConnector`. `Surl.Composition` hands the SSH server a connector built over an `AllowedOriginRule` that is
+   `LoopbackOnly` widened by every range or `*` listed (a listed name widens nothing: its addresses must already pass),
+   so the connector's rule is a second check on the addresses; the SSH server's own check on the text and port is the first.
+   `SshForwardingRule` (new, in `Surl.Protocol.Ssh.UnitLibrary`) holds the parsed list and answers `Admits(host, port)`.
+   `Surl.Protocol.Ssh.UnitLibrary` gains no new project reference; `Surl.Protocol.Abstractions` is already one.
+4. **What the server answers** (the channel is the client's, opened after authentication as every channel is):
+   - Not forwarding, or destination not admitted: `CHANNEL_OPEN_FAILURE` reason **1** (`SSH_OPEN_ADMINISTRATIVELY_PROHIBITED`),
+     description `Administratively prohibited`, language tag empty. The text never names the rule or the list.
+   - `OriginConnectionException` of any kind (host not found, not allowed by the connector, refused, unreachable, timed
+     out): reason **2** (`SSH_OPEN_CONNECT_FAILED`), description `Connect failed`, never exception text (NFR-019).
+   - Already `MaxOpenChannels` (10) channels open: reason **4** (resource shortage), as a session is refused today.
+     A forwarded channel counts toward the limit.
+   - A `direct-tcpip` request whose type-specific fields are cut short or run on is `DISCONNECT` 2 (protocol error), as a
+     malformed `session` open is today.
+   - Otherwise `CHANNEL_OPEN_CONFIRMATION` with the window `SshSessionChannel.WindowBytes` (2 097 152) and maximum packet
+     `MaxPacketBytes` (32 768), the same as a session channel; the connect has a 10-second timeout from the injected
+     `TimeProvider`. Bytes then move both ways as `CHANNEL_DATA` within each side's window with `WINDOW_ADJUST`; the origin
+     closing sends `EOF` then `CLOSE`; the client's `EOF` shuts the origin's write side, its `CLOSE` closes the origin.
+     The originator address and port (RFC 4254 section 7.2) are read, checked as well formed, and used only in the event.
+   - `forwarded-tcpip`, `x11`, global `tcpip-forward` and `streamlocal` stay refused as today: this amendment opens
+     `direct-tcpip` only.
+5. **Warning.** At start, with the other loosening warnings, from the info level up:
+   `surl: warning: --allow-tcp-forwarding: a logged-in SSH client may open TCP connections to loopback` and, for each
+   `--tcp-forwarding-destination`, `surl: warning: --tcp-forwarding-destination <destination>: a logged-in SSH client may
+   also open TCP connections to <destination>` (for `*`: `to every host and port`). The warning is not repeated per channel.
+6. **The stand-in answers** (ADR-0210 decision 6):
+   - **Store.** None. The forwarded channel is a pipe to whatever listens at the destination; the cross-protocol case is that
+     destination being another instance's loopback port (an `Surl.Api` HTTP server behind an `Surl.Api` bastion). Nothing is
+     seeded, reset or snapshotted: the allowed list is configuration, fixed at start.
+   - **Events.** One exchange per forwarded channel on the instance's one event stream: scheme `ssh`, command
+     `direct-tcpip`, target `<host>:<port>`, opened when confirmed, closed with the bytes carried each way and which side
+     closed it. A refusal is an exchange too, ending with the reason code and the account, and with no connect. No
+     separate recorder.
+   - **Faults.** `delay` and `drop` at the command stage (ADR-0141), command `direct-tcpip`, path `<host>:<port>`,
+     asked after the allow check and before the connect, so `--fault 'delay;stage=command;command=direct-tcpip;ms=500'`
+     holds the open and `drop;stage=command;command=direct-tcpip` ends the session. A chosen `error` answers reason 2
+     (`Connect failed`), so a test sees the failure a dead destination gives. The existing `Accept`-stage faults are
+     unchanged.
+   - **Time and randomness.** The connect timeout and any `delay` use the injected `TimeProvider`; the feature draws
+     nothing random.
+7. **The three hosts.** `surl`: the two options above, with `OptionArgumentType`s, `ssh` and `security` categories and
+   `--aihelp` prose and one example showing the server line and its warning (no curl line, because upstream curl has no
+   client). `Surl.Api`: `SurlServerOptions.AllowTcpForwarding` (`bool`) and `SurlServerOptions.TcpForwardingDestinations`
+   (`IReadOnlyList<string>`, the same grammar), composed as the options, added and never repurposed. `surl-mcp`:
+   `start_server`'s `arguments` takes both options unchanged. `StartServerSafetyCheck` confines the forwarding to loopback
+   unless `AllowNonLoopback` is set, as listen URLs are: `--tcp-forwarding-destination` naming anything but loopback is
+   refused in `start_server` without it. `--aihelp ssh` explains the option and its reason codes, and `--aihelp security`
+   lists the two among the loosenings with their warnings. `SURL_EXTENSIONS=0` does not affect it (ADR-0210 decision 4).
+8. **Consequences for the build tasks.** BL-2664 builds decisions 3, 4 and 6 (events, faults); BL-2665 builds decisions 1,
+   2, 5 and the composition of decision 3, and its tests cover a listed destination through the second option; BL-2666
+   builds decision 7's `Surl.Api` and `surl-mcp` parts, including the safety check; BL-2667 the help.
+
+Alternatives rejected: one option with an optional argument (the grammar has none, and `--allow-tcp-forwarding` would mean
+two things); forwarding on whenever `--user` is given (a loosening must be asked for); a free-form regular expression for
+destinations (a mistake would open more than meant, and `--proxy-allow-origin` has ranges); reaching the destination with a
+`Socket` in the SSH library (breaks the listener rule and in-memory tests).

@@ -1,0 +1,35 @@
+---
+id: BL-2672
+title: Expose --compression-dictionary to the in-process hosts
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2671]
+touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.CompressionDictionary.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2672 — Expose --compression-dictionary to the in-process hosts
+
+## Goal
+
+A .NET test sets the `SurlServerOptions` member ADR-0214 names, and an agent passes the option through `start_server`. Each sees `Use-As-Dictionary` on the dictionary file and a `dcz` answer to a matching request.
+
+## Context
+
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 4. The C# twin wants "`Use-As-Dictionary` and `dcb`/`dcz` answers as `SurlServerOptions` settings"; the agent twin wants "a surl-mcp `start_server` opt-in". BL-2671 added the option.
+
+## Acceptance criteria
+
+- [ ] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [ ] A test in `SurlServerTests.CompressionDictionary.cs`, with `Files` holding a dictionary and a page, gets `Use-As-Dictionary` on the dictionary and a `dcz` page for a request naming the dictionary's hash.
+- [ ] A test in `StartServerToolTests.cs` starts a server with the option in `arguments`, and `get_exchanges` shows `Use-As-Dictionary`.
+- [ ] `Application/Surl.Api/CLAUDE.md` names the member.
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

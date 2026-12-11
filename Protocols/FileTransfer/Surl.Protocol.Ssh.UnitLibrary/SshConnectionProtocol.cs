@@ -37,11 +37,16 @@ namespace Surl.Protocol.Ssh;
 /// (<see cref="ExchangeLimits.MaxLineBytes"/>, <c>--max-line</c>; 0 means no limit), and what the
 /// handlers are given.
 /// </param>
-internal sealed class SshConnectionProtocol(
+/// <param name="forwarding">
+/// The destinations a <c>direct-tcpip</c> channel may open to and the seam it connects through
+/// (ADR-0051 Amendment 3), or <see langword="null"/> to refuse every <c>direct-tcpip</c>.
+/// </param>
+internal sealed partial class SshConnectionProtocol(
     SshTransportHandshake transport,
     SshUserAuthentication authentication,
     ISshChannelHandlers handlers,
-    ExchangeContext context) : IDisposable
+    ExchangeContext context,
+    SshTcpForwarding? forwarding = null) : IDisposable
 {
     /// <summary>
     /// The most channels open at once on one connection (OpenSSH's <c>MaxSessions</c>).
@@ -57,7 +62,13 @@ internal sealed class SshConnectionProtocol(
     private readonly SemaphoreSlim writeGate = new(1, 1);
     private readonly Dictionary<uint, SshSessionChannel> channels = [];
     private readonly List<Task> handlerRuns = [];
+
+    // Guards channels, nextChannelNumber, pendingOpens and ending: a direct-tcpip open finishes off
+    // the message loop (RFC 4254, section 7.2 lets the answer come later).
+    private readonly Lock channelsGate = new();
     private uint nextChannelNumber;
+    private int pendingOpens;
+    private bool ending;
 
     /// <summary>
     /// Whether <paramref name="messageNumber"/> is a connection-protocol message the server answers.
@@ -173,7 +184,14 @@ internal sealed class SshConnectionProtocol(
     /// <returns>A task that completes when every handler has returned.</returns>
     public async Task EndChannelsAsync()
     {
-        foreach (var channel in channels.Values)
+        SshSessionChannel[] open;
+        lock (channelsGate)
+        {
+            ending = true;
+            open = [.. channels.Values];
+        }
+
+        foreach (var channel in open)
         {
             channel.End();
         }
@@ -187,9 +205,36 @@ internal sealed class SshConnectionProtocol(
     private static string Render(ReadOnlyMemory<byte> bytes) => SshLogText.Render(bytes.Span);
 
     private SshSessionChannel OpenChannel(uint number) =>
-        channels.TryGetValue(number, out var channel)
+        TryFindChannel(number) is { } channel
             ? channel
             : throw SshDisconnectRequiredException.ProtocolError($"The client named SSH channel {number}, which is not open.");
+
+    private SshSessionChannel? TryFindChannel(uint number)
+    {
+        lock (channelsGate)
+        {
+            return channels.GetValueOrDefault(number);
+        }
+    }
+
+    private SshSessionChannel Register(uint clientNumber, uint clientWindow, uint clientMaxPacket)
+    {
+        lock (channelsGate)
+        {
+            var channel = new SshSessionChannel(this, nextChannelNumber++, clientNumber, clientWindow, clientMaxPacket);
+            channels.Add(channel.Number, channel);
+
+            return channel;
+        }
+    }
+
+    private bool HasRoomForAnotherChannel()
+    {
+        lock (channelsGate)
+        {
+            return channels.Count + pendingOpens < MaxOpenChannels;
+        }
+    }
 
     private async ValueTask AnswerGlobalRequestAsync(SshWireReader reader, CancellationToken cancellationToken)
     {
@@ -208,48 +253,76 @@ internal sealed class SshConnectionProtocol(
         var clientNumber = reader.ReadUInt32();
         var clientWindow = reader.ReadUInt32();
         var clientMaxPacket = reader.ReadUInt32();
-        var refusal = RefusalOfOpen(Encoding.Latin1.GetString(type.Span));
-        if (refusal is { } reason)
+        var typeName = Encoding.Latin1.GetString(type.Span);
+        if (forwarding is not null && typeName == SshForwardedChannelEvent.CommandName)
         {
-            var description = OpenFailureDescription(reason);
-            log.Note($"SSH channel open refused: {Render(type)}: {description}");
-            var failure = new SshWireWriter();
-            failure.WriteByte(SshMessageNumber.ChannelOpenFailure);
-            failure.WriteUInt32(clientNumber);
-            failure.WriteUInt32((uint)reason);
-            failure.WriteString(description);
-            failure.WriteString(string.Empty);
-            await WriteAsync(failure.ToArray(), cancellationToken);
+            await AnswerDirectTcpIpAsync(forwarding, reader, new ChannelOffer(clientNumber, clientWindow, clientMaxPacket), cancellationToken);
 
             return;
         }
 
-        var channel = new SshSessionChannel(this, nextChannelNumber++, clientNumber, clientWindow, clientMaxPacket);
-        channels.Add(channel.Number, channel);
+        var refusal = RefusalOfOpen(typeName);
+        if (refusal is { } reason)
+        {
+            await RefuseOpenAsync(Render(type), clientNumber, reason, cancellationToken);
+
+            return;
+        }
+
+        var channel = Register(clientNumber, clientWindow, clientMaxPacket);
         log.Note($"SSH session channel {channel.Number} opened");
+        await ConfirmOpenAsync(channel, cancellationToken);
+    }
+
+    private async ValueTask RefuseOpenAsync(string renderedType, uint clientNumber, SshChannelOpenFailureReason reason, CancellationToken cancellationToken)
+    {
+        var description = OpenFailureDescription(reason);
+        log.Note($"SSH channel open refused: {renderedType}: {description}");
+        var failure = new SshWireWriter();
+        failure.WriteByte(SshMessageNumber.ChannelOpenFailure);
+        failure.WriteUInt32(clientNumber);
+        failure.WriteUInt32((uint)reason);
+        failure.WriteString(description);
+        failure.WriteString(string.Empty);
+        await WriteAsync(failure.ToArray(), cancellationToken);
+    }
+
+    private ValueTask ConfirmOpenAsync(SshSessionChannel channel, CancellationToken cancellationToken)
+    {
         var confirmation = new SshWireWriter();
         confirmation.WriteByte(SshMessageNumber.ChannelOpenConfirmation);
-        confirmation.WriteUInt32(clientNumber);
+        confirmation.WriteUInt32(channel.ClientNumber);
         confirmation.WriteUInt32(channel.Number);
         confirmation.WriteUInt32(SshSessionChannel.WindowBytes);
         confirmation.WriteUInt32(SshSessionChannel.MaxPacketBytes);
-        await WriteAsync(confirmation.ToArray(), cancellationToken);
+
+        return WriteAsync(confirmation.ToArray(), cancellationToken);
     }
 
     private SshChannelOpenFailureReason? RefusalOfOpen(string type) => type switch
     {
-        "session" when channels.Count < MaxOpenChannels => null,
+        "session" when HasRoomForAnotherChannel() => null,
         "session" => SshChannelOpenFailureReason.ResourceShortage,
         "direct-tcpip" or "forwarded-tcpip" or "x11" => SshChannelOpenFailureReason.AdministrativelyProhibited,
         _ => SshChannelOpenFailureReason.UnknownChannelType,
     };
 
-    private static string OpenFailureDescription(SshChannelOpenFailureReason reason) => reason switch
+    // A chain of tests rather than a switch: the reasons are not consecutive, and a switch over them
+    // compiles to a jump table whose out-of-range arm nothing can reach.
+    private static string OpenFailureDescription(SshChannelOpenFailureReason reason)
     {
-        SshChannelOpenFailureReason.ResourceShortage => "Too many channels",
-        SshChannelOpenFailureReason.AdministrativelyProhibited => "Administratively prohibited",
-        _ => "Unknown channel type",
-    };
+        if (reason == SshChannelOpenFailureReason.ResourceShortage)
+        {
+            return "Too many channels";
+        }
+
+        if (reason == SshChannelOpenFailureReason.ConnectFailed)
+        {
+            return "Connect failed";
+        }
+
+        return reason == SshChannelOpenFailureReason.AdministrativelyProhibited ? "Administratively prohibited" : "Unknown channel type";
+    }
 
     private async ValueTask AnswerOnChannelAsync(byte messageNumber, SshSessionChannel channel, SshWireReader reader, CancellationToken cancellationToken)
     {
@@ -283,7 +356,10 @@ internal sealed class SshConnectionProtocol(
     {
         channel.End();
         await WriteOnChannelAsync(channel, channel.Message(SshMessageNumber.ChannelClose), closes: true, cancellationToken);
-        channels.Remove(channel.Number);
+        lock (channelsGate)
+        {
+            channels.Remove(channel.Number);
+        }
     }
 
     private async ValueTask AnswerChannelRequestAsync(SshSessionChannel channel, SshWireReader reader, CancellationToken cancellationToken)

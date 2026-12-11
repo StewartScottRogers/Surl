@@ -154,6 +154,26 @@ public sealed class SurlServerOptions
     /// <summary>Makes a throwaway SSH host key at start when no host key file is given (<c>--throwaway-hostkey</c>, warns on start); off by default.</summary>
     public bool ThrowawayHostKey { get; set; }
 
+    /// <summary>
+    /// Lets a logged-in SSH client open <c>direct-tcpip</c> channels to loopback (<c>--allow-tcp-forwarding</c>, ADR-0051
+    /// Amendment 3, warns on start), so an SSH server here is a bastion to a loopback service; off by default.
+    /// </summary>
+    public bool AllowTcpForwarding { get; set; }
+
+    /// <summary>
+    /// The destinations beside loopback a logged-in SSH client may open channels to (<c>--tcp-forwarding-destination</c>,
+    /// once each, in order; <c>*</c>, <c>host</c>, <c>host:port</c>, <c>10.1.0.0/16:443</c>, <c>[::1]:8000-8100</c>), each
+    /// warned on start. None by default. Needs <see cref="AllowTcpForwarding"/>: a list without it is refused with
+    /// <c>surl</c>'s exit code and text, as is a text that is not a destination. A null item is an
+    /// <see cref="ArgumentException"/>; assigning <see langword="null"/> leaves it empty.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.AllowNull]
+    public IReadOnlyList<string> TcpForwardingDestinations
+    {
+        get;
+        set => field = value ?? [];
+    } = [];
+
     /// <summary>Connections at once across all listeners (<c>--max-connections</c>), or <see langword="null"/>, the default, for <c>surl</c>'s 1024.</summary>
     public int? MaxConnections { get; set; }
 
@@ -255,6 +275,24 @@ public sealed class SurlServerOptions
     /// whether or not any is set. May not hold null.
     /// </summary>
     public IList<string> Cookies { get; } = [];
+
+    /// <summary>
+    /// The fields every matching HTTP answer carries besides its own (<c>--add-header</c>, once per item, in order;
+    /// ADR-0209), each item as <c>surl</c> reads the option's value: <c>&lt;path pattern&gt;=&lt;Name&gt;: &lt;value&gt;</c>, for
+    /// example <c>*=Repr-Digest: sha-256=:AAAA:</c>. None by default. A item <c>surl</c> would refuse refuses the start
+    /// with its text. May not hold null.
+    /// </summary>
+    public IList<string> ResponseHeaders { get; } = [];
+
+    /// <summary>
+    /// The store seeds applied when the instance starts (<c>--seed</c>, once each, in order; ADR-0201), each item as
+    /// <c>surl</c> reads the option's value: <c>&lt;store&gt;:&lt;operation&gt;;key=value;...</c>, for example
+    /// <c>routes:add_route;method=POST;path=/graphql;status=200;content_type=application/json;body={...}</c>. None by default.
+    /// Seeds in <see cref="ConfigFiles"/> and <see cref="AdditionalArguments"/> apply after these. As on <c>surl</c>, a seed
+    /// is gone after a reset unless it says <c>keep_on_reset</c>, and a seed <c>surl</c> would refuse refuses the start
+    /// with its text. May not hold null.
+    /// </summary>
+    public IList<string> Seeds { get; } = [];
 
     /// <summary>
     /// The string keys the Redis keyspace holds before any listener binds, set in order (a later one replaces an

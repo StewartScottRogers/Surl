@@ -40,6 +40,22 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_ConnectEnvelopeRoute_AnswersTheExactBytesWithMatchingContentLength()
+    {
+        byte[] message = [0x0A, 0x02, 0x68, 0x69];
+        byte[] envelope = [0x00, 0x00, 0x00, 0x00, (byte)message.Length, .. message, 0x02, 0x00, 0x00, 0x00, 0x02, 0x7B, 0x7D];
+        var responses = new ScriptedHttpResponses();
+        responses.AddBytesBody("POST", "/connect.v1.Svc/Call", 200, envelope, "application/connect+proto", null, null, false);
+
+        var answer = await ScriptedAnswerer(responses).AnswerAsync(Request("POST", "/connect.v1.Svc/Call"), TestContext.CancellationToken);
+
+        Assert.AreEqual(200, answer.Status.Code);
+        CollectionAssert.AreEqual(envelope, ((HttpAnswerBody.Bytes)answer.Body).Content.ToArray());
+        Assert.AreEqual("application/connect+proto", answer.Fields.Single(field => field.Key == "Content-Type").Value);
+        Assert.AreEqual(envelope.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), answer.Fields.Single(field => field.Key == "Content-Length").Value);
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_NoRouteMatches_AnswersAsEver()
     {
         var responses = new ScriptedHttpResponses();

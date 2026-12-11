@@ -35,6 +35,7 @@ internal static class DnsPresentationReader
         ["AXFR"] = DnsRecordType.AXFR,
         ["ANY"] = DnsRecordType.ANY,
         ["CAA"] = DnsRecordType.CAA,
+        ["TLSA"] = DnsRecordType.TLSA,
     };
 
     private static readonly Dictionary<DnsRecordType, Func<IReadOnlyList<DnsMasterFileToken>, DnsName, DnsRecordData>> FieldReaders = new()
@@ -52,6 +53,7 @@ internal static class DnsPresentationReader
             ReadUInt16(Exactly(tokens, 4)[0]), ReadUInt16(tokens[1]), ReadUInt16(tokens[2]), ReadName(tokens[3], origin)),
         [DnsRecordType.CAA] = (tokens, _) => new DnsCertificationAuthorityAuthorizationData(
             ReadUInt8(Exactly(tokens, 3)[0]), Plain(tokens[1]), ReadCharacterString(tokens[2])),
+        [DnsRecordType.TLSA] = (tokens, _) => ReadTlsa(tokens),
     };
 
     /// <summary>
@@ -198,6 +200,12 @@ internal static class DnsPresentationReader
             : new DnsOpaqueData(type, bytes);
     }
 
+    private static DnsTlsaData ReadTlsa(IReadOnlyList<DnsMasterFileToken> tokens) => new(
+        ReadUInt8(AtLeast(tokens, 4)[0]),
+        ReadUInt8(tokens[1]),
+        ReadUInt8(tokens[2]),
+        Convert.FromHexString(string.Concat(tokens.Skip(3).Select(token => Plain(token)))));
+
     private static DnsStartOfAuthorityData ReadStartOfAuthority(IReadOnlyList<DnsMasterFileToken> tokens, DnsName origin) => new(
         ReadName(Exactly(tokens, 7)[0], origin),
         ReadName(tokens[1], origin),
@@ -341,6 +349,9 @@ internal static class DnsPresentationReader
 
     private static IReadOnlyList<DnsMasterFileToken> Exactly(IReadOnlyList<DnsMasterFileToken> tokens, int count) =>
         tokens.Count == count ? tokens : throw new FormatException($"The RDATA has {count} fields.");
+
+    private static IReadOnlyList<DnsMasterFileToken> AtLeast(IReadOnlyList<DnsMasterFileToken> tokens, int count) =>
+        tokens.Count >= count ? tokens : throw new FormatException($"The RDATA has at least {count} fields.");
 
     private static string Plain(DnsMasterFileToken token) =>
         token.IsQuoted ? throw Fault($"a quoted \"{token.Text}\" where a word belongs") : token.Text;

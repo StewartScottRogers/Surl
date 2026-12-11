@@ -15,7 +15,7 @@ What is here so far is the message and record codec (BL-479, ADR-0092 decision 2
   name an offset strictly before the labels it continues, which is how a loop is refused.
 - RDATA: `DnsAddressData` (A, AAAA), `DnsDomainNameData` (NS, CNAME, PTR),
   `DnsStartOfAuthorityData`, `DnsMailExchangeData`, `DnsTextData`, `DnsServiceLocationData`,
-  `DnsCertificationAuthorityAuthorizationData`, `DnsOptData` (read by meaning through
+  `DnsCertificationAuthorityAuthorizationData`, `DnsTlsaData`, `DnsOptData` (read by meaning through
   `DnsOptRecord`) and `DnsOpaqueData` for every other type.
 
 The zones and the authoritative answer (BL-480, ADR-0092 decisions 1 and 2):
@@ -151,4 +151,4 @@ horizontal libraries in ADR-0002 decision 3's table as later ADRs amend it - nev
 protocol server, original or extended. Never construct a `Socket`, `TcpListener`, `UdpClient`,
 `SslStream` or `HttpListener` here; the transport comes from the listener seam.
 
-Reading a zone back (BL-1220; ADR-0164 decision 9): `DnsZoneSet.ExportZone(apex)` returns one zone as master-file text through `DnsZoneFileWriter` - a record a line in zone-file order, absolute names, the TTL, class `IN`, RDATA field by field for A, AAAA, NS, CNAME, PTR, MX, SRV, SOA, TXT and CAA and as RFC 3597 `\# <length> <hex>` for every other type; bytes below 0x21 or above 0x7E are `\DDD`, and `\ " ; ( ) @ $` (and `.` inside a label) are backslash-escaped. What it writes seeds an identical zone. `null` for an apex no zone has. Publishes nothing. Tests: `DnsZoneSetExportZoneTests`.
+Reading a zone back (BL-1220; ADR-0164 decision 9): `DnsZoneSet.ExportZone(apex)` returns one zone as master-file text through `DnsZoneFileWriter` - a record a line in zone-file order, absolute names, the TTL, class `IN`, RDATA field by field for A, AAAA, NS, CNAME, PTR, MX, SRV, SOA, TXT, CAA and TLSA (`TLSA <usage> <selector> <matching type> <hex>`, RFC 6698; BL-2754) and as RFC 3597 `\# <length> <hex>` for every other type; bytes below 0x21 or above 0x7E are `\DDD`, and `\ " ; ( ) @ $` (and `.` inside a label) are backslash-escaped. What it writes seeds an identical zone. `null` for an apex no zone has. Publishes nothing. Tests: `DnsZoneSetExportZoneTests`.

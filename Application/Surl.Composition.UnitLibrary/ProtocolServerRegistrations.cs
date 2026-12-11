@@ -49,7 +49,7 @@ public static class ProtocolServerRegistrations
     /// <summary>Gets every original protocol server's entry, in registration order.</summary>
     public static IReadOnlyList<ProtocolServerRegistration> Original { get; } =
     [
-        new(["http"], services => new HttpProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("http"), services.AdvertisesHttp3, services.Cookies) { ScriptedResponses = services.RegisterScriptedResponses() }),
+        new(["http"], services => new HttpProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("http"), services.AdvertisesHttp3, services.Cookies) { ScriptedResponses = services.RegisterScriptedResponses(), ResponseHeaders = services.ResponseHeaders, OpenIdProvider = services.OpenIdProvider }),
         ProtocolServerRegistration.ImplicitTls("https", "http"),
         new(["dict"], services => new DictProtocolServer(services.GetStore<ContentStore>())) { MakesLogin = false },
         new(["ftp", "ftps"], services => new FtpProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("ftp"), services.IsTlsUpgradeAvailable)),
@@ -81,8 +81,17 @@ public static class ProtocolServerRegistrations
     // One SSH server per scheme, each over that scheme's view of the accounts, so protocols=sftp
     // admits an account on sftp and not on scp (ADR-0102, decision 4.3).
     private static SingleSchemeServer ComposeSshServer(ComposedProtocolServices services, string scheme) =>
-        new(
-            new SshProtocolServer(
-                services.SshHostKeys, services.SshAlgorithms, services.AuthenticationPolicyFor(scheme), new SshSystemRandomSource(), services.GetStore<ContentStore>()),
-            scheme);
+        new(CreateSshServer(services, scheme), scheme);
+
+    private static SshProtocolServer CreateSshServer(ComposedProtocolServices services, string scheme)
+    {
+        var contentStore = services.GetStore<ContentStore>();
+        var authenticationPolicy = services.AuthenticationPolicyFor(scheme);
+
+        return services.SshTcpForwarding is { } tcpForwarding
+            ? new SshProtocolServer(
+                services.SshHostKeys, services.SshAlgorithms, authenticationPolicy, new SshSystemRandomSource(), contentStore, tcpForwarding)
+            : new SshProtocolServer(
+                services.SshHostKeys, services.SshAlgorithms, authenticationPolicy, new SshSystemRandomSource(), contentStore);
+    }
 }

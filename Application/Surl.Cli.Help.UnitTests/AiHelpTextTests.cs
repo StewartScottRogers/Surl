@@ -1159,6 +1159,8 @@ public sealed partial class AiHelpTextTests
             ["surl: (2) no URL specified"] = "surl: " + CommandLineParser.Parse([]).Failure!.Message,
             ["surl: try 'surl --help' or 'surl --manual' for more information"] = "surl: " + CommandLineFailure.TryHelpLine,
             ["surl: option --<name>: <reason>"] = "surl: " + CommandLineParser.Parse(["--max-time", "abc"]).Failure!.Message,
+            ["surl: (2) --tcp-forwarding-destination needs --allow-tcp-forwarding"] = "surl: " + CommandLineParser.Parse(["--tcp-forwarding-destination", "db.test:5432", "sftp://127.0.0.1:0/"]).Failure!.Message,
+            ["surl: (2) --tcp-forwarding-destination: not a destination"] = "surl: " + CommandLineParser.Parse(["--allow-tcp-forwarding", "--tcp-forwarding-destination", "bad host", "sftp://127.0.0.1:0/"]).Failure!.Message,
             ["surl: (3) URL rejected: <reason>"] = "surl: " + CommandLineParser.Parse(["http://user@127.0.0.1/"]).Failure!.Message,
             ["surl: (1) Protocol \"<scheme>\" not supported"] = "surl: " + CommandLineParser.Parse(["nosuch://127.0.0.1/"]).Failure!.Message,
             ["surl: (37) Could not read config file <file>"] = "surl: " + CommandLineParser.Parse(["-K", "missing.cfg"]).Failure!.Message,
@@ -1217,6 +1219,9 @@ public sealed partial class AiHelpTextTests
             "surl: warning: --keytab is unused: --auth accepts neither negotiate nor gssapi",
             "surl: (2) <url> needs a host key: give --hostkey <file>, or --throwaway-hostkey for a throwaway one",
             "surl: warning: --throwaway-hostkey: serving a throwaway SSH host key (--hostpubsha256 <base64>); clients must pin it or skip the check (curl -k)",
+            // Written by Surl.Composition's TcpForwardingComposition, whose tests pin them (BL-2665).
+            "surl: warning: --allow-tcp-forwarding: a logged-in SSH client may open TCP connections to loopback",
+            "surl: warning: --tcp-forwarding-destination <dest>: a logged-in SSH client may also open TCP connections to <dest>",
             // Written by Surl.Composition's AccountGroupExpansion, whose tests pin each (BL-646).
             "surl: (2) option --group: member <member> names no account or group",
             "surl: (2) option --group: group <name> includes itself",

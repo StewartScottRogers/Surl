@@ -123,6 +123,18 @@ measures it by name.
 - Cookies (BL-1675, ADR-0189): `SurlServerOptions.Cookies` is an `IList<string>`, each item a `--set-cookie`
   value composed once per item after `--topic-access`; a null item is an `ArgumentException`, every other refusal
   is `surl`'s. Cookies received over HTTP/1.x, HTTP/2 and HTTP/3 are `SurlEventKind.CookieReceived` events.
+- Response headers (BL-2619, ADR-0209): `SurlServerOptions.ResponseHeaders` is an `IList<string>`, each item a `--add-header`
+  value (`*=Repr-Digest: sha-256=:AAAA:`) composed once per item after `--set-cookie` and before `--seed`; a null item is an
+  `ArgumentException`, every other refusal is `surl`'s. `start_server` has no field for it: `--add-header` travels in `arguments`.
+- TCP forwarding (BL-2666, ADR-0051 Amendment 3): `SurlServerOptions.AllowTcpForwarding` (`bool`, `--allow-tcp-forwarding`, warns on start) and
+  `SurlServerOptions.TcpForwardingDestinations` (`IReadOnlyList<string>`, one `--tcp-forwarding-destination` per item) make an SSH
+  server a bastion to loopback or the listed destinations; composed after `--throwaway-hostkey`. A null item is an
+  `ArgumentException`; a list without the switch, or a text that is not a destination, is `surl`'s own refusal. `start_server`
+  takes both in `arguments` and refuses a destination other than loopback unless `surl-mcp` was started with `--allow-non-loopback`.
+- Seeds (BL-2612, ADR-0201 amendment 2026-12-11): `SurlServerOptions.Seeds` is an `IList<string>`, each item a `--seed`
+  value (`routes:add_route;method=POST;path=/graphql;...`) composed once per item after `--set-cookie` and before
+  `--log-level`; seeds in `AdditionalArguments` apply after these. A null item is an `ArgumentException`, every other
+  refusal is `surl`'s. As on `surl`, a seed is gone after a reset unless it says `keep_on_reset`.
 - A test's own stores (BL-2476, ADR-0200 decision 4; the wiki's "Adding a store" is the walk-through, `StandInCustomStoreRecipeTests`
   the recipe): `SurlServerOptions.Stores` holds `SurlStoreRegistration(Name, Create)` records, listed beside
   `SurlServerOptions.ProtocolServers`. `Create` takes `SurlProtocolServices`, whose `GetStore<T>()` forwards to

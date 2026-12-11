@@ -1,5 +1,6 @@
 using System.Net.Security;
 using System.Security.Authentication;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Surl.Networking;
@@ -278,6 +279,172 @@ public sealed class ServerTlsSettingsTests
         finally
         {
             TestCertificates.RemoveFromWindowsIntermediateStores(intermediate);
+        }
+    }
+
+    [TestMethod]
+    public void Dispose_IntermediatesTheStoreLackedBefore_AreRemovedAndOnesItHeldStay()
+    {
+        using var root = TestCertificates.CreateCertificateAuthority("CN=surl store root");
+        using var added = TestCertificates.CreateIntermediateAuthority(root, "CN=surl store added");
+        using var held = TestCertificates.CreateIntermediateAuthority(root, "CN=surl store held");
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var store = new FakeUserIntermediateStore(held);
+        var settings = new ServerTlsSettings(certificate, [added, held], [], Time, null, new IntermediateStoreLeases(store));
+
+        settings.Dispose();
+
+        CollectionAssert.AreEqual(new[] { added.Thumbprint }, store.Removed);
+    }
+
+    [TestMethod]
+    public void Dispose_TwoSettingsOnTheSameChain_RemoveTheIntermediateOnlyWhenTheLastIsDisposed()
+    {
+        using var root = TestCertificates.CreateCertificateAuthority("CN=surl shared root");
+        using var intermediate = TestCertificates.CreateIntermediateAuthority(root, "CN=surl shared intermediate");
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var store = new FakeUserIntermediateStore();
+        var leases = new IntermediateStoreLeases(store);
+        var first = new ServerTlsSettings(certificate, [intermediate, intermediate], [], Time, null, leases);
+        var second = new ServerTlsSettings(certificate, [intermediate], [], Time, null, leases);
+
+        first.Dispose();
+        var removedAfterTheFirst = store.Removed.Count;
+        second.Dispose();
+        second.Dispose();
+
+        Assert.AreEqual(0, removedAfterTheFirst);
+        CollectionAssert.AreEqual(new[] { intermediate.Thumbprint }, store.Removed);
+    }
+
+    [TestMethod]
+    public void Dispose_AnIntermediateTheUserHeldAlongsideALeasedOne_IsNeverRemoved()
+    {
+        using var root = TestCertificates.CreateCertificateAuthority("CN=surl users root");
+        using var users = TestCertificates.CreateIntermediateAuthority(root, "CN=surl users intermediate");
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var store = new FakeUserIntermediateStore(users);
+        var leases = new IntermediateStoreLeases(store);
+        var first = new ServerTlsSettings(certificate, [users], [], Time, null, leases);
+        var second = new ServerTlsSettings(certificate, [users], [], Time, null, leases);
+
+        first.Dispose();
+        second.Dispose();
+
+        Assert.IsEmpty(store.Removed);
+    }
+
+    [TestMethod]
+    public void Constructor_TheContextCannotBeBuilt_RemovesWhatWasAddedAndRethrows()
+    {
+        using var root = TestCertificates.CreateCertificateAuthority("CN=surl failing root");
+        using var intermediate = TestCertificates.CreateIntermediateAuthority(root, "CN=surl failing intermediate");
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var store = new FakeUserIntermediateStore();
+
+        Assert.ThrowsExactly<CryptographicException>(() => new ServerTlsSettings(
+            certificate, [intermediate], [], Time, (_, _) => throw new CryptographicException("chain"), new IntermediateStoreLeases(store)));
+
+        CollectionAssert.AreEqual(new[] { intermediate.Thumbprint }, store.Removed);
+    }
+
+    [TestMethod]
+    public void Constructor_AContextFactory_MakesTheContextTheSettingsServe()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        SslStreamCertificateContext? made = null;
+
+        using var settings = new ServerTlsSettings(
+            certificate, [], [], Time, (serving, intermediates) => made = SslStreamCertificateContext.Create(serving, intermediates, offline: true));
+
+        Assert.AreSame(made, settings.CreateAuthenticationOptions([]).ServerCertificateContext);
+    }
+
+    [TestMethod]
+    public void UserIntermediateStores_ForAnotherPlatform_HoldsEverythingAndRemovesNothing()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var store = UserIntermediateStores.For(isWindows: false);
+
+        Assert.IsTrue(store.Contains(certificate));
+        store.Remove(certificate);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Dispose_AChainWithAFreshIntermediate_HoldsItWhileServingAndNeverThrows()
+    {
+        // Whether the store lets the removal through depends on the machine (a hosted runner denies it),
+        // so this asserts only what holds either way; the removal itself is proved over a fake store.
+        var run = Guid.NewGuid().ToString("N");
+        using var root = TestCertificates.CreateCertificateAuthority($"CN=surl store root {run}");
+        using var intermediate = TestCertificates.CreateIntermediateAuthority(root, $"CN=surl store intermediate {run}");
+        using var certificate = TestCertificates.CreateSignedCertificate(
+            intermediate, TestCertificates.ServerAuthenticationUsage, TestCertificates.Now.AddDays(-1), TestCertificates.Now.AddDays(1));
+
+        try
+        {
+            var settings = new ServerTlsSettings(certificate, [intermediate], [], Time);
+            var heldWhileServing = IsInUserCaStore(intermediate);
+
+            settings.Dispose();
+
+            Assert.IsTrue(heldWhileServing, "Schannel needs the intermediate in the store while the settings serve it.");
+        }
+        finally
+        {
+            TestCertificates.RemoveFromWindowsIntermediateStores(intermediate);
+        }
+    }
+
+    private static bool IsInUserCaStore(X509Certificate2 certificate)
+    {
+        using var store = new X509Store(StoreName.CertificateAuthority, StoreLocation.CurrentUser);
+        store.Open(OpenFlags.ReadOnly);
+        return store.Certificates.Find(X509FindType.FindByThumbprint, certificate.Thumbprint, validOnly: false).Count > 0;
+    }
+
+    [TestMethod]
+    public void Dispose_TheStoreRefusesTheRemoval_DoesNotThrowAndTheLeaseIsStillReleased()
+    {
+        using var root = TestCertificates.CreateCertificateAuthority("CN=surl refusing root");
+        using var intermediate = TestCertificates.CreateIntermediateAuthority(root, "CN=surl refusing intermediate");
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var store = new FakeUserIntermediateStore { RefuseRemoval = true };
+        var leases = new IntermediateStoreLeases(store);
+        var first = new ServerTlsSettings(certificate, [intermediate], [], Time, null, leases);
+
+        first.Dispose();
+        first.Dispose();
+        store.RefuseRemoval = false;
+        var second = new ServerTlsSettings(certificate, [intermediate], [], Time, null, leases);
+        second.Dispose();
+
+        Assert.AreEqual(1, store.RemoveCalls.Count - store.Removed.Count);
+        CollectionAssert.AreEqual(new[] { intermediate.Thumbprint }, store.Removed);
+    }
+
+    private sealed class FakeUserIntermediateStore(params X509Certificate2[] held) : IUserIntermediateStore
+    {
+        private readonly HashSet<string> heldThumbprints = [.. held.Select(certificate => certificate.Thumbprint)];
+
+        public bool RefuseRemoval { get; set; }
+
+        public List<string> RemoveCalls { get; } = [];
+
+        public List<string> Removed { get; } = [];
+
+        public bool Contains(X509Certificate2 certificate) => heldThumbprints.Contains(certificate.Thumbprint);
+
+        public void Remove(X509Certificate2 certificate)
+        {
+            RemoveCalls.Add(certificate.Thumbprint);
+            if (RefuseRemoval)
+            {
+                throw new CryptographicException("Access is denied.");
+            }
+
+            Removed.Add(certificate.Thumbprint);
         }
     }
 

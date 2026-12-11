@@ -40,6 +40,24 @@ public sealed class ScriptedHttpResponses
     /// <returns>The route added.</returns>
     /// <exception cref="ArgumentException">An argument is one a route cannot hold; the message says which.</exception>
     public ScriptedHttpRoute Add(string method, string pathPattern, int status, string? body, string? contentType, string? headers, int? times, bool keepOnReset)
+    =>
+        AddRoute(method, pathPattern, status, System.Text.Encoding.UTF8.GetBytes(body ?? string.Empty), contentType, headers, times, keepOnReset);
+
+    /// <summary>Adds a route after the ones held whose response body is exactly the bytes given, whatever they hold.</summary>
+    /// <param name="method">The method to match, any case, or <c>*</c>.</param>
+    /// <param name="pathPattern">The path pattern, starting with <c>/</c>, or <c>*</c> alone.</param>
+    /// <param name="status">The status, 200 to 599.</param>
+    /// <param name="body">The response body bytes, copied; empty for none.</param>
+    /// <param name="contentType">The body's content type; null for plain text.</param>
+    /// <param name="headers">Header fields, one <c>Name: value</c> per line; null for none.</param>
+    /// <param name="times">How many requests it answers; null for all.</param>
+    /// <param name="keepOnReset">Whether a reset keeps it.</param>
+    /// <returns>The route added.</returns>
+    /// <exception cref="ArgumentException">An argument is one a route cannot hold; the message says which.</exception>
+    public ScriptedHttpRoute AddBytesBody(string method, string pathPattern, int status, ReadOnlyMemory<byte> body, string? contentType, string? headers, int? times, bool keepOnReset) =>
+        AddRoute(method, pathPattern, status, body.ToArray(), contentType, headers, times, keepOnReset);
+
+    private ScriptedHttpRoute AddRoute(string method, string pathPattern, int status, byte[] bodyBytes, string? contentType, string? headers, int? times, bool keepOnReset)
     {
         var upperMethod = ReadMethod(method);
         ReadPathPattern(pathPattern);
@@ -48,15 +66,14 @@ public sealed class ScriptedHttpResponses
             throw new ArgumentException("The status must be 200 to 599.", nameof(status));
         }
 
-        var bodyBytes = System.Text.Encoding.UTF8.GetBytes(body ?? string.Empty);
         if (bodyBytes.Length > MaxResponseBodyBytes)
         {
-            throw new ArgumentException($"The body holds {bodyBytes.Length} bytes, more than the {MaxResponseBodyBytes} a route holds.", nameof(body));
+            throw new ArgumentException($"The body holds {bodyBytes.Length} bytes, more than the {MaxResponseBodyBytes} a route holds.", "body");
         }
 
         if (bodyBytes.Length > 0 && status is 204 or 205 or 304)
         {
-            throw new ArgumentException($"A {status} answer has no body.", nameof(body));
+            throw new ArgumentException($"A {status} answer has no body.", "body");
         }
 
         if (contentType is not null && !IsFieldValue(contentType))
@@ -185,7 +202,7 @@ public sealed class ScriptedHttpResponses
     private static bool MatchesMethod(string routeMethod, string method) =>
         routeMethod == "*" || routeMethod == method || (routeMethod == "GET" && method == "HEAD");
 
-    private static bool MatchesPath(string pattern, string path)
+    internal static bool MatchesPath(string pattern, string path)
     {
         var patternAt = 0;
         var pathAt = 0;

@@ -74,9 +74,14 @@ internal sealed class SshTestTransportClient
     /// Starts <paramref name="server"/> on the connection and runs the first key exchange.
     /// </summary>
     /// <returns>The server's run, which completes when the connection ends.</returns>
-    public async Task<Task> OpenAsync(SshProtocolServer server, TimeProvider timeProvider, ExchangeLimits? limits = null)
+    public async Task<Task> OpenAsync(
+        SshProtocolServer server,
+        TimeProvider timeProvider,
+        ExchangeLimits? limits = null,
+        Func<ExchangeContext, ExchangeContext>? configureContext = null)
     {
-        var serving = server.ServeAsync(Connection, Context(timeProvider, cancellationToken, limits, Log));
+        var context = Context(timeProvider, cancellationToken, limits, Log);
+        var serving = server.ServeAsync(Connection, configureContext is null ? context : configureContext(context));
         using var client = NewKeyExchangeClient(strict: true, extensionInfo);
         Connection.Send(client.InboundBytes());
         CollectionAssert.AreEqual(Ascii(ServerLine), await ReadServerAsync(ServerLine.Length));
