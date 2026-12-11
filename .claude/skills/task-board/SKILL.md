@@ -70,6 +70,18 @@ appends to it, so hand-written entries go there too, never above it.
      whole `Surl.Composition.*`, `Surl.Cli.*` or `Surl.Conformance.UnitTests` project. For a
      decision record, run `next-adr` and name
      `Documentation/Planning/Decisions/ADR-NNNN-<slug>.md` exactly.
+  4. **Name every shared table, registry or ADR by exact path.** A table, registry, shared test
+     file or ADR that several tasks add rows or amendments to is named in the `touches` of
+     every task that edits it, even when the tasks' projects differ, so the overlap rule
+     keeps them apart (ADR-0202 Amendment 1). Worked example: seven NFR-019 tasks each added
+     to `Application/Surl.Composition.UnitTests/PeerDisclosureCoverageTests.cs`, to the
+     `KnownHits` table in `Foundation/Surl.Protocol.Abstractions.UnitTests/PeerDisclosureSourceScanTests.cs`
+     and to the amendments of `Documentation/Planning/Decisions/ADR-0207-the-cross-server-check-of-what-a-peer-may-learn.md`
+     while naming different projects, and at least nine rebases conflicted. Other files that
+     many commits touched (last 400): `Application/Surl.Composition.UnitLibrary/CLAUDE.md` (26),
+     `SurlServerComposition.Start.cs` (23), `Application/Surl.Cli.UnitLibrary/AiHelpProse.cs` (9),
+     `Documentation/Planning/Decisions/README.md` (9), `Tasks/Freeze.md` (8). The `--aihelp`
+     tables, `Roadmap.md`, `Surl.slnx` and the requirements docs belong in the same list when a task edits them.
 - **Decisions are Claude's, with three exceptions.** Design and behaviour questions are
   delegated to Claude (root `CLAUDE.md`, "Decisions"): file one as a `docs` task assigned
   to `Claude` that decides and records an ADR. Only a new package, a threshold change or a

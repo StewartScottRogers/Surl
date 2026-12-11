@@ -22,8 +22,8 @@ ADR-0202 Amendment 1 (BL-2603): seven NFR-019 lanes each edited the KnownHits ta
 
 ## Acceptance criteria
 
-- [ ] task-planner.md and SKILL.md each state: a table, registry or ADR several tasks add rows or amendments to is named by exact path in every such task's touches.
-- [ ] The rule names PeerDisclosureCoverageTests.cs, the KnownHits table and ADR-0207 as the worked example.
+- [x] task-planner.md and SKILL.md each state: a table, registry or ADR several tasks add rows or amendments to is named by exact path in every such task's touches.
+- [x] The rule names PeerDisclosureCoverageTests.cs, the KnownHits table and ADR-0207 as the worked example.
 
 ## Notes
 
