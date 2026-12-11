@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlFetchesFromSurlOverTftpTests.cs]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2591 — Pin pinned upstream curl's exit for a TFTP upload under an out-of-space fault
 
@@ -49,3 +49,4 @@ A live conformance test proves what pinned upstream curl 8.21.0 does when its TF
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. Pinned curl 8.21.0 exits 70 'Disk full or allocation exceeded' on a TFTP upload under out-of-space; read then exits 68; test pins both
