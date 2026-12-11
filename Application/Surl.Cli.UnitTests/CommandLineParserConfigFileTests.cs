@@ -483,7 +483,7 @@ public sealed class CommandLineParserConfigFileTests
         var result = CommandLineParser.Parse(["-K", "a.cfg", "nosuch-url"], [], Files(("a.cfg", "help = tls\n")));
 
         Assert.AreEqual(CommandLineOutcome.ShowHelp, result.Outcome);
-        Assert.AreEqual("tls", result.HelpSubject);
+        Assert.AreEqual("tls", result.Request.Subject);
     }
 
     [TestMethod]
@@ -492,7 +492,7 @@ public sealed class CommandLineParserConfigFileTests
         var result = CommandLineParser.Parse(["-K", "a.cfg", "tls"], [], Files(("a.cfg", "help\n")));
 
         Assert.AreEqual(CommandLineOutcome.ShowHelp, result.Outcome);
-        Assert.IsNull(result.HelpSubject);
+        Assert.IsNull(result.Request.Subject);
     }
 
     [TestMethod]

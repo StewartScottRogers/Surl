@@ -10,13 +10,13 @@ public enum CommandLineOutcome
     Serve,
 
     /// <summary>
-    /// Write the help for <see cref="CommandLineParseResult.HelpSubject"/> to stdout and stderr and exit
+    /// Write the help for <see cref="CommandLineRequest.Subject"/> to stdout and stderr and exit
     /// with <c>SurlExitCode.Ok</c>.
     /// </summary>
     ShowHelp,
 
     /// <summary>
-    /// Write the AI help for <see cref="CommandLineParseResult.AiHelpTopic"/> to stdout and stderr and exit
+    /// Write the AI help for <see cref="CommandLineRequest.Subject"/> to stdout and stderr and exit
     /// with <c>SurlExitCode.Ok</c> (ADR-0046 decision 1).
     /// </summary>
     ShowAiHelp,

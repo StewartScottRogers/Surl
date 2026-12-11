@@ -22,12 +22,15 @@ BL-2560 (C7) added `CommandLineRequest` and `CommandLineParseResult.Request`, an
 
 ## Acceptance criteria
 
-- [ ] `CommandLineParseResult` has no `HelpSubject` or `AiHelpTopic` property; tests assert on `Request.Subject` instead, and the crefs in `CommandLineOutcome.cs` point at `CommandLineRequest`.
-- [ ] The help and aihelp outputs are byte-identical to `Z:\repos\Surl.lanes\split-oracle\before\` (Capture-SplitOracle.ps1), and `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` reports 0 failing members.
+- [x] `CommandLineParseResult` has no `HelpSubject` or `AiHelpTopic` property; tests assert on `Request.Subject` instead, and the crefs in `CommandLineOutcome.cs` point at `CommandLineRequest`.
+- [x] The help and aihelp outputs are byte-identical to `Z:\repos\Surl.lanes\split-oracle\before\` (Capture-SplitOracle.ps1), and `Measure-CodeQuality.ps1 -Library Surl.Cli.UnitLibrary` reports 0 failing members.
 
 ## Notes
+
+CommandLineParseResult now stores Request directly (constructor takes the subject); HelpSubject and AiHelpTopic are gone, tests assert on Request, and the crefs point at CommandLineRequest.Subject. Oracle: split-oracle after-2570 is byte-identical to before (57 files, 0 diffs, Release --no-incremental build). Measure-CodeQuality -Library Surl.Cli.UnitLibrary: 0 failing member(s).
 
 ## Log
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Subagent started 17:41:18.
