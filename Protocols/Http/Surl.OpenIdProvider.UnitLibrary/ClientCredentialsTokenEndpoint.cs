@@ -167,9 +167,11 @@ public sealed class ClientCredentialsTokenEndpoint(OAuth2ClientBook clients, OAu
             writer.WriteEndObject();
         }
 
+        var body = json.WrittenMemory.ToArray();
         List<KeyValuePair<string, string>> fields =
         [
             new("Content-Type", "application/json;charset=UTF-8"),
+            new("Content-Length", body.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             new("Cache-Control", "no-store"),
             new("Pragma", "no-cache"),
         ];
@@ -181,7 +183,7 @@ public sealed class ClientCredentialsTokenEndpoint(OAuth2ClientBook clients, OAu
         return new HttpAnswer(
             status,
             fields,
-            new HttpAnswerBody.Bytes(json.WrittenMemory.ToArray()),
+            new HttpAnswerBody.Bytes(body),
             IsRefusal: false,
             LeavesRequestBodyUnread: request.Body.IsAnnounced);
     }

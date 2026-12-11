@@ -89,15 +89,23 @@ internal sealed class OpenIdDocumentEndpoint(string tokenPath, IProviderRandom r
         writer.WriteEndArray();
     }
 
-    private static HttpAnswer Json(HttpRequest request, string json) =>
-        Answer(
+    private static HttpAnswer Json(HttpRequest request, string json)
+    {
+        var body = System.Text.Encoding.UTF8.GetBytes(json);
+
+        return Answer(
             request,
             HttpStatus.Ok,
-            [new("Content-Type", "application/json"), new("Cache-Control", "no-store")],
-            new HttpAnswerBody.Bytes(System.Text.Encoding.UTF8.GetBytes(json)));
+            [
+                new("Content-Type", "application/json"),
+                new("Cache-Control", "no-store"),
+                new("Content-Length", body.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ],
+            new HttpAnswerBody.Bytes(body));
+    }
 
     private static HttpAnswer Plain(HttpRequest request, HttpStatus status, List<KeyValuePair<string, string>> fields) =>
-        Answer(request, status, [.. fields, new("Cache-Control", "no-store")], HttpAnswerBody.None);
+        Answer(request, status, [.. fields, new("Cache-Control", "no-store"), new("Content-Length", "0")], HttpAnswerBody.None);
 
     private static HttpAnswer Answer(HttpRequest request, HttpStatus status, List<KeyValuePair<string, string>> fields, HttpAnswerBody body) =>
         new(status, fields, body, IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);
