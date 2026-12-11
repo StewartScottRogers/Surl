@@ -154,6 +154,7 @@ public sealed class RecordedEventWriterTests
         new HookFailedEvent("h", HookFailure.TimedOut, "m"),
         new CookieReceivedEvent(8, "http", "sid", "abc123"),
         new TunnelSessionEvent(8, "wireguard", "a2V5", TunnelSessionEvent.Established, 1, 2, 3, 4),
+        new MasqueTunnelEvent(8, MasqueTunnelEvent.ConnectUdp, "example.test:53", MasqueTunnelEvent.Opened, 1, 2, 3, 4),
         new LoginJudgedEvent(1, "smtp", "a", "PLAIN", true, false),
         new StoreChangedEvent(StoreKind.Content, StoreChange.Renamed, "b", 1, 1) { PreviousName = "a" },
     ];

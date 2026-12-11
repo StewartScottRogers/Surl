@@ -46,6 +46,10 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         ["PacketsSent"] = (json, value) => json with { PacketsSent = value },
         ["BytesReceived"] = (json, value) => json with { BytesReceived = value },
         ["BytesSent"] = (json, value) => json with { BytesSent = value },
+        ["DatagramsFromClient"] = (json, value) => json with { DatagramsFromClient = value },
+        ["DatagramsToClient"] = (json, value) => json with { DatagramsToClient = value },
+        ["BytesFromClient"] = (json, value) => json with { BytesFromClient = value },
+        ["BytesToClient"] = (json, value) => json with { BytesToClient = value },
     };
 
     private static readonly Dictionary<string, Func<ControlEventJson, bool, ControlEventJson>> FlagMembers = new(StringComparer.Ordinal)

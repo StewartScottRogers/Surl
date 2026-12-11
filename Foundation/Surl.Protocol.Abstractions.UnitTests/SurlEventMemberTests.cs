@@ -120,7 +120,7 @@ public sealed class SurlEventMemberTests
             new[]
             {
                 "consumer_group_changed", "cookie_received", "exchange_bytes", "exchange_ended", "exchange_started",
-                "fault_applied", "hook_failed", "login_judged", "store_changed", "tunnel_session",
+                "fault_applied", "hook_failed", "login_judged", "masque_tunnel", "store_changed", "tunnel_session",
             },
             names);
     }
@@ -224,6 +224,7 @@ public sealed class SurlEventMemberTests
         yield return (typeof(HookFailedEvent), new HookFailedEvent("h", HookFailure.TimedOut, "m"));
         yield return (typeof(LoginJudgedEvent), new LoginJudgedEvent(1, "ftp", "a", "password", true, false));
         yield return (typeof(StoreChangedEvent), new StoreChangedEvent(StoreKind.Mail, StoreChange.Created, "n", 1, 1));
+        yield return (typeof(MasqueTunnelEvent), new MasqueTunnelEvent(1, MasqueTunnelEvent.ConnectUdp, "example.test:53", MasqueTunnelEvent.Opened, 2, 3, 4, 5));
         yield return (typeof(TunnelSessionEvent), new TunnelSessionEvent(1, "wireguard", "a2V5", TunnelSessionEvent.Established, 2, 3, 4, 5));
     }
 
