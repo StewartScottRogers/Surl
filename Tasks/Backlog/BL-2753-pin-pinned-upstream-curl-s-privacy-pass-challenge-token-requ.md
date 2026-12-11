@@ -37,3 +37,4 @@ Oracle: the server is judged by RFC 9577 and RFC 9578 (ADR-0210, ADR-0224). The 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0224 (BL-2745): confirmed with no change to the criteria: the three requests are `curl -i`, `--data-binary @request.bin` with `Content-Type: application/private-token-request`, and `-H "Authorization: PrivateToken token=..."`; the key comes from `--privacy-pass-seed` so the test's signer matches the directory.

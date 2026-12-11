@@ -33,6 +33,7 @@ Oracle: specification, RFC 9474 sections 4 and 5, and its Appendix A test vector
 - [ ] RFC 9474 Appendix A's RSABSSA-SHA384-PSS-Deterministic vector is reproduced: the prepared message, the blinded message from the vector's blinding inverse and salt, the blind signature, and the final signature (tests).
 - [ ] `Verify` accepts the vector's signature and refuses a changed message or signature (tests).
 - [ ] A blind signature that fails the RSA check (a fault in the CRT path) is refused rather than returned, as section 4.3 requires (a test).
+- [ ] Seeded key generation: the same seed bytes give the same 2048-bit key (65537 exponent, passes a verify of a signature it makes), and a different seed a different key (tests; the generation tests are few and marked slow).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
 
 ## Notes
@@ -40,3 +41,4 @@ Oracle: specification, RFC 9474 sections 4 and 5, and its Appendix A test vector
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0224 (BL-2745): also builds seeded 2048-bit RSA key generation (a Miller-Rabin prime search over a caller-supplied byte stream) for `--privacy-pass-seed`; type 2 uses salt length 48, modulus 2048, and the library references nothing. Criterion added.

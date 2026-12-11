@@ -26,6 +26,7 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - [ ] With the options, the composed HTTP servers issue and challenge. Without them, nothing changes, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
 - [ ] Every path option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
 - [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
+- [ ] Each refusal of ADR-0224 decision 7 (an issuer path or key without an issuer, a key with a seed, a token key with an issuer, a required path without a key source, an overlapping or bad path, more than 64 paths) has a test with exit code and text, and `--privacy-pass-seed` writes ADR-0224's warning (tests).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
 
 ## Notes
@@ -33,3 +34,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0224 (BL-2745): names and grammar are fixed in ADR-0224 decisions 2, 3 and 7: `--privacy-pass-issuer` (flag), `--privacy-pass-issuer-path`, `--privacy-pass-issuer-name`, `--privacy-pass-key <file>` (path member, `ArgumentHoldsSecret`), `--privacy-pass-token-key <file>` (path member), `--privacy-pass-seed <n>` (warns with the constant text in the ADR), `--require-private-token <path>` (repeatable, at most 64); refusals as listed there (exit 2, never echoing a key); the status line `privacy pass issuer key id <64 hex digits>` when the key is not from a file; `--privacy-pass-type` is reserved, not added here (BL-2809). Categories `auth`, `http` and, for the seed, `testing`.

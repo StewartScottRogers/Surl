@@ -30,6 +30,9 @@ Oracle: specification (ADR-0210): RFC 9577 sections 2.1 and 2.2.
 - [ ] The same `GET` with a token issued in the test for that challenge is served `200`, and a second use of the token is refused (tests).
 - [ ] A token for another challenge or another key is refused with a fresh challenge (tests).
 - [ ] Paths not chosen are served as before (a test).
+- [ ] A valid token for `/a` is refused at `/b` with a fresh challenge, a token refused for any reason does not burn its nonce, and a valid token at the 100,000 cap is `503` `private token memory full` (tests).
+- [ ] A route or `--add-header` rule cannot answer a chosen path without a token, and `error;path=` on a chosen path answers before the challenge and spends no token (tests).
+- [ ] The exchange log and trace dumps redact the value of `Authorization: PrivateToken` (a test following ADR-0182's pattern), and the same handler answers over HTTP/3 (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
@@ -37,3 +40,4 @@ Oracle: specification (ADR-0210): RFC 9577 sections 2.1 and 2.2.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0224 (BL-2745): the challenge is a function of the request: `issuer_name` the Host authority in lower case (or `--privacy-pass-issuer-name`), `redemption_context` the SHA-256 of the path, `origin_info` the Host without port; the `401` is `WWW-Authenticate: PrivateToken challenge=<b64url>, token-key=<b64url>` with `Cache-Control: no-store`, text `private token required`, and the same for every refusal (reasons `malformed`, `wrong-type`, `unknown-key`, `wrong-challenge`, `bad-signature`, `already-spent` go to the event only, BL-2807). A path ending in `/` covers everything beneath it. The spent set is a class with a 100,000 cap; a valid token at the cap is `503` `private token memory full` and not served. The handler is after the faults and before the routes, chosen paths are exempt from `-u`, and the same handler is added in HTTP/3. `Authorization: PrivateToken` is redacted in the exchange log and trace dumps as `Bearer` is (ADR-0182). The store and event are BL-2807.

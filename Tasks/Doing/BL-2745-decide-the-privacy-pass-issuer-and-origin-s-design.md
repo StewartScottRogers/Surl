@@ -35,15 +35,15 @@ Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuil
 
 ## Acceptance criteria
 
-- [ ] `ADR-0224-the-privacy-pass-issuer-and-origin.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0224-the-privacy-pass-issuer-and-origin.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the two libraries and their ADR-0002 table rows;
   - the options' names and grammar;
   - the issuer key's source (a file, or generated from the seeded source; 2048-bit RSA as RFC 9578 requires);
   - the issuer request path;
   - whether issuer and origin may run in one instance.
-- [ ] The ADR decides the origin's rules: the challenge's `issuer_name`, `redemption_context` and `origin_info`; when a token is accepted (signature, challenge digest, key ID); whether tokens may be spent twice (no, with the remembered set cleared on reset); and the exact `401` answer.
-- [ ] Stand-in: what the event stream shows (challenge sent, token issued, token judged and why), determinism (seeded key and nonces), and the faults that apply.
-- [ ] The ADR names the `SurlServerOptions` reach, `start_server`'s reach and the `--aihelp` topic (`auth`, or ADR-0224's choice). `Documentation/Product/Requirements.md` gains the row.
+- [x] The ADR decides the origin's rules: the challenge's `issuer_name`, `redemption_context` and `origin_info`; when a token is accepted (signature, challenge digest, key ID); whether tokens may be spent twice (no, with the remembered set cleared on reset); and the exact `401` answer.
+- [x] Stand-in: what the event stream shows (challenge sent, token issued, token judged and why), determinism (seeded key and nonces), and the faults that apply.
+- [x] The ADR names the `SurlServerOptions` reach, `start_server`'s reach and the `--aihelp` topic (`auth`, or ADR-0224's choice). `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
 

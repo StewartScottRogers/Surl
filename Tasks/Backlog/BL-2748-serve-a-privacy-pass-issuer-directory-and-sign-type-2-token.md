@@ -29,8 +29,10 @@ Oracle: specification (ADR-0210): RFC 9578 sections 4 and 6 (directory fields, m
 - [ ] The directory lists `issuer-request-uri` and the token key with `token-type: 2`, in RFC 9578's JSON (a test).
 - [ ] A `TokenRequest` built in the test is answered with a `TokenResponse` that finalizes to a valid token (a test).
 - [ ] A wrong media type, a wrong token type and an unknown key ID each get the RFC's answer (tests).
-- [ ] The event stream shows each token issued, as ADR-0224 names it (a test).
+- [ ] The same HTTP server handler is added in `Http3ApplicationProtocol` and issues over HTTP/3 (a test). The `PrivacyPassEvent` is BL-2807's.
 - [ ] Without the opt-in, the paths are served as before (a test).
+- [ ] A configured `-u` login judges the request path and not the directory; `refuse-login` and a path-scoped `error` fault apply to the request path (tests).
+- [ ] `405` with `Allow`, `413` and the `500` `issuance failed` for a blind signature that fails the RSA check each get ADR-0224's answer, with a fixed text and no echo (tests).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
@@ -38,3 +40,4 @@ Oracle: specification (ADR-0210): RFC 9578 sections 4 and 6 (directory fields, m
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0224 (BL-2745): the request path is judged by the instance's `-u` login when configured (`refuse-login` applies; the directory is anonymous); statuses are `415` wrong media type, `400` a body that is not 259 bytes, another token type, or a key ID byte that is not the key's, `405` with `Allow` for other methods, `413` over 1 KiB, `500` `issuance failed` when the blind signature fails the RSA check; `delay`, `drop` and `error` with `path=` apply to both paths; default request path `/privacy-pass/token-request`, `Cache-Control: max-age=86400` on the directory. The event criterion moves to BL-2807 (the event kind and store are built there), so this task publishes nothing new.
