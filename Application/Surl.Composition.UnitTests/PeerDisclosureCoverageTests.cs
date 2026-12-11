@@ -35,6 +35,12 @@ public sealed class PeerDisclosureCoverageTests
         (["tftp"], ["PeerDisclosureTests"]),
         (["smb", "smbs"], ["PeerDisclosureTests"]),
         (["scp", "sftp"], ["PeerDisclosureTests"]),
+        (["grpc", "grpcs"], ["PeerDisclosureTests"]),
+        (["signalr", "signalrs"], ["PeerDisclosureTests"]),
+        (["socketio", "socketios"], ["PeerDisclosureTests"]),
+        (["mcp", "mcps"], ["PeerDisclosureTests"]),
+        (["webtransport"], ["PeerDisclosureTests"]),
+        (["coap", "coaps"], ["PeerDisclosureTests"]),
     ];
 
     /// <summary>Servers with no peer to tell anything to, each with why.</summary>
@@ -46,7 +52,6 @@ public sealed class PeerDisclosureCoverageTests
     /// <summary>Servers with no check yet, each with the task that adds it. Remove a row when its task is done.</summary>
     private static readonly (string[] Schemes, string Task)[] KnownGaps =
     [
-        (["grpc", "grpcs", "signalr", "signalrs", "socketio", "socketios", "mcp", "mcps", "webtransport", "coap", "coaps"], "BL-2585"),
     ];
 
     private static IEnumerable<string> RegisteredSchemes =>

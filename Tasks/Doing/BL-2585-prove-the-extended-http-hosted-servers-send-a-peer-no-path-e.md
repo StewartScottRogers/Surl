@@ -22,14 +22,16 @@ Layer 2 of ADR-0207: for each scheme named in the title, a test class `PeerDiscl
 
 ## Acceptance criteria
 
-- [ ] Each of grpc, grpcs, signalr, signalrs, socketio, socketios, mcp, mcps, webtransport, coap and coaps has a `PeerDisclosureTests` class in its `.UnitTests` project that uses `PlantedPeerSecrets`.
-- [ ] Each class drives at least a failed login or refused command, a missing or unreadable object, an internal fault (an injected store or filesystem exception carrying the planted path, user name and message), and a limit refusal, and asserts every byte the peer receives is free of the planted values.
-- [ ] A server whose answer did contain a planted value is fixed in its own library, with the fix covered; a fix too big for this task is filed as a task, not absorbed.
-- [ ] The schemes' rows leave `KnownGaps` in `PeerDisclosureCoverageTests` and move to `Checked` naming these classes; the coverage tests pass.
-- [ ] Version numbers in a peer-bound byte are only those Amendment 9 decision 2 names, each from its constant; no other.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests of the touched projects pass with 100% line and branch coverage kept.
+- [x] Each of grpc, grpcs, signalr, signalrs, socketio, socketios, mcp, mcps, webtransport, coap and coaps has a `PeerDisclosureTests` class in its `.UnitTests` project that uses `PlantedPeerSecrets`.
+- [x] Each class drives at least a failed login or refused command, a missing or unreadable object, an internal fault (an injected store or filesystem exception carrying the planted path, user name and message), and a limit refusal, and asserts every byte the peer receives is free of the planted values.
+- [x] A server whose answer did contain a planted value is fixed in its own library, with the fix covered; a fix too big for this task is filed as a task, not absorbed.
+- [x] The schemes' rows leave `KnownGaps` in `PeerDisclosureCoverageTests` and move to `Checked` naming these classes; the coverage tests pass.
+- [x] Version numbers in a peer-bound byte are only those Amendment 9 decision 2 names, each from its constant; no other.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests of the touched projects pass with 100% line and branch coverage kept.
 
 ## Notes
+
+All six servers answered without a planted value; no leak found, no fix task filed. Each `PeerDisclosureTests` drives a refused login, a missing object, an injected fault (a throwing service, connection, policy or content file system carrying the planted path, user name, message and version) and a limit refusal. MCP `serverInfo.version` is left alone: the tests give the server a fixed version.
 
 ## Log
 
