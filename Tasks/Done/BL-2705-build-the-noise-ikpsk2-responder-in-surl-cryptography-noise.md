@@ -8,7 +8,7 @@ depends-on: [BL-2704]
 touches: [Cryptography/Surl.Cryptography.Noise.UnitLibrary, Cryptography/Surl.Cryptography.Noise.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2705 — Build the Noise IKpsk2 responder in Surl.Cryptography.Noise
 
@@ -48,3 +48,4 @@ A handshake run by this library's own initiator and responder must agree. The te
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: the AEAD is written inside Noise (not shared with Hpke or Tls13), and the initiator is public API; two criteria added.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Noise IKpsk2 responder and initiator built; 100% line and branch coverage; whitepaper equations checked
