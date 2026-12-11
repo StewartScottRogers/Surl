@@ -1,18 +1,53 @@
 using System.Net;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.TunnelIp;
 
 /// <summary>
-/// The user-space IPv4 endpoint of ADR-0219 decision 4, as far as BL-2708 builds it: it takes packets in, answers ICMP echo,
-/// answers UDP to a port nobody serves with ICMP port unreachable, and hands what it writes to a sink. All its state is its own.
+/// The user-space IPv4 endpoint of ADR-0219 decision 4, as far as BL-2708 and BL-2709 build it: it takes packets in, answers ICMP echo,
+/// answers UDP to a port nobody serves with ICMP port unreachable, accepts passive TCP connections on the ports it listens on
+/// (see <see cref="ListenTcp"/>), and hands what it writes to a sink. All its state is its own.
 /// </summary>
-/// <param name="address">The endpoint's own address inside the tunnel.</param>
-/// <param name="sink">Where the packets it writes go.</param>
-public sealed class TunnelEndpoint(IPAddress address, ITunnelPacketSink sink)
+public sealed class TunnelEndpoint
 {
     private const byte TimeToLive = 64;
+    private const int MinimumMtu = 576;
+    private const int MaximumMtu = 1500;
+    private const int IpAndTcpHeaderLength = 40;
 
+    private readonly IPAddress address;
+    private readonly ITunnelPacketSink sink;
+    private readonly TcpStack tcp;
     private int nextIdentification;
+
+    /// <summary>Creates an endpoint.</summary>
+    /// <param name="address">The endpoint's own address inside the tunnel.</param>
+    /// <param name="sink">Where the packets it writes go.</param>
+    /// <param name="timeProvider">The clock TIME-WAIT is measured on.</param>
+    /// <param name="random">Where initial sequence numbers come from; a seeded source makes them repeat (ADR-0219 decision 4).</param>
+    /// <param name="mtu">The tunnel MTU, 576 to 1500; the MSS offered is the MTU less 40.</param>
+    /// <param name="tcpLimits">The TCP bounds; null for <see cref="TcpLimits.Default"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The MTU or a limit is out of range.</exception>
+    public TunnelEndpoint(IPAddress address, ITunnelPacketSink sink, TimeProvider timeProvider, IIdentifierRandom random, int mtu = 1420, TcpLimits? tcpLimits = null)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        ArgumentNullException.ThrowIfNull(sink);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(random);
+        ArgumentOutOfRangeException.ThrowIfLessThan(mtu, MinimumMtu);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(mtu, MaximumMtu);
+        var limits = tcpLimits ?? TcpLimits.Default;
+        limits.Validate();
+        this.address = address;
+        this.sink = sink;
+        tcp = new TcpStack(address, SendTcp, timeProvider, random, mtu - IpAndTcpHeaderLength, limits);
+    }
+
+    /// <summary>Starts accepting TCP connections to a port of the endpoint's address.</summary>
+    /// <param name="port">The port to listen on.</param>
+    /// <returns>The listener; disposing it stops listening.</returns>
+    /// <exception cref="InvalidOperationException">The port is already listened on.</exception>
+    public TunnelTcpListener ListenTcp(ushort port) => tcp.Listen(port);
 
     /// <summary>Takes one packet in. Hostile bytes give a named result and never an exception.</summary>
     /// <param name="packetBytes">The whole IPv4 packet as the tunnel delivered it.</param>
@@ -35,6 +70,7 @@ public sealed class TunnelEndpoint(IPAddress address, ITunnelPacketSink sink)
         {
             Ipv4Protocols.Icmp => AnswerIcmp(packet),
             Ipv4Protocols.Udp => AnswerUdp(packet, packetBytes),
+            Ipv4Protocols.Tcp => tcp.Receive(packet),
             _ => TunnelReceiveOutcome.ProtocolNotSupported,
         };
     }
@@ -61,6 +97,9 @@ public sealed class TunnelEndpoint(IPAddress address, ITunnelPacketSink sink)
         Send(packet.Source, Ipv4Protocols.Icmp, IcmpMessages.WritePortUnreachable(packetBytes));
         return TunnelReceiveOutcome.UdpPortUnreachableSent;
     }
+
+    private void SendTcp(IPAddress destination, TcpSegment segment) =>
+        Send(destination, Ipv4Protocols.Tcp, TcpSegmentWriter.Write(segment, address, destination));
 
     private void Send(IPAddress destination, byte protocol, byte[] payload)
     {

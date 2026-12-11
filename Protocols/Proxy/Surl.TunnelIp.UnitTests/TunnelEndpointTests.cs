@@ -15,7 +15,7 @@ public sealed class TunnelEndpointTests
     private static (TunnelEndpoint Endpoint, RecordingSink Sink) NewEndpoint()
     {
         var sink = new RecordingSink();
-        return (new TunnelEndpoint(TunnelTestPackets.Tunnel, sink), sink);
+        return (new TunnelEndpoint(TunnelTestPackets.Tunnel, sink, new ManualTimeProvider(), new CountingIdentifierRandom()), sink);
     }
 
     [TestMethod]
@@ -88,7 +88,7 @@ public sealed class TunnelEndpointTests
     public void Receive_PacketForAnotherAddress_IsNotForThisEndpoint()
     {
         var sink = new RecordingSink();
-        var endpoint = new TunnelEndpoint(IPAddress.Parse("10.77.0.9"), sink);
+        var endpoint = new TunnelEndpoint(IPAddress.Parse("10.77.0.9"), sink, new ManualTimeProvider(), new CountingIdentifierRandom());
 
         var result = endpoint.Receive(TunnelTestPackets.EchoRequestPacket());
 
@@ -123,15 +123,31 @@ public sealed class TunnelEndpointTests
     }
 
     [TestMethod]
-    public void Receive_Tcp_IsNotSupportedYet()
+    public void Receive_AProtocolItDoesNotSpeak_IsNotSupported()
     {
         var (endpoint, sink) = NewEndpoint();
         var packet = TunnelTestPackets.UdpPacket();
-        packet[9] = Ipv4Protocols.Tcp;
+        packet[9] = 47; // GRE
 
         var result = endpoint.Receive(TunnelTestPackets.WithCorrectHeaderChecksum(packet));
 
         Assert.AreEqual(TunnelReceiveOutcome.ProtocolNotSupported, result.Outcome);
         Assert.IsEmpty(sink.Sent);
+    }
+
+    [TestMethod]
+    public void Constructor_RefusesWhatItCannotUse()
+    {
+        var sink = new RecordingSink();
+        var time = new ManualTimeProvider();
+        var random = new CountingIdentifierRandom();
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => new TunnelEndpoint(null!, sink, time, random));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new TunnelEndpoint(TunnelTestPackets.Tunnel, null!, time, random));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new TunnelEndpoint(TunnelTestPackets.Tunnel, sink, null!, random));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new TunnelEndpoint(TunnelTestPackets.Tunnel, sink, time, null!));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TunnelEndpoint(TunnelTestPackets.Tunnel, sink, time, random, 575));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TunnelEndpoint(TunnelTestPackets.Tunnel, sink, time, random, 1501));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TunnelEndpoint(TunnelTestPackets.Tunnel, sink, time, random, 1420, new TcpLimits(MaxConnections: 0)));
     }
 }

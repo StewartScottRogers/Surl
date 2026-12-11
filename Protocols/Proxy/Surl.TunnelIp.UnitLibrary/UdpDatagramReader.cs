@@ -29,7 +29,7 @@ public static class UdpDatagramReader
 
         // A checksum field of 0 means the sender computed none (RFC 768).
         var hasChecksum = BinaryPrimitives.ReadUInt16BigEndian(bytes[6..]) != 0;
-        if (!UdpPseudoHeader.TryChecksum(source, destination, bytes, out var checksum))
+        if (!TransportPseudoHeader.TryChecksum(Ipv4Protocols.Udp, source, destination, bytes, out var checksum))
         {
             return new UdpReadResult(UdpReadOutcome.AddressNotIpv4, null);
         }

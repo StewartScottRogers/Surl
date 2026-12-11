@@ -28,7 +28,7 @@ public static class UdpDatagramWriter
         BinaryPrimitives.WriteUInt16BigEndian(bytes.AsSpan(2), datagram.DestinationPort);
         BinaryPrimitives.WriteUInt16BigEndian(bytes.AsSpan(4), (ushort)bytes.Length);
         datagram.Payload.Span.CopyTo(bytes.AsSpan(UdpDatagramReader.HeaderLength));
-        if (!UdpPseudoHeader.TryChecksum(source, destination, bytes, out var checksum))
+        if (!TransportPseudoHeader.TryChecksum(Ipv4Protocols.Udp, source, destination, bytes, out var checksum))
         {
             throw new ArgumentException("A UDP checksum over IPv4 needs IPv4 addresses.", nameof(source));
         }
