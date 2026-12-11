@@ -39,3 +39,4 @@ Oracle: upstream curl, measured in BL-2615. This task only exposes the argument.
 
 - 2026-12-11: Created.
 - 2026-12-11: BL-2609 decided `body_base64` is Text (not Bytes) and defaults to `application/octet-stream`; criteria adjusted. A `--seed` item is 4096 characters, so a seeded body is about 3 KiB; larger bodies go through run_store_operation or the control endpoint.
+- 2026-12-11: Backlog -> Doing.
