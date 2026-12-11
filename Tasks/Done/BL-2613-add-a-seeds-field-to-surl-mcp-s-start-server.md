@@ -8,7 +8,7 @@ depends-on: [BL-2612]
 touches: [Application/Surl.Mcp.UnitLibrary/StartServerTool.cs, Application/Surl.Mcp.UnitLibrary/StartTimeSeedArguments.cs, Application/Surl.Mcp.UnitTests/StartServerSeedTests.cs, Application/Surl.Mcp.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2613 — Add a seeds field to surl-mcp's start_server
 
@@ -40,3 +40,4 @@ Oracle: upstream curl, for the HTTP answers (BL-2615). This task is host plumbin
 - 2026-12-11: Created.
 - 2026-12-11: BL-2609 decided `maxItems` 64; `--seed` words in `arguments` apply after `seeds`; no path member is added.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. start_server takes seeds (at most 64 --seed items) and passes them to SurlServerOptions.Seeds before any --seed in arguments
