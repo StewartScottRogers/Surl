@@ -52,3 +52,4 @@ DnsQuery is an extended server, so its unit tests replay bytes written from the 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
