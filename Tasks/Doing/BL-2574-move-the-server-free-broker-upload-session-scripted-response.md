@@ -35,3 +35,4 @@ Coverage caveat: `Measure-CodeQuality.ps1` merges per line by the maximum branch
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
