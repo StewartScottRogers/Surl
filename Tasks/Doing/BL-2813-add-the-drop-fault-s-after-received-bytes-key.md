@@ -33,3 +33,4 @@ Source: ADR-0221 (BL-2723), from item 13 of `Z:\repos\Surly\Documentation\Bug-Re
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 filed this task.
+- 2026-12-11: Backlog -> Doing.

@@ -43,3 +43,4 @@ Oracle: specification (ADR-0210): the whitepaper section 5.4.6 (transport data: 
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: touches adds Surl.Cryptography.ChaCha20 (HChaCha20); under-load rule, cookie rotation, three sessions and rekeyed/ended events; three criteria added.
+- 2026-12-11: Backlog -> Doing.

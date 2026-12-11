@@ -36,3 +36,4 @@ The TCP origin connector already in `Surl.Networking` is the model, with its des
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: `SocketUdpOriginConnector` shares the TCP connector's allowed-origin rule and refuses the instance's own end points (decision 4); criterion 2 extended.
+- 2026-12-11: Backlog -> Doing.

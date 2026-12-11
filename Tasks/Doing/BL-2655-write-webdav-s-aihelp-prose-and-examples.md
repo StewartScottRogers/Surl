@@ -35,3 +35,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; 
 o new topic: the prose and the example go in the http topic; the testing topic names the webdav store's operations (after BL-2786).
+- 2026-12-11: Backlog -> Doing.

@@ -40,3 +40,4 @@ Oracle: specification (ADR-0210), WHATWG HTML section 9.2. BL-2722 pins pinned u
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0220 decided: depends also on BL-2803 (the HTTP/2 and HTTP/3 writers cannot send a Streamed body today); 204 rule, open streams, HEAD, 405 and the reader limit added to the criteria.
+- 2026-12-11: Backlog -> Doing.
