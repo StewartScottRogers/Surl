@@ -31,4 +31,7 @@ public enum AiHelpExamplePrecondition
     /// the record <c>ann@example.com,secret</c>.
     /// </summary>
     MailboxFileExists,
+
+    /// <summary><c>host.key</c> is a <c>--hostkey</c> file holding an RSA private key of 2048 bits.</summary>
+    HostKeyFileExists,
 }
