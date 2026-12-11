@@ -36,3 +36,4 @@ The option row carries its `OptionHelp` and argument type, and it is wired into 
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; --webdav is a flag, not negatable, in categories http, testing and security, with a -K line; it warns on standard error when given without --list-directories, because PROPFIND Depth 1 then lists folders GET would not.
+- 2026-12-11: Backlog -> Doing.

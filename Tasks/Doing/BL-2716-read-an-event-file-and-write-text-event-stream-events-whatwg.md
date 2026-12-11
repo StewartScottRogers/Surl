@@ -41,3 +41,4 @@ Oracle: specification (ADR-0210): WHATWG HTML section 9.2.6 (parsing an event st
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0220 decided: the type is in Surl.Protocol.Http (no new library); a file's last block must end in a blank line; retry is hoisted to every response's head; criteria adjusted.
+- 2026-12-11: Backlog -> Doing.

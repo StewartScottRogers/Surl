@@ -46,3 +46,4 @@ Oracle: specification (ADR-0210).
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; writes need --webdav, --allow-uploads and a login; DELETE of a folder is a loop in Surl.WebDav (the store gets no recursive delete); PUT stays in the answerer with only the lock hook added.
+- 2026-12-11: Backlog -> Doing.
