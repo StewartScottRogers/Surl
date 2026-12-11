@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0202-integrate-with-a-short-lock-verify-outside-confirm-inside.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2603 — Measure the 2026-12-10 integrate.lock holds and decide whether ADR-0202 needs changing
 
@@ -44,3 +44,4 @@ ADR-0202 Amendment 1 holds the table, median and p90, causes and decision. Media
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0202 Amendment 1 records the batch's lock holds (median 243 s, p90 720 s), causes and decision; BL-2604 to BL-2606 filed
