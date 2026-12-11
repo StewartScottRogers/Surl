@@ -8,7 +8,7 @@ depends-on: [BL-2623]
 touches: [Cryptography/Surl.Jose.UnitLibrary, Cryptography/Surl.Jose.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2624 — Build the hand-built JOSE library Surl.Jose (JWS RS256 and ES256, JWK, RFC 7638 thumbprints)
 
@@ -51,3 +51,4 @@ Oracle: specification. The test vectors are the published examples:
 - 2026-12-11: ADR-0211: adds `Surl.Jose.P256PublicPoint` (the public point of a private scalar by double-and-add over `BigInteger`, with a test against the RFC 7515 A.3 key), so a seeded provider can make the same P-256 key every run. Placement is `Cryptography/`.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Built Surl.Jose: Base64Url, Jws (RS256, PS256, ES256; refusals as JwsOutcome), JsonWebKey, P256PublicPoint (with IsOnCurve, so a JWK point off the curve is refused the same on every platform). RFC 7515 A.2 and A.3 and RFC 7638 3.1 vectors pass; library at 100% line and branch, 79 tests.
+- 2026-12-11: Doing -> Done. Surl.Jose built; RFC 7515 A.2/A.3 and RFC 7638 3.1 vectors pass; 100% line and branch
