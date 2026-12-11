@@ -42,3 +42,4 @@ The three cases:
 
 - 2026-12-11: Created.
 - 2026-12-11: BL-2609 decided: the binary case seeds `body_base64` (Text argument) in a `--seed` item, at most about 3 KiB of bytes; give a content type, or `application/octet-stream` is the default.
+- 2026-12-11: Backlog -> Doing.

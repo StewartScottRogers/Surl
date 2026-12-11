@@ -40,3 +40,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: BL-2609 decided: the Connect example is `body_base64` in a `--seed` item, so its bytes fit about 3 KiB (item limit 4096 characters); `;` and line feeds in a header value are written `%3B` and `%0A` in a seed item; the quota example is in ADR-0201's amendment, decision 8; there is no `body_file`.
+- 2026-12-11: Backlog -> Doing.
