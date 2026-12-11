@@ -55,3 +55,4 @@ The exclusion comments in `Conformance/Surl.Conformance.UnitLibrary/UpstreamCurl
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.

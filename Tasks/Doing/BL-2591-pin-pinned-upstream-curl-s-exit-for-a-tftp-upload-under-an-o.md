@@ -48,3 +48,4 @@ A live conformance test proves what pinned upstream curl 8.21.0 does when its TF
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.

@@ -34,3 +34,4 @@ Layer 1 of ADR-0207, modelled on `Foundation/Surl.Protocol.Abstractions.UnitTest
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.

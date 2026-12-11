@@ -65,3 +65,4 @@ Conformance audit of the file-transfer servers against pinned upstream curl 8.21
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.

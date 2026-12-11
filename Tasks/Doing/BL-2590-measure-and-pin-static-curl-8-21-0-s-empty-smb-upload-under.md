@@ -45,3 +45,4 @@ a Surl with an `out-of-space` fault rule, so the SFTP gap BL-2587 decides is kno
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
