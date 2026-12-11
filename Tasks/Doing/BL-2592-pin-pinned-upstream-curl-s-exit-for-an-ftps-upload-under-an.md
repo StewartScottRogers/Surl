@@ -33,14 +33,16 @@ TLS (`ftp://` with `--ssl-reqd`) to a Surl with an `out-of-space` fault rule exi
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlUploadsToSurlOverFtpTests` has `UploadOverImplicitFtps_OutOfSpaceFault_ExitsRemoteDiskFullAndWritesNothing`
+- [x] `UpstreamCurlUploadsToSurlOverFtpTests` has `UploadOverImplicitFtps_OutOfSpaceFault_ExitsRemoteDiskFullAndWritesNothing`
       asserting exit 70, stderr `curl: (70) Exceeded storage allocation`, and no `b.txt` under `ServedPath`.
-- [ ] It has `UploadOverExplicitTls_OutOfSpaceFault_ExitsRemoteDiskFullAndWritesNothing` with the same three assertions.
-- [ ] Each test carries a comment naming the pinned build it was measured with and BL-2592.
-- [ ] Both pass with `dotnet test Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~UpstreamCurlUploadsToSurlOverFtpTests"`,
+- [x] It has `UploadOverExplicitTls_OutOfSpaceFault_ExitsRemoteDiskFullAndWritesNothing` with the same three assertions.
+- [x] Each test carries a comment naming the pinned build it was measured with and BL-2592.
+- [x] Both pass with `dotnet test Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~UpstreamCurlUploadsToSurlOverFtpTests"`,
       and `dotnet build Conformance/Surl.Conformance.UnitTests -warnaserror` is clean.
 
 ## Notes
+
+Both FTPS variants exit 70 with the plain-FTP stderr, measured with pinned curl 8.21.0; no follow-up needed.
 
 ## Log
 
