@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0209-surl-adds-response-header-fields-per-path.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2616 — Decide how surl adds response header fields per path (--add-header)
 
@@ -46,3 +46,4 @@ Decide by the standing rules (root `CLAUDE.md`, "Decisions"). Configuration as d
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0209 decided: --add-header, decorator beside CookieHandler, RateLimit quota via routes
