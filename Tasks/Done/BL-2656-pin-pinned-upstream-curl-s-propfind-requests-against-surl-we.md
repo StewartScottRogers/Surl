@@ -8,7 +8,7 @@ depends-on: [BL-2653]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlListsAWebDavFolderOnSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2656 — Pin pinned upstream curl's PROPFIND requests against surl --webdav
 
@@ -36,3 +36,4 @@ Oracle: the answers are judged by RFC 4918 (ADR-0210, ADR-0213). The requests ar
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; two cases are added to the four: no Depth field (403, propfind-finite-depth) and OPTIONS (DAV and Allow).
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. upstream curl's PROPFIND (Depth 0/1, empty and allprop body), no-Depth PROPFIND and OPTIONS pinned against surl --webdav
