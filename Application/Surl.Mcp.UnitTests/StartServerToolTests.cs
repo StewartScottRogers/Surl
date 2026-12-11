@@ -219,6 +219,35 @@ public sealed class StartServerToolTests
     }
 
     [TestMethod]
+    public async Task Handler_ABastionWithTcpForwarding_StartsAndTheStartLogShowsTheWarning()
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["sftp://127.0.0.1:0"], "arguments": ["--throwaway-hostkey", "--allow-tcp-forwarding"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsFalse(result.IsError);
+        Assert.Contains(
+            "surl: warning: --allow-tcp-forwarding: a logged-in SSH client may open TCP connections to loopback",
+            Strings(result.StructuredContent!.Value, "log_lines"));
+    }
+
+    [TestMethod]
+    public async Task Handler_ABastionForwardingToANonLoopbackDestination_IsRefusedWithoutAllowNonLoopback()
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["sftp://127.0.0.1:0"], "arguments": ["--throwaway-hostkey", "--allow-tcp-forwarding", "--tcp-forwarding-destination", "*"]}""",
+            TestContext.CancellationToken);
+
+        AssertRefused(result, "the forwarding destination * is not loopback");
+    }
+
+    [TestMethod]
     public async Task Handler_OneServerPastTheLimit_IsRefusedNamingTheLimit()
     {
         await using var host = new McpTestHost(new SurlMcpHostSettings { MaxServers = 2 });

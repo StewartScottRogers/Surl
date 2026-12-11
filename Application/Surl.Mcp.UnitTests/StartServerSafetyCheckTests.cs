@@ -24,6 +24,55 @@ public sealed class StartServerSafetyCheckTests
         Assert.IsFalse(StartServerSafetyCheck.IsLoopback(host));
 
     [TestMethod]
+    [DataRow("localhost")]
+    [DataRow("localhost:8080")]
+    [DataRow("127.0.0.1:8080")]
+    [DataRow("127.0.0.0/8")]
+    [DataRow("127.1.0.0/16:80")]
+    [DataRow("::1")]
+    [DataRow("[::1]:8000-8100")]
+    [DataRow("[::1/128]:80")]
+    [DataRow("[::1]")]
+    public void IsLoopbackDestination_ALoopbackDestination_IsTrue(string destination) =>
+        Assert.IsTrue(StartServerSafetyCheck.IsLoopbackDestination(destination));
+
+    [TestMethod]
+    [DataRow("*")]
+    [DataRow("db.test:5432")]
+    [DataRow("10.1.0.0/16:443")]
+    [DataRow("127.0.0.0/7")]
+    [DataRow("127.0.0.0/x")]
+    [DataRow("::1/64")]
+    [DataRow("[::1/64]:80")]
+    [DataRow("[::2]:80")]
+    [DataRow("[::1")]
+    public void IsLoopbackDestination_AnyOtherDestination_IsFalse(string destination) =>
+        Assert.IsFalse(StartServerSafetyCheck.IsLoopbackDestination(destination));
+
+    [TestMethod]
+    public void FindRefusal_ANonLoopbackForwardingDestination_IsRefusedUnlessTheHostAllowsIt()
+    {
+        string[] words = ["sftp://127.0.0.1:0", "--allow-tcp-forwarding", "--tcp-forwarding-destination", "db.test:5432"];
+
+        var refused = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null)).FindRefusal(words);
+        var allowed = new StartServerSafetyCheck(new SurlMcpHostSettings { AllowNonLoopback = true }, new PathConfinement(null)).FindRefusal(words);
+
+        Assert.AreEqual(
+            "the forwarding destination db.test:5432 is not loopback; only whoever starts surl-mcp can allow it, with --allow-non-loopback",
+            refused);
+        Assert.IsNull(allowed);
+    }
+
+    [TestMethod]
+    public void FindRefusal_LoopbackForwarding_IsAccepted()
+    {
+        var check = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null));
+
+        Assert.IsNull(check.FindRefusal(
+            ["sftp://127.0.0.1:0", "--allow-tcp-forwarding", "--tcp-forwarding-destination", "127.0.0.1:8080"]));
+    }
+
+    [TestMethod]
     public void IsLocal_AUnixSocketListenUrlOnAnyHost_IsTrue() =>
         Assert.IsTrue(StartServerSafetyCheck.IsLocal(
             new ListenUrl("http", "example.com", 80) { UnixSocket = new UnixSocketAddress("/run/surl.sock", isAbstract: false) }));

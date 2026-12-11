@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using Surl.Cli;
 using Surl.Protocol.Abstractions;
@@ -60,7 +61,9 @@ internal sealed class StartServerSafetyCheck(SurlMcpHostSettings settings, PathC
                 + "use get_exchanges and get_events to see what a client sent";
         }
 
-        return commandLine is null ? null : FindListenHostRefusal(commandLine) ?? FindPathRefusal(commandLine);
+        return commandLine is null
+            ? null
+            : FindListenHostRefusal(commandLine) ?? FindForwardingDestinationRefusal(commandLine) ?? FindPathRefusal(commandLine);
     }
 
     /// <summary>Whether <paramref name="host"/> is loopback: <c>localhost</c>, an address in <c>127.0.0.0/8</c>, or <c>::1</c>.</summary>
@@ -92,6 +95,53 @@ internal sealed class StartServerSafetyCheck(SurlMcpHostSettings settings, PathC
         return nonLoopback is null || settings.AllowNonLoopback
             ? null
             : $"the listen host {nonLoopback.Host} is not loopback; only whoever starts surl-mcp can allow it, with --allow-non-loopback";
+    }
+
+    /// <summary>
+    /// The forwarding rule (ADR-0051 Amendment 3 decision 7): a <c>--tcp-forwarding-destination</c> that names anything
+    /// but loopback is refused unless the host allows non-loopback, as a non-loopback listen URL is.
+    /// </summary>
+    /// <param name="commandLine">The parsed words.</param>
+    /// <returns>The rule broken, or <see langword="null"/>.</returns>
+    internal string? FindForwardingDestinationRefusal(SurlCommandLine commandLine)
+    {
+        var nonLoopback = commandLine.TcpForwardingDestinations.FirstOrDefault(destination => !IsLoopbackDestination(destination));
+        return nonLoopback is null || settings.AllowNonLoopback
+            ? null
+            : $"the forwarding destination {nonLoopback} is not loopback; only whoever starts surl-mcp can allow it, with --allow-non-loopback";
+    }
+
+    /// <summary>
+    /// Whether <paramref name="destination"/> (<c>--tcp-forwarding-destination</c>'s grammar) names only loopback hosts:
+    /// not <c>*</c>, and a host that is <c>localhost</c>, an address in <c>127.0.0.0/8</c> or <c>::1</c>, with a range no
+    /// wider than that.
+    /// </summary>
+    /// <param name="destination">The destination text.</param>
+    /// <returns><see langword="true"/> when it is loopback.</returns>
+    internal static bool IsLoopbackDestination(string destination)
+    {
+        var host = HostOfDestination(destination);
+        var slash = host.IndexOf('/', StringComparison.Ordinal);
+        if (slash < 0)
+        {
+            return IsLoopback(host);
+        }
+
+        return IsLoopback(host[..slash])
+            && int.TryParse(host[(slash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var prefix)
+            && prefix >= (host.Contains(':', StringComparison.Ordinal) ? 128 : 8);
+    }
+
+    // The host with any /prefix, without brackets or ports: [::1]:80 is ::1, db.test:5432 is db.test, a bare IPv6 stays whole.
+    private static string HostOfDestination(string destination)
+    {
+        if (destination.StartsWith('['))
+        {
+            var close = destination.IndexOf(']', StringComparison.Ordinal);
+            return close < 0 ? destination : destination[1..close];
+        }
+
+        return destination.Count(letter => letter == ':') == 1 ? destination[..destination.IndexOf(':', StringComparison.Ordinal)] : destination;
     }
 
     private string? FindPathRefusal(SurlCommandLine commandLine) =>

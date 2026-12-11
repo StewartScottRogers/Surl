@@ -199,6 +199,15 @@ public sealed partial class SurlServerArgumentsTests
     }
 
     [TestMethod]
+    public void ThrowIfMisused_ANullTcpForwardingDestination_IsAnArgumentException()
+    {
+        var options = ApiTestSeams.Options(HttpListenUrl);
+        options.TcpForwardingDestinations = [null!];
+
+        Assert.ThrowsExactly<ArgumentException>(() => SurlServerArguments.ThrowIfMisused(options));
+    }
+
+    [TestMethod]
     public void ThrowIfMisused_ANullSeed_IsAnArgumentException()
     {
         var options = ApiTestSeams.Options(HttpListenUrl);

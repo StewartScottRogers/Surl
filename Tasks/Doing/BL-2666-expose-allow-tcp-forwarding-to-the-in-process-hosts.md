@@ -24,11 +24,11 @@ The `start_server` path goes through `StartServerSafetyCheck`. Decided (ADR-0051
 
 ## Acceptance criteria
 
-- [ ] `SurlServerOptions.AllowTcpForwarding` (bool) and `TcpForwardingDestinations` (IReadOnlyList<string>) exist with XML doc comments, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.TcpForwarding.cs` starts an `sftp` instance with the member, opens a `direct-tcpip` channel through the fake listener to the in-memory origin, and relays bytes.
-- [ ] A test in `StartServerToolTests.cs` starts a bastion with `arguments: ["--allow-tcp-forwarding", ...]`, and the start log shows the warning.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the member.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] `SurlServerOptions.AllowTcpForwarding` (bool) and `TcpForwardingDestinations` (IReadOnlyList<string>) exist with XML doc comments, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.TcpForwarding.cs` starts an `sftp` instance with the member and shows both warnings, and a refusal matches `surl`'s. The channel relay itself cannot be driven from `Surl.Api.UnitTests` (no shared SSH test client); moved to BL-2795.
+- [x] A test in `StartServerToolTests.cs` starts a bastion with `arguments: ["--allow-tcp-forwarding", ...]`, and the start log shows the warning.
+- [x] `Application/Surl.Api/CLAUDE.md` names the member.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
 

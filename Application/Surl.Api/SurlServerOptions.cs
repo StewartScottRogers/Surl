@@ -154,6 +154,26 @@ public sealed class SurlServerOptions
     /// <summary>Makes a throwaway SSH host key at start when no host key file is given (<c>--throwaway-hostkey</c>, warns on start); off by default.</summary>
     public bool ThrowawayHostKey { get; set; }
 
+    /// <summary>
+    /// Lets a logged-in SSH client open <c>direct-tcpip</c> channels to loopback (<c>--allow-tcp-forwarding</c>, ADR-0051
+    /// Amendment 3, warns on start), so an SSH server here is a bastion to a loopback service; off by default.
+    /// </summary>
+    public bool AllowTcpForwarding { get; set; }
+
+    /// <summary>
+    /// The destinations beside loopback a logged-in SSH client may open channels to (<c>--tcp-forwarding-destination</c>,
+    /// once each, in order; <c>*</c>, <c>host</c>, <c>host:port</c>, <c>10.1.0.0/16:443</c>, <c>[::1]:8000-8100</c>), each
+    /// warned on start. None by default. Needs <see cref="AllowTcpForwarding"/>: a list without it is refused with
+    /// <c>surl</c>'s exit code and text, as is a text that is not a destination. A null item is an
+    /// <see cref="ArgumentException"/>; assigning <see langword="null"/> leaves it empty.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.AllowNull]
+    public IReadOnlyList<string> TcpForwardingDestinations
+    {
+        get;
+        set => field = value ?? [];
+    } = [];
+
     /// <summary>Connections at once across all listeners (<c>--max-connections</c>), or <see langword="null"/>, the default, for <c>surl</c>'s 1024.</summary>
     public int? MaxConnections { get; set; }
 
