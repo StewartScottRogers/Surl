@@ -37,11 +37,11 @@ No stand-in aspect: this is a prose correction in one planning document; no stor
 
 ## Acceptance criteria
 
-- [ ] The Extended servers track's "Status" bullet in `Documentation/Planning/Roadmap.md` no longer says "Not closed" or "295 rows"; it says the track is closed, that BL-2373 to BL-2387 are Done, and that the `BL-` IDs left in the extended matrices name Done tasks as provenance, with the date checked.
-- [ ] `grep -n "Not closed" Documentation/Planning/Roadmap.md` finds nothing.
-- [ ] Milestone 6's "Status" bullet names `v0.1.18` (2026-12-07) as the latest tag and no longer says the Releases table has rows for `0.1.0` to `0.1.2` only; what it says instead is true of `git show v0.1.18:Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md`.
-- [ ] The hosts track's ".NET tool" bullet states the versions nuget.org lists for `Surly.Surl.Console`, `Surly.Surl.Api` and `Surly.Surl.Mcp` as checked on the day the task runs, with that date, and names the latest release correctly.
-- [ ] No file other than `Documentation/Planning/Roadmap.md` (and this task file) is changed.
+- [x] The Extended servers track's "Status" bullet in `Documentation/Planning/Roadmap.md` no longer says "Not closed" or "295 rows"; it says the track is closed, that BL-2373 to BL-2387 are Done, and that the `BL-` IDs left in the extended matrices name Done tasks as provenance, with the date checked.
+- [x] `grep -n "Not closed" Documentation/Planning/Roadmap.md` finds nothing.
+- [x] Milestone 6's "Status" bullet names `v0.1.18` (2026-12-07) as the latest tag and no longer says the Releases table has rows for `0.1.0` to `0.1.2` only; what it says instead is true of `git show v0.1.18:Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md`.
+- [x] The hosts track's ".NET tool" bullet states the versions nuget.org lists for `Surly.Surl.Console`, `Surly.Surl.Api` and `Surly.Surl.Mcp` as checked on the day the task runs, with that date, and names the latest release correctly.
+- [x] No file other than `Documentation/Planning/Roadmap.md` (and this task file) is changed.
 
 ## Notes
 

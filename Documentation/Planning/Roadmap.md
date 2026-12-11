@@ -148,8 +148,8 @@ task board in `Tasks/`, never here.
 ## Milestone 6 — Phase 6
 
 - **Status:** Built, and proven in part (2026-11-14). Releases are tagged, `v0.1.0` of
-  2026-11-16 the first tag and `v0.1.16` the latest on 2026-12-03, and the pass-rate file's
-  "Releases" table has rows for `0.1.0` to `0.1.2`; a tag is Stewart's call. The three
+  2026-11-16 the first tag and `v0.1.18` the latest on 2026-12-07 (checked 2026-12-10), and the pass-rate file's
+  "Releases" table holds the rows of every tagged release (`release.yml` fails a tag with none for its version); a tag is Stewart's call. The three
   builds `win-arm64`, `linux-arm64` and `osx-x64` lacked are pinned (BL-361, ADR-0151) and the
   release dry run's conformance job runs on each. `win-x64` conformance against the published
   binary runs only locally, but two consecutive full runs passed (BL-604, BL-1090), and BL-1059
@@ -232,9 +232,10 @@ groundwork and, per server, on the Phase 6 pieces it rides (gRPC on HTTP/2, WebT
 and QUIC, `coaps` on DTLS).
 
 - **Status:** Built (2026-11-12): all 19 `Surl.Extended.Protocol.*` servers exist and are composed
-  by `ExtendedProtocolServers`; `coaps` is composed as a deferred server. Not closed: 295 rows in 15 of the
-  20 matrices in `Documentation/Conformance/Extended/` name a task (`BL-`) somewhere in the row, most in
-  the "Covered by" cell where a test is wanted; BL-2373 to BL-2387 file one matrix each (checked 2026-12-04). Every extended `Integration` task (BL-422 to BL-541)
+  by `ExtendedProtocolServers`; `coaps` is composed as a deferred server. Closed: no row in the matrices in
+  `Documentation/Conformance/Extended/` waits on a task. BL-2373 to BL-2387, which filed one matrix each, are
+  Done, and the `BL-` IDs still in `Amqp1.md`, `Coap.md`, `DnsQuery.md`, `Kafka.md`, `SocketIo.md` and
+  `WebTransport.md` name Done tasks as provenance (checked 2026-12-10). Every extended `Integration` task (BL-422 to BL-541)
   is Done (2026-11-14), and `Extended.md` records the Curl port's client against all 19 extended
   clients.
 - **Delivers:** `Surl.Extended.Protocol.<Name>` for S3, AzureStorage, GoogleCloudStorage,
@@ -313,9 +314,9 @@ Beside the phases: `surl` is one of three hosts (ADR-0098), and the stand-in dir
   `release.yml` packs `Surly.Surl.Console`, installs it and runs `surl --version`, and a tag attaches
   it to the GitHub release and pushes it to nuget.org, for `dotnet tool install -g Surly.Surl.Console`
   (or `dotnet dnx Surly.Surl.Console -- <options> <url>`). nuget.org lists `Surly.Surl.Console`
-  0.1.13 to 0.1.16 (the first, `v0.1.13`, released 2026-11-28; the latest, `v0.1.16`, 2026-12-03), and
-  each of those four GitHub releases carries its `.nupkg` file. `Surly.Surl.Api` and
-  `Surly.Surl.Mcp` are listed from 0.1.12 to 0.1.16 (checked 2026-12-04).
+  0.1.13 to 0.1.18 (the first, `v0.1.13`, released 2026-11-28; the latest, `v0.1.18`, 2026-12-07), and
+  each of those releases carries its `.nupkg` file. `Surly.Surl.Api` and
+  `Surly.Surl.Mcp` are listed from 0.1.12 to 0.1.18 (checked on nuget.org 2026-12-10).
 - **Decisions:** ADR-0098, ADR-0099, ADR-0103, ADR-0124 and ADR-0191.
 
 ## Later
