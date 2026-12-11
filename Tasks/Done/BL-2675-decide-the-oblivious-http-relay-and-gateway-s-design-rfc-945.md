@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0215-the-oblivious-http-relay-and-gateway.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md, Documentation/Planning/Decisions/ADR-0002-mirror-the-curl-ports-project-map.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2675 — Decide the Oblivious HTTP relay and gateway's design (RFC 9458)
 
@@ -47,3 +47,4 @@ Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuil
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Decided in ADR-0215; follow-on tasks BL-2676 to BL-2683 amended and BL-2784 and BL-2785 filed.
+- 2026-12-11: Doing -> Done. ADR-0215 decides the Oblivious HTTP relay and gateway; BL-2676 to BL-2683 amended, BL-2784 and BL-2785 filed
