@@ -26,6 +26,15 @@ public sealed class PeerDisclosureCoverageTests
         (["mqtt", "mqtts"], ["PeerDisclosureTests"]),
         (["socks4", "socks4a", "socks5", "socks5h"], ["PeerDisclosureTests"]),
         (["telnet"], ["PeerDisclosureTests"]),
+        (["ftp", "ftps"], ["PeerDisclosureTests"]),
+        (["smtp", "smtps"], ["PeerDisclosureTests"]),
+        (["imap", "imaps"], ["PeerDisclosureTests"]),
+        (["pop3", "pop3s"], ["PeerDisclosureTests"]),
+        (["dict"], ["PeerDisclosureTests"]),
+        (["gopher", "gophers"], ["PeerDisclosureTests"]),
+        (["tftp"], ["PeerDisclosureTests"]),
+        (["smb", "smbs"], ["PeerDisclosureTests"]),
+        (["scp", "sftp"], ["PeerDisclosureTests"]),
     ];
 
     /// <summary>Servers with no peer to tell anything to, each with why.</summary>
@@ -38,6 +47,7 @@ public sealed class PeerDisclosureCoverageTests
     private static readonly (string[] Schemes, string Task)[] KnownGaps =
     [
         (["ftp", "ftps", "smtp", "smtps", "imap", "imaps", "pop3", "pop3s", "dict", "gopher", "gophers", "tftp", "smb", "smbs", "scp", "sftp"], "BL-2580"),
+        (["ldap", "ldaps", "mqtt", "mqtts", "socks4", "socks4a", "socks5", "socks5h", "telnet"], "BL-2581"),
         (["grpc", "grpcs", "signalr", "signalrs", "socketio", "socketios", "mcp", "mcps", "webtransport", "coap", "coaps"], "BL-2585"),
     ];
 
