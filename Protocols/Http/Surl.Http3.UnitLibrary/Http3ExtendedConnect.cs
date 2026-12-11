@@ -26,6 +26,7 @@ internal sealed class Http3ExtendedConnect(IReadOnlyList<IHttp3ExtendedConnectHa
     private readonly Dictionary<ulong, Http3ExtendedConnectSession> sessions = [];
     private readonly List<(ulong SessionId, byte[] Payload, DateTimeOffset Arrival)> held = [];
     private readonly TaskCompletionSource<IReadOnlyDictionary<ulong, ulong>> clientSettings = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private volatile IReadOnlyDictionary<ulong, ulong> receivedClientSettings = new Dictionary<ulong, ulong>();
     private readonly TaskCompletionSource<Http3ConnectionException> closeRequest = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TimeSpan holdTime = Http3HeadTimeoutDelay.For(holdTime);
     private readonly HashSet<ulong> undecided = [];
@@ -58,7 +59,15 @@ internal sealed class Http3ExtendedConnect(IReadOnlyList<IHttp3ExtendedConnectHa
 
     /// <summary>Records the client's <c>SETTINGS</c>, once its control stream delivered them.</summary>
     /// <param name="settings">Identifier to value.</param>
-    public void ReceiveClientSettings(IReadOnlyDictionary<ulong, ulong> settings) => clientSettings.TrySetResult(settings);
+    public void ReceiveClientSettings(IReadOnlyDictionary<ulong, ulong> settings)
+    {
+        receivedClientSettings = settings;
+        clientSettings.TrySetResult(settings);
+    }
+
+    /// <summary>Whether the client's <c>SETTINGS</c> have arrived and hold <c>H3_DATAGRAM</c> = 1 (RFC 9297 section 2.1.1); never waits.</summary>
+    public bool HasClientEnabledDatagrams =>
+        receivedClientSettings.TryGetValue(Http3FrameWriter.H3DatagramSetting, out var value) && value == 1;
 
     /// <summary>Waits for the client's <c>SETTINGS</c>.</summary>
     /// <param name="cancellationToken">Cuts the wait off.</param>

@@ -29,13 +29,17 @@ Oracle: specification (ADR-0210):
 
 ## Acceptance criteria
 
-- [ ] A handler registered for `connect-udp` (and one for `connect-ip`) receives a QUIC DATAGRAM whose quarter stream ID matches its stream, and a datagram for another stream is not delivered to it (tests).
-- [ ] The handler's sent datagrams carry the right quarter stream ID, and `DATAGRAM` capsules on the stream are read and written (tests).
-- [ ] `Http3ExtendedConnectSession.SendHttpDatagramAsync` sends a QUIC DATAGRAM when the client sent `SETTINGS_H3_DATAGRAM` = 1 and the payload fits its `max_datagram_frame_size`, and otherwise a `DATAGRAM` capsule; one that fits neither is dropped (tests). `SETTINGS_H3_DATAGRAM` is already sent with any handler registered, and a test says so.
-- [ ] WebTransport's tests still pass unchanged.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Http3.UnitLibrary` stays at 100% line and branch coverage.
+- [x] A handler registered for `connect-udp` (and one for `connect-ip`) receives a QUIC DATAGRAM whose quarter stream ID matches its stream, and a datagram for another stream is not delivered to it (tests).
+- [x] The handler's sent datagrams carry the right quarter stream ID, and `DATAGRAM` capsules on the stream are read and written (tests).
+- [x] `Http3ExtendedConnectSession.SendHttpDatagramAsync` sends a QUIC DATAGRAM when the client sent `SETTINGS_H3_DATAGRAM` = 1 and the payload fits its `max_datagram_frame_size`, and otherwise a `DATAGRAM` capsule; one that fits neither is dropped (tests). `SETTINGS_H3_DATAGRAM` is already sent with any handler registered, and a test says so.
+- [x] WebTransport's tests still pass unchanged.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Http3.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
+
+Already enough in `Surl.Http3` (ADR-0216 decision 2): capsule reading and writing, HTTP datagrams by quarter stream ID (128 wait, oldest dropped), datagrams held before their `CONNECT`, `SETTINGS_H3_DATAGRAM` sent with any handler registered. Added only `Http3ExtendedConnectSession.SendHttpDatagramAsync` (QUIC DATAGRAM when the client sent `H3_DATAGRAM` = 1 and the frame fits `max_datagram_frame_size`, else a `DATAGRAM` capsule, else dropped and `false`), `Http3ExtendedConnect.HasClientEnabledDatagrams`, and tests with `connect-udp` and `connect-ip` handlers. No `connect-udp` registration lives in `Surl.Http3` itself: a handler's `Protocol` is its registration.
+
+RFC sections checked against the texts: RFC 9297 3.5 (DATAGRAM capsule) correct, 2.1, 2.1.1, 3.2, 3.4 correct; RFC 9484 4.7 (capsules; 4.7.1 to 4.7.3) correct, section 3 is client configuration (the URI template), 5 context IDs, 6 payload format correct; RFC 9298 corrections made in ADR-0216: the payload format and context ID 0 are section 5 (context IDs are section 4), request and response are 3.4 and 3.5. The task's "RFC 9298 section 3 (`Capsule-Protocol: ?1`)" is 3.4 and 3.5. Surl.Http3.UnitLibrary measured: 0 failing members (100% line and branch, complexity, CRAP).
 
 ## Log
 

@@ -16,10 +16,11 @@
 - **Amends:** ADR-0002 decision 3 (no new horizontal library; the server's references are recorded, see decision 1).
 - **Acted on by:** BL-2685 to BL-2690 and the seven tasks this ADR files (decision 9).
 - **Oracle:** the specifications, kind C under ADR-0210:
-  - RFC 9298 (CONNECT-UDP: section 2 the URI template, section 3 the request and response, section 4 the HTTP Datagram payload and
-    context ID 0, section 4 context IDs and payloads, with unknown context IDs dropped);
-  - RFC 9484 (CONNECT-IP: section 3 the URI template, 4.7 the capsules `ADDRESS_ASSIGN`, `ADDRESS_REQUEST`,
-    `ROUTE_ADVERTISEMENT`, and section 6 IP packets in HTTP Datagrams);
+  - RFC 9298 (CONNECT-UDP: section 2 the URI template, sections 3.4 and 3.5 the request and response, section 4 context IDs,
+    section 5 the HTTP Datagram payload, context ID 0 and the 65527-byte limit, with unknown context IDs dropped or buffered);
+  - RFC 9484 (CONNECT-IP: section 3 the URI template, 4.7 the capsules `ADDRESS_ASSIGN` (4.7.1), `ADDRESS_REQUEST` (4.7.2),
+    `ROUTE_ADVERTISEMENT` (4.7.3), section 5 context IDs, and section 6 IP packets in HTTP Datagrams); section numbers checked
+    against the RFC texts on 2026-12-11 in BL-2687;
   - RFC 9297 (HTTP Datagrams and the Capsule Protocol), RFC 9220 and RFC 9114 (extended CONNECT on HTTP/3), RFC 9221 (QUIC DATAGRAM);
   - RFC 9209 (`Proxy-Status`), and for the packets RFC 791, RFC 792, RFC 768 and RFC 1071.
 
@@ -68,7 +69,8 @@ What exists is general enough, so BL-2687 shrinks to three things: a test that a
 `connect-ip` get the datagrams and capsules of their own session only; a `SendHttpDatagramAsync` on `Http3ExtendedConnectSession`
 that sends a QUIC DATAGRAM when the client sent `SETTINGS_H3_DATAGRAM` = 1 and the payload fits the client's
 `max_datagram_frame_size`, and otherwise writes a `DATAGRAM` capsule (type 0x00) on the request stream, which RFC 9297 section 3.5
-allows and RFC 9298 expects when datagrams cannot be used; and a check that WebTransport's tests still pass. Unlike
+allows (an intermediary forwarding a received QUIC DATAGRAM SHOULD drop it rather than re-encode it, a rule for forwarding that
+this origin-side send does not break) and RFC 9298 section 3 expects, since its tunnels use the Capsule Protocol; and a check that WebTransport's tests still pass. Unlike
 WebTransport (which closes a client that takes no datagrams), the proxy never requires them: a client with `max_datagram_frame_size`
 0 is served over capsules. A datagram or capsule that does not fit is dropped, as RFC 9298 says.
 

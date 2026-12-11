@@ -314,6 +314,161 @@ public sealed class Http3ExtendedConnectSessionTests
         Assert.AreEqual("write", thrown.ParamName);
     }
 
+    [TestMethod]
+    [DataRow("connect-udp")]
+    [DataRow("connect-ip")]
+    public async Task ServeAsync_HandlerForAMasqueProtocol_SendsEnableConnectProtocolAndH3DatagramSettings(string protocol)
+    {
+        using var client = new Http3TestQuicClient();
+        var options = new Http3ServerOptions { ExtendedConnectHandlers = [new UnitTestExtendedConnectHandler(protocol, (_, _) => Task.CompletedTask)] };
+
+        await UnitTestExtendedConnect.StartAsync(client, options, Token);
+        await client.UntilAsync(() => client.StreamSent(Http3TestQuicClient.ServerControlStreamId).Data.Length >= 12, Token);
+
+        // Control stream type 0x00; SETTINGS (0x04), 9 bytes: MAX_FIELD_SECTION_SIZE (0x06) 1048576,
+        // ENABLE_CONNECT_PROTOCOL (0x08) 1 (RFC 9220 section 3), H3_DATAGRAM (0x33) 1 (RFC 9297 section 2.1.1).
+        Assert.AreEqual("00" + "0409" + "0680100000" + "0801" + "3301", Convert.ToHexString(client.StreamSent(Http3TestQuicClient.ServerControlStreamId).Data));
+    }
+
+    [TestMethod]
+    public async Task ReceiveDatagramAsync_ConnectUdpAndConnectIpSessions_EachGetsOnlyTheDatagramsOfItsOwnStream()
+    {
+        using var client = new Http3TestQuicClient();
+        var udpReceived = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ipReceived = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var udp = new UnitTestExtendedConnectHandler("connect-udp", async (session, token) =>
+        {
+            await session.RequestStream.WriteHeadersAsync([new(":status", "200")], endStream: false, token);
+            udpReceived.SetResult(Convert.ToHexString((await session.ReceiveDatagramAsync(token))!));
+        });
+        var ip = new UnitTestExtendedConnectHandler("connect-ip", async (session, token) =>
+        {
+            await session.RequestStream.WriteHeadersAsync([new(":status", "200")], endStream: false, token);
+            ipReceived.SetResult(Convert.ToHexString((await session.ReceiveDatagramAsync(token))!));
+        });
+        await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [udp, ip] }, Token);
+        client.Send(0, UnitTestExtendedConnect.Connect(client, "connect-udp"));
+        client.Send(4, UnitTestExtendedConnect.Connect(client, "connect-ip"));
+
+        // RFC 9297 section 2.1: quarter stream ID (stream 4 / 4 = 1), then the payload. Stream 4's datagram comes first.
+        SendQuicDatagram(client, "01" + "AA"); // for stream 4, the connect-ip session
+        SendQuicDatagram(client, "00" + "BB"); // for stream 0, the connect-udp session
+        SendQuicDatagram(client, "02" + "CC"); // for stream 8, which has no session
+        var udpPayload = await udpReceived.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        var ipPayload = await ipReceived.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        Assert.AreEqual("BB", udpPayload);
+        Assert.AreEqual("AA", ipPayload);
+    }
+
+    [TestMethod]
+    public async Task SendHttpDatagramAsync_ClientEnabledDatagramsAndTheFrameFits_SendsOneQuicDatagram()
+    {
+        using var client = new Http3TestQuicClient(UnitTestExtendedConnect.ClientOfferingDatagramFrames);
+        var sent = await OpenSessionAsync(
+            client,
+            async (session, token) => await SendAfterSettingsAsync(session, Convert.FromHexString("00" + "6869"), token),
+            clientSettings: ClientSettingsH3Datagram("01"),
+            protocol: "connect-udp");
+        await client.UntilAsync(() => client.OneRttFrames<QuicDatagramFrame>().Any(), Token);
+
+        Assert.IsTrue(sent);
+        // Quarter stream ID 0 (RFC 9297 section 2.1), context ID 0 (RFC 9298 section 5), then "hi".
+        Assert.AreEqual("00" + "00" + "6869", Convert.ToHexString(client.OneRttFrames<QuicDatagramFrame>().Single().Data.Span));
+        Assert.IsEmpty(client.Response(0).Body);
+    }
+
+    [TestMethod]
+    public async Task SendHttpDatagramAsync_ClientSentNoH3DatagramSetting_WritesADatagramCapsule()
+    {
+        using var client = new Http3TestQuicClient(UnitTestExtendedConnect.ClientOfferingDatagramFrames);
+        var sent = await OpenSessionAsync(client, async (session, token) => await SendAfterSettingsAsync(session, Convert.FromHexString("00" + "6869"), token), protocol: "connect-udp");
+
+        await AssertCapsuleOnlyAsync(client, sent, "00" + "03" + "00" + "6869");
+    }
+
+    [TestMethod]
+    public async Task SendHttpDatagramAsync_ClientSentH3DatagramZero_WritesADatagramCapsule()
+    {
+        using var client = new Http3TestQuicClient(UnitTestExtendedConnect.ClientOfferingDatagramFrames);
+        var sent = await OpenSessionAsync(
+            client,
+            async (session, token) => await SendAfterSettingsAsync(session, Convert.FromHexString("00" + "6869"), token),
+            clientSettings: ClientSettingsH3Datagram("00"),
+            protocol: "connect-udp");
+
+        await AssertCapsuleOnlyAsync(client, sent, "00" + "03" + "00" + "6869");
+    }
+
+    [TestMethod]
+    public async Task SendHttpDatagramAsync_ClientTakesNoDatagramFrames_WritesADatagramCapsule()
+    {
+        using var client = new Http3TestQuicClient();
+        var sent = await OpenSessionAsync(
+            client,
+            async (session, token) => await SendAfterSettingsAsync(session, Convert.FromHexString("00" + "6869"), token),
+            clientSettings: ClientSettingsH3Datagram("01"),
+            protocol: "connect-udp");
+
+        await AssertCapsuleOnlyAsync(client, sent, "00" + "03" + "00" + "6869");
+    }
+
+    [TestMethod]
+    public async Task SendHttpDatagramAsync_PayloadTooLargeForTheClientsDatagramFrames_WritesADatagramCapsule()
+    {
+        using var client = new Http3TestQuicClient(UnitTestExtendedConnect.ClientOfferingDatagramFrames);
+        var payload = new byte[1200];
+        var sent = await OpenSessionAsync(
+            client,
+            async (session, token) => await SendAfterSettingsAsync(session, payload, token),
+            clientSettings: ClientSettingsH3Datagram("01"),
+            protocol: "connect-udp");
+        await client.UntilAsync(() => client.Response(0).Body.Count == 3 + 1200, Token);
+
+        Assert.IsTrue(sent);
+        Assert.IsEmpty(client.OneRttFrames<QuicDatagramFrame>());
+        // Capsule type 0x00, length 1200 as the two-byte variable-length integer 0x44B0 (RFC 9000 section 16), then the payload.
+        Assert.StartsWith("0044B0", Convert.ToHexString(client.Response(0).Body.ToArray()));
+    }
+
+    [TestMethod]
+    public async Task SendHttpDatagramAsync_PayloadFitsNeitherADatagramNorACapsule_IsDroppedAndSendsNothing()
+    {
+        using var client = new Http3TestQuicClient();
+        var sent = await OpenSessionAsync(
+            client,
+            async (session, token) => await SendAfterSettingsAsync(session, new byte[300], token),
+            limits: ExchangeLimits.Default with { MaxMessageBytes = 256 },
+            protocol: "connect-udp");
+
+        Assert.IsFalse(sent, "No datagram frames from the client, and 300 bytes is past the 256-byte capsule limit.");
+        Assert.IsEmpty(client.OneRttFrames<QuicDatagramFrame>());
+        Assert.IsEmpty(client.Response(0).Body);
+    }
+
+    private async Task AssertCapsuleOnlyAsync(Http3TestQuicClient client, bool sent, string expectedCapsuleHex)
+    {
+        await client.UntilAsync(() => client.Response(0).Body.Count > 0, Token);
+
+        Assert.IsTrue(sent);
+        Assert.IsEmpty(client.OneRttFrames<QuicDatagramFrame>());
+        Assert.AreEqual(expectedCapsuleHex, Convert.ToHexString(client.Response(0).Body.ToArray()), "RFC 9297 section 3.5: type 0x00, length, then the HTTP Datagram payload (context ID 0, \"hi\").");
+    }
+
+    // The client's SETTINGS frame holding H3_DATAGRAM (0x33) = the one-byte value.
+    private static byte[] ClientSettingsH3Datagram(string valueHex) =>
+        Http3TestQuicClient.Frame(Http3FrameType.Settings, Convert.FromHexString("33" + valueHex));
+
+    // Waits for the client's SETTINGS (they travel on the control stream, apart from the CONNECT), then sends the HTTP datagram.
+    private static async Task<bool> SendAfterSettingsAsync(Http3ExtendedConnectSession session, byte[] payload, CancellationToken token)
+    {
+        await session.ReadClientSettingsAsync(token);
+        return await session.SendHttpDatagramAsync(payload, token);
+    }
+
+    private static void SendQuicDatagram(Http3TestQuicClient client, string hex) =>
+        client.Flow.DeliverFromClient(client.Quic.SealOneRtt(new QuicDatagramFrame(Convert.FromHexString(hex))));
+
     private static byte[] Data(string hex) => Http3TestQuicClient.Frame(Http3FrameType.Data, Convert.FromHexString(hex));
 
     // Opens session 0, answered 200, runs the script, then sends what the test sends after the answer; returns the script's result.
@@ -324,10 +479,11 @@ public sealed class Http3ExtendedConnectSessionTests
         ExchangeLimits? limits = null,
         bool openQpackStreams = true,
         ulong? unidirectionalStreamType = UnitTestExtendedConnectHandler.WebTransportStreamType,
-        byte[]? clientSettings = null)
+        byte[]? clientSettings = null,
+        string protocol = "webtransport-h3")
     {
         var result = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var handler = new UnitTestExtendedConnectHandler("webtransport-h3", async (session, token) =>
+        var handler = new UnitTestExtendedConnectHandler(protocol, async (session, token) =>
         {
             await session.RequestStream.WriteHeadersAsync([new(":status", "200")], endStream: false, token);
             try
@@ -344,7 +500,7 @@ public sealed class Http3ExtendedConnectSessionTests
         };
         await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token, limits, openQpackStreams: openQpackStreams, clientSettings: clientSettings);
 
-        client.Send(0, UnitTestExtendedConnect.Connect(client));
+        client.Send(0, UnitTestExtendedConnect.Connect(client, protocol));
         await client.UntilAsync(() => client.StreamSent(0).Data.Length > 0, Token);
         afterAnswer?.Invoke();
         return await result.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);

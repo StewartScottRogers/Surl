@@ -161,6 +161,33 @@ public sealed class Http3ExtendedConnectSession
     public ValueTask SendDatagramAsync(ReadOnlyMemory<byte> payload, CancellationToken cancellationToken) =>
         connection.SendDatagramAsync((byte[])[.. QuicVariableLengthInteger.Encode(Id / 4), .. payload.Span], cancellationToken);
 
+    /// <summary>
+    /// Sends <paramref name="payload"/> as an HTTP datagram of this session (RFC 9297): one QUIC <c>DATAGRAM</c>
+    /// frame when the client sent <c>SETTINGS_H3_DATAGRAM</c> = 1 (section 2.1.1) and the frame fits its
+    /// <c>max_datagram_frame_size</c> (RFC 9221 section 3), otherwise a <c>DATAGRAM</c> capsule on the request
+    /// stream (section 3.5). A payload that fits neither is dropped, as RFC 9298 section 5 has a proxy do with one it cannot carry.
+    /// </summary>
+    /// <param name="payload">The payload, without the quarter stream ID.</param>
+    /// <param name="cancellationToken">Cuts the send off.</param>
+    /// <returns><see langword="true"/> when it was sent, <see langword="false"/> when it was dropped.</returns>
+    public async ValueTask<bool> SendHttpDatagramAsync(ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
+    {
+        var frameData = (byte[])[.. QuicVariableLengthInteger.Encode(Id / 4), .. payload.Span];
+        if (CanSendAsQuicDatagram(frameData))
+        {
+            await connection.SendDatagramAsync(frameData, cancellationToken);
+            return true;
+        }
+
+        if (payload.Length > frameLimit.MaxLength)
+        {
+            return false;
+        }
+
+        await WriteCapsuleAsync(new Http3Capsule(Http3Capsule.DatagramType, payload.ToArray()), cancellationToken);
+        return true;
+    }
+
     /// <summary>Waits for the next client stream whose header names this session.</summary>
     /// <param name="cancellationToken">Cuts the wait off.</param>
     /// <returns>The stream, or <see langword="null"/> once the session has ended and none is left.</returns>
@@ -280,6 +307,15 @@ public sealed class Http3ExtendedConnectSession
     {
         datagrams.Writer.TryComplete();
         streams.Writer.TryComplete();
+    }
+
+    // Whether one DATAGRAM frame may carry these bytes: the client enabled H3_DATAGRAM and takes a frame this long.
+    private bool CanSendAsQuicDatagram(byte[] frameData)
+    {
+        var frameLength = (ulong)new QuicDatagramFrame(frameData).ToBytes().Length;
+        return extendedConnect.HasClientEnabledDatagrams
+            && ClientMaxDatagramFrameSize is { } clientLimit
+            && frameLength <= Math.Min(clientLimit, (ulong)QuicServerConnection.MaxApplicationFrameLength);
     }
 
     // The next capsule's type and length, once both have arrived.
