@@ -8,7 +8,7 @@ depends-on: [BL-2555]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2556 — Move save, load, snapshot and the data directory lock to Composition.Stores
 
@@ -46,3 +46,4 @@ Measured (Measure-CodeQuality -Library): Surl.Composition.Stores.UnitLibrary, Su
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10 17:22: Lane work started (Sonnet, own worktree).
+- 2026-12-10: Doing -> Done. Save, load, snapshot and the data directory lock now live in Surl.Composition.Stores; Api surface unchanged; Integration save and load tests pass
