@@ -1,0 +1,93 @@
+using System.Net;
+using Surl.Cryptography.Noise;
+using Surl.Protocol.Abstractions;
+
+namespace Surl.Extended.Protocol.WireGuard;
+
+/// <summary>A clock that always says the same time.</summary>
+internal sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}
+
+/// <summary>Ephemeral keys that differ from call to call but are the same every run.</summary>
+internal sealed class CountingNoiseRandom(byte start) : INoiseRandom
+{
+    private byte next = start;
+
+    public void Fill(Span<byte> destination) => destination.Fill(next++);
+}
+
+/// <summary>
+/// The peer's random source with the session indexes a test chooses (the last repeats) and ephemeral keys that differ
+/// from call to call.
+/// </summary>
+internal sealed class FixedWireGuardRandom(params uint[] indexes) : IWireGuardRandom
+{
+    private readonly Queue<uint> pending = new(indexes);
+    private uint last = 1;
+    private byte ephemeral = 1;
+
+    public void Fill(WireGuardRandomLabel label, Span<byte> destination)
+    {
+        if (label == WireGuardRandomLabel.Index)
+        {
+            last = pending.Count > 0 ? pending.Dequeue() : last;
+            BitConverter.TryWriteBytes(destination, last);
+
+            return;
+        }
+
+        destination.Fill(ephemeral++);
+    }
+}
+
+/// <summary>A fault plan with one rule that answers every point.</summary>
+internal sealed class SingleRuleFaultPlan(FaultRule rule) : IFaultPlan
+{
+    public List<FaultPoint> Asked { get; } = [];
+
+    public ValueTask<FaultRule?> FindAsync(FaultPoint point, CancellationToken cancellationToken)
+    {
+        Asked.Add(point);
+
+        return ValueTask.FromResult<FaultRule?>(rule);
+    }
+}
+
+/// <summary>
+/// A flow that plays the datagrams a test gives it, then cancels the exchange the way the engine does at its limit.
+/// </summary>
+internal sealed class ScriptedDatagramFlow(byte[] firstDatagram, params byte[][] later) : IDatagramFlow
+{
+    private readonly Queue<byte[]> remaining = new(later);
+
+    public EndPoint LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 51820);
+
+    public EndPoint RemoteEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 40000);
+
+    public ReadOnlyMemory<byte> FirstDatagram { get; } = firstDatagram;
+
+    public List<byte[]> Sent { get; } = [];
+
+    public ValueTask<ReadOnlyMemory<byte>> ReceiveAsync(CancellationToken cancellationToken)
+    {
+        if (remaining.Count == 0)
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
+
+        return ValueTask.FromResult<ReadOnlyMemory<byte>>(remaining.Dequeue());
+    }
+
+    public ValueTask SendAsync(ReadOnlyMemory<byte> datagram, CancellationToken cancellationToken)
+    {
+        Sent.Add(datagram.ToArray());
+
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask MoveToNewLocalPortAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
