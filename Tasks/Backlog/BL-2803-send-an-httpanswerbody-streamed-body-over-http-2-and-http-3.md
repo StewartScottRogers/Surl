@@ -1,5 +1,5 @@
 ---
-id: BL-2802
+id: BL-2803
 title: Send an HttpAnswerBody.Streamed body over HTTP/2 and HTTP/3
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2802 — Send an HttpAnswerBody.Streamed body over HTTP/2 and HTTP/3
+# BL-2803 — Send an HttpAnswerBody.Streamed body over HTTP/2 and HTTP/3
 
 ## Goal
 

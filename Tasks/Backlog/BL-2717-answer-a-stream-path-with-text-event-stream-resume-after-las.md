@@ -4,7 +4,7 @@ title: Answer a stream path with text/event-stream, resume after Last-Event-ID a
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2716, BL-2802]
+depends-on: [BL-2716, BL-2803]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
@@ -26,7 +26,7 @@ Oracle: specification (ADR-0210), WHATWG HTML section 9.2. BL-2722 pins pinned u
 
 ## Acceptance criteria
 
-- [ ] A `GET` of a stream path is answered `200` with `text/event-stream` and `Cache-Control: no-store`, and every event is written and flushed in order, over HTTP/1.0, HTTP/1.1 (chunked), HTTP/2 and HTTP/3 (tests). HTTP/2 and HTTP/3 wait for BL-2802.
+- [ ] A `GET` of a stream path is answered `200` with `text/event-stream` and `Cache-Control: no-store`, and every event is written and flushed in order, over HTTP/1.0, HTTP/1.1 (chunked), HTTP/2 and HTTP/3 (tests). HTTP/2 and HTTP/3 wait for BL-2803.
 - [ ] A `GET` with `Last-Event-ID: 1` gets only the events after `1` (a test).
 - [ ] A `GET` is `204` when the stream is ended, or finite with nothing after the resume point or no events; a finite stream with events and no `Last-Event-ID` is `200` every time (ADR-0220 decision 6; tests). An open stream holds after its events and writes each added event, on the injected clock, until ended, reset, the client leaves or a fault (tests with a fake clock: `pace_ms`, `keepalive_ms`).
 - [ ] `HEAD` is the same head with no body, any other method is `405` with `Allow: GET, HEAD`, a route for the path overrides a stream, and a reader past 256 is `503` with `Retry-After: 1` (tests).
@@ -39,4 +39,4 @@ Oracle: specification (ADR-0210), WHATWG HTML section 9.2. BL-2722 pins pinned u
 ## Log
 
 - 2026-12-11: Created.
-- 2026-12-11: ADR-0220 decided: depends also on BL-2802 (the HTTP/2 and HTTP/3 writers cannot send a Streamed body today); 204 rule, open streams, HEAD, 405 and the reader limit added to the criteria.
+- 2026-12-11: ADR-0220 decided: depends also on BL-2803 (the HTTP/2 and HTTP/3 writers cannot send a Streamed body today); 204 rule, open streams, HEAD, 405 and the reader limit added to the criteria.

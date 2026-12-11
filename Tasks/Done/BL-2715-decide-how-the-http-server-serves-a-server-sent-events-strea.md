@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0220-the-http-server-serves-a-server-sent-events-stream.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2715 — Decide how the HTTP server serves a Server-Sent Events stream
 
@@ -47,3 +47,4 @@ Oracle: specification (ADR-0210), WHATWG HTML section 9.2 (Server-sent events: t
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0220 decided; dependent tasks adjusted; BL-2802 filed
