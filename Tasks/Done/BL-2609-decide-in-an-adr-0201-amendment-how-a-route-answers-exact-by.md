@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0201-a-test-scripts-http-answers-through-the-routes-store.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2609 — Decide in an ADR-0201 amendment how a route answers exact bytes and how Surl.Api and surl-mcp seed routes at start
 
@@ -48,3 +48,4 @@ Configuration as data: the model only grows. Add arguments; do not repurpose `bo
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0201 amendment 2026-12-11 decides body_base64, SurlServerOptions.Seeds and start_server seeds; follow-on tasks adjusted
