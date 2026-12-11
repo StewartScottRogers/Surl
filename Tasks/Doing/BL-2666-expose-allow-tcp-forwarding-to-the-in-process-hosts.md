@@ -36,3 +36,4 @@ The `start_server` path goes through `StartServerSafetyCheck`. Decided (ADR-0051
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0051 Amendment 3 decided two members (AllowTcpForwarding, TcpForwardingDestinations) and that start_server confines non-loopback destinations unless AllowNonLoopback; safety check added to scope (verify the two paths when claiming).
+- 2026-12-11: Backlog -> Doing.

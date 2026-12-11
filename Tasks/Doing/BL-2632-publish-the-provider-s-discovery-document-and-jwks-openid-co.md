@@ -45,3 +45,4 @@ Oracle: specification (ADR-0210).
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: discovery and JWKS answer `Cache-Control: no-store`; the issuer is the listener's origin (never `Host`), fixed at the first request, or `--oauth2-issuer` (BL-2637); the seeded key makes the same JWKS and `kid`.
+- 2026-12-11: Backlog -> Doing.

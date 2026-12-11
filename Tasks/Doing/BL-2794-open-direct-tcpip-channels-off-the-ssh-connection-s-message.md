@@ -32,3 +32,4 @@ BL-2664 (ADR-0051 Amendment 3) runs the origin connect and the `delay` fault on 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

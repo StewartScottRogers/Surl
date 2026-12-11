@@ -46,3 +46,4 @@ Test bodies are written from those examples. `getlastmodified` is an RFC 9110 da
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; Surl.WebDav references Surl.Protocol.Abstractions and Surl.Content only and has no HttpRequest or HttpAnswer (WebDavRequest in, WebDavAnswer out); the ETag formatter moves from the answerer's private ETagOf into Surl.Content; creationdate is not served; limits: 1 MiB body, 10,000 members.
+- 2026-12-11: Backlog -> Doing.

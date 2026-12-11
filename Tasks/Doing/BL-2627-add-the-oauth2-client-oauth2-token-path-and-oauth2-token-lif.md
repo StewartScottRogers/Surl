@@ -40,3 +40,4 @@ Oracle: specification (ADR-0210), with upstream measurement in BL-2631.
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: adds `--oauth2-allow-http` (a loosening; a provider on a plain `http` listener is refused at start without it, with a warning when given) and the grammar and refusals of ADR-0211 decision 3 table. Criterion added: a plain `http` listener without `--oauth2-allow-http` is `FailedInit`. `--oauth2-seed` is BL-2637's.
+- 2026-12-11: Backlog -> Doing.

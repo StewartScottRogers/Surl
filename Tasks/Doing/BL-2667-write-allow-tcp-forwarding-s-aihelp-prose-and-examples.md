@@ -35,3 +35,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0051 Amendment 3 decided two options; criteria adjusted.
+- 2026-12-11: Backlog -> Doing.
