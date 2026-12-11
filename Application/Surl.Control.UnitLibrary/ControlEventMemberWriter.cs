@@ -65,6 +65,7 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         ["Store"] = (json, value) => json with { Store = value },
         ["Change"] = (json, value) => json with { Change = value },
         ["Kind"] = (json, value) => json with { FaultKind = value },
+        ["TunnelKind"] = (json, value) => json with { TunnelKind = value },
         ["Stage"] = (json, value) => json with { Stage = value },
         ["Failure"] = (json, value) => json with { Failure = value },
         ["Close"] = (json, value) => json with { Close = value },

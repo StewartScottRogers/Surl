@@ -16,7 +16,7 @@ public sealed class MasqueTunnelEventTests
         CollectionAssert.AreEqual(
             new (string Name, string? Value)[]
             {
-                ("ExchangeId", "9"), ("Scheme", "masque"), ("Kind", "connect-udp"), ("Target", "example.test:53"), ("State", "closed"),
+                ("ExchangeId", "9"), ("Scheme", "masque"), ("TunnelKind", "connect-udp"), ("Target", "example.test:53"), ("State", "closed"),
                 ("DatagramsFromClient", "2"), ("DatagramsToClient", "3"), ("BytesFromClient", "4"), ("BytesToClient", "5"),
             },
             writer.Members);

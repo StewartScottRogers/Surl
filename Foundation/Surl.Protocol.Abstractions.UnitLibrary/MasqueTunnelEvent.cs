@@ -7,7 +7,7 @@ namespace Surl.Protocol.Abstractions;
 /// answered with is in the exchange log, not here.
 /// </summary>
 /// <param name="ExchangeId">The exchange of the <c>CONNECT</c> request, when it has one.</param>
-/// <param name="Kind">One of <see cref="ConnectUdp"/> or <see cref="ConnectIp"/>. The control endpoint and <c>surl-mcp</c> write it as <c>fault_kind</c> and <c>masque_kind</c>, because <c>kind</c> names the event.</param>
+/// <param name="TunnelKind">One of <see cref="ConnectUdp"/> or <see cref="ConnectIp"/>. The control endpoint and <c>surl-mcp</c> write it as <c>tunnel_kind</c>.</param>
 /// <param name="Target">The target host and port of a <c>connect-udp</c> tunnel, or the target and protocol of a <c>connect-ip</c> template.</param>
 /// <param name="State">One of <see cref="Opened"/>, <see cref="Refused"/> or <see cref="Closed"/>.</param>
 /// <param name="DatagramsFromClient">The datagrams received from the client so far.</param>
@@ -16,7 +16,7 @@ namespace Surl.Protocol.Abstractions;
 /// <param name="BytesToClient">The tunnelled bytes sent to the client so far.</param>
 public sealed record MasqueTunnelEvent(
     long? ExchangeId,
-    string Kind,
+    string TunnelKind,
     string Target,
     string State,
     long DatagramsFromClient,
@@ -51,7 +51,7 @@ public sealed record MasqueTunnelEvent(
         ArgumentNullException.ThrowIfNull(writer);
         writer.Number(nameof(ExchangeId), ExchangeId);
         writer.Text(nameof(Scheme), Scheme);
-        writer.Name(nameof(Kind), Kind);
+        writer.Name(nameof(TunnelKind), TunnelKind);
         writer.Text(nameof(Target), Target);
         writer.Text(nameof(State), State);
         writer.Number(nameof(DatagramsFromClient), DatagramsFromClient);

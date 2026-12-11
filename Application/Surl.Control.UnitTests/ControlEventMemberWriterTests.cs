@@ -72,6 +72,18 @@ public sealed class ControlEventMemberWriterTests
     }
 
     [TestMethod]
+    public void ToJson_MasqueTunnel_WritesTunnelKindAndNoFaultKind()
+    {
+        var json = ControlEventWriter.ToJson(new MasqueTunnelEvent(8, MasqueTunnelEvent.ConnectIp, "10.0.0.1 any", MasqueTunnelEvent.Closed, 1, 2, 3, 4));
+        var text = JsonSerializer.Serialize(json, ControlJsonContext.Default.ControlEventJson);
+
+        Assert.AreEqual("connect-ip", json.TunnelKind);
+        Assert.IsNull(json.FaultKind);
+        Assert.Contains("\"tunnel_kind\":\"connect-ip\"", text);
+        Assert.DoesNotContain("fault_kind", text);
+    }
+
+    [TestMethod]
     public void ToJson_ExchangeBytes_WritesLayerStreamAndTheBytes()
     {
         var json = ControlEventWriter.ToJson((ExchangeBytesEvent)OneOfEveryKind()[1]);

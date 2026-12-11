@@ -29,7 +29,7 @@ that needs no .NET runtime.
 - `get_exchanges` - the bytes each client sent and was answered, with the listen URL and scheme of each
   exchange, filtered by scheme and listen URL.
 - `get_events` - the events a server kept (exchanges started and ended, logins judged, store changes, faults
-  applied, hooks failed, and the kinds `consumer_group_changed`, `cookie_received`, `tunnel_session` and `masque_tunnel`), filtered by kind,
+  applied, hooks failed, and the kinds `consumer_group_changed`, `cookie_received`, `tunnel_session` and `masque_tunnel`, whose `tunnel_kind` is `connect-udp` or `connect-ip`), filtered by kind,
   scheme, listen URL, account, `store`, `name`, `change` and sequence. An exchange's bytes are never kept as events;
   `get_exchanges` gives them.
 - `wait_for_event` - waits up to `timeout_ms` (1 to 60000 milliseconds) for the first event matching the
