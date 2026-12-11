@@ -19,6 +19,10 @@ namespace Surl.OpenIdProvider;
 /// is the key, and without one <paramref name="random"/> makes a key for the JWK Set alone.
 /// </param>
 /// <param name="authorization">The authorization endpoint of the code grant; when <see langword="null"/> its path is not claimed and discovery does not name it.</param>
+/// <param name="device">
+/// The device authorization endpoint of the device grant; when <see langword="null"/> its path is not claimed and discovery does not name it.
+/// Give <paramref name="tokenEndpoint"/> the same book of device codes.
+/// </param>
 public sealed class OpenIdProvider(
     ClientCredentialsTokenEndpoint tokenEndpoint,
     OAuth2TokenBook tokens,
@@ -26,12 +30,14 @@ public sealed class OpenIdProvider(
     IProviderRandom? random = null,
     string? issuer = null,
     OAuth2JwtIssuer? jwtIssuer = null,
-    OAuth2AuthorizationEndpoint? authorization = null)
+    OAuth2AuthorizationEndpoint? authorization = null,
+    OAuth2DeviceAuthorizationEndpoint? device = null)
 {
     private readonly OpenIdDocumentEndpoint documents = new(
         tokenPath,
         jwtIssuer?.SigningKey ?? tokenEndpoint.IdTokenIssuer?.SigningKey ?? new OAuth2SigningKey(random ?? new CryptographicProviderRandom()),
-        authorization);
+        authorization,
+        device is not null);
     private readonly object issuerGate = new();
     private string? fixedIssuer = issuer;
 
@@ -46,6 +52,12 @@ public sealed class OpenIdProvider(
     public OAuth2TokenBook Tokens => tokens;
 
     /// <summary>
+    /// Gets the device codes issued, which the <c>oauth2</c> store lists, approves and denies; <see langword="null"/> when the
+    /// provider has no device authorization endpoint.
+    /// </summary>
+    public OAuth2DeviceCodeBook? Devices => device?.Devices;
+
+    /// <summary>
     /// The token endpoint's path unless another is given (ADR-0211, decision 3).
     /// </summary>
     public const string DefaultTokenPath = "/oauth2/token";
@@ -58,7 +70,8 @@ public sealed class OpenIdProvider(
     public bool Claims(string path) =>
         string.Equals(path, tokenPath, StringComparison.Ordinal)
         || OpenIdDocumentEndpoint.Claims(path)
-        || (authorization is not null && path == OAuth2AuthorizationEndpoint.AuthorizePath);
+        || (authorization is not null && path == OAuth2AuthorizationEndpoint.AuthorizePath)
+        || (device is not null && path == OAuth2DeviceAuthorizationEndpoint.DevicePath);
 
     /// <summary>
     /// Answers a request made to a claimed path.
@@ -78,6 +91,11 @@ public sealed class OpenIdProvider(
         if (string.Equals(path, tokenPath, StringComparison.Ordinal))
         {
             return tokenEndpoint.AnswerAsync(request, cancellationToken, knownIssuer);
+        }
+
+        if (device is not null && path == OAuth2DeviceAuthorizationEndpoint.DevicePath)
+        {
+            return device.AnswerAsync(request, cancellationToken, knownIssuer);
         }
 
         return Task.FromResult(

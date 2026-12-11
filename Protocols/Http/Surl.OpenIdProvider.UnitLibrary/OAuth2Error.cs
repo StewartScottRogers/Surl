@@ -40,4 +40,19 @@ public enum OAuth2Error
     /// <c>unsupported_response_type</c> (section 4.1.2.1): the authorize request asked for a response type other than <c>code</c>.
     /// </summary>
     UnsupportedResponseType,
+
+    /// <summary>
+    /// <c>authorization_pending</c> (RFC 8628 section 3.5): the user has not yet approved or denied the device code.
+    /// </summary>
+    AuthorizationPending,
+
+    /// <summary>
+    /// <c>slow_down</c> (RFC 8628 section 3.5): the client polled faster than the interval.
+    /// </summary>
+    SlowDown,
+
+    /// <summary>
+    /// <c>expired_token</c> (RFC 8628 section 3.5): the device code lived out its time.
+    /// </summary>
+    ExpiredToken,
 }

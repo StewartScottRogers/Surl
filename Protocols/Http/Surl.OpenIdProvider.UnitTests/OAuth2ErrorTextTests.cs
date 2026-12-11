@@ -11,6 +11,9 @@ public sealed class OAuth2ErrorTextTests
     [DataRow(OAuth2Error.InvalidGrant, "invalid_grant")]
     [DataRow(OAuth2Error.AccessDenied, "access_denied")]
     [DataRow(OAuth2Error.UnsupportedResponseType, "unsupported_response_type")]
+    [DataRow(OAuth2Error.AuthorizationPending, "authorization_pending")]
+    [DataRow(OAuth2Error.SlowDown, "slow_down")]
+    [DataRow(OAuth2Error.ExpiredToken, "expired_token")]
     public void Code_EachError_IsTheRfc6749Section52Code(OAuth2Error error, string expected)
     {
         Assert.AreEqual(expected, OAuth2ErrorText.Code(error));
@@ -24,6 +27,9 @@ public sealed class OAuth2ErrorTextTests
     [DataRow(OAuth2Error.InvalidGrant)]
     [DataRow(OAuth2Error.AccessDenied)]
     [DataRow(OAuth2Error.UnsupportedResponseType)]
+    [DataRow(OAuth2Error.AuthorizationPending)]
+    [DataRow(OAuth2Error.SlowDown)]
+    [DataRow(OAuth2Error.ExpiredToken)]
     public void Description_EachError_IsFixedTextThatNamesNoPartOfTheRequest(OAuth2Error error)
     {
         var description = OAuth2ErrorText.Description(error);

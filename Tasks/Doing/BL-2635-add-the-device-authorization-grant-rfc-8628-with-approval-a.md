@@ -32,11 +32,11 @@ Polling speed is judged on the injected clock.
 
 ## Acceptance criteria
 
-- [ ] A device authorization request gets the section 3.2 members, and the `user_code` uses the section 6.1 set (tests).
-- [ ] Polls before approval are `authorization_pending`, a poll faster than `interval` is `slow_down`, and a poll after expiry on the injected clock is `expired_token` (tests).
-- [ ] After `approve_device` (run through `OAuth2StoreOperationsTests`), the next poll gets tokens. After `deny_device`, it gets `access_denied`.
-- [ ] Approve and deny each publish a store change that names the user code, never a token.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+- [x] A device authorization request gets the section 3.2 members, and the `user_code` uses the section 6.1 set (tests).
+- [x] Polls before approval are `authorization_pending`, a poll faster than `interval` is `slow_down`, and a poll after expiry on the injected clock is `expired_token` (tests).
+- [x] After `approve_device` (run through `OAuth2StoreOperationsTests`), the next poll gets tokens. After `deny_device`, it gets `access_denied`.
+- [x] Approve and deny each publish a store change that names the user code, never a token.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
 
 ## Notes
 
@@ -45,3 +45,4 @@ Polling speed is judged on the injected clock.
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: approval is the `approve_device` and `deny_device` store operations only; no HTTP approval form; `GET` of the verification URI answers a fixed text note; `slow_down` raises the interval by 5 s.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Device grant built and tested; Surl.OpenIdProvider.UnitLibrary and Surl.Composition.Stores.UnitLibrary measured at 100% line and 100% branch, complexity at most 10.

@@ -210,6 +210,99 @@ public sealed class OAuth2StoreOperationsTests
         Assert.DoesNotContain(TokenValue, heldInTheSnapshot);
     }
 
+    [TestMethod]
+    public async Task DescribeStores_AProviderWithDevices_AddsTheThreeDeviceOperations()
+    {
+        await using var instance = CreateWithDevices(out _, out _);
+
+        var operations = instance.Stores.DescribeStores().Single(store => store.Store == OAuth2).Operations;
+
+        CollectionAssert.AreEqual(
+            new[] { "add_client", "remove_client", "list_clients", "issue_token", "revoke_token", "list_tokens", "list_device_codes", "approve_device", "deny_device" },
+            operations.Select(operation => operation.Name).ToArray());
+    }
+
+    [TestMethod]
+    public async Task RunOperationAsync_ApproveDevice_GivesTheNextPollTokensAndPublishesTheUserCodeNeverAToken()
+    {
+        await using var instance = CreateWithDevices(out var provider, out _);
+        var issued = provider.Devices!.Issue("start", "read");
+        await using var subscription = instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        await RunAsync(instance, "approve_device", ("user_code", issued.UserCode.ToLowerInvariant()), ("account", "alice"));
+        var poll = provider.Devices.Poll(issued.DeviceCode, "start");
+        var listed = await RunAsync(instance, "list_device_codes");
+
+        Assert.AreEqual(OAuth2DevicePollOutcome.Approved, poll.Outcome);
+        Assert.AreEqual("alice", poll.Subject);
+        var changes = Drain(subscription);
+        CollectionAssert.AreEqual(new[] { $"written device/{issued.UserCode}", $"written device/{issued.UserCode}" }, changes.Select(change => $"{change.Change} {change.Name}").ToArray());
+        Assert.IsFalse(changes.Any(change => change.ToString()!.Contains(issued.DeviceCode, StringComparison.Ordinal)));
+        CollectionAssert.AreEqual(
+            new[] { "device_codes[", $"user_code={issued.UserCode}", "client=start", "scope=read", "state=used", "account=alice", "]" },
+            listed.Written);
+        Assert.IsFalse(listed.Written.Any(line => line.Contains(issued.DeviceCode, StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task RunOperationAsync_DenyDevice_GivesTheNextPollAccessDeniedAndPublishesTheUserCode()
+    {
+        await using var instance = CreateWithDevices(out var provider, out _);
+        var issued = provider.Devices!.Issue("start", null);
+        await using var subscription = instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        await RunAsync(instance, "deny_device", ("user_code", issued.UserCode));
+
+        Assert.AreEqual(OAuth2DevicePollOutcome.Denied, provider.Devices.Poll(issued.DeviceCode, "start").Outcome);
+        var change = Drain(subscription).Single();
+        Assert.AreEqual(StoreChange.Written, change.Change);
+        Assert.AreEqual($"device/{issued.UserCode}", change.Name);
+    }
+
+    [TestMethod]
+    public async Task RunOperationAsync_DecideDeviceUnknownOrDecidedTwice_IsRefusedWithoutNamingTheUserCode()
+    {
+        await using var instance = CreateWithDevices(out var provider, out _);
+        var issued = provider.Devices!.Issue("start", null);
+        await RunAsync(instance, "approve_device", ("user_code", issued.UserCode));
+
+        var unknown = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
+            () => RunAsync(instance, "deny_device", ("user_code", "ZZZZ-ZZZZ")));
+        var twice = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
+            () => RunAsync(instance, "approve_device", ("user_code", issued.UserCode)));
+
+        Assert.AreEqual("There is no device code with that user code.", unknown.Message);
+        Assert.AreEqual("The device code is no longer pending: it was decided, collected or expired.", twice.Message);
+        Assert.DoesNotContain(issued.UserCode, twice.Message);
+    }
+
+    [TestMethod]
+    public async Task ResetAsync_AProviderWithDevices_DropsTheDeviceCodes()
+    {
+        await using var instance = CreateWithDevices(out var provider, out _);
+        provider.Devices!.Issue("start", null);
+
+        await instance.Stores.ResetAsync(OAuth2, TestContext.CancellationToken);
+
+        Assert.IsEmpty(provider.Devices.List());
+    }
+
+    private TestStoreInstance CreateWithDevices(out OpenIdProviderHost provider, out ManualTimeProvider clock)
+    {
+        clock = new ManualTimeProvider();
+        var clients = new OAuth2ClientBook();
+        clients.Add("start", "start-secret");
+        clients.KeepAsStarted();
+        var tokens = new OAuth2TokenBook(clock, new CryptographicProviderRandom());
+        var devices = new OAuth2DeviceCodeBook(clock, new CryptographicProviderRandom());
+        var made = new OpenIdProviderHost(
+            new ClientCredentialsTokenEndpoint(clients, tokens, 3600, devices: devices),
+            tokens,
+            device: new OAuth2DeviceAuthorizationEndpoint(clients, devices));
+        provider = made;
+
+        return TestStoreInstance.Create(additionalStoresOverEvents: [events => OAuth2StoreRegistration.For(made, events)]);
+    }
     private TestStoreInstance Create(out OpenIdProviderHost provider, out ManualTimeProvider clock)
     {
         clock = new ManualTimeProvider();

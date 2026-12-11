@@ -25,4 +25,14 @@ public enum ProviderRandomKind
     /// The value of an authorization code.
     /// </summary>
     AuthorizationCode,
+
+    /// <summary>
+    /// The value of a device code (RFC 8628 section 3.2).
+    /// </summary>
+    DeviceCode,
+
+    /// <summary>
+    /// The characters of a user code (RFC 8628 section 6.1).
+    /// </summary>
+    UserCode,
 }

@@ -23,6 +23,34 @@ public static class OAuth2StoreRegistration
     /// <param name="provider">The provider whose clients and tokens the operations run against.</param>
     /// <returns>The operations.</returns>
     public static IReadOnlyList<StoreOperation> Operations(OpenIdProviderHost provider) =>
+        provider.Devices is { } devices ? [.. ClientAndTokenOperations(provider), .. DeviceOperations(devices)] : ClientAndTokenOperations(provider);
+
+    private static StoreOperation[] DeviceOperations(OAuth2DeviceCodeBook devices) =>
+    [
+        new(
+            "list_device_codes",
+            StoreOperationKind.List,
+            "Lists the device codes issued, by user code: never a device code.",
+            [],
+            (_, writer, _) => WriteDeviceCodes(devices.List(), writer)),
+        new(
+            "approve_device",
+            StoreOperationKind.Seed,
+            "Approves a device code by its user code, so the client's next poll gets tokens for the account.",
+            [
+                new StoreArgument("user_code", StoreArgumentType.Text, true, "The user code the device authorization request answered, such as WDJB-MJHT; case and the hyphen do not matter."),
+                new StoreArgument("account", StoreArgumentType.Text, false, "The user the tokens stand for; the client that asked when not given."),
+            ],
+            (values, _, cancellationToken) => RefuseOrRun(cancellationToken, () => DecideDevice(devices, values, approve: true))),
+        new(
+            "deny_device",
+            StoreOperationKind.Seed,
+            "Denies a device code by its user code, so the client's next poll gets access_denied.",
+            [new StoreArgument("user_code", StoreArgumentType.Text, true, "The user code the device authorization request answered.")],
+            (values, _, cancellationToken) => RefuseOrRun(cancellationToken, () => DecideDevice(devices, values, approve: false))),
+    ];
+
+    private static StoreOperation[] ClientAndTokenOperations(OpenIdProviderHost provider) =>
     [
         new(
             "add_client",
@@ -82,6 +110,10 @@ public static class OAuth2StoreRegistration
     {
         provider.Clients.Changed += change => PublishChange(events, change);
         provider.Tokens.Changed += change => PublishChange(events, change);
+        if (provider.Devices is { } devices)
+        {
+            devices.Changed += change => PublishChange(events, change);
+        }
 
         return new DelegateStoreAdapter(
             Name,
@@ -89,6 +121,7 @@ public static class OAuth2StoreRegistration
             {
                 provider.Clients.Reset();
                 provider.Tokens.Reset();
+                provider.Devices?.Reset();
                 events.Publish(new StoreChangedEvent(Name, StoreChange.Reset, string.Empty, null, null));
                 return Task.CompletedTask;
             },
@@ -180,6 +213,21 @@ public static class OAuth2StoreRegistration
         }
     }
 
+    // A refusal says what is wrong and never names the user code, which is a secret of the flow.
+    private static void DecideDevice(OAuth2DeviceCodeBook devices, StoreArgumentValues values, bool approve)
+    {
+        var outcome = devices.Decide(values.Text("user_code")!, approve, approve ? values.Text("account") : null);
+        if (outcome == OAuth2DeviceDecisionOutcome.UnknownUserCode)
+        {
+            throw new ArgumentException("There is no device code with that user code.");
+        }
+
+        if (outcome == OAuth2DeviceDecisionOutcome.NotPending)
+        {
+            throw new ArgumentException("The device code is no longer pending: it was decided, collected or expired.");
+        }
+    }
+
     private const long DefaultLifetimeSeconds = 3600;
     private const long MaxLifetimeSeconds = 31536000;
 
@@ -205,6 +253,24 @@ public static class OAuth2StoreRegistration
         {
             writer.BeginItem();
             writer.Text("id", id);
+            writer.EndItem();
+        }
+
+        writer.EndList();
+        return Task.CompletedTask;
+    }
+
+    private static Task WriteDeviceCodes(IReadOnlyList<OAuth2DeviceCodeSummary> codes, IStoreResultWriter writer)
+    {
+        writer.BeginList("device_codes");
+        foreach (var code in codes)
+        {
+            writer.BeginItem();
+            writer.Text("user_code", code.UserCode);
+            writer.Text("client", code.ClientId);
+            writer.Text("scope", code.Scope);
+            writer.Text("state", code.State.ToString().ToLowerInvariant());
+            writer.Text("account", code.Subject);
             writer.EndItem();
         }
 
