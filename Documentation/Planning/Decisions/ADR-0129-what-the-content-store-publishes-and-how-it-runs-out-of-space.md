@@ -115,8 +115,10 @@ to send file`.
    Every other server still meets the refusal at the commit, and `WriteAtAsync` never asks, so FTP,
    TFTP, HTTP and the extended servers answer as before.
 3. **The replies** are BL-2534's: SFTP `SSH_FX_FAILURE` "No space left on device", SCP
-   `scp: <path>: No space left on device`, SMB `STATUS_DISK_FULL` (the close after a refused SMB
-   write answers `STATUS_DISK_FULL` again).
+   `scp: <path>: No space left on device`, SMB DOS-class `ERRHRD/ERRdiskfull` (`0x00270003`, `SmbStatus.DiskFull`), for the refused write and
+   again for the close after it. It is not the NT status `STATUS_DISK_FULL`: upstream curl never sets the
+   NT-status flag (`SMB_FLAGS2_32BIT_STATUS`), so the server answers DOS error codes (corrected 2026-12-10 in
+   BL-2593; it read `STATUS_DISK_FULL`).
 
 ## Amendment 3 (2026-12-10, BL-2543 and BL-2566): what each object, registry, CoAP, MCP and RTSP server answers for a refused commit
 
