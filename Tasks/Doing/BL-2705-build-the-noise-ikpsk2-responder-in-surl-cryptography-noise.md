@@ -35,11 +35,11 @@ A handshake run by this library's own initiator and responder must agree. The te
 
 ## Acceptance criteria
 
-- [ ] The project and its `.UnitTests` twin exist in `Cryptography/`, are listed in `Surl.slnx` in ordinal order, have a `CLAUDE.md`, and have the library's `ProtocolIsolationTests` row.
-- [ ] A full handshake between the library's initiator and responder, with fixed keys and a fixed random source, yields equal transport keys on both sides, and the intermediate `Ci` and `Hi` match the whitepaper equations step by step (tests).
-- [ ] A wrong static key, a wrong preshared key and a tampered message each fail with a named result, never an exception out of the library (tests).
-- [ ] The response message's `encrypted_nothing` opens under the derived key (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
+- [x] The project and its `.UnitTests` twin exist in `Cryptography/`, are listed in `Surl.slnx` in ordinal order, have a `CLAUDE.md`, and have the library's `ProtocolIsolationTests` row.
+- [x] A full handshake between the library's initiator and responder, with fixed keys and a fixed random source, yields equal transport keys on both sides, and the intermediate `Ci` and `Hi` match the whitepaper equations step by step (tests).
+- [x] A wrong static key, a wrong preshared key and a tampered message each fail with a named result, never an exception out of the library (tests).
+- [x] The response message's `encrypted_nothing` opens under the derived key (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
 
 ## Notes
 
