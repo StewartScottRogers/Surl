@@ -76,6 +76,13 @@ public static partial class AiHelpExamples
             [ListeningOnHttp],
             [],
             ["curl -c jar.txt http://127.0.0.1:<port>/"]),
+        Serving(
+            "http",
+            "For a test: list a folder as a WebDAV collection",
+            ["--webdav", "--list-directories", HttpListenUrl],
+            [ListeningOnHttp],
+            [],
+            ["curl -X PROPFIND -H \"Depth: 1\" http://127.0.0.1:<port>/"]),
         Refused(
             "http",
             "HTTP/3 needs an https listen URL",
