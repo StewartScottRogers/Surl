@@ -8,7 +8,7 @@ depends-on: [BL-2684]
 touches: [Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2687 — Carry HTTP Datagrams and capsules for connect-udp on the HTTP/3 server (RFC 9297)
 
@@ -46,3 +46,4 @@ RFC sections checked against the texts: RFC 9297 3.5 (DATAGRAM capsule) correct,
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: what exists is general enough (capsules, datagrams, held early datagrams, `SETTINGS_H3_DATAGRAM`); the task shrinks to the two registrations, `SendHttpDatagramAsync` with the capsule fallback (decision 2), and the unchanged WebTransport tests. Say in Notes what was already enough.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Surl.Http3 sends HTTP datagrams as a QUIC DATAGRAM or a DATAGRAM capsule (SendHttpDatagramAsync); connect-udp and connect-ip handlers proven by tests; ADR-0216 RFC sections corrected
