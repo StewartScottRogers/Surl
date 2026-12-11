@@ -8,7 +8,7 @@ depends-on: [BL-2664]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary/SshConnectionProtocol.Forwarding.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary/SshForwardedChannelRun.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2794 — Open direct-tcpip channels off the SSH connection's message loop
 
@@ -22,10 +22,10 @@ BL-2664 (ADR-0051 Amendment 3) runs the origin connect and the `delay` fault on 
 
 ## Acceptance criteria
 
-- [ ] The origin connect and a `delay` fault for a `direct-tcpip` open run off the message loop. The open is answered with `CHANNEL_OPEN_CONFIRMATION` or `CHANNEL_OPEN_FAILURE` (reasons 2 and 4 as today) when they finish.
-- [ ] A unit test on `TimeProvider` holds one channel's connect open and shows a second channel on the same connection still exchanging data.
-- [ ] Channel ids, window accounting and `SshForwardedChannelEvent` order stay as BL-2664 pinned them; the existing SSH tests pass unchanged.
-- [ ] `Surl.Protocol.Ssh.UnitLibrary` stays at 100% line and branch coverage, with complexity of at most 10.
+- [x] The origin connect and a `delay` fault for a `direct-tcpip` open run off the message loop. The open is answered with `CHANNEL_OPEN_CONFIRMATION` or `CHANNEL_OPEN_FAILURE` (reasons 2 and 4 as today) when they finish.
+- [x] A unit test on `TimeProvider` holds one channel's connect open and shows a second channel on the same connection still exchanging data.
+- [x] Channel ids, window accounting and `SshForwardedChannelEvent` order stay as BL-2664 pinned them; the existing SSH tests pass unchanged.
+- [x] `Surl.Protocol.Ssh.UnitLibrary` stays at 100% line and branch coverage, with complexity of at most 10.
 
 ## Notes
 
@@ -33,3 +33,4 @@ BL-2664 (ADR-0051 Amendment 3) runs the origin connect and the `delay` fault on 
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. direct-tcpip opens connect and wait out delay faults off the message loop; a pending open holds its place toward the ten
