@@ -8,7 +8,7 @@ depends-on: [BL-2703]
 touches: [Cryptography/Surl.Cryptography.Blake2s.UnitLibrary, Cryptography/Surl.Cryptography.Blake2s.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2704 — Build BLAKE2s and HMAC-BLAKE2s in Surl.Cryptography.Blake2s (RFC 7693)
 
@@ -29,12 +29,12 @@ Oracle: specification.
 
 ## Acceptance criteria
 
-- [ ] The project and its `.UnitTests` twin exist in `Cryptography/`, are listed in `Surl.slnx` in ordinal order, have a `CLAUDE.md`, and have the library's `ProtocolIsolationTests` row.
-- [ ] RFC 7693 Appendix B's BLAKE2s-256(`"abc"`) is reproduced (a test).
-- [ ] RFC 7693 Appendix E's self-test result is reproduced, covering keyed and unkeyed hashing across lengths (a test).
-- [ ] HMAC-BLAKE2s and `KDF1` to `KDF3` match the whitepaper definitions, checked against a computation spelled out in the test from those definitions (tests).
-- [ ] Incremental and one-shot hashing agree across block boundaries (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
+- [x] The project and its `.UnitTests` twin exist in `Cryptography/`, are listed in `Surl.slnx` in ordinal order, have a `CLAUDE.md`, and have the library's `ProtocolIsolationTests` row.
+- [x] RFC 7693 Appendix B's BLAKE2s-256(`"abc"`) is reproduced (a test).
+- [x] RFC 7693 Appendix E's self-test result is reproduced, covering keyed and unkeyed hashing across lengths (a test).
+- [x] HMAC-BLAKE2s and `KDF1` to `KDF3` match the whitepaper definitions, checked against a computation spelled out in the test from those definitions (tests).
+- [x] Incremental and one-shot hashing agree across block boundaries (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
 
 ## Notes
 
@@ -43,3 +43,4 @@ Oracle: specification.
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: library placed as planned; its HMAC-BLAKE2s also backs the seeded random source (BL-2706). Criteria unchanged.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. BLAKE2s, HMAC-BLAKE2s, KDF1-3 built; RFC 7693 App. B and E reproduced; 100% line/branch
