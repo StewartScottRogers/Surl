@@ -195,6 +195,7 @@ internal static class SurlServerArguments
 
         AddFlag(arguments, options.AllowUploads, "--allow-uploads");
         AddFlag(arguments, options.ListDirectories, "--list-directories");
+        AddFlag(arguments, options.WebDav, "--webdav");
         AddFlag(arguments, options.FollowSymlinks, "--follow-symlinks");
         AddFlag(arguments, options.ServeDotFiles, "--serve-dot-files");
         AddAuthentication(arguments, options);

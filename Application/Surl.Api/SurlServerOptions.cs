@@ -60,6 +60,13 @@ public sealed class SurlServerOptions
     /// <summary>Answers directory listings (<c>--list-directories</c>); off by default.</summary>
     public bool ListDirectories { get; set; }
 
+    /// <summary>
+    /// Lets the HTTP servers answer the WebDAV methods <c>OPTIONS</c> and <c>PROPFIND</c> (<c>--webdav</c>, ADR-0213; off by
+    /// default). A loosening: a <c>PROPFIND</c> of <c>Depth: 1</c> lists a folder whatever <see cref="ListDirectories"/> says, so
+    /// a start without <see cref="ListDirectories"/> warns in <see cref="Log"/>. Writes use <see cref="AllowUploads"/>.
+    /// </summary>
+    public bool WebDav { get; set; }
+
     /// <summary>Follows links that stay in the served root (<c>--follow-symlinks</c>); off by default.</summary>
     public bool FollowSymlinks { get; set; }
 

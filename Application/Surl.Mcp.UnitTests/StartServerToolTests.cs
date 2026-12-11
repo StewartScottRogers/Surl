@@ -88,6 +88,33 @@ public sealed class StartServerToolTests
         Assert.DoesNotContain(secret, string.Concat(result.TextContent) + result.StructuredContent);
     }
 
+    // BL-2654 (ADR-0213): --webdav travels in start_server's arguments.
+    [TestMethod]
+    public async Task StartServer_WebDavInArguments_AnswersPropfindWithAMultiStatusListingAFilePutByPutFile()
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            "PROPFIND / HTTP/1.1\r\nHost: x\r\nDepth: 1\r\nConnection: close\r\n\r\n"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://127.0.0.1:0"], "arguments": ["--allow-anonymous", "--webdav"]}""",
+            TestContext.CancellationToken);
+        var put = await McpTestHost.CallAsync(
+            host.PutFile, """{"server_id": "s1", "path": "/listed.txt", "text": "x"}""", TestContext.CancellationToken);
+        host.Seams.ListenerFactory.Accept("http", connection);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        Assert.IsFalse(put.IsError, put.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.StartsWith(sent, "HTTP/1.1 207 ");
+        StringAssert.Contains(sent, "listed.txt");
+    }
+
     [TestMethod]
     public void Description_NamesTheFourMiBMessageLimitAndPointsAtPutFile()
     {

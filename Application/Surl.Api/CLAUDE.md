@@ -139,6 +139,9 @@ measures it by name.
   one). `SurlOAuth2Client.ToString` omits the secret, as `SurlAccount.ToString` omits a password. Lifetimes run on `TimeProvider`, so a
   test advances `ManualTimeProvider` past `OAuth2TokenLifetime` to expire a token. `OAuth2PublicClients` and the OpenID Connect members
   (ADR-0211 decision 7, BL-2638) wait for their options (BL-2637). `start_server` takes the `--oauth2-*` options in `arguments`, with no new field.
+- WebDAV (BL-2654, ADR-0213): `SurlServerOptions.WebDav` (`bool`, `--webdav`, off by default) lets the HTTP servers answer `OPTIONS` and
+  `PROPFIND`; composed after `--list-directories`. It is a loosening that warns on start when `ListDirectories` is off. Writes use the
+  existing `AllowUploads`. `start_server` takes `--webdav` in `arguments`, with no new field (`SurlServerTests.WebDav.cs`).
 - Seeds (BL-2612, ADR-0201 amendment 2026-12-11): `SurlServerOptions.Seeds` is an `IList<string>`, each item a `--seed`
   value (`routes:add_route;method=POST;path=/graphql;...`) composed once per item after `--set-cookie` and before
   `--log-level`; seeds in `AdditionalArguments` apply after these. A null item is an `ArgumentException`, every other
