@@ -8,7 +8,7 @@ depends-on: [BL-2577]
 touches: [Protocols/Http]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-11
 ---
 # BL-2597 — Remove peer-reachable exception text from the HTTP-hosted servers: WebSocket, Socket.IO, SignalR, CoAP, MCP, HTTP/2, HTTP/3, HTTP and RTSP (PeerDisclosureSourceScan KnownHits)
 
@@ -34,4 +34,4 @@ Sites: only the MCP tool failure text (McpToolMethods) reached a peer; now fixed
 
 - 2026-12-10: Created.
 - 2026-12-11: Backlog -> Doing.
-
+- 2026-12-11: Doing -> Done. Peer-bound exception text removed from the HTTP-hosted servers; MCP tool failure answers fixed text; KnownHits rows gone
