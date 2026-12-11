@@ -47,7 +47,7 @@ public sealed class MailStoreLoadTests
 
     private Task<MailboxStore> LoadAsync(StoreLoadContext context, SurlCommandLine commandLine, MailDomainConfiguration? mailDomains = null) =>
         MailStoreRegistration.LoadAsync(
-            context, commandLine, ["ann"], TimeProvider.System, DiscardingSurlEventPublisher.Instance, EmptyFaultPlan.Instance, Token, mailDomains);
+            context, new MailStoreSettings(commandLine.AllowAnonymous, commandLine.Limits.MaxUploadBytes, commandLine.DeliveredTo), ["ann"], TimeProvider.System, DiscardingSurlEventPublisher.Instance, EmptyFaultPlan.Instance, Token, mailDomains);
 
     private static List<(uint Uid, byte[] Bytes)> MessagesOf(MailboxStore store)
     {
@@ -161,7 +161,8 @@ public sealed class MailStoreLoadTests
         var context = ContextOver(new InMemoryContentFileSystem(TimeProvider.System));
 
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => LoadAsync(null!, CommandLine()));
-        await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => LoadAsync(context, null!));
+        await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => MailStoreRegistration.LoadAsync(
+            context, null!, ["ann"], TimeProvider.System, DiscardingSurlEventPublisher.Instance, EmptyFaultPlan.Instance, Token));
     }
 
     private sealed class UnreadableFolder(Exception failure) : IStoreFolder

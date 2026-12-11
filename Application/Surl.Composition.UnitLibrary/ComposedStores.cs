@@ -90,7 +90,7 @@ public sealed partial class ComposedStores
     /// <summary>
     /// The most bytes one item a read returns may hold: 16 MiB, as seeding (ADR-0164, decision 2).
     /// </summary>
-    public const long MaxReadBytes = 16_777_216;
+    public const long MaxReadBytes = StoreReadLimit.MaxReadBytes;
 
     /// <summary>
     /// Returns every registered store to its configured state, one at a time in

@@ -11,3 +11,11 @@ Holds since BL-2553 (C2), namespace `Surl.Composition.Stores`: `StoreRegistry`, 
 `ContentFileSystemStoreFolder`. `AdditionalStore`'s factory takes `IAdditionalStoreServices`, which `Surl.Composition`'s
 `ComposedProtocolServices` implements, so this library never names `ComposedProtocolServices`. `InternalsVisibleTo` is for
 `Surl.Composition.Stores.UnitTests` and `Surl.Composition.UnitTests` only.
+
+Holds since BL-2554 (C3), same namespace: the 22 `*StoreRegistration` classes, `CoreStoreRegistrations`, `DnsZoneFolderStore`,
+`MailOwnerAgreement`, `IdentifierRandomNumberGenerator`, `AccountBookStoreOperations`, `AccountOperationArguments`, the `Composed*` page
+and result types with `ComposedStoreException` (the registrations return them, so they moved ahead of C4), `StoreReadLimit` (the
+16 MiB read limit that `ComposedStores.MaxReadBytes` re-exports) and `MailStoreSettings` (what `MailStoreRegistration.LoadAsync` takes
+instead of the parsed command line; `SurlServerComposition` reads the command line, so this library never names `Surl.Cli`).
+Registration types that `ComposedStores` and the server start still call from `Surl.Composition` are `public` with XML docs until C4
+and C5 move those callers.
