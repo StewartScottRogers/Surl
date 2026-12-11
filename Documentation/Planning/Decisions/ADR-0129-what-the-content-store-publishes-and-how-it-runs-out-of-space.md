@@ -146,3 +146,50 @@ RECORD still only opens the recording; its refusal is met at the TEARDOWN that c
 answered 403) and notes the refusing rule's kind in the exchange log.
 
 The wire for every size-limit refusal is unchanged. The Curl port was not consulted.
+
+## Amendment 4 (2026-12-10, BL-2587): SFTP asks the fault rules at the OPEN of an upload, so an empty file sees the fault
+
+**Decided by Claude under Stewart's delegation.** Amendment 2 made SFTP ask before each WRITE. Upstream curl
+8.21.0 sends no WRITE for an empty file, so the plan was first asked at the CLOSE, whose refusal curl only logs.
+An empty upload under an `out-of-space` rule exited 0 with nothing stored, and the test that set the fault never saw it.
+
+**Measured.** Pinned upstream curl 8.21.0, the reference build (`UpstreamCurlBuilds.json`,
+`C:\Program Files\Git\mingw64\bin\curl.exe`, SHA-256
+`0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`), run by `PinnedUpstreamCurlOverSsh` from a
+throwaway `Surl.Conformance.UnitTests` test (not kept) against a live `surl` started with
+`--allow-uploads --fault "out-of-space;scheme=sftp;path=/new.txt"`, uploading a zero-byte file with `-T`:
+
+| Surl answers | curl exit | stderr | file stored |
+|---|---|---|---|
+| plan asked at the CLOSE (before this amendment) | 0 | none | no |
+| plan asked at the OPEN, `SSH_FX_FAILURE` "No space left on device" | 79 | `curl: (79) Upload failed: Operation failed (4/-31)` | no |
+
+Option 2 (store the empty file) needs no measurement of its own: curl cannot tell a stored empty file from a
+refused one except by exit 0, which is what it already exits, so the fault would stay invisible to the test.
+
+**Decision: option 1, refuse the OPEN.**
+
+1. **The request.** After the store opens the upload session and before the handle is issued, `OpenForWritingAsync`
+   calls `ContentUploadSession.RefuseIfOutOfSpaceAsync`. When it answers true, the reply is `SSH_FX_FAILURE` (4),
+   message "No space left on device", with the reason "refused by an out-of-space fault rule" in the exchange log
+   (the existing `NoSpace` pair). No handle is issued and the session is already discarded, so nothing is stored.
+   This applies to every upload OPEN, empty or not: the plan is asked once per session, so a non-empty upload is
+   refused a request earlier than Amendment 2 had it. Its exit stays 79, but its stderr changes from
+   `curl: (79) Error in the SSH layer` to `curl: (79) Upload failed: Operation failed (4/-31)`. A fault that fires
+   when the client opens is also what a full disk does when it cannot create the file.
+2. **Why option 2 was rejected.** It keeps the fault invisible to curl, against the stand-in rule that a test which
+   sets a fault sees it. It would also change `Surl.Content.UnitLibrary`'s commit for every server, not SFTP's alone.
+3. **The CLOSE.** A session the OPEN refused has no handle, so the CLOSE reply pinned by
+   `SshContentChannelHandlersTests.ForSftp_OutOfSpaceRuleForThisListenerAndNothingWritten_AnswersTheCloseFailureNoSpaceLeftOnDevice`
+   can no longer happen: the test is rewritten to pin the OPEN reply, and `CommitFailureAsync`'s no-space branch and
+   `WriteUnlessOutOfSpaceAsync`'s question, both unreachable once the OPEN has asked, are removed (100% branch
+   coverage). The SETSTAT size path, which opens and commits a session at once, still meets the refusal at the commit
+   and is not changed.
+4. **Files.** `SftpSession.Writes.cs` in `Surl.Protocol.Ssh.UnitLibrary` and its tests, plus the live test
+   `Upload_OutOfSpaceFault_Exits79AndStoresNothing` in `Surl.Conformance.UnitTests` (new stderr line). Nothing lies
+   outside the SSH library, so no task is added to BL-2588's `depends-on`; BL-2588 builds this and BL-2589 pins it.
+5. **SCP.** An empty SCP upload is not affected: SCP asks when it opens the upload, before it acknowledges the file
+   header (Amendment 2 item 2), whatever the size. Measured with the same build and a zero-byte file: exit 25,
+   `curl: (25) failed to send file`, nothing stored, the same as for a non-empty file.
+
+The Curl port was not consulted.

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0129-what-the-content-store-publishes-and-how-it-runs-out-of-space.md]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2587 — Decide in an ADR-0129 amendment how SFTP answers an empty-file upload under an out-of-space fault
 
@@ -46,23 +46,26 @@ Conformance audit of the file-transfer servers against pinned upstream curl 8.21
 
 ## Acceptance criteria
 
-- [ ] `Documentation/Planning/Decisions/ADR-0129-what-the-content-store-publishes-and-how-it-runs-out-of-space.md`
+- [x] `Documentation/Planning/Decisions/ADR-0129-what-the-content-store-publishes-and-how-it-runs-out-of-space.md`
       has a section `## Amendment 4 (<date>, BL-2587)`, marked "Decided by Claude under Stewart's delegation", that
       chooses one answer for an empty SFTP upload under an `out-of-space` rule and says why the other was rejected.
-- [ ] The amendment states the measured result of pinned upstream curl 8.21.0 for the chosen answer: the exit code,
+- [x] The amendment states the measured result of pinned upstream curl 8.21.0 for the chosen answer: the exit code,
       the stderr line and whether the file is stored, naming the build (path or SHA-256 from
       `UpstreamCurlBuilds.json`) and the tool used.
-- [ ] The amendment names the request Surl asks the fault plan at (OPEN, CLOSE or none) and the exact SFTP status
+- [x] The amendment names the request Surl asks the fault plan at (OPEN, CLOSE or none) and the exact SFTP status
       code and message sent, and what becomes of the CLOSE reply pinned by
       `SshContentChannelHandlersTests.ForSftp_OutOfSpaceRuleForThisListenerAndNothingWritten_AnswersTheCloseFailureNoSpaceLeftOnDevice`.
-- [ ] The amendment names the files the change lands in. If any lies outside `Surl.Protocol.Ssh.UnitLibrary`
+- [x] The amendment names the files the change lands in. If any lies outside `Surl.Protocol.Ssh.UnitLibrary`
       (for example `Surl.Content.UnitLibrary`), a task for that part is filed and added to BL-2588's `depends-on`.
-- [ ] The amendment says whether an empty SCP upload is affected (SCP asks at the open, Amendment 2 item 2) and
+- [x] The amendment says whether an empty SCP upload is affected (SCP asks at the open, Amendment 2 item 2) and
       cites no output of the Curl port as evidence.
 
 ## Notes
+
+Decided: refuse the OPEN (option 1). Measured with pinned curl 8.21.0: asked at CLOSE exit 0; at OPEN exit 79 'Upload failed: Operation failed (4/-31)'. Empty SCP exit 25 unchanged. For BL-2588/BL-2589: the live test Upload_OutOfSpaceFault_Exits79AndStoresNothing (non-empty) changes its stderr line to the OPEN one; remove the dead CommitFailureAsync no-space branch and WriteUnlessOutOfSpaceAsync question.
 
 ## Log
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. ADR-0129 Amendment 4 decides SFTP refuses the OPEN of an upload under an out-of-space rule, measured with pinned curl 8.21.0
