@@ -446,6 +446,31 @@ public sealed class StartServerToolTests
     public void Create_NullServers_Throws() =>
         Assert.ThrowsExactly<ArgumentNullException>(() => StartServerTool.Create(null!));
 
+    // BL-2755: a TLSA line (RFC 6698 section 2.2) in dns_zones is held and listed back in presentation form.
+    [TestMethod]
+    public async Task Handler_DnsZoneWithATlsaLine_IsListedBackWithTheTlsaRecordInPresentationForm()
+    {
+        const string digest = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
+        var zoneText = "$TTL 3600\n@ IN SOA ns.example.com. host.example.com. 1 7200 3600 1209600 300\n"
+            + $"_443._tcp.www IN TLSA 3 1 1 {digest}\n";
+        await using var host = new McpTestHost(null, areExtensionsTurnedOn: true);
+
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            JsonSerializer.Serialize(new
+            {
+                listen_urls = new[] { "dns://127.0.0.1:0" },
+                arguments = new[] { "--allow-anonymous" },
+                dns_zones = new[] { new { apex = "example.com", zone_text = zoneText } },
+            }),
+            TestContext.CancellationToken);
+        var zone = await McpTestHost.CallAsync(host.ReadZone, """{"server_id": "s1", "apex": "example.com"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        Assert.IsFalse(zone.IsError, zone.TextContent.FirstOrDefault());
+        StringAssert.Contains(zone.StructuredContent!.Value.GetProperty("zone").GetString()!, $"TLSA 3 1 1 {digest}");
+    }
+
     private static string[] Strings(JsonElement structured, string name) =>
         [.. structured.GetProperty(name).EnumerateArray().Select(item => item.GetString()!)];
 
