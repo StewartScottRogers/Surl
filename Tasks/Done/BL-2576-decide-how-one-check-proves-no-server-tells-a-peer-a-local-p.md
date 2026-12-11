@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0207-the-cross-server-check-of-what-a-peer-may-learn.md]
 requirement: NFR-019
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2576 — Decide how one check proves no server tells a peer a local path, error text, user name or version (NFR-019)
 
@@ -48,3 +48,4 @@ Decided in ADR-0207: layer 1 catch-scoped source scan, layer 2 NFR-017-style per
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. ADR-0207 decides the two-layer cross-server check of what a peer may learn; build tasks BL-2577 to BL-2585 filed
