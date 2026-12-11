@@ -37,4 +37,4 @@ Part 2 delivered; the rest is BL-2574. Moved with git mv to Stores.UnitTests (na
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Work started 18:26 (local) in a worktree; part 2 delivered, remainder filed as BL-2574.
-- 2026-12-10: Doing -> Done. The server-free store, store-operation, account, served-store and built-in declaration tests live in Composition.Stores.UnitTests; the broker, upload, session and book registrations are BL-2573
+- 2026-12-10: Doing -> Done. The server-free store, store-operation, account, served-store and built-in declaration tests live in Composition.Stores.UnitTests; the broker, upload, session and book registrations are BL-2574
