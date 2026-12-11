@@ -1,7 +1,7 @@
-using Surl.Cli;
+using static Surl.Composition.Stores.AccountGroupTestInput;
 using Surl.Output;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// <see cref="AccountGroupExpansion"/> when <c>--user-ldap</c> is given: a member naming no configured account is
@@ -43,7 +43,7 @@ public sealed class AccountGroupExpansionDirectoryTests
     {
         var expansion = AccountGroupExpansion.Compose([], Accounts, takesUnknownNamesAsDirectoryAccounts: true).Expansion!;
 
-        var failure = expansion.Expand("share-access", [new ConfiguredMember("dave", IsGroup: false), new ConfiguredMember("alice", IsGroup: false)], out var reached);
+        var failure = expansion.Expand("share-access", [new AccountGroupMember("dave", IsGroup: false), new AccountGroupMember("alice", IsGroup: false)], out var reached);
 
         Assert.IsNull(failure);
         CollectionAssert.AreEquivalent(new[] { "dave", "alice" }, reached.ToArray());
@@ -53,7 +53,7 @@ public sealed class AccountGroupExpansionDirectoryTests
     public void WriteStartLines_Verbose_NotesEachDirectoryNameOnce()
     {
         var expansion = AccountGroupExpansion.Compose(Groups("ops=dave,alice", "dev=dave"), Accounts, takesUnknownNamesAsDirectoryAccounts: true).Expansion!;
-        expansion.Expand("share-access", [new ConfiguredMember("dave", IsGroup: false), new ConfiguredMember("erin", IsGroup: false)], out _);
+        expansion.Expand("share-access", [new AccountGroupMember("dave", IsGroup: false), new AccountGroupMember("erin", IsGroup: false)], out _);
         using var log = new StringWriter();
 
         expansion.WriteStartLines(LogLevel.Verbose, log);
@@ -63,13 +63,5 @@ public sealed class AccountGroupExpansionDirectoryTests
             + $"Member dave is not a configured account; taken as a directory account{Environment.NewLine}"
             + $"Member erin is not a configured account; taken as a directory account{Environment.NewLine}",
             log.ToString());
-    }
-
-    private static ConfiguredGroup[] Groups(params string[] arguments)
-    {
-        var result = CommandLineParser.Parse([.. arguments.SelectMany(argument => new[] { "--group", argument }), "http://127.0.0.1:0"]);
-
-        Assert.IsNotNull(result.CommandLine, result.Failure?.Message);
-        return [.. result.CommandLine.Groups];
     }
 }

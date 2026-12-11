@@ -1,4 +1,5 @@
 using Surl.Composition;
+using Surl.Composition.Stores;
 using Surl.Content;
 using Surl.Protocol.Abstractions;
 

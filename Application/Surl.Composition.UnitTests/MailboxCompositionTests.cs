@@ -538,7 +538,7 @@ public sealed class MailboxCompositionTests
         };
 
     private static AccountGroupExpansion Groups(string[] accountNames, params ConfiguredGroup[] groups) =>
-        AccountGroupExpansion.Compose(groups, accountNames).Expansion!;
+        CommandLineAccountGroups.Compose(groups, accountNames).Expansion!;
 
     /// <summary>
     /// <paramref name="commandLine"/> with the mail domains, mailboxes and mailbox files BL-883's

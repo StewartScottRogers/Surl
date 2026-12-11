@@ -19,3 +19,8 @@ and result types with `ComposedStoreException` (the registrations return them, s
 instead of the parsed command line; `SurlServerComposition` reads the command line, so this library never names `Surl.Cli`).
 Registration types that `ComposedStores` and the server start still call from `Surl.Composition` are `public` with XML docs until C4
 and C5 move those callers.
+Holds since BL-2555 (C4), same namespace: `ComposedStores` and its 12 partials (a partial class cannot span assemblies, so `.Save` came
+with it), `ComposedSnapshot` (the facade returns it), and `AccountGroupExpansion` with its `AccountGroupDefinition` and
+`AccountGroupMember` input types. `AccountGroupExpansion` names no command-line type: `Surl.Composition`'s `CommandLineAccountGroups`
+maps `ConfiguredGroup` and `ConfiguredMember` to them (ADR-0206 decision 8). `AccountStoreRegistration` and
+`ProxyAccountStoreRegistration` are internal again; the other registrations stay `public` until the server start moves (C5/C6).

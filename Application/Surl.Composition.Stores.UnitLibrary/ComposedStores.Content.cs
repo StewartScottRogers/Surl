@@ -1,7 +1,7 @@
 using Surl.Content;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 public sealed partial class ComposedStores
 {
@@ -73,8 +73,8 @@ public sealed partial class ComposedStores
     public ContentChangeResult SeedFolder(string requestPath) => ContentRegistration.SeedFolder(requestPath);
 
 
-    /// <summary>The content store, for the tests.</summary>
-    internal ContentStore Content => ContentRegistration.Content;
+    /// <summary>The content store, for the start and the tests.</summary>
+    public ContentStore Content => ContentRegistration.Content;
 
     /// <summary>The content store's object metadata index, reset, snapshotted and restored with it.</summary>
     internal ObjectMetadataIndex MetadataIndex => ContentRegistration.MetadataIndex;

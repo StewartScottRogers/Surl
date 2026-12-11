@@ -1,7 +1,7 @@
 using Surl.Protocol.Abstractions;
 using Surl.Protocol.Ldap;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 public sealed partial class ComposedStores
 {

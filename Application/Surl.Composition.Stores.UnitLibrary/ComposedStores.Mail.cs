@@ -1,7 +1,7 @@
 using Surl.MailStore;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 public sealed partial class ComposedStores
 {

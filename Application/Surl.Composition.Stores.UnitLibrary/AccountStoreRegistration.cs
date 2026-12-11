@@ -9,7 +9,7 @@ namespace Surl.Composition.Stores;
 /// <c>list_accounts</c> operations. The book publishes its own changes. Adding and removing an account go through
 /// <see cref="MailOwnerAgreement"/>, so the mail store reaches or retires the owner (ADR-0185).
 /// </summary>
-public sealed class AccountStoreRegistration : ISurlStore
+internal sealed class AccountStoreRegistration : ISurlStore
 {
     private readonly AccountBook book;
     private readonly MailOwnerAgreement mailOwnerAgreement;

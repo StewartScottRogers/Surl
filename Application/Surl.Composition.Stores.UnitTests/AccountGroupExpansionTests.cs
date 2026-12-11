@@ -1,7 +1,7 @@
-using Surl.Cli;
+using static Surl.Composition.Stores.AccountGroupTestInput;
 using Surl.Output;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 [TestClass]
 public sealed class AccountGroupExpansionTests
@@ -70,7 +70,7 @@ public sealed class AccountGroupExpansionTests
 
     [TestMethod]
     public void Compose_AnAccountNamedEveryone_IsAMemberLikeAnyOther() =>
-        Assert.IsNull(AccountGroupExpansion.Compose(Groups(["ops=everyone"]), ["everyone"]).FailureMessage);
+        Assert.IsNull(AccountGroupExpansion.Compose(Groups("ops=everyone"), ["everyone"]).FailureMessage);
 
     [TestMethod]
     public void Expand_AccountsAndGroups_ReachEachAccountOnce()
@@ -149,16 +149,4 @@ public sealed class AccountGroupExpansionTests
         Assert.IsNull(failure);
         return expansion!;
     }
-
-    // Each group read as surl reads --group, so the tests use the option's own grammar.
-    private static ConfiguredGroup[] Groups(string[] arguments)
-    {
-        var result = CommandLineParser.Parse([.. arguments.SelectMany(argument => new[] { "--group", argument }), "http://127.0.0.1:0"]);
-
-        Assert.IsNotNull(result.CommandLine, result.Failure?.Message);
-        return [.. result.CommandLine.Groups];
-    }
-
-    private static ConfiguredMember[] Members(params string[] written) =>
-        [.. written.Select(member => member.StartsWith('@') ? new ConfiguredMember(member[1..], IsGroup: true) : new ConfiguredMember(member, IsGroup: false))];
 }

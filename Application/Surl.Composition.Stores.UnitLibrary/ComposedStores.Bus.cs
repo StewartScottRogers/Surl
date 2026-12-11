@@ -1,7 +1,7 @@
 using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 // The message bus's typed members, each a forward to MessageBusStoreRegistration (ADR-0200 decision 5, BL-2481).
 public sealed partial class ComposedStores
@@ -69,6 +69,6 @@ public sealed partial class ComposedStores
     public ComposedReadResult<ComposedLogPage> ReadLog(string topic, long fromOffset = 0, int limit = 100) =>
         BusStore.ReadLog(topic, fromOffset, limit);
 
-    /// <summary>The message bus, for the tests.</summary>
-    internal MessageBus.MessageBus Bus => BusStore.Bus;
+    /// <summary>The message bus, for the start and the tests.</summary>
+    public MessageBus.MessageBus Bus => BusStore.Bus;
 }

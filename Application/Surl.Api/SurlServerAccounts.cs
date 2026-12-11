@@ -1,5 +1,6 @@
 using Surl.Authentication;
 using Surl.Composition;
+using Surl.Composition.Stores;
 
 namespace Surl.Api;
 

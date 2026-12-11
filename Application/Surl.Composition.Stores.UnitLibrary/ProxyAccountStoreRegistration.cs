@@ -9,7 +9,7 @@ namespace Surl.Composition.Stores;
 /// <c>set_password</c>, <c>remove_account</c> and <c>list_accounts</c> operations. The book publishes nothing,
 /// so this store publishes each change on <see cref="StoreKind.ProxyAccounts"/>.
 /// </summary>
-public sealed class ProxyAccountStoreRegistration : ISurlStore
+internal sealed class ProxyAccountStoreRegistration : ISurlStore
 {
     private readonly AccountBook book;
     private readonly Action<StoreChange, string> publish;

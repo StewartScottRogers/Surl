@@ -1,7 +1,7 @@
 using Surl.Control;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// An opaque, in-memory snapshot of one composed instance's stores (ADR-0124, decision 3): one

@@ -1,7 +1,7 @@
 using Surl.Content;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 public sealed partial class ComposedStores
 {
@@ -14,7 +14,7 @@ public sealed partial class ComposedStores
     /// <param name="fileSystem">The file system the data directory is on.</param>
     /// <param name="directory">The <c>--directory</c> path, or <see langword="null"/> when every store is in memory.</param>
     /// <returns>This instance.</returns>
-    internal ComposedStores SavingInto(IContentFileSystem fileSystem, string? directory)
+    public ComposedStores SavingInto(IContentFileSystem fileSystem, string? directory)
     {
         saveTarget = directory is null ? null : (fileSystem, Path.GetFullPath(directory));
         return this;
@@ -30,7 +30,7 @@ public sealed partial class ComposedStores
     /// One <c>(23) Could not write &lt;store folder&gt;: &lt;reason&gt;</c> line for each store that could not be saved
     /// (BL-2529); empty when all were, or without <c>--directory</c>.
     /// </returns>
-    internal async Task<IReadOnlyList<string>> SaveAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> SaveAsync(CancellationToken cancellationToken)
     {
         if (saveTarget is not { } target)
         {

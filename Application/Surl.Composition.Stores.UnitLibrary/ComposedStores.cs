@@ -7,7 +7,7 @@ using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 using Surl.Protocol.Ldap;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// The stores of one composed instance, as a test controls them (ADR-0124, decision 3): the content
@@ -64,7 +64,10 @@ public sealed partial class ComposedStores
     private readonly StoreRegistry registry;
     private readonly List<ISurlStore> heldStores;
 
-    internal ComposedStores(StoreRegistry registry, long maxSnapshotBytes = DefaultMaxSnapshotBytes)
+    /// <summary>Holds the stores of <paramref name="registry"/>, each reset, snapshotted and restored in the order they declare.</summary>
+    /// <param name="registry">The instance's stores.</param>
+    /// <param name="maxSnapshotBytes">The most bytes a snapshot may hold together.</param>
+    public ComposedStores(StoreRegistry registry, long maxSnapshotBytes = DefaultMaxSnapshotBytes)
     {
         ArgumentNullException.ThrowIfNull(registry);
         this.registry = registry;

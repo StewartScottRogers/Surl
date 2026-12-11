@@ -1,8 +1,7 @@
 using System.Collections.Frozen;
-using Surl.Cli;
 using Surl.Output;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// Every <c>--group</c> expanded to the account names it holds (ADR-0102 decision 4.1): composed at
@@ -54,7 +53,7 @@ public sealed class AccountGroupExpansion
     /// </param>
     /// <returns>The expansion; or null and the refusal after <c>surl: </c>, which exits <c>FailedInit</c> (2).</returns>
     public static (AccountGroupExpansion? Expansion, string? FailureMessage) Compose(
-        IReadOnlyList<ConfiguredGroup> groups, IEnumerable<string> accountNames, bool takesUnknownNamesAsDirectoryAccounts = false)
+        IReadOnlyList<AccountGroupDefinition> groups, IEnumerable<string> accountNames, bool takesUnknownNamesAsDirectoryAccounts = false)
     {
         ArgumentNullException.ThrowIfNull(groups);
         ArgumentNullException.ThrowIfNull(accountNames);
@@ -105,7 +104,7 @@ public sealed class AccountGroupExpansion
     /// <param name="members">The members as written.</param>
     /// <param name="accounts">The account names reached; empty when refused.</param>
     /// <returns>Null, or the refusal after <c>surl: </c> for the first member naming no account or group.</returns>
-    public string? Expand(string optionName, IReadOnlyList<ConfiguredMember> members, out IReadOnlySet<string> accounts)
+    public string? Expand(string optionName, IReadOnlyList<AccountGroupMember> members, out IReadOnlySet<string> accounts)
     {
         ArgumentNullException.ThrowIfNull(optionName);
         ArgumentNullException.ThrowIfNull(members);
@@ -148,7 +147,7 @@ public sealed class AccountGroupExpansion
         }
     }
 
-    private bool TryReach(ConfiguredMember member, HashSet<string> reached)
+    private bool TryReach(AccountGroupMember member, HashSet<string> reached)
     {
         IReadOnlySet<string>? memberAccounts = member.IsGroup
             ? accountsByGroup.GetValueOrDefault(member.Name)
@@ -181,7 +180,7 @@ public sealed class AccountGroupExpansion
         return new HashSet<string>(StringComparer.Ordinal) { name };
     }
 
-    private static string? RefuseEveryone(IReadOnlyList<ConfiguredGroup> groups)
+    private static string? RefuseEveryone(IReadOnlyList<AccountGroupDefinition> groups)
     {
         foreach (var group in groups)
         {
@@ -200,9 +199,9 @@ public sealed class AccountGroupExpansion
     }
 
     private static string? RefuseUnknownMember(
-        IReadOnlyList<ConfiguredGroup> groups,
+        IReadOnlyList<AccountGroupDefinition> groups,
         FrozenSet<string> accounts,
-        Dictionary<string, IReadOnlyList<ConfiguredMember>> membersByGroup,
+        Dictionary<string, IReadOnlyList<AccountGroupMember>> membersByGroup,
         bool takesUnknownNamesAsDirectoryAccounts)
     {
         var unknown = groups
@@ -213,8 +212,8 @@ public sealed class AccountGroupExpansion
 
     /// <summary>Expands each group in command-line order into <paramref name="expanded"/>; the first cycle's refusal, or null.</summary>
     private static string? ExpandEveryGroup(
-        IReadOnlyList<ConfiguredGroup> groups,
-        Dictionary<string, IReadOnlyList<ConfiguredMember>> membersByGroup,
+        IReadOnlyList<AccountGroupDefinition> groups,
+        Dictionary<string, IReadOnlyList<AccountGroupMember>> membersByGroup,
         Dictionary<string, FrozenSet<string>> expanded) =>
         groups
             .Select(group => ExpandGroup(group.Name, membersByGroup, expanded, new HashSet<string>(StringComparer.Ordinal)))
@@ -227,7 +226,7 @@ public sealed class AccountGroupExpansion
     /// </summary>
     private static string? ExpandGroup(
         string name,
-        Dictionary<string, IReadOnlyList<ConfiguredMember>> membersByGroup,
+        Dictionary<string, IReadOnlyList<AccountGroupMember>> membersByGroup,
         Dictionary<string, FrozenSet<string>> expanded,
         HashSet<string> including)
     {

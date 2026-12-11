@@ -1,6 +1,6 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 // Running any held store's seed, read and list operations by name (ADR-0200 decision 5, BL-2478).
 public sealed partial class ComposedStores

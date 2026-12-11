@@ -1,6 +1,6 @@
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 // Reset, snapshot and restore of a chosen set of stores (ADR-0195 decisions 2, 3 and 8), and the one step every
 // reset and restore runs a store through, which keeps the mail store agreeing with the accounts (decision 4).

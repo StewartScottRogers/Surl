@@ -305,7 +305,7 @@ public static partial class SurlServerComposition
         }
 
         // The groups, expanded over every account once --user-file is read (ADR-0102 decisions 4.1 and 5).
-        var (accountGroups, groupFailureMessage) = AccountGroupExpansion.Compose(
+        var (accountGroups, groupFailureMessage) = CommandLineAccountGroups.Compose(
             commandLine.Groups, accountNames, takesUnknownNamesAsDirectoryAccounts: commandLine.UserLdap is not null);
         if (accountGroups is null)
         {

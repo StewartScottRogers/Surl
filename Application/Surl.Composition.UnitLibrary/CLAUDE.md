@@ -345,7 +345,7 @@ rather than writing it, and the warning writers take the log `TextWriter` they w
   sets it on `AuthenticationSettings.LdapAccountSource`; `DirectoryNoteSink` carries its per-login notes to the log once
   `ComposedServing` attaches it; `WriteWarning` and `WriteStartLine` write the `;plaintext` warning and the `Account source:`
   note. The directory is never contacted at start.
-- `AccountGroupExpansion` - every `--group` expanded to account names once the accounts are read
+- `AccountGroupExpansion` (in `Surl.Composition.Stores`; `CommandLineAccountGroups` here maps the command line's `ConfiguredGroup` and `ConfiguredMember` to it) - every `--group` expanded to account names once the accounts are read
   (ADR-0102 decision 4.1), refusing `everyone` and `@everyone` (4.2), a member naming no account or
   group and a group that includes itself (ADR-0101 decision 5 row 18), each `(2)`; `Expand` turns a
   later option's member list into account names, and `WriteStartLines` writes each group's `-v`
