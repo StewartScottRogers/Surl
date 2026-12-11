@@ -8,7 +8,7 @@ depends-on: [BL-2629]
 touches: [Application/Surl.Api, Application/Surl.Api.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2808 — Find why a Surl.Api server with --allow-plaintext-auth hangs at dispose on a ManualTimeProvider
 
@@ -24,10 +24,10 @@ A hang at dispose is a stand-in defect: a test suite that uses a fake clock must
 
 ## Acceptance criteria
 
-- [ ] There is a test that reproduces the hang: a `Surl.Api` server with `--allow-plaintext-auth` on a `ManualTimeProvider`, a request, then dispose. It has a `[Timeout]`, and it fails before the fix.
-- [ ] Dispose finishes without advancing the manual clock, and the cause is named in the task Notes.
-- [ ] `SurlServerTests.OAuth2.cs` uses `--allow-plaintext-auth`. It asserts the expired token gets `401` with `Bearer` and `error="invalid_token"`.
-- [ ] Every library touched stays at 100% line and branch coverage.
+- [x] There is a test that reproduces the hang: a `Surl.Api` server with `--allow-plaintext-auth` on a `ManualTimeProvider`, a request, then dispose. It has a `[Timeout]`, and it fails before the fix.
+- [x] Dispose finishes without advancing the manual clock, and the cause is named in the task Notes.
+- [x] `SurlServerTests.OAuth2.cs` uses `--allow-plaintext-auth`. It asserts the expired token gets `401` with `Bearer` and `error="invalid_token"`.
+- [x] Every library touched stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -41,3 +41,4 @@ Fix: `InFlightExchanges.WaitForAllAsync` now ends the grace period at the first 
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Cause in Surl.Core InFlightExchanges (grace period on the injected clock); fixed, OAuth2 test asserts 401 invalid_token
