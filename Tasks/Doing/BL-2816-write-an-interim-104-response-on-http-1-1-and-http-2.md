@@ -22,11 +22,13 @@ Source: ADR-0221 (BL-2723), from item 13 of `Z:\repos\Surly\Documentation\Bug-Re
 
 ## Acceptance criteria
 
-- [ ] A seam on the answer path writes zero or more interim responses (status and fields) before the final one, on HTTP/1.1 and on HTTP/2 (`HEADERS` without `END_STREAM`), and HTTP/3 where its writer allows (tests).
-- [ ] No existing answer changes.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the libraries stay at 100% line and branch coverage.
+- [x] A seam on the answer path writes zero or more interim responses (status and fields) before the final one, on HTTP/1.1 and on HTTP/2 (`HEADERS` without `END_STREAM`), and HTTP/3 where its writer allows (tests).
+- [x] No existing answer changes.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+BL-2816: `HttpAnswer.InterimResponses` (a list of `HttpInterimResponse`: status and fields) is written before the final head by `Http1AnswerWriter` (HTTP/1.1 requests only, RFC 9110 15.2), `Http2StreamAnswerWriter` (HEADERS, no END_STREAM) and `Http3StreamAnswerWriter`. The two latter writers live in Surl.Protocol.Http.UnitLibrary, which touches did not list. Measured with Measure-CodeQuality.ps1: Surl.HttpServing and Surl.Protocol.Http, 0 failing members (100% line and branch). Not measured against upstream curl; the bytes follow the 100 Continue head and RFC 9110/9113/9114.
 
 ## Log
 

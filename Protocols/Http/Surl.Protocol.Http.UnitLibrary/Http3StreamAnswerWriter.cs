@@ -1,4 +1,5 @@
 using System.Globalization;
+using Surl.HttpMessage;
 using Surl.HttpServing;
 using Surl.Protocol.Abstractions;
 using Surl.Qpack;
@@ -70,6 +71,12 @@ internal sealed class Http3StreamAnswerWriter(IHttpRequestHandler answerer, Exch
 
     private async Task WriteAnswerAsync(Http3RequestStream stream, HttpAnswer answer, CancellationToken cancellationToken)
     {
+        // RFC 9114 section 4.1: each interim response is a HEADERS frame ahead of the final one.
+        foreach (var interim in answer.InterimResponses ?? [])
+        {
+            await stream.WriteHeadersAsync(FieldLines(interim.Status, interim.Fields), endStream: false, cancellationToken);
+        }
+
         switch (answer.Body)
         {
             case HttpAnswerBody.Bytes { Content.IsEmpty: false } bytes:
@@ -133,10 +140,12 @@ internal sealed class Http3StreamAnswerWriter(IHttpRequestHandler answerer, Exch
         await stream.WriteDataAsync(ReadOnlyMemory<byte>.Empty, endStream: true, cancellationToken);
     }
 
-    private static IEnumerable<QpackFieldLine> FieldLines(HttpAnswer answer) =>
-        answer.Fields
+    private static IEnumerable<QpackFieldLine> FieldLines(HttpAnswer answer) => FieldLines(answer.Status, answer.Fields);
+
+    private static IEnumerable<QpackFieldLine> FieldLines(HttpStatus status, IReadOnlyList<KeyValuePair<string, string>> fields) =>
+        fields
             .Select(field => new QpackFieldLine(field.Key.ToLowerInvariant(), field.Value))
-            .Prepend(new QpackFieldLine(":status", answer.Status.Code.ToString(CultureInfo.InvariantCulture)));
+            .Prepend(new QpackFieldLine(":status", status.Code.ToString(CultureInfo.InvariantCulture)));
 
     private async Task CopyFileAsync(Http3RequestStream stream, HttpAnswerBody.ContentFileParts file, CancellationToken cancellationToken)
     {

@@ -31,6 +31,50 @@ public sealed class Http1AnswerWriterTests
         Assert.AreEqual("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nabc", Latin1(connection.WrittenBytes));
     }
 
+    private static readonly HttpInterimResponse UploadResumptionSupported =
+        new(new HttpStatus(104, "Upload Resumption Supported"), [new("Upload-Draft-Interop-Version", "6")]);
+
+    private static HttpAnswer AnswerWithInterim(IReadOnlyList<HttpInterimResponse>? interim) => new(
+        HttpStatus.Ok,
+        [new("Content-Length", "0")],
+        HttpAnswerBody.None,
+        IsRefusal: false,
+        LeavesRequestBodyUnread: false,
+        InterimResponses: interim);
+
+    [TestMethod]
+    public async Task WriteAsync_InterimResponses_AreWrittenInOrderBeforeTheFinalHead()
+    {
+        var connection = new InMemoryConnection([]);
+        var answer = AnswerWithInterim([UploadResumptionSupported, new(HttpStatus.Continue, [])]);
+
+        await Writer(connection).WriteAsync(answer, new HttpRequestHead("POST", "/", new Version(1, 1), [new HttpRequestField("Host", "a")]));
+
+        Assert.AreEqual(
+            "HTTP/1.1 104 Upload Resumption Supported\r\nUpload-Draft-Interop-Version: 6\r\n\r\nHTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n",
+            Latin1(connection.WrittenBytes));
+    }
+
+    [TestMethod]
+    public async Task WriteAsync_InterimResponsesToAnHttp10Request_AreNotWritten()
+    {
+        var connection = new InMemoryConnection([]);
+
+        await Writer(connection).WriteAsync(AnswerWithInterim([UploadResumptionSupported]), new HttpRequestHead("GET", "/", new Version(1, 0), []));
+
+        Assert.StartsWith("HTTP/1.1 200 OK\r\n", Latin1(connection.WrittenBytes));
+    }
+
+    [TestMethod]
+    public async Task WriteAsync_NullInterimResponses_WritesOnlyTheFinalHead()
+    {
+        var connection = new InMemoryConnection([]);
+
+        await Writer(connection).WriteAsync(AnswerWithInterim(null), new HttpRequestHead("GET", "/", new Version(1, 1), [new HttpRequestField("Host", "a")]));
+
+        Assert.StartsWith("HTTP/1.1 200 OK\r\n", Latin1(connection.WrittenBytes));
+    }
+
     [TestMethod]
     public async Task WriteAsync_AnswerThatDropsTheExchange_AbortsTheConnectionWritingNothing()
     {

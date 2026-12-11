@@ -90,6 +90,31 @@ public sealed class Http3StreamAnswerWriterTests
             }
         });
 
+    [TestMethod]
+    [Timeout(60000, CooperativeCancellation = true)]
+    public async Task ServeRequestStreamAsync_InterimResponses_AreHeadersFramesAheadOfTheFinalOne()
+    {
+        var interim = new HttpInterimResponse(new HttpStatus(104, "Upload Resumption Supported"), [new("Upload-Draft-Interop-Version", "6")]);
+        var answer = new HttpAnswer(HttpStatus.Ok, [], new HttpAnswerBody.Bytes(HttpServerHarness.Ascii("hi")), IsRefusal: false, LeavesRequestBodyUnread: false, InterimResponses: [interim]);
+        using var client = new Http3TestClient { Handler = new FixedHandler(answer) };
+        await client.StartAsync(Token);
+
+        client.Send(0, client.Request("GET", "/"), fin: true);
+        await client.UntilAsync(() => client.HasEnded(0), Token);
+
+        var response = client.Response(0);
+        Assert.HasCount(2, response.FieldSections);
+        Assert.AreEqual("104", response.FieldSections[0][0].Value);
+        Assert.AreEqual("upload-draft-interop-version", response.FieldSections[0][1].Name);
+        Assert.AreEqual("200", response.Status);
+        Assert.AreEqual("hi", response.BodyText);
+    }
+
+    private sealed class FixedHandler(HttpAnswer answer) : IHttpRequestHandler
+    {
+        public Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken) => Task.FromResult(answer);
+    }
+
     private sealed class StreamedAnswerHandler(HttpAnswerBody body) : IHttpRequestHandler
     {
         public Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken) =>

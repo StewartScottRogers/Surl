@@ -25,6 +25,25 @@ public sealed class Http2StreamAnswerWriterTests
     }
 
     [TestMethod]
+    public async Task ServeStreamAsync_InterimResponses_AreHeadersWithoutEndStreamBeforeTheFinalHeaders()
+    {
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: false, TestContext.CancellationToken);
+        var interim = new HttpInterimResponse(new HttpStatus(104, "Upload Resumption Supported"), [new("Upload-Draft-Interop-Version", "6")]);
+        var answer = new HttpAnswer(HttpStatus.Ok, [], new HttpAnswerBody.Bytes(HttpServerHarness.Ascii("hi")), IsRefusal: false, LeavesRequestBodyUnread: false, InterimResponses: [interim]);
+        var writer = new Http2StreamAnswerWriter(new FixedAnswerHandler(answer), Context());
+
+        await writer.ServeStreamAsync(test.Stream, TestContext.CancellationToken);
+
+        var response = Http2TestClient.Responses(test.Connection.WrittenBytes)[1];
+        Assert.HasCount(2, response.HeaderBlocks);
+        Assert.AreEqual("104", response.HeaderBlocks[0][0].Value);
+        Assert.AreEqual("upload-draft-interop-version", response.HeaderBlocks[0][1].Name);
+        Assert.AreEqual("200", response.Status);
+        Assert.AreEqual("hi", response.BodyText);
+        Assert.IsTrue(response.EndedOnData);
+    }
+
+    [TestMethod]
     public async Task ServeStreamAsync_BodyThatDoesNotAddUpToItsContentLength_ResetsTheStreamProtocolErrorUnanswered()
     {
         var test = new Http2TestStream(Http2TestStream.Get(contentLength: 5), isBodyAnnounced: true, TestContext.CancellationToken);

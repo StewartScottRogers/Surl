@@ -133,6 +133,12 @@ internal sealed class Http2StreamAnswerWriter(IHttpRequestHandler answerer, Exch
 
     private async Task WriteAsync(Http2RequestStream stream, HttpAnswer answer, CancellationToken cancellationToken)
     {
+        // RFC 9113 section 8.1: each interim response is a HEADERS frame that does not end the stream.
+        foreach (var interim in answer.InterimResponses ?? [])
+        {
+            await stream.WriteHeadersAsync(HeaderFields(interim.Status, interim.Fields), endStream: false);
+        }
+
         if (answer.Body is HttpAnswerBody.Streamed streamed)
         {
             await WriteStreamedAsync(stream, streamed, answer, cancellationToken);
@@ -170,10 +176,12 @@ internal sealed class Http2StreamAnswerWriter(IHttpRequestHandler answerer, Exch
     private static HttpAnswerBody.ContentFileParts FileParts(HttpAnswerBody body) =>
         body as HttpAnswerBody.ContentFileParts ?? HttpAnswerBody.ContentFileParts.Of((HttpAnswerBody.ContentFile)body);
 
-    private static IEnumerable<HpackHeaderField> HeaderFields(HttpAnswer answer) =>
-        answer.Fields
+    private static IEnumerable<HpackHeaderField> HeaderFields(HttpAnswer answer) => HeaderFields(answer.Status, answer.Fields);
+
+    private static IEnumerable<HpackHeaderField> HeaderFields(HttpStatus status, IReadOnlyList<KeyValuePair<string, string>> fields) =>
+        fields
             .Select(field => new HpackHeaderField(field.Key.ToLowerInvariant(), field.Value))
-            .Prepend(new HpackHeaderField(":status", answer.Status.Code.ToString(CultureInfo.InvariantCulture)));
+            .Prepend(new HpackHeaderField(":status", status.Code.ToString(CultureInfo.InvariantCulture)));
 
     private async Task CopyFileAsync(Http2RequestStream stream, HttpAnswerBody.ContentFileParts file, Http2DataStream data, CancellationToken cancellationToken)
     {

@@ -87,7 +87,7 @@ internal sealed class Http1AnswerWriter
             .AddField("Transfer-Encoding", isChunked ? "chunked" : null)
             .AddField("Connection", HttpConnectionPersistence.ConnectionFieldValue(keepsConnectionOpen, head.Version));
         Func<CancellationToken, Task<bool>> sendAsync =
-            cancellationToken => TrySendAsync(answer, responseHead, isChunked, keepsConnectionOpen, cancellationToken);
+            cancellationToken => TrySendAsync(answer, InterimResponsesFor(answer, head), responseHead, isChunked, keepsConnectionOpen, cancellationToken);
         var isSent = answer.AsksForWriteDeadline
             ? await TrySendWithinWriteDeadlineAsync(answer, sendAsync)
             : await sendAsync(context.CancellationToken);
@@ -102,8 +102,19 @@ internal sealed class Http1AnswerWriter
 
     // The head, the body and the response's end. False when the body could not be sent whole, and the
     // connection was aborted, or when the end was not written by the instant a streamed body named.
-    private async Task<bool> TrySendAsync(HttpAnswer answer, HttpResponseHead responseHead, bool isChunked, bool keepsConnectionOpen, CancellationToken cancellationToken)
+    private async Task<bool> TrySendAsync(HttpAnswer answer, IReadOnlyList<HttpInterimResponse> interimResponses, HttpResponseHead responseHead, bool isChunked, bool keepsConnectionOpen, CancellationToken cancellationToken)
     {
+        foreach (var interim in interimResponses)
+        {
+            var interimHead = new HttpResponseHead(interim.Status);
+            foreach (var field in interim.Fields)
+            {
+                interimHead.AddField(field.Key, field.Value);
+            }
+
+            await connection.WriteAsync(interimHead.ToBytes(), cancellationToken);
+        }
+
         await connection.WriteAsync(responseHead.ToBytes(), cancellationToken);
 
         if (!await WriteBodyAsync(answer.Body, isChunked, cancellationToken))
@@ -122,6 +133,10 @@ internal sealed class Http1AnswerWriter
 
         return true;
     }
+
+    // A server never sends a 1xx response to an HTTP/1.0 client (RFC 9110, section 15.2).
+    private static IReadOnlyList<HttpInterimResponse> InterimResponsesFor(HttpAnswer answer, HttpRequestHead head) =>
+        head.Version >= new Version(1, 1) ? answer.InterimResponses ?? [] : [];
 
     // What follows the body: a chunked one's last chunk - size 0, then the CRLF that ends the empty trailer
     // section (RFC 9112 section 7.1) - and, when the connection closes, the half-close.

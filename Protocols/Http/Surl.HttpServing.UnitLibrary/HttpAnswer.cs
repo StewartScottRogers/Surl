@@ -41,6 +41,13 @@ namespace Surl.HttpServing;
 /// HTTP server's HTTP/2 writer gives the deadline to an answer that asks, refusal or not, as its
 /// size limits' refusals do (ADR-0006, amendment 7). HTTP/3 does not read it.
 /// </param>
+/// <param name="InterimResponses">
+/// Interim (1xx) responses written, in order, before the final one (ADR-0221, decision 6;
+/// BL-2816): <see langword="null"/> or empty writes none. HTTP/1.x writes each as a head with no
+/// body and only to an HTTP/1.1 request (RFC 9110, section 15.2); HTTP/2 and HTTP/3 write each as
+/// a <c>HEADERS</c> frame that does not end the stream. A refusal, a <see cref="Takeover"/> and a
+/// dropped exchange write none.
+/// </param>
 public sealed record HttpAnswer(
     HttpStatus Status,
     IReadOnlyList<KeyValuePair<string, string>> Fields,
@@ -50,4 +57,5 @@ public sealed record HttpAnswer(
     IHttpConnectionTakeover? Takeover = null,
     bool DrainsBeforeClose = true,
     bool DropsExchange = false,
-    bool AsksForWriteDeadline = false);
+    bool AsksForWriteDeadline = false,
+    IReadOnlyList<HttpInterimResponse>? InterimResponses = null);
