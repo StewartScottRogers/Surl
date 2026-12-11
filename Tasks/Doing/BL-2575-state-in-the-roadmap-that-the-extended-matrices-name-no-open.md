@@ -48,3 +48,4 @@ No stand-in aspect: this is a prose correction in one planning document; no stor
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.

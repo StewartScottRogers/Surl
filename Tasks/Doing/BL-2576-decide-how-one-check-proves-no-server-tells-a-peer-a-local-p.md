@@ -45,3 +45,4 @@ Stand-in aspect: none directly. The check is a build-time and unit-test guard, w
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
