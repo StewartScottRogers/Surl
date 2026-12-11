@@ -8,7 +8,7 @@ depends-on: [BL-2723]
 touches: [Protocols/Http/Surl.HttpServing.UnitLibrary, Protocols/Http/Surl.HttpServing.UnitTests, Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2816 — Write an interim 104 response on HTTP/1.1 and HTTP/2
 
@@ -35,3 +35,4 @@ BL-2816: `HttpAnswer.InterimResponses` (a list of `HttpInterimResponse`: status 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 filed this task.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. HttpAnswer.InterimResponses writes interim 1xx responses (e.g. 104) before the final one on HTTP/1.1, HTTP/2 and HTTP/3
