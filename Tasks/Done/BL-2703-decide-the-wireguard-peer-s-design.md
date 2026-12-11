@@ -57,5 +57,5 @@ Hand-built pieces (root `CLAUDE.md`), each in its own library:
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0210 decided: the Curl port may be an Integration client of the WireGuard peer (kind C), tunnel only; criterion adjusted.
 - 2026-12-11: Backlog -> Doing.
-- 2026-12-11: Decided in ADR-0219; filed BL-2793 to BL-2792.
+- 2026-12-11: Decided in ADR-0219; filed BL-2788 to BL-2793.
 - 2026-12-11: Doing -> Done. ADR-0219 decides the WireGuard peer; BL-2704 to BL-2714 adjusted, BL-2787 to BL-2792 filed.
