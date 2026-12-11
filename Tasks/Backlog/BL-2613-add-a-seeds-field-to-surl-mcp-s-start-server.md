@@ -20,7 +20,7 @@ An agent starts a server with routes already in place: `start_server` takes `see
 
 Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 2. The `-from-an-agent` twins of the GraphQL, JSON-RPC, Connect and OTLP recipes say that `start_server` "has no way to answer a POST with a body". BL-2609 decides the field and BL-2612 adds `SurlServerOptions.Seeds`.
 
-`StartTimeSeedArguments` already reads `redis_keys`, `directory_ldif` and `dns_zones` (see `Application/Surl.Mcp.UnitLibrary/CLAUDE.md`). Add `seeds` beside them, with a hand-written input schema entry: an array of strings, with a `maxItems` the amendment names.
+`StartTimeSeedArguments` already reads `redis_keys`, `directory_ldif` and `dns_zones` (see `Application/Surl.Mcp.UnitLibrary/CLAUDE.md`). Add `seeds` beside them, with a hand-written input schema entry: an array of strings, with `maxItems` 64 (as `cookies`; ADR-0201 amendment 2026-12-11, decision 7).
 
 Oracle: upstream curl, for the HTTP answers (BL-2615). This task is host plumbing.
 
@@ -38,3 +38,4 @@ Oracle: upstream curl, for the HTTP answers (BL-2615). This task is host plumbin
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: BL-2609 decided `maxItems` 64; `--seed` words in `arguments` apply after `seeds`; no path member is added.

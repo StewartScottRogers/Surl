@@ -39,3 +39,4 @@ Stand-in: the routes store already resets, snapshots and publishes events (ADR-0
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: BL-2609 decided the store decodes `body_base64`; the default content type for a byte body (`application/octet-stream`) is applied by BL-2611's store registration, not here.

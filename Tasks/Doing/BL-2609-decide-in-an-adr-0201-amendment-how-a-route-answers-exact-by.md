@@ -37,10 +37,10 @@ Configuration as data: the model only grows. Add arguments; do not repurpose `bo
 
 ## Acceptance criteria
 
-- [ ] ADR-0201 gains a dated amendment, "Decided by Claude under Stewart's delegation". It adds `add_route`'s `body_base64` argument (`StoreArgumentType.Bytes`; given beside `body` it is the store's refusal; base64 text in a `--seed` item), and keeps the 1 MiB body limit.
-- [ ] The amendment decides `SurlServerOptions.Seeds`, an `IList<string>` whose items are each one `--seed` value, composed by `SurlServerArguments.Compose` as `--seed` words. It also decides `start_server`'s `seeds` field, an array of the same strings, and where each sits among the existing members.
-- [ ] The amendment states whether a body read from a local file (`body_file`) is added, and why. It weighs `surl-mcp`'s path confinement (`PathConfinement`, `CommandLinePathMembers`), which a path inside a `--seed` item would get round.
-- [ ] The amendment states how the RateLimit recipe's quota is scripted with routes as they stand (`times`, then a `429` route with `RateLimit` and `RateLimit-Policy` headers). It also states that the OTLP recipes' `200` is a route until the receiver of ADR-0212 lands.
+- [x] ADR-0201 gains a dated amendment, "Decided by Claude under Stewart's delegation". It adds `add_route`'s `body_base64` argument (`StoreArgumentType.Bytes`; given beside `body` it is the store's refusal; base64 text in a `--seed` item), and keeps the 1 MiB body limit.
+- [x] The amendment decides `SurlServerOptions.Seeds`, an `IList<string>` whose items are each one `--seed` value, composed by `SurlServerArguments.Compose` as `--seed` words. It also decides `start_server`'s `seeds` field, an array of the same strings, and where each sits among the existing members.
+- [x] The amendment states whether a body read from a local file (`body_file`) is added, and why. It weighs `surl-mcp`'s path confinement (`PathConfinement`, `CommandLinePathMembers`), which a path inside a `--seed` item would get round.
+- [x] The amendment states how the RateLimit recipe's quota is scripted with routes as they stand (`times`, then a `429` route with `RateLimit` and `RateLimit-Policy` headers). It also states that the OTLP recipes' `200` is a route until the receiver of ADR-0212 lands.
 
 ## Notes
 
