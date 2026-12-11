@@ -45,7 +45,7 @@ internal static class ProtobufValues
         1 => OtlpValue.Scalar("string", field.ReadString()),
         2 => OtlpValue.Scalar("bool", field.ReadVarint() != 0 ? "true" : "false"),
         3 => OtlpValue.Scalar("int", ((long)field.ReadVarint()).ToString(CultureInfo.InvariantCulture)),
-        4 => OtlpValue.Scalar("double", BitConverter.UInt64BitsToDouble(field.ReadFixed64()).ToString("R", CultureInfo.InvariantCulture)),
+        4 => OtlpValue.Scalar("double", NumberText.OfDoubleBits(field.ReadFixed64())),
         5 => OtlpValue.Array(ReadValues(field.ReadBytes(), depth, (item, next) => ReadAnyValue(item, next))),
         6 => OtlpValue.KeyValueList(ReadValues(field.ReadBytes(), depth, (item, next) => ReadKeyValue(item, next))),
         7 => OtlpValue.Scalar("bytes", Convert.ToBase64String(field.ReadBytes().Span)),

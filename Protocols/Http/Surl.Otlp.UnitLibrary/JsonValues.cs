@@ -76,15 +76,21 @@ internal static class JsonValues
         }
     }
 
-    public static string ReadBoolText(JsonElement element)
+    public static bool ReadBool(JsonElement element)
     {
         if (element.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
         {
             throw new OtlpMalformedException(OtlpMalformed.WrongJsonType);
         }
 
-        return element.GetBoolean() ? "true" : "false";
+        return element.GetBoolean();
     }
+
+    public static string ReadBoolText(JsonElement element) => ReadBool(element) ? "true" : "false";
+
+    /// <summary>Reads a JSON array, one text per item, onto the end of a list.</summary>
+    public static void ReadTexts(JsonElement array, List<string> into, Func<JsonElement, string> readItem) =>
+        into.AddRange(Items(array).Select(readItem));
 
     private static OtlpMalformedException OutOfRange() => new(OtlpMalformed.NumberOutOfRange);
 }
