@@ -34,3 +34,4 @@ Last step of ADR-0207. ADR-0207 (`Documentation/Planning/Decisions/ADR-0207-the-
 - 2026-12-10: Created.
 - 2026-12-10: Now also depends on BL-2595 to BL-2599, the source-scan KnownHits fixes BL-2577 filed; NFR-019 is not enforced while KnownHits holds rows.
 - 2026-12-11: Now also depends on BL-2602; the source scan cannot see exception text moved into properties and helpers, so NFR-019 is not enforced until that is closed.
+- 2026-12-11: Backlog -> Doing.
