@@ -41,3 +41,4 @@ Oracle: specification (ADR-0210):
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: what exists is general enough (capsules, datagrams, held early datagrams, `SETTINGS_H3_DATAGRAM`); the task shrinks to the two registrations, `SendHttpDatagramAsync` with the capsule fallback (decision 2), and the unchanged WebTransport tests. Say in Notes what was already enough.
+- 2026-12-11: Backlog -> Doing.
