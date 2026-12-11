@@ -28,12 +28,14 @@ Times come from the injected `TimeProvider`.
 
 ## Acceptance criteria
 
-- [ ] An issued access token is a JWS that `Surl.Jose` verifies with the JWKS key, and it has every RFC 9068 section 2.2 claim (tests).
-- [ ] An ID token for a fixed user has every OpenID Connect Core section 2 REQUIRED claim, with `aud` the client id and `nonce` echoed when the request carried one (tests).
-- [ ] The token book accepts a JWT it issued and refuses one signed by another key, or one whose `exp` has passed on the injected clock (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] An issued access token is a JWS that `Surl.Jose` verifies with the JWKS key, and it has every RFC 9068 section 2.2 claim (tests).
+- [x] An ID token for a fixed user has every OpenID Connect Core section 2 REQUIRED claim, with `aud` the client id and `nonce` echoed when the request carried one (tests).
+- [x] The token book accepts a JWT it issued and refuses one signed by another key, or one whose `exp` has passed on the injected clock (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Built in `Surl.OpenIdProvider`: `OAuth2JwtIssuer` (access and ID tokens; the access token's `aud` is the issuer), `OAuth2IdTokenRequest`, a private-key-holding `OAuth2SigningKey`, and an optional JWT issuer on `ClientCredentialsTokenEndpoint` and `OpenIdProvider` (JWTs are seeded into the book and also verified on Bearer acceptance). The `--oauth2-token-format` option and the user flows that call `IssueIdToken` are later tasks.
 
 ## Log
 
