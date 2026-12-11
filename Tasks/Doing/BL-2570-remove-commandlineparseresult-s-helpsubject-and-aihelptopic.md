@@ -30,3 +30,4 @@ BL-2560 (C7) added `CommandLineRequest` and `CommandLineParseResult.Request`, an
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
