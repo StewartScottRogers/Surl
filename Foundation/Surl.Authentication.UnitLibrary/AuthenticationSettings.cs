@@ -78,6 +78,12 @@ public sealed record AuthenticationSettings(
     /// </summary>
     public bool RequiresLoginWithoutAccounts { get; init; }
 
+    /// <summary>
+    /// What ends every refusal delay of the policies over these settings, and over their <see cref="ForScheme"/>
+    /// views, when the server stops (BL-2818). Its own, never stopped, unless the host replaces it with one it stops.
+    /// </summary>
+    public RefusalDelayStop RefusalDelayStop { get; init; } = new();
+
     // The scheme of the ForScheme view these settings are; null on settings that are no view.
     private string? ViewScheme { get; init; }
 

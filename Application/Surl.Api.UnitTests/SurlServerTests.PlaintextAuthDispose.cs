@@ -6,8 +6,8 @@ namespace Surl.Api;
 public sealed partial class SurlServerTests
 {
     [TestMethod]
-    [Timeout(30000)]
-    public async Task DisposeAsync_PlaintextAuthServerOnAManualClockWithARefusedLoginWaiting_FinishesWithoutTheClockMoving()
+    [Timeout(4000)]
+    public async Task DisposeAsync_PlaintextAuthServerOnAManualClockWithARefusedLoginWaiting_FinishesAtOnceWithoutTheClockMoving()
     {
         var seams = new ApiTestSeams();
         var options = BearerOptions(true);
@@ -18,8 +18,11 @@ public sealed partial class SurlServerTests
         seams.ListenerFactory.Accept("http", connection);
         await clock.WaitForTimerAsync(TimeSpan.FromSeconds(1), TestContext.CancellationToken);
 
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
         await server.DisposeAsync();
 
         Assert.IsTrue(connection.Disposed.IsCompleted);
+        Assert.IsLessThan(TimeSpan.FromSeconds(2), stopwatch.Elapsed);
     }
 }

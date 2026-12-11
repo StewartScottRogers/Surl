@@ -24,14 +24,19 @@ A refusal delay is not useful work worth a grace period. Make the delay observe 
 
 ## Acceptance criteria
 
-- [ ] A test stops a server on an untouched `ManualTimeProvider` while an exchange waits out the refusal delay. Dispose finishes in well under a second of real time (`[Timeout]` of a few seconds).
-- [ ] `SurlServerTests.PlaintextAuthDispose.cs` and `SurlServerTests.OAuth2.cs` still pass.
-- [ ] The task Notes say whether `TimeProvider.System` stays in `InFlightExchanges`, and why.
-- [ ] `Surl.Core.UnitLibrary` stays at 100% line and branch coverage.
+- [x] A test stops a server on an untouched `ManualTimeProvider` while an exchange waits out the refusal delay. Dispose finishes in well under a second of real time (`[Timeout]` of a few seconds).
+- [x] `SurlServerTests.PlaintextAuthDispose.cs` and `SurlServerTests.OAuth2.cs` still pass.
+- [x] The task Notes say whether `TimeProvider.System` stays in `InFlightExchanges`, and why.
+- [x] `Surl.Core.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
+
+- The refusal delay now observes a `RefusalDelayStop` (Surl.Authentication) shared by the origin and proxy policies; `ComposedServing` stops it when the serve token is cancelled. A stopped delay ends early and the refusal is answered at once; a caller cancellation still throws.
+- Decision: `TimeProvider.System` stays in `InFlightExchanges.WaitForAllAsync` as a backstop only. Refusal delays no longer need it, but other injected-clock waits an exchange can sit in (fault-injected delays, handlers) could still block a stop on a clock that never moves, so a real-time bound on the grace period remains the safe guarantee that dispose finishes.
+- The work landed in Surl.Authentication, Surl.Composition and Surl.Api tests, not Surl.Core.
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Coverage measured (Measure-CodeQuality.ps1 on Surl.Authentication and Surl.Composition): 0 failing members.

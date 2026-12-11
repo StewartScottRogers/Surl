@@ -126,12 +126,13 @@ public static class AuthenticationComposition
         Func<string, byte[]> readFile,
         TimeProvider timeProvider,
         ISurlEventPublisher? events,
-        IFaultPlan? faults)
+        IFaultPlan? faults,
+        RefusalDelayStop refusalDelayStop)
     {
         if (commandLine.ProxyAccounts.Count == 0 && commandLine.ProxyUserFile is null)
         {
             // With no proxy account every ticket the keytab's keys accept stands, so no account is matched.
-            var anyPrincipal = ComposeSettings(new SurlCommandLine { AllowAnonymous = true }, []);
+            var anyPrincipal = ComposeSettings(new SurlCommandLine { AllowAnonymous = true }, []) with { RefusalDelayStop = refusalDelayStop };
             var kerberosLogins = ComposePolicy(anyPrincipal, timeProvider, events, faults);
             return (new NoAccountProxyAuthenticationPolicy(kerberosLogins), SurlExitCode.Ok, null);
         }
@@ -148,7 +149,7 @@ public static class AuthenticationComposition
             return (null, exitCode, failureMessage);
         }
 
-        var settings = ComposeSettings(proxyView, accounts) with { RequiresLoginWithoutAccounts = true };
+        var settings = ComposeSettings(proxyView, accounts) with { RequiresLoginWithoutAccounts = true, RefusalDelayStop = refusalDelayStop };
         return (ComposePolicy(settings, timeProvider, events, faults), SurlExitCode.Ok, null);
     }
 

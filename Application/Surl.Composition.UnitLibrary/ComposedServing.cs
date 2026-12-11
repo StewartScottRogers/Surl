@@ -143,6 +143,8 @@ public sealed class ComposedServing : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(outputs);
         // The stop is a save point (ADR-0200, Amendment 2026-12-09, BL-2519), failed or not (BL-2527).
         var saved = new StoresSavedWhenDisposed(Stores);
+        // A stop ends every login-refusal delay at once, so dispose never waits one out on any clock (BL-2818).
+        await using var refusalDelaysEnded = cancellationToken.Register(authentication.Policy.Settings.RefusalDelayStop.Stop);
         SurlServingOutcome outcome;
         await using (saved)
         {

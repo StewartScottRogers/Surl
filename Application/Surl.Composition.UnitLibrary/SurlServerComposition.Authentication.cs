@@ -77,7 +77,7 @@ public static partial class SurlServerComposition
 
         // The proxy's own accounts, never the origin's (ADR-0088 decision 5).
         var (proxyPolicy, proxyExitCode, proxyFailureMessage) = AuthenticationComposition.ComposeProxyPolicy(
-            commandLine, readStartFile, seams.TimeProvider, instruments.Events, instruments.Faults);
+            commandLine, readStartFile, seams.TimeProvider, instruments.Events, instruments.Faults, policy.Settings.RefusalDelayStop);
         if (proxyPolicy is null)
         {
             return (null, new SurlStartFailure(proxyExitCode, [proxyFailureMessage!]));
