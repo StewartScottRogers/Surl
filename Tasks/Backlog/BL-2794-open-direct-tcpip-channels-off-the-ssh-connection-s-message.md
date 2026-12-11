@@ -1,5 +1,5 @@
 ---
-id: BL-2787
+id: BL-2794
 title: Open direct-tcpip channels off the SSH connection's message loop
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2787 — Open direct-tcpip channels off the SSH connection's message loop
+# BL-2794 — Open direct-tcpip channels off the SSH connection's message loop
 
 ## Goal
 
