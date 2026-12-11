@@ -45,3 +45,4 @@ The existing layer-2 tests (`PlantedPeerSecrets`) already prove the peer's bytes
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
