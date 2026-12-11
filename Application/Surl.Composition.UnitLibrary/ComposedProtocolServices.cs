@@ -308,6 +308,12 @@ public sealed class ComposedProtocolServices(
     public OpenIdProviderHost? OpenIdProvider { get; init; }
 
     /// <summary>
+    /// Gets the WebDAV answerer (ADR-0213), over the shared content store, which the HTTP server and the HTTP/3 server
+    /// hand the WebDAV methods to; <see langword="null"/>, the default, when <c>--webdav</c> was not given.
+    /// </summary>
+    public Surl.WebDav.PropfindAnswerer? WebDav { get; init; }
+
+    /// <summary>
     /// Finds the server an earlier entry of a composition over these services built for
     /// <paramref name="scheme"/>, so a second registration (an implicit-TLS scheme) shares it.
     /// </summary>

@@ -235,6 +235,17 @@ public sealed class HelpTextTests
         "        messages, accounts and faults.",
     ];
 
+    private static readonly string[] WebDavExplanationLines =
+    [
+        "        Lets the http and https servers answer the WebDAV methods built so far",
+        "        (RFC 4918): OPTIONS, with the DAV and Allow fields, and PROPFIND of",
+        "        Depth 0 or 1 on the served folder, answered 207 Multi-Status. A test",
+        "        uses it to list a folder a client treats as a WebDAV collection. It is",
+        "        not the default because a PROPFIND of Depth 1 lists a folder's members",
+        "        whatever --list-directories says, so a start without --list-directories",
+        "        writes a warning.",
+    ];
+
     private static readonly string[] ControlTokenFileExplanationLines =
     [
         "        Names the file whose first line, without its line end, is the bearer",
@@ -424,6 +435,7 @@ public sealed class HelpTextTests
             Row(38, "    --user-ldap <ldap-url>[;...]", "Check logins against LDAP"),
             Row(38, "-v, --verbose", "Log every exchange event"),
             Row(38, "-V, --version", "Show version number and quit"),
+            Row(38, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
             Row(38, "-w, --write-out <format>", "Print <format> after each exchange"),
             Row(38, "    --ws-echo", "Echo client messages, not the path"));
     }
@@ -496,6 +508,7 @@ public sealed class HelpTextTests
                 Row(38, "    --seed <store>:<op>[;...]", "Seed a store before serving (repeatable)"),
                 Row(38, "    --self-signed", "Throwaway certificate (warns)"),
                 Row(38, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
+                Row(38, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
                 "",
                 "    --allow-anonymous",
                 .. AllowAnonymousExplanationLines,
@@ -532,6 +545,9 @@ public sealed class HelpTextTests
                 "",
                 "    --throwaway-hostkey",
                 .. ThrowawayHostKeyExplanationLines,
+                "",
+                "    --webdav",
+                .. WebDavExplanationLines,
                 "",
             ]);
 
@@ -593,7 +609,8 @@ public sealed class HelpTextTests
             Row(35, "    --serve-dot-files", "Serve names that start with a dot"),
             Row(35, "    --set-cookie <cookie>", "Set a cookie on HTTP replies (repeatable)"),
             Row(35, "-u, --user <user:password>", "Add an account (repeatable)"),
-            Row(35, "    --user-file <file>", "Read accounts from a file"));
+            Row(35, "    --user-file <file>", "Read accounts from a file"),
+            Row(35, "    --webdav", "Answer WebDAV PROPFIND (warns)"));
 
     [TestMethod]
     public void Answer_Limits_ListsItsOptions() =>
@@ -987,7 +1004,8 @@ public sealed class HelpTextTests
             Row(43, "    --tcp-forwarding-destination <dest>", "Widen SSH forwarding destinations"),
             Row(43, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
             Row(43, "    --tlsv1.0", "Accept TLS 1.0 or later"),
-            Row(43, "    --tlsv1.1", "Accept TLS 1.1 or later"));
+            Row(43, "    --tlsv1.1", "Accept TLS 1.1 or later"),
+            Row(43, "    --webdav", "Answer WebDAV PROPFIND (warns)"));
 
     [TestMethod]
     public void Answer_Surl_ListsItsOptions() =>

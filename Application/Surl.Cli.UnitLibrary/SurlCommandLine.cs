@@ -401,6 +401,12 @@ public sealed record SurlCommandLine
     public bool OAuth2AllowHttp { get; init; }
 
     /// <summary>
+    /// <c>--webdav</c>: lets the HTTP servers answer <c>OPTIONS</c> and <c>PROPFIND</c> on the served folder (ADR-0213
+    /// decision 3). A loosening, since a <c>PROPFIND</c> lists folders whatever <c>--list-directories</c> says; off by default.
+    /// </summary>
+    public bool WebDav { get; init; }
+
+    /// <summary>
     /// <c>--control</c>: the listen URL of the test control endpoint, always <c>http</c> on loopback
     /// (ADR-0124 decision 7); null, the default, serves none. The last one given wins.
     /// </summary>

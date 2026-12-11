@@ -100,14 +100,14 @@ public sealed class AiHelpFactsTests
     }
 
     [TestMethod]
-    public void LoosensSecurityForTestsOnly_IsExactlyTheTwelveTestingOptions()
+    public void LoosensSecurityForTestsOnly_IsExactlyTheThirteenTestingOptions()
     {
         var testing = CommandLineOptions.All
             .Where(option => option.Help.Categories.Contains("testing") && option.Help.Categories.Contains("security"))
             .ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "allow-anonymous", "allow-plaintext-auth", "auth", "az-plaintext", "control", "control-token-file", "fault", "gs-plaintext", "oci-plaintext", "s3-plaintext", "self-signed", "throwaway-hostkey" },
+            new[] { "allow-anonymous", "allow-plaintext-auth", "auth", "az-plaintext", "control", "control-token-file", "fault", "gs-plaintext", "oci-plaintext", "s3-plaintext", "self-signed", "throwaway-hostkey", "webdav" },
             testing.Select(option => option.LongName).ToArray());
         foreach (var option in testing)
         {

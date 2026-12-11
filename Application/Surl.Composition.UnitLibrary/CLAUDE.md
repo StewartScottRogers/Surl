@@ -36,6 +36,12 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   earlier entry built (`ComposedProtocolServices.ComposedServerFor`). A new protocol server is one
   entry there, and in the same change gets its `--aihelp` facts in `Surl.Cli` (root `CLAUDE.md`,
   "`surl --aihelp`"). The overload `ComposeProtocolServers(registrations, services)` builds any list.
+- `--webdav` (ADR-0213 decision 3, BL-2653): `WebDavComposition.Compose` makes one `PropfindAnswerer` over the shared content
+  store when the option is given (`null` otherwise), set on `ComposedProtocolServices.WebDav`; the `http` registration (so `https` too)
+  hands it to `HttpProtocolServer.WebDav` and `ComposeHttp3ProtocolServer` to `Http3ProtocolServer.WebDav`, so all three HTTP versions
+  answer WebDAV methods with the option and none do without it (`501` for `PROPFIND`, as before). `WebDavComposition.WriteLooseningWarning`
+  writes `surl: warning: --webdav lists folders to PROPFIND although --list-directories is not given` from info up when
+  `--list-directories` is absent. Tests: `WebDavCompositionTests`, `SurlServerCompositionTests.WebDav.cs`.
 - `--mqtt-hold-subscription` (ADR-0014 Amendment 1, BL-1721): the start sets
   `ComposedProtocolServices.MqttHoldSubscriptionCount` to `SurlCommandLine.MqttHoldSubscriptionCount`, which the
   one `MqttProtocolServer` for `mqtt` and `mqtts` is built with; `null`, the default, holds no subscription. Tests:
