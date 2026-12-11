@@ -58,6 +58,17 @@ public sealed class OpenIdProvider(
     public OAuth2DeviceCodeBook? Devices => device?.Devices;
 
     /// <summary>
+    /// Gets the refresh tokens the code and device grants issued, or <see langword="null"/> when the provider issues none.
+    /// </summary>
+    public OAuth2RefreshTokenBook? RefreshTokens => tokenEndpoint.RefreshTokens;
+
+    /// <summary>
+    /// The challenge that answers a request bearing an expired or revoked token (RFC 6750 section 3.1): <c>invalid_token</c> with no
+    /// <c>error_description</c> (ADR-0211).
+    /// </summary>
+    public const string InvalidTokenChallenge = "Bearer realm=\"surl\", error=\"invalid_token\"";
+
+    /// <summary>
     /// The token endpoint's path unless another is given (ADR-0211, decision 3).
     /// </summary>
     public const string DefaultTokenPath = "/oauth2/token";
@@ -130,6 +141,14 @@ public sealed class OpenIdProvider(
     /// <returns><see langword="true"/> for an expired or revoked token, <see langword="false"/> for a live or an unknown one.</returns>
     public bool IsExpiredOrRevoked(ReadOnlySpan<byte> token) =>
         tokens.Check(Encoding.Latin1.GetString(token)) is OAuth2TokenState.Expired or OAuth2TokenState.Revoked;
+
+    /// <summary>
+    /// Gives the RFC 6750 section 3.1 challenge for a Bearer token that was once honoured and is no longer: one past its expiry on the
+    /// injected clock, or revoked.
+    /// </summary>
+    /// <param name="token">The token as the client sent it, one byte per character.</param>
+    /// <returns><see cref="InvalidTokenChallenge"/>, or <see langword="null"/> for a live token or one the book never held.</returns>
+    public string? ChallengeForRefusedToken(ReadOnlySpan<byte> token) => IsExpiredOrRevoked(token) ? InvalidTokenChallenge : null;
 
     private static bool IsJwtShaped(string token) => token.Count(character => character == '.') == 2;
 

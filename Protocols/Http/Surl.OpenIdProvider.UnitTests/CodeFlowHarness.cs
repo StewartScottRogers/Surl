@@ -16,7 +16,7 @@ internal sealed class CodeFlowHarness
 
     public static readonly DateTimeOffset Start = new(2026, 12, 11, 8, 0, 0, TimeSpan.Zero);
 
-    public CodeFlowHarness(bool allowPlain = false, bool jwtAccessTokens = false, bool withAuthorization = true)
+    public CodeFlowHarness(bool allowPlain = false, bool jwtAccessTokens = false, bool withAuthorization = true, OAuth2RefreshTokenBook? refreshTokens = null)
     {
         Clients.Add("app", "s3cret");
         Clients.AddPublic("pub");
@@ -25,7 +25,7 @@ internal sealed class CodeFlowHarness
         Tokens = new OAuth2TokenBook(Clock, new FixedProviderRandom());
         Codes = new OAuth2CodeBook(Clock, new FixedProviderRandom());
         IdIssuer = new OAuth2JwtIssuer(Clock, new FixedProviderRandom());
-        var endpoint = new ClientCredentialsTokenEndpoint(Clients, Tokens, 3600, jwtAccessTokens ? IdIssuer : null, Codes, IdIssuer);
+        var endpoint = new ClientCredentialsTokenEndpoint(Clients, Tokens, 3600, jwtAccessTokens ? IdIssuer : null, Codes, IdIssuer, refreshTokens: refreshTokens);
         Authorization = new OAuth2AuthorizationEndpoint(Clients, Codes, new FakeUserDirectory(), Clock, allowPlain);
         Provider = new OpenIdProvider(endpoint, Tokens, jwtIssuer: jwtAccessTokens ? IdIssuer : null, authorization: withAuthorization ? Authorization : null);
     }
