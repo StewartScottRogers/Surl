@@ -8,7 +8,7 @@ depends-on: [BL-2611]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlPostsToSurlScriptedRoutesTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2615 — Pin pinned upstream curl 8.21.0's POSTs to scripted routes that answer JSON and binary bodies
 
@@ -43,3 +43,4 @@ The three cases:
 - 2026-12-11: Created.
 - 2026-12-11: BL-2609 decided: the binary case seeds `body_base64` (Text argument) in a `--seed` item, at most about 3 KiB of bytes; give a content type, or `application/octet-stream` is the default.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Three Integration tests pin pinned curl 8.21.0's POSTs to scripted routes (exit 0, status, body, request read back)
