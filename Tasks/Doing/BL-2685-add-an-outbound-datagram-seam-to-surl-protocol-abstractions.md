@@ -26,11 +26,11 @@ This is a shared contract. That is why `touches` names the whole project: it run
 
 ## Acceptance criteria
 
-- [ ] `IUdpOriginConnector` (`ConnectAsync(host, port, timeout, token)`) and `IUdpOriginFlow` (`SendAsync`, `ReceiveAsync` returning the datagram length, `-1` once disposed) exist with XML doc comments, as ADR-0216 decision 4 gives them. Failures are the existing `OriginConnectionException` and `OriginConnectionFailure` (no new failure type).
-- [ ] The in-memory implementation records datagrams sent, delivers datagrams a test queues, and can be told to refuse a destination (tests).
-- [ ] Cancellation and disposal end a pending receive (tests).
-- [ ] `ProtocolIsolationTests` still passes.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Abstractions.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `IUdpOriginConnector` (`ConnectAsync(host, port, timeout, token)`) and `IUdpOriginFlow` (`SendAsync`, `ReceiveAsync` returning the datagram length, `-1` once disposed) exist with XML doc comments, as ADR-0216 decision 4 gives them. Failures are the existing `OriginConnectionException` and `OriginConnectionFailure` (no new failure type).
+- [x] The in-memory implementation records datagrams sent, delivers datagrams a test queues, and can be told to refuse a destination (tests).
+- [x] Cancellation and disposal end a pending receive (tests).
+- [x] `ProtocolIsolationTests` still passes.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Abstractions.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -39,3 +39,4 @@ This is a shared contract. That is why `touches` names the whole project: it run
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: the seam is a connected-flow `IUdpOriginConnector` and `IUdpOriginFlow` with `InMemoryUdpOriginConnector`; the failure type is the existing `OriginConnectionException`; criterion 1 names them.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Resumed after a coordinator crash; Measure-CodeQuality.ps1 -Library Surl.Protocol.Abstractions.UnitLibrary reports 0 failing members; criteria ticked.
