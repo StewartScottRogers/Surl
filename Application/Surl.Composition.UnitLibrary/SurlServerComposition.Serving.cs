@@ -25,6 +25,7 @@ using Surl.Protocol.Abstractions;
 using Surl.Protocol.Http;
 using Surl.Protocol.Ldap;
 using Surl.TlsSrp;
+using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
 namespace Surl.Composition;
 
@@ -53,7 +54,8 @@ public static partial class SurlServerComposition
         QuicCertificateSource quicCertificateSource,
         IDisposable? dataDirectoryLock,
         BoundProxyEndPoints boundProxyEndPoints,
-        ScriptedHttpResponses? scriptedResponses = null)
+        ScriptedHttpResponses? scriptedResponses = null,
+        OpenIdProviderHost? openIdProvider = null)
     {
         ServerTlsComposition tls;
         try
@@ -82,7 +84,7 @@ public static partial class SurlServerComposition
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
-            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses)]
+            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider)]
             : servers;
         return new SurlServerStart(
             null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints));
@@ -98,7 +100,8 @@ public static partial class SurlServerComposition
         QuicServerCertificate quicCertificate,
         IReadOnlyList<X509Certificate2> clientTrustAnchors,
         TimeProvider timeProvider,
-        ScriptedHttpResponses? scriptedResponses) =>
+        ScriptedHttpResponses? scriptedResponses,
+        OpenIdProviderHost? openIdProvider) =>
         new(
             contentStore,
             policy,
@@ -110,6 +113,7 @@ public static partial class SurlServerComposition
         {
             ScriptedResponses = scriptedResponses,
             ResponseHeaders = ComposeResponseHeaders(commandLine),
+            OpenIdProvider = openIdProvider,
         };
 
     /// <summary>The HTTP servers' own form of every <c>--add-header</c>, in command-line order (ADR-0209).</summary>

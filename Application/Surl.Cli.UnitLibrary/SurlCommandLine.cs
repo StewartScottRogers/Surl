@@ -383,6 +383,24 @@ public sealed record SurlCommandLine
     public IReadOnlyList<ConfiguredResponseHeader> ResponseHeaders { get; init; } = [];
 
     /// <summary>
+    /// The clients from every <c>--oauth2-client</c>, in command-line order, at most 64 (ADR-0211 decision 3). Giving one
+    /// turns the OAuth 2.0 provider on; none by default, and then there is no provider.
+    /// </summary>
+    public IReadOnlyList<OAuth2ClientCredential> OAuth2Clients { get; init; } = [];
+
+    /// <summary><c>--oauth2-token-path</c>: the token endpoint's path; <c>/oauth2/token</c> by default.</summary>
+    public string OAuth2TokenPath { get; init; } = OAuth2OptionReader.DefaultTokenPath;
+
+    /// <summary><c>--oauth2-token-lifetime</c>: the lifetime of each token in seconds, 1 to 31536000; 3600 by default.</summary>
+    public int OAuth2TokenLifetimeSeconds { get; init; } = OAuth2OptionReader.DefaultTokenLifetimeSeconds;
+
+    /// <summary>
+    /// <c>--oauth2-allow-http</c>: lets the provider run on a plain <c>http</c> listen URL, where every secret and token
+    /// can be read off the network (ADR-0211 decision 3). A loosening, off by default.
+    /// </summary>
+    public bool OAuth2AllowHttp { get; init; }
+
+    /// <summary>
     /// <c>--control</c>: the listen URL of the test control endpoint, always <c>http</c> on loopback
     /// (ADR-0124 decision 7); null, the default, serves none. The last one given wins.
     /// </summary>

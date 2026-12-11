@@ -347,6 +347,7 @@ public sealed class ComposedServing : IAsyncDisposable
         AuthenticationComposition.WriteLooseningWarnings(commandLine, log);
         ProxyComposition.WriteLooseningWarning(commandLine, log);
         TcpForwardingComposition.WriteLooseningWarnings(commandLine, log);
+        OAuth2Composition.WriteLooseningWarnings(commandLine, log);
 
         // The --fault warning, once, with the other loosening warnings (ADR-0124, decision 4).
         FaultPlanComposition.WriteWarning(commandLine, log);

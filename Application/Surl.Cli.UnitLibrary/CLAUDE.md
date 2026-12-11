@@ -235,6 +235,14 @@ cannot differ) and refuses a bad one `(2) --tcp-forwarding-destination: not a de
 `(2) --tcp-forwarding-destination needs --allow-tcp-forwarding`, both with no try-help line. `Surl.Composition`'s
 `TcpForwardingComposition` turns them into the SSH server's `SshTcpForwarding` and writes the warnings.
 
+`--oauth2-client <id:secret>`, `--oauth2-token-path <path>`, `--oauth2-token-lifetime <seconds>` and `--oauth2-allow-http` (categories `auth`,
+`http`, `testing` and `security`, ADR-0211 decision 3, BL-2627): `OAuth2OptionReader` reads each client, split at the first `:`, into
+`SurlCommandLine.OAuth2Clients` (`OAuth2ClientCredential`, whose `ToString` omits the secret; the row is `ArgumentHoldsSecret`, so no
+refusal echoes it); a duplicate id or a 65th is refused as `--add-header`'s 65th is, and the path (default `/oauth2/token`) and
+lifetime (default 3600, 1 to 31536000) are checked by their readers. `RefuseCombination` refuses the path, lifetime or
+`--oauth2-allow-http` without a client, and a client on a plain `http` listen URL without `--oauth2-allow-http` (exit 2). The
+other `--oauth2-*` options are BL-2637's. `Surl.Composition` makes the provider.
+
 `--set-cookie <name=value[;Attribute...]>` (category `http`, ADR-0189 decision 1, BL-1661): `ConfiguredCookieReader`
 reads each by `Surl.Cookies.CookieDefinitionReader` into `SurlCommandLine.Cookies`, refusing in its words (`option
 --set-cookie: ...`, exit 2); the 65th is refused (`MaxCookies`, counted across `-K` files like `--fault`).

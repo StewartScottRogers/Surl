@@ -27,7 +27,11 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   for `http` and `https` sets (ADR-0189, BL-1673), as the HTTP/3 server does: the start gives it
   `SurlCommandLine.Cookies` too (BL-1679)). `ComposedProtocolServices.ResponseHeaders`, the `--add-header` list as
   `ResponseHeaderDefinition`s, reaches the HTTP server through its registration and the HTTP/3 server through
-  `ComposeHttp3ProtocolServer` (ADR-0209, BL-2618). `https`, `imaps`, `ldaps`, `pop3s`, `smtps` and `wss` are
+  `ComposeHttp3ProtocolServer` (ADR-0209, BL-2618). `ComposedProtocolServices.OpenIdProvider`, made once per instance by
+  `OAuth2Composition.Compose` from `--oauth2-client`, `--oauth2-token-path` and `--oauth2-token-lifetime`, is handed to the HTTP
+  server's registration and to `ComposeHttp3ProtocolServer`, so HTTP/1.x, HTTP/2 and HTTP/3 share one (ADR-0211, BL-2627). Without
+  `--oauth2-client` there is no provider (`null`) and no decorator is added. `--oauth2-allow-http`'s warning is
+  `OAuth2Composition.WriteLooseningWarnings`. `https`, `imaps`, `ldaps`, `pop3s`, `smtps` and `wss` are
   `ProtocolServerRegistration.ImplicitTls` entries, an `ImplicitTlsSchemeServer` over the server an
   earlier entry built (`ComposedProtocolServices.ComposedServerFor`). A new protocol server is one
   entry there, and in the same change gets its `--aihelp` facts in `Surl.Cli` (root `CLAUDE.md`,

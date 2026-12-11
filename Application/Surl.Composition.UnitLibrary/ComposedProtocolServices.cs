@@ -13,6 +13,7 @@ using Surl.Protocol.Http;
 using Surl.Protocol.Ldap;
 using Surl.Protocol.Ssh;
 using Surl.Protocol.Telnet;
+using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
 namespace Surl.Composition;
 
@@ -299,6 +300,12 @@ public sealed class ComposedProtocolServices(
     /// answers each pattern matches (ADR-0209); none unless set.
     /// </summary>
     public IReadOnlyList<ResponseHeaderDefinition> ResponseHeaders { get; init; } = [];
+
+    /// <summary>
+    /// Gets the instance's one OpenID provider (ADR-0211), which the HTTP server and the HTTP/3 server share, as they share
+    /// the scripted answers; <see langword="null"/>, the default, when no <c>--oauth2-client</c> was given.
+    /// </summary>
+    public OpenIdProviderHost? OpenIdProvider { get; init; }
 
     /// <summary>
     /// Finds the server an earlier entry of a composition over these services built for

@@ -47,6 +47,7 @@ public static class CommandLineParser
     private const string FaultLongName = "fault";
     private const string SetCookieLongName = "set-cookie";
     private const string AddHeaderLongName = "add-header";
+    private const string OAuth2ClientLongName = "oauth2-client";
     private const string MailDomainLongName = "mail-domain";
     private const string MailboxLongName = "mailbox";
     private const string MailAliasLongName = "mail-alias";
@@ -424,6 +425,7 @@ public static class CommandLineParser
             FaultLongName => CountFault(reading, reportedName),
             SetCookieLongName => CountCookie(reading, reportedName),
             AddHeaderLongName => CountResponseHeader(reading, reportedName),
+            OAuth2ClientLongName => CountOAuth2Client(reading, reportedName),
             GroupLongName => CountItemOption(reading.GroupOptionNames, reportedName),
             _ => null,
         };
@@ -696,6 +698,13 @@ public static class CommandLineParser
             : null;
 
     /// <summary>
+    /// Refuses the <c>--oauth2-client</c> past <see cref="OAuth2OptionReader.MaxClients"/>, or one whose id an earlier one has
+    /// (ADR-0211 decision 3), counted across the command line and every config file; null otherwise.
+    /// </summary>
+    private static CommandLineParseResult? CountOAuth2Client(CommandLineReading reading, string reportedName) =>
+        OAuth2OptionReader.RefuseLatest(reading.CommandLine.OAuth2Clients) is { } reason ? RefusedOption(reportedName, reason) : null;
+
+    /// <summary>
     /// Refuses a second <c>--user-ldap</c> (ADR-0149 decision 3: one directory is the account source) and one whose
     /// <c>protocols=</c> names a scheme no server this start runs speaks, so an extended scheme under
     /// <c>SURL_EXTENSIONS=0</c> is refused; null otherwise.
@@ -838,6 +847,15 @@ public static class CommandLineParser
         return equals < 0 ? writtenName : writtenName[..equals];
     }
 
+    /// <summary>
+    /// Refuses the first option group given in a combination that cannot work, in this order: the control endpoint, SSH TCP
+    /// forwarding, then the OAuth 2.0 provider; null when none is.
+    /// </summary>
+    private static CommandLineFailure? RefuseOptionGroupCombination(CommandLineReading reading) =>
+        ControlEndpointOptionReader.RefuseCombination(reading.CommandLine)
+        ?? TcpForwardingOptionReader.RefuseCombination(reading.CommandLine)
+        ?? OAuth2OptionReader.RefuseCombination(reading.CommandLine, reading.GivenOptions, reading.ListenUrls);
+
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)
     {
@@ -847,16 +865,10 @@ public static class CommandLineParser
             return refusedCombination;
         }
 
-        var refusedControl = ControlEndpointOptionReader.RefuseCombination(reading.CommandLine);
-        if (refusedControl is not null)
+        var refusedOptionGroup = RefuseOptionGroupCombination(reading);
+        if (refusedOptionGroup is not null)
         {
-            return CommandLineParseResult.Refused(refusedControl);
-        }
-
-        var refusedForwarding = TcpForwardingOptionReader.RefuseCombination(reading.CommandLine);
-        if (refusedForwarding is not null)
-        {
-            return CommandLineParseResult.Refused(refusedForwarding);
+            return CommandLineParseResult.Refused(refusedOptionGroup);
         }
 
         if (reading.UnsupportedProtocol is not null)
