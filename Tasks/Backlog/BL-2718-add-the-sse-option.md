@@ -14,17 +14,17 @@ completed:
 
 ## Goal
 
-`surl --directory site --sse /events=events.txt http://127.0.0.1:8080/` serves `/events` as an event stream from `events.txt`, with the `retry` ADR-0220 allows. The option uses ADR-0220's final name and grammar.
+`surl --directory site --sse /events=events.txt http://127.0.0.1:8080/` serves `/events` as an event stream from `events.txt`, with its `retry:` line (`--sse` has no `retry` argument). The option is `--sse <path>=<file>` (ADR-0220 decision 11).
 
 ## Context
 
 Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 12. ADR-0220 (BL-2715) fixes the name, grammar and refusals. BL-2717 built the server side.
 
-Decide from ADR-0220 whether the event file is read at start through `ReadStartFile` or from the content store. If it is a local path, classify it in `CommandLinePathMembers.cs`. The streams go to the HTTP and HTTP/3 registrations with one line each.
+ADR-0220 decides: the file is read once at start through `ReadStartFile`, its text goes to `sse:add_stream` as a finite stream, and its path is classified in `CommandLinePathMembers.cs`. The streams go to the HTTP and HTTP/3 registrations with one line each.
 
 ## Acceptance criteria
 
-- [ ] `SseOptionTests` covers the valid forms and each refusal (no `=`, a bad path, a duplicate stream path, an unreadable file), with exit codes and texts.
+- [ ] `SseOptionTests` covers the valid forms and each refusal (no `=`, a path not starting with `/` or holding `*`, `?`, `#`, a space or a control character, a duplicate stream path, more than 64 options, an unreadable file, and each file refusal of ADR-0220 decision 2), with exit codes and texts.
 - [ ] With the option, the composed HTTP servers serve the stream. Without it, nothing changes, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
 - [ ] A local path option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
 - [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option.
@@ -35,3 +35,4 @@ Decide from ADR-0220 whether the event file is read at start through `ReadStartF
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0220 decided: grammar --sse <path>=<file>, repeatable 64, categories http and testing, -K line sse; the file is read through ReadStartFile; refusals listed in the criteria.

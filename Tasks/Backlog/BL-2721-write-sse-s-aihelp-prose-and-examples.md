@@ -38,3 +38,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0220 decided: prose names --sse <path>=<file>, the file format (decision 2), retry as a file line, Last-Event-ID resume, the 204 rule, open streams, and the store's operations; the curl lines are 'curl -N URL' and '-H "Last-Event-ID: 1"'. Criteria stand.

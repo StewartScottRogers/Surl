@@ -31,15 +31,15 @@ Oracle: specification (ADR-0210), WHATWG HTML section 9.2 (Server-sent events: t
 
 ## Acceptance criteria
 
-- [ ] `ADR-0220-the-http-server-serves-a-server-sent-events-stream.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0220-the-http-server-serves-a-server-sent-events-stream.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the option's name and grammar (planning name `--sse <path>=<file>`, with `retry`);
   - the event file's format (the event-stream text itself);
   - whether a stream holds open after its events or closes;
   - the `Last-Event-ID` rule (resume after it; an unknown one restarts);
   - the `204` rule;
   - the HTTP versions served.
-- [ ] Stand-in: the `sse` store's operations (`add_event` to a stream that is open, `end_stream`, `list_streams`), reset, snapshot and restore, the events published (each event sent, each reconnect), the faults that apply (`drop;after-bytes=<n>` to force a reconnect), and timing on the injected clock.
-- [ ] The ADR names the `SurlServerOptions` member, `start_server`'s reach and the `http` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
+- [x] Stand-in: the `sse` store's operations (`add_event` to a stream that is open, `end_stream`, `list_streams`), reset, snapshot and restore, the events published (each event sent, each reconnect), the faults that apply (`drop;after-bytes=<n>` to force a reconnect), and timing on the injected clock.
+- [x] The ADR names the `SurlServerOptions` member, `start_server`'s reach and the `http` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
 

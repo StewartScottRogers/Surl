@@ -14,7 +14,7 @@ completed:
 
 ## Goal
 
-A .NET test serves an event stream through the `SurlServerOptions` member ADR-0220 names and adds events with `RunStoreOperationAsync`. An agent does the same through `start_server` and `run_store_operation`.
+A .NET test serves an event stream through `SurlServerOptions.EventStreams` (ADR-0220 decision 11) and adds events with `RunStoreOperationAsync`. An agent does the same through `start_server` and `run_store_operation`.
 
 ## Context
 
@@ -22,9 +22,9 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [ ] `SurlServerOptions.EventStreams` (an `IList<SurlEventStream>`: `Path`, `Events`, `Open`, `RetryMilliseconds`, `KeepAliveMilliseconds`, `PaceMilliseconds`) exists with XML doc comments and is applied as `sse:add_stream` before the first listener accepts, with no 4,096-character seed limit; a refusal is a `SurlServerStartException` and starts nothing (tests in `SurlServerArgumentsTests.cs`).
 - [ ] A test in `SurlServerTests.ServerSentEvents.cs` opens the stream through the fake listener, reads the first event, adds one with `RunStoreOperationAsync`, reads it, and then ends the stream.
-- [ ] A test in `StartServerToolTests.cs` starts a stream with `--sse` in `arguments` (or ADR-0220's field), and `get_exchanges` shows `text/event-stream` and the events.
+- [ ] A test in `StartServerToolTests.cs` starts a stream with `--sse` in `arguments` (or `start_server`'s `event_streams` field, an array of at most 16 with the same fields), and `get_exchanges` shows `text/event-stream` and the events.
 - [ ] `Application/Surl.Api/CLAUDE.md` names the member.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
@@ -33,3 +33,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0220 decided: member EventStreams and start_server field event_streams (max 16), applied in process without the seed length limit; criteria adjusted.

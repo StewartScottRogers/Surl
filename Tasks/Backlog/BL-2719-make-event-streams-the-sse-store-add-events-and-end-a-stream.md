@@ -24,9 +24,10 @@ ADR-0200 says how a store is registered and described as data. The `routes` stor
 
 ## Acceptance criteria
 
-- [ ] `ServerSentEventStoreRegistration` describes the operations ADR-0220 names, and `run_store_operation` runs them (tests in `ServerSentEventStoreOperationsTests.cs`).
+- [ ] `ServerSentEventStoreRegistration` describes the operations ADR-0220 decision 7 names (`add_stream`, `add_event`, `end_stream`, `list_streams`, `read_connections`), and `run_store_operation` runs them (tests in `ServerSentEventStoreOperationsTests.cs`).
 - [ ] `add_event` on an open stream reaches the waiting reader, and `end_stream` ends it so the next `GET` is `204` (tests).
-- [ ] Each event sent and each reconnection publishes the change ADR-0220 names (a test).
+- [ ] Each `StoreChangedEvent` of ADR-0220 decision 8 is published: `Seeded`, `EventAdded`, `Ended`, `Reset`, `Restored`, `Connected`, `Resumed`, `Restarted` and `EventSent` (with its byte count; a cut by `drop;after-bytes` publishes only whole pieces), and `read_connections` reports the state `open`, `finished`, `ended` or `dropped` (tests).
+- [ ] `add_stream` takes `text`, `text_base64`, `open`, `retry_ms`, `keepalive_ms`, `pace_ms` and `keep_on_reset` and refuses what decision 7 says; a stream with no text is allowed (a test builds one from `--seed sse:add_stream` alone).
 - [ ] Reset returns each stream to its start state, and snapshot and restore give back added events (tests).
 - [ ] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` lists the store.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
@@ -36,3 +37,4 @@ ADR-0200 says how a store is registered and described as data. The `routes` stor
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0220 decided: operations add_stream, add_event, end_stream, list_streams, read_connections; events and states named; criteria adjusted.

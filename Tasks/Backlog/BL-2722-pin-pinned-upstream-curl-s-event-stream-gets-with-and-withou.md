@@ -28,6 +28,7 @@ Oracle: the stream is judged by WHATWG HTML section 9.2 (ADR-0210, ADR-0220). Th
 ## Acceptance criteria
 
 - [ ] `UpstreamCurlReadsAnEventStreamFromSurlTests` holds the three cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
+- [ ] Each case also checks the request bytes against the 2026-12-11 measurement in ADR-0220 (`GET`, `Host`, `User-Agent: curl/8.21.0`, `Accept: */*`, and for a resume exactly one more line `Last-Event-ID: <id>`).
 - [ ] Each case checks curl's exit code, the status and content type, and the body text byte for byte against the event file.
 - [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
@@ -36,3 +37,4 @@ Oracle: the stream is judged by WHATWG HTML section 9.2 (ADR-0210, ADR-0220). Th
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0220 decided: request bytes for -N and -H "Last-Event-ID: 2" were measured 2026-12-11 and are in the ADR; the case checks them.
