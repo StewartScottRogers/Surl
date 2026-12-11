@@ -71,6 +71,13 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   A SOCKS listen URL, positional or from `--proxy`, is listened on like any other, and
   `ProxyComposition.ComposeAllowedOriginRule` refuses its own end point too. The unserved services and the
   long `ComposeProtocolServers` overload give it an `InMemoryOriginConnector`, since nothing is served through them.
+- SSH TCP forwarding (ADR-0051 Amendment 3, BL-2665): `TcpForwardingComposition.Compose` turns `--allow-tcp-forwarding` and
+  each `--tcp-forwarding-destination` into an `SshTcpForwarding` (an `SshForwardingRule` and its own `IOriginConnector`, made
+  by the same `SurlServerCompositionSeams.CreateOriginConnector` seam or a `SocketOriginConnector`, over an `AllowedOriginRule`
+  of loopback widened by every listed range, or every address for `*`; a listed name widens nothing), set on
+  `ComposedProtocolServices.SshTcpForwarding`, which the `scp` and `sftp` registrations hand to `SshProtocolServer`; `null`
+  without the switch. Unlike the proxy's rule it never refuses a listener's own end point. `WriteLooseningWarnings` writes one
+  warning for the switch and one per destination from info up, after the `--proxy-allow-origin` one. Tests: `TcpForwardingCompositionTests`.
 - `SurlServerCompositionSeams.AdditionalProtocolServers` (`AdditionalProtocolServer`: a registration
   and its already-parsed `ListenUrl`s) are composed after the extended servers and served on their
   listen URLs after the command line's: how `Surl.Api` serves a test's own server (BL-813).

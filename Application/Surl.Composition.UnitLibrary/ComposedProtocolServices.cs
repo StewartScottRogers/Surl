@@ -252,6 +252,12 @@ public sealed class ComposedProtocolServices(
     public IOriginConnector? OriginConnector { get; init; }
 
     /// <summary>
+    /// Gets the <c>direct-tcpip</c> forwarding the SSH server is given (ADR-0051 Amendment 3): the destinations a client may
+    /// open channels to and the connector that reaches them; <see langword="null"/> without <c>--allow-tcp-forwarding</c>.
+    /// </summary>
+    public SshTcpForwarding? SshTcpForwarding { get; init; }
+
+    /// <summary>
     /// Gets the policy the HTTP proxy judges <c>Proxy-Authorization</c> by (ADR-0088 decision 5): over
     /// the proxy's own accounts, which asks for a login even after the last of them is removed (ADR-0132
     /// amendment 4), or, for a start given neither <c>-U</c> nor <c>--proxy-user-file</c>, one that asks for no login.

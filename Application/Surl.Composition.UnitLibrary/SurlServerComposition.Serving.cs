@@ -36,8 +36,12 @@ public static partial class SurlServerComposition
         SurlCommandLine commandLine, SurlServerCompositionSeams seams, BoundProxyEndPoints boundProxyEndPoints)
     {
         var rule = ProxyComposition.ComposeAllowedOriginRule(commandLine, boundProxyEndPoints);
-        return seams.CreateOriginConnector is { } create ? create(rule) : new SocketOriginConnector(rule, seams.TimeProvider);
+        return CreateOriginConnector(seams, rule);
     }
+
+    // The host's seam when it gives one, else a socket connector on the one clock; the SSH forwarding takes its own over its own rule.
+    private static IOriginConnector CreateOriginConnector(SurlServerCompositionSeams seams, AllowedOriginRule rule) =>
+        seams.CreateOriginConnector is { } create ? create(rule) : new SocketOriginConnector(rule, seams.TimeProvider);
 
     private static SurlServerStart ComposeServing(
         SurlCommandLine commandLine,

@@ -103,6 +103,7 @@ public static partial class SurlServerComposition
             ResponseHeaders = ComposeResponseHeaders(commandLine),
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
+            SshTcpForwarding = TcpForwardingComposition.Compose(commandLine, rule => CreateOriginConnector(seams, rule)),
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,
             SocksGssApiLogin = ComposeSocksGssApiLogin(authentication.Policy.Settings.KerberosAcceptor),
             MailDomains = commandLine.MailDomains,

@@ -531,6 +531,18 @@ public sealed record SurlCommandLine
     public bool AllowWeakSshAlgorithms { get; init; }
 
     /// <summary>
+    /// <c>--allow-tcp-forwarding</c>: a logged-in SSH client may open <c>direct-tcpip</c> channels to loopback, and to each
+    /// <see cref="TcpForwardingDestinations"/> entry (ADR-0051 Amendment 3). Off by default.
+    /// </summary>
+    public bool AllowTcpForwarding { get; init; }
+
+    /// <summary>
+    /// Every <c>--tcp-forwarding-destination</c> as written, in command-line order, each one <c>SshForwardingRule</c> reads;
+    /// none by default.
+    /// </summary>
+    public IReadOnlyList<string> TcpForwardingDestinations { get; init; } = [];
+
+    /// <summary>
     /// The SSH cipher names of the last <c>--ssh-ciphers</c>, as given and in the order given, the
     /// only ciphers the SSH server offers (ADR-0066); <see langword="null"/> when it was not given.
     /// </summary>

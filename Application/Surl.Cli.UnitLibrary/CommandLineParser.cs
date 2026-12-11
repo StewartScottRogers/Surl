@@ -853,6 +853,12 @@ public static class CommandLineParser
             return CommandLineParseResult.Refused(refusedControl);
         }
 
+        var refusedForwarding = TcpForwardingOptionReader.RefuseCombination(reading.CommandLine);
+        if (refusedForwarding is not null)
+        {
+            return CommandLineParseResult.Refused(refusedForwarding);
+        }
+
         if (reading.UnsupportedProtocol is not null)
         {
             return CommandLineParseResult.RefusedAfterTheLine(

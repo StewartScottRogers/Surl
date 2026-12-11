@@ -81,8 +81,17 @@ public static class ProtocolServerRegistrations
     // One SSH server per scheme, each over that scheme's view of the accounts, so protocols=sftp
     // admits an account on sftp and not on scp (ADR-0102, decision 4.3).
     private static SingleSchemeServer ComposeSshServer(ComposedProtocolServices services, string scheme) =>
-        new(
-            new SshProtocolServer(
-                services.SshHostKeys, services.SshAlgorithms, services.AuthenticationPolicyFor(scheme), new SshSystemRandomSource(), services.GetStore<ContentStore>()),
-            scheme);
+        new(CreateSshServer(services, scheme), scheme);
+
+    private static SshProtocolServer CreateSshServer(ComposedProtocolServices services, string scheme)
+    {
+        var contentStore = services.GetStore<ContentStore>();
+        var authenticationPolicy = services.AuthenticationPolicyFor(scheme);
+
+        return services.SshTcpForwarding is { } tcpForwarding
+            ? new SshProtocolServer(
+                services.SshHostKeys, services.SshAlgorithms, authenticationPolicy, new SshSystemRandomSource(), contentStore, tcpForwarding)
+            : new SshProtocolServer(
+                services.SshHostKeys, services.SshAlgorithms, authenticationPolicy, new SshSystemRandomSource(), contentStore);
+    }
 }

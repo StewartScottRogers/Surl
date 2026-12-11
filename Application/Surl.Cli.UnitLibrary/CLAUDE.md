@@ -227,6 +227,14 @@ refusing in ADR-0209 decision 5's words (`option --add-header: ...`, exit 2, nev
 is refused (`MaxHeaders`, counted across `-K` files). `Surl.Composition` turns the list into `ResponseHeaderDefinition`s
 for the HTTP and HTTP/3 servers.
 
+`--allow-tcp-forwarding` and `--tcp-forwarding-destination <dest>` (categories `ssh` and `security`, ADR-0051 Amendment 3,
+BL-2665): the switch sets `SurlCommandLine.AllowTcpForwarding` (negatable); each destination, kept as written, is added to
+`TcpForwardingDestinations`. This library therefore references `Surl.Protocol.Ssh.UnitLibrary`: `TcpForwardingOptionReader.RefuseCombination`,
+run once the whole line is read, reads each destination with `SshForwardingRule.TryWithDestination` (the SSH server's own grammar, so the two
+cannot differ) and refuses a bad one `(2) --tcp-forwarding-destination: not a destination`, then a destination without the switch
+`(2) --tcp-forwarding-destination needs --allow-tcp-forwarding`, both with no try-help line. `Surl.Composition`'s
+`TcpForwardingComposition` turns them into the SSH server's `SshTcpForwarding` and writes the warnings.
+
 `--set-cookie <name=value[;Attribute...]>` (category `http`, ADR-0189 decision 1, BL-1661): `ConfiguredCookieReader`
 reads each by `Surl.Cookies.CookieDefinitionReader` into `SurlCommandLine.Cookies`, refusing in its words (`option
 --set-cookie: ...`, exit 2); the 65th is refused (`MaxCookies`, counted across `-K` files like `--fault`).

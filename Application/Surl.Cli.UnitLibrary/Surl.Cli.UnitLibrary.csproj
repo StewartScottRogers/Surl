@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\Foundation\Surl.Core.UnitLibrary\Surl.Core.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Foundation\Surl.Output.UnitLibrary\Surl.Output.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Foundation\Surl.Protocol.Abstractions.UnitLibrary\Surl.Protocol.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Protocols\FileTransfer\Surl.Protocol.Ssh.UnitLibrary\Surl.Protocol.Ssh.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>
