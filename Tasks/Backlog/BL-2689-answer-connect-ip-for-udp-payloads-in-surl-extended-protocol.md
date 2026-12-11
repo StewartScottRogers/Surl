@@ -4,7 +4,7 @@ title: Answer CONNECT-IP for UDP payloads in Surl.Extended.Protocol.Masque (RFC 
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2688]
+depends-on: [BL-2688, BL-2708]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-11
@@ -33,9 +33,10 @@ Packet bytes in tests are written by hand from those.
 
 ## Acceptance criteria
 
-- [ ] A CONNECT-IP request gets `200`, `ADDRESS_ASSIGN` and `ROUTE_ADVERTISEMENT` capsules as ADR-0216 decides (tests).
+- [ ] A CONNECT-IP request gets `200`, `ADDRESS_ASSIGN` with `10.78.0.2` and `ROUTE_ADVERTISEMENT` for the ranges the allowed-target rule admits, scoped by the request's `target` and `ipproto` (ADR-0216 decision 5; tests). An `ADDRESS_REQUEST` is answered as RFC 9484 section 4.7 requires; Notes says how.
 - [ ] An IPv4 UDP packet in a datagram reaches the in-memory UDP target, and the reply returns as an IPv4 UDP packet with correct checksums (a test).
-- [ ] A packet outside the scope is handled as ADR-0216 says, and a malformed packet is dropped (tests).
+- [ ] ICMP echo to `10.78.0.1` gets an echo reply, a UDP packet to a refused destination or a 65th flow gets ICMP destination unreachable code 13, TTL 1 gets time exceeded, TCP gets code 13 and another protocol code 2, and an ICMP error gets no ICMP error (tests).
+- [ ] A malformed packet, a fragment and a wrong source address are dropped (tests).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
@@ -43,3 +44,4 @@ Packet bytes in tests are written by hand from those.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0216 (BL-2684) decided: scope is IPv4 UDP relay and ICMP echo with ICMP answers for the rest (decision 5), IPv4 only (IPv6 is BL-2799); packet codecs come from `Surl.TunnelIp`, so it depends on BL-2708; addresses are `10.78.0.1` and `10.78.0.2` in a record of the library until BL-2797 adds the options.

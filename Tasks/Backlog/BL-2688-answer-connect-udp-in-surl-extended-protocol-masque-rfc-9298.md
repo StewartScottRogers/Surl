@@ -4,7 +4,7 @@ title: Answer CONNECT-UDP in Surl.Extended.Protocol.Masque (RFC 9298)
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2685, BL-2687]
+depends-on: [BL-2685, BL-2687, BL-2795]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests, Surl.slnx]
 requirement: none
 created: 2026-12-11
@@ -35,9 +35,12 @@ Test bytes are written from those sections.
 
 - [ ] The project and its `.UnitTests` twin exist, are listed in `Surl.slnx` under `/Protocols/Proxy/` in ordinal order, and have a `CLAUDE.md`.
 - [ ] A valid CONNECT-UDP gets `200` with `Capsule-Protocol: ?1`, and a datagram payload reaches the in-memory UDP target and its reply comes back (tests).
-- [ ] A path outside the template is `400`, a target not allowed is `403`, and a login needed and missing is `407`, each as ADR-0216 decides (tests).
+- [ ] The judgement order of ADR-0216 decision 3 holds (tests): `400` for a `:scheme` other than `https`, then `407` for a login needed and missing, then `404` for a path outside both templates, `400` for a malformed variable and `405` with `allow: CONNECT` for another method, then `403`, `502` or `504` from the seam's failure. Each `4xx` and `5xx` of the last two steps carries `proxy-status: surl; error=<type>` and no body.
 - [ ] A datagram with a context ID other than 0 is dropped (a test).
-- [ ] The stream closing closes the UDP flow (a test).
+- [ ] The stream closing closes the UDP flow, and a flow idle for 120 s on the manual clock is closed (tests).
+- [ ] A reply goes as a QUIC DATAGRAM, or as a `DATAGRAM` capsule when the client takes no datagrams or it does not fit (tests).
+- [ ] A `LoginJudgedEvent` (scheme `masque`) and a `MasqueTunnelEvent` `opened`, `refused` and `closed` with counters are published (tests; the record is BL-2795).
+- [ ] `ProtocolIsolationTests` allows the server's references to `Surl.Http3`, `Surl.Quic` and `Surl.TunnelIp` and nothing else.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
 
 ## Notes
@@ -45,3 +48,4 @@ Test bytes are written from those sections.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0216 (BL-2684) decided: judgement order, `Proxy-Status`, `404` for a path outside the templates (not `400`), the datagram-or-capsule reply, idle timeout, events and the isolation allowance; depends on BL-2795 as well.

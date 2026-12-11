@@ -32,7 +32,7 @@ Follow the last extended server added, `Surl.Extended.Protocol.WebTransport`, st
 
 - [ ] The server is registered in `ExtendedProtocolServers.cs` with the shared datagram seam and origin rules. Its scheme and port are in `ExtendedSchemeDefaultPorts.cs`, with the source column ADR-0083 decision 7 requires. With `SURL_EXTENSIONS=0`, the scheme is `UnsupportedProtocol` (1) (a test).
 - [ ] `HelpCategories` has the row with its scheme. `AiHelpProse.Masque.cs` holds the topic's about text, with the sentence "judged by its specification, not by upstream curl" that ADR-0083 decision 8 requires. `AiHelpExamples.Masque.cs` holds an example, and the pinned topic list in `AiHelpTextTests` grows by `masque`.
-- [ ] `PeerDisclosureCoverageTests` names the server's peer-disclosure test class, which exists and passes.
+- [ ] `PeerDisclosureCoverageTests` names the server's peer-disclosure test class, which exists and passes: no exception text, resolved address, account name or version reaches a peer, and every refusal body is empty (ADR-0216 decision 7).
 - [ ] `CommandLineRunnerAiHelpTests`, `AiHelpTextTests` and `AiHelpFactsTests` pass.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
@@ -41,3 +41,4 @@ Follow the last extended server added, `Surl.Extended.Protocol.WebTransport`, st
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0216 (BL-2684) decided: scheme `masque`, default port 443, `--cert` and `--key` required, `--proxy-allow-origin` accepted with a `masque://` listen URL (BL-2797 adds `--masque-address` and `--masque-client-address`, and their topic text); the topic is `masque`.

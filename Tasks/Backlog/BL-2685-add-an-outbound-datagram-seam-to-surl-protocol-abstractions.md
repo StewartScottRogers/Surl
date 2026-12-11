@@ -26,7 +26,7 @@ This is a shared contract. That is why `touches` names the whole project: it run
 
 ## Acceptance criteria
 
-- [ ] The interface, its request type and its failure type exist with XML doc comments, named as ADR-0216 names them.
+- [ ] `IUdpOriginConnector` (`ConnectAsync(host, port, timeout, token)`) and `IUdpOriginFlow` (`SendAsync`, `ReceiveAsync` returning the datagram length, `-1` once disposed) exist with XML doc comments, as ADR-0216 decision 4 gives them. Failures are the existing `OriginConnectionException` and `OriginConnectionFailure` (no new failure type).
 - [ ] The in-memory implementation records datagrams sent, delivers datagrams a test queues, and can be told to refuse a destination (tests).
 - [ ] Cancellation and disposal end a pending receive (tests).
 - [ ] `ProtocolIsolationTests` still passes.
@@ -37,3 +37,4 @@ This is a shared contract. That is why `touches` names the whole project: it run
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0216 (BL-2684) decided: the seam is a connected-flow `IUdpOriginConnector` and `IUdpOriginFlow` with `InMemoryUdpOriginConnector`; the failure type is the existing `OriginConnectionException`; criterion 1 names them.

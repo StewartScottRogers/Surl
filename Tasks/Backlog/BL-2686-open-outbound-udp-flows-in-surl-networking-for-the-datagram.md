@@ -25,7 +25,7 @@ The TCP origin connector already in `Surl.Networking` is the model, with its des
 ## Acceptance criteria
 
 - [ ] The socket implementation sends a datagram to a loopback UDP echo bound by the test and receives the echo (a fast test on loopback, not `Integration`, as the other loopback tests in `Surl.Networking.UnitTests` are).
-- [ ] A destination the seam refuses, an unresolvable host, and a send after disposal each give the seam's failure type (tests).
+- [ ] A destination the seam refuses, an unresolvable host, and a send after disposal each give the seam's failure type (tests). `SocketUdpOriginConnector` holds the same `AllowedOriginRule` object as the TCP connector and refuses the instance's own bound end points (tests).
 - [ ] `ComposedProtocolServices` exposes the seam, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` names it.
 - [ ] The tests pass on Windows, Linux and macOS, with no platform-only text.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage.
@@ -35,3 +35,4 @@ The TCP origin connector already in `Surl.Networking` is the model, with its des
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0216 (BL-2684) decided: `SocketUdpOriginConnector` shares the TCP connector's allowed-origin rule and refuses the instance's own end points (decision 4); criterion 2 extended.

@@ -29,9 +29,9 @@ Oracle: specification (ADR-0210):
 
 ## Acceptance criteria
 
-- [ ] A handler registered for `connect-udp` receives a QUIC DATAGRAM whose quarter stream ID matches its stream, and a datagram for another stream is not delivered to it (tests).
+- [ ] A handler registered for `connect-udp` (and one for `connect-ip`) receives a QUIC DATAGRAM whose quarter stream ID matches its stream, and a datagram for another stream is not delivered to it (tests).
 - [ ] The handler's sent datagrams carry the right quarter stream ID, and `DATAGRAM` capsules on the stream are read and written (tests).
-- [ ] `SETTINGS_H3_DATAGRAM` is sent when ADR-0216 says it is (a test).
+- [ ] `Http3ExtendedConnectSession.SendHttpDatagramAsync` sends a QUIC DATAGRAM when the client sent `SETTINGS_H3_DATAGRAM` = 1 and the payload fits its `max_datagram_frame_size`, and otherwise a `DATAGRAM` capsule; one that fits neither is dropped (tests). `SETTINGS_H3_DATAGRAM` is already sent with any handler registered, and a test says so.
 - [ ] WebTransport's tests still pass unchanged.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Http3.UnitLibrary` stays at 100% line and branch coverage.
 
@@ -40,3 +40,4 @@ Oracle: specification (ADR-0210):
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0216 (BL-2684) decided: what exists is general enough (capsules, datagrams, held early datagrams, `SETTINGS_H3_DATAGRAM`); the task shrinks to the two registrations, `SendHttpDatagramAsync` with the capsule fallback (decision 2), and the unchanged WebTransport tests. Say in Notes what was already enough.
