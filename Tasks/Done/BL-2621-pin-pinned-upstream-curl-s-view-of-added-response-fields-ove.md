@@ -8,7 +8,7 @@ depends-on: [BL-2618]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlReadsAddedResponseFieldsFromSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2621 — Pin pinned upstream curl's view of added response fields over HTTP/1.1 and HTTP/2
 
@@ -33,9 +33,9 @@ Cases:
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlReadsAddedResponseFieldsFromSurlTests` holds the cases, each `[TestCategory("Integration")]`, and each passes with the pinned builds present.
-- [ ] Each case checks curl's exit code, that curl's `-D` dump holds each added field exactly once, and that the body is the file's bytes.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `UpstreamCurlReadsAddedResponseFieldsFromSurlTests` holds the cases, each `[TestCategory("Integration")]`, and each passes with the pinned builds present.
+- [x] Each case checks curl's exit code, that curl's `-D` dump holds each added field exactly once, and that the body is the file's bytes.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
@@ -44,3 +44,4 @@ Cases:
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0209 decided: fields are added to 4xx answers too, so the 404 case is required, not conditional.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Six Integration cases pass against the pinned curl builds (HTTP/1.1 and HTTP/2): served file -D and -i, route, 404
