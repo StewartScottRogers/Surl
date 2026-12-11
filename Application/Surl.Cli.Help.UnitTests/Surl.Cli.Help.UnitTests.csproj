@@ -9,6 +9,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Surl.Cli.UnitTests\FakeConfigFileSource.cs" Link="FakeConfigFileSource.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Surl.Cli.Help.UnitLibrary\Surl.Cli.Help.UnitLibrary.csproj" />
   </ItemGroup>
 

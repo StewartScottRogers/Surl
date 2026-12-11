@@ -291,7 +291,7 @@ Each project folder may contain its own `CLAUDE.md` with project-specific rules;
   something false. The `align-and-document` agent owns this.
 - **`surl --aihelp` is how an agent learns the command line** - `surl --aihelp` for the
   overview and topic list, `surl --aihelp <topic>` or `surl --aihelp all` for the rest
-  (ADR-0046). Adding an option, a protocol server or a `SurlExitCode` member is not
+  (ADR-0046; ADR-0206: the help texts are `Surl.Cli.Help.UnitLibrary`'s, `AiHelpFactsTests` and `AiHelpTextTests` are `Surl.Cli.Help.UnitTests`', `CommandLineRunnerAiHelpTests` is `Surl.Console.UnitTests`'). Adding an option, a protocol server or a `SurlExitCode` member is not
   finished until its `--aihelp` facts and topic exist, and the completeness tests fail
   until they do:
   - an option needs its `OptionArgumentType`, which `WithArgument<T>` takes from its

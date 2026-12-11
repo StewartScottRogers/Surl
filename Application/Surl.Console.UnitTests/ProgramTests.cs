@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Surl.Cli;
+using Surl.Cli.Help;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Console;

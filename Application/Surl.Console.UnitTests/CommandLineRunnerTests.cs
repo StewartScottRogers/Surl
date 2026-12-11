@@ -3,6 +3,7 @@ using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Surl.Cli;
+using Surl.Cli.Help;
 using Surl.Composition;
 using Surl.Composition.Stores;
 using Surl.Content;

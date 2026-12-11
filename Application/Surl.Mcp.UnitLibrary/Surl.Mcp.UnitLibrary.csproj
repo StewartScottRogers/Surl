@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Surl.Api\Surl.Api.csproj" />
+    <ProjectReference Include="..\Surl.Cli.Help.UnitLibrary\Surl.Cli.Help.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Cli.UnitLibrary\Surl.Cli.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Http\Surl.McpServing.UnitLibrary\Surl.McpServing.UnitLibrary.csproj" />
   </ItemGroup>

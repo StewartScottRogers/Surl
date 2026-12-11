@@ -21,7 +21,7 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   `SchemeDefaultPorts` is upstream curl's port per scheme and stays so; the overloads taking
   `extendedSchemes` also accept each scheme a registered extended server claims at its
   `ExtendedSchemeDefaultPorts` row (ADR-0083 decision 7), consulted only after upstream curl's
-  table, and `VersionText.Compose` then adds an `Extended:` line. The `extended` `--aihelp`
+  table, and `VersionText.Compose` (`Surl.Cli.Help`) then adds an `Extended:` line. The `extended` `--aihelp`
   topic sits beside `exit-codes` and `listen-urls`.
 - Accounts and loosening options (ADR-0032 section 1): each `-u`/`--user` adds a
   `CommandLineAccount` to `SurlCommandLine.Accounts`, split at the first `:`; a refusal
@@ -179,7 +179,7 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   each set `SurlCommandLine.LogLevel`, the last one given winning, and `-S` (`ShowError`)
   turns `none` into `error` once the whole line is read. `TraceFile`, `TraceLayout`,
   `TraceTime` and `LogFile` hold the rest; opening the files is `Surl.Console`'s.
-- Help (ADR-0034): `HelpText.Answer` turns a help subject into a `HelpAnswer` - the short
+- Help (ADR-0034; these files live in `Surl.Cli.Help.UnitLibrary`, which references this library, ADR-0206 decision 5): `HelpText.Answer` turns a help subject into a `HelpAnswer` - the short
   list, `all`, `category`, one of `HelpCategories.All`, or an option page - laid out to 79
   columns by `HelpLayout`. `ManualText.Text` is the `--manual` text; `VersionText.Compose`
   the `--version` text.
@@ -200,15 +200,15 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   `--aihelp [topic]` is a row of `CommandLineOptions` (`CommandLineOptionKind.AiHelp`, no
   short name), read as `--help` reads its subject into `CommandLineParseResult.AiHelpTopic`
   with the outcome `CommandLineOutcome.ShowAiHelp`, which `Surl.Console` answers.
-  `AiHelpFactsTests` and `AiHelpTextTests` in `Surl.Cli.UnitTests` fail when an option, a
+  `AiHelpFactsTests` and `AiHelpTextTests` in `Surl.Cli.Help.UnitTests` fail when an option, a
   topic or a `SurlExitCode` member is missing from it (root `CLAUDE.md`). Work that changes
   what surl does updates the `AiHelpProse` paragraph and the example that describe it in
   the same change, as it does `ManualText`.
 
 Never touch the console here. No code in this library takes a writer: a host hands
 `CommandLineParser.Parse` the arguments and, in its longer overloads, the extended schemes
-and an `IConfigFileSource`, and writes itself the text that `HelpText`, `AiHelpText`,
-`ManualText` and `VersionText` return.
+and an `IConfigFileSource`, and renders from `CommandLineParseResult.Request` the text that `HelpText`, `AiHelpText`,
+`ManualText` and `VersionText` (`Surl.Cli.Help`) return.
 Any change to an option's behaviour updates its `OptionHelp` and the `ManualText` section
 that describes it in the same change (ADR-0034 decision 6).
 
