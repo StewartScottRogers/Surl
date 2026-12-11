@@ -8,7 +8,7 @@ depends-on: [BL-2653]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Http.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2655 — Write --webdav's --aihelp prose and examples
 
@@ -36,3 +36,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 - 2026-12-11: ADR-0213 (BL-2650) decided; 
 o new topic: the prose and the example go in the http topic; the testing topic names the webdav store's operations (after BL-2786).
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. --webdav's read-only PROPFIND is explained in the http topic, with a curl -X PROPFIND example
