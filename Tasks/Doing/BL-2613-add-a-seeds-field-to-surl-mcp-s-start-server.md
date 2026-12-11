@@ -39,3 +39,4 @@ Oracle: upstream curl, for the HTTP answers (BL-2615). This task is host plumbin
 
 - 2026-12-11: Created.
 - 2026-12-11: BL-2609 decided `maxItems` 64; `--seed` words in `arguments` apply after `seeds`; no path member is added.
+- 2026-12-11: Backlog -> Doing.
