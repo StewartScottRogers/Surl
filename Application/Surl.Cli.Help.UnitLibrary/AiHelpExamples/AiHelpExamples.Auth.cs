@@ -22,5 +22,15 @@ public static partial class AiHelpExamples
             ["surl: warning: --auth: accepted methods are negotiate"],
             [])
             with { Precondition = AiHelpExamplePrecondition.KeytabAndUserFileExist },
+        Serving(
+            "auth",
+            "For a test: an OAuth 2.0 token endpoint; fetch a token, then call the API with it (the token differs every run)",
+            ["--oauth2-client", "app:s3cret", "--oauth2-allow-http", HttpListenUrl],
+            [ListeningOnHttp],
+            ["surl: warning: --oauth2-allow-http: OAuth 2.0 secrets and tokens may travel in clear text on a plain http listener"],
+            [
+                "curl -u app:s3cret -d grant_type=client_credentials http://127.0.0.1:<port>/oauth2/token",
+                "curl --oauth2-bearer <token> http://127.0.0.1:<port>/hello.txt",
+            ]),
     ];
 }
