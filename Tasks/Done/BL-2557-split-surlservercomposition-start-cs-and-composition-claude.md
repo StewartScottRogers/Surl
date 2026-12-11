@@ -8,7 +8,7 @@ depends-on: [BL-2556]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2557 — Split SurlServerComposition.Start.cs and Composition CLAUDE.md by concern
 
@@ -26,7 +26,7 @@ Plan C6 (section 3) and N5 (section 2.1). Evidence (section 1.4): SurlServerComp
 - [x] Stores CLAUDE.md holds the store notes and Composition CLAUDE.md the start-up notes, with nothing duplicated or lost.
 - [x] An align-and-document review is done and every statement in both CLAUDE.md files is true of the code now.
 - [x] `dotnet build Surl.slnx -warnaserror` is clean, Comp and Stores fast tests pass, and `Measure-CodeQuality.ps1 -Library` for both libraries (full assembly names) shows 100% line and branch coverage, complexity 10 or under, CRAP 30 or under; `ProtocolIsolationTests` pass.
-- [ ] The `Application/Surl.Composition.*` lines are removed from Tasks/Freeze.md.
+- [x] The `Application/Surl.Composition.*` lines are removed from Tasks/Freeze.md.
 
 ## Notes
 
@@ -43,3 +43,4 @@ Freeze area: `Application/Surl.Composition.*` (last task of the Comp chain; it t
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10 17:53: Lane work started (Sonnet, own worktree); measured Stores and Composition at 100% line and branch, 0 failing members.
+- 2026-12-10: Doing -> Done. SurlServerComposition.Start split into seven partials by concern; store notes moved to the Stores CLAUDE.md; Composition freeze lifted by the coordinator

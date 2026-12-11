@@ -7,10 +7,6 @@ listed under Allowed tasks. Nothing is frozen while Frozen paths has no items.
 
 ## Frozen paths
 
-- Application/Surl.Composition.UnitLibrary
-- Application/Surl.Composition.UnitTests
-- Application/Surl.Composition.Stores.UnitLibrary
-- Application/Surl.Composition.Stores.UnitTests
 - Conformance
 
 ## Allowed tasks

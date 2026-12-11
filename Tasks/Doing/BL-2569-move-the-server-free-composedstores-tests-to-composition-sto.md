@@ -34,3 +34,4 @@ Freeze area: `Application/Surl.Composition.*`; ask the coordinator to add this t
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
