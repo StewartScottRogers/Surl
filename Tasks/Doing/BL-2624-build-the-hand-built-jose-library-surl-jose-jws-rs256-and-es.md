@@ -36,12 +36,12 @@ Oracle: specification. The test vectors are the published examples:
 
 ## Acceptance criteria
 
-- [ ] The project and its `Surl.Jose.UnitTests` twin exist in `Cryptography/`, are listed in `Surl.slnx` under `/Cryptography/` in ordinal order, and have a `CLAUDE.md`. The library has its row in `ProtocolIsolationTests.HorizontalLibraries`.
-- [ ] RFC 7515 A.2's JWS is reproduced byte for byte from its key and payload, and verified (tests).
-- [ ] RFC 7515 A.3's JWS verifies, and a JWS that `Surl.Jose` signs with ES256 verifies with the BCL's `ECDsa` (tests).
-- [ ] RFC 7638 section 3.1's thumbprint `NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs` is reproduced (a test).
-- [ ] A malformed compact JWS, an unknown `alg`, `alg: none` and a bad signature are each refused with a named result, never an exception out of the library (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage, with complexity of 10 or less per method.
+- [x] The project and its `Surl.Jose.UnitTests` twin exist in `Cryptography/`, are listed in `Surl.slnx` under `/Cryptography/` in ordinal order, and have a `CLAUDE.md`. The library has its row in `ProtocolIsolationTests.HorizontalLibraries`.
+- [x] RFC 7515 A.2's JWS is reproduced byte for byte from its key and payload, and verified (tests).
+- [x] RFC 7515 A.3's JWS verifies, and a JWS that `Surl.Jose` signs with ES256 verifies with the BCL's `ECDsa` (tests).
+- [x] RFC 7638 section 3.1's thumbprint `NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs` is reproduced (a test).
+- [x] A malformed compact JWS, an unknown `alg`, `alg: none` and a bad signature are each refused with a named result, never an exception out of the library (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage, with complexity of 10 or less per method.
 
 ## Notes
 
@@ -50,3 +50,4 @@ Oracle: specification. The test vectors are the published examples:
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: adds `Surl.Jose.P256PublicPoint` (the public point of a private scalar by double-and-add over `BigInteger`, with a test against the RFC 7515 A.3 key), so a seeded provider can make the same P-256 key every run. Placement is `Cryptography/`.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Built Surl.Jose: Base64Url, Jws (RS256, PS256, ES256; refusals as JwsOutcome), JsonWebKey, P256PublicPoint (with IsOnCurve, so a JWK point off the curve is refused the same on every platform). RFC 7515 A.2 and A.3 and RFC 7638 3.1 vectors pass; library at 100% line and branch, 79 tests.

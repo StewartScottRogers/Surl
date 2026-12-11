@@ -94,6 +94,7 @@ public sealed class ProtocolIsolationTests
         [Http3] = [Abstractions, Quic, Qpack],
         [HttpMessage] = [Abstractions],
         [HttpServing] = [Abstractions, HttpMessage, Content],
+        [Jose] = [],
         [Kerberos] = [],
         [LineProtocol] = [Abstractions],
         [MailStore] = [Abstractions, Content],
@@ -253,6 +254,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Http3)]
     [DataRow(HttpMessage)]
     [DataRow(HttpServing)]
+    [DataRow(Jose)]
     [DataRow(Kerberos)]
     [DataRow(LineProtocol)]
     [DataRow(MailStore)]
