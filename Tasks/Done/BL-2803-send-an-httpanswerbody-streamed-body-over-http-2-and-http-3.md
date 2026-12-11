@@ -8,7 +8,7 @@ depends-on: [BL-2715]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http2StreamAnswerWriter.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3StreamAnswerWriter.cs, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2803 — Send an HttpAnswerBody.Streamed body over HTTP/2 and HTTP/3
 
@@ -38,3 +38,4 @@ Over HTTP/2 and HTTP/3 a failed write (stream or connection ended) is rethrown, 
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Streamed body sent over HTTP/2 and HTTP/3; build clean, fast tests green
