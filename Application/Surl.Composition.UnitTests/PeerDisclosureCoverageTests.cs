@@ -46,8 +46,6 @@ public sealed class PeerDisclosureCoverageTests
     /// <summary>Servers with no check yet, each with the task that adds it. Remove a row when its task is done.</summary>
     private static readonly (string[] Schemes, string Task)[] KnownGaps =
     [
-        (["ftp", "ftps", "smtp", "smtps", "imap", "imaps", "pop3", "pop3s", "dict", "gopher", "gophers", "tftp", "smb", "smbs", "scp", "sftp"], "BL-2580"),
-        (["ldap", "ldaps", "mqtt", "mqtts", "socks4", "socks4a", "socks5", "socks5h", "telnet"], "BL-2581"),
         (["grpc", "grpcs", "signalr", "signalrs", "socketio", "socketios", "mcp", "mcps", "webtransport", "coap", "coaps"], "BL-2585"),
     ];
 
