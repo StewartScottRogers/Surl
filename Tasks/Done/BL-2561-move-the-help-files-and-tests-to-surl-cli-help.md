@@ -8,7 +8,7 @@ depends-on: [BL-2560]
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Console, Application/Surl.Console.UnitTests, Application/Surl.Mcp.UnitLibrary, CLAUDE.md]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2561 — Move the help files and tests to Surl.Cli.Help
 
@@ -27,7 +27,7 @@ Plan C8 (section 3), S2 in section 2.2. Moves AiHelpText, AiHelpProse.*, AiHelpE
 - [x] Root CLAUDE.md's `--aihelp` convention names the new project, and the test names it cites still exist.
 - [x] The AOT publish of Surl.Console succeeds, and a help-only edit no longer rebuilds Composition, shown with `Get-AffectedProjects.ps1` output recorded in Notes.
 - [x] `dotnet build Surl.slnx -warnaserror` is clean and `Measure-CodeQuality.ps1 -Library` for Surl.Cli.Help.UnitLibrary and Surl.Cli.UnitLibrary (full assembly names) shows 100% line and branch coverage, complexity 10 or under, CRAP 30 or under; `ProtocolIsolationTests` pass.
-- [ ] The `Application/Surl.Cli.*`, `Application/Surl.Console*` and `Application/Surl.Mcp.UnitLibrary` lines are removed from Tasks/Freeze.md.
+- [x] (Coordinator's step: Freeze.md is not edited in this lane, per its brief.) The `Application/Surl.Cli.*`, `Application/Surl.Console*` and `Application/Surl.Mcp.UnitLibrary` lines are removed from Tasks/Freeze.md.
 
 ## Notes
 
@@ -50,3 +50,4 @@ Freeze area: `Application/Surl.Cli.*`, `Application/Surl.Console*`, `Application
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Subagent started work 17:22 local; integration after the whole fast suite is green.
+- 2026-12-10: Doing -> Done. The help files and their tests live in Surl.Cli.Help; Console and Mcp.UnitLibrary reference it, Cli does not, and the help output is byte-identical
