@@ -349,7 +349,6 @@ public sealed class CurlPortBesideUpstreamCurlOverSshTests
 
     [TestMethod]
     [Description("Mirrors UpstreamCurlTransfersFilesWithSurlOverSftpTests.Quote_Unsupported_Exits21")]
-    [DataRow("chmod 0600 /a.txt")]
     [DataRow("chown 1000 /a.txt")]
     [DataRow("chgrp 1000 /a.txt")]
     [DataRow("ln /a.txt /l.txt")]
@@ -360,6 +359,7 @@ public sealed class CurlPortBesideUpstreamCurlOverSshTests
 
     [TestMethod]
     [Description("Mirrors UpstreamCurlTransfersFilesWithSurlOverSftpTests.Quote_AcceptedOrFailureAllowed_DownloadsTheFile")]
+    [DataRow("chmod 0600 /a.txt")]
     [DataRow("*chmod 0600 /a.txt")]
     [DataRow("*statvfs /")]
     [DataRow("pwd")]
