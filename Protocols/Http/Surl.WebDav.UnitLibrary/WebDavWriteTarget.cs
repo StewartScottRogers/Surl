@@ -1,0 +1,52 @@
+using Surl.Content;
+
+namespace Surl.WebDav;
+
+/// <summary>
+/// Maps the request path of a write (<c>MKCOL</c> or <c>DELETE</c>) through the content store and names the answer for a
+/// path it cannot serve (ADR-0213 decision 3: confinement).
+/// </summary>
+internal static class WebDavWriteTarget
+{
+    /// <summary>The longest request path a write takes, in characters; one more is <c>414</c>.</summary>
+    public const int MaxRequestPathLength = 2048;
+
+    /// <summary>
+    /// Maps the request path, or answers for a path that cannot be mapped.
+    /// </summary>
+    /// <remarks>
+    /// An overlong path is <c>414</c>. A path whose percent-encoding, UTF-8 or control characters are malformed is
+    /// <c>400</c>. Any other refusal - a <c>..</c> segment (encoded or not), a separator or colon in a segment, a
+    /// device name, a path that resolves outside the root - is <c>403</c>, as <c>PUT</c> answers it.
+    /// </remarks>
+    /// <param name="store">The content store.</param>
+    /// <param name="request">The request.</param>
+    /// <param name="mapping">The mapping when the answer is <see langword="null"/>; otherwise unusable.</param>
+    /// <returns>The answer for a path that cannot be used, or <see langword="null"/> when <paramref name="mapping"/> is mapped.</returns>
+    public static WebDavAnswer? RefusalOf(ContentStore store, WebDavRequest request, out ContentPathMapping mapping)
+    {
+        if (request.RequestPath.Length > MaxRequestPathLength)
+        {
+            mapping = store.MapRequestPathForCaller("/", request.Caller);
+            return Plain(414);
+        }
+
+        mapping = store.MapRequestPathForCaller(request.RequestPath, request.Caller);
+        return mapping.Refusal switch
+        {
+            ContentPathRefusal.None => null,
+            ContentPathRefusal.InvalidPercentEncoding or ContentPathRefusal.InvalidUtf8 or ContentPathRefusal.ControlCharacter => Plain(400),
+            _ => Plain(403),
+        };
+    }
+
+    /// <summary>A plain error: no field and no body, so the HTTP server writes its own error text.</summary>
+    /// <param name="statusCode">The status code.</param>
+    /// <returns>The answer.</returns>
+    public static WebDavAnswer Plain(int statusCode) => new(statusCode, [], []);
+
+    /// <summary>A success with no body: <c>Content-Length: 0</c> and nothing else.</summary>
+    /// <param name="statusCode">The status code.</param>
+    /// <returns>The answer.</returns>
+    public static WebDavAnswer Empty(int statusCode) => new(statusCode, [new("Content-Length", "0")], []);
+}

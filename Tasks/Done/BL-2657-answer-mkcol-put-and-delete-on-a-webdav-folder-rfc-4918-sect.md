@@ -8,7 +8,7 @@ depends-on: [BL-2652]
 touches: [Protocols/Http/Surl.WebDav.UnitLibrary, Protocols/Http/Surl.WebDav.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2657 — Answer MKCOL, PUT and DELETE on a WebDAV folder (RFC 4918 sections 9.3, 9.6 and 9.7)
 
@@ -34,16 +34,19 @@ Oracle: specification (ADR-0210).
 
 ## Acceptance criteria
 
-- [ ] `MKCOL` answers `201`, `405`, `409` and `415` in the section 9.3 cases (tests).
-- [ ] `DELETE` of a folder removes every member, and a member that cannot be removed gives a `207` naming it (tests).
-- [ ] `PUT` into a missing parent is `409`, and otherwise it behaves as today's `PUT` (tests).
-- [ ] An `out-of-space` fault gives `507`, and each successful write publishes the content store's `StoreChangedEvent` (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] `MKCOL` answers `201`, `405`, `409` and `415` in the section 9.3 cases (tests).
+- [x] `DELETE` of a folder removes every member, and a member that cannot be removed gives a `207` naming it (tests).
+- [x] `PUT` into a missing parent is `409`, and otherwise it behaves as today's `PUT` (tests).
+- [x] An `out-of-space` fault gives `507`, and each successful write publishes the content store's `StoreChangedEvent` (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+MkcolAnswerer and DeleteAnswerer are new; PUT stays in the HTTP answerer (ADR-0213 decision 2), whose existing tests pin 409 for a missing parent (HttpRequestAnswererTests.Uploads) and 507 for out-of-space. The store publishes the Created and Deleted events (pinned here with a recording publisher). Wiring into the dispatch is BL-2814.
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; writes need --webdav, --allow-uploads and a login; DELETE of a folder is a loop in Surl.WebDav (the store gets no recursive delete); PUT stays in the answerer with only the lock hook added.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. MkcolAnswerer and DeleteAnswerer answer MKCOL and DELETE per RFC 4918 9.3 and 9.6 in Surl.WebDav; PUT stays in the HTTP answerer; wiring is BL-2814
