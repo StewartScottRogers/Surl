@@ -12,10 +12,9 @@ namespace Surl.OpenIdProvider;
 /// <c>application/json</c> and <c>Cache-Control: no-store</c>, so a test that changes a key never meets a stale copy.
 /// </summary>
 /// <param name="tokenPath">The token endpoint's path, which the document names as <c>token_endpoint</c>.</param>
-/// <param name="random">Where the signing key's private scalar is drawn from, once, when a document is first answered.</param>
-internal sealed class OpenIdDocumentEndpoint(string tokenPath, IProviderRandom random)
+/// <param name="key">The signing key, whose public half the JWK Set publishes.</param>
+internal sealed class OpenIdDocumentEndpoint(string tokenPath, OAuth2SigningKey key)
 {
-    private readonly Lazy<JsonWebKey> signingKey = new(() => OAuth2SigningKey.CreatePublicKey(random));
 
     /// <summary>The path of the OpenID Connect discovery document (OpenID Connect Discovery 1.0 section 4).</summary>
     public const string OpenIdConfigurationPath = "/.well-known/openid-configuration";
@@ -54,7 +53,7 @@ internal sealed class OpenIdDocumentEndpoint(string tokenPath, IProviderRandom r
         }
 
         return path == JwksPath
-            ? Json(request, $$"""{"keys":[{{signingKey.Value.ToJson()}}]}""")
+            ? Json(request, $$"""{"keys":[{{key.PublicKey.ToJson()}}]}""")
             : Json(request, DiscoveryDocument(issuer));
     }
 
@@ -70,7 +69,7 @@ internal sealed class OpenIdDocumentEndpoint(string tokenPath, IProviderRandom r
             WriteStrings(writer, "response_types_supported", ["code"]);
             WriteStrings(writer, "grant_types_supported", ["client_credentials"]);
             WriteStrings(writer, "subject_types_supported", ["public"]);
-            WriteStrings(writer, "id_token_signing_alg_values_supported", [signingKey.Value.Algorithm!]);
+            WriteStrings(writer, "id_token_signing_alg_values_supported", [key.PublicKey.Algorithm!]);
             WriteStrings(writer, "token_endpoint_auth_methods_supported", ["client_secret_basic", "client_secret_post"]);
             writer.WriteEndObject();
         }

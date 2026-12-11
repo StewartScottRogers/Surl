@@ -15,4 +15,9 @@ public enum ProviderRandomKind
     /// The private scalar of the made signing key.
     /// </summary>
     SigningKey,
+
+    /// <summary>
+    /// The <c>jti</c> of a JWT access token.
+    /// </summary>
+    TokenId,
 }

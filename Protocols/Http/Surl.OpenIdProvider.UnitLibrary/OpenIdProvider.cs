@@ -13,14 +13,20 @@ namespace Surl.OpenIdProvider;
 /// <param name="tokenPath">The token endpoint's path.</param>
 /// <param name="random">Where the made signing key's private scalar is drawn from; the cryptographic source when <see langword="null"/>.</param>
 /// <param name="issuer">The issuer to publish; when <see langword="null"/> the origin of the first request's listener is fixed as the issuer.</param>
+/// <param name="jwtIssuer">
+/// The signer of JWT access tokens, which the JWK Set then publishes the key of and which a Bearer login must verify against; give
+/// the same one to <paramref name="tokenEndpoint"/>. When <see langword="null"/>, <paramref name="random"/> makes a key for the JWK Set alone.
+/// </param>
 public sealed class OpenIdProvider(
     ClientCredentialsTokenEndpoint tokenEndpoint,
     OAuth2TokenBook tokens,
     string tokenPath = OpenIdProvider.DefaultTokenPath,
     IProviderRandom? random = null,
-    string? issuer = null)
+    string? issuer = null,
+    OAuth2JwtIssuer? jwtIssuer = null)
 {
-    private readonly OpenIdDocumentEndpoint documents = new(tokenPath, random ?? new CryptographicProviderRandom());
+    private readonly OpenIdDocumentEndpoint documents =
+        new(tokenPath, jwtIssuer?.SigningKey ?? new OAuth2SigningKey(random ?? new CryptographicProviderRandom()));
     private readonly object issuerGate = new();
     private string? fixedIssuer = issuer;
 
@@ -49,10 +55,11 @@ public sealed class OpenIdProvider(
     public Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? listenerOrigin = null)
     {
         var path = PathOf(request.Target);
+        var knownIssuer = FixIssuer(listenerOrigin);
 
         return string.Equals(path, tokenPath, StringComparison.Ordinal)
-            ? tokenEndpoint.AnswerAsync(request, cancellationToken)
-            : Task.FromResult(documents.Answer(request, path, FixIssuer(listenerOrigin)));
+            ? tokenEndpoint.AnswerAsync(request, cancellationToken, knownIssuer)
+            : Task.FromResult(documents.Answer(request, path, knownIssuer));
     }
 
     /// <summary>
@@ -60,11 +67,16 @@ public sealed class OpenIdProvider(
     /// </summary>
     /// <param name="token">The token as the client sent it, one byte per character.</param>
     /// <param name="principal">Who the token stands for when accepted; otherwise <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> while the book holds the token unrevoked and unexpired on the injected clock.</returns>
+    /// <returns>
+    /// <see langword="true"/> while the book holds the token unrevoked and unexpired on the injected clock; a JWT must also carry
+    /// the provider's signature, <c>typ</c> <c>at+jwt</c> and an <c>exp</c> that has not passed.
+    /// </returns>
     public bool TryAcceptToken(ReadOnlySpan<byte> token, out OAuth2Principal? principal)
     {
-        var lookup = tokens.Lookup(Encoding.Latin1.GetString(token));
-        principal = lookup.State == OAuth2TokenState.Live ? lookup.Principal : null;
+        var text = Encoding.Latin1.GetString(token);
+        var lookup = tokens.Lookup(text);
+        var isHonoured = lookup.State == OAuth2TokenState.Live && (jwtIssuer is null || !IsJwtShaped(text) || jwtIssuer.IsLiveAccessToken(text));
+        principal = isHonoured ? lookup.Principal : null;
 
         return principal is not null;
     }
@@ -76,6 +88,8 @@ public sealed class OpenIdProvider(
     /// <returns><see langword="true"/> for an expired or revoked token, <see langword="false"/> for a live or an unknown one.</returns>
     public bool IsExpiredOrRevoked(ReadOnlySpan<byte> token) =>
         tokens.Check(Encoding.Latin1.GetString(token)) is OAuth2TokenState.Expired or OAuth2TokenState.Revoked;
+
+    private static bool IsJwtShaped(string token) => token.Count(character => character == '.') == 2;
 
     private string? FixIssuer(string? listenerOrigin)
     {
