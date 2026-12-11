@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlGetsAnOAuth2TokenFromSurlTests.cs, Application/Surl.Composition.UnitTests/TlsClientLdapDirectoryConnectorTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2831 — Make two conformance and connector tests pass on Linux and macOS
 
@@ -30,3 +30,4 @@ Linux curl negotiates HTTP/2 by ALPN (ADR-0081); macOS can report an unused loop
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Linux HTTP/2 status line and macOS unreachable connect accepted
