@@ -8,7 +8,7 @@ depends-on: [BL-2684]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2685 — Add an outbound datagram seam to Surl.Protocol.Abstractions
 
@@ -40,3 +40,4 @@ This is a shared contract. That is why `touches` names the whole project: it run
 - 2026-12-11: ADR-0216 (BL-2684) decided: the seam is a connected-flow `IUdpOriginConnector` and `IUdpOriginFlow` with `InMemoryUdpOriginConnector`; the failure type is the existing `OriginConnectionException`; criterion 1 names them.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Resumed after a coordinator crash; Measure-CodeQuality.ps1 -Library Surl.Protocol.Abstractions.UnitLibrary reports 0 failing members; criteria ticked.
+- 2026-12-11: Doing -> Done. Outbound UDP seam (IUdpOriginConnector, IUdpOriginFlow, in-memory double) added; build and fast tests green; coverage measured 0 failing members.
