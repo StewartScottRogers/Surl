@@ -188,6 +188,9 @@ is the coordinator:
 - **Limits.** At most as many tasks as `task-board.ps1 capacity` allows, never two whose
   `touches` overlap, never more than 9 subagents, and everything Surl runs together under
   64 GB of RAM. The machine's 128 GB is shared with other agents.
+  Start a new lane only while fewer than 3 lanes wait for the integrate lock (count the tickets
+  `integrate-queue.ps1 list` prints; ADR-0202 Amendment 3). The coordinator takes a queue ticket and
+  the lock for its own pushes to `factory/phase-1`, as a lane does.
 - **Integration** (verify outside the lock, confirm inside it; ADR-0202). Outside the lock
   a subagent rebases onto `origin/factory/phase-1`, gets a clean whole-solution
   `dotnet build -warnaserror` and green fast tests, and records the SHA it verified
