@@ -61,3 +61,4 @@ and the `SftpSession.Writes.cs` line 21 comment is BL-2588 (it edits that file).
 ## Log
 
 - 2026-12-10: Created.
+- 2026-12-10: Backlog -> Doing.
