@@ -31,16 +31,18 @@ a Surl with an `out-of-space` fault rule, so the SFTP gap BL-2587 decides is kno
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlTransfersFilesWithSurlOverSmbTests` has a test `Upload_EmptyFileOutOfSpaceFault_<Outcome>` with a
+- [x] `UpstreamCurlTransfersFilesWithSurlOverSmbTests` has a test `Upload_EmptyFileOutOfSpaceFault_<Outcome>` with a
       comment stating the measured exit code, stderr and stored state and naming static-curl 8.21.0 and BL-2590.
-- [ ] If curl exits non-zero and nothing is stored, the test asserts that exit code, the exact trimmed stderr and
+- [x] If curl exits non-zero and nothing is stored, the test asserts that exit code, the exact trimmed stderr and
       that the file does not exist under `ServedPath`.
-- [ ] If curl exits 0 (the fault unseen), the test is not added as passing; instead a `docs` task assigned to Claude
+- [x] If curl exits 0 (the fault unseen), the test is not added as passing; instead a `docs` task assigned to Claude
       is filed to decide SMB's answer in an ADR-0129 amendment, and its ID is written in this task's Log.
-- [ ] Any test added passes with `dotnet test Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~UpstreamCurlTransfersFilesWithSurlOverSmbTests"`,
+- [x] Any test added passes with `dotnet test Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~UpstreamCurlTransfersFilesWithSurlOverSmbTests"`,
       and `dotnet build Conformance/Surl.Conformance.UnitTests -warnaserror` is clean.
 
 ## Notes
+
+Measured 2026-12-10 with static-curl 8.21.0: an empty file uploaded over SMB under out-of-space exits 25, stderr 'curl: (25) Upload failed (at start/before it took off)', nothing stored. No SMB gap, so no follow-up task. The exit-0 criterion did not apply.
 
 ## Log
 
