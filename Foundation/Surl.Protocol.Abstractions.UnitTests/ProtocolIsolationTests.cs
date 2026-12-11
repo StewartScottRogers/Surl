@@ -19,6 +19,7 @@ public sealed class ProtocolIsolationTests
     private const string Cookies = "Surl.Cookies.UnitLibrary";
     private const string Cryptography = "Surl.Cryptography.UnitLibrary";
     private const string BcryptPbkdf = "Surl.Cryptography.BcryptPbkdf.UnitLibrary";
+    private const string Blake2s = "Surl.Cryptography.Blake2s.UnitLibrary";
     private const string Blowfish = "Surl.Cryptography.Blowfish.UnitLibrary";
     private const string Cast128 = "Surl.Cryptography.Cast128.UnitLibrary";
     private const string ChaCha20 = "Surl.Cryptography.ChaCha20.UnitLibrary";
@@ -80,6 +81,7 @@ public sealed class ProtocolIsolationTests
         [Cookies] = [Abstractions],
         [Cryptography] = [],
         [BcryptPbkdf] = [Blowfish],
+        [Blake2s] = [],
         [Blowfish] = [],
         [Cast128] = [],
         [ChaCha20] = [],
@@ -244,6 +246,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Cookies)]
     [DataRow(Cryptography)]
     [DataRow(BcryptPbkdf)]
+    [DataRow(Blake2s)]
     [DataRow(Blowfish)]
     [DataRow(Cast128)]
     [DataRow(ChaCha20)]
@@ -359,6 +362,8 @@ public sealed class ProtocolIsolationTests
     [DataRow(ChaCha20, Poly1305)]
     [DataRow(Poly1305, ChaCha20)]
     [DataRow(Blowfish, BcryptPbkdf)]
+    [DataRow(Blake2s, Blowfish)]
+    [DataRow(Blake2s, Poly1305)]
     [DataRow(Cast128, Blowfish)]
     [DataRow(Kerberos, Cryptography)]
     [DataRow(Kerberos, Abstractions)]

@@ -88,6 +88,8 @@
   <Folder Name="/Cryptography/">
     <Project Path="Cryptography/Surl.Cryptography.BcryptPbkdf.UnitLibrary/Surl.Cryptography.BcryptPbkdf.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.BcryptPbkdf.UnitTests/Surl.Cryptography.BcryptPbkdf.UnitTests.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Blake2s.UnitLibrary/Surl.Cryptography.Blake2s.UnitLibrary.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Blake2s.UnitTests/Surl.Cryptography.Blake2s.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Blowfish.UnitLibrary/Surl.Cryptography.Blowfish.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Blowfish.UnitTests/Surl.Cryptography.Blowfish.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Cast128.UnitLibrary/Surl.Cryptography.Cast128.UnitLibrary.csproj" />
