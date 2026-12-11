@@ -25,7 +25,7 @@ Plan C9 (section 3), S3 in section 2.2. Moves the interpreter for upstream curl'
 - [x] The interpreter (71 library files) and its tests (64 files) are in the new projects, moved with `git mv`. NOT MET as worded for the `UpstreamTestCases/` folder: it stays where it is on Stewart's hard rule (Notes).
 - [x] Nothing names a stale path, because the data folder did not move: root CLAUDE.md, `.claude/settings.json`, `.gitattributes` and `.gitignore` stay right. `ci.yml`, `release.yml` and the folder README name the new test project (search in Notes).
 - [x] The pass rate equals the last row of `Upstream-Test-Case-Pass-Rate.md`: win-x64 ran 1205 pass, 0 fail, no newly passing case, against 1205 listed in `upstream-test-cases-passing.win-x64.txt` and a last row of 1,205. Linux and macOS come from the CI run.
-- [ ] `ci.yml` was dispatched once with `dispatch-workflow.ps1` and the run passes on Windows, Linux and macOS.
+- [x] `ci.yml` was dispatched once with `dispatch-workflow.ps1` and the run passes on Windows, Linux and macOS: run 48677167359 on 56099e8df, success in all six jobs (build and test on three systems, upstream test cases on Linux and macOS).
 - [x] `dotnet build Surl.slnx -warnaserror` is clean, fast tests pass, `ProtocolIsolationTests` pass, and `Measure-CodeQuality.ps1 -Library` for the new libraries (full assembly names) shows 100% line and branch coverage: `Surl.Conformance.UpstreamTestCases.UnitLibrary` 100/100, 493 members, 0 failing; `Surl.Conformance.UnitLibrary` 100/100, 312 members, 0 failing.
 
 ## Notes
@@ -44,4 +44,5 @@ Left for C10 (BL-2563): the Curl-port tests still use `UpstreamTestCasesAgainstS
 - 2026-12-10: Backlog -> Deferred. Waiting for Stewart's go on the project split plan
 - 2026-12-10: Deferred -> Backlog. M1 (BL-2550) decided the splits go ahead as planned
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Pushed 56099e8df (lock held 52 s, unmoved path); ci.yml dispatched, run 48677167359 passed all six jobs.
 - 2026-12-10: Subagent started 16:35 local; the move, the csproj and workflow edits and the measurements done by about 17:05.
