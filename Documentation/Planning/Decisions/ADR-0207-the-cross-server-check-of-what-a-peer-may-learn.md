@@ -151,3 +151,12 @@ and keeps the cause as `InnerException`; `DataConnectionException` and `OriginCo
 helpers that take the exception as an argument, which the scan does not read. Tests plant an operating-system message and
 check the new message does not contain it. The cost is that the engine's `TLS handshake failed: <message>` note no longer
 names, for TLS-SRP, whether the user or the password was wrong; that detail is on the inner `TlsAlertException`.
+
+## Amendment 3 (BL-2601, 2026-12-11): layer 2 names each test class by project
+
+Decided by Claude under Stewart's delegation. Every family lane named its class `PeerDisclosureTests`, one per
+`.UnitTests` project, so a `Checked` row that named the class alone passed while any one project still had it. Each row
+now lists the `.UnitTests` projects that hold its disclosure tests, and `PeerDisclosureCoverageTests` checks, per
+project, that a `PeerDisclosureTests` class is declared there and that its source mentions `PlantedPeerSecrets`. A
+further test fails when any `.UnitTests` project declares `PeerDisclosureTests` but is in no row, so a new project cannot
+add the class unlisted. A test over a temporary tree pins that a project that lost its class fails while another keeps one.

@@ -6,41 +6,46 @@ namespace Surl.Composition.UnitTests;
 /// <summary>
 /// The check that spans every registered protocol server (NFR-019, ADR-0207 layer 2): each scheme of
 /// <see cref="ProtocolServerRegistrations.Original"/> and <see cref="ExtendedProtocolServers.Registrations"/>
-/// is in the tables below with the test classes that plant a path, a user name, an exception message and a
-/// version string behind its failure paths and prove none reaches the peer, or with the reason it has no peer
-/// to tell, or with the task that adds its check. A server added later has no row, so these tests fail until
-/// its author gives it one.
+/// is in the tables below with the test projects whose <c>PeerDisclosureTests</c> class plants a path, a user
+/// name, an exception message and a version string behind its failure paths and proves none reaches the peer,
+/// or with the reason it has no peer to tell, or with the task that adds its check. A server added later has no
+/// row, so these tests fail until its author gives it one. A class is found by project and name together
+/// (ADR-0207 amendment 3), so deleting it from one project fails even while another project still has one.
 /// </summary>
 [TestClass]
 public sealed class PeerDisclosureCoverageTests
 {
     private const string PlantedValuesClass = "PlantedPeerSecrets";
 
-    /// <summary>Servers proven to tell a peer none of the planted values, with the test classes that prove it.</summary>
-    private static readonly (string[] Schemes, string[] TestClasses)[] Checked =
+    private const string DisclosureTestClass = "PeerDisclosureTests";
+
+    /// <summary>Servers proven to tell a peer none of the planted values, with the test projects whose <c>PeerDisclosureTests</c> class proves it.</summary>
+    private static readonly (string[] Schemes, string[] TestProjects)[] Checked =
     [
-        (["http", "https", "ws", "wss", "rtsp"], ["PeerDisclosureTests"]),
-        (["amqp", "amqps", "amqp1", "amqp1s", "kafka", "kafkas", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "stomp", "stomps", "xmpp", "xmpps", "redis", "rediss"], ["PeerDisclosureTests"]),
-        (["s3", "az", "abfs", "abfss", "gs", "oci", "dns"], ["PeerDisclosureTests"]),
-        (["ldap", "ldaps"], ["PeerDisclosureTests"]),
-        (["mqtt", "mqtts"], ["PeerDisclosureTests"]),
-        (["socks4", "socks4a", "socks5", "socks5h"], ["PeerDisclosureTests"]),
-        (["telnet"], ["PeerDisclosureTests"]),
-        (["ftp", "ftps"], ["PeerDisclosureTests"]),
-        (["smtp", "smtps"], ["PeerDisclosureTests"]),
-        (["imap", "imaps"], ["PeerDisclosureTests"]),
-        (["pop3", "pop3s"], ["PeerDisclosureTests"]),
-        (["dict"], ["PeerDisclosureTests"]),
-        (["gopher", "gophers"], ["PeerDisclosureTests"]),
-        (["tftp"], ["PeerDisclosureTests"]),
-        (["smb", "smbs"], ["PeerDisclosureTests"]),
-        (["scp", "sftp"], ["PeerDisclosureTests"]),
-        (["grpc", "grpcs"], ["PeerDisclosureTests"]),
-        (["signalr", "signalrs"], ["PeerDisclosureTests"]),
-        (["socketio", "socketios"], ["PeerDisclosureTests"]),
-        (["mcp", "mcps"], ["PeerDisclosureTests"]),
-        (["webtransport"], ["PeerDisclosureTests"]),
-        (["coap", "coaps"], ["PeerDisclosureTests"]),
+        (["http", "https", "ws", "wss", "rtsp"], ["Surl.Protocol.Http.UnitTests", "Surl.Protocol.HttpProxy.UnitTests", "Surl.Protocol.Ws.UnitTests", "Surl.Protocol.Rtsp.UnitTests"]),
+        (["amqp", "amqps", "amqp1", "amqp1s", "kafka", "kafkas", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "stomp", "stomps", "xmpp", "xmpps", "redis", "rediss"],
+            ["Surl.Extended.Protocol.Amqp0.UnitTests", "Surl.Extended.Protocol.Amqp1.UnitTests", "Surl.Extended.Protocol.Kafka.UnitTests", "Surl.Extended.Protocol.Mqtt5.UnitTests", "Surl.Extended.Protocol.Nats.UnitTests", "Surl.Extended.Protocol.Stomp.UnitTests", "Surl.Extended.Protocol.Xmpp.UnitTests", "Surl.Extended.Protocol.Redis.UnitTests"]),
+        (["s3", "az", "abfs", "abfss", "gs", "oci", "dns"],
+            ["Surl.Extended.Protocol.S3.UnitTests", "Surl.Extended.Protocol.AzureStorage.UnitTests", "Surl.Extended.Protocol.GoogleCloudStorage.UnitTests", "Surl.Extended.Protocol.OciRegistry.UnitTests", "Surl.Extended.Protocol.DnsQuery.UnitTests"]),
+        (["ldap", "ldaps"], ["Surl.Protocol.Ldap.UnitTests"]),
+        (["mqtt", "mqtts"], ["Surl.Protocol.Mqtt.UnitTests"]),
+        (["socks4", "socks4a", "socks5", "socks5h"], ["Surl.Protocol.Socks.UnitTests"]),
+        (["telnet"], ["Surl.Protocol.Telnet.UnitTests"]),
+        (["ftp", "ftps"], ["Surl.Protocol.Ftp.UnitTests"]),
+        (["smtp", "smtps"], ["Surl.Protocol.Smtp.UnitTests"]),
+        (["imap", "imaps"], ["Surl.Protocol.Imap.UnitTests"]),
+        (["pop3", "pop3s"], ["Surl.Protocol.Pop3.UnitTests"]),
+        (["dict"], ["Surl.Protocol.Dict.UnitTests"]),
+        (["gopher", "gophers"], ["Surl.Protocol.Gopher.UnitTests"]),
+        (["tftp"], ["Surl.Protocol.Tftp.UnitTests"]),
+        (["smb", "smbs"], ["Surl.Protocol.Smb.UnitTests"]),
+        (["scp", "sftp"], ["Surl.Protocol.Ssh.UnitTests"]),
+        (["grpc", "grpcs"], ["Surl.Extended.Protocol.Grpc.UnitTests"]),
+        (["signalr", "signalrs"], ["Surl.Extended.Protocol.SignalR.UnitTests"]),
+        (["socketio", "socketios"], ["Surl.Extended.Protocol.SocketIo.UnitTests"]),
+        (["mcp", "mcps"], ["Surl.Extended.Protocol.McpServer.UnitTests"]),
+        (["webtransport"], ["Surl.Extended.Protocol.WebTransport.UnitTests"]),
+        (["coap", "coaps"], ["Surl.Extended.Protocol.Coap.UnitTests"]),
     ];
 
     /// <summary>Servers with no peer to tell anything to, each with why.</summary>
@@ -85,29 +90,52 @@ public sealed class PeerDisclosureCoverageTests
     }
 
     [TestMethod]
-    public void EveryCheckedTestClass_ExistsInATestProject()
+    public void EveryCheckedTestProject_DeclaresTheDisclosureTestClass()
     {
-        var sources = TestSourceFiles().Select(File.ReadAllText).ToArray();
+        var problems = ProjectsWithoutTheDisclosureClass(FindRepositoryRoot(), CheckedTestProjects());
 
-        foreach (var name in CheckedTestClassNames())
-        {
-            Assert.IsTrue(sources.Any(DeclaresClass(name).IsMatch), $"No test class {name} exists in any .UnitTests project.");
-        }
+        Assert.IsEmpty(problems, "Named in Checked but without a " + DisclosureTestClass + " class: " + string.Join(", ", problems));
     }
 
     [TestMethod]
-    public void EveryCheckedTestClass_MentionsThePlantedValues()
+    public void EveryCheckedTestProject_MentionsThePlantedValues()
     {
-        var sources = TestSourceFiles().Select(File.ReadAllText).ToArray();
+        var problems = ProjectsWhoseClassIgnoresThePlantedValues(FindRepositoryRoot(), CheckedTestProjects());
 
-        foreach (var name in CheckedTestClassNames())
+        Assert.IsEmpty(problems, $"Named in Checked but its {DisclosureTestClass} source does not mention {PlantedValuesClass}: " + string.Join(", ", problems));
+    }
+
+    [TestMethod]
+    public void EveryDisclosureTestClassInTheRepository_IsNamedInChecked()
+    {
+        var named = CheckedTestProjects().ToHashSet(StringComparer.Ordinal);
+
+        var unnamed = ProjectsDeclaringTheDisclosureClass(FindRepositoryRoot()).Where(project => !named.Contains(project)).ToArray();
+
+        Assert.IsEmpty(unnamed, "Declares " + DisclosureTestClass + " but is in no Checked row: " + string.Join(", ", unnamed));
+    }
+
+    [TestMethod]
+    public void ProjectsWithoutTheDisclosureClass_NamesAProjectThatLostItsClassWhileAnotherKeepsOne()
+    {
+        var root = Directory.CreateTempSubdirectory("peer-disclosure-coverage-").FullName;
+        try
         {
-            var declaration = DeclaresClass(name);
-            var source = sources.FirstOrDefault(declaration.IsMatch);
+            WriteTestProject(root, "Kept.UnitTests", "public sealed class PeerDisclosureTests { PlantedPeerSecrets x; }");
+            WriteTestProject(root, "Lost.UnitTests", "public sealed class SomethingElseTests { }");
+            WriteTestProject(root, "Silent.UnitTests", "public sealed class PeerDisclosureTests { }");
 
-            Assert.IsTrue(
-                source is not null && source.Contains(PlantedValuesClass, StringComparison.Ordinal),
-                $"{name} is named in Checked but its source does not mention {PlantedValuesClass}.");
+            CollectionAssert.AreEqual(
+                new[] { "Lost.UnitTests", "Missing.UnitTests" },
+                ProjectsWithoutTheDisclosureClass(root, ["Kept.UnitTests", "Lost.UnitTests", "Missing.UnitTests", "Silent.UnitTests"]));
+            CollectionAssert.AreEqual(
+                new[] { "Lost.UnitTests", "Missing.UnitTests", "Silent.UnitTests" },
+                ProjectsWhoseClassIgnoresThePlantedValues(root, ["Kept.UnitTests", "Lost.UnitTests", "Missing.UnitTests", "Silent.UnitTests"]));
+            CollectionAssert.AreEqual(new[] { "Kept.UnitTests", "Silent.UnitTests" }, ProjectsDeclaringTheDisclosureClass(root).ToArray());
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
         }
     }
 
@@ -124,16 +152,44 @@ public sealed class PeerDisclosureCoverageTests
         }
     }
 
-    private static IEnumerable<string> CheckedTestClassNames() =>
-        Checked.SelectMany(row => row.TestClasses).Distinct(StringComparer.Ordinal);
+    private static void WriteTestProject(string root, string project, string source)
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(root, "Category", project)).FullName;
+        File.WriteAllText(Path.Combine(directory, "PeerDisclosureTests.cs"), source);
+    }
 
-    private static Regex DeclaresClass(string name) => new(@"\bclass " + name + @"\b");
+    private static string[] CheckedTestProjects() =>
+        Checked.SelectMany(row => row.TestProjects).Distinct(StringComparer.Ordinal).ToArray();
 
-    private static IEnumerable<string> TestSourceFiles() =>
-        Directory.EnumerateDirectories(FindRepositoryRoot(), "*.UnitTests", SearchOption.AllDirectories)
+    private static string[] ProjectsWithoutTheDisclosureClass(string root, IEnumerable<string> projects) =>
+        projects.Where(project => !DisclosureSources(root, project).Any()).Order(StringComparer.Ordinal).ToArray();
+
+    private static string[] ProjectsWhoseClassIgnoresThePlantedValues(string root, IEnumerable<string> projects) =>
+        projects
+            .Where(project => !DisclosureSources(root, project).Any(source => source.Contains(PlantedValuesClass, StringComparison.Ordinal)))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+    private static IEnumerable<string> ProjectsDeclaringTheDisclosureClass(string root) =>
+        TestProjectDirectories(root)
+            .Where(directory => DisclosureSourcesIn(directory).Any())
+            .Select(directory => Path.GetFileName(directory))
+            .Order(StringComparer.Ordinal);
+
+    private static IEnumerable<string> DisclosureSources(string root, string project) =>
+        TestProjectDirectories(root)
+            .Where(directory => string.Equals(Path.GetFileName(directory), project, StringComparison.Ordinal))
+            .SelectMany(DisclosureSourcesIn);
+
+    private static IEnumerable<string> DisclosureSourcesIn(string projectDirectory) =>
+        Directory.EnumerateFiles(projectDirectory, "*.cs", SearchOption.TopDirectoryOnly)
+            .Select(File.ReadAllText)
+            .Where(source => Regex.IsMatch(source, @"^[ \t]*(\w+[ \t]+)*class " + DisclosureTestClass + @"\b", RegexOptions.Multiline));
+
+    private static IEnumerable<string> TestProjectDirectories(string root) =>
+        Directory.EnumerateDirectories(root, "*.UnitTests", SearchOption.AllDirectories)
             .Where(directory => !directory.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !directory.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .SelectMany(directory => Directory.EnumerateFiles(directory, "*.cs", SearchOption.TopDirectoryOnly));
+                && !directory.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
     private static string FindRepositoryRoot()
     {
