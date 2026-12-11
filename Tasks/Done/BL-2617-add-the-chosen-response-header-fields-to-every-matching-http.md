@@ -8,7 +8,7 @@ depends-on: [BL-2616]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2617 — Add the chosen response header fields to every matching HTTP answer
 
@@ -31,11 +31,11 @@ Stand-in: the fields are fixed configuration. There is no store and no event bey
 
 ## Acceptance criteria
 
-- [ ] ResponseHeaderDefinition (pattern and field, ADR-0209 decision 2) and ResponseHeaderHandler, a decorator beside CookieHandler, in `Surl.Protocol.Http.UnitLibrary`: `*`, a literal path and a `/api/*` pattern each matched by a test, the query ignored. Matching fields are appended after the answer's own, in order, a repeated name stays two lines (tests).
-- [ ] A served file, a scripted route and each refusal kind ADR-0209 names get the matching fields over HTTP/1.1. Tests in the `HttpRequestAnswererTests` partials prove each one.
-- [ ] The same fields reach an HTTP/2 answer and an HTTP/3 answer, lower-cased as those versions require (tests).
-- [ ] A request whose path matches no pattern gets an answer byte for byte as before (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [x] ResponseHeaderDefinition (pattern and field, ADR-0209 decision 2) and ResponseHeaderHandler, a decorator beside CookieHandler, in `Surl.Protocol.Http.UnitLibrary`: `*`, a literal path and a `/api/*` pattern each matched by a test, the query ignored. Matching fields are appended after the answer's own, in order, a repeated name stays two lines (tests).
+- [x] A served file, a scripted route and each refusal kind ADR-0209 names get the matching fields over HTTP/1.1. Tests in the `HttpRequestAnswererTests` partials prove each one.
+- [x] The same fields reach an HTTP/2 answer and an HTTP/3 answer, lower-cased as those versions require (tests).
+- [x] A request whose path matches no pattern gets an answer byte for byte as before (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -44,3 +44,4 @@ Stand-in: the fields are fixed configuration. There is no store and no event bey
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0209 decided: decorator as CookieHandler; appended after existing fields, never replaced; every answer the handler gives (files, routes, 304, 4xx/5xx, HEAD); not pre-parse 400s, fault drops or the proxy.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ResponseHeaderDefinition and ResponseHeaderHandler added; HTTP/1.1, HTTP/2, HTTP/3 tested; Http library 100/100 coverage
