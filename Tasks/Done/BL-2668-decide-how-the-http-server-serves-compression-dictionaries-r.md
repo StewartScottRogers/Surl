@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0214-the-http-server-serves-compression-dictionaries.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2668 — Decide how the HTTP server serves compression dictionaries (RFC 9842)
 
@@ -45,3 +45,4 @@ Decide whether the encoders really use the dictionary as a prefix (smaller outpu
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0214 decides compression-dictionary serving; files BL-2832 to BL-2835
