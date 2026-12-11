@@ -4,7 +4,7 @@ using Surl.Core;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// Each content operation run by name through <see cref="ComposedStores.RunOperationAsync"/> gives the answer, events
@@ -18,7 +18,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task DescribeStores_TheContentStore_ListsItsSixOperationsWithTheirKinds()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
 
         var content = serving.Stores.DescribeStores().Single(store => store.Store == StoreName.Content);
 
@@ -33,7 +33,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task PutFile_AWrittenAHiddenAndATooLargeFile_GiveTheTypedMembersAnswersAndEvents()
     {
-        await using var serving = await ComposeAsync("--max-filesize", "4");
+        await using var serving = Create(maxUploadBytes: 4);
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
 
         var written = await RunAsync(serving, "put_file", Args(("request_path", Text("/a.txt")), ("contents", Bytes("abc"))));
@@ -52,7 +52,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task ReadFile_AFileAMissingOneAHiddenOneAndABadPath_MatchTheTypedMember()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         await SeedAsync(serving, "/f.txt", "hello");
 
         var found = await RunAsync(serving, "read_file", Args(("request_path", Text("/f.txt"))));
@@ -72,7 +72,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task ReadFile_AFilePastTheBound_IsTooLargeAndAWriterSeesNoBytes()
     {
-        await using var serving = await ComposeAsync("--max-filesize", "20000000");
+        await using var serving = Create(maxUploadBytes: 20000000);
         await using var big = new MemoryStream(new byte[ComposedStores.MaxReadBytes + 1]);
         Assert.AreEqual(ContentUploadResult.Written, await serving.Stores.SeedFileAsync("/big.bin", big, TestContext.CancellationToken));
 
@@ -85,7 +85,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task ListFolder_FilesFoldersACursorAndABadLimit_MatchTheTypedMember()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         await SeedAsync(serving, "/d/a", "12");
         await SeedAsync(serving, "/d/b", "3");
         _ = serving.Stores.SeedFolder("/d/sub");
@@ -113,7 +113,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task ListFolder_AnEntryWithNoSize_LeavesByteCountOut()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         _ = serving.Stores.SeedFolder("/d/sub");
 
         var typed = serving.Stores.ListFolder("/d", null, 100, TestContext.CancellationToken).Value!;
@@ -125,7 +125,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task DeleteFile_AFileAnAbsentOneAndABadPath_MatchTheTypedMemberAndPublishDeleted()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         await SeedAsync(serving, "/f.txt", "x");
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
 
@@ -146,7 +146,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task SetReadOnly_AReadOnlyFile_RefusesAWriteAndAWritableOneAcceptsIt()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         await SeedAsync(serving, "/f.txt", "x");
 
         var locked = await RunAsync(serving, "set_read_only", Args(("request_path", Text("/f.txt")), ("is_read_only", StoreArgumentValue.Flag(true))));
@@ -166,7 +166,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task CreateFolder_AFolderAndAHiddenOne_MatchTheTypedMember()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
 
         var made = await RunAsync(serving, "create_folder", Args(("request_path", Text("/made"))));
         var again = await RunAsync(serving, "create_folder", Args(("request_path", Text("/made"))));
@@ -180,7 +180,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task ContentStore_ResetSnapshotAndRestore_StillGoThroughTheRegistration()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         await SeedAsync(serving, "/f.txt", "x");
 
         var snapshot = await serving.Stores.TakeSnapshotAsync(TestContext.CancellationToken);
@@ -195,7 +195,7 @@ public sealed class ContentStoreOperationsTests
     [TestMethod]
     public async Task ContentStore_LoadAndSave_DoNothingYet()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         var content = serving.Stores.RegisteredStores.Single(store => store.Name == StoreName.Content);
         var folder = new InMemoryStoreFolder();
 
@@ -216,27 +216,21 @@ public sealed class ContentStoreOperationsTests
     private static Dictionary<string, StoreArgumentValue> Args(params (string Name, StoreArgumentValue Value)[] arguments) =>
         arguments.ToDictionary(argument => argument.Name, argument => argument.Value);
 
-    private async Task<string> RunAsync(ComposedServing serving, string operation, IReadOnlyDictionary<string, StoreArgumentValue> arguments)
+    private async Task<string> RunAsync(TestStoreInstance serving, string operation, IReadOnlyDictionary<string, StoreArgumentValue> arguments)
     {
         var writer = new TextResultWriter();
         await serving.Stores.RunOperationAsync(StoreName.Content, operation, arguments, writer, TestContext.CancellationToken);
         return writer.ToString();
     }
 
-    private async Task SeedAsync(ComposedServing serving, string path, string text)
+    private async Task SeedAsync(TestStoreInstance serving, string path, string text)
     {
         await using var contents = new MemoryStream(Encoding.ASCII.GetBytes(text));
         Assert.AreEqual(ContentUploadResult.Written, await serving.Stores.SeedFileAsync(path, contents, TestContext.CancellationToken));
     }
 
-    private async Task<ComposedServing> ComposeAsync(params string[] options)
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            StartTestSeams.Parse([.. options, "--allow-anonymous", "http://127.0.0.1:0/"]),
-            new StartTestSeams().Seams with { ContentWithoutDataDirectory = new InMemoryContentFileSystem(TimeProvider.System) },
-            TestContext.CancellationToken);
-        return start.Serving!;
-    }
+    private static TestStoreInstance Create(long? maxUploadBytes = null) =>
+        TestStoreInstance.Create(allowAnonymous: true, maxUploadBytes: maxUploadBytes ?? ExchangeLimits.Default.MaxUploadBytes);
 
     private sealed class TextResultWriter : IStoreResultWriter
     {

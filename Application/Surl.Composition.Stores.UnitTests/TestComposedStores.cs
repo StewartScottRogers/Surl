@@ -19,10 +19,12 @@ internal static class TestComposedStores
         MessageBus.MessageBus bus,
         AccountBook accounts,
         long maxSnapshotBytes = ComposedStores.DefaultMaxSnapshotBytes,
-        IReadOnlyList<ISurlStore>? additionalRegistrations = null)
+        IReadOnlyList<ISurlStore>? additionalRegistrations = null,
+        AccountBook? proxyAccounts = null,
+        ISurlEventPublisher? events = null)
     {
         var registry = new StoreRegistry();
-        CoreStoreRegistrations.AddTo(registry, content, metadataIndex, mail, bus, accounts, null, DiscardingSurlEventPublisher.Instance, TimeProvider.System);
+        CoreStoreRegistrations.AddTo(registry, content, metadataIndex, mail, bus, accounts, proxyAccounts, events ?? DiscardingSurlEventPublisher.Instance, TimeProvider.System);
         foreach (var store in additionalRegistrations ?? [])
         {
             registry.AddBuiltIn(store);

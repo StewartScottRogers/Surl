@@ -1,9 +1,10 @@
 using System.Text;
-using Surl.Cli;
+using Surl.Authentication;
 using Surl.Core;
+using Surl.Extended.Protocol.Redis;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// The Redis keyspace's <c>set_key</c>, <c>read_key</c> and <c>list_keys</c> operations run through
@@ -13,14 +14,12 @@ namespace Surl.Composition;
 [TestClass]
 public sealed class RedisKeyspaceStoreOperationsTests
 {
-    private const string ListenUrl = "redis://127.0.0.1:6379";
-
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
     public async Task DescribeStores_Keyspace_ListsItsThreeOperationsWithKinds()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
 
         var keyspace = serving.Stores.DescribeStores().Single(description => description.Store == StoreName.Keyspace);
 
@@ -33,7 +32,7 @@ public sealed class RedisKeyspaceStoreOperationsTests
     [TestMethod]
     public async Task SetKey_ThroughRunOperation_SeedsTheKeyTheTypedMemberReadsAndPublishesSeeded()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
 
         await RunAsync(serving, "set_key", SetKeyArguments("k", "v"), new TextWriterOfResult());
@@ -49,7 +48,7 @@ public sealed class RedisKeyspaceStoreOperationsTests
     [TestMethod]
     public async Task SetKey_WithKeepOnReset_SurvivesAResetAndWithoutItIsDropped()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         var kept = SetKeyArguments("kept", "yes");
         kept["keep_on_reset"] = StoreArgumentValue.Flag(true);
         kept["expiry_milliseconds"] = StoreArgumentValue.Integer(60_000);
@@ -65,7 +64,7 @@ public sealed class RedisKeyspaceStoreOperationsTests
     [TestMethod]
     public async Task SetKey_ARefusedSeed_IsAnArgumentOrOperationRefusalAndChangesNothing()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         var emptyKey = SetKeyArguments("x", "v");
         emptyKey["key"] = StoreArgumentValue.Bytes(default);
         var badDatabase = SetKeyArguments("x", "v");
@@ -85,7 +84,7 @@ public sealed class RedisKeyspaceStoreOperationsTests
     [TestMethod]
     public async Task ReadKey_AStringAndAListKey_WriteTheTypedMembersFacts()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         var withExpiry = SetKeyArguments("s", "text");
         withExpiry["expiry_milliseconds"] = StoreArgumentValue.Integer(60_000);
         await RunAsync(serving, "set_key", withExpiry, new TextWriterOfResult());
@@ -108,12 +107,28 @@ public sealed class RedisKeyspaceStoreOperationsTests
     [TestMethod]
     public async Task ReadKey_AKeyOfAnotherType_WritesNoValue()
     {
-        var (serving, factory) = await ComposeWithFactoryAsync();
-        await using var running = serving;
-        await ExchangeAsync(running, factory, "RPUSH lst a\r\nQUIT\r\n");
+        var clock = TimeProvider.System;
+        var keyspace = new RedisKeyspace(clock, DiscardingSurlEventPublisher.Instance);
+        await using var instance = TestStoreInstance.Create(allowAnonymous: true);
+        var policy = new AuthenticationPolicy(
+            new AuthenticationSettings(new AccountBook([]), AllowAnonymous: true, AllowPlaintextAuthentication: false, AuthenticationMethods.DefaultAccepted),
+            [],
+            clock);
+        var server = new RedisServer(policy, keyspace, instance.Bus);
+        var connection = new InMemoryConnection([Encoding.ASCII.GetBytes("RPUSH lst a\r\nQUIT\r\n")]);
+        var context = new ExchangeContext(
+            1, new ListenUrl("redis", "127.0.0.1", 6379), connection.LocalEndPoint, connection.RemoteEndPoint, new RecordingExchangeLog(), clock, TestContext.CancellationToken);
+        await server.ServeAsync(connection, context);
+        var stores = TestComposedStores.Create(
+            instance.Content,
+            instance.MetadataIndex,
+            instance.Mail,
+            instance.Bus,
+            instance.Accounts,
+            additionalRegistrations: [RedisKeyspaceStoreRegistration.For(keyspace)]);
         var written = new TextWriterOfResult();
 
-        await RunAsync(running, "read_key", Key("lst"), written);
+        await stores.RunOperationAsync(StoreName.Keyspace, "read_key", Key("lst"), written, TestContext.CancellationToken);
 
         StringAssert.Contains(written.Text, "type=list");
         Assert.IsFalse(written.Text.Contains("value=", StringComparison.Ordinal));
@@ -122,7 +137,7 @@ public sealed class RedisKeyspaceStoreOperationsTests
     [TestMethod]
     public async Task ReadKey_AbsentKeyOrBadDatabase_IsRefusedWithTheTypedMembersReason()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         var badDatabase = Key("k");
         badDatabase["database"] = StoreArgumentValue.Integer(99);
 
@@ -136,7 +151,7 @@ public sealed class RedisKeyspaceStoreOperationsTests
     [TestMethod]
     public async Task ListKeys_WritesEachKeyInOrderWithItsFactsAndHasMore()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         foreach (var name in new[] { "a", "b", "c" })
         {
             await RunAsync(serving, "set_key", SetKeyArguments(name, name), new TextWriterOfResult());
@@ -167,7 +182,7 @@ public sealed class RedisKeyspaceStoreOperationsTests
     [TestMethod]
     public async Task ListKeys_ABadLimitOrDatabase_IsRefusedWithTheTypedMembersReason()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         var noLimit = ListArguments();
         noLimit["limit"] = StoreArgumentValue.Integer(0);
         var hugeLimit = ListArguments();
@@ -185,12 +200,7 @@ public sealed class RedisKeyspaceStoreOperationsTests
     [TestMethod]
     public async Task RunOperation_WithNoRedisListenUrl_IsRefusedAsNoStoreHeldAndTheTypedMembersKeepTheirAnswers()
     {
-        var start = await SurlServerComposition.ComposeAsync(
-            CommandLineParser.Parse(["--allow-anonymous", "http://127.0.0.1:0"], []).CommandLine!,
-            new StartTestSeams(new FakeListenerFactory()).Seams,
-            TestContext.CancellationToken);
-        Assert.IsNull(start.Failure);
-        await using var serving = start.Serving!;
+        await using var serving = TestStoreInstance.Create(allowAnonymous: true);
 
         var refusal = await Assert.ThrowsExactlyAsync<StoreNotFoundException>(() => RunAsync(serving, "read_key", Key("k"), new TextWriterOfResult()));
 
@@ -212,32 +222,10 @@ public sealed class RedisKeyspaceStoreOperationsTests
     private static Dictionary<string, StoreArgumentValue> ListArguments() =>
         new() { ["database"] = StoreArgumentValue.Integer(0), ["pattern"] = StoreArgumentValue.Text("*") };
 
-    private Task RunAsync(ComposedServing serving, string operation, Dictionary<string, StoreArgumentValue> arguments, IStoreResultWriter writer) =>
+    private Task RunAsync(TestStoreInstance serving, string operation, Dictionary<string, StoreArgumentValue> arguments, IStoreResultWriter writer) =>
         serving.Stores.RunOperationAsync(StoreName.Keyspace, operation, arguments, writer, TestContext.CancellationToken);
 
-    private async Task<ComposedServing> ComposeAsync() => (await ComposeWithFactoryAsync()).Serving;
-
-    private async Task<(ComposedServing Serving, FakeListenerFactory Factory)> ComposeWithFactoryAsync()
-    {
-        var factory = new FakeListenerFactory();
-        var start = await SurlServerComposition.ComposeAsync(
-            CommandLineParser.Parse(["--allow-anonymous", ListenUrl], ["redis", "rediss"]).CommandLine!,
-            new StartTestSeams(factory).Seams with { AreExtensionsTurnedOn = true },
-            TestContext.CancellationToken);
-        Assert.IsNull(start.Failure);
-        return (start.Serving!, factory);
-    }
-
-    private async Task ExchangeAsync(ComposedServing serving, FakeListenerFactory factory, string request)
-    {
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        var serve = serving.ServeAsync(StartTestSeams.Outputs(TextWriter.Null), stop.Token);
-        var connection = new FakeConnection(Encoding.ASCII.GetBytes(request));
-        await factory.ConnectionsFor(ListenUrl).WriteAsync(connection, TestContext.CancellationToken);
-        await connection.Disposed.Task.WaitAsync(TestContext.CancellationToken);
-        await stop.CancelAsync();
-        await serve;
-    }
+    private static TestStoreInstance Create() => TestStoreInstance.Create(allowAnonymous: true, withKeyspace: true);
 
     // Records every member written as name=value, lists as [ ... ], so a test can read what an operation wrote.
     private sealed class TextWriterOfResult : IStoreResultWriter

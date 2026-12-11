@@ -1,10 +1,9 @@
 using System.Text;
-using Surl.Cli;
 using Surl.Content;
 using Surl.MailStore;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// <c>MailStoreRegistration.LoadAsync</c> loads the mail store through the <see cref="IStoreFolder"/> seam from the
@@ -13,15 +12,13 @@ namespace Surl.Composition;
 [TestClass]
 public sealed class MailStoreLoadTests
 {
-    private const string Url = "imap://127.0.0.1:0/";
-
     public TestContext TestContext { get; set; } = null!;
 
     private CancellationToken Token => TestContext.CancellationToken;
 
     private static string MailFolderPath => Path.Join(InMemoryContentFileSystem.RootPath, ".surl", "mail");
 
-    private static SurlCommandLine CommandLine() => StartTestSeams.Parse(Url);
+    private static MailStoreSettings Settings() => new(false, ExchangeLimits.Default.MaxUploadBytes, false);
 
     private static StoreLoadContext ContextOver(InMemoryContentFileSystem fileSystem, bool isDurable = true) => new(
         ContentFileSystemStoreFolder.ForStore(fileSystem, InMemoryContentFileSystem.RootPath, "mail", isDurable),
@@ -45,9 +42,9 @@ public sealed class MailStoreLoadTests
         return fileSystem;
     }
 
-    private Task<MailboxStore> LoadAsync(StoreLoadContext context, SurlCommandLine commandLine, MailDomainConfiguration? mailDomains = null) =>
+    private Task<MailboxStore> LoadAsync(StoreLoadContext context, MailStoreSettings settings, MailDomainConfiguration? mailDomains = null) =>
         MailStoreRegistration.LoadAsync(
-            context, new MailStoreSettings(commandLine.AllowAnonymous, commandLine.Limits.MaxUploadBytes, commandLine.DeliveredTo), ["ann"], TimeProvider.System, DiscardingSurlEventPublisher.Instance, EmptyFaultPlan.Instance, Token, mailDomains);
+            context, settings, ["ann"], TimeProvider.System, DiscardingSurlEventPublisher.Instance, EmptyFaultPlan.Instance, Token, mailDomains);
 
     private static List<(uint Uid, byte[] Bytes)> MessagesOf(MailboxStore store)
     {
@@ -65,7 +62,7 @@ public sealed class MailStoreLoadTests
     {
         var fileSystem = await FileSystemHoldingTwoMessagesAsync();
 
-        var store = await LoadAsync(ForeignContextOver(fileSystem), CommandLine());
+        var store = await LoadAsync(ForeignContextOver(fileSystem), Settings());
 
         var messages = MessagesOf(store);
         Assert.HasCount(2, messages);
@@ -76,11 +73,11 @@ public sealed class MailStoreLoadTests
     public async Task LoadAsync_AFolderOnTheContentFileSystem_SavesLaterDeliveriesToItsFiles()
     {
         var fileSystem = await FileSystemHoldingTwoMessagesAsync();
-        var store = await LoadAsync(ContextOver(fileSystem), CommandLine());
+        var store = await LoadAsync(ContextOver(fileSystem), Settings());
 
         Assert.AreEqual(MailStoreOutcome.Succeeded, store.Seed("<ann@x>", "third message"u8).Delivery);
         await store.SaveChangesAsync(Token);
-        var reloaded = await LoadAsync(ContextOver(fileSystem), CommandLine());
+        var reloaded = await LoadAsync(ContextOver(fileSystem), Settings());
 
         Assert.HasCount(3, MessagesOf(reloaded));
     }
@@ -88,7 +85,7 @@ public sealed class MailStoreLoadTests
     [TestMethod]
     public async Task LoadAsync_NoFiles_IsAnEmptyStoreWithTheCommandLinesSettings()
     {
-        var store = await LoadAsync(ContextOver(new InMemoryContentFileSystem(TimeProvider.System), isDurable: false), CommandLine() with { DeliveredTo = true });
+        var store = await LoadAsync(ContextOver(new InMemoryContentFileSystem(TimeProvider.System), isDurable: false), Settings() with { DeliveredTo = true });
 
         Assert.IsEmpty(MessagesOf(store));
         Assert.IsTrue(store.DeliveredToEnabled);
@@ -104,7 +101,7 @@ public sealed class MailStoreLoadTests
         }
 
 
-        var exception = await Assert.ThrowsExactlyAsync<StoreLoadException>(() => LoadAsync(ForeignContextOver(fileSystem), CommandLine()));
+        var exception = await Assert.ThrowsExactlyAsync<StoreLoadException>(() => LoadAsync(ForeignContextOver(fileSystem), Settings()));
 
         Assert.AreEqual(Path.Join(MailFolderPath, MailStoreFiles.IndexFileName), exception.FilePath);
         Assert.AreEqual(MailStoreFiles.MalformedIndexReason, exception.Reason);
@@ -119,26 +116,10 @@ public sealed class MailStoreLoadTests
             await index.WriteAsync("garbage"u8.ToArray(), Token);
         }
 
-        var exception = await Assert.ThrowsExactlyAsync<StoreLoadException>(() => LoadAsync(ContextOver(fileSystem), CommandLine()));
+        var exception = await Assert.ThrowsExactlyAsync<StoreLoadException>(() => LoadAsync(ContextOver(fileSystem), Settings()));
 
         Assert.AreEqual(Path.Join(MailFolderPath, MailStoreFiles.IndexFileName), exception.FilePath);
         Assert.AreEqual(MailStoreFiles.MalformedIndexReason, exception.Reason);
-    }
-
-    [TestMethod]
-    public async Task LoadAsync_ARouteTheStoreRefuses_ThrowsMailRouteException()
-    {
-        var commandLine = MailboxCompositionTests.WithMail(
-            CommandLine(), ["example.com"], [new ConfiguredMailbox("ann@example.com", "a", null)]) with
-        {
-            MailCatchAlls = [new ConfiguredMailCatchAll("example.com", "x@elsewhere.example")],
-        };
-        var domains = MailboxComposition.Compose(commandLine, _ => throw new FileNotFoundException(), [], ["gopher"]).Composition!.MailDomains;
-
-        var exception = await Assert.ThrowsExactlyAsync<MailRouteException>(
-            () => LoadAsync(ForeignContextOver(new InMemoryContentFileSystem(TimeProvider.System)), commandLine, domains));
-
-        StringAssert.StartsWith(MailboxComposition.DescribeRouteFailure(exception), "(2) ");
     }
 
     [TestMethod]
@@ -149,7 +130,7 @@ public sealed class MailStoreLoadTests
         Exception failure = isAccessDenied ? new UnauthorizedAccessException("Access is denied.") : new IOException("The disk failed.");
 
         var exception = await Assert.ThrowsExactlyAsync<StoreLoadException>(
-            () => LoadAsync(new StoreLoadContext(new UnreadableFolder(failure), new UnreadableFolder(failure)), CommandLine()));
+            () => LoadAsync(new StoreLoadContext(new UnreadableFolder(failure), new UnreadableFolder(failure)), Settings()));
 
         Assert.AreEqual(failure.Message, exception.Reason);
         Assert.AreEqual(Path.Join("somewhere", "index"), exception.FilePath);
@@ -160,7 +141,7 @@ public sealed class MailStoreLoadTests
     {
         var context = ContextOver(new InMemoryContentFileSystem(TimeProvider.System));
 
-        await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => LoadAsync(null!, CommandLine()));
+        await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => LoadAsync(null!, Settings()));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => MailStoreRegistration.LoadAsync(
             context, null!, ["ann"], TimeProvider.System, DiscardingSurlEventPublisher.Instance, EmptyFaultPlan.Instance, Token));
     }

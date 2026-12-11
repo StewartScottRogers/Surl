@@ -1,10 +1,9 @@
 using System.Text;
-using Surl.Cli;
 using Surl.Core;
 using Surl.Extended.Protocol.DnsQuery;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// The DNS zones' <c>add_zone</c>, <c>read_zone</c> and <c>list_zones</c> operations run through
@@ -21,7 +20,7 @@ public sealed class DnsZoneStoreOperationsTests
     [TestMethod]
     public async Task DescribeStores_ADnsInstance_ListsTheThreeZoneOperationsWithTheirKinds()
     {
-        await using var running = await ComposeAsync();
+        await using var running = Create();
 
         var zones = running.Stores.DescribeStores().Single(store => store.Store == StoreName.Zones);
 
@@ -35,7 +34,7 @@ public sealed class DnsZoneStoreOperationsTests
     [TestMethod]
     public async Task RunOperationAsync_AddZone_SeedsAsTheTypedMemberDoesAndPublishesSeeded()
     {
-        await using var running = await ComposeAsync();
+        await using var running = Create();
         await using var subscription = running.Events.Subscribe(new SurlEventSubscriptionOptions());
 
         await RunAsync(running, "add_zone", Arguments("example.com", Zone), new RecordingWriter());
@@ -50,7 +49,7 @@ public sealed class DnsZoneStoreOperationsTests
     [TestMethod]
     public async Task RunOperationAsync_AddZoneKeepOnReset_SurvivesAResetAndOneWithoutDoesNot()
     {
-        await using var running = await ComposeAsync();
+        await using var running = Create();
         var kept = Arguments("example.com", Zone);
         kept["keep_on_reset"] = StoreArgumentValue.Flag(true);
         await RunAsync(running, "add_zone", kept, new RecordingWriter());
@@ -66,7 +65,7 @@ public sealed class DnsZoneStoreOperationsTests
     [DataRow("bad.test", "this is not a zone file")]
     public async Task RunOperationAsync_AddZoneWithBadTextOrADuplicate_IsTheStoresRefusalInTheZoneLoadersText(string apex, string zoneFileText)
     {
-        await using var running = await ComposeAsync();
+        await using var running = Create();
         await running.Stores.SeedZoneAsync("example.com", Zone, TestContext.CancellationToken);
 
         var typed = await Assert.ThrowsAsync<DnsZoneFileException>(() => running.Stores.SeedZoneAsync(apex, zoneFileText, TestContext.CancellationToken));
@@ -79,7 +78,7 @@ public sealed class DnsZoneStoreOperationsTests
     [TestMethod]
     public async Task RunOperationAsync_ReadZone_WritesTheTextTheTypedMemberReturns()
     {
-        await using var running = await ComposeAsync();
+        await using var running = Create();
         await running.Stores.SeedZoneAsync("example.com", Zone, TestContext.CancellationToken);
         var writer = new RecordingWriter();
 
@@ -92,7 +91,7 @@ public sealed class DnsZoneStoreOperationsTests
     [TestMethod]
     public async Task RunOperationAsync_ReadZoneOfAnAbsentZone_IsRefusedWithTheTypedMembersReason()
     {
-        await using var running = await ComposeAsync();
+        await using var running = Create();
 
         var refusal = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
             () => RunAsync(running, "read_zone", Apex("other.test"), new RecordingWriter()));
@@ -103,7 +102,7 @@ public sealed class DnsZoneStoreOperationsTests
     [TestMethod]
     public async Task RunOperationAsync_ReadZoneOverTheReadBound_IsRefusedAsTooLarge()
     {
-        await using var running = await ComposeAsync();
+        await using var running = Create();
         var records = string.Concat(Enumerable.Range(0, 135_000).Select(index => $"t{index} TXT \"{new string('a', 100)}\"\n"));
         await running.Stores.SeedZoneAsync("big.test", "$TTL 60\n@ SOA ns hostmaster 1 2 3 4 30\n" + records, TestContext.CancellationToken);
 
@@ -116,7 +115,7 @@ public sealed class DnsZoneStoreOperationsTests
     [TestMethod]
     public async Task RunOperationAsync_ListZones_WritesEachApexInTheOrderAddedAndPublishesNothing()
     {
-        await using var running = await ComposeAsync();
+        await using var running = Create();
         await running.Stores.SeedZoneAsync("example.com", Zone, TestContext.CancellationToken);
         await running.Stores.SeedZoneAsync("other.test", Zone, TestContext.CancellationToken);
         await using var subscription = running.Events.Subscribe(new SurlEventSubscriptionOptions());
@@ -144,7 +143,7 @@ public sealed class DnsZoneStoreOperationsTests
     [TestMethod]
     public async Task SeedZoneAsync_ACancelledToken_ThrowsBeforeSeeding()
     {
-        await using var running = await ComposeAsync();
+        await using var running = Create();
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
@@ -180,18 +179,10 @@ public sealed class DnsZoneStoreOperationsTests
     private static Dictionary<string, StoreArgumentValue> Arguments(string apex, string zoneFileText) =>
         new() { ["apex"] = StoreArgumentValue.Text(apex), ["zone_file_text"] = StoreArgumentValue.Text(zoneFileText) };
 
-    private Task RunAsync(ComposedServing running, string operation, Dictionary<string, StoreArgumentValue> arguments, IStoreResultWriter writer) =>
+    private Task RunAsync(TestStoreInstance running, string operation, Dictionary<string, StoreArgumentValue> arguments, IStoreResultWriter writer) =>
         running.Stores.RunOperationAsync(StoreName.Zones, operation, arguments, writer, TestContext.CancellationToken);
 
-    private async Task<ComposedServing> ComposeAsync()
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            CommandLineParser.Parse(["--allow-anonymous", "dns://127.0.0.1:5300"], ["dns"]).CommandLine!,
-            new StartTestSeams(new FakeListenerFactory()).Seams with { AreExtensionsTurnedOn = true },
-            TestContext.CancellationToken);
-        Assert.IsNull(start.Failure);
-        return start.Serving!;
-    }
+    private static TestStoreInstance Create() => TestStoreInstance.Create(allowAnonymous: true, withZones: true);
 
     private sealed class RecordingWriter : IStoreResultWriter
     {

@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Text;
+using Surl.Authentication;
 using Surl.Content;
 using Surl.Core;
 using Surl.MailStore;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// The mail store's own registration (ADR-0200, BL-2480): its operations by name give the same results, events and
@@ -22,7 +23,7 @@ public sealed class MailStoreOperationsTests
     [TestMethod]
     public async Task DescribeStores_TheMailStore_NamesItsFourOperations()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = Create();
 
         var mail = serving.Stores.DescribeStores().Single(description => description.Store == StoreName.Mail);
 
@@ -35,8 +36,8 @@ public sealed class MailStoreOperationsTests
     [TestMethod]
     public async Task Deliver_ByName_GivesTheTypedMembersResultAndTheSameSeededEvent()
     {
-        await using var typed = await ComposeAsync("--allow-anonymous");
-        await using var named = await ComposeAsync("--allow-anonymous");
+        await using var typed = Create();
+        await using var named = Create();
         await using var typedEvents = typed.Events.Subscribe(new SurlEventSubscriptionOptions());
         await using var namedEvents = named.Events.Subscribe(new SurlEventSubscriptionOptions());
 
@@ -55,7 +56,7 @@ public sealed class MailStoreOperationsTests
     [TestMethod]
     public async Task Deliver_AnUnknownRecipientAndATooLargeMessage_GiveTheTypedMembersResults()
     {
-        await using var serving = await ComposeAsync("-u", "alice:secret", "--max-filesize", "8");
+        await using var serving = Create(allowAnonymous: false, accounts: [new Account("alice", "secret")], maxUploadBytes: 8);
         var unknownTyped = await serving.Stores.SeedMailAsync("bob@example.com", Bytes("x"), TestContext.CancellationToken);
         var tooLargeTyped = await serving.Stores.SeedMailAsync("alice@example.com", Bytes(First), TestContext.CancellationToken);
 
@@ -73,7 +74,7 @@ public sealed class MailStoreOperationsTests
     [TestMethod]
     public async Task ListMailboxesAndListMessages_ByName_GiveTheTypedMembersResults()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = Create();
         await serving.Stores.SeedMailAsync("b@y", Bytes(First), TestContext.CancellationToken);
         await serving.Stores.SeedMailAsync("b@y", Bytes(Second), TestContext.CancellationToken);
         var box = serving.Stores.ListMailboxes("b").Value![0];
@@ -100,7 +101,7 @@ public sealed class MailStoreOperationsTests
     [TestMethod]
     public async Task ReadMessage_ByName_GivesTheTypedMembersSummaryAndExactBytes()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = Create();
         await serving.Stores.SeedMailAsync("b@y", Bytes(First), TestContext.CancellationToken);
         var typed = serving.Stores.ReadMessage("b", "INBOX", serving.Stores.ListMessages("b", "INBOX").Value!.Messages[0].Uid).Value!;
 
@@ -120,11 +121,11 @@ public sealed class MailStoreOperationsTests
     [TestMethod]
     public async Task Reads_ByName_RefuseWhatTheTypedMembersDoNotFindOrRefuse_WithTheirReason()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = Create();
         await serving.Stores.SeedMailAsync("b@y", Bytes(First), TestContext.CancellationToken);
         var inbox = ("mailbox", StoreArgumentValue.Text("INBOX"));
 
-        await using var accounts = await ComposeAsync("--allow-plaintext-auth", "-u", "alice:secret");
+        await using var accounts = Create(allowAnonymous: false, accounts: [new Account("alice", "secret")]);
         var noBoxes = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(() => RunAsync(accounts, "list_mailboxes", Owner("nobody")));
         var noMailbox = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(() => RunAsync(serving, "list_messages", Owner("b"), ("mailbox", StoreArgumentValue.Text("Nope"))));
         var badLimit = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
@@ -141,7 +142,7 @@ public sealed class MailStoreOperationsTests
     [TestMethod]
     public async Task Operations_ABadArgument_IsRefusedBeforeAnythingChanges()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = Create();
 
         await Assert.ThrowsExactlyAsync<StoreArgumentException>(() => RunAsync(serving, "deliver", Recipient("b@y")));
         Assert.AreEqual(0, serving.Stores.ListMailboxes("b").Value![0].MessageCount);
@@ -150,7 +151,7 @@ public sealed class MailStoreOperationsTests
     [TestMethod]
     public async Task TheRegistration_DeclaresItsPlaceAndDoesNothingOnLoadOrSave()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = Create();
         var registration = new MailStoreRegistration(serving.Stores.Mail, new MailOwnerAgreement(serving.Stores.Accounts, serving.Stores.Mail));
 
         Assert.AreEqual(StoreName.Mail, registration.Name);
@@ -167,7 +168,7 @@ public sealed class MailStoreOperationsTests
     [TestMethod]
     public async Task TheRegistration_ResetAndASnapshotsRestore_ReturnTheMailStoreToWhatItWas()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous");
+        await using var serving = Create();
         var registration = new MailStoreRegistration(serving.Stores.Mail, new MailOwnerAgreement(serving.Stores.Accounts, serving.Stores.Mail));
         await serving.Stores.SeedMailAsync("b@y", Bytes(First), TestContext.CancellationToken);
 
@@ -198,10 +199,10 @@ public sealed class MailStoreOperationsTests
         return lines;
     }
 
-    private Task<RecordingWriter> RunAsync(ComposedServing serving, string operation, params (string Name, StoreArgumentValue Value)[] arguments) =>
+    private Task<RecordingWriter> RunAsync(TestStoreInstance serving, string operation, params (string Name, StoreArgumentValue Value)[] arguments) =>
         RunCoreAsync(serving, operation, arguments);
 
-    private async Task<RecordingWriter> RunCoreAsync(ComposedServing serving, string operation, (string Name, StoreArgumentValue Value)[] arguments)
+    private async Task<RecordingWriter> RunCoreAsync(TestStoreInstance serving, string operation, (string Name, StoreArgumentValue Value)[] arguments)
     {
         var writer = new RecordingWriter();
         await serving.Stores.RunOperationAsync(
@@ -213,7 +214,7 @@ public sealed class MailStoreOperationsTests
         return writer;
     }
 
-    private RecordingWriter Read(ComposedServing serving, string owner, string mailbox)
+    private RecordingWriter Read(TestStoreInstance serving, string owner, string mailbox)
     {
         var writer = new RecordingWriter();
         var page = serving.Stores.ListMessages(owner, mailbox).Value!;
@@ -225,14 +226,11 @@ public sealed class MailStoreOperationsTests
         return writer;
     }
 
-    private async Task<ComposedServing> ComposeAsync(params string[] options)
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            StartTestSeams.Parse([.. options, "http://127.0.0.1:0/"]),
-            new StartTestSeams().Seams with { ContentWithoutDataDirectory = new InMemoryContentFileSystem(TimeProvider.System) },
-            TestContext.CancellationToken);
-        return start.Serving ?? throw new AssertFailedException(string.Join(" ", start.Failure!.Lines));
-    }
+    private static TestStoreInstance Create(bool allowAnonymous = true, IReadOnlyList<Account>? accounts = null, long? maxUploadBytes = null) =>
+        TestStoreInstance.Create(
+            allowAnonymous: allowAnonymous,
+            accounts: accounts,
+            maxUploadBytes: maxUploadBytes ?? ExchangeLimits.Default.MaxUploadBytes);
 
     private sealed class RecordingWriter : IStoreResultWriter
     {

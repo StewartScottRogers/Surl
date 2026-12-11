@@ -4,12 +4,13 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Composition;
 
 /// <summary>
-/// Every built-in registration is an <see cref="ISurlStore"/> declaring what ADR-0200 decision 3's table lists for it:
-/// no dependencies, the <c>LoadsAfter</c> chain that pins the load order, and the mail store's agreement with the
-/// accounts.
+/// Every built-in registration of a started server, the broker, session and upload stores its composed servers add
+/// included, declares what ADR-0200 decision 3's table lists for it. The registrations are built from the composed
+/// servers, which is why these tests start one; the declarations of the core stores alone are
+/// <c>BuiltInStoreDeclarationsTests</c> in Composition.Stores.UnitTests.
 /// </summary>
 [TestClass]
-public sealed class BuiltInStoreDeclarationsTests
+public sealed class ServedBuiltInStoreDeclarationsTests
 {
     public TestContext TestContext { get; set; } = null!;
 
@@ -52,15 +53,6 @@ public sealed class BuiltInStoreDeclarationsTests
     }
 
     [TestMethod]
-    public void BuiltInStoreOrder_ANameThatIsNotABuiltIn_HasNothingBeforeItAndIsNotOptional()
-    {
-        Assert.AreEqual(0, BuiltInStoreOrder.Before(new StoreName("calendar")).Count);
-        Assert.IsFalse(BuiltInStoreOrder.IsOptional(new StoreName("calendar")));
-        Assert.IsFalse(BuiltInStoreOrder.IsOptional(StoreName.Accounts));
-        Assert.IsTrue(BuiltInStoreOrder.IsOptional(StoreName.Exchanges));
-    }
-
-    [TestMethod]
     public async Task RegisteredStores_OnlyTheMailStore_DeclaresAnAgreementAndItIsWithTheAccounts()
     {
         await using var serving = await StartAsync("dns://127.0.0.1:5300/", "ldap://127.0.0.1:3389/");
@@ -70,31 +62,6 @@ public sealed class BuiltInStoreDeclarationsTests
         Assert.AreEqual(1, withAgreements.Count);
         Assert.AreEqual(StoreName.Mail, withAgreements[0].Name);
         Assert.AreEqual(StoreName.Accounts, withAgreements[0].Agreements.Single().Partner);
-    }
-
-    [TestMethod]
-    public async Task MailAgreement_AgreeAsync_RunsOverTheMailStoreAndTheAccounts()
-    {
-        await using var serving = await StartAsync("http://127.0.0.1:0/");
-        var agreement = serving.Stores.RegisteredStores.Single(store => store.Name == StoreName.Mail).Agreements.Single();
-
-        await agreement.AgreeAsync(TestContext.CancellationToken);
-    }
-
-    [TestMethod]
-    public async Task RegisteredStores_ABuiltIn_LoadsAndSavesNothingAndPairsItsSnapshotWithItsRestore()
-    {
-        await using var serving = await StartAsync("http://127.0.0.1:0/");
-        var accounts = serving.Stores.RegisteredStores.Single(store => store.Name == StoreName.Accounts);
-        var folder = new InMemoryStoreFolder();
-
-        await accounts.LoadAsync(new StoreLoadContext(folder, folder), TestContext.CancellationToken);
-        await accounts.SaveAsync(folder, TestContext.CancellationToken);
-        var snapshot = await accounts.TakeSnapshotAsync(long.MaxValue, TestContext.CancellationToken);
-        await snapshot.RestoreAsync(TestContext.CancellationToken);
-
-        Assert.AreEqual(0, snapshot.ByteCount);
-        Assert.AreEqual(0, (await folder.ListAsync(string.Empty, TestContext.CancellationToken)).Count);
     }
 
     private static void AssertLoadsAfter(IReadOnlyList<ISurlStore> stores, StoreName store, params StoreName[] expected)

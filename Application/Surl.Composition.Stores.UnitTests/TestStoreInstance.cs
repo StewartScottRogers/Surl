@@ -1,11 +1,14 @@
+using System.Text;
 using Surl.Authentication;
 using Surl.Content;
 using Surl.Core;
+using Surl.Cryptography.Srp;
 using Surl.Extended.Protocol.DnsQuery;
 using Surl.Extended.Protocol.Redis;
 using Surl.MailStore;
 using Surl.Protocol.Abstractions;
 using Surl.Protocol.Ldap;
+using Surl.TlsSrp;
 
 namespace Surl.Composition.Stores;
 
@@ -24,7 +27,8 @@ internal sealed class TestStoreInstance : IAsyncDisposable
         MessageBus.MessageBus bus,
         AccountBook accounts,
         ObjectMetadataIndex metadataIndex,
-        IReadOnlyList<ISurlStore> additionalStores)
+        IReadOnlyList<ISurlStore> additionalStores,
+        AccountBook? proxyAccounts)
     {
         Files = files;
         Events = events;
@@ -34,8 +38,9 @@ internal sealed class TestStoreInstance : IAsyncDisposable
         Bus = bus;
         Accounts = accounts;
         MetadataIndex = metadataIndex;
+        ProxyAccounts = proxyAccounts;
         Stores = TestComposedStores.Create(
-            content, metadataIndex, mail, bus, accounts, additionalRegistrations: additionalStores);
+            content, metadataIndex, mail, bus, accounts, additionalRegistrations: additionalStores, proxyAccounts: proxyAccounts, events: events);
     }
 
     /// <summary>Gets the file system the content store serves.</summary>
@@ -59,6 +64,9 @@ internal sealed class TestStoreInstance : IAsyncDisposable
     /// <summary>Gets the account book.</summary>
     public AccountBook Accounts { get; }
 
+    /// <summary>Gets the proxy account book, or <see langword="null"/> when the instance has no proxy accounts.</summary>
+    public AccountBook? ProxyAccounts { get; }
+
     /// <summary>Gets the content store's object metadata index.</summary>
     public ObjectMetadataIndex MetadataIndex { get; }
 
@@ -78,6 +86,9 @@ internal sealed class TestStoreInstance : IAsyncDisposable
     /// <param name="withZones">Whether an empty DNS zone store is registered, as serving <c>dns</c> does.</param>
     /// <param name="maxUploadBytes">The largest upload, message and file, as <c>--max-filesize</c> gives it; 0 for no limit.</param>
     /// <param name="withKeyspace">Whether an empty Redis keyspace store is registered, as serving <c>redis</c> does.</param>
+    /// <param name="proxyAccounts">The proxy accounts, as <c>-U name:password</c> would give them; none registers no proxy account store.</param>
+    /// <param name="tlsSrpAccounts">The TLS-SRP accounts; none registers no TLS-SRP account store.</param>
+    /// <param name="tlsSrpSalts">Draws the salt of a TLS-SRP account added later; the cryptographic source when <see langword="null"/>.</param>
     /// <returns>The instance.</returns>
     public static TestStoreInstance Create(
         bool allowAnonymous = false,
@@ -89,7 +100,10 @@ internal sealed class TestStoreInstance : IAsyncDisposable
         bool withDirectory = false,
         bool withZones = false,
         bool withKeyspace = false,
-        long maxUploadBytes = 0)
+        long maxUploadBytes = 0,
+        IReadOnlyList<Account>? proxyAccounts = null,
+        TlsSrpAccounts? tlsSrpAccounts = null,
+        IIdentifierRandom? tlsSrpSalts = null)
     {
         var clock = timeProvider ?? TimeProvider.System;
         var fileSystem = files ?? new InMemoryContentFileSystem(clock);
@@ -107,13 +121,21 @@ internal sealed class TestStoreInstance : IAsyncDisposable
         var accountBook = new AccountBook(accountList, events);
         var metadataIndex = new ObjectMetadataIndex(fileSystem, content.ServedRoot, persists: false);
         List<ISurlStore> registered = [.. additionalStores ?? []];
+        if (tlsSrpAccounts is not null)
+        {
+            registered.Add(new TlsSrpAccountStoreRegistration(
+                tlsSrpAccounts,
+                tlsSrpSalts ?? CryptographicIdentifierRandom.Instance,
+                (change, name) => events.Publish(new StoreChangedEvent(StoreKind.TlsSrpAccounts, change, name, null, null))));
+        }
+
         if (withDirectory)
         {
             var policy = new AuthenticationPolicy(
                 new AuthenticationSettings(accountBook, AllowAnonymous: allowAnonymous, AllowPlaintextAuthentication: false, AuthenticationMethods.DefaultAccepted),
                 [],
                 clock);
-            registered.Add(LdapDirectoryStoreRegistration.For(new LdapProtocolServer(policy, policy, clock)));
+            registered.Add(LdapDirectoryStoreRegistration.For(new LdapProtocolServer(policy, policy, clock, events: events)));
         }
 
         if (withZones)
@@ -126,7 +148,31 @@ internal sealed class TestStoreInstance : IAsyncDisposable
             registered.Add(RedisKeyspaceStoreRegistration.For(new RedisKeyspace(clock, events)));
         }
 
-        return new TestStoreInstance(fileSystem, events, faults, content, mail, bus, accountBook, metadataIndex, registered);
+        return new TestStoreInstance(fileSystem, events, faults, content, mail, bus, accountBook, metadataIndex, registered, proxyAccounts is null ? null : new AccountBook(proxyAccounts));
+    }
+
+    /// <summary>
+    /// Builds an anonymous-allowing instance holding the one TLS-SRP account <c>--tlsuser</c> and <c>--tlspassword</c> give, whose
+    /// accounts added later are salted from <paramref name="randomSeed"/> as <c>--random-seed</c> salts them.
+    /// </summary>
+    /// <param name="userName">The user name.</param>
+    /// <param name="password">The password, hashed as UTF-8.</param>
+    /// <param name="randomSeed">The seed later salts are drawn from; the cryptographic source when <see langword="null"/>.</param>
+    /// <returns>The instance.</returns>
+    public static TestStoreInstance CreateWithTlsSrpAccount(string userName, string password, long? randomSeed = null)
+    {
+        var salt = new byte[16];
+        Array.Fill(salt, (byte)7);
+        var group = SrpGroup.Rfc5054Group2048;
+        var verifier = Srp6a.ComputeVerifier(group, salt, Encoding.UTF8.GetBytes(userName), Encoding.UTF8.GetBytes(password));
+        var accounts = new TlsSrpAccounts(
+            [new SrpVerifierEntry(userName, salt, Srp6a.ToUnsignedBigEndian(verifier), group)],
+            new byte[TlsSrpAccounts.SimulationSecretLength]);
+
+        return Create(
+            allowAnonymous: true,
+            tlsSrpAccounts: accounts,
+            tlsSrpSalts: randomSeed is { } seed ? new SeededIdentifierRandom(seed).ForServer("tls-srp") : null);
     }
 
     /// <summary>Releases the instance; an in-memory instance holds nothing to release.</summary>

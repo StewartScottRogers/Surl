@@ -1,9 +1,8 @@
 using System.Text;
-using Surl.Cli;
 using Surl.Core;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// The TLS-SRP accounts' operations (ADR-0200 decision 5, BL-2505), run by name through
@@ -12,15 +11,12 @@ namespace Surl.Composition;
 [TestClass]
 public sealed class TlsSrpAccountStoreOperationsTests
 {
-    private static readonly string[] SeededRunOptions =
-        ["--tlsuser", "jsmith", "--tlspassword", "abc", "--allow-anonymous", "--random-seed", "7", "https://127.0.0.1:0"];
-
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
     public async Task DescribeStores_TlsSrpAccounts_NamesFourOperations()
     {
-        await using var serving = await ComposeAsync(SeededRunOptions);
+        await using var serving = WithSeededUser();
 
         var described = serving.Stores.DescribeStores().Single(store => store.Store == StoreName.TlsSrpAccounts);
 
@@ -35,8 +31,8 @@ public sealed class TlsSrpAccountStoreOperationsTests
     [TestMethod]
     public async Task AddAccount_ByName_GivesTheSameVerifierAndEventsAsTheTypedMember()
     {
-        await using var typed = await ComposeAsync(SeededRunOptions);
-        await using var named = await ComposeAsync(SeededRunOptions);
+        await using var typed = WithSeededUser();
+        await using var named = WithSeededUser();
         await using var typedEvents = typed.Events.Subscribe(new SurlEventSubscriptionOptions());
         await using var namedEvents = named.Events.Subscribe(new SurlEventSubscriptionOptions());
 
@@ -52,7 +48,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
     [TestMethod]
     public async Task AddAccount_AnExistingName_IsRefusedAsTheStoresOwnRefusal()
     {
-        await using var serving = await ComposeAsync(SeededRunOptions);
+        await using var serving = WithSeededUser();
 
         await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
             () => RunAsync(serving, "add_account", Arguments("jsmith", "pw"), new RecordingWriter()));
@@ -61,7 +57,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
     [TestMethod]
     public async Task SetPassword_ByName_ChangesTheVerifierPublishesRemovedThenAddedAndSaysWhetherItChanged()
     {
-        await using var serving = await ComposeAsync(SeededRunOptions);
+        await using var serving = WithSeededUser();
         await using var events = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
         var before = EntryOf(serving, "jsmith");
         var found = new RecordingWriter();
@@ -79,7 +75,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
     [TestMethod]
     public async Task RemoveAccount_ByName_RemovesPublishesAndSaysWhetherItRemoved()
     {
-        await using var serving = await ComposeAsync(SeededRunOptions);
+        await using var serving = WithSeededUser();
         await using var events = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
         var first = new RecordingWriter();
         var second = new RecordingWriter();
@@ -95,7 +91,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
     [TestMethod]
     public async Task ListAccounts_HoldsNamesOnly_NoPasswordVerifierOrSalt()
     {
-        await using var serving = await ComposeAsync(SeededRunOptions);
+        await using var serving = WithSeededUser();
         serving.Stores.AddTlsSrpAccount("carol", "hunter2-password");
         var entry = serving.Stores.TlsSrpAccounts!.TakeSnapshot().Entries.Single(candidate => candidate.UserName == "carol");
         var writer = new RecordingWriter();
@@ -115,7 +111,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
     [TestMethod]
     public async Task ResetAndSnapshot_WithAnAddedAccount_ReturnAndRestoreThePublishedAccounts()
     {
-        await using var serving = await ComposeAsync(SeededRunOptions);
+        await using var serving = WithSeededUser();
         await using var events = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
         await RunAsync(serving, "add_account", Arguments("carol", "pw"), new RecordingWriter());
         var snapshot = await serving.Stores.TakeSnapshotAsync(StoreKind.TlsSrpAccounts, TestContext.CancellationToken);
@@ -131,7 +127,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
     [TestMethod]
     public async Task Declarations_TheStoreIsNeverPersistedAndFollowsTheBuiltInSequence()
     {
-        await using var serving = await ComposeAsync(SeededRunOptions);
+        await using var serving = WithSeededUser();
         var store = serving.Stores.RegisteredStores.Single(candidate => candidate.Name == StoreName.TlsSrpAccounts);
 
         CollectionAssert.AreEqual(BuiltInStoreOrder.Before(store.Name).ToArray(), store.Dependencies.ToArray());
@@ -144,7 +140,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
     [TestMethod]
     public async Task TlsSrpAccounts_WithNoTlsSrpComposed_AreNone()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous", "http://127.0.0.1:0");
+        await using var serving = TestStoreInstance.Create();
 
         Assert.IsNull(serving.Stores.TlsSrpAccounts);
     }
@@ -156,7 +152,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
     public async Task Operations_AnEmptyPasswordOrAColonInTheName_IsRefusedAndChangesNothing(
         string operation, string userName, string password, string reason)
     {
-        await using var serving = await ComposeAsync(SeededRunOptions);
+        await using var serving = WithSeededUser();
         var before = EntryOf(serving, "jsmith");
 
         var refusal = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
@@ -173,7 +169,7 @@ public sealed class TlsSrpAccountStoreOperationsTests
     private static Dictionary<string, StoreArgumentValue> UserNameOnly(string userName) =>
         new() { ["user_name"] = StoreArgumentValue.Text(userName) };
 
-    private static string EntryOf(ComposedServing serving, string userName)
+    private static string EntryOf(TestStoreInstance serving, string userName)
     {
         var entry = serving.Stores.TlsSrpAccounts!.TakeSnapshot().Entries.Single(candidate => candidate.UserName == userName);
 
@@ -192,19 +188,11 @@ public sealed class TlsSrpAccountStoreOperationsTests
         return [.. changes];
     }
 
-    private Task RunAsync(ComposedServing serving, string operation, IReadOnlyDictionary<string, StoreArgumentValue> arguments, IStoreResultWriter writer) =>
+    private Task RunAsync(TestStoreInstance serving, string operation, IReadOnlyDictionary<string, StoreArgumentValue> arguments, IStoreResultWriter writer) =>
         serving.Stores.RunOperationAsync(StoreName.TlsSrpAccounts, operation, arguments, writer, TestContext.CancellationToken);
 
-    private async Task<ComposedServing> ComposeAsync(params string[] arguments)
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            CommandLineParser.Parse(arguments).CommandLine ?? throw new AssertFailedException("The command line was refused."),
-            new StartTestSeams(new FakeListenerFactory()).Seams,
-            TestContext.CancellationToken);
-        Assert.IsNull(start.Failure);
-
-        return start.Serving!;
-    }
+    // An instance holding the one account that --tlsuser jsmith --tlspassword abc gives, salted from the seed 7 that --random-seed gives.
+    private static TestStoreInstance WithSeededUser() => TestStoreInstance.CreateWithTlsSrpAccount("jsmith", "abc", randomSeed: 7);
 
     private sealed class RecordingWriter : IStoreResultWriter
     {

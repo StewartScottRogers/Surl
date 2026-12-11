@@ -1,10 +1,8 @@
 using Surl.Authentication;
-using Surl.Cli;
 using Surl.Core;
-using Surl.Output;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// The proxy and TLS-SRP account stores under add, remove, reset, snapshot and restore (ADR-0170
@@ -18,7 +16,7 @@ public sealed class AccountStoresTests
     [TestMethod]
     public async Task ProxyAccounts_WithNoProxyAccountConfigured_AreAbsentAndAnAddIsRefused()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous", "http://127.0.0.1:0");
+        await using var serving = TestStoreInstance.Create(allowAnonymous: true);
 
         CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.ProxyAccounts);
         Assert.ThrowsExactly<InvalidOperationException>(() => serving.Stores.AddProxyAccount(new Account("eve", "pw")));
@@ -28,7 +26,7 @@ public sealed class AccountStoresTests
     [TestMethod]
     public async Task ProxyAccounts_AddRemoveResetSnapshotRestore_ArePublishedOnTheirOwnStore()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous", "-U", "bob:pw", "http://127.0.0.1:0");
+        await using var serving = TestStoreInstance.Create(allowAnonymous: true, proxyAccounts: [new Account("bob", "pw")]);
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
         var stores = serving.Stores;
 
@@ -52,7 +50,7 @@ public sealed class AccountStoresTests
     [TestMethod]
     public async Task ProxyAccounts_AreNotTheServersAccounts()
     {
-        await using var serving = await ComposeAsync("-u", "alice:pw", "-U", "bob:pw", "http://127.0.0.1:0");
+        await using var serving = TestStoreInstance.Create(accounts: [new Account("alice", "pw")], proxyAccounts: [new Account("bob", "pw")]);
 
         serving.Stores.AddProxyAccount(new Account("carol", "pw"));
 
@@ -62,7 +60,7 @@ public sealed class AccountStoresTests
     [TestMethod]
     public async Task TlsSrpAccounts_WithNoTlsSrpConfigured_AreAbsentAndAnAddIsRefused()
     {
-        await using var serving = await ComposeAsync("--allow-anonymous", "http://127.0.0.1:0");
+        await using var serving = TestStoreInstance.Create(allowAnonymous: true);
 
         CollectionAssert.DoesNotContain(serving.Stores.RegisteredStoreOrder.ToArray(), StoreName.TlsSrpAccounts);
         Assert.ThrowsExactly<InvalidOperationException>(() => serving.Stores.AddTlsSrpAccount("eve", "pw"));
@@ -72,7 +70,7 @@ public sealed class AccountStoresTests
     [TestMethod]
     public async Task TlsSrpAccounts_AddRemoveResetSnapshotRestore_ArePublishedAfterTheAccounts()
     {
-        await using var serving = await ComposeAsync("--tlsuser", "jsmith", "--tlspassword", "abc", "--allow-anonymous", "https://127.0.0.1:0");
+        await using var serving = TestStoreInstance.CreateWithTlsSrpAccount("jsmith", "abc");
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
         var stores = serving.Stores;
 
@@ -94,33 +92,23 @@ public sealed class AccountStoresTests
     [TestMethod]
     public async Task TlsSrpAccounts_ASeededAdd_GivesTheSameVerifierEachRun()
     {
-        var first = await SaltAndVerifierOfAddedAccountAsync("--random-seed", "7");
-        var second = await SaltAndVerifierOfAddedAccountAsync("--random-seed", "7");
-        var other = await SaltAndVerifierOfAddedAccountAsync("--random-seed", "8");
-        var unseeded = await SaltAndVerifierOfAddedAccountAsync("--random-seed", "7", "--tlsuser", "x", "--tlspassword", "y");
+        var first = SaltAndVerifierOfAddedAccount("jsmith", 7);
+        var second = SaltAndVerifierOfAddedAccount("jsmith", 7);
+        var other = SaltAndVerifierOfAddedAccount("jsmith", 8);
+        var otherUser = SaltAndVerifierOfAddedAccount("x", 7);
 
         Assert.AreEqual(first, second);
         Assert.AreNotEqual(first, other);
-        Assert.IsNotNull(unseeded);
+        Assert.IsNotNull(otherUser);
     }
 
-    private async Task<string> SaltAndVerifierOfAddedAccountAsync(params string[] options)
+    private static string SaltAndVerifierOfAddedAccount(string tlsUser, long randomSeed)
     {
-        await using var serving = await ComposeAsync(["--tlsuser", "jsmith", "--tlspassword", "abc", "--allow-anonymous", .. options, "https://127.0.0.1:0"]);
+        var serving = TestStoreInstance.CreateWithTlsSrpAccount(tlsUser, "abc", randomSeed);
         serving.Stores.AddTlsSrpAccount("carol", "pw");
         var tlsSrp = serving.Stores.TlsSrpAccounts ?? throw new AssertFailedException("No TLS-SRP accounts.");
         var entry = tlsSrp.TakeSnapshot().Entries.Single(candidate => candidate.UserName == "carol");
         return Convert.ToHexString(entry.Salt) + ":" + Convert.ToHexString(entry.Verifier);
-    }
-
-    private async Task<ComposedServing> ComposeAsync(params string[] arguments)
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            CommandLineParser.Parse(arguments).CommandLine ?? throw new AssertFailedException("The command line was refused."),
-            new StartTestSeams(new FakeListenerFactory()).Seams,
-            TestContext.CancellationToken);
-        Assert.IsNull(start.Failure);
-        return start.Serving!;
     }
 
     private static List<SurlEvent> Drain(SurlEventSubscription subscription)

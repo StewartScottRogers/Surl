@@ -1,9 +1,8 @@
 using Surl.Authentication;
-using Surl.Cli;
 using Surl.Core;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// The accounts' and proxy accounts' operations (ADR-0200 decision 5, BL-2504), run by name through
@@ -19,8 +18,8 @@ public sealed class AccountStoreOperationsTests
     [TestMethod]
     public async Task DescribeStores_BothAccountStores_DescribeTheFourOperationsAndNoProxyStoreWithoutProxyAccounts()
     {
-        await using var proxied = await ComposeAsync("-u", "alice:pw", "-U", "bob:pw", "http://127.0.0.1:0");
-        await using var plain = await ComposeAsync("-u", "alice:pw", "http://127.0.0.1:0");
+        await using var proxied = Create(withProxyAccounts: true);
+        await using var plain = Create(withProxyAccounts: false);
 
         var described = proxied.Stores.DescribeStores().Where(store => store.Store == StoreName.Accounts || store.Store == StoreName.ProxyAccounts).ToList();
 
@@ -38,8 +37,8 @@ public sealed class AccountStoreOperationsTests
     [TestMethod]
     public async Task AddAccount_Operation_GivesTheSameEventsAndMailAsTheTypedMember()
     {
-        await using var viaOperation = await ComposeAsync("-u", "alice:pw", "http://127.0.0.1:0");
-        await using var viaMember = await ComposeAsync("-u", "alice:pw", "http://127.0.0.1:0");
+        await using var viaOperation = Create(withProxyAccounts: false);
+        await using var viaMember = Create(withProxyAccounts: false);
         await using var operationEvents = viaOperation.Events.Subscribe(new SurlEventSubscriptionOptions());
         await using var memberEvents = viaMember.Events.Subscribe(new SurlEventSubscriptionOptions());
 
@@ -56,7 +55,7 @@ public sealed class AccountStoreOperationsTests
     [TestMethod]
     public async Task AddAccount_OperationWithSchemes_RestrictsTheAccount()
     {
-        await using var serving = await ComposeAsync("-u", "alice:pw", "http://127.0.0.1:0");
+        await using var serving = Create(withProxyAccounts: false);
 
         await RunAsync(serving.Stores, StoreName.Accounts, "add_account", new RecordingWriter(), ("user_name", "bot"), ("password", "pw"), ("schemes", " ftp , sftp,,"));
 
@@ -69,7 +68,7 @@ public sealed class AccountStoreOperationsTests
     [DataRow("proxy-accounts")]
     public async Task AccountOperations_EachStore_MatchTheTypedMembers(string store)
     {
-        await using var serving = await ComposeAsync("-u", "alice:pw", "-U", "bob:pw", "http://127.0.0.1:0");
+        await using var serving = Create(withProxyAccounts: true);
         await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
         var name = store == "accounts" ? StoreName.Accounts : StoreName.ProxyAccounts;
         var kind = store == "accounts" ? StoreKind.Accounts : StoreKind.ProxyAccounts;
@@ -101,7 +100,7 @@ public sealed class AccountStoreOperationsTests
     [DataRow("proxy-accounts")]
     public async Task AccountOperations_ABookRefusal_IsTheStoresOwnRefusalAndChangesNothing(string store)
     {
-        await using var serving = await ComposeAsync("-u", "alice:pw", "-U", "bob:pw", "http://127.0.0.1:0");
+        await using var serving = Create(withProxyAccounts: true);
         var name = store == "accounts" ? StoreName.Accounts : StoreName.ProxyAccounts;
         var existing = store == "accounts" ? "alice" : "bob";
 
@@ -116,7 +115,7 @@ public sealed class AccountStoreOperationsTests
     [DataRow("proxy-accounts", "bob")]
     public async Task ListAccounts_EachStore_NamesTheAccountsAndNeverAPassword(string store, string expected)
     {
-        await using var serving = await ComposeAsync("-u", $"alice:{Secret}", "-U", $"bob:{Secret}", "http://127.0.0.1:0");
+        await using var serving = Create(withProxyAccounts: true, Secret);
         var name = store == "accounts" ? StoreName.Accounts : StoreName.ProxyAccounts;
         var writer = new RecordingWriter();
 
@@ -130,7 +129,7 @@ public sealed class AccountStoreOperationsTests
     [TestMethod]
     public async Task AccountStores_Declarations_FollowTheBuiltInSequenceAndAreNeverPersisted()
     {
-        await using var serving = await ComposeAsync("-u", "alice:pw", "-U", "bob:pw", "http://127.0.0.1:0");
+        await using var serving = Create(withProxyAccounts: true);
         var accounts = serving.Stores.RegisteredStores.OfType<AccountStoreRegistration>().Single();
         var proxy = serving.Stores.RegisteredStores.OfType<ProxyAccountStoreRegistration>().Single();
         var plain = new DelegateStoreAdapter(StoreName.Content, _ => Task.CompletedTask, (_, _) => throw new NotSupportedException());
@@ -160,7 +159,7 @@ public sealed class AccountStoreOperationsTests
     public async Task AccountOperations_AnEmptyPasswordOrAColonInTheName_IsRefusedAndChangesNothing(
         string store, string operation, string userName, string password, string reason)
     {
-        await using var serving = await ComposeAsync("-u", "alice:pw", "-U", "bob:pw", "http://127.0.0.1:0");
+        await using var serving = Create(withProxyAccounts: true);
         var name = store == "accounts" ? StoreName.Accounts : StoreName.ProxyAccounts;
         var before = await ListAsync(serving, name);
 
@@ -171,7 +170,7 @@ public sealed class AccountStoreOperationsTests
         CollectionAssert.AreEqual(before, await ListAsync(serving, name));
     }
 
-    private async Task<string[]> ListAsync(ComposedServing serving, StoreName store)
+    private async Task<string[]> ListAsync(TestStoreInstance serving, StoreName store)
     {
         var writer = new RecordingWriter();
         await RunAsync(serving.Stores, store, "list_accounts", writer);
@@ -204,16 +203,10 @@ public sealed class AccountStoreOperationsTests
         return events;
     }
 
-    private async Task<ComposedServing> ComposeAsync(params string[] arguments)
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            CommandLineParser.Parse(arguments).CommandLine ?? throw new AssertFailedException("The command line was refused."),
-            new StartTestSeams(new FakeListenerFactory()).Seams,
-            TestContext.CancellationToken);
-        Assert.IsNull(start.Failure);
-
-        return start.Serving!;
-    }
+    private static TestStoreInstance Create(bool withProxyAccounts, string password = "pw") =>
+        TestStoreInstance.Create(
+            accounts: [new Account("alice", password)],
+            proxyAccounts: withProxyAccounts ? [new Account("bob", password)] : null);
 
     private sealed class RecordingWriter : IStoreResultWriter
     {

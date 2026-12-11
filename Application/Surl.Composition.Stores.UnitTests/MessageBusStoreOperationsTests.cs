@@ -1,9 +1,8 @@
-using Surl.Cli;
 using Surl.Core;
 using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 
-namespace Surl.Composition;
+namespace Surl.Composition.Stores;
 
 /// <summary>
 /// The message bus store's operations (ADR-0200 decision 5, BL-2481): each one run through
@@ -17,7 +16,7 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task DescribeStores_TheBus_ListsItsFiveOperationsWithKinds()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
 
         var bus = serving.Stores.DescribeStores().Single(description => description.Store == StoreName.Bus);
 
@@ -30,8 +29,8 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task Publish_ThroughTheGenericCall_GivesTheTypedMembersResultAndEvents()
     {
-        await using var typed = await ComposeAsync();
-        await using var generic = await ComposeAsync();
+        await using var typed = Create();
+        await using var generic = Create();
         await using var typedEvents = typed.Events.Subscribe(new SurlEventSubscriptionOptions());
         await using var genericEvents = generic.Events.Subscribe(new SurlEventSubscriptionOptions());
 
@@ -55,7 +54,7 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task Publish_ARefusedTopic_IsRefusedLikeTheTypedMembersOutcome()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         var outcome = (await serving.Stores.SeedPublishAsync(new BusMessage("bad topic#", "x"u8.ToArray()), TestContext.CancellationToken)).Outcome;
 
         var refusal = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(() => RunAsync(
@@ -68,8 +67,8 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task Enqueue_ADeclaredQueue_PutsTheMessageThereAsTheTypedMemberDoes()
     {
-        await using var typed = await ComposeAsync();
-        await using var generic = await ComposeAsync();
+        await using var typed = Create();
+        await using var generic = Create();
         DeclareOrders(typed);
         DeclareOrders(generic);
         await using var typedEvents = typed.Events.Subscribe(new SurlEventSubscriptionOptions());
@@ -90,7 +89,7 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task Enqueue_AnUndeclaredQueue_IsRefusedAsTheTypedMemberReportsUnknownQueue()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         var outcome = await serving.Stores.SeedEnqueueAsync("ghost", new BusMessage("ghost", "x"u8.ToArray()), TestContext.CancellationToken);
 
         var refusal = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(() => RunAsync(
@@ -103,7 +102,7 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task BrowseQueue_ThroughTheGenericCall_WritesThePageTheTypedMemberReturns()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         DeclareOrders(serving);
         _ = await serving.Stores.SeedEnqueueAsync("orders", new BusMessage("t", "one"u8.ToArray()), TestContext.CancellationToken);
         _ = await serving.Stores.SeedEnqueueAsync("orders", new BusMessage("t", "two"u8.ToArray()), TestContext.CancellationToken);
@@ -124,7 +123,7 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task BrowseQueue_UnknownQueueOrBadArguments_AreRefusedWithTheTypedMembersReason()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         var notFound = serving.Stores.BrowseQueue("nope");
         var badLimit = serving.Stores.BrowseQueue("nope", -1, 0);
 
@@ -146,7 +145,7 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task ReadRetained_ThroughTheGenericCall_WritesTheRetainedMessageOrRefusesWhenThereIsNone()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         _ = await serving.Stores.SeedPublishAsync(new BusMessage("a/b", "kept"u8.ToArray()) { Retain = true, ContentType = "text/plain" }, TestContext.CancellationToken);
         var absent = serving.Stores.ReadRetainedMessage("a/c");
 
@@ -162,7 +161,7 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task ReadLog_ThroughTheGenericCall_WritesThePageTheTypedMemberReturnsAndRefusesLikeIt()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         foreach (var text in new[] { "x", "y", "z" })
         {
             _ = await serving.Stores.SeedPublishAsync(new BusMessage("log/t", System.Text.Encoding.ASCII.GetBytes(text)), TestContext.CancellationToken);
@@ -187,7 +186,7 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task TheRegistration_IsTheBusStore_WithNoFolderAndNoSave()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
 
         var store = serving.Stores.RegisteredStores.Single(candidate => candidate.Name == StoreName.Bus);
 
@@ -202,7 +201,7 @@ public sealed class MessageBusStoreOperationsTests
     [TestMethod]
     public async Task ResetAndRestore_RunThroughTheRegistration_AndReturnTheBusToWhatWasTaken()
     {
-        await using var serving = await ComposeAsync();
+        await using var serving = Create();
         _ = await serving.Stores.SeedPublishAsync(new BusMessage("a/b", "kept"u8.ToArray()) { Retain = true }, TestContext.CancellationToken);
         var snapshot = await serving.Stores.TakeSnapshotAsync(StoreName.Bus, TestContext.CancellationToken);
 
@@ -216,7 +215,7 @@ public sealed class MessageBusStoreOperationsTests
     private static IReadOnlyDictionary<string, StoreArgumentValue> Arguments(params (string Name, StoreArgumentValue Value)[] values) =>
         values.ToDictionary(pair => pair.Name, pair => pair.Value);
 
-    private static void DeclareOrders(ComposedServing serving)
+    private static void DeclareOrders(TestStoreInstance serving)
     {
         using var connection = serving.Stores.Bus.Connect();
         _ = connection.DeclareQueue("orders", new BusQueueFlags(Durable: true));
@@ -236,21 +235,15 @@ public sealed class MessageBusStoreOperationsTests
         return [.. changes];
     }
 
-    private async Task<RecordingWriter> RunAsync(ComposedServing serving, string operation, IReadOnlyDictionary<string, StoreArgumentValue> arguments)
+    private async Task<RecordingWriter> RunAsync(TestStoreInstance serving, string operation, IReadOnlyDictionary<string, StoreArgumentValue> arguments)
     {
         var writer = new RecordingWriter();
         await serving.Stores.RunOperationAsync(StoreName.Bus, operation, arguments, writer, TestContext.CancellationToken);
         return writer;
     }
 
-    private async Task<ComposedServing> ComposeAsync()
-    {
-        var start = await SurlServerComposition.ComposeAsync(
-            StartTestSeams.Parse(["--allow-anonymous", "http://127.0.0.1:0/"]),
-            new StartTestSeams().Seams,
-            TestContext.CancellationToken);
-        return start.Serving!;
-    }
+    private static TestStoreInstance Create() =>
+        TestStoreInstance.Create(allowAnonymous: true, maxUploadBytes: ExchangeLimits.Default.MaxUploadBytes);
 
     private sealed class RecordingWriter : IStoreResultWriter
     {
