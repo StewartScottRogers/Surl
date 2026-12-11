@@ -66,6 +66,7 @@ public sealed class TlsClientLdapDirectoryConnectorTests
     }
 
     [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task ConnectAsync_NothingListening_ReachesTheCallerAsARefusedTlsClientException()
     {
         using var boundButNotListening = BindWithoutListening(out var port);
@@ -74,6 +75,22 @@ public sealed class TlsClientLdapDirectoryConnectorTests
             async () => await Connector().ConnectAsync(new LdapDirectoryEndpoint("127.0.0.1", port, UseTls: false), TestContext.CancellationToken));
 
         Assert.AreEqual(TlsClientFailure.Refused, exception.Failure);
+    }
+
+    // macOS does not answer a connect to a bound, never-listening socket with a reset: the connect
+    // waits until the connector's timeout. So there the failure is a refusal or a timeout, never another one.
+    [TestMethod]
+    [OSCondition(OperatingSystems.OSX)]
+    public async Task ConnectAsync_NothingListeningOnMacOs_ReachesTheCallerAsARefusedOrTimedOutTlsClientException()
+    {
+        using var boundButNotListening = BindWithoutListening(out var port);
+
+        var exception = await Assert.ThrowsExactlyAsync<TlsClientException>(
+            async () => await Connector().ConnectAsync(new LdapDirectoryEndpoint("127.0.0.1", port, UseTls: false), TestContext.CancellationToken));
+
+        Assert.IsTrue(
+            exception.Failure is TlsClientFailure.Refused or TlsClientFailure.TimedOut,
+            $"Expected Refused or TimedOut but was {exception.Failure}.");
     }
 
     [TestMethod]

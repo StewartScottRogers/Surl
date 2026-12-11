@@ -372,8 +372,10 @@ public sealed class ServerTlsSettingsTests
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
-    public void Dispose_AChainWithAFreshIntermediate_LeavesNothingInTheUserCaStore()
+    public void Dispose_AChainWithAFreshIntermediate_HoldsItWhileServingAndNeverThrows()
     {
+        // Whether the store lets the removal through depends on the machine (a hosted runner denies it),
+        // so this asserts only what holds either way; the removal itself is proved over a fake store.
         var run = Guid.NewGuid().ToString("N");
         using var root = TestCertificates.CreateCertificateAuthority($"CN=surl store root {run}");
         using var intermediate = TestCertificates.CreateIntermediateAuthority(root, $"CN=surl store intermediate {run}");
@@ -388,7 +390,6 @@ public sealed class ServerTlsSettingsTests
             settings.Dispose();
 
             Assert.IsTrue(heldWhileServing, "Schannel needs the intermediate in the store while the settings serve it.");
-            Assert.IsFalse(IsInUserCaStore(intermediate));
         }
         finally
         {
@@ -403,15 +404,48 @@ public sealed class ServerTlsSettingsTests
         return store.Certificates.Find(X509FindType.FindByThumbprint, certificate.Thumbprint, validOnly: false).Count > 0;
     }
 
+    [TestMethod]
+    public void Dispose_TheStoreRefusesTheRemoval_DoesNotThrowAndTheLeaseIsStillReleased()
+    {
+        using var root = TestCertificates.CreateCertificateAuthority("CN=surl refusing root");
+        using var intermediate = TestCertificates.CreateIntermediateAuthority(root, "CN=surl refusing intermediate");
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var store = new FakeUserIntermediateStore { RefuseRemoval = true };
+        var leases = new IntermediateStoreLeases(store);
+        var first = new ServerTlsSettings(certificate, [intermediate], [], Time, null, leases);
+
+        first.Dispose();
+        first.Dispose();
+        store.RefuseRemoval = false;
+        var second = new ServerTlsSettings(certificate, [intermediate], [], Time, null, leases);
+        second.Dispose();
+
+        Assert.AreEqual(1, store.RemoveCalls.Count - store.Removed.Count);
+        CollectionAssert.AreEqual(new[] { intermediate.Thumbprint }, store.Removed);
+    }
+
     private sealed class FakeUserIntermediateStore(params X509Certificate2[] held) : IUserIntermediateStore
     {
         private readonly HashSet<string> heldThumbprints = [.. held.Select(certificate => certificate.Thumbprint)];
+
+        public bool RefuseRemoval { get; set; }
+
+        public List<string> RemoveCalls { get; } = [];
 
         public List<string> Removed { get; } = [];
 
         public bool Contains(X509Certificate2 certificate) => heldThumbprints.Contains(certificate.Thumbprint);
 
-        public void Remove(X509Certificate2 certificate) => Removed.Add(certificate.Thumbprint);
+        public void Remove(X509Certificate2 certificate)
+        {
+            RemoveCalls.Add(certificate.Thumbprint);
+            if (RefuseRemoval)
+            {
+                throw new CryptographicException("Access is denied.");
+            }
+
+            Removed.Add(certificate.Thumbprint);
+        }
     }
 
     [TestMethod]

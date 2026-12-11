@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Surl.Networking;
@@ -52,7 +53,7 @@ public sealed class IntermediateStoreLeases
         }
     }
 
-    /// <summary>Hands back leases from <see cref="Acquire"/>, removing from the store each intermediate whose last lease this is.</summary>
+    /// <summary>Hands back leases from <see cref="Acquire"/>, removing from the store each intermediate whose last lease this is. A store that refuses a removal with a <see cref="CryptographicException"/> leaves the certificate behind; the lease is still released and nothing is thrown.</summary>
     /// <param name="leased">What <see cref="Acquire"/> returned.</param>
     internal void Release(IReadOnlyList<X509Certificate2> leased)
     {
@@ -68,8 +69,21 @@ public sealed class IntermediateStoreLeases
                 }
 
                 leaseCounts.Remove(intermediate.Thumbprint);
-                store.Remove(intermediate);
+                RemoveBestEffort(intermediate);
             }
+        }
+    }
+
+    // Cleanup, not serving: a store that refuses the removal (a hosted Windows runner denies it) leaves
+    // the certificate behind and must not make stopping a server throw (BL-2802).
+    private void RemoveBestEffort(X509Certificate2 intermediate)
+    {
+        try
+        {
+            store.Remove(intermediate);
+        }
+        catch (CryptographicException)
+        {
         }
     }
 }

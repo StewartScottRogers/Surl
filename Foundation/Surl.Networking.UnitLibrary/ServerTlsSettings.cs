@@ -172,7 +172,7 @@ public sealed class ServerTlsSettings : IDisposable
     /// <summary>
     /// Disposes the re-imported serving certificate, if any, and removes from the user's intermediate
     /// store the intermediates that building the certificate context added there (ADR-0208); ones the
-    /// store held before stay. Calling it twice is harmless.
+    /// store held before stay. A store that refuses the removal never makes this throw. Calling it twice is harmless.
     /// </summary>
     public void Dispose()
     {
