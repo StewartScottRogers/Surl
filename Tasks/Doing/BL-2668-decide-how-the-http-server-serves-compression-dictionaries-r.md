@@ -30,14 +30,14 @@ Decide whether the encoders really use the dictionary as a prefix (smaller outpu
 
 ## Acceptance criteria
 
-- [ ] `ADR-0214-the-http-server-serves-compression-dictionaries.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0214-the-http-server-serves-compression-dictionaries.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the option (planning name `--compression-dictionary`), its grammar (which paths are dictionaries, their `match`, `match-dest` and `id`), and which paths are compressed against them;
   - the `dcb` and `dcz` header formats and how far the dictionary is used;
   - the `Vary` value;
   - what happens on a hash mismatch (serve identity).
-- [ ] Stand-in: the ADR states that dictionaries come from the shared content store, so a test can replace one with `put_file`, and what a test observes (the exchange bytes; any event). It also says how faults apply.
-- [ ] The ADR names the `SurlServerOptions` member, `start_server`'s reach, and the http `--aihelp` topic.
-- [ ] `Documentation/Product/Requirements.md` gains the row.
+- [x] Stand-in: the ADR states that dictionaries come from the shared content store, so a test can replace one with `put_file`, and what a test observes (the exchange bytes; any event). It also says how faults apply.
+- [x] The ADR names the `SurlServerOptions` member, `start_server`'s reach, and the http `--aihelp` topic.
+- [x] `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
 
