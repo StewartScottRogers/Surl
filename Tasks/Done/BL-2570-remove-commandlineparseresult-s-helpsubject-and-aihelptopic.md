@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineParseResult.cs, Application/Surl.Cli.UnitLibrary/CommandLineOutcome.cs, Application/Surl.Cli.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2570 — Remove CommandLineParseResult's HelpSubject and AiHelpTopic now that Request carries them
 
@@ -34,3 +34,4 @@ CommandLineParseResult now stores Request directly (constructor takes the subjec
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Subagent started 17:41:18.
+- 2026-12-10: Doing -> Done. CommandLineParseResult carries the help subject and aihelp topic only through Request; oracle byte-identical, 0 failing members
