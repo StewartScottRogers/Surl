@@ -8,7 +8,7 @@ depends-on: [BL-2633]
 touches: [Protocols/Http/Surl.OpenIdProvider.UnitLibrary, Protocols/Http/Surl.OpenIdProvider.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2636 — Add the refresh token grant and refuse expired tokens (RFC 6749 section 6, RFC 6750 section 3.1)
 
@@ -44,3 +44,4 @@ Oracle: specification (ADR-0210): RFC 6749 sections 1.5 and 6, and RFC 6750 sect
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: refresh tokens are rotated (the old one is spent, `invalid_grant` on reuse); lifetime `--oauth2-refresh-lifetime`, default 86400; `invalid_token` has no `error_description`.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Refresh token grant with rotation (code and device grants issue refresh tokens, spent/revoked/expired/unknown are invalid_grant, none for client credentials) and the RFC 6750 invalid_token challenge for expired tokens; library at 100% line and branch
