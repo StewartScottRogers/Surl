@@ -40,18 +40,20 @@ Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuil
 
 ## Acceptance criteria
 
-- [ ] `ADR-0221-the-http-server-accepts-resumable-uploads.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0221-the-http-server-accepts-resumable-uploads.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the opt-in;
   - where incomplete uploads live (memory or a staging folder, never the served folder);
   - the upload URL form;
   - the size limits (ADR-0006);
   - what `OPTIONS` answers with and without the opt-in;
   - the draft revision.
-- [ ] The ADR decides the `PATCH` rules for both protocols: offset mismatch `409`, missing `Tus-Resumable` `412`, completion by length or `Upload-Complete: ?1`, and `DELETE` (tus termination) in or out.
-- [ ] Stand-in: what the file store and the event stream show (each append, each completion), that an incomplete upload is visible to a test and cleared on reset, and that `drop;after-bytes;command=PATCH` faults apply.
-- [ ] The ADR names the `SurlServerOptions` member, `start_server`'s reach and the `http` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
+- [x] The ADR decides the `PATCH` rules for both protocols: offset mismatch `409`, missing `Tus-Resumable` `412`, completion by length or `Upload-Complete: ?1`, and `DELETE` (tus termination) in or out.
+- [x] Stand-in: what the file store and the event stream show (each append, each completion), that an incomplete upload is visible to a test and cleared on reset, and that `drop;after-bytes;command=PATCH` faults apply.
+- [x] The ADR names the `SurlServerOptions` member, `start_server`'s reach and the `http` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
+
+Decision: ADR-0221. Spec texts read 2026-12-11 (tus 1.0.0; draft -05 = interop 6) by summarizing fetch; four draft points unverified for BL-2725. The recipe's drop;after-bytes;command=PATCH is refused today; new key after-received-bytes (BL-2813). Filed BL-2813 to BL-2816; adjusted BL-2724 to BL-2729.
 
 ## Log
 

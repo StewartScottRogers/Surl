@@ -4,7 +4,7 @@ title: Expose --resumable-uploads to the in-process hosts
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2726]
+depends-on: [BL-2726, BL-2813]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.ResumableUploads.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
@@ -22,8 +22,8 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.ResumableUploads.cs` creates a tus upload through the fake listener with a `drop;after-bytes=<n>;command=PATCH` fault, sees the drop, reads the offset with `HEAD`, resumes, and finds the whole file in the store.
+- [ ] `SurlServerOptions.ResumableUploads` (`bool`) and `ResumableUploadLifetimeSeconds` (`int?`) exist with XML doc comments, `SurlFault.AfterReceivedBytes` is reached (BL-2813), the `uploads` store's operations are reachable through the host's store tools, `start_server`'s safety check names `--resumable-uploads` beside `--allow-uploads`, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [ ] A test in `SurlServerTests.ResumableUploads.cs` creates a tus upload through the fake listener with a `drop;after-received-bytes=<n>;command=PATCH` fault, sees the drop, reads the offset with `HEAD`, resumes, and finds the whole file in the store.
 - [ ] A test in `StartServerToolTests.cs` starts with the opt-in in `arguments`, and `get_exchanges` shows the creation, the dropped `PATCH` and the resumed `PATCH`.
 - [ ] `Application/Surl.Api/CLAUDE.md` names the member.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
@@ -33,3 +33,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0221 decided: member names, the fault spelling is after-received-bytes (after-bytes counts bytes sent), depends on BL-2813.

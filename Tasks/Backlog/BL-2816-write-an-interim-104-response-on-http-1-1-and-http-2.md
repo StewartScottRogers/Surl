@@ -1,0 +1,34 @@
+---
+id: BL-2816
+title: Write an interim 104 response on HTTP/1.1 and HTTP/2
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2723]
+touches: [Protocols/Http/Surl.HttpServing.UnitLibrary, Protocols/Http/Surl.HttpServing.UnitTests, Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2816 — Write an interim 104 response on HTTP/1.1 and HTTP/2
+
+## Goal
+
+The HTTP/1.1 and HTTP/2 answer writers can write an interim (1xx) response before the final one, so the draft's `104 Upload Resumption Supported` can be sent.
+
+## Context
+
+Source: ADR-0221 (BL-2723), from item 13 of `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`. ADR-0221 decision 6. Establish first whether `Http1AnswerWriter` and `Http2StreamAnswerWriter` already write an interim response (`100 Continue` may). BL-2725 waits for this task for its `104` criterion (its `depends-on` names it).
+
+## Acceptance criteria
+
+- [ ] A seam on the answer path writes zero or more interim responses (status and fields) before the final one, on HTTP/1.1 and on HTTP/2 (`HEADERS` without `END_STREAM`), and HTTP/3 where its writer allows (tests).
+- [ ] No existing answer changes.
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the libraries stay at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.
+- 2026-12-11: ADR-0221 filed this task.
