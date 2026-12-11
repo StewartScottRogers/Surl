@@ -8,7 +8,7 @@ depends-on: [BL-2585]
 touches: [Application/Surl.Composition.UnitTests/PeerDisclosureCoverageTests.cs]
 requirement: NFR-019
 created: 2026-12-10
-completed:
+completed: 2026-12-11
 ---
 # BL-2601 — Make the peer-disclosure coverage table name each test class by project, not by class name alone
 
@@ -22,9 +22,9 @@ ADR-0207 layer 2 (`Application/Surl.Composition.UnitTests/PeerDisclosureCoverage
 
 ## Acceptance criteria
 
-- [ ] Every `Checked` row names the `.UnitTests` project (or projects) that hold its disclosure tests, together with the class name.
-- [ ] The coverage tests check that the named class exists in each named project and that the file mentions `PlantedPeerSecrets`. Deleting one project's `PeerDisclosureTests` makes a test fail, and a new test pins that.
-- [ ] `dotnet test` on `Surl.Composition.UnitTests` passes, and the whole fast suite is green.
+- [x] Every `Checked` row names the `.UnitTests` project (or projects) that hold its disclosure tests, together with the class name.
+- [x] The coverage tests check that the named class exists in each named project and that the file mentions `PlantedPeerSecrets`. Deleting one project's `PeerDisclosureTests` makes a test fail, and a new test pins that.
+- [x] `dotnet test` on `Surl.Composition.UnitTests` passes, and the whole fast suite is green.
 
 ## Notes
 
@@ -32,3 +32,4 @@ ADR-0207 layer 2 (`Application/Surl.Composition.UnitTests/PeerDisclosureCoverage
 
 - 2026-12-10: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. each Checked row names its .UnitTests projects; the coverage tests fail when a project loses its PeerDisclosureTests class
