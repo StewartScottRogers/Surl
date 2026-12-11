@@ -8,7 +8,7 @@ depends-on: [BL-2754]
 touches: [Application/Surl.Api.UnitTests/SurlServerTests.TlsaZones.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2755 — Prove TLSA records seeded through SurlServerOptions.DnsZones and start_server's dns_zones are served
 
@@ -24,9 +24,9 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] A new test in `SurlServerTests.TlsaZones.cs`, modelled on the `DnsZones` tests in `SurlServerTests.StartTimeSeeds.cs`, seeds a TLSA zone with `AreExtensionsTurnedOn = true`, sends a TLSA query through the fake listener, and reads the record's RDATA.
-- [ ] A test in `StartServerToolTests.cs` starts with that zone in `dns_zones`, and the zone store's list operation shows `TLSA 3 1 1 <hex>`.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] A new test in `SurlServerTests.TlsaZones.cs`, modelled on the `DnsZones` tests in `SurlServerTests.StartTimeSeeds.cs`, seeds a TLSA zone with `AreExtensionsTurnedOn = true`, sends a TLSA query through the fake listener, and reads the record's RDATA.
+- [x] A test in `StartServerToolTests.cs` starts with that zone in `dns_zones`, and the zone store's list operation shows `TLSA 3 1 1 <hex>`.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. TLSA proven through Surl.Api DnsZones and start_server dns_zones; tests only, no production change
