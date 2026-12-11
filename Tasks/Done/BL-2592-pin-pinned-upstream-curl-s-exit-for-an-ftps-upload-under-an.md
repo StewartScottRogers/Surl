@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlUploadsToSurlOverFtpTests.cs]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2592 — Pin pinned upstream curl's exit for an FTPS upload under an out-of-space fault
 
@@ -48,3 +48,4 @@ Both FTPS variants exit 70 with the plain-FTP stderr, measured with pinned curl 
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
+- 2026-12-10: Doing -> Done. Pinned curl 8.21.0 exits 70 for FTPS uploads (implicit and explicit TLS) under an out-of-space fault; both pinned in conformance tests
