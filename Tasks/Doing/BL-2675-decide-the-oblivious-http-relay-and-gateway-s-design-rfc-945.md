@@ -45,3 +45,4 @@ Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuil
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
