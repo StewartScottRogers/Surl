@@ -407,6 +407,79 @@ public sealed class SshDirectTcpIpTests
     }
 
     [TestMethod]
+    [Timeout(30000)]
+    public async Task Open_WhileAnotherChannelIsStillConnecting_DoesNotStallTheOtherChannel()
+    {
+        var gated = new GatedOriginConnector(8080);
+        var other = new SshTestPipeConnection();
+        gated.Inner.ScriptConnection("127.0.0.1", 8081, other);
+        var run = await StartAsync(new SshTcpForwarding(SshForwardingRule.LoopbackOnly, gated), new InMemoryOriginConnector(), null, null, null, null);
+        run.Client.Send(OpenDirect(clientChannel: 11));
+        await gated.ConnectStarted.WaitAsync(TestContext.CancellationToken);
+
+        run.Client.Send(OpenDirect(port: 8081, clientChannel: 12));
+        CollectionAssert.AreEqual(Concat([91], UInt32(12), UInt32(0), UInt32(2097152), UInt32(32768)), await run.Client.ReceiveAsync());
+        run.Client.Send(Data(Ascii("ping")));
+        CollectionAssert.AreEqual(Ascii("ping"), await other.ReadServerBytesAsync(4, TestContext.CancellationToken));
+        other.Send(Ascii("pong"));
+        CollectionAssert.AreEqual(Concat([94], UInt32(12), UInt32(4), Ascii("pong")), await run.Client.ReceiveAsync());
+        Assert.HasCount(1, run.Forwarded.Where(forwarded => forwarded.Phase == SshForwardedChannelPhase.Opened));
+
+        gated.Release(new SshTestPipeConnection());
+        CollectionAssert.AreEqual(Concat([91], UInt32(11), UInt32(1), UInt32(2097152), UInt32(32768)), await run.Client.ReceiveAsync());
+        await CloseAsync(run);
+    }
+
+    [TestMethod]
+    [Timeout(30000)]
+    public async Task Open_ConnectFailsAfterAnotherChannelOpened_IsConnectFailedAndFreesItsPlace()
+    {
+        var gated = new GatedOriginConnector(8080);
+        var run = await StartAsync(new SshTcpForwarding(SshForwardingRule.LoopbackOnly, gated), new InMemoryOriginConnector(), null, null, null, null);
+        run.Client.Send(OpenDirect());
+        await gated.ConnectStarted.WaitAsync(TestContext.CancellationToken);
+
+        gated.Fail(new OriginConnectionException(OriginConnectionFailure.Refused, "refused"));
+
+        CollectionAssert.AreEqual(OpenFailure(2, "Connect failed"), await run.Client.ReceiveAsync());
+        await CloseAsync(run);
+    }
+
+    [TestMethod]
+    [Timeout(30000)]
+    public async Task Open_ConnectionEndsWhileTheConnectIsPending_ClosesTheOriginWithoutAChannel()
+    {
+        var gated = new GatedOriginConnector(8080);
+        var origin = new SshTestPipeConnection();
+        var run = await StartAsync(new SshTcpForwarding(SshForwardingRule.LoopbackOnly, gated), new InMemoryOriginConnector(), null, null, null, null);
+        run.Client.Send(OpenDirect());
+        await gated.ConnectStarted.WaitAsync(TestContext.CancellationToken);
+        run.Client.Connection.CloseClientWrites();
+        await Task.Yield();
+
+        gated.Release(origin);
+
+        await run.Serving.WaitAsync(TestContext.CancellationToken);
+        Assert.IsEmpty(run.Forwarded);
+    }
+
+    [TestMethod]
+    [Timeout(30000)]
+    public async Task Open_ConnectIsCutOff_EndsTheOpenSilently()
+    {
+        var gated = new GatedOriginConnector(8080);
+        var run = await StartAsync(new SshTcpForwarding(SshForwardingRule.LoopbackOnly, gated), new InMemoryOriginConnector(), null, null, null, null);
+        run.Client.Send(OpenDirect());
+        await gated.ConnectStarted.WaitAsync(TestContext.CancellationToken);
+
+        gated.Fail(new IOException("cut off"));
+
+        run.Client.Connection.CloseClientWrites();
+        await run.Serving.WaitAsync(TestContext.CancellationToken);
+        Assert.IsEmpty(run.Forwarded);
+    }
+
+    [TestMethod]
     public async Task Fault_Error_AnswersConnectFailedWithoutAConnect()
     {
         var plan = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.Error) { Command = "direct-tcpip", Reply = "anything" });
@@ -546,6 +619,33 @@ public sealed class SshDirectTcpIpTests
     private sealed record ForwardingRun(SshTestTransportClient Client, Task Serving, RecordingSurlEventPublisher Events, InMemoryOriginConnector Connector)
     {
         public IReadOnlyList<SshForwardedChannelEvent> Forwarded => [.. Events.Events.OfType<SshForwardedChannelEvent>()];
+    }
+
+    // Holds the connect to one port until the test answers it; every other port is the inner connector's.
+    private sealed class GatedOriginConnector(int gatedPort) : IOriginConnector
+    {
+        private readonly TaskCompletionSource<IConnection> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public InMemoryOriginConnector Inner { get; } = new();
+
+        public Task ConnectStarted => started.Task;
+
+        public void Release(IConnection origin) => answer.SetResult(origin);
+
+        public void Fail(Exception failure) => answer.SetException(failure);
+
+        public async ValueTask<IConnection> ConnectAsync(string host, int port, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            if (port != gatedPort)
+            {
+                return await Inner.ConnectAsync(host, port, timeout, cancellationToken);
+            }
+
+            started.SetResult();
+
+            return await answer.Task.WaitAsync(cancellationToken);
+        }
     }
 
     // A destination whose reads or writes fail, as a reset connection does; otherwise it waits for the relay to cut it.

@@ -17,15 +17,83 @@ internal sealed partial class SshConnectionProtocol
     private async ValueTask AnswerDirectTcpIpAsync(SshTcpForwarding allowed, SshWireReader reader, ChannelOffer offer, CancellationToken cancellationToken)
     {
         var request = ReadDirectTcpIp(reader);
-        var attempt = await TryConnectAsync(allowed, request, cancellationToken);
-        if (attempt.Refusal is { } reason)
+        if (ReserveOpen(allowed, request) is { } reason)
         {
-            context.Events.Publish(ForwardedChannelEvent(request, SshForwardedChannelPhase.Refused) with { ReasonCode = (uint)reason });
-            await RefuseOpenAsync(SshForwardedChannelEvent.CommandName, offer.ClientNumber, reason, cancellationToken);
+            await RefuseForwardedOpenAsync(request, offer, reason, cancellationToken);
+
+            return;
         }
-        else if (attempt.Origin is { } origin)
+
+        // The fault and the connect can take long: they run beside the message loop, which goes on
+        // reading the connection's other channels. The reservation counts the open toward the limit.
+        handlerRuns.Add(OpenForwardedOffLoopAsync(allowed, request, offer, cancellationToken));
+    }
+
+    private async Task OpenForwardedOffLoopAsync(SshTcpForwarding allowed, DirectTcpIpRequest request, ChannelOffer offer, CancellationToken cancellationToken)
+    {
+        try
         {
-            await OpenForwardedChannelAsync(origin, request, offer, cancellationToken);
+            var attempt = await TryConnectAsync(allowed, request, cancellationToken);
+            if (attempt.Refusal is { } reason)
+            {
+                ReleaseReservation();
+                await RefuseForwardedOpenAsync(request, offer, reason, cancellationToken);
+            }
+            else if (attempt.Origin is { } origin)
+            {
+                await OpenForwardedChannelAsync(origin, request, offer, cancellationToken);
+            }
+        }
+        catch (Exception)
+        {
+            // The connection was cut off; nothing more can be sent on it.
+        }
+    }
+
+    private async ValueTask RefuseForwardedOpenAsync(DirectTcpIpRequest request, ChannelOffer offer, SshChannelOpenFailureReason reason, CancellationToken cancellationToken)
+    {
+        context.Events.Publish(ForwardedChannelEvent(request, SshForwardedChannelPhase.Refused) with { ReasonCode = (uint)reason });
+        await RefuseOpenAsync(SshForwardedChannelEvent.CommandName, offer.ClientNumber, reason, cancellationToken);
+    }
+
+    // Allowed? Room? (ADR-0051 Amendment 3 decision 6: a fault is asked after the allow check.) A open
+    // with room holds a place until it is confirmed or refused, so ten slow opens cannot pass the limit.
+    private SshChannelOpenFailureReason? ReserveOpen(SshTcpForwarding allowed, DirectTcpIpRequest request)
+    {
+        if (!allowed.Rule.Admits(request.Host, request.Port))
+        {
+            return SshChannelOpenFailureReason.AdministrativelyProhibited;
+        }
+
+        lock (channelsGate)
+        {
+            if (channels.Count + pendingOpens >= MaxOpenChannels)
+            {
+                return SshChannelOpenFailureReason.ResourceShortage;
+            }
+
+            pendingOpens++;
+
+            return null;
+        }
+    }
+
+    private void ReleaseReservation()
+    {
+        lock (channelsGate)
+        {
+            pendingOpens--;
+        }
+    }
+
+    // Turns the reservation into a channel, unless the connection has begun ending meanwhile.
+    private SshSessionChannel? RegisterReserved(ChannelOffer offer)
+    {
+        lock (channelsGate)
+        {
+            pendingOpens--;
+
+            return ending ? null : Register(offer.ClientNumber, offer.ClientWindow, offer.ClientMaxPacket);
         }
     }
 
@@ -45,21 +113,9 @@ internal sealed partial class SshConnectionProtocol
         return new DirectTcpIpRequest(host, port, $"{originatorAddress}:{originatorPort}");
     }
 
-    // Allowed? Room? Faulted? Connectable? In that order (ADR-0051 Amendment 3 decision 6: a fault is
-    // asked after the allow check and before the connect). Neither refusal nor origin means the
-    // connection was dropped by a fault rule.
+    // Faulted? Connectable? Neither refusal nor origin means the connection was dropped by a fault rule.
     private async ValueTask<ForwardAttempt> TryConnectAsync(SshTcpForwarding allowed, DirectTcpIpRequest request, CancellationToken cancellationToken)
     {
-        if (!allowed.Rule.Admits(request.Host, request.Port))
-        {
-            return ForwardAttempt.RefusedWith(SshChannelOpenFailureReason.AdministrativelyProhibited);
-        }
-
-        if (channels.Count >= MaxOpenChannels)
-        {
-            return ForwardAttempt.RefusedWith(SshChannelOpenFailureReason.ResourceShortage);
-        }
-
         var fault = await SshCommandFaults.FindForwardFaultAsync(context, Connection, authentication.AccountName, request.Target);
         if (fault is { Kind: FaultKind.Drop })
         {
@@ -87,12 +143,17 @@ internal sealed partial class SshConnectionProtocol
 
     private async ValueTask OpenForwardedChannelAsync(IConnection origin, DirectTcpIpRequest request, ChannelOffer offer, CancellationToken cancellationToken)
     {
-        var channel = new SshSessionChannel(this, nextChannelNumber++, offer.ClientNumber, offer.ClientWindow, offer.ClientMaxPacket);
-        channels.Add(channel.Number, channel);
+        if (RegisterReserved(offer) is not { } channel)
+        {
+            await origin.DisposeAsync();
+
+            return;
+        }
+
         log.Note($"SSH direct-tcpip channel {channel.Number} opened to {request.Target}");
         context.Events.Publish(ForwardedChannelEvent(request, SshForwardedChannelPhase.Opened));
         await ConfirmOpenAsync(channel, cancellationToken);
-        handlerRuns.Add(RunForwardedChannelAsync(new SshForwardedChannelRun(this, channel, origin), request, cancellationToken));
+        await RunForwardedChannelAsync(new SshForwardedChannelRun(this, channel, origin), request, cancellationToken);
     }
 
     // Runs the relay, then publishes how it went. A connection that is cut off meanwhile ends it silently.

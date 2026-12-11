@@ -62,7 +62,13 @@ internal sealed partial class SshConnectionProtocol(
     private readonly SemaphoreSlim writeGate = new(1, 1);
     private readonly Dictionary<uint, SshSessionChannel> channels = [];
     private readonly List<Task> handlerRuns = [];
+
+    // Guards channels, nextChannelNumber, pendingOpens and ending: a direct-tcpip open finishes off
+    // the message loop (RFC 4254, section 7.2 lets the answer come later).
+    private readonly Lock channelsGate = new();
     private uint nextChannelNumber;
+    private int pendingOpens;
+    private bool ending;
 
     /// <summary>
     /// Whether <paramref name="messageNumber"/> is a connection-protocol message the server answers.
@@ -178,7 +184,14 @@ internal sealed partial class SshConnectionProtocol(
     /// <returns>A task that completes when every handler has returned.</returns>
     public async Task EndChannelsAsync()
     {
-        foreach (var channel in channels.Values)
+        SshSessionChannel[] open;
+        lock (channelsGate)
+        {
+            ending = true;
+            open = [.. channels.Values];
+        }
+
+        foreach (var channel in open)
         {
             channel.End();
         }
@@ -192,9 +205,36 @@ internal sealed partial class SshConnectionProtocol(
     private static string Render(ReadOnlyMemory<byte> bytes) => SshLogText.Render(bytes.Span);
 
     private SshSessionChannel OpenChannel(uint number) =>
-        channels.TryGetValue(number, out var channel)
+        TryFindChannel(number) is { } channel
             ? channel
             : throw SshDisconnectRequiredException.ProtocolError($"The client named SSH channel {number}, which is not open.");
+
+    private SshSessionChannel? TryFindChannel(uint number)
+    {
+        lock (channelsGate)
+        {
+            return channels.GetValueOrDefault(number);
+        }
+    }
+
+    private SshSessionChannel Register(uint clientNumber, uint clientWindow, uint clientMaxPacket)
+    {
+        lock (channelsGate)
+        {
+            var channel = new SshSessionChannel(this, nextChannelNumber++, clientNumber, clientWindow, clientMaxPacket);
+            channels.Add(channel.Number, channel);
+
+            return channel;
+        }
+    }
+
+    private bool HasRoomForAnotherChannel()
+    {
+        lock (channelsGate)
+        {
+            return channels.Count + pendingOpens < MaxOpenChannels;
+        }
+    }
 
     private async ValueTask AnswerGlobalRequestAsync(SshWireReader reader, CancellationToken cancellationToken)
     {
@@ -229,8 +269,7 @@ internal sealed partial class SshConnectionProtocol(
             return;
         }
 
-        var channel = new SshSessionChannel(this, nextChannelNumber++, clientNumber, clientWindow, clientMaxPacket);
-        channels.Add(channel.Number, channel);
+        var channel = Register(clientNumber, clientWindow, clientMaxPacket);
         log.Note($"SSH session channel {channel.Number} opened");
         await ConfirmOpenAsync(channel, cancellationToken);
     }
@@ -262,7 +301,7 @@ internal sealed partial class SshConnectionProtocol(
 
     private SshChannelOpenFailureReason? RefusalOfOpen(string type) => type switch
     {
-        "session" when channels.Count < MaxOpenChannels => null,
+        "session" when HasRoomForAnotherChannel() => null,
         "session" => SshChannelOpenFailureReason.ResourceShortage,
         "direct-tcpip" or "forwarded-tcpip" or "x11" => SshChannelOpenFailureReason.AdministrativelyProhibited,
         _ => SshChannelOpenFailureReason.UnknownChannelType,
@@ -317,7 +356,10 @@ internal sealed partial class SshConnectionProtocol(
     {
         channel.End();
         await WriteOnChannelAsync(channel, channel.Message(SshMessageNumber.ChannelClose), closes: true, cancellationToken);
-        channels.Remove(channel.Number);
+        lock (channelsGate)
+        {
+            channels.Remove(channel.Number);
+        }
     }
 
     private async ValueTask AnswerChannelRequestAsync(SshSessionChannel channel, SshWireReader reader, CancellationToken cancellationToken)
