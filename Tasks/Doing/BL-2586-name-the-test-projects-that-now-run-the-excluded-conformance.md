@@ -38,13 +38,13 @@ The exclusion comments in `Conformance/Surl.Conformance.UnitLibrary/UpstreamCurl
 
 ## Acceptance criteria
 
-- [ ] Searching `Conformance/Surl.Conformance.CurlPort.UnitLibrary` and
+- [x] Searching `Conformance/Surl.Conformance.CurlPort.UnitLibrary` and
       `Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary` for `Surl.Conformance.UnitTests` in `*.cs`
       files (leaving out `obj/`) finds nothing.
-- [ ] Each of the four exclusion comments in the table names the test project and test class in its "now in"
+- [x] Each of the four exclusion comments in the table names the test project and test class in its "now in"
       column, and still says why no fast test can reach the member (it starts a process).
-- [ ] The two XML doc comments name `Surl.Conformance.UpstreamTestCases.UnitTests`' `UpstreamTestCasesAgainstSurlTests`.
-- [ ] Only comments change. `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
+- [x] The two XML doc comments name `Surl.Conformance.UpstreamTestCases.UnitTests`' `UpstreamTestCasesAgainstSurlTests`.
+- [x] Only comments change. `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` is green.
 
 ## Notes
 
