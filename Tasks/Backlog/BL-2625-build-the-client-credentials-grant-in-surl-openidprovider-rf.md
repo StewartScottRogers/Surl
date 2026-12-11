@@ -44,3 +44,4 @@ The unit-test bytes are written from those sections and the section 4.4.2 and 4.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: the book takes an `IProviderRandom` (cryptographic and seeded implementations; HMAC-SHA256 counter mode per kind), not `IIdentifierRandom`, which ADR-0124 decision 6 keeps free of secrets. The "same seed, same tokens" test uses the seeded one. Client secrets are kept as SHA-256 and compared in constant time; errors are fixed codes and fixed descriptions only (NFR-019).

@@ -42,3 +42,4 @@ Oracle: specification (ADR-0210).
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: owns every option of ADR-0211 decision 4 and `--oauth2-seed` (decision 8): `--oauth2-public-client`, `--oauth2-redirect-uri`, `--oauth2-user`, `--oauth2-signing-key` (unreadable file `CouldNotReadFile` 37, wrong type or weak key `CertificateProblem` 58), `--oauth2-issuer`, `--oauth2-token-format`, `--oauth2-refresh-lifetime`, `--oauth2-allow-plain-pkce`, `--oauth2-seed`. Loosenings that warn: `--oauth2-allow-plain-pkce`, `--oauth2-seed`. Criteria added: the warnings are written at start (tests); `--oauth2-user` refuses an unknown account or claim.

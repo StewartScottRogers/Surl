@@ -48,3 +48,4 @@ Oracle: specification. The test vectors are the published examples:
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: adds `Surl.Jose.P256PublicPoint` (the public point of a private scalar by double-and-add over `BigInteger`, with a test against the RFC 7515 A.3 key), so a seeded provider can make the same P-256 key every run. Placement is `Cryptography/`.

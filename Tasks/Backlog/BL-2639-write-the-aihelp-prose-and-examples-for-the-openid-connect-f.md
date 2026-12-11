@@ -31,7 +31,7 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 ## Acceptance criteria
 
 - [ ] The prose names every OpenID Connect option, each endpoint path, and the `oauth2` store operations (`approve_device` and the others ADR-0211 names).
-- [ ] There is one example for discovery and one for a device flow approved with `--seed` or the control endpoint, whichever ADR-0211 allows at the command line.
+- [ ] There is one example for discovery and one for a device flow approved through the control endpoint (ADR-0211 decision 7).
 - [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
@@ -39,3 +39,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: a device flow is approved at the command line through the control endpoint, not `--seed` (a seed runs before any code exists); the example uses the control endpoint. The prose names the `oauth2` operations of decision 6.

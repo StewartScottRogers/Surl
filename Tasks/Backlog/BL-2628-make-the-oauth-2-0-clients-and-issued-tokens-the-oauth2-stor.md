@@ -50,3 +50,4 @@ Oracle: specification (ADR-0210). The store holds state only.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: the operations are `add_client`, `remove_client`, `list_clients`, `issue_token`, `revoke_token`, `list_tokens`, `list_codes`, `list_device_codes`, `approve_device`, `deny_device`; store changes use existing `StoreChange` members with names `client/<id>`, `token/<id>`, `device/<user code>` (no new member). Values are kept as SHA-256 only, so a snapshot holds no usable secret.

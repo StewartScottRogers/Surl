@@ -40,3 +40,4 @@ A code is single-use, short-lived on the injected clock, and bound to its client
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: PKCE is required for every client; `plain` is refused unless `--oauth2-allow-plain-pkce`; the user is authenticated with HTTP Basic through `IAuthenticationPolicy` and must be an `--oauth2-user`; a reused code revokes the tokens it made; code lifetime 60 s.

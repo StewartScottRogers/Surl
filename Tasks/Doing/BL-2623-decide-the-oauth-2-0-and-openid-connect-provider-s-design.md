@@ -45,23 +45,23 @@ The chain this ADR governs:
 
 ## Acceptance criteria
 
-- [ ] `ADR-0211-the-oauth-2-0-and-openid-connect-provider.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides the following:
+- [x] `ADR-0211-the-oauth-2-0-and-openid-connect-provider.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides the following:
   - placement: `Protocols/Http/Surl.OpenIdProvider.UnitLibrary` and `Cryptography/Surl.Jose.UnitLibrary`, added to ADR-0002 decision 3's table by an amendment there;
   - how the HTTP server hands it the paths it claims;
   - how an issued token is accepted as a Bearer login, beside `--user :<token>`.
-- [ ] Options, decided with grammar, defaults and refusals:
+- [x] Options, decided with grammar, defaults and refusals:
   - `--oauth2-client <id>:<secret>`, repeatable;
   - the token path;
   - the token lifetime;
   - then the OpenID Connect options: signing key, redirect URIs, and which `--user` accounts are its users.
   Each is opt-in, and the ADR says which are loosenings that warn.
-- [ ] Stand-in:
+- [x] Stand-in:
   - the `oauth2` store holds clients, issued tokens, codes and device codes; it is seeded, reset, snapshotted and restored, and its changes are published as `StoreChangedEvent`s;
   - a test approves a device code through a store operation;
   - which faults apply (for example `refuse-login` at the token endpoint);
   - determinism: token values come from a seedable random source, and expiry from the injected `TimeProvider`.
-- [ ] Surfaces: `SurlServerOptions` members and `start_server`'s reach (`arguments`, or fields), the `--aihelp` topic or topics, and the error bodies (RFC 6749 section 5.2 JSON) that are allowed to leave the server under NFR-019.
-- [ ] `Documentation/Product/Requirements.md` gains the provider's functional requirement row.
+- [x] Surfaces: `SurlServerOptions` members and `start_server`'s reach (`arguments`, or fields), the `--aihelp` topic or topics, and the error bodies (RFC 6749 section 5.2 JSON) that are allowed to leave the server under NFR-019.
+- [x] `Documentation/Product/Requirements.md` gains the provider's functional requirement row.
 
 ## Notes
 

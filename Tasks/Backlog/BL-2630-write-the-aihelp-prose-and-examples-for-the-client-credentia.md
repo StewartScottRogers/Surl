@@ -38,3 +38,4 @@ curl --oauth2-bearer <token> https://.../hello.txt
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: topic `auth` (no new protocol topic); the example uses `--oauth2-allow-http` only if its listener is plain, else TLS options; prose names `--oauth2-allow-http` and the fixed error answers.

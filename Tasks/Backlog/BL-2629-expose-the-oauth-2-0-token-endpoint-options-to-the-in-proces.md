@@ -38,3 +38,4 @@ The member model is `SurlServerOptions.Cookies` for list items, and a typed prop
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: members `OAuth2Clients`, `OAuth2PublicClients`, `OAuth2TokenPath`, `OAuth2TokenLifetime`, `OAuth2AllowPlainHttp` (a loosening that warns), as decision 7 lists; the test over the fake listener sets the plain-http loosening or a TLS fake.

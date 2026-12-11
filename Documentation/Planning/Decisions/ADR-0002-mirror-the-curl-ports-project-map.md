@@ -22,6 +22,7 @@
 - **Amended:** decision 3's table by [ADR-0147](ADR-0147-the-remaining-tls-1-3-groups-curl-offers-over-quic.md) (2026-11-06), which adds two hand-built libraries in `Cryptography/`, each referencing nothing: `Surl.Cryptography.Curve448.UnitLibrary` (X448) and `Surl.Cryptography.Sm2.UnitLibrary` (ECDH on curveSM2); and lets `Surl.Tls13.UnitLibrary` reference both. BL-1007 and BL-1029 create the projects; BL-1010 and BL-1030 add the references.
 - **Amended:** decision 3's table by [ADR-0157](ADR-0157-how-surl-serves-tls-1-3-where-sslstream-cannot-so-macos-passes-upstream-test-4001.md) (2026-11-14): its decision 2 has `Surl.Tls13.UnitLibrary`'s record layer use `Surl.Cryptography.ChaCha20.UnitLibrary` and `Surl.Cryptography.Poly1305.UnitLibrary`, and BL-1145 added both references the same day. ADR-0157's header does not name this table; the change is recorded here on 2026-11-27 by BL-1836.
 - **Amended:** decision 3's table by [ADR-0189](ADR-0189-the-http-server-sets-cookies-from-set-cookie-options-and-publishes-the-cookies-curl-sends-back.md) (2026-11-24), whose decision 7 has `Surl.Cookies.UnitLibrary`, in `Foundation/`, reference `Surl.Protocol.Abstractions.UnitLibrary` only and the HTTP server use it. The project has existed since the Phase 0 shell; on 2026-11-24 BL-1660 added `Surl.Protocol.Http.UnitLibrary`'s reference to it and let `ProtocolIsolationTests` allow it. ADR-0189's header says it amends nothing; the row is recorded here on 2026-11-27 by BL-1836.
+- **Amended:** decision 3's table by [ADR-0211](ADR-0211-the-oauth-2-0-and-openid-connect-provider.md) (2026-12-11), which adds two libraries for the OAuth 2.0 and OpenID Connect provider: in `Cryptography/`, `Surl.Jose.UnitLibrary` (JWS, JWK, JWT and RFC 7638 thumbprints from `RSA` and `ECDsa`), referencing nothing, and in `Protocols/Http/`, `Surl.OpenIdProvider.UnitLibrary`, referencing `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.HttpMessage.UnitLibrary`, `Surl.HttpServing.UnitLibrary` and `Surl.Jose.UnitLibrary`; and lets `Surl.Protocol.Http.UnitLibrary` reference `Surl.OpenIdProvider.UnitLibrary`. BL-2624 and BL-2625 create the projects and BL-2626 adds the HTTP server's reference. No other protocol server references either library.
 
 ## Context
 
@@ -84,11 +85,13 @@ Three questions followed:
    | `Surl.Http3.UnitLibrary` (ADR-0086) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Quic.UnitLibrary`, `Surl.Qpack.UnitLibrary` |
    | `Surl.HttpMessage.UnitLibrary` (ADR-0070) | `Surl.Protocol.Abstractions.UnitLibrary` |
    | `Surl.HttpServing.UnitLibrary` (ADR-0084) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.HttpMessage.UnitLibrary`, `Surl.Content.UnitLibrary` |
+   | `Surl.Jose.UnitLibrary` (ADR-0211) | nothing |
    | `Surl.Kerberos.UnitLibrary` (ADR-0057) | nothing |
    | `Surl.LineProtocol.UnitLibrary` (ADR-0050) | `Surl.Protocol.Abstractions.UnitLibrary` |
    | `Surl.MailStore.UnitLibrary` (ADR-0050) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Content.UnitLibrary` |
    | `Surl.McpServing.UnitLibrary` (ADR-0103) | nothing |
    | `Surl.MessageBus.UnitLibrary` (ADR-0100) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Content.UnitLibrary` |
+   | `Surl.OpenIdProvider.UnitLibrary` (ADR-0211) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.HttpMessage.UnitLibrary`, `Surl.HttpServing.UnitLibrary`, `Surl.Jose.UnitLibrary` |
    | `Surl.Qpack.UnitLibrary` (ADR-0082) | `Surl.Hpack.UnitLibrary` |
    | `Surl.Quic.UnitLibrary` (ADR-0082, ADR-0086) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Tls13.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` |
    | `Surl.Tls13.UnitLibrary` (ADR-0082, ADR-0147, ADR-0157) | `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary`, `Surl.Cryptography.Curve448.UnitLibrary`, `Surl.Cryptography.MlKem.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary`, `Surl.Cryptography.Sm2.UnitLibrary` |

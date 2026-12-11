@@ -39,3 +39,4 @@ A key given in memory is read through `ApiTestSeams.StartFiles`, as `--key` is.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: members `OAuth2RedirectUris`, `OAuth2Users`, `OAuth2SigningKey` (a PEM string), `OAuth2Issuer`, `OAuth2TokenFormat`, `OAuth2RefreshLifetime`, `OAuth2AllowPlainPkce`, `OAuth2Seed`, as decision 7 lists.

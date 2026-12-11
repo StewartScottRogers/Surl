@@ -30,7 +30,7 @@ Oracle: specification (ADR-0210), with upstream measurement in BL-2631.
 
 - [ ] `OAuth2OptionTests` covers a valid client, several clients, a duplicate id, a missing `:`, a bad path, a lifetime out of range, and a refusal that never echoes the secret. Each refusal is `FailedInit` (2) unless ADR-0211 says otherwise.
 - [ ] With the options, the composed HTTP, HTTP/2 and HTTP/3 servers share one provider. Without them, there is no provider, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
-- [ ] Any warning ADR-0211 requires is written at start (a test).
+- [ ] Any warning ADR-0211 requires is written at start (a test), and a plain `http` listener without `--oauth2-allow-http` is `FailedInit` (a test).
 - [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Cli.UnitLibrary` and `Surl.Composition.UnitLibrary` stay at 100% line and branch coverage.
 
@@ -39,3 +39,4 @@ Oracle: specification (ADR-0210), with upstream measurement in BL-2631.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: adds `--oauth2-allow-http` (a loosening; a provider on a plain `http` listener is refused at start without it, with a warning when given) and the grammar and refusals of ADR-0211 decision 3 table. Criterion added: a plain `http` listener without `--oauth2-allow-http` is `FailedInit`. `--oauth2-seed` is BL-2637's.

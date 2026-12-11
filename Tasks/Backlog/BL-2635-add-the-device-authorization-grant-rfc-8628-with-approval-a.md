@@ -43,3 +43,4 @@ Polling speed is judged on the injected clock.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: approval is the `approve_device` and `deny_device` store operations only; no HTTP approval form; `GET` of the verification URI answers a fixed text note; `slow_down` raises the interval by 5 s.

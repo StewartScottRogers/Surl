@@ -38,3 +38,4 @@ Oracle: specification (ADR-0210): RFC 6749 sections 1.5 and 6, and RFC 6750 sect
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0211: refresh tokens are rotated (the old one is spent, `invalid_grant` on reuse); lifetime `--oauth2-refresh-lifetime`, default 86400; `invalid_token` has no `error_description`.
