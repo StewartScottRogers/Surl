@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0213-the-webdav-server.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md, Documentation/Planning/Decisions/ADR-0002-mirror-the-curl-ports-project-map.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2650 — Decide the WebDAV server's design, read-only PROPFIND first, writes and locks after
 
@@ -52,3 +52,4 @@ ADR-0213 decides it: kind A, new horizontal library Surl.WebDav (Protocols/Http)
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0213 decides the WebDAV server (Surl.WebDav, --webdav, writes and locks, webdav store); BL-2651 to BL-2662 updated, BL-2786 filed
