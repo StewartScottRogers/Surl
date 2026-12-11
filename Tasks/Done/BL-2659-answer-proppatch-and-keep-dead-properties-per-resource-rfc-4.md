@@ -8,7 +8,7 @@ depends-on: [BL-2657]
 touches: [Protocols/Http/Surl.WebDav.UnitLibrary, Protocols/Http/Surl.WebDav.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2659 — Answer PROPPATCH and keep dead properties per resource (RFC 4918 section 9.2)
 
@@ -41,3 +41,4 @@ WebDavState did not exist yet; this task creates it in Surl.WebDav (dead propert
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; dead properties live in WebDavState (64 per resource, 8192 bytes a value, 10,000 in all, 507 past a limit); BL-2786 registers them as the webdav store, which empties on reset and is in snapshots.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. PROPPATCH answers 207 with all-or-nothing dead-property sets and removes (403/424/507), WebDavState keeps them per resource, PROPFIND lists them, DELETE drops them, reset/snapshot/restore on the state; library 100% line and branch
