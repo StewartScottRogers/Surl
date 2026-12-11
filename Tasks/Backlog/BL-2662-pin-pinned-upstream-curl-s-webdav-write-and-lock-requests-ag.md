@@ -4,7 +4,7 @@ title: Pin pinned upstream curl's WebDAV write and lock requests against surl --
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2656, BL-2658, BL-2659, BL-2660]
+depends-on: [BL-2656, BL-2658, BL-2659, BL-2660, BL-2786]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlWritesAWebDavFolderOnSurlTests.cs]
 requirement: none
 created: 2026-12-11
@@ -40,3 +40,4 @@ Oracle: the answers are judged by RFC 4918 (ADR-0210, ADR-0213). The requests ar
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0213 (BL-2650) decided; depends also on BL-2786.

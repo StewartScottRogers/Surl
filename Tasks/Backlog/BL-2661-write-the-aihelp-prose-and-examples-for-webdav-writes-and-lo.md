@@ -4,7 +4,7 @@ title: Write the --aihelp prose and examples for WebDAV writes and locks
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2655, BL-2658, BL-2659, BL-2660]
+depends-on: [BL-2655, BL-2658, BL-2659, BL-2660, BL-2786]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Http.cs]
 requirement: none
 created: 2026-12-11
@@ -37,3 +37,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0213 (BL-2650) decided; prose goes in the http topic; depends also on BL-2786.

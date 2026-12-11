@@ -37,3 +37,4 @@ Oracle: specification (ADR-0210): RFC 4918 section 9.2, and the examples in 9.2.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0213 (BL-2650) decided; dead properties live in WebDavState (64 per resource, 8192 bytes a value, 10,000 in all, 507 past a limit); BL-2786 registers them as the webdav store, which empties on reset and is in snapshots.

@@ -49,3 +49,4 @@ Oracle: specification (ADR-0210):
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0213 (BL-2650) decided; tokens are urn:uuid: from IIdentifierRandom (--random-seed), timeouts up to 3600 s on TimeProvider (default 600), write locks only, a reset drops locks, a snapshot keeps them with absolute expiry; BL-2786 registers the store. Locks bind WebDAV writes only.

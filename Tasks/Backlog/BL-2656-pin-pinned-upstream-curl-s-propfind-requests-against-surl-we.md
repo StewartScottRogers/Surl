@@ -27,9 +27,11 @@ Oracle: the answers are judged by RFC 4918 (ADR-0210, ADR-0213). The requests ar
 - [ ] `UpstreamCurlListsAWebDavFolderOnSurlTests` holds the four cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
 - [ ] Each case checks curl's exit code (0), the `207`, and the `href` and `resourcetype` of each listed member, with the recorded request bytes committed as fixtures.
 - [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [ ] Two more cases: `PROPFIND` with no `Depth` gives `403` with `propfind-finite-depth`, and `-X OPTIONS` shows `DAV` and `Allow`.
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0213 (BL-2650) decided; two cases are added to the four: no Depth field (403, propfind-finite-depth) and OPTIONS (DAV and Allow).

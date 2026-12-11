@@ -28,9 +28,11 @@ The option row carries its `OptionHelp` and argument type, and it is wired into 
 - [ ] With the option, the composed HTTP servers answer WebDAV methods. Without it, they do not. `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
 - [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+- [ ] Given without `--list-directories`, `--webdav` writes the constant warning of ADR-0213 decision 3 to standard error on start (a test).
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0213 (BL-2650) decided; --webdav is a flag, not negatable, in categories http, testing and security, with a -K line; it warns on standard error when given without --list-directories, because PROPFIND Depth 1 then lists folders GET would not.

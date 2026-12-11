@@ -37,9 +37,11 @@ Stand-in: `PROPFIND` reads the shared content store, so a file put over FTP, SFT
 - [ ] A file added through the content store after start appears in the next `PROPFIND` (a test).
 - [ ] With WebDAV off, `PROPFIND` and the other WebDAV methods are answered exactly as today (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [ ] Every method but `GET`, `HEAD`, `OPTIONS` and `PROPFIND` is judged as a write by the login rule (a test), and `OPTIONS` answers `DAV: 1` with the read-only `Allow` (a test).
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0213 (BL-2650) decided; order login, faults, routes, WebDAV, content store; GET, HEAD and PUT stay in the answerer; OPTIONS answers DAV: 1 (1, 2 once LOCK is built) and Allow; every method not yet built is 501; the authentication session must treat every method but GET, HEAD, OPTIONS and PROPFIND as a write. With --webdav off, PROPFIND and the others stay 501 and OPTIONS, DELETE stay 405.

@@ -26,25 +26,27 @@ Oracle: specification (ADR-0210), RFC 4918. Pinned upstream curl 8.21.0's `--hel
 
 ## Acceptance criteria
 
-- [ ] `ADR-0213-the-webdav-server.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides the following:
+- [x] `ADR-0213-the-webdav-server.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides the following:
   - placement: `Protocols/Http/Surl.WebDav.UnitLibrary` (multistatus XML with `System.Xml`, method answers), added to ADR-0002 decision 3's table by an amendment;
   - how `HttpRequestAnswerer` hands it every RFC 4918 method, with each not yet built answered `501`;
   - the opt-in option (planning name `--webdav`), and how writes also need `--allow-uploads` and a login, as `PUT` does today.
-- [ ] Read-only behaviour:
+- [x] Read-only behaviour:
   - the properties served (`resourcetype`, `getcontentlength`, `getlastmodified`, `getetag`, `displayname`, `getcontenttype`);
   - the `Depth` handling (`0`, `1`, and `infinity` refused `403` with `propfind-finite-depth`, RFC 4918 section 9.1);
   - `allprop`, `prop` and `propname`;
   - the ETag rule, shared with `GET`'s;
   - the `DAV:` and `Allow` fields on `OPTIONS`.
-- [ ] Writes:
+- [x] Writes:
   - writes go through the shared content store, so FTP, SFTP and SMB see them;
   - where dead properties and locks live, and whether they reset, snapshot and restore with the content store;
   - the `StoreChangedEvent`s each write publishes;
   - the faults that apply (`out-of-space` gives `507`).
-- [ ] Surfaces: the `SurlServerOptions` member, `start_server`'s reach, and the `--aihelp` topic.
-- [ ] `Documentation/Product/Requirements.md` gains the WebDAV row.
+- [x] Surfaces: the `SurlServerOptions` member, `start_server`'s reach, and the `--aihelp` topic.
+- [x] `Documentation/Product/Requirements.md` gains the WebDAV row.
 
 ## Notes
+
+ADR-0213 decides it: kind A, new horizontal library Surl.WebDav (Protocols/Http), --webdav flag, writes need --webdav plus --allow-uploads plus a login, the webdav store (BL-2786 filed) holds dead properties and locks. Follow-on tasks BL-2651 to BL-2662 carry a Log line each; BL-2656 and BL-2662 are the upstream curl pins, so none is missing.
 
 ## Log
 

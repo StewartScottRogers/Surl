@@ -38,9 +38,11 @@ Test bodies are written from those examples. `getlastmodified` is an RFC 9110 da
 - [ ] A body with a DTD or malformed XML is a `400`-shaped result, never an exception, and no external entity is resolved (a test).
 - [ ] Hidden or unnameable entries are left out as `GET` would refuse them (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
+- [ ] The ETag formatter is in `Surl.Content` and both the answerer and `Surl.WebDav` call it (a test shows `getetag` equals `GET`'s `ETag`).
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0213 (BL-2650) decided; Surl.WebDav references Surl.Protocol.Abstractions and Surl.Content only and has no HttpRequest or HttpAnswer (WebDavRequest in, WebDavAnswer out); the ETag formatter moves from the answerer's private ETagOf into Surl.Content; creationdate is not served; limits: 1 MiB body, 10,000 members.
