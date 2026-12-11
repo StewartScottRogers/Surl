@@ -247,7 +247,7 @@ internal sealed class Amqp0ExchangeTable
                 savedVersion = snapshotVersion;
             }
 
-            return failure;
+            return failure?.Message;
         }
         finally
         {

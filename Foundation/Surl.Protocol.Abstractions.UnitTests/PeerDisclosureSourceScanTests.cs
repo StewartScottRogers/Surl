@@ -25,12 +25,6 @@ public sealed class PeerDisclosureSourceScanTests
         ("Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.cs", "catch variable 'failure' member", "BL-2597"),
         ("Protocols/Http/Surl.Protocol.Rtsp.UnitLibrary/RtspRequestResponder.cs", "catch variable 'failure' member", "BL-2597"),
         ("Protocols/Http/Surl.Protocol.Ws.UnitLibrary/WebSocketExchange.cs", "catch variable 'failure' member", "BL-2597"),
-        ("Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitLibrary/Amqp0BrokerConnection.Channels.cs", "catch variable 'exception' member", "BL-2599"),
-        ("Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitLibrary/Amqp0BrokerConnection.Publishing.cs", "catch variable 'exception' member", "BL-2599"),
-        ("Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitLibrary/Amqp0ExchangeFiles.cs", "catch variable 'exception' member", "BL-2599"),
-        ("Protocols/Messaging/Surl.MessageBus.UnitLibrary/MessageBusFiles.cs", "catch variable 'exception' member", "BL-2599"),
-        ("Protocols/Messaging/Surl.Protocol.Ldap.UnitLibrary/LdapDirectory.cs", "catch variable 'exception' member", "BL-2599"),
-        ("Protocols/Messaging/Surl.Protocol.Ldap.UnitLibrary/LdapDirectoryFile.cs", "catch variable 'exception' member", "BL-2599"),
     ];
 
     private const string AbstractionsFolder = "Foundation/Surl.Protocol.Abstractions.UnitLibrary/";

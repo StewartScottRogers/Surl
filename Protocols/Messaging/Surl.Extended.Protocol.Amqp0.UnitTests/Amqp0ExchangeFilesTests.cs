@@ -102,7 +102,7 @@ public sealed class Amqp0ExchangeFilesTests
 
         var failure = await files.WriteAsync(Amqp0ExchangeFiles.Encode([]));
 
-        Assert.AreEqual("The write failed.", failure);
+        Assert.AreEqual("The write failed.", failure?.Message);
         Assert.StartsWith(Path.Join(files.StateFolderPath, ".exchanges-"), fileSystem.DeletedFiles.Single());
         Assert.AreEqual(ContentEntryKind.None, fileSystem.GetEntryKind(files.ExchangesPath));
     }

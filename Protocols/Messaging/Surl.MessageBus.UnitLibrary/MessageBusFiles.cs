@@ -362,9 +362,9 @@ public sealed class MessageBusFiles
 
     internal void DeleteFile(string path) => fileSystem.DeleteFile(path);
 
-    /// <summary>Runs <paramref name="write"/>; returns the message of the storage failure it threw,
+    /// <summary>Runs <paramref name="write"/>; returns the storage failure it threw,
     /// or <see langword="null"/>.</summary>
-    internal static async Task<string?> CatchStorageFailureAsync(Func<Task> write)
+    internal static async Task<Exception?> CatchStorageFailureAsync(Func<Task> write)
     {
         try
         {
@@ -373,7 +373,7 @@ public sealed class MessageBusFiles
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
-            return exception.Message;
+            return exception;
         }
     }
 
@@ -395,7 +395,7 @@ public sealed class MessageBusFiles
         }
         catch (InvalidDataException exception)
         {
-            throw new MessageBusLoadException(path, exception.Message, exception);
+            throw MessageBusLoadException.Because(path, exception);
         }
     }
 
@@ -642,7 +642,7 @@ public sealed class MessageBusFiles
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
-            throw new MessageBusLoadException(LogsFolderPath, exception.Message, exception);
+            throw MessageBusLoadException.Because(LogsFolderPath, exception);
         }
     }
 
@@ -665,7 +665,7 @@ public sealed class MessageBusFiles
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
-            throw new MessageBusLoadException(path, exception.Message, exception);
+            throw MessageBusLoadException.Because(path, exception);
         }
     }
 }

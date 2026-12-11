@@ -7,6 +7,9 @@ namespace Surl.Extended.Protocol.Amqp0;
 internal sealed class Amqp0ConnectionException(Amqp0ReplyCode replyCode, string replyText, ushort classId = 0, ushort methodId = 0)
     : Exception(replyText)
 {
+    /// <summary>The text surl wrote for the close frame; it is never an exception message from the runtime.</summary>
+    public string ReplyText { get; } = replyText;
+
     /// <summary>The reply code.</summary>
     public Amqp0ReplyCode ReplyCode { get; } = replyCode;
 
@@ -21,5 +24,5 @@ internal sealed class Amqp0ConnectionException(Amqp0ReplyCode replyCode, string 
     /// <param name="methodId">The method being answered.</param>
     /// <returns>The exception to throw.</returns>
     public Amqp0ConnectionException Naming(ushort classId, ushort methodId) =>
-        new(ReplyCode, Message, classId, methodId);
+        new(ReplyCode, ReplyText, classId, methodId);
 }

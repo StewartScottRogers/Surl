@@ -107,7 +107,7 @@ internal sealed class LdapDirectory
         }
         catch (LdifFormatException exception)
         {
-            throw new InvalidOperationException(exception.Message, exception);
+            throw SeedRefusal(exception);
         }
 
         lock (changeLock)
@@ -321,6 +321,9 @@ internal sealed class LdapDirectory
             : throw new InvalidOperationException(
                 new LdifFormatException(records[orphan].Line, LdifFaultText.Of(LdapDirectoryFault.ParentNotInDirectory)).Message);
     }
+
+    // A refused seed goes to the caller that seeded (the operator or a test), never to an LDAP peer.
+    private static InvalidOperationException SeedRefusal(LdifFormatException cause) => new(cause.Message, cause);
 
     private LdapDirectoryContents SeededContents(LdapDirectoryContents held, IReadOnlyList<LdifRecord> records, LdapEntry[] added)
     {

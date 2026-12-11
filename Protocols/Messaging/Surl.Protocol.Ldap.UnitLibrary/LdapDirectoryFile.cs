@@ -71,7 +71,7 @@ public sealed class LdapDirectoryFile
         }
         catch (LdifFormatException exception)
         {
-            throw new LdapDirectoryLoadException(FilePath, exception.Message, exception);
+            throw LdapDirectoryLoadException.Because(FilePath, exception);
         }
     }
 
@@ -109,7 +109,7 @@ public sealed class LdapDirectoryFile
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new LdapDirectoryLoadException(FilePath, exception.Message, exception);
+            throw LdapDirectoryLoadException.Because(FilePath, exception);
         }
     }
 }

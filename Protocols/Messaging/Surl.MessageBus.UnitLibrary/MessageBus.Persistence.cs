@@ -87,7 +87,7 @@ public sealed partial class MessageBus
         try
         {
             var plan = PlanSave(busFiles);
-            var failures = new List<string>();
+            var failures = new List<Exception>();
             await SaveRetainedAsync(busFiles, plan.Retained, failures, cancellationToken);
             await SaveOffsetsAsync(busFiles, plan.Offsets, failures, cancellationToken);
             foreach (var log in plan.Logs)
@@ -96,7 +96,7 @@ public sealed partial class MessageBus
             }
 
             await SaveQueuesAsync(busFiles, plan.Queues, failures, cancellationToken);
-            return failures.Count == 0 ? BusSaveResult.Saved : new(MessageBusOutcome.StorageFailed, failures[0]);
+            return failures.Count == 0 ? BusSaveResult.Saved : new(MessageBusOutcome.StorageFailed, failures[0].Message);
         }
         finally
         {
@@ -258,7 +258,7 @@ public sealed partial class MessageBus
         return new(queuesVersion, MessageBusFiles.EncodeQueueIndex(entries), newFiles, referenced);
     }
 
-    private async Task SaveRetainedAsync(MessageBusFiles busFiles, RetainedSave? save, List<string> failures, CancellationToken cancellationToken)
+    private async Task SaveRetainedAsync(MessageBusFiles busFiles, RetainedSave? save, List<Exception> failures, CancellationToken cancellationToken)
     {
         if (save is null)
         {
@@ -279,7 +279,7 @@ public sealed partial class MessageBus
         }
     }
 
-    private async Task SaveLogAsync(MessageBusFiles busFiles, LogSave save, List<string> failures, CancellationToken cancellationToken)
+    private async Task SaveLogAsync(MessageBusFiles busFiles, LogSave save, List<Exception> failures, CancellationToken cancellationToken)
     {
         var failure = await MessageBusFiles.CatchStorageFailureAsync(() => save.Whole
             ? busFiles.WriteReplacingAsync(busFiles.LogsFolderPath, save.Path, save.Bytes, cancellationToken)
@@ -298,7 +298,7 @@ public sealed partial class MessageBus
         }
     }
 
-    private async Task SaveQueuesAsync(MessageBusFiles busFiles, QueuesSave? save, List<string> failures, CancellationToken cancellationToken)
+    private async Task SaveQueuesAsync(MessageBusFiles busFiles, QueuesSave? save, List<Exception> failures, CancellationToken cancellationToken)
     {
         if (save is null)
         {
@@ -336,7 +336,7 @@ public sealed partial class MessageBus
         await DeleteUnreferencedQueueMessageFilesAsync(busFiles, save.Referenced, failures);
     }
 
-    private async Task DeleteUnreferencedQueueMessageFilesAsync(MessageBusFiles busFiles, HashSet<ulong> referenced, List<string> failures)
+    private async Task DeleteUnreferencedQueueMessageFilesAsync(MessageBusFiles busFiles, HashSet<ulong> referenced, List<Exception> failures)
     {
         foreach (var fileNumber in knownQueueMessageFiles.Except(referenced).Order().ToList())
         {
@@ -356,7 +356,7 @@ public sealed partial class MessageBus
         }
     }
 
-    private async Task SaveOffsetsAsync(MessageBusFiles busFiles, OffsetsSave? save, List<string> failures, CancellationToken cancellationToken)
+    private async Task SaveOffsetsAsync(MessageBusFiles busFiles, OffsetsSave? save, List<Exception> failures, CancellationToken cancellationToken)
     {
         if (save is null)
         {
