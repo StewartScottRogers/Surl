@@ -118,7 +118,7 @@ SHA-256 of the dictionary, then one Zstandard frame (RFC 8878) whose history is 
 reach back into it, there is no `Dictionary_ID`, and the window is at least the dictionary and the file together, at most 8 MiB.
 **The dictionary is really used**, because that is what a test of "the body is smaller with the dictionary" asserts on and
 because the hand-built encoder can do it; it takes two additions to `ZstdFrameEncoder` and `ZstdFrameDecoder` (a prefix
-parameter, BL-2831), the second so the unit tests decode what was written. The frame is the encoder's own, so the same bytes
+parameter, BL-2835), the second so the unit tests decode what was written. The frame is the encoder's own, so the same bytes
 come out every run.
 
 **`dcb` (RFC, unverified):** the 4 bytes `FF 44 43 42`, the 32-byte SHA-256, then a Shared Brotli stream (RFC 9841) with a
@@ -211,7 +211,7 @@ BL-2669 to BL-2674 are the build; their criteria are amended as their `## Log` l
 `Dictionary-ID`, the section 9.3.3 rule, the `Vary` merge and the limits to BL-2669 and BL-2670; the grammar to BL-2671; the
 `arguments` reach, with no `start_server` field, to BL-2672). Four tasks are filed:
 
-- **BL-2831** the Zstandard encoder and decoder take a raw prefix dictionary (BL-2670's `dcz` waits for it);
+- **BL-2835** the Zstandard encoder and decoder take a raw prefix dictionary (BL-2670's `dcz` waits for it);
 - **BL-2832** a hand-built Brotli decoder that reads a compound dictionary, so tests can decode `dcb` bodies that reference it;
 - **BL-2833** a hand-built Brotli encoder that references a compound dictionary, after which `dcb` uses the dictionary;
 - **BL-2834** the `compression-dictionaries` store (decision 8).

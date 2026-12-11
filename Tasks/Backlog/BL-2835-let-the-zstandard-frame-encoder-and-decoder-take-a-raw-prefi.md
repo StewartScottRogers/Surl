@@ -1,5 +1,5 @@
 ---
-id: BL-2831
+id: BL-2835
 title: Let the Zstandard frame encoder and decoder take a raw prefix dictionary
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2831 — Let the Zstandard frame encoder and decoder take a raw prefix dictionary
+# BL-2835 — Let the Zstandard frame encoder and decoder take a raw prefix dictionary
 
 ## Goal
 

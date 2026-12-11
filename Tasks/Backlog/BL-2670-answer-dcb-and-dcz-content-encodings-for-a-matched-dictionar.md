@@ -4,7 +4,7 @@ title: Answer dcb and dcz content encodings for a matched dictionary
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2669, BL-2831]
+depends-on: [BL-2669, BL-2835]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
@@ -31,7 +31,7 @@ Oracle: specification (ADR-0210), RFC 9842's `dcb` and `dcz` sections. The fixed
 - [ ] A `dcb` answer starts with RFC 9842's `dcb` magic and the dictionary's SHA-256, and the rest decodes to the file (a test).
 - [ ] A `dcz` answer starts with RFC 9842's `dcz` magic and the hash, and the rest decodes to the file (a test).
 - [ ] The preference between `dcb` and `dcz` when both are offered follows ADR-0214, and with neither offered the file is served as before (tests).
-- [ ] The `dcz` body's history is the dictionary as a raw prefix (BL-2831): it is smaller than the same page without it when they share text, and decodes with `ZstdFrameDecoder` given the dictionary (a test). `dcb` first writes a valid Brotli stream that does not reference the dictionary (ADR-0214 decision 4); a test says so, and BL-2833 switches it.
+- [ ] The `dcz` body's history is the dictionary as a raw prefix (BL-2835): it is smaller than the same page without it when they share text, and decodes with `ZstdFrameDecoder` given the dictionary (a test). `dcb` first writes a valid Brotli stream that does not reference the dictionary (ADR-0214 decision 4); a test says so, and BL-2833 switches it.
 - [ ] The answer is made only for a whole `200` file of at most 4 MiB with a dictionary of at most 1 MiB; a `Range` request, a route, an error or a larger file is served as before, and `Accept-Encoding` qualities decide the coding with `dcz` winning a tie (tests).
 - [ ] `Vary` has `Accept-Encoding, Available-Dictionary` (merged with an existing `Vary`) on every `200`, `304` and `HEAD` answer under any dictionary's `match`, compressed or not (tests).
 - [ ] `Content-Length` matches the encoded body over HTTP/1.1, and HTTP/2 and HTTP/3 carry the same body (tests).
