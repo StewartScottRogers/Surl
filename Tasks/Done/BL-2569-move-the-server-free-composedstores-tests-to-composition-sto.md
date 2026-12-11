@@ -8,7 +8,7 @@ depends-on: [BL-2555]
 touches: [Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitTests]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-10
 ---
 # BL-2569 — Move the server-free ComposedStores tests to Composition.Stores.UnitTests
 
@@ -38,3 +38,4 @@ Part 1 delivered (2026-12-10); the rest is BL-2572. Moved to Stores.UnitTests (g
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Doing.
 - 2026-12-10: Work started 18:03 (local) in a worktree; part 1 delivered, remainder filed as BL-2572.
+- 2026-12-10: Doing -> Done. Part 1: the ComposedStores*Tests family builds its stores without a server and lives in Composition.Stores.UnitTests; the rest is BL-2572
