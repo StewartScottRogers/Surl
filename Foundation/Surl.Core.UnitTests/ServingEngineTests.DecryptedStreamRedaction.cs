@@ -243,12 +243,13 @@ public sealed partial class ServingEngineTests
 
     // Serves one exchange whose server redacts with the HTTP/3 redactor and makes the given reports, and
     // returns the bytes each note shows and the bytes each event carries, in the order reported.
-    private static async Task<(byte[][] Notes, byte[][] Published)> ServeDecryptedReportsAsync(Action<IDecryptedBytesSink> report)
+    private static async Task<(byte[][] Notes, byte[][] Published)> ServeDecryptedReportsAsync(
+        Action<IDecryptedBytesSink> report, bool claimsToken = false)
     {
         var stream = new SurlEventStream(new ManualTimeProvider());
         await using var subscription = stream.Subscribe(new SurlEventSubscriptionOptions { IncludeBytes = true });
         var logs = new FakeExchangeLogFactory();
-        var server = new Http3RedactingConnectionServer(report);
+        var server = new Http3RedactingConnectionServer(report, claimsToken);
         await ServeOneAsync(server, logs, stream, new InMemoryConnection([]));
 
         var notes = logs.LogOf(1).Entries.Select(entry => entry.Text)
@@ -260,7 +261,7 @@ public sealed partial class ServingEngineTests
         return (notes, published);
     }
 
-    private sealed class Http3RedactingConnectionServer(Action<IDecryptedBytesSink> report)
+    private sealed class Http3RedactingConnectionServer(Action<IDecryptedBytesSink> report, bool claimsToken)
         : IConnectionProtocolServer, IExchangeBytesRedactingServer
     {
         public IReadOnlyList<string> Schemes { get; } = ["http"];
@@ -272,6 +273,7 @@ public sealed partial class ServingEngineTests
             return Task.CompletedTask;
         }
 
-        public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) => new Http3RequestBytesRedactor();
+        public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) =>
+            new Http3RequestBytesRedactor([], null, null, claimsToken ? target => target == "/oauth2/token" : null);
     }
 }

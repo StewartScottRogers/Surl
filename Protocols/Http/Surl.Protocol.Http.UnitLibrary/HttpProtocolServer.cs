@@ -272,7 +272,10 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     /// </summary>
     /// <param name="context">The exchange the redactor is for.</param>
     /// <returns>A redactor for that exchange alone.</returns>
-    public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) => new HttpConnectionBytesRedactor();
+    public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) =>
+        new HttpConnectionBytesRedactor(OpenIdProvider is null ? null : ClaimsTarget);
+
+    private bool ClaimsTarget(string target) => OpenIdProvider!.Claims(HttpRequestAnswerer.RequestPath(target));
 
     /// <summary>
     /// Answers every request on <paramref name="connection"/> until the client closes it or

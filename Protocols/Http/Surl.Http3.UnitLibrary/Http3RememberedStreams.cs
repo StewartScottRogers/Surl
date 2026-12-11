@@ -20,6 +20,12 @@ internal sealed class Http3RememberedStreams<TStream>(int capacity)
     /// <returns>Whether the stream was remembered.</returns>
     public bool TryTake(long streamId, [MaybeNullWhen(false)] out TStream stream) => streams.Remove(streamId, out stream);
 
+    /// <summary>Looks at a remembered stream without taking it out.</summary>
+    /// <param name="streamId">The stream's ID.</param>
+    /// <param name="stream">What was remembered about the stream.</param>
+    /// <returns>Whether the stream was remembered.</returns>
+    public bool TryPeek(long streamId, [MaybeNullWhen(false)] out TStream stream) => streams.TryGetValue(streamId, out stream);
+
     /// <summary>Whether a stream that is not remembered may be one that was forgotten.</summary>
     /// <param name="streamId">The stream's ID.</param>
     /// <returns>Whether the ID is at or below the highest one forgotten.</returns>

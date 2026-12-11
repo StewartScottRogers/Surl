@@ -34,6 +34,12 @@ internal sealed class HttpRequestHeadLineRule : ILineRedactionRule
     /// </summary>
     public bool FieldSectionIsComplete { get; private set; }
 
+    /// <summary>The method of the request line of the head being read, or empty.</summary>
+    public string RequestMethod { get; private set; } = string.Empty;
+
+    /// <summary>The request target of the request line of the head being read, or empty.</summary>
+    public string RequestTarget { get; private set; } = string.Empty;
+
     /// <summary>
     /// Whether no line of a head has been read since the last <see cref="StartNextHead"/>.
     /// </summary>
@@ -84,6 +90,7 @@ internal sealed class HttpRequestHeadLineRule : ILineRedactionRule
         if (lineCount == 1 && !NamesSecretField(line))
         {
             minorVersion = line[^1] == (byte)'0' ? 0 : 1;
+            ReadRequestLine(line);
             output.Write(line);
         }
         else if (line[0] is (byte)' ' or (byte)'\t')
@@ -99,6 +106,15 @@ internal sealed class HttpRequestHeadLineRule : ILineRedactionRule
     /// <inheritdoc />
     public void ObserveSent(ReadOnlySpan<byte> sent)
     {
+    }
+
+    // The request line is "method SP target SP version"; a target is the second word, and a line that is not that
+    // leaves the target empty, which no path claims.
+    private void ReadRequestLine(ReadOnlySpan<byte> line)
+    {
+        var words = Encoding.Latin1.GetString(line).Split(' ');
+        RequestMethod = words[0];
+        RequestTarget = words.Length > 1 ? words[1] : string.Empty;
     }
 
     private void RedactContinuation(ReadOnlySpan<byte> line, ArrayBufferWriter<byte> output)

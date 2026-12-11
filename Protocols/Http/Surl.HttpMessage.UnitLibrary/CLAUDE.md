@@ -51,3 +51,5 @@ exchange's cancellation token, and times with `ExchangeContext.TimeProvider`. Ne
 
 `Surl.HttpMessage.UnitTests` reads the request heads pinned upstream curl sent from
 `Protocols/Http/Surl.Protocol.Http.UnitTests/Fixtures/`, embedded by link, so the bytes are recorded once.
+
+`HttpRequestHeadBytesRedactor` takes an optional `claimsTarget` predicate (ADR-0182, amendment 38; BL-2787): a body of a request whose request-line target it claims is written as `****`, and it is an `ISentBytesRedactor` whose `RedactSent` gives the responses to `HttpResponseBodyWithholder` (internal), which frames each response and writes the body of one answering a claimed request as `****`. With no predicate every byte is written as given.

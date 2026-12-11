@@ -128,3 +128,5 @@ own tests drive the connection with handlers of their own, never the Curl port (
 
 Never construct a `Socket`, `TcpListener`, `UdpClient`, `SslStream` or `HttpListener` here: the
 QUIC connection arrives from `Surl.Quic`'s `QuicDatagramFlowServer` over the listener seam.
+
+`Http3RequestBytesRedactor` takes an optional `claimsTarget` predicate for `:path` and is an `IStreamSentBytesRedactor` (ADR-0182, amendment 38; BL-2787): `DATA` payloads of a claimed request stream are `****` in the stream's received and sent bytes and in `ReceivedFramePayload`/`SentFramePayload` pieces. `Http3StreamFrameRedaction.IsClaimed` remembers the stream; `Http3SentStreamFrames` follows the sent frames across chunks; `RedactFramePayload` now takes the stream ID.

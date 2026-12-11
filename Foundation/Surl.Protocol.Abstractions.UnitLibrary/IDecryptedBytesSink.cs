@@ -33,4 +33,15 @@ public interface IDecryptedBytesSink
     /// <param name="streamId">The QUIC stream identifier, or <see langword="null"/> when there is none.</param>
     /// <param name="bytes">The bytes; the sink copies what it keeps.</param>
     void Sent(ExchangeBytesLayer layer, long? streamId, ReadOnlySpan<byte> bytes);
+
+    /// <summary>
+    /// Reports a frame's payload the server sent, put into a stream whose bytes are also reported through
+    /// <see cref="Sent"/>, such as an HTTP/3 <c>DATA</c> payload (ADR-0182, amendment 38). A sink that does not tell
+    /// the two apart takes them as sent.
+    /// </summary>
+    /// <param name="layer">The layer the bytes belong to.</param>
+    /// <param name="streamId">The QUIC stream identifier.</param>
+    /// <param name="bytes">The bytes; the sink copies what it keeps.</param>
+    void SentFramePayload(ExchangeBytesLayer layer, long streamId, ReadOnlySpan<byte> bytes) =>
+        Sent(layer, streamId, bytes);
 }

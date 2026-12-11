@@ -149,7 +149,7 @@ public sealed class Http3RequestStream
     {
         if (!data.IsEmpty)
         {
-            decryptedBytes.Sent(ExchangeBytesLayer.Decrypted, (long)Id, data.Span);
+            decryptedBytes.SentFramePayload(ExchangeBytesLayer.Decrypted, (long)Id, data.Span);
             await connection.WriteAsync(reader.Stream, Http3FrameWriter.Frame(Http3FrameType.Data, data.Span), endStream, cancellationToken);
         }
         else if (endStream)

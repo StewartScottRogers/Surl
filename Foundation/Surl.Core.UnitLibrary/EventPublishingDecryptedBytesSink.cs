@@ -9,7 +9,8 @@ namespace Surl.Core;
 /// wants bytes, and notes each chunk in the exchange's log (ADR-0169, decisions 3 and 4). It never touches
 /// the wire byte counts: those come from <see cref="EventPublishingExchangeLog"/> alone. The event carries
 /// the bytes raw, in both directions. When the server redacts, the log note carries received bytes alone
-/// redacted; the note carries sent bytes as they are (ADR-0182, decisions 4 and 6, and amendments 1, 21
+/// redacted; the note carries sent bytes as they are, except those of a stream whose redactor is an
+/// <see cref="IStreamSentBytesRedactor"/> (ADR-0182, amendment 38; decisions 4 and 6, and amendments 1, 21
 /// and 22). A stream's <see cref="ExchangeBytesLayer.Decrypted"/> bytes go through one
 /// <see cref="IStreamReceivedBytesRedactor"/> kept for the exchange, when the server's redactor is one.
 /// <see cref="ExchangeBytesLayer.Decoded"/> text goes to a fresh redactor's
@@ -44,11 +45,50 @@ internal sealed class EventPublishingDecryptedBytesSink(
 
     /// <inheritdoc/>
     public void ReceivedFramePayload(ExchangeBytesLayer layer, long streamId, ReadOnlySpan<byte> bytes) =>
-        Report(ExchangeDirection.Received, layer, streamId, bytes, RedactedAsFramePayload(bytes));
+        Report(ExchangeDirection.Received, layer, streamId, bytes, RedactedAsFramePayload(streamId, bytes));
 
     /// <inheritdoc/>
-    public void Sent(ExchangeBytesLayer layer, long? streamId, ReadOnlySpan<byte> bytes) =>
-        Report(ExchangeDirection.Sent, layer, streamId, bytes, bytes);
+    public void Sent(ExchangeBytesLayer layer, long? streamId, ReadOnlySpan<byte> bytes)
+    {
+        var logged = layer == ExchangeBytesLayer.Decrypted && streamId is long id
+            ? RedactedSent(id, bytes, isFramePayload: false)
+            : bytes;
+        Report(ExchangeDirection.Sent, layer, streamId, bytes, logged);
+    }
+
+    /// <inheritdoc/>
+    public void SentFramePayload(ExchangeBytesLayer layer, long streamId, ReadOnlySpan<byte> bytes) =>
+        Report(ExchangeDirection.Sent, layer, streamId, bytes, RedactedSent(streamId, bytes, isFramePayload: true));
+
+    // Sent stream bytes and payload pieces go through the exchange's one stream redactor, which knows which streams withhold.
+    private ReadOnlySpan<byte> RedactedSent(long streamId, ReadOnlySpan<byte> bytes, bool isFramePayload)
+    {
+        if (createRedactor is null)
+        {
+            return bytes;
+        }
+
+        lock (streamRedaction)
+        {
+            streamRedactor ??= createRedactor() as IStreamReceivedBytesRedactor;
+            if (streamRedactor is not IStreamSentBytesRedactor redactingSent)
+            {
+                return bytes;
+            }
+
+            var output = new ArrayBufferWriter<byte>();
+            if (isFramePayload)
+            {
+                redactingSent.RedactSentFramePayload(streamId, bytes, output);
+            }
+            else
+            {
+                redactingSent.RedactSentStream(streamId, bytes, output);
+            }
+
+            return output.WrittenSpan;
+        }
+    }
 
     private void Report(
         ExchangeDirection direction, ExchangeBytesLayer layer, long? streamId, ReadOnlySpan<byte> bytes, ReadOnlySpan<byte> logged)
@@ -127,21 +167,31 @@ internal sealed class EventPublishingDecryptedBytesSink(
         return output.WrittenSpan;
     }
 
-    private ReadOnlySpan<byte> RedactedAsFramePayload(ReadOnlySpan<byte> payload)
+    private ReadOnlySpan<byte> RedactedAsFramePayload(long streamId, ReadOnlySpan<byte> payload)
     {
         if (createRedactor is null)
         {
             return payload;
         }
 
-        var redactor = createRedactor();
+        // The exchange's stream redactor knows which streams withhold their bodies (amendment 38).
+        lock (streamRedaction)
+        {
+            return RedactedAsFramePayloadLocked(streamId, payload);
+        }
+    }
+
+    private ReadOnlySpan<byte> RedactedAsFramePayloadLocked(long streamId, ReadOnlySpan<byte> payload)
+    {
+        IReceivedBytesRedactor redactor = streamRedactor as IStreamlessAndFramePayloadReceivedBytesRedactor ?? createRedactor!();
+
         if (redactor is not IStreamlessAndFramePayloadReceivedBytesRedactor readingFramePayloads)
         {
             return RedactWhole(redactor, payload);
         }
 
         var output = new ArrayBufferWriter<byte>();
-        readingFramePayloads.RedactFramePayload(payload, output);
+        readingFramePayloads.RedactFramePayload(streamId, payload, output);
 
         return output.WrittenSpan;
     }

@@ -95,7 +95,10 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     /// </summary>
     /// <param name="context">The exchange the redactor is for.</param>
     /// <returns>A redactor for that exchange alone.</returns>
-    public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) => new Http3RequestBytesRedactor();
+    public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) =>
+        new Http3RequestBytesRedactor([], null, null, OpenIdProvider is null ? null : ClaimsTarget);
+
+    private bool ClaimsTarget(string target) => OpenIdProvider!.Claims(HttpRequestAnswerer.RequestPath(target));
 
     /// <inheritdoc/>
     public IReadOnlyList<string> Schemes { get; } = Array.AsReadOnly(["https"]);

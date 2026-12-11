@@ -26,7 +26,7 @@ namespace Surl.HttpMessage;
 /// another head, so nothing is left unredacted. A field name is compared without regard to case
 /// (RFC 9110, section 5.1).
 /// </remarks>
-public sealed class HttpRequestHeadBytesRedactor : IReceivedBytesRedactor
+public sealed class HttpRequestHeadBytesRedactor : ISentBytesRedactor
 {
     private const byte CarriageReturn = 0x0D;
     private const byte LineFeed = 0x0A;
@@ -49,15 +49,25 @@ public sealed class HttpRequestHeadBytesRedactor : IReceivedBytesRedactor
     private long chunkSize;
     private bool inChunkExtension;
     private bool previousFieldLineByteWasCarriageReturn;
+    private readonly Func<string, bool>? claimsTarget;
+    private readonly HttpResponseBodyWithholder? responses;
+    private bool isWithholdingBody;
+    private bool bodyMarkerWritten;
 
     /// <summary>
     /// Creates a redactor for one connection.
     /// </summary>
     /// <param name="additionalSecretFieldNames">Fields besides <c>Authorization</c> and <c>Proxy-Authorization</c> whose whole value is masked (an API key header); empty for none.</param>
-    public HttpRequestHeadBytesRedactor(IEnumerable<string>? additionalSecretFieldNames = null)
+    /// <param name="claimsTarget">
+    /// Says whether a request target is of a path whose request and response bodies are withheld, as the OpenID
+    /// provider's token path is (ADR-0182, amendment 38); <see langword="null"/> for none, which leaves bodies as they are.
+    /// </param>
+    public HttpRequestHeadBytesRedactor(IEnumerable<string>? additionalSecretFieldNames = null, Func<string, bool>? claimsTarget = null)
     {
         rule = new HttpRequestHeadLineRule(additionalSecretFieldNames ?? []);
         lines = new LineBytesRedactor(rule);
+        this.claimsTarget = claimsTarget;
+        responses = claimsTarget is null ? null : new HttpResponseBodyWithholder();
     }
 
     /// <summary>
@@ -85,6 +95,20 @@ public sealed class HttpRequestHeadBytesRedactor : IReceivedBytesRedactor
 
     /// <inheritdoc />
     public void ObserveSent(ReadOnlySpan<byte> sent) => lines.ObserveSent(sent);
+
+    /// <inheritdoc />
+    public void RedactSent(ReadOnlySpan<byte> sent, ArrayBufferWriter<byte> output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        if (responses is null)
+        {
+            output.Write(sent);
+        }
+        else
+        {
+            responses.Redact(sent, output);
+        }
+    }
 
     /// <inheritdoc />
     public void Flush(ArrayBufferWriter<byte> output)
@@ -120,6 +144,9 @@ public sealed class HttpRequestHeadBytesRedactor : IReceivedBytesRedactor
     {
         if (state == State.Head)
         {
+            isWithholdingBody = claimsTarget?.Invoke(rule.RequestTarget) == true;
+            responses?.ExpectResponse(isWithholdingBody, rule.RequestMethod == "HEAD");
+            bodyMarkerWritten = false;
             StartBody(rule.Framing);
         }
         else
@@ -159,7 +186,16 @@ public sealed class HttpRequestHeadBytesRedactor : IReceivedBytesRedactor
     private int PassThroughBody(ReadOnlySpan<byte> bytes, ArrayBufferWriter<byte> output)
     {
         int take = (int)Math.Min(remaining, bytes.Length);
-        output.Write(bytes[..take]);
+        if (!isWithholdingBody)
+        {
+            output.Write(bytes[..take]);
+        }
+        else if (!bodyMarkerWritten)
+        {
+            output.Write(LineBytesRedactor.SecretMask);
+            bodyMarkerWritten = true;
+        }
+
         remaining -= take;
         if (remaining == 0)
         {
@@ -219,6 +255,7 @@ public sealed class HttpRequestHeadBytesRedactor : IReceivedBytesRedactor
         else
         {
             remaining = chunkSize;
+            bodyMarkerWritten = false;
             state = State.ChunkData;
         }
     }

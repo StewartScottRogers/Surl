@@ -12,16 +12,27 @@ namespace Surl.Protocol.Http;
 /// first bytes (prior knowledge, or ALPN <c>h2</c>), or after the server sent
 /// <c>101 Switching Protocols</c> for <c>Upgrade: h2c</c>.
 /// </summary>
-internal sealed class HttpConnectionBytesRedactor : IReceivedBytesRedactor
+internal sealed class HttpConnectionBytesRedactor : ISentBytesRedactor
 {
     private static readonly byte[] SwitchingProtocolsPrefix = "HTTP/1.1 101"u8.ToArray();
 
-    private readonly HttpRequestHeadBytesRedactor http1 = new();
-    private readonly Http2RequestBytesRedactor http2 = new();
+    private readonly HttpRequestHeadBytesRedactor http1;
+    private readonly Http2RequestBytesRedactor http2;
     private readonly List<byte> undecided = [];
     private bool decidedFirstBytes;
     private bool upgradeAnswered;
     private bool isHttp2;
+    private bool sentAfterUpgrade;
+
+    /// <summary>
+    /// Creates the redactor of one connection.
+    /// </summary>
+    /// <param name="claimsTarget">Says whether a request target is of a path whose bodies are withheld both ways (ADR-0182, amendment 38); <see langword="null"/> for none.</param>
+    public HttpConnectionBytesRedactor(Func<string, bool>? claimsTarget = null)
+    {
+        http1 = new HttpRequestHeadBytesRedactor(null, claimsTarget);
+        http2 = new Http2RequestBytesRedactor([], claimsTarget);
+    }
 
     /// <inheritdoc />
     public void Redact(ReadOnlySpan<byte> received, ArrayBufferWriter<byte> output)
@@ -51,6 +62,21 @@ internal sealed class HttpConnectionBytesRedactor : IReceivedBytesRedactor
         }
 
         Current.ObserveSent(sent);
+    }
+
+    /// <inheritdoc />
+    public void RedactSent(ReadOnlySpan<byte> sent, ArrayBufferWriter<byte> output)
+    {
+        // The chunk that holds the 101 is the last the HTTP/1.x side reads; every later one holds HTTP/2 frames.
+        if (isHttp2 || sentAfterUpgrade)
+        {
+            http2.RedactSent(sent, output);
+
+            return;
+        }
+
+        http1.RedactSent(sent, output);
+        sentAfterUpgrade = upgradeAnswered;
     }
 
     /// <inheritdoc />
