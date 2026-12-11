@@ -8,7 +8,7 @@ depends-on: [BL-2641]
 touches: [Protocols/Http/Surl.Otlp.UnitLibrary, Protocols/Http/Surl.Otlp.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2642 — Decode OTLP trace exports in JSON and protobuf in Surl.Otlp
 
@@ -30,15 +30,15 @@ Write test bytes by hand from those field numbers.
 
 ## Acceptance criteria
 
-- [ ] The project and its `.UnitTests` twin exist, are listed in `Surl.slnx` in ordinal order, have a `CLAUDE.md`, and have the library's `ProtocolIsolationTests` row.
-- [ ] A hand-encoded protobuf export with one resource, one scope and two spans (one the other's parent, each with attributes) decodes to the expected records (a test).
-- [ ] The same export in OTLP JSON decodes to the same records, including hex ids and string-encoded 64-bit times (a test).
-- [ ] A truncated varint, a wrong wire type and an id of the wrong length are each a named malformed result, never an exception out of the library (tests).
-- [ ] The empty response encodes as zero bytes in protobuf and `{}` in JSON (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
-- [ ] The records are those of ADR-0212 decision 5 (span kind and status names, events and links, attributes typed `string`, `int`, `double`, `bool`, `bytes`, `array`, `kvlist` nested to 64), and a JSON enum given as a name rather than an integer is a named malformed result (a test).
-- [ ] A `google.rpc.Status` writer (code 3 and a fixed message from a closed set, never echoing input) encodes in protobuf and in JSON (tests).
-- [ ] `ProtobufReader` is the library's own copy (not shared with `Surl.Extended.Protocol.Grpc`) and returns named results, with packed and unpacked repeated numbers both read (tests).
+- [x] The project and its `.UnitTests` twin exist, are listed in `Surl.slnx` in ordinal order, have a `CLAUDE.md`, and have the library's `ProtocolIsolationTests` row.
+- [x] A hand-encoded protobuf export with one resource, one scope and two spans (one the other's parent, each with attributes) decodes to the expected records (a test).
+- [x] The same export in OTLP JSON decodes to the same records, including hex ids and string-encoded 64-bit times (a test).
+- [x] A truncated varint, a wrong wire type and an id of the wrong length are each a named malformed result, never an exception out of the library (tests).
+- [x] The empty response encodes as zero bytes in protobuf and `{}` in JSON (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
+- [x] The records are those of ADR-0212 decision 5 (span kind and status names, events and links, attributes typed `string`, `int`, `double`, `bool`, `bytes`, `array`, `kvlist` nested to 64), and a JSON enum given as a name rather than an integer is a named malformed result (a test).
+- [x] A `google.rpc.Status` writer (code 3 and a fixed message from a closed set, never echoing input) encodes in protobuf and in JSON (tests).
+- [x] `ProtobufReader` is the library's own copy (not shared with `Surl.Extended.Protocol.Grpc`) and returns named results, with packed and unpacked repeated numbers both read (tests).
 
 ## Notes
 
@@ -47,3 +47,4 @@ Write test bytes by hand from those field numbers.
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: the library references `Surl.Protocol.Abstractions.UnitLibrary` only; the protobuf reader is copied from the grpc server, not shared; JSON enums are integers only; Status writer added.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Surl.Otlp decodes OTLP trace exports (protobuf and JSON), Status and empty-response writers; 100% line/branch, CRAP 8
