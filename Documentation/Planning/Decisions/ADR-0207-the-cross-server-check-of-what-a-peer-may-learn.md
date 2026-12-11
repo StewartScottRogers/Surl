@@ -128,3 +128,13 @@ own acceptance criteria.
 - Layer 1 can miss exception text relayed through a helper that takes the exception as an argument and formats it;
   layer 2 is the catch for that, and a reviewer adding such a helper adds its tests.
 - No production or test code is changed by this record; the tasks above do that work.
+
+## Amendment 1 (BL-2577, 2026-12-10): the operator's log is recognised through `ExchangeContext.Log`
+
+Decided by Claude under Stewart's delegation. Decision 4's exemption named an `IExchangeLog`-typed field or parameter
+declared in the same file. Every server reaches the log as `context.Log`, a property of `ExchangeContext` declared in
+the abstractions, so no server file declares it and the exemption as written would flag every `context.Log.Note(...)`
+(the first scan found about 40 of those). The scan now also collects the capitalised `IExchangeLog`-typed names declared
+in `Foundation/Surl.Protocol.Abstractions.UnitLibrary` (today only `Log`) and treats a statement that calls a member
+of `.<name>` as the operator's log. Nothing else is exempt. The first scan also found 41 rows (66 uses) of catch-variable
+text that are not log calls; they are listed in `KnownHits` against BL-2595 to BL-2599.
