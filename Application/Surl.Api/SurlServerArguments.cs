@@ -44,6 +44,7 @@ internal static class SurlServerArguments
 
         InMemoryFiles.ThrowIfMisused(options.Files);
         ThrowIfAuthenticationMisused(options);
+        ThrowIfOAuth2Misused(options);
         ThrowIfTlsVersionMisused(options.LowestTlsVersion, nameof(options.LowestTlsVersion));
         ThrowIfTlsVersionMisused(options.HighestTlsVersion, nameof(options.HighestTlsVersion));
         if (options.MaxRequestHeadBytes < 1)
@@ -223,6 +224,7 @@ internal static class SurlServerArguments
         AddItems(arguments, "--topic-access", options.TopicAccess);
         AddItems(arguments, "--set-cookie", options.Cookies);
         AddItems(arguments, "--add-header", options.ResponseHeaders);
+        AddOAuth2(arguments, options);
         AddItems(arguments, "--seed", options.Seeds);
         if (options.LogLevel != LogLevel.Info)
         {
@@ -296,6 +298,36 @@ internal static class SurlServerArguments
             ? commandLine
             : throw new ArgumentException(
                 "--log-file, --trace and --trace-ascii belong to a host; write the log to SurlServerOptions.Log.", "options");
+
+    private static void AddOAuth2(List<string> arguments, SurlServerOptions options)
+    {
+        foreach (var client in options.OAuth2Clients)
+        {
+            arguments.AddRange(["--oauth2-client", client.Id + ":" + client.Secret]);
+        }
+
+        AddValue(arguments, options.OAuth2TokenPath, "--oauth2-token-path");
+        AddValue(arguments, options.OAuth2TokenLifetime is { } lifetime ? WholeSeconds(lifetime) : null, "--oauth2-token-lifetime");
+        AddFlag(arguments, options.OAuth2AllowPlainHttp, "--oauth2-allow-http");
+    }
+
+    private static string WholeSeconds(TimeSpan duration) =>
+        (duration.Ticks / TimeSpan.TicksPerSecond).ToString(CultureInfo.InvariantCulture);
+
+    // Texts here never hold a secret: they name the property, not the client.
+    private static void ThrowIfOAuth2Misused(SurlServerOptions options)
+    {
+        if (options.OAuth2Clients.Any(client => client?.Id is null || client.Secret is null || client.Id.Contains(':')))
+        {
+            throw new ArgumentException(
+                "OAuth2Clients may not hold null, a null id or secret, or an id with ':'.", nameof(options));
+        }
+
+        if (options.OAuth2TokenLifetime is { } lifetime && lifetime.Ticks % TimeSpan.TicksPerSecond != 0)
+        {
+            throw new ArgumentException("OAuth2TokenLifetime must be a whole number of seconds.", nameof(options));
+        }
+    }
 
     private static void AddAuthentication(List<string> arguments, SurlServerOptions options)
     {

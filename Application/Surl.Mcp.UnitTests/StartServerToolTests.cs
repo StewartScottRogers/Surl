@@ -39,6 +39,55 @@ public sealed class StartServerToolTests
         StringAssert.Contains(sent, "Cache-Status: surl; hit");
     }
 
+    // BL-2629 (ADR-0211 decision 7): the --oauth2-* options travel in start_server's arguments.
+    [TestMethod]
+    public async Task StartServer_OAuth2OptionsInArguments_AnswersAClientCredentialsRequestWithAToken()
+    {
+        const string body = "grant_type=client_credentials";
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            "POST /oauth/token HTTP/1.1\r\nHost: x\r\n"
+            + $"Authorization: Basic {Convert.ToBase64String("app:s3cret"u8.ToArray())}\r\n"
+            + $"Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            arguments = new[]
+            {
+                "--oauth2-client", "app:s3cret", "--oauth2-allow-http", "--oauth2-token-path", "/oauth/token", "--oauth2-token-lifetime", "30",
+            },
+        });
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var reply = Encoding.ASCII.GetString(connection.WrittenToClient);
+        StringAssert.StartsWith(reply, "HTTP/1.1 200 OK\r\n");
+        StringAssert.Contains(reply, "\"access_token\":\"");
+        StringAssert.Contains(reply, "\"expires_in\":30");
+        Assert.DoesNotContain("s3cret", string.Concat(started.TextContent) + started.StructuredContent);
+        Assert.Contains(
+            "surl: warning: --oauth2-allow-http", string.Join("\n", Strings(started.StructuredContent!.Value, "log_lines")), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task StartServer_ARefusedOAuth2ClientInArguments_IsRefusedWithoutEchoingTheSecret()
+    {
+        await using var host = new McpTestHost();
+        var secret = new string('q', 300);
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            arguments = new[] { "--oauth2-client", "app:" + secret, "--oauth2-allow-http" },
+        });
+
+        var result = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+
+        Assert.IsTrue(result.IsError);
+        Assert.DoesNotContain(secret, string.Concat(result.TextContent) + result.StructuredContent);
+    }
+
     [TestMethod]
     public void Description_NamesTheFourMiBMessageLimitAndPointsAtPutFile()
     {

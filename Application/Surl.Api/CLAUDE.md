@@ -131,6 +131,14 @@ measures it by name.
   server a bastion to loopback or the listed destinations; composed after `--throwaway-hostkey`. A null item is an
   `ArgumentException`; a list without the switch, or a text that is not a destination, is `surl`'s own refusal. `start_server`
   takes both in `arguments` and refuses a destination other than loopback unless `surl-mcp` was started with `--allow-non-loopback`.
+- OAuth 2.0 token endpoint (BL-2629, ADR-0211 decisions 3 and 7): `SurlServerOptions.OAuth2Clients` (`IList<SurlOAuth2Client>`, each
+  `SurlOAuth2Client(Id, Secret)`, one `--oauth2-client id:secret` per item), `OAuth2TokenPath` (`--oauth2-token-path`),
+  `OAuth2TokenLifetime` (`TimeSpan?`, whole seconds, `--oauth2-token-lifetime`) and `OAuth2AllowPlainHttp` (`--oauth2-allow-http`, a
+  loosening that warns), composed after `--add-header` and before `--seed`. A null item, a null id or secret, an id with `:` or a
+  fractional-second lifetime is an `ArgumentException` whose text names no secret; every other refusal is `surl`'s (which never echoes
+  one). `SurlOAuth2Client.ToString` omits the secret, as `SurlAccount.ToString` omits a password. Lifetimes run on `TimeProvider`, so a
+  test advances `ManualTimeProvider` past `OAuth2TokenLifetime` to expire a token. `OAuth2PublicClients` and the OpenID Connect members
+  (ADR-0211 decision 7, BL-2638) wait for their options (BL-2637). `start_server` takes the `--oauth2-*` options in `arguments`, with no new field.
 - Seeds (BL-2612, ADR-0201 amendment 2026-12-11): `SurlServerOptions.Seeds` is an `IList<string>`, each item a `--seed`
   value (`routes:add_route;method=POST;path=/graphql;...`) composed once per item after `--set-cookie` and before
   `--log-level`; seeds in `AdditionalArguments` apply after these. A null item is an `ArgumentException`, every other
