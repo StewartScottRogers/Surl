@@ -26,11 +26,11 @@ Oracle: specification (ADR-0210): the whitepaper section 5.4.2 (initiation layou
 
 ## Acceptance criteria
 
-- [ ] The project and its `.UnitTests` twin exist in `Protocols/Proxy/`, are listed in `Surl.slnx` in ordinal order, and have a `CLAUDE.md`.
-- [ ] A valid initiation from an allowed peer is answered with a 92-byte type 2 response whose `mac1` is valid, and the session's receiver index is recorded (tests).
-- [ ] An initiation from an unknown static key, one with a bad `mac1`, and one replaying an older timestamp get no answer, and each publishes the refusal event ADR-0219 names (tests).
-- [ ] Messages of the wrong length or type are dropped without an answer (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
+- [x] The project and its `.UnitTests` twin exist in `Protocols/Proxy/`, are listed in `Surl.slnx` in ordinal order, and have a `CLAUDE.md`.
+- [x] A valid initiation from an allowed peer is answered with a 92-byte type 2 response whose `mac1` is valid, and the session's receiver index is recorded (tests).
+- [x] An initiation from an unknown static key, one with a bad `mac1`, and one replaying an older timestamp get no answer, and each publishes the refusal event ADR-0219 names (tests).
+- [x] Messages of the wrong length or type are dropped without an answer (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Oracle: specification (ADR-0210): the whitepaper section 5.4.2 (initiation layou
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: depends on BL-2789 (the event); adds IWireGuardRandom, the login event and the established event; three criteria added.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Resumed after a coordinator crash; handshake server finished, library measured at 100% line and 100% branch, CA1502 clean.
