@@ -8,7 +8,7 @@ depends-on: [BL-2603]
 touches: [.claude/agents/task-planner.md, .claude/skills/task-board/SKILL.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2605 — Make task-planner name every shared table and ADR a task edits in touches
 
@@ -31,3 +31,4 @@ ADR-0202 Amendment 1 (BL-2603): seven NFR-019 lanes each edited the KnownHits ta
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. task-planner.md and SKILL.md rule 4 name shared tables, registries and ADRs in touches
