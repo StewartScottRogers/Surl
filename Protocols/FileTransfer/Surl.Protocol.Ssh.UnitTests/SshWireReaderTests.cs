@@ -20,6 +20,16 @@ public sealed class SshWireReaderTests
     }
 
     [TestMethod]
+    public void Remaining_AfterReading_IsWhatIsLeft()
+    {
+        var reader = new SshWireReader(Concat(UInt32(9), [1, 2]));
+
+        Assert.AreEqual(6, reader.Remaining);
+        reader.ReadUInt32();
+        Assert.AreEqual(2, reader.Remaining);
+    }
+
+    [TestMethod]
     [DataRow(0, DisplayName = "A byte past the end")]
     [DataRow(3, DisplayName = "A uint32 cut short")]
     public void Read_PastTheEnd_IsRefusedDisconnect2(int length)

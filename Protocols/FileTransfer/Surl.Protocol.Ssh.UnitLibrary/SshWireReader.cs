@@ -20,6 +20,11 @@ internal sealed class SshWireReader(ReadOnlyMemory<byte> payload)
     public int Position => position;
 
     /// <summary>
+    /// How many bytes of the payload have not been read.
+    /// </summary>
+    public int Remaining => payload.Length - position;
+
+    /// <summary>
     /// Reads one <c>byte</c>.
     /// </summary>
     /// <returns>The byte.</returns>

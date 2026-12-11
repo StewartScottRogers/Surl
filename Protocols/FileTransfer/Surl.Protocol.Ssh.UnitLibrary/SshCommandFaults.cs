@@ -59,6 +59,24 @@ internal static class SshCommandFaults
     }
 
     /// <summary>
+    /// Finds the fault for a <c>direct-tcpip</c> channel open that passed the allow check - scheme
+    /// <c>ssh</c>, command <c>direct-tcpip</c>, path <c>&lt;host&gt;:&lt;port&gt;</c> - applying a delay or a drop
+    /// and publishing the <see cref="FaultAppliedEvent"/> of a chosen error (ADR-0051 Amendment 3
+    /// decision 6). A chosen error needs no particular reply: the open is answered "connect failed".
+    /// </summary>
+    /// <param name="context">The exchange.</param>
+    /// <param name="connection">The connection a drop aborts.</param>
+    /// <param name="accountName">The account logged in, or <see langword="null"/> for an unchecked login.</param>
+    /// <param name="target">The destination, <c>&lt;host&gt;:&lt;port&gt;</c>.</param>
+    /// <returns>
+    /// The error rule, or the drop rule (the connection is already aborted), or <see langword="null"/>
+    /// to connect as usual - after a delay too.
+    /// </returns>
+    public static ValueTask<FaultRule?> FindForwardFaultAsync(
+        ExchangeContext context, IConnection connection, string? accountName, string target) =>
+        FindFaultAsync(context, connection, "ssh", accountName, SshForwardedChannelEvent.CommandName, target, _ => true);
+
+    /// <summary>
     /// Answers an SCP command with a rule's chosen error line - byte 1, the reply, LF - noting it,
     /// and ends the command with exit status 1, as every other SCP refusal does. A drop rule writes
     /// nothing: the connection is already aborted.

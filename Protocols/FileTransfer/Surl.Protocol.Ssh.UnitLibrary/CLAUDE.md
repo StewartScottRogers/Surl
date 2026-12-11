@@ -39,6 +39,15 @@ subsystem) are the glossary's, section "SSH, SCP and SFTP".
   an `exec` of an SCP command (`SshScpCommand`) handed to `ScpDownloadHandler` (`-f`) or
   `ScpUploadHandler` (`-t`; with `-r` a tree, ADR-0199), and the `sftp` subsystem to `SftpSession`, all serving the
   content store through `SshContentChannelHandlers` and `SshContentPath`.
+- **`direct-tcpip` channels** (`SshConnectionProtocol.Forwarding.cs`, `SshForwardedChannelRun`,
+  `SshForwardingRule`, `SshTcpForwarding`; ADR-0051 Amendment 3, BL-2664): when the server is given an
+  `SshTcpForwarding` (a rule and an `IOriginConnector`), a `direct-tcpip` open to an admitted
+  destination is confirmed and relayed both ways within the windows; not admitted is open-failure
+  reason 1, a failed connect or a chosen `error` fault reason 2, past ten channels reason 4, a
+  malformed open `DISCONNECT` 2. `delay`/`drop`/`error` faults ask at the command stage (scheme `ssh`,
+  command `direct-tcpip`, path `<host>:<port>`) after the allow check and before the connect. Each
+  open, close and refusal is an `SshForwardedChannelEvent`. Without an `SshTcpForwarding` every
+  `direct-tcpip` is refused with reason 1. The option and the hosts are BL-2665 and BL-2666.
 - **Chosen-error faults** (`SshCommandFaults`, ADR-0135): each SFTP request and SCP command asks
   `ExchangeContext.Faults` at the `Command` stage before the content store, and a matching `error`
   rule is answered `SSH_FXP_STATUS` with its code and text (SFTP) or byte 1, its line and LF (SCP),

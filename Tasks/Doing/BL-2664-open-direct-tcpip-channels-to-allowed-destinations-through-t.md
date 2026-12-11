@@ -34,14 +34,14 @@ Oracle: specification (ADR-0210). Test bytes are written from:
 
 ## Acceptance criteria
 
-- [ ] With no allowed destination, `direct-tcpip` is refused with reason 1 exactly as today (a test).
-- [ ] An allowed destination is confirmed, bytes written on the channel reach the in-memory origin, and the origin's reply comes back as `CHANNEL_DATA` within the window (tests).
-- [ ] A destination not allowed gets reason 1 (Administratively prohibited), an origin connect that fails gets reason 2 (Connect failed), and a ninth-plus-one channel gets reason 4, never exception text (NFR-019) (tests). A malformed direct-tcpip open is DISCONNECT 2.
-- [ ] The origin closing sends `EOF` and `CLOSE`, and the client's `CLOSE` closes the origin (tests).
-- [ ] A `drop` fault scoped to `command=direct-tcpip` cuts the session, a `delay` holds the open, an `error` answers reason 2, all after the allow check and before the connect (tests).
-- [ ] One exchange per forwarded channel (and per refusal) is published on the event stream with scheme `ssh`, command `direct-tcpip`, target `<host>:<port>` and the bytes each way (tests).
-- [ ] `SshForwardingRule` parses and applies the ADR-0051 Amendment 3 destination grammar (loopback when bare, `*`, names, ranges, port ranges) (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Ssh.UnitLibrary` stays at 100% line and branch coverage.
+- [x] With no allowed destination, `direct-tcpip` is refused with reason 1 exactly as today (a test).
+- [x] An allowed destination is confirmed, bytes written on the channel reach the in-memory origin, and the origin's reply comes back as `CHANNEL_DATA` within the window (tests).
+- [x] A destination not allowed gets reason 1 (Administratively prohibited), an origin connect that fails gets reason 2 (Connect failed), and a ninth-plus-one channel gets reason 4, never exception text (NFR-019) (tests). A malformed direct-tcpip open is DISCONNECT 2.
+- [x] The origin closing sends `EOF` and `CLOSE`, and the client's `CLOSE` closes the origin (tests).
+- [x] A `drop` fault scoped to `command=direct-tcpip` cuts the session, a `delay` holds the open, an `error` answers reason 2, all after the allow check and before the connect (tests).
+- [x] One exchange per forwarded channel (and per refusal) is published on the event stream with scheme `ssh`, command `direct-tcpip`, target `<host>:<port>` and the bytes each way (tests).
+- [x] `SshForwardingRule` parses and applies the ADR-0051 Amendment 3 destination grammar (loopback when bare, `*`, names, ranges, port ranges) (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Ssh.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 

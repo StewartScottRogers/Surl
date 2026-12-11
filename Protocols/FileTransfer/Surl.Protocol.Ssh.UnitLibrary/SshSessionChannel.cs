@@ -23,6 +23,7 @@ internal sealed class SshSessionChannel : ISshChannelDataStream
     public const uint MaxPacketBytes = 32768;
 
     private readonly Lock gate = new();
+    private readonly TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Queue<ReadOnlyMemory<byte>> inbound = new();
     private readonly SshConnectionProtocol connection;
     private readonly uint clientMaxPacket;
@@ -91,6 +92,11 @@ internal sealed class SshSessionChannel : ISshChannelDataStream
             }
         }
     }
+
+    /// <summary>
+    /// Completes when <see cref="End"/> is called, so a relay that is not reading the channel learns of it.
+    /// </summary>
+    public Task WhenEnded => ended.Task;
 
     /// <summary>
     /// Takes channel data from the client into the buffer.
@@ -168,6 +174,7 @@ internal sealed class SshSessionChannel : ISshChannelDataStream
             closed = true;
             Wake(ref inboundWaiter);
             Wake(ref windowWaiter);
+            ended.TrySetResult();
         }
     }
 

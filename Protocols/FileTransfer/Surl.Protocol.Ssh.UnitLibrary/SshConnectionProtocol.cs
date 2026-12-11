@@ -37,11 +37,16 @@ namespace Surl.Protocol.Ssh;
 /// (<see cref="ExchangeLimits.MaxLineBytes"/>, <c>--max-line</c>; 0 means no limit), and what the
 /// handlers are given.
 /// </param>
-internal sealed class SshConnectionProtocol(
+/// <param name="forwarding">
+/// The destinations a <c>direct-tcpip</c> channel may open to and the seam it connects through
+/// (ADR-0051 Amendment 3), or <see langword="null"/> to refuse every <c>direct-tcpip</c>.
+/// </param>
+internal sealed partial class SshConnectionProtocol(
     SshTransportHandshake transport,
     SshUserAuthentication authentication,
     ISshChannelHandlers handlers,
-    ExchangeContext context) : IDisposable
+    ExchangeContext context,
+    SshTcpForwarding? forwarding = null) : IDisposable
 {
     /// <summary>
     /// The most channels open at once on one connection (OpenSSH's <c>MaxSessions</c>).
@@ -208,18 +213,18 @@ internal sealed class SshConnectionProtocol(
         var clientNumber = reader.ReadUInt32();
         var clientWindow = reader.ReadUInt32();
         var clientMaxPacket = reader.ReadUInt32();
-        var refusal = RefusalOfOpen(Encoding.Latin1.GetString(type.Span));
+        var typeName = Encoding.Latin1.GetString(type.Span);
+        if (forwarding is not null && typeName == SshForwardedChannelEvent.CommandName)
+        {
+            await AnswerDirectTcpIpAsync(forwarding, reader, new ChannelOffer(clientNumber, clientWindow, clientMaxPacket), cancellationToken);
+
+            return;
+        }
+
+        var refusal = RefusalOfOpen(typeName);
         if (refusal is { } reason)
         {
-            var description = OpenFailureDescription(reason);
-            log.Note($"SSH channel open refused: {Render(type)}: {description}");
-            var failure = new SshWireWriter();
-            failure.WriteByte(SshMessageNumber.ChannelOpenFailure);
-            failure.WriteUInt32(clientNumber);
-            failure.WriteUInt32((uint)reason);
-            failure.WriteString(description);
-            failure.WriteString(string.Empty);
-            await WriteAsync(failure.ToArray(), cancellationToken);
+            await RefuseOpenAsync(Render(type), clientNumber, reason, cancellationToken);
 
             return;
         }
@@ -227,13 +232,32 @@ internal sealed class SshConnectionProtocol(
         var channel = new SshSessionChannel(this, nextChannelNumber++, clientNumber, clientWindow, clientMaxPacket);
         channels.Add(channel.Number, channel);
         log.Note($"SSH session channel {channel.Number} opened");
+        await ConfirmOpenAsync(channel, cancellationToken);
+    }
+
+    private async ValueTask RefuseOpenAsync(string renderedType, uint clientNumber, SshChannelOpenFailureReason reason, CancellationToken cancellationToken)
+    {
+        var description = OpenFailureDescription(reason);
+        log.Note($"SSH channel open refused: {renderedType}: {description}");
+        var failure = new SshWireWriter();
+        failure.WriteByte(SshMessageNumber.ChannelOpenFailure);
+        failure.WriteUInt32(clientNumber);
+        failure.WriteUInt32((uint)reason);
+        failure.WriteString(description);
+        failure.WriteString(string.Empty);
+        await WriteAsync(failure.ToArray(), cancellationToken);
+    }
+
+    private ValueTask ConfirmOpenAsync(SshSessionChannel channel, CancellationToken cancellationToken)
+    {
         var confirmation = new SshWireWriter();
         confirmation.WriteByte(SshMessageNumber.ChannelOpenConfirmation);
-        confirmation.WriteUInt32(clientNumber);
+        confirmation.WriteUInt32(channel.ClientNumber);
         confirmation.WriteUInt32(channel.Number);
         confirmation.WriteUInt32(SshSessionChannel.WindowBytes);
         confirmation.WriteUInt32(SshSessionChannel.MaxPacketBytes);
-        await WriteAsync(confirmation.ToArray(), cancellationToken);
+
+        return WriteAsync(confirmation.ToArray(), cancellationToken);
     }
 
     private SshChannelOpenFailureReason? RefusalOfOpen(string type) => type switch
@@ -244,12 +268,22 @@ internal sealed class SshConnectionProtocol(
         _ => SshChannelOpenFailureReason.UnknownChannelType,
     };
 
-    private static string OpenFailureDescription(SshChannelOpenFailureReason reason) => reason switch
+    // A chain of tests rather than a switch: the reasons are not consecutive, and a switch over them
+    // compiles to a jump table whose out-of-range arm nothing can reach.
+    private static string OpenFailureDescription(SshChannelOpenFailureReason reason)
     {
-        SshChannelOpenFailureReason.ResourceShortage => "Too many channels",
-        SshChannelOpenFailureReason.AdministrativelyProhibited => "Administratively prohibited",
-        _ => "Unknown channel type",
-    };
+        if (reason == SshChannelOpenFailureReason.ResourceShortage)
+        {
+            return "Too many channels";
+        }
+
+        if (reason == SshChannelOpenFailureReason.ConnectFailed)
+        {
+            return "Connect failed";
+        }
+
+        return reason == SshChannelOpenFailureReason.AdministrativelyProhibited ? "Administratively prohibited" : "Unknown channel type";
+    }
 
     private async ValueTask AnswerOnChannelAsync(byte messageNumber, SshSessionChannel channel, SshWireReader reader, CancellationToken cancellationToken)
     {
