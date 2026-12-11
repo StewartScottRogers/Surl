@@ -1,5 +1,5 @@
 ---
-id: BL-2786
+id: BL-2787
 title: Withhold the OpenID provider's claimed-path bodies from the exchange log (ADR-0182 amendment)
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2786 — Withhold the OpenID provider's claimed-path bodies from the exchange log (ADR-0182 amendment)
+# BL-2787 — Withhold the OpenID provider's claimed-path bodies from the exchange log (ADR-0182 amendment)
 
 ## Goal
 

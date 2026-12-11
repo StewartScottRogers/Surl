@@ -8,7 +8,7 @@ depends-on: [BL-2625]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2626 — Serve the provider's token endpoint from the HTTP server, its tokens taken as Bearer logins
 
@@ -30,11 +30,11 @@ Stand-in: a token the provider issues and a login made with it are both seen on 
 
 ## Acceptance criteria
 
-- [ ] A token request on HTTP/1.1, HTTP/2 and HTTP/3 is answered from the provider (tests).
-- [ ] `GET /hello.txt` with `Authorization: Bearer <issued token>` is served, and the login publishes a `LoginJudgedEvent` (a test).
-- [ ] The same request after the injected clock passes the token's lifetime is refused as a bad Bearer token is refused today (a test).
-- [ ] Without a provider, every answer is byte for byte as before (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [x] A token request on HTTP/1.1, HTTP/2 and HTTP/3 is answered from the provider (tests).
+- [x] `GET /hello.txt` with `Authorization: Bearer <issued token>` is served, and the login publishes a `LoginJudgedEvent` (a test).
+- [x] The same request after the injected clock passes the token's lifetime is refused as a bad Bearer token is refused today (a test).
+- [x] Without a provider, every answer is byte for byte as before (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -43,3 +43,4 @@ Stand-in: a token the provider issues and a login made with it are both seen on 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: the decorator `OpenIdProviderHandler` sits after the fault stage and before the login judgement (decision 2), so claimed paths bypass `-u`. A live provider token is a login with `Mechanism` `bearer-oauth2`, account the principal name, never the token. Also: withhold the claimed paths' bodies and `Authorization` from the exchange log (ADR-0182 amendment in this diff), and answer `invalid_token` for a token the book knows is expired or revoked (BL-2636 tests it).
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Token endpoint served over HTTP/1.1, HTTP/2, HTTP/3; live provider tokens accepted as Bearer logins (bearer-oauth2). Claimed-path log redaction deferred to BL-2786.
