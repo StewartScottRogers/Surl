@@ -157,6 +157,12 @@ What it holds:
   connections or failures, an unscripted origin `Refused`, every request recorded as an
   `OriginConnectionRequest`; it applies no rule, so a refused origin is scripted `NotAllowed`.
 
+- The outbound UDP seam (ADR-0216, decision 4; BL-2685): `IUdpOriginConnector.ConnectAsync` opens an `IUdpOriginFlow`
+  (connected: `SendAsync`, and `ReceiveAsync` returning the datagram length, or -1 once disposed), failing with the same
+  `OriginConnectionException` (never `Refused`). Its test double is `InMemoryUdpOriginConnector` (every request recorded,
+  `Refuse(host, port, failure)`) handing out `InMemoryUdpOriginFlow`s (`SentDatagrams`, `DeliverFromOrigin`; datagrams at most
+  65507 bytes, at most 1024 queued, a delivery past that returns `false`). `Surl.Networking`'s implementation is BL-2686.
+
 - The stand-in contracts (ADR-0124, decisions 1, 4 and 5; BL-823). The event stream:
   `ISurlEventPublisher` (`IsPublishingBytes`, `Publish`), the abstract record `SurlEvent`
   (`Sequence` and `At`, stamped by the stream, not the publisher) and its records
