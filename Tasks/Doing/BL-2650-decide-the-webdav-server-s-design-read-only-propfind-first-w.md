@@ -49,3 +49,4 @@ Oracle: specification (ADR-0210), RFC 4918. Pinned upstream curl 8.21.0's `--hel
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
