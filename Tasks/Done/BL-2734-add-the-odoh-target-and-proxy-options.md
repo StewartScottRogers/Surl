@@ -8,7 +8,7 @@ depends-on: [BL-2733]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/ObliviousDohOptionTests.cs, Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs, Application/Surl.Composition.UnitLibrary/DnsConnectionRoutingProtocolServer.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs, Application/Surl.Cli.UnitLibrary/ObliviousDohOptionReader.cs, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Composition.UnitLibrary/ObliviousDohComposition.cs, Application/Surl.Composition.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2734 — Add the ODoH target and proxy options
 
@@ -39,3 +39,4 @@ The options are in ADR-0222 decision 6's words; touches widened to Surl.Cli.Help
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 decided: ODoH rides the DoH listener, not the HTTP listener; the goal example is corrected; options are --odoh-target, --odoh-proxy, --odoh-key, --odoh-seed, --odoh-proxy-insecure; criteria extended.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. surl serves the ODoH configs, target and proxy on the DoH listener with --odoh-target, --odoh-proxy, --odoh-key, --odoh-seed and --odoh-proxy-insecure
