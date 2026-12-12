@@ -40,3 +40,4 @@ Oracle: specification (ADR-0083, ADR-0210): gRPC's `doc/PROTOCOL-WEB.md` (github
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
