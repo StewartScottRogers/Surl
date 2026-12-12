@@ -8,7 +8,7 @@ depends-on: [BL-2657]
 touches: [Protocols/Http/Surl.WebDav.UnitLibrary, Protocols/Http/Surl.WebDav.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2660 — Answer LOCK and UNLOCK with exclusive write locks and If headers (RFC 4918 sections 6, 9.10 and 9.11)
 
@@ -52,3 +52,4 @@ Oracle: specification (ADR-0210):
 - 2026-12-11: ADR-0213 (BL-2650) decided; tokens are urn:uuid: from IIdentifierRandom (--random-seed), timeouts up to 3600 s on TimeProvider (default 600), write locks only, a reset drops locks, a snapshot keeps them with absolute expiry; BL-2786 registers the store. Locks bind WebDAV writes only.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Built LockAnswerer, UnlockAnswerer, WebDavLockGuard, WebDavLockTable (WebDavState.Locks), If and Timeout readers, lockdiscovery and supportedlock in PROPFIND. Measured with Measure-CodeQuality.ps1: Surl.WebDav.UnitLibrary 100% line, 100% branch, 174 members, 0 failing, worst CRAP 9. PUT stays in the HTTP server: it calls WebDavLockGuard.RefusalOf; wiring is the dispatch task's. A descendant conflict is a plain 423, not section 9.10.6's 207.
+- 2026-12-11: Doing -> Done. LOCK, UNLOCK, write locks, If header and lockdiscovery built; Surl.WebDav.UnitLibrary measured 100% line and branch
