@@ -72,7 +72,7 @@ internal static class Rfc9292Figures
         var hex = new System.Text.StringBuilder();
         foreach (var line in figure.Split('\n'))
         {
-            var dump = line.TrimStart();
+            var dump = line.Trim();
             var textColumn = dump.IndexOf("  ", StringComparison.Ordinal);
             hex.Append((textColumn < 0 ? dump : dump[..textColumn]).Replace(" ", string.Empty));
         }
