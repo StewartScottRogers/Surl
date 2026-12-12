@@ -8,7 +8,7 @@ depends-on: [BL-2786, BL-2855]
 touches: [Application/Surl.Composition.UnitLibrary/WebDavComposition.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Serving.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitTests/WebDavCompositionTests.cs, Application/Surl.Composition.UnitTests/SurlServerCompositionTests.WebDav.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2857 — Share one WebDavState per instance between PROPFIND and the HTTP servers' PUT guard
 
@@ -40,3 +40,4 @@ The state is made by WebDavComposition.ComposeState before ComposedProtocolServi
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. One WebDavState per instance shared by PROPFIND, HTTP/1.x/2/3 PUT guard and the webdav store
