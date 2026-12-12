@@ -492,7 +492,7 @@ public sealed class TunnelTcpDataTests
     }
 
     [TestMethod]
-    public async Task Connection_UpgradeToTls_IsNotSupportedYet()
+    public async Task Connection_UpgradeToTls_WithoutAnUpgrader_IsNotSupported()
     {
         var (_, listener, connection) = await OpenAsync();
         await using var _l = listener;

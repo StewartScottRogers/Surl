@@ -142,6 +142,7 @@ protocol server.
   `TlsHandshakeException`, and a failed or cancelled one leaves the connection unusable, so
   disposing it writes nothing; `CompleteWritesAsync` on a secured connection sends
   close_notify before FIN.
+- TLS over a stream that is not a socket (ADR-0219 decision 5; BL-2792). `TlsStreamUpgrader` (public, constructed with a listener's `ServerTlsSettings`) implements `ITlsStreamUpgrader` over `ServerTlsHandshake.ForListener`, so the certificate (`--cert` or the throwaway `--self-signed` one), ALPN IDs for the listen URL's scheme, TLS versions, client certificates and TLS-SRP are those of a socket listener. It returns the secured stream, the session and close_notify through `TlsCloseNotify` (also used by `StreamConnection`). `TlsStreamUpgraderTests` shake hands over `InMemoryDuplexStream`.
 - TLS-SRP (ADR-0122 decision 5; BL-567). `ServerTlsSettings.ForTlsSrp(accounts, random, certificate)`
   makes settings whose `TlsSrpAccounts` is set. `certificate`, a `TlsSrpServerCertificate`, is
   optional (`null` by default): it signs the SRP key exchange, so without it only the unsigned

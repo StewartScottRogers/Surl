@@ -173,8 +173,9 @@ The rule is by address, which a test or agent can read off the command line:
 - **TLS** (`https`, `ftps`, `imaps`) needs a tunnel connection that can `UpgradeToTlsAsync`. Protocol servers never construct an
   `SslStream` (root `CLAUDE.md`), and `Surl.Networking` alone does, so the filed TLS task adds an `ITlsStreamUpgrader` to
   `Surl.Protocol.Abstractions`, implemented in `Surl.Networking` over `ServerTlsHandshake` and handed to the tunnel endpoint by
-  `Surl.Composition`. Until it lands, a TLS listen URL on the tunnel address is refused with exit 2
-  (`https cannot be served inside a WireGuard tunnel yet`), never served in plaintext.
+  `Surl.Composition`. Landed in BL-2792: `ITlsStreamUpgrader.UpgradeAsync(transport, listenUrl, token)` and `TlsStreamUpgrader` over the listener's
+  `ServerTlsSettings`; `WireGuardTunnel` takes the upgrader, and `Surl.Composition` passes it when it composes the tunnel (BL-2713), so no TLS refusal
+  is needed. A tunnel listener given no upgrader never serves plaintext for a TLS scheme: its connection's `UpgradeToTlsAsync` throws `NotSupportedException`.
 - **Event and fault wiring is the composition's own.** Because the composed server receives an ordinary `IConnection`, its logins,
   routes, faults, recording and events work unchanged, and the exchange log shows the client's inner address.
 - **Cross-protocol.** Inner servers and loopback servers are composed in one instance, so they share the same stores (a file `PUT`

@@ -47,3 +47,5 @@ What is here so far is the handshake (BL-2706), transport data, cookies and sess
 
 This library references `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.TunnelIp.UnitLibrary`, `Surl.Cryptography.Blake2s.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary`,
 `Surl.Cryptography.Poly1305.UnitLibrary` and `Surl.Cryptography.Noise.UnitLibrary` - never another protocol server. It constructs no socket; datagrams come from the listener seam.
+
+- TLS inside the tunnel (BL-2792, ADR-0219 decision 5): `WireGuardTunnel` takes an optional `ITlsStreamUpgrader` (the composition passes `Surl.Networking`'s `TlsStreamUpgrader` over the same `ServerTlsSettings` the socket listeners use) and `TunnelListenerFactory` gives it, with the listen URL, to each TCP port it binds, so an `https`, `ftps` or `imaps` listen URL on the tunnel address upgrades its connections as a socket listener does. With none, an upgrade throws `NotSupportedException`. `WireGuardTunnelTlsTests` fetch a page over a real TLS handshake through the tunnel.

@@ -58,6 +58,10 @@ internal sealed class TcpConnection : IConnection
     private int retransmissions;
     private bool peerAnswered;
     private bool handshakeRetransmitted;
+    private int upgradeStarted;
+    private int closeNotifySent;
+    private Stream? secured;
+    private Func<CancellationToken, Task>? sendCloseNotify;
 
     internal TcpConnection(TcpStack stack, TunnelTcpListener listener, IPEndPoint localEndPoint, IPEndPoint remoteEndPoint, TcpSegment syn, uint initialSendSequence, int ourSegmentSize)
     {
@@ -88,7 +92,7 @@ internal sealed class TcpConnection : IConnection
     public EndPoint RemoteEndPoint => remoteEndPoint;
 
     /// <inheritdoc />
-    public TlsSession? TlsSession => null;
+    public TlsSession? TlsSession { get; private set; }
 
     /// <summary>Whether the connection waits out TIME-WAIT and that wait is over.</summary>
     internal bool IsExpiredTimeWait => state == TcpConnectionState.TimeWait && stack.TimeProvider.GetElapsedTime(timeWaitStarted) >= stack.Limits.EffectiveTimeWait;
@@ -100,8 +104,29 @@ internal sealed class TcpConnection : IConnection
         && !segment.Flags.HasFlag(TcpFlags.Ack)
         && (int)(segment.Sequence - receiveNext) > 0;
 
-    /// <inheritdoc />
-    public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken)
+    /// <summary>Waits until a read would not wait - bytes are queued or the peer's FIN is in - and takes nothing: the zero-length read a TLS stream starts with.</summary>
+    internal async ValueTask WaitUntilReadableAsync(CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            Task wait;
+            lock (stack.Gate)
+            {
+                ThrowIfFailed();
+                if (receiveBuffer.Count > 0 || finReceived)
+                {
+                    return;
+                }
+
+                wait = changed.Next;
+            }
+
+            await wait.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Reads the in-order bytes of the connection itself: the TLS records once the connection is upgraded.</summary>
+    internal async ValueTask<int> ReadRawAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
         if (buffer.IsEmpty)
         {
@@ -131,8 +156,8 @@ internal sealed class TcpConnection : IConnection
         }
     }
 
-    /// <inheritdoc />
-    public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    /// <summary>Queues bytes on the connection itself: the TLS records once the connection is upgraded.</summary>
+    internal async ValueTask WriteRawAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         while (true)
         {
@@ -161,16 +186,34 @@ internal sealed class TcpConnection : IConnection
     }
 
     /// <inheritdoc />
-    /// <remarks>Returns once the FIN is queued behind the data; it leaves as soon as the peer's window lets the data out.</remarks>
-    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
+    /// <remarks>After an upgrade the bytes read are the plaintext of the TLS stream.</remarks>
+    public ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken) =>
+        secured is null ? ReadRawAsync(buffer, cancellationToken) : secured.ReadAsync(buffer, cancellationToken);
+
+    /// <inheritdoc />
+    /// <remarks>After an upgrade the bytes written are the plaintext of the TLS stream.</remarks>
+    public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) =>
+        secured is null ? WriteRawAsync(bytes, cancellationToken) : secured.WriteAsync(bytes, cancellationToken);
+
+    /// <inheritdoc />
+    /// <remarks>Returns once the FIN is queued behind the data (after the TLS close_notify on an upgraded connection); it leaves as soon as the peer's window lets the data out.</remarks>
+    public async ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
     {
+        lock (stack.Gate)
+        {
+            ThrowIfFailed();
+        }
+
+        if (secured is not null)
+        {
+            await SendCloseNotifyOnceAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         lock (stack.Gate)
         {
             ThrowIfFailed();
             QueueFin();
         }
-
-        return ValueTask.CompletedTask;
     }
 
     /// <inheritdoc />
@@ -186,8 +229,13 @@ internal sealed class TcpConnection : IConnection
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
+        if (secured is not null && !IsFailed)
+        {
+            await TryAsync(() => SendCloseNotifyOnceAsync(CancellationToken.None)).ConfigureAwait(false);
+        }
+
         lock (stack.Gate)
         {
             if (!failed)
@@ -196,13 +244,72 @@ internal sealed class TcpConnection : IConnection
             }
         }
 
-        return ValueTask.CompletedTask;
+        if (secured is not null)
+        {
+            await TryAsync(() => secured.DisposeAsync().AsTask()).ConfigureAwait(false);
+        }
     }
 
     /// <inheritdoc />
-    /// <exception cref="NotSupportedException">Always: a tunnel connection cannot upgrade to TLS yet (ADR-0219 decision 5).</exception>
-    public ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken) =>
-        throw new NotSupportedException("A tunnel connection cannot upgrade to TLS yet (ADR-0219 decision 5).");
+    /// <remarks>
+    /// Runs the server TLS handshake over this connection's own bytes through the listener's <see cref="ITlsStreamUpgrader"/>; from then on
+    /// <see cref="ReadAsync"/> and <see cref="WriteAsync"/> carry plaintext and the TLS records go through the tunnel.
+    /// </remarks>
+    /// <exception cref="NotSupportedException">The listener was given no upgrader.</exception>
+    /// <exception cref="InvalidOperationException">The connection was already upgraded, or an upgrade is under way.</exception>
+    /// <exception cref="TlsHandshakeException">The handshake failed.</exception>
+    public async ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken)
+    {
+        if (listener.TlsUpgrader is not { } upgrader)
+        {
+            throw new NotSupportedException("This tunnel listener was given no TLS upgrader (ADR-0219 decision 5).");
+        }
+
+        var listenUrl = listener.TlsListenUrl!;
+        if (Interlocked.Exchange(ref upgradeStarted, 1) == 1)
+        {
+            throw new InvalidOperationException("The tunnel connection was already upgraded to TLS or is being upgraded.");
+        }
+
+        var result = await upgrader.UpgradeAsync(new TcpConnectionStream(this), listenUrl, cancellationToken).ConfigureAwait(false);
+        sendCloseNotify = result.SendCloseNotifyAsync;
+        TlsSession = result.Session;
+        secured = result.SecuredStream;
+
+        return result.Session;
+    }
+
+    private bool IsFailed
+    {
+        get
+        {
+            lock (stack.Gate)
+            {
+                return failed;
+            }
+        }
+    }
+
+    private async Task SendCloseNotifyOnceAsync(CancellationToken cancellationToken)
+    {
+        if (Interlocked.Exchange(ref closeNotifySent, 1) == 0)
+        {
+            await sendCloseNotify!(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Runs a step of closing the TLS stream; a stream already cut off by a reset or by the FIN is not a failure of the close.</summary>
+    private static async Task TryAsync(Func<Task> step)
+    {
+        try
+        {
+            await step().ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or ObjectDisposedException)
+        {
+            // The connection is being closed; there is nobody left to tell.
+        }
+    }
 
     /// <summary>Handles one segment for this connection's four-tuple.</summary>
     internal TunnelReceiveOutcome Process(TcpSegment segment)

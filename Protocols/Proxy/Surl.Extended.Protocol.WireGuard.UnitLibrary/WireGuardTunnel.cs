@@ -31,6 +31,7 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
     /// <param name="timeProvider">The clock of the TCP timers.</param>
     /// <param name="identifiers">Where the TCP initial sequence numbers come from.</param>
     /// <param name="mtu">The tunnel MTU, 576 to 1500; it fixes the MSS the endpoint offers.</param>
+    /// <param name="tlsUpgrader">Runs the server TLS handshake for a connection whose server upgrades to TLS (<c>https</c>, <c>ftps</c>, <c>imaps</c> listen URLs inside the tunnel, ADR-0219 decision 5); null serves no TLS and such an upgrade throws <see cref="NotSupportedException"/>.</param>
     /// <exception cref="ArgumentException">A key is not 32 bytes, a client is listed twice.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The MTU is out of range.</exception>
     public WireGuardTunnel(
@@ -40,14 +41,15 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
         IPAddress tunnelAddress,
         TimeProvider timeProvider,
         IIdentifierRandom identifiers,
-        int mtu = 1420)
+        int mtu = 1420,
+        ITlsStreamUpgrader? tlsUpgrader = null)
     {
         ArgumentNullException.ThrowIfNull(allowedPeers);
         ArgumentNullException.ThrowIfNull(tunnelAddress);
         peers = [.. allowedPeers];
         Server = new WireGuardProtocolServer(privateKey, peers, random, this);
         endpoint = new TunnelEndpoint(tunnelAddress, this, timeProvider, identifiers, mtu);
-        Listeners = new TunnelListenerFactory(tunnelAddress, endpoint);
+        Listeners = new TunnelListenerFactory(tunnelAddress, endpoint, tlsUpgrader);
     }
 
     /// <summary>The datagram server that answers the clients' handshakes and carries their packets.</summary>

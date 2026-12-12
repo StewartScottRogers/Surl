@@ -31,8 +31,10 @@ library parses and writes bytes, and hands packets to an injected `ITunnelPacket
   bytes stay within `TcpLimits.BufferBytes`) while the last ACK is repeated; a FIN ahead of a gap is remembered and taken once the gap fills.
   Data leaves in segments of at most the smaller of the peer's MSS (536 when it names none,
   never under 64) and ours, within the peer's window. One lock (`TcpStack.Gate`) covers the table and every connection; the sink is
-  called under it. A connection is a plain `IConnection`: no peek, no TLS upgrade (`UpgradeToTlsAsync` throws
-  `NotSupportedException` until the `ITlsStreamUpgrader` task).
+  called under it. A connection is an `IConnection` with no peek. TLS (BL-2792, ADR-0219 decision 5): `ListenTcp(port, upgrader, listenUrl)` gives the listener an
+  `ITlsStreamUpgrader`; `UpgradeToTlsAsync` hands it the connection's own bytes as a `TcpConnectionStream` (a zero-length read waits for data, as a socket's does, because `SslStream` starts with one),
+  sets `TlsSession`, and from then on `ReadAsync` and `WriteAsync` go through the secured stream while `CompleteWritesAsync` and `DisposeAsync` send close_notify before the FIN. With no upgrader
+  `UpgradeToTlsAsync` throws `NotSupportedException`; a second upgrade is `InvalidOperationException`. This library makes no TLS stream: its tests use a stand-in upgrader, and the real handshake is tested in the WireGuard library's tests.
 - Bounds (`TcpLimits`): 1024 connections (a SYN beyond it is dropped after expired TIME-WAITs are swept), 128 established connections
   waiting for accept per listener (one more is reset), a 65,535-byte receive buffer and send buffer per connection (`WriteAsync` waits for
   space, the advertised window shrinks as the receive buffer fills).

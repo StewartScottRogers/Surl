@@ -17,7 +17,7 @@ internal sealed class TcpStack(IPAddress address, Action<IPAddress, TcpSegment> 
 
     internal TcpLimits Limits => limits;
 
-    internal TunnelTcpListener Listen(ushort port)
+    internal TunnelTcpListener Listen(ushort port, ITlsStreamUpgrader? tlsUpgrader, ListenUrl? tlsListenUrl)
     {
         lock (Gate)
         {
@@ -26,7 +26,7 @@ internal sealed class TcpStack(IPAddress address, Action<IPAddress, TcpSegment> 
                 throw new InvalidOperationException($"TCP port {port} is already listened on.");
             }
 
-            var listener = new TunnelTcpListener(this, port, limits.MaxPendingAccepts);
+            var listener = new TunnelTcpListener(this, port, limits.MaxPendingAccepts, tlsUpgrader, tlsListenUrl);
             listeners.Add(port, listener);
             return listener;
         }

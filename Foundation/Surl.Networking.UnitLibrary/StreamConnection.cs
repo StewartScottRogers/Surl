@@ -349,13 +349,8 @@ internal sealed class StreamConnection : IConnection
 
     // The TLS close_notify, from whichever secured stream the handshake returned (ADR-0122
     // decision 5, ADR-0157); an unsecured connection has none to send.
-    private Task SendCloseNotifyAsync(CancellationToken cancellationToken) => securedStream switch
-    {
-        SslStream sslStream => sslStream.ShutdownAsync(),
-        TlsSrpStream tlsSrpStream => tlsSrpStream.ShutdownAsync(cancellationToken),
-        Tls13ServerStream tls13Stream => tls13Stream.ShutdownAsync(cancellationToken),
-        _ => Task.CompletedTask,
-    };
+    private Task SendCloseNotifyAsync(CancellationToken cancellationToken) =>
+        TlsCloseNotify.SendAsync(securedStream, cancellationToken);
 
     private static IOException AbortedException(Exception? innerException) =>
         new("The connection was aborted.", innerException);

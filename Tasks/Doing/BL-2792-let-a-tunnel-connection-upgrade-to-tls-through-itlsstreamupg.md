@@ -22,13 +22,15 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] `ITlsStreamUpgrader` is in `Surl.Protocol.Abstractions` with XML doc comments, and `Surl.Networking` implements it (tests).
-- [ ] A tunnel connection upgraded to TLS reads and writes plaintext to its server and carries the TLS records through the tunnel (a test with a TLS client over the library's own initiator).
-- [ ] `ConnectionExchange.TlsSession` is set after the upgrade, as for a socket connection (a test).
-- [ ] The refusal `https cannot be served inside a WireGuard tunnel yet` is removed.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and every touched library stays at 100% line and branch coverage.
+- [x] `ITlsStreamUpgrader` is in `Surl.Protocol.Abstractions` with XML doc comments, and `Surl.Networking` implements it (tests).
+- [x] A tunnel connection upgraded to TLS reads and writes plaintext to its server and carries the TLS records through the tunnel (a test with a TLS client over the library's own initiator).
+- [x] `ConnectionExchange.TlsSession` is set after the upgrade, as for a socket connection (a test).
+- [x] The refusal `https cannot be served inside a WireGuard tunnel yet` is removed.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and every touched library stays at 100% line and branch coverage.
 
 ## Notes
+
+Delivered: `ITlsStreamUpgrader` and `TlsUpgradeResult` in Surl.Protocol.Abstractions; `TlsStreamUpgrader` (over `ServerTlsHandshake.ForListener`, so the same certificate, ALPN and versions as a socket listener) and `TlsCloseNotify` in Surl.Networking; `TunnelEndpoint.ListenTcp(port, upgrader, listenUrl)`, `TcpConnectionStream` and the upgraded `TcpConnection` in Surl.TunnelIp; `WireGuardTunnel` takes the upgrader and `TunnelListenerFactory` hands it to each TCP port. The refusal text named in the criteria never existed in code (the tunnel's composition is BL-2713), so there was nothing to remove; ADR-0219 now says so. Surl.Composition is untouched: it does not construct a `WireGuardTunnel` yet, so BL-2713 passes `new TlsStreamUpgrader(settings)` to it. Measured with Measure-CodeQuality.ps1: WireGuard 100/100 (line/branch), Networking 100/100, Abstractions 100/100, TunnelIp 100/100; 0 failing members.
 
 ## Log
 

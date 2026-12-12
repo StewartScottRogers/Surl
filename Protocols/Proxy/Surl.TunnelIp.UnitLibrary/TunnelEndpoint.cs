@@ -52,9 +52,20 @@ public sealed class TunnelEndpoint
 
     /// <summary>Starts accepting TCP connections to a port of the endpoint's address.</summary>
     /// <param name="port">The port to listen on.</param>
+    /// <param name="tlsUpgrader">Runs the server TLS handshake over a connection of this listener when its server calls <c>UpgradeToTlsAsync</c> (ADR-0219 decision 5); null serves no TLS, and the call throws <see cref="NotSupportedException"/>.</param>
+    /// <param name="tlsListenUrl">The listen URL the upgrader is told; required with <paramref name="tlsUpgrader"/>.</param>
     /// <returns>The listener; disposing it stops listening.</returns>
     /// <exception cref="InvalidOperationException">The port is already listened on.</exception>
-    public TunnelTcpListener ListenTcp(ushort port) => tcp.Listen(port);
+    /// <exception cref="ArgumentNullException"><paramref name="tlsUpgrader"/> is given without <paramref name="tlsListenUrl"/>.</exception>
+    public TunnelTcpListener ListenTcp(ushort port, ITlsStreamUpgrader? tlsUpgrader = null, ListenUrl? tlsListenUrl = null)
+    {
+        if (tlsUpgrader is not null)
+        {
+            ArgumentNullException.ThrowIfNull(tlsListenUrl);
+        }
+
+        return tcp.Listen(port, tlsUpgrader, tlsListenUrl);
+    }
 
     /// <summary>Starts serving UDP datagrams to a port of the endpoint's address: the first datagram from each inner address and port opens a flow.</summary>
     /// <param name="port">The port to serve.</param>

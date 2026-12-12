@@ -17,14 +17,16 @@ public sealed class TunnelListenerFactory : IListenerFactory
 
     private readonly IPAddress address;
     private readonly TunnelEndpoint endpoint;
+    private readonly ITlsStreamUpgrader? tlsUpgrader;
     private readonly Lock gate = new();
     private int nextEphemeralPort = FirstEphemeralPort;
     private int nextEphemeralUdpPort = FirstEphemeralPort;
 
-    internal TunnelListenerFactory(IPAddress address, TunnelEndpoint endpoint)
+    internal TunnelListenerFactory(IPAddress address, TunnelEndpoint endpoint, ITlsStreamUpgrader? tlsUpgrader)
     {
         this.address = address;
         this.endpoint = endpoint;
+        this.tlsUpgrader = tlsUpgrader;
     }
 
     /// <summary>Whether <paramref name="host"/> is the tunnel's own address, which makes a listen URL a tunnel listen URL.</summary>
@@ -41,7 +43,7 @@ public sealed class TunnelListenerFactory : IListenerFactory
             throw new ListenerBindException(listenUrl, null, ListenerBindFailure.AddressNotAvailable, null);
         }
 
-        (TunnelTcpListener listener, ushort port) = Bind(listenUrl, endpoint.ListenTcp, ref nextEphemeralPort);
+        (TunnelTcpListener listener, ushort port) = Bind(listenUrl, port => endpoint.ListenTcp(port, tlsUpgrader, listenUrl), ref nextEphemeralPort);
 
         return ValueTask.FromResult<IConnectionListener>(
             new TunnelConnectionListener(listenUrl.WithBoundPort(port), new IPEndPoint(address, port), listener));
