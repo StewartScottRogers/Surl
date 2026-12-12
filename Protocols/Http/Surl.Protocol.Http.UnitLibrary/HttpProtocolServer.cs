@@ -320,6 +320,9 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     /// </summary>
     public PropfindAnswerer? WebDav { get; init; }
 
+    /// <summary>The WebDAV locks (ADR-0213 decision 7), which a <c>PUT</c> honours while <see cref="WebDav"/> is set; null for none.</summary>
+    public WebDavState? WebDavState { get; init; }
+
     /// <summary>
     /// The one scheme answered: <c>http</c>. <c>surl</c> serves <c>https</c> with this same
     /// server, registered through <c>Surl.Composition</c>'s <c>ImplicitTlsSchemeServer</c> on
@@ -354,7 +357,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         var policySession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
         var providerSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
         var authenticationSession = Dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, Dpop, context);
-        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer), connection, context);
+        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer, webDavState: WebDavState), connection, context);
         if (connection.TlsSession is { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
         {
             await new Http1ConnectionServer(answerer, context).ServeAsync(connection);
@@ -363,7 +366,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         }
 
         // HTTP/2 streams share the connection, so their answerer holds none (ADR-0141 amendment 2).
-        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer), connection, context);
+        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer, webDavState: WebDavState), connection, context);
         var preface = new Http2ConnectionPreface();
         if (!await ReadPrefaceWithinFirstHeadTimeLeftAsync(preface, connection, context))
         {

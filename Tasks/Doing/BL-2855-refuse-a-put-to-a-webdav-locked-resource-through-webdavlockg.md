@@ -42,14 +42,16 @@ The same `PUT` with `If: (<token>)` stores the file as today.
 
 ## Acceptance criteria
 
-- [ ] Tests in the new `Protocols/Http/Surl.Protocol.Http.UnitTests/HttpRequestAnswererTests.WebDavLocks.cs` cover a `PUT` to a file locked in the given `WebDavState`. Without `If` it is `423 Locked` with the `lock-token-submitted` XML body naming the locked href. With `If: (<token>)` it is `204` and the file holds the new bytes.
-- [ ] A `PUT` with an `If` naming an unknown token is `412`, and one with a malformed `If` is `400`. The stored file is unchanged in all three refusals (tests).
-- [ ] A `PUT` of a new file into a folder locked with `Depth: infinity` is `423` without the folder's token and `201` with it (tests).
-- [ ] Without `--webdav`, or without a state, a `PUT` behaves exactly as before, and the existing `HttpRequestAnswererTests.Uploads.cs` and `HttpRequestAnswererTests.PutConditions.cs` tests pass unchanged.
-- [ ] A refused `PUT` publishes no `StoreChangedEvent` (a test).
-- [ ] `dotnet build Protocols/Http/Surl.Protocol.Http.UnitTests -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage, measured with `Measure-CodeQuality.ps1 -Library Surl.Protocol.Http.UnitLibrary`.
+- [x] Tests in the new `Protocols/Http/Surl.Protocol.Http.UnitTests/HttpRequestAnswererTests.WebDavLocks.cs` cover a `PUT` to a file locked in the given `WebDavState`. Without `If` it is `423 Locked` with the `lock-token-submitted` XML body naming the locked href. With `If: (<token>)` it is `204` and the file holds the new bytes.
+- [x] A `PUT` with an `If` naming an unknown token is `412`, and one with a malformed `If` is `400`. The stored file is unchanged in all three refusals (tests).
+- [x] A `PUT` of a new file into a folder locked with `Depth: infinity` is `423` without the folder's token and `201` with it (tests).
+- [x] Without `--webdav`, or without a state, a `PUT` behaves exactly as before, and the existing `HttpRequestAnswererTests.Uploads.cs` and `HttpRequestAnswererTests.PutConditions.cs` tests pass unchanged.
+- [x] A refused `PUT` publishes no `StoreChangedEvent` (a test).
+- [x] `dotnet build Protocols/Http/Surl.Protocol.Http.UnitTests -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage, measured with `Measure-CodeQuality.ps1 -Library Surl.Protocol.Http.UnitLibrary`.
 
 ## Notes
+
+Guard wired in `HttpRequestAnswerer.WebDav.cs` (`RefuseLockedPutAsync`), called from `AnswerPutAsync` before `OpenUploadAsync`; `WebDavState` init property on both servers, passed through Http3ApplicationProtocol. RFC 4918 sections 7.4, 7.5, 10.4 read from rfc-editor.org. Measure-CodeQuality on Surl.Protocol.Http.UnitLibrary: 0 failing members (line and branch thresholds 100%).
 
 ## Log
 

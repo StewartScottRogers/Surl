@@ -132,6 +132,9 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     /// </summary>
     public PropfindAnswerer? WebDav { get; init; }
 
+    /// <summary>The WebDAV locks (ADR-0213 decision 7), which a <c>PUT</c> honours while <see cref="WebDav"/> is set; null for none.</summary>
+    public WebDavState? WebDavState { get; init; }
+
     /// <summary>
     /// Creates the redactor of the decrypted-bytes notes of one HTTP/3 connection: it withholds the
     /// <c>authorization</c> and <c>proxy-authorization</c> values of request header blocks (ADR-0182, BL-1424).
@@ -172,7 +175,7 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
             DecryptedBytes = context.DecryptedBytes,
         };
         using var random = RandomNumberGenerator.Create();
-        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries, OtlpReceiver, Dpop, PrivacyPassIssuer, ObliviousGateway, PrivacyPassOrigin);
+        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries, OtlpReceiver, Dpop, PrivacyPassIssuer, ObliviousGateway, PrivacyPassOrigin, WebDavState);
 
         // Once HTTP/3 is served, cancelling the exchange is the HTTP/3 server's to answer, with
         // GOAWAY and CONNECTION_CLOSE H3_NO_ERROR, and the flow loop ends after it (ADR-0082

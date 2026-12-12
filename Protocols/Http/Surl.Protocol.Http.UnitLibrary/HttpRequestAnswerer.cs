@@ -40,6 +40,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     private readonly IConnection? holdConnection;
     private readonly ScriptedHttpResponses? scriptedResponses;
     private readonly PropfindAnswerer? webDav;
+    private readonly WebDavState? webDavState;
     private readonly ServerSentEventStreams? eventStreams;
     private readonly ResumableUploads? resumableUploads;
     private readonly OtlpReceiver? otlpReceiver;
@@ -57,8 +58,9 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     /// <param name="resumableUploads">The resumable uploads in progress (ADR-0221), served only under <c>--allow-uploads</c>; null when they are off.</param>
     /// <param name="otlpReceiver">The OTLP/HTTP receiver (ADR-0212), asked after the routes and before the event streams, WebDAV and the content store; null when <c>--otlp-receiver</c> is off.</param>
     /// <param name="privacyPassIssuer">The Privacy Pass issuer (ADR-0224), whose request path is asked after the routes; its directory is answered by <see cref="PrivacyPassDirectoryHandler"/> before the login; null when the instance is no issuer.</param>
+    /// <param name="webDavState">The WebDAV locks (ADR-0213 decision 7); with <paramref name="webDav"/> set, a <c>PUT</c> to a locked resource is refused unless its <c>If</c> field submits the lock token (RFC 4918 sections 7.4, 7.5 and 10.4); null for none.</param>
     /// <param name="holdConnection">The connection a command-stage delay watches for the client leaving (ADR-0141 amendment 2): the HTTP/1.x connection one request owns at a time; <see langword="null"/> for HTTP/2 and HTTP/3 streams, which share theirs.</param>
-    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, OtlpReceiver? otlpReceiver = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null)
+    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, OtlpReceiver? otlpReceiver = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null, WebDavState? webDavState = null)
     {
         this.otlpReceiver = otlpReceiver;
         this.privacyPassIssuer = privacyPassIssuer;
@@ -66,6 +68,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         this.eventStreams = eventStreams;
         this.scriptedResponses = scriptedResponses;
         this.webDav = webDav;
+        this.webDavState = webDavState;
         this.holdConnection = holdConnection;
         this.context = context;
         this.contentStore = contentStore;

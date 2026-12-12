@@ -1,6 +1,7 @@
 using Surl.Content;
 using Surl.HttpMessage;
 using Surl.HttpServing;
+using Surl.Protocol.Abstractions;
 using Surl.WebDav;
 
 namespace Surl.Protocol.Http;
@@ -98,6 +99,34 @@ internal sealed partial class HttpRequestAnswerer
         return WebDavAnswerOf(request, answer, challenges);
     }
 
+    // RFC 4918 sections 7.4, 7.5 and 10.4: a PUT over a locked file, or one that adds a member to a locked folder, goes through
+    // the lock guard before any upload is opened. A refusal is 423 Locked with the lock-token-submitted body, 412 or 400, and
+    // leaves the body unread (a login bound to it is abandoned). Null when WebDAV or its locks are off, the path maps nowhere
+    // (the upload answers that), or the write may go on.
+    private async Task<HttpAnswer?> RefuseLockedPutAsync(HttpRequest request, ContentCaller caller, ContentPathMapping mapping, bool replaces, IHttpRequestBodyCheck? bodyCheck, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
+    {
+        if (webDav is null || webDavState is null || !mapping.IsMapped)
+        {
+            return null;
+        }
+
+        var webDavRequest = new WebDavRequest(RequestPath(request.Target), null, [], caller, IfField: FieldValue(request, "If"));
+        var refusal = new WebDavLockGuard(webDavState).RefusalOf(webDavRequest, replaces ? WebDavWriteKind.ChangesResource : WebDavWriteKind.AddsMember, LookUpFileStatus(mapping).Status?.StrongETag());
+        if (refusal is null)
+        {
+            return null;
+        }
+
+        if (bodyCheck is not null)
+        {
+            await bodyCheck.AbandonAsync(cancellationToken);
+        }
+
+        context.Log.Note($"{request.Method} {request.Target}: {refusal.StatusCode}, the resource is WebDAV-locked or the If field does not hold");
+
+        return WebDavAnswerOf(request, refusal, challenges) with { LeavesRequestBodyUnread = request.Body.IsAnnounced };
+    }
+
     // A plain error (no body) gets ADR-0186's text as any other error does; an answer with a body keeps its own fields.
     private HttpAnswer WebDavAnswerOf(HttpRequest request, WebDavAnswer answer, IReadOnlyList<string> challenges)
     {
@@ -121,6 +150,7 @@ internal sealed partial class HttpRequestAnswerer
     {
         207 => MultiStatus,
         507 => InsufficientStorage,
+        423 => new HttpStatus(423, "Locked"),
         _ => new HttpStatus(statusCode, ErrorReasonPhrases.GetValueOrDefault(statusCode, string.Empty)),
     };
 }
