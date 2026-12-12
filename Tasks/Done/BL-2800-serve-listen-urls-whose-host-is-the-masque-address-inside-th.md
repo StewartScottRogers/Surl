@@ -8,7 +8,7 @@ depends-on: [BL-2689, BL-2711, BL-2690]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2800 — Serve listen URLs whose host is the MASQUE address inside the CONNECT-IP tunnel
 
@@ -30,10 +30,11 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 ## Notes
 
 - BL-2711's `TunnelListenerFactory` is tied to one tunnel, and a CONNECT-IP tunnel exists per session, so it was not generalised in `Surl.TunnelIp`; `MasqueTunnelListeners` (Masque library, no WireGuard reference) keeps a queue per bound port that every open session's `MasqueTunnelSession` (one `TunnelEndpoint` per proxy address) feeds. Nothing in `Surl.TunnelIp` changed.
-- Criteria 1 and 3 are proved at the library seam (`MasqueTunnelListenersTests`: hand-written TCP client over the in-memory tunnel stream; one store server serving a loopback `InMemoryConnection` and a tunnel connection). The command line `surl masque://... http://10.78.0.1:80/` and the instance's real stores need the composition: filed as BL-2880 (depends on BL-2797). UDP listen URLs inside the tunnel: BL-2879.
+- Criteria 1 and 3 are proved at the library seam (`MasqueTunnelListenersTests`: hand-written TCP client over the in-memory tunnel stream; one store server serving a loopback `InMemoryConnection` and a tunnel connection). The command line `surl masque://... http://10.78.0.1:80/` and the instance's real stores need the composition: filed as BL-2883 (depends on BL-2797). UDP listen URLs inside the tunnel: BL-2882.
 - `MasqueProtocolServer` and `MasqueApplicationProtocol` gained optional `MasqueIpSettings` and `MasqueTunnelListeners` parameters (defaults keep today's behaviour). Measured: `Surl.Extended.Protocol.Masque.UnitLibrary` line 100, branch 100, worst CRAP 9.
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Listen URLs whose host is the MASQUE address are served to TCP inside CONNECT-IP tunnels (MasqueTunnelListeners); composition is BL-2883, UDP BL-2882

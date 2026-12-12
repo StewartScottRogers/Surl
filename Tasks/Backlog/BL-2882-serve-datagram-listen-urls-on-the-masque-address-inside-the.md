@@ -1,5 +1,5 @@
 ---
-id: BL-2879
+id: BL-2882
 title: Serve datagram listen URLs on the MASQUE address inside the CONNECT-IP tunnel (UDP ports)
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2879 — Serve datagram listen URLs on the MASQUE address inside the CONNECT-IP tunnel (UDP ports)
+# BL-2882 — Serve datagram listen URLs on the MASQUE address inside the CONNECT-IP tunnel (UDP ports)
 
 ## Goal
 

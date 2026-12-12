@@ -1,5 +1,5 @@
 ---
-id: BL-2880
+id: BL-2883
 title: Wire MasqueTunnelListeners into the composition: start listen URLs whose host is the MASQUE address through it
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2880 — Wire MasqueTunnelListeners into the composition: start listen URLs whose host is the MASQUE address through it
+# BL-2883 — Wire MasqueTunnelListeners into the composition: start listen URLs whose host is the MASQUE address through it
 
 ## Goal
 
