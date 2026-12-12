@@ -22,11 +22,13 @@ Source: ADR-0215 decisions 2, 4 and 9 (Surly book item 5). Oracle: ADR-0003 and 
 
 ## Acceptance criteria
 
-- [ ] The request bytes of `curl -o keys.bin <gateway path>` and of `curl -H 'Content-Type: message/ohttp-req' --data-binary @request.bin <relay path>` are recorded from the pinned build and written into the ADR-0215 Notes or the test.
-- [ ] `UpstreamCurlOhttpTests` shows curl exit 0, the key configuration bytes, and a sealed answer that opens to the inner `200` through a relay in front of a gateway; Inconclusive when the pinned build is absent.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] The request bytes of `curl -o keys.bin <gateway path>` and of `curl -H 'Content-Type: message/ohttp-req' --data-binary @request.bin <relay path>` are recorded from the pinned build and written into the ADR-0215 Notes or the test.
+- [x] `UpstreamCurlOhttpTests` shows curl exit 0, the key configuration bytes, and a sealed answer that opens to the inner `200` through a relay in front of a gateway; Inconclusive when the pinned build is absent.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+Recorded 2026-12-12 with pinned curl 8.21.0 (SHA-256 0E773709...8778) through `Record-CurlExchange.ps1`; bytes are in `Conformance/Surl.Conformance.UnitTests/Fixtures/README.md` (Oblivious HTTP section) and the three `ohttp-*` fixture folders: `GET /gateway` and `GET /.well-known/ohttp-gateway` (Host, `User-Agent: curl/8.21.0`, `Accept: */*`), and `POST /relay` with `Content-Type: message/ohttp-req` and `Content-Length`. `UpstreamCurlOhttpTests` pins them live and as replays; the relay forwards none of curl's `User-Agent` or `Accept: */*` (RFC 9458 section 6.2), a gateway answer for an unknown key id is a plain 422 passed through, another media type is 415.
 
 ## Log
 
