@@ -8,7 +8,7 @@ depends-on: [BL-2800, BL-2797]
 touches: [Application/Surl.Composition.UnitLibrary/Surl.Composition.UnitLibrary.csproj]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2883 — Wire MasqueTunnelListeners into the composition: start listen URLs whose host is the MASQUE address through it
 
@@ -34,3 +34,4 @@ Files: Application/Surl.Composition.UnitLibrary (MasqueTunnelComposition, Deferr
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. listen URLs on the MASQUE address now bind inside the CONNECT-IP tunnel; others use the socket factory
