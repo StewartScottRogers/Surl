@@ -8,7 +8,7 @@ depends-on: [BL-2749]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/PrivacyPassOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Composition.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2750 — Add the Privacy Pass issuer and origin options
 
@@ -39,3 +39,4 @@ Measured 2026-12-12 with Measure-CodeQuality.ps1: Surl.Cli.UnitLibrary 100/100 (
 - 2026-12-11: ADR-0224 (BL-2745): names and grammar are fixed in ADR-0224 decisions 2, 3 and 7: `--privacy-pass-issuer` (flag), `--privacy-pass-issuer-path`, `--privacy-pass-issuer-name`, `--privacy-pass-key <file>` (path member, `ArgumentHoldsSecret`), `--privacy-pass-token-key <file>` (path member), `--privacy-pass-seed <n>` (warns with the constant text in the ADR), `--require-private-token <path>` (repeatable, at most 64); refusals as listed there (exit 2, never echoing a key); the status line `privacy pass issuer key id <64 hex digits>` when the key is not from a file; `--privacy-pass-type` is reserved, not added here (BL-2812). Categories `auth`, `http` and, for the seed, `testing`.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Options built and composed on HTTP/1.x, HTTP/2 and HTTP/3; touches widened to Surl.Cli.Help and Surl.Composition.UnitTests.
+- 2026-12-12: Doing -> Done. Privacy Pass issuer and origin options (--privacy-pass-*, --require-private-token) composed on HTTP/1.x, HTTP/2 and HTTP/3, with key ID line, seed warning, aihelp and tests at 100% coverage
