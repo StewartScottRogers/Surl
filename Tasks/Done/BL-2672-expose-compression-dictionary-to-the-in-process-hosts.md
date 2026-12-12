@@ -8,7 +8,7 @@ depends-on: [BL-2671]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.CompressionDictionary.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2672 — Expose --compression-dictionary to the in-process hosts
 
@@ -38,3 +38,4 @@ Surl.Api measured 2026-12-12: 100% line, 100% branch, 0 failing members (427). N
 - 2026-12-11: Created.
 - 2026-12-11: Amended by ADR-0214 (BL-2668): see the criteria and Context; the ADR is the design.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. SurlServerOptions.CompressionDictionaries composes --compression-dictionary; Use-As-Dictionary and dcz shown through Surl.Api and surl-mcp start_server
