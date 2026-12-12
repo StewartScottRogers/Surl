@@ -31,13 +31,32 @@ completed:
 
 ## Acceptance criteria
 
-- [ ] `## Notes` gives the command that reproduced the failure before the fix and names the line that split the path.
-- [ ] A new `Test-MeasureCodeQualityWithSpacedPaths.ps1` at the repository root runs `Measure-CodeQuality.ps1 -Library Surl.Cryptography.Poly1305.UnitLibrary` (or another small library), with `-ResultsDirectory`, `-ReportPath` and `-JsonPath` all under a new temporary folder whose name contains a space. It exits 0 only when the report and the JSON exist there and the checkout gained no untracked top-level entry (`git status --porcelain --untracked-files=all`, compared before and after).
-- [ ] That check exits non-zero against the unfixed script (stated in `## Notes`) and exits 0 after the fix.
-- [ ] `powershell -NoProfile -File Measure-CodeQuality.ps1 -Library Surl.Cryptography.Poly1305.UnitLibrary` still gives the same report as before the fix, from a path without a space.
-- [ ] Every path the script passes to `dotnet` or to another script is passed as one argument, and a comment at each place says so where the quoting is not obvious.
+- [x] `## Notes` gives the command that reproduced the failure before the fix and names the line that split the path.
+- [x] A new `Test-MeasureCodeQualityWithSpacedPaths.ps1` at the repository root runs `Measure-CodeQuality.ps1 -Library Surl.Cryptography.Poly1305.UnitLibrary` (or another small library), with `-ResultsDirectory`, `-ReportPath` and `-JsonPath` all under a new temporary folder whose name contains a space. It exits 0 only when the report and the JSON exist there and the checkout gained no untracked top-level entry (`git status --porcelain --untracked-files=all`, compared before and after).
+- [x] That check exits non-zero against the unfixed script (stated in `## Notes`) and exits 0 after the fix.
+- [x] `powershell -NoProfile -File Measure-CodeQuality.ps1 -Library Surl.Cryptography.Poly1305.UnitLibrary` still gives the same report as before the fix, from a path without a space.
+- [x] Every path the script passes to `dotnet` or to another script is passed as one argument, and a comment at each place says so where the quoting is not obvious.
 
 ## Notes
+
+- Reproduction before the fix (cmd, so the shell splits the unquoted path; run in the checkout root):
+  `powershell -NoProfile -File Measure-CodeQuality.ps1 -Library X -ResultsDirectory C:\Users\Stewart Rogers\res`
+  binds `C:\Users\Stewart` to `-ResultsDirectory` and the stray `Rogers\res` to the next positional parameter
+  (`LineThreshold`, a double, so that case errors). When the stray words fit the positional slots, a word binds to
+  `-ResultsDirectory` and the script deletes and recreates that folder relative to the current directory: the stray
+  `Rogers` folder. No line in the script splits the path: the shell does, and `[CmdletBinding()]` (positional binding
+  on) let the leftover word bind to a parameter. A spaced path given as one argument already worked: every path the
+  script passes to `dotnet` is one array element or one double-quoted string.
+- Second defect: `powershell -File ... -Library a,b` gives one string "a,b" (count 1), so `-Library` matched nothing.
+- Stray root folders `Surl.Composition.UnitLibrary\` and `Surl.Composition.Stores.UnitLibrary\` in the main checkout:
+  each holds `CodeMetricsConfig.txt` (`CA1502: 1`, the probe config only this script writes into its ResultsDirectory)
+  and collector `<guid>\...cobertura.xml` folders, so they are runs whose `-ResultsDirectory` was the relative name of
+  a library (2026-12-10 17:05 and 2026-12-11 16:04): the same class of defect (a mis-bound or mis-split value). They are
+  generated, untracked output and safe to delete; this task did not delete them.
+- Fix: `PositionalBinding = $false` (a stray word is an error before anything is touched), `-Library` values split on
+  commas, `-ResultsDirectory`, `-ReportPath` and `-JsonPath` made absolute once, quoting comments, a quoted `.EXAMPLE`.
+- `Test-MeasureCodeQualityWithSpacedPaths.ps1` against the unfixed script exited 1 (the comma-list `-Library` matched
+  no project, and the unquoted split call errored); after the fix it exits 0.
 
 ## Log
 
