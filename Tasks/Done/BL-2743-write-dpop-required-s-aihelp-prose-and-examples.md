@@ -8,7 +8,7 @@ depends-on: [BL-2741, BL-2639]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Auth.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Auth.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2743 — Write --dpop-required's --aihelp prose and examples
 
@@ -40,3 +40,4 @@ BL-2741 had written the http topic paragraph and example. BL-2743 added the auth
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Auth topic prose and example added; http topic prose and example were BL-2741's; Cli.Help gates met; reset and nonce follow-up BL-2889
