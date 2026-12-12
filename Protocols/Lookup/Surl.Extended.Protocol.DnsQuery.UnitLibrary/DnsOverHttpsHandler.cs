@@ -29,6 +29,7 @@ namespace Surl.Extended.Protocol.DnsQuery;
 /// with <c>PROTOCOL_ERROR</c> (RFC 9113 section 8.1.1).</item>
 /// <item>Given an <see cref="ObliviousDohTarget"/>, it also serves <see cref="ObliviousConfigsPath"/> and answers a
 /// <c>POST</c> of <see cref="ObliviousMediaType"/> as an Oblivious DoH target (ADR-0222 decision 3).</item>
+/// <item>Given an <see cref="ObliviousDohProxy"/>, it also serves <see cref="ObliviousDohProxy.Path"/> as an Oblivious DoH proxy (ADR-0222 decision 4).</item>
 /// </list>
 /// </remarks>
 public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandler
@@ -49,6 +50,7 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
     private readonly ExchangeContext? exchange;
     private readonly IHttpAuthenticationSession? authentication;
     private readonly ObliviousDohTarget? obliviousTarget;
+    private readonly ObliviousDohProxy? obliviousProxy;
 
     /// <summary>
     /// Creates a DNS over HTTPS handler that answers from <paramref name="zones"/>, dating its
@@ -74,12 +76,13 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
     /// <see cref="ObliviousConfigsPath"/> and <see cref="ObliviousMediaType"/>); <see langword="null"/> serves none, and
     /// the configs path is <c>404</c>.
     /// </summary>
-    public DnsOverHttpsHandler(DnsZoneSet zones, ExchangeContext exchange, bool allowZoneTransfer = false, IHttpAuthenticationSession? authentication = null, ObliviousDohTarget? obliviousTarget = null)
+    public DnsOverHttpsHandler(DnsZoneSet zones, ExchangeContext exchange, bool allowZoneTransfer = false, IHttpAuthenticationSession? authentication = null, ObliviousDohTarget? obliviousTarget = null, ObliviousDohProxy? obliviousProxy = null)
         : this(zones, (exchange ?? throw new ArgumentNullException(nameof(exchange))).TimeProvider, allowZoneTransfer)
     {
         this.exchange = exchange;
         this.authentication = authentication;
         this.obliviousTarget = obliviousTarget;
+        this.obliviousProxy = obliviousProxy;
     }
 
     /// <summary>Decides the answer to one DNS over HTTPS request, as the remarks say.</summary>
@@ -91,8 +94,8 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
         ArgumentNullException.ThrowIfNull(request);
 
         var target = request.Target.Split('?', 2);
-        var isConfigsPath = obliviousTarget is not null && target[0] == ObliviousConfigsPath;
-        if (target[0] != Path && !isConfigsPath)
+        var query = target.Length == 2 ? target[1] : string.Empty;
+        if (!IsServedPath(target[0]))
         {
             return Empty(request, HttpStatus.NotFound);
         }
@@ -106,18 +109,26 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
             return Unauthenticated(request, verdict);
         }
 
-        if (isConfigsPath)
+        return await (target[0] switch
         {
-            return AnswerConfigs(request);
-        }
-
-        return await (request.Method switch
-        {
-            "GET" => AnswerGetAsync(request, target.Length == 2 ? target[1] : string.Empty),
-            "POST" => AnswerPostAsync(request, cancellationToken),
-            _ => Task.FromResult(Empty(request, HttpStatus.MethodNotAllowed, [new("Allow", "GET, POST")])),
+            ObliviousConfigsPath => Task.FromResult(AnswerConfigs(request)),
+            ObliviousDohProxy.Path => AnswerProxyAsync(request, query, cancellationToken),
+            _ => AnswerDnsQueryAsync(request, query, cancellationToken),
         });
     }
+
+    private bool IsServedPath(string path) =>
+        path == Path
+        || (obliviousTarget is not null && path == ObliviousConfigsPath)
+        || (obliviousProxy is not null && path == ObliviousDohProxy.Path);
+
+    private Task<HttpAnswer> AnswerDnsQueryAsync(HttpRequest request, string query, CancellationToken cancellationToken) =>
+        request.Method switch
+        {
+            "GET" => AnswerGetAsync(request, query),
+            "POST" => AnswerPostAsync(request, cancellationToken),
+            _ => Task.FromResult(Empty(request, HttpStatus.MethodNotAllowed, [new("Allow", "GET, POST")])),
+        };
 
     /// <summary>
     /// Answers the request on one HTTP/2 stream as <see cref="AnswerAsync"/> decides it: one

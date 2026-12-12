@@ -24,17 +24,20 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 section 4.3 (proxy: `target
 
 ## Acceptance criteria
 
-- [ ] A query sent to the proxy reaches the in-memory target, and its sealed answer comes back unchanged (a test).
-- [ ] The forwarded request carries only the fields RFC 9230 section 4.3 allows, so the client's `User-Agent`, cookies and address are absent (a test).
-- [ ] The proxy is at `/odoh-proxy`; a target the allowed-origin rule refuses is `403`, a missing, repeated or malformed `targethost` or `targetpath` `400`, another method `405`, another media type `415`, an unreachable target `502` and a timeout `504`, each with `Proxy-Status` as ADR-0222 decision 4 lists (tests).
-- [ ] The target's status and body come back unchanged with `Proxy-Status: surl; received-status=<n>`, and the proxy's `ObliviousDnsEvent` (role `proxy`) holds the target host and path and no name (a test).
-- [ ] Certificate verification is on, and the insecure member trusts any certificate (tests on the in-memory seam).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A query sent to the proxy reaches the in-memory target, and its sealed answer comes back unchanged (a test).
+- [x] The forwarded request carries only the fields RFC 9230 section 4.3 allows, so the client's `User-Agent`, cookies and address are absent (a test).
+- [x] The proxy is at `/odoh-proxy`; a target the allowed-origin rule refuses is `403`, a missing, repeated or malformed `targethost` or `targetpath` `400`, another method `405`, another media type `415`, an unreachable target `502` and a timeout `504`, each with `Proxy-Status` as ADR-0222 decision 4 lists (tests).
+- [x] The target's status and body come back unchanged with `Proxy-Status: surl; received-status=<n>`, and the proxy's `ObliviousDnsEvent` (role `proxy`) holds the target host and path and no name (a test).
+- [x] Certificate verification is on, and the insecure member trusts any certificate (tests on the in-memory seam).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Built as ObliviousDohProxy (relay over IOriginTlsConnector), ObliviousDohProxyTarget (targethost/targetpath), ObliviousDohTargetReply (reads the target's HTTP/1.1 answer) and DnsOverHttpsHandler.ObliviousProxy.cs. Reach is decided by the connector's AllowedOriginRule, so NotAllowed is 403; the proxy holds no rule of its own. 405 and 415 carry no Proxy-Status (ADR-0222 lists it for the 400/413, 403, 502 and 504 answers). Measured 2026-12-11: Surl.Extended.Protocol.DnsQuery.UnitLibrary line 100, branch 100, 0 failing, worst CRAP 10. Composition (the --odoh-proxy option) is BL-2734's.
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 decided: proxy at /odoh-proxy, https hop through the new IOriginTlsConnector (BL-2805, now a dependency; IOriginConnector is plain only), loopback targets unless --proxy-allow-origin, Proxy-Status answers. Criteria adjusted.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Built the proxy; criteria ticked after measuring coverage.
