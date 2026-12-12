@@ -22,12 +22,14 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\2026-12-11T1520-Surl-bug-repor
 
 ## Acceptance criteria
 
-- [ ] `Application/Surl.Api.UnitTests/SurlyRecipeOtlpTraceTests.cs` starts a receiver through `Surl.Api` on port 0 with only `SurlServerOptions`, posts the recipe's trace export in the recipe's encoding, and asserts `200` and the OTLP success body.
-- [ ] The test reads the received spans back through the receiver's store or the event stream and asserts the trace and span IDs and names it sent.
-- [ ] Anything the recipe needs that BL-2647's members cannot express is filed as its own task and named in Notes; no criterion here is weakened to fit.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `Application/Surl.Api.UnitTests/SurlyRecipeOtlpTraceTests.cs` starts a receiver through `Surl.Api` on port 0 with only `SurlServerOptions`, posts the recipe's trace export in the recipe's encoding, and asserts `200` and the OTLP success body.
+- [x] The test reads the received spans back through the receiver's store or the event stream and asserts the trace and span IDs and names it sent.
+- [x] Anything the recipe needs that BL-2647's members cannot express is filed as its own task and named in Notes; no criterion here is weakened to fit.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+The recipe sends OTLP/HTTP JSON (curl's otel-endpoint). Nothing missing: OtlpReceiver and RecordExchanges are enough; no new task filed. The Curl port client was not used; the test posts the recipe's JSON shape over the fake listener.
 
 ## Log
 
