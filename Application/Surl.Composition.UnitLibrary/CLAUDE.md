@@ -42,7 +42,12 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   hands it to `HttpProtocolServer.WebDav` and `ComposeHttp3ProtocolServer` to `Http3ProtocolServer.WebDav`, so all three HTTP versions
   answer WebDAV methods with the option and none do without it (`501` for `PROPFIND`, as before). `WebDavComposition.WriteLooseningWarning`
   writes `surl: warning: --webdav lists folders to PROPFIND although --list-directories is not given` from info up when
-  `--list-directories` is absent. Tests: `WebDavCompositionTests`, `SurlServerCompositionTests.WebDav.cs`.
+  `--list-directories` is absent. BL-2857: `WebDavComposition.ComposeState` makes the instance's one `WebDavState` (the `webdav`
+  identifier source, so `--random-seed` repeats lock tokens) before the services, set on `ComposedProtocolServices.WebDavState`; the
+  `PropfindAnswerer`, `HttpProtocolServer.WebDavState` (so HTTP/1.x and HTTP/2), `Http3ProtocolServer.WebDavState` (`ComposeServing`
+  passes it) and the `webdav` store (`RegisterWebDavState`) all hold that one object, so a lock over one listener guards a `PUT`
+  over another and a reset of the store frees it; two instances share nothing. Tests: `WebDavCompositionTests`,
+  `WebDavSharedStateCompositionTests`, `SurlServerCompositionTests.WebDav.cs`, `SurlServerCompositionTests.WebDavLocks.cs`.
 - `--named-pipe` (ADR-0217 decisions 3, 4, 5 and 7, BL-2694 and BL-2839): the composition adds no code of its own for it. The listener factory binds `ListenUrl.NamedPipe` (`Surl.Networking`), `FormatBindFailure` words its 45 refusals (`.BindFailures.cs`: Windows only, the pipe exists already, name not valid), and the status line and the bound listen URL keep the listen URL's own host and port, so the pipe is named by `over npipe:////./pipe/<name>` (`ListenerStatusLine`). Tests: `ComposedServingNamedPipeTests` (fake listener factory), `FormatBindFailure_NamedPipe_*` in `SurlServerCompositionTests.Start.cs`.
 - `--vm-socket` (ADR-0218 decisions 3, 5, 6 and 8, BL-2847): the listener factory binds `ListenUrl.VmSocket` (`Surl.Networking`), `FormatBindFailure` words its
   45 refusals (`.BindFailures.cs`), and `VmSocketComposition.WriteLooseningWarning` writes `surl: warning: --vm-socket <endpoint> accepts connections from every partition`

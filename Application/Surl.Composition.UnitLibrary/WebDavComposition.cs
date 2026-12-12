@@ -1,5 +1,6 @@
 using Surl.Cli;
 using Surl.Output;
+using Surl.Protocol.Abstractions;
 using Surl.WebDav;
 
 namespace Surl.Composition;
@@ -14,12 +15,21 @@ internal static class WebDavComposition
     internal const string ListingWarning =
         "surl: warning: --webdav lists folders to PROPFIND although --list-directories is not given";
 
-    /// <summary>Makes the answerer over the content store.</summary>
+    /// <summary>Makes the instance's one WebDAV state, over the one clock and the <c>webdav</c> identifier source so <c>--random-seed</c> repeats lock tokens.</summary>
+    /// <param name="commandLine">The command line, read and checked by the parser.</param>
+    /// <param name="timeProvider">The one clock.</param>
+    /// <param name="identifiersForServer">The server-life identifier source of a name.</param>
+    /// <returns>The state, or <see langword="null"/> when <c>--webdav</c> was not given.</returns>
+    internal static WebDavState? ComposeState(SurlCommandLine commandLine, TimeProvider timeProvider, Func<string, IIdentifierRandom> identifiersForServer) =>
+        commandLine.WebDav ? new WebDavState(timeProvider, identifiersForServer("webdav")) : null;
+
+    /// <summary>Makes the answerer over the content store and the instance's one state.</summary>
     /// <param name="commandLine">The command line, read and checked by the parser.</param>
     /// <param name="contentStore">The one content store FTP, SFTP, SMB and HTTP share.</param>
+    /// <param name="state">The state <see cref="ComposeState"/> made, which the answerer lists locks and dead properties from.</param>
     /// <returns>The answerer, or <see langword="null"/> when <c>--webdav</c> was not given.</returns>
-    internal static PropfindAnswerer? Compose(SurlCommandLine commandLine, Surl.Content.ContentStore contentStore) =>
-        commandLine.WebDav ? new PropfindAnswerer(contentStore) : null;
+    internal static PropfindAnswerer? Compose(SurlCommandLine commandLine, Surl.Content.ContentStore contentStore, WebDavState? state) =>
+        commandLine.WebDav ? new PropfindAnswerer(contentStore, state) : null;
 
     /// <summary>Writes the listing warning, from the info level up, when <c>--webdav</c> is given without <c>--list-directories</c>.</summary>
     /// <param name="commandLine">The command line.</param>

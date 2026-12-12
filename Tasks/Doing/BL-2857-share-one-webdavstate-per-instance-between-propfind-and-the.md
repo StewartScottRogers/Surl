@@ -26,13 +26,15 @@ With `--webdav`, each Surl instance has exactly one `WebDavState`: the one the `
 
 ## Acceptance criteria
 
-- [ ] `WebDavCompositionTests`: with `--webdav`, the `PropfindAnswerer`, the HTTP server and the HTTP/3 server all hold the same `WebDavState` object, and it is the `webdav` store's. Without `--webdav`, none of them holds one.
-- [ ] `SurlServerCompositionTests.WebDav.cs`: a composed instance with `--webdav --allow-uploads` and a login works end to end. With a lock granted through the store's state, a `PUT` over HTTP/1.1 is `423`, and `PROPFIND` `Depth: 0` lists the lock in `lockdiscovery`. After the store is reset, the same `PUT` succeeds.
-- [ ] Two instances composed side by side have separate states: a lock in one does not block the other (a test).
-- [ ] With `--random-seed`, two composed instances give the same first lock token (a test).
-- [ ] `dotnet build Application/Surl.Composition.UnitTests -warnaserror` is clean, the fast tests pass, and `Surl.Composition.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `WebDavCompositionTests`: with `--webdav`, the `PropfindAnswerer`, the HTTP server and the HTTP/3 server all hold the same `WebDavState` object, and it is the `webdav` store's. Without `--webdav`, none of them holds one.
+- [x] `SurlServerCompositionTests.WebDav.cs`: a composed instance with `--webdav --allow-uploads` and a login works end to end. With a lock granted through the store's state, a `PUT` over HTTP/1.1 is `423`, and `PROPFIND` `Depth: 0` lists the lock in `lockdiscovery`. After the store is reset, the same `PUT` succeeds.
+- [x] Two instances composed side by side have separate states: a lock in one does not block the other (a test).
+- [x] With `--random-seed`, two composed instances give the same first lock token (a test).
+- [x] `dotnet build Application/Surl.Composition.UnitTests -warnaserror` is clean, the fast tests pass, and `Surl.Composition.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
+
+The state is made by WebDavComposition.ComposeState before ComposedProtocolServices (the answerer needs it), set as ComposedProtocolServices.WebDavState, and RegisterWebDavState registers that same object as the webdav store's. Tests: WebDavSharedStateCompositionTests, SurlServerCompositionTests.WebDavLocks.cs (LOCK over one listener, PUT 423 over another, token 204, reset frees, OPTIONS DAV: 1, 2, PROPFIND lockdiscovery, two instances separate, seeded tokens equal). Coverage Surl.Composition.UnitLibrary 100/100. Reset/snapshot already act on this object through BL-2786's webdav store; no further store needed.
 
 ## Log
 

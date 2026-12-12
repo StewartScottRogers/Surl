@@ -177,16 +177,14 @@ public sealed class ComposedProtocolServices(
     }
 
     /// <summary>
-    /// The instance's one WebDAV state (ADR-0213 decision 6), made on first use over <see cref="TimeProvider"/> and the
-    /// <c>webdav</c> identifier source (so <c>--random-seed</c> repeats lock tokens) and registered in <see cref="Stores"/>. Call it
-    /// once, when the <c>webdav</c> store is composed; anything later finds the state with <c>GetStore&lt;WebDavState&gt;()</c>.
+    /// The instance's one WebDAV state (ADR-0213 decision 6), made by <see cref="WebDavComposition.ComposeState"/> and registered in <see cref="Stores"/> as the
+    /// <c>webdav</c> store's; the HTTP servers and the answerer already hold this same object through <see cref="WebDavState"/>.
     /// </summary>
     /// <returns>The state.</returns>
     internal Surl.WebDav.WebDavState RegisterWebDavState()
     {
-        var state = new Surl.WebDav.WebDavState(TimeProvider, IdentifiersForServer("webdav"));
-        Stores.AddBuiltIn(new LoadedServiceStore<Surl.WebDav.WebDavState>(WebDavStoreRegistration.Name, [], state));
-        return state;
+        Stores.AddBuiltIn(new LoadedServiceStore<Surl.WebDav.WebDavState>(WebDavStoreRegistration.Name, [], WebDavState!));
+        return WebDavState!;
     }
 
     /// <summary>
@@ -342,6 +340,13 @@ public sealed class ComposedProtocolServices(
     /// hand the WebDAV methods to; <see langword="null"/>, the default, when <c>--webdav</c> was not given.
     /// </summary>
     public Surl.WebDav.PropfindAnswerer? WebDav { get; init; }
+
+    /// <summary>
+    /// Gets the instance's one WebDAV state (ADR-0213 decision 7): the object the <c>webdav</c> store holds, the answerer lists
+    /// locks and dead properties from, and the HTTP/1.x, HTTP/2 and HTTP/3 servers guard a <c>PUT</c> by, so a lock taken over one
+    /// listener guards a <c>PUT</c> over another; <see langword="null"/>, the default, when <c>--webdav</c> was not given.
+    /// </summary>
+    public Surl.WebDav.WebDavState? WebDavState { get; init; }
 
     /// <summary>
     /// Gets what <c>--dpop-required</c> asks for (ADR-0223), which the HTTP server and the HTTP/3 server share, one replay set

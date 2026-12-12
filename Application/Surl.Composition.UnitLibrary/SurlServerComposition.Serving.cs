@@ -56,7 +56,8 @@ public static partial class SurlServerComposition
         ResumableUploads? resumableUploads = null,
         Surl.Protocol.Http.DpopRequirement? dpop = null,
         Surl.Protocol.Http.PrivacyPassIssuerEndpoint? privacyPassIssuer = null,
-        Surl.Protocol.Http.PrivacyPassOriginRequirement? privacyPassOrigin = null)
+        Surl.Protocol.Http.PrivacyPassOriginRequirement? privacyPassOrigin = null,
+        Surl.WebDav.WebDavState? webDavState = null)
     {
         ServerTlsComposition tls;
         try
@@ -85,7 +86,7 @@ public static partial class SurlServerComposition
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
-            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop, privacyPassIssuer, privacyPassOrigin)]
+            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop, privacyPassIssuer, privacyPassOrigin, webDavState)]
             : servers;
         return new SurlServerStart(
             null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints) { PrivacyPassIssuer = privacyPassIssuer });
@@ -108,7 +109,8 @@ public static partial class SurlServerComposition
         ResumableUploads? resumableUploads = null,
         Surl.Protocol.Http.DpopRequirement? dpop = null,
         Surl.Protocol.Http.PrivacyPassIssuerEndpoint? privacyPassIssuer = null,
-        Surl.Protocol.Http.PrivacyPassOriginRequirement? privacyPassOrigin = null) =>
+        Surl.Protocol.Http.PrivacyPassOriginRequirement? privacyPassOrigin = null,
+        Surl.WebDav.WebDavState? webDavState = null) =>
         new(
             contentStore,
             policy,
@@ -122,6 +124,7 @@ public static partial class SurlServerComposition
             ResponseHeaders = ComposeResponseHeaders(commandLine),
             OpenIdProvider = openIdProvider,
             WebDav = webDav,
+            WebDavState = webDavState,
             EventStreams = eventStreams,
             ResumableUploads = resumableUploads,
             Dpop = dpop,
