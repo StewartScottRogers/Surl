@@ -29,13 +29,16 @@ completed:
 
 ## Acceptance criteria
 
-- [ ] `## Notes` gives the reproduction command and its result with worktrees present, before the fix.
-- [ ] Both scans skip a directory holding its own `.git`. A new test in each class builds a temporary tree outside the repository, with a nested folder holding a `.git` file and a `*.UnitTests` folder, and checks that the scan skips it.
-- [ ] Both test classes pass in the main checkout while at least one worktree exists under `.claude\worktrees`. `## Notes` gives the `Passed!` line.
-- [ ] No row of `KnownGaps` or any other table in either file changes.
-- [ ] `dotnet build Application/Surl.Composition.UnitTests -warnaserror` is clean, the fast tests pass, and the new tests build their paths with `Path.Combine` (no drive letter, no backslash), so they pass on Linux and macOS.
+- [x] `## Notes` gives the reproduction command and its result with worktrees present, before the fix.
+- [x] Both scans skip a directory holding its own `.git`. A new test in each class builds a temporary tree outside the repository, with a nested folder holding a `.git` file and a `*.UnitTests` folder, and checks that the scan skips it.
+- [x] Both test classes pass in the main checkout while at least one worktree exists under `.claude\worktrees`. `## Notes` gives the `Passed!` line.
+- [x] No row of `KnownGaps` or any other table in either file changes.
+- [x] `dotnet build Application/Surl.Composition.UnitTests -warnaserror` is clean, the fast tests pass, and the new tests build their paths with `Path.Combine` (no drive letter, no backslash), so they pass on Linux and macOS.
 
 ## Notes
+
+- Reproduction (lane worktree): a nested folder with a `.git` file and a `Zzz.UnitTests` folder declaring `PeerDisclosureTests`, then `dotnet test Application/Surl.Composition.UnitTests --filter "FullyQualifiedName~PeerDisclosureCoverageTests|FullyQualifiedName~LimitRefusalWriteDeadlineCoverageTests"`: `Failed!  - Failed: 1, Passed: 10, Total: 11` (`EveryDisclosureTestClassInTheRepository_IsNamedInChecked`). With the fix and the same nested folder present: `Passed!  - Failed: 0, Passed: 13, Skipped: 0, Total: 13`.
+- The lane worktrees under `.claude\worktrees` are nested git worktrees, so the same rule applies to them.
 
 ## Log
 

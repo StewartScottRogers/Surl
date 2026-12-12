@@ -140,6 +140,26 @@ public sealed class PeerDisclosureCoverageTests
     }
 
     [TestMethod]
+    public void TestProjectDirectories_FolderWithItsOwnGit_IsSkipped()
+    {
+        var root = Directory.CreateTempSubdirectory("peer-disclosure-nested-").FullName;
+        try
+        {
+            WriteTestProject(root, "Own.UnitTests", "public sealed class PeerDisclosureTests { }");
+            var nested = Directory.CreateDirectory(Path.Combine(root, "Nested", "Worktree")).FullName;
+            File.WriteAllText(Path.Combine(nested, ".git"), "gitdir: elsewhere");
+            Directory.CreateDirectory(Path.Combine(nested, "Category", "Copy.UnitTests"));
+
+            CollectionAssert.AreEqual(new[] { "Own.UnitTests" }, ProjectsDeclaringTheDisclosureClass(root).ToArray());
+            CollectionAssert.AreEqual(new[] { "Own.UnitTests" }, TestProjectDirectories(root).Select(Path.GetFileName).ToArray());
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void EveryKnownGap_NamesATaskOnTheBoard()
     {
         var tasks = Path.Combine(FindRepositoryRoot(), "Tasks");
@@ -189,7 +209,28 @@ public sealed class PeerDisclosureCoverageTests
     private static IEnumerable<string> TestProjectDirectories(string root) =>
         Directory.EnumerateDirectories(root, "*.UnitTests", SearchOption.AllDirectories)
             .Where(directory => !directory.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !directory.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+                && !directory.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !IsInsideNestedGitWorktree(root, directory));
+
+    // BL-2853's rule: skip any folder below the repository root that has a .git (file or folder) of its own,
+    // so a lane's worktree copy or any other nested checkout is never read as part of this one.
+    private static bool IsInsideNestedGitWorktree(string root, string directory)
+    {
+        var current = new DirectoryInfo(directory);
+        var rootFullName = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+        while (current is not null && !string.Equals(current.FullName.TrimEnd(Path.DirectorySeparatorChar), rootFullName, StringComparison.Ordinal))
+        {
+            var gitPath = Path.Combine(current.FullName, ".git");
+            if (File.Exists(gitPath) || Directory.Exists(gitPath))
+            {
+                return true;
+            }
+
+            current = current.Parent;
+        }
+
+        return false;
+    }
 
     private static string FindRepositoryRoot()
     {
