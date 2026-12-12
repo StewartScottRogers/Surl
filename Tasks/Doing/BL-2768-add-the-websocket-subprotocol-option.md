@@ -34,3 +34,4 @@ ADR-0225 decision 3: `--ws-subprotocol <name>` (repeatable; `graphql-transport-w
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
