@@ -1,0 +1,34 @@
+---
+id: BL-2892
+title: Wait for the events before asserting in MasqueRefusalTests, as BL-2873 did for MasqueFaultTests
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: []
+touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests/MasqueRefusalTests.cs]
+requirement: none
+created: 2026-12-12
+completed:
+---
+# BL-2892 — Wait for the events before asserting in MasqueRefusalTests, as BL-2873 did for MasqueFaultTests
+
+## Goal
+
+`MasqueRefusalTests` never reads the event stream before the events it asserts on were published, so it passes under load on every platform.
+
+## Context
+
+CI run 48984420619 (commit 4b359b7de, ubuntu-latest) failed `MasqueRefusalTests.Connect_LoginMissing_Is407WithProxyAuthenticateAndNoProxyStatusAndTheTargetIsNotNamed` with `InvalidOperationException: Sequence contains no elements`: the test took `.Single()`/`.First()` of events before the server published them. BL-2873 fixed the same race in `MasqueFaultTests.cs` (commit c0dcdd4af, "wait for the fault and tunnel events before asserting on them"); read that diff and apply its pattern to every event read in `MasqueRefusalTests.cs`. Test-only change; no `Task.Delay`.
+
+## Acceptance criteria
+
+- [ ] Every assertion on events in `MasqueRefusalTests.cs` first waits (bounded by a `CancellationToken`) for the event it reads, as `MasqueFaultTests.cs` does since BL-2873.
+- [ ] The named test passes 200 runs in a row locally and the whole `Surl.Extended.Protocol.Masque.UnitTests` project passes 20 runs in a row.
+- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+
+## Notes
+
+## Log
+
+- 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
