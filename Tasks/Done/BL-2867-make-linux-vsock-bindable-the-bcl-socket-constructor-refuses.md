@@ -8,7 +8,7 @@ depends-on: [BL-2699]
 touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a-hyper-v-socket-or-a-vsock.md]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2867 — Make Linux vsock bindable: the BCL Socket constructor refuses AF_VSOCK 40 (amend ADR-0218 decision 4)
 
@@ -24,7 +24,7 @@ Found in BL-2699. `new Socket((AddressFamily)40, SocketType.Stream, ProtocolType
 
 - [x] A decision (ADR-0218 amendment, Decided by Claude) names how a vsock socket is made on Linux: for example a `SafeSocketHandle` from a `LibraryImport` `socket(40, SOCK_STREAM, 0)` into `new Socket(handle)`, AOT-safe and with no package, or another route that needs none; and what `Socket.LocalEndPoint`, `Bind(EndPoint)` and `Accept` do with a family the shim does not know.
 - [x] The Linux tests `StartAsync_VsockLocalOnAnyPort_BindsAndReportsThePortTheKernelChose` and `AcceptAsync_VsockLocalClient_ExchangesBytesBothWays` pass (not Inconclusive) on the CI Linux runner, or are Inconclusive only for a missing `vsock_loopback` module.
-- [ ] `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage; `dotnet build -warnaserror` is clean and the fast tests pass on every platform.
+- [x] `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage; `dotnet build -warnaserror` is clean and the fast tests pass on every platform.
 ## Notes
 
 Approach (ADR-0218 amendment 2): VsockSocketFactory makes the descriptor with libc socket(40, SOCK_STREAM|SOCK_CLOEXEC, 0) through a source-generated LibraryImport (NativeSocketCall), wraps it with 
@@ -34,3 +34,4 @@ ew Socket(new SafeSocketHandle(fd, true)) (the shim reports AddressFamily.Unknow
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Linux vsock bindable through libc socket(2) wrapped in SafeSocketHandle; ADR-0218 amendment 2; Networking 100/100 coverage
