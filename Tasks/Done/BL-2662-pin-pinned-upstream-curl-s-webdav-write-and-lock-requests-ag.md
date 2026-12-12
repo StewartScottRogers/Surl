@@ -8,7 +8,7 @@ depends-on: [BL-2656, BL-2658, BL-2659, BL-2660, BL-2786, BL-2821, BL-2855, BL-2
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlWritesAWebDavFolderOnSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2662 — Pin pinned upstream curl's WebDAV write and lock requests against surl --webdav
 
@@ -46,3 +46,4 @@ Found 2026-12-11 on origin/factory/phase-1 (87a98e788): `HttpRequestAnswerer.Web
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Doing -> Blocked. surl --webdav still answers MKCOL, DELETE, PROPPATCH, COPY, MOVE, LOCK, UNLOCK with 501: waiting on dispatch tasks BL-2821, BL-2855, BL-2858, BL-2859
 - 2026-12-12: Blocked -> Doing. BL-2821, BL-2855, BL-2857, BL-2858 and BL-2859 landed: surl --webdav now serves every write and lock method
+- 2026-12-12: Doing -> Done. pinned upstream curl 8.21.0 writes and locks a WebDAV folder on surl --webdav --allow-uploads: 20 Integration cases pass, no surl bug found
