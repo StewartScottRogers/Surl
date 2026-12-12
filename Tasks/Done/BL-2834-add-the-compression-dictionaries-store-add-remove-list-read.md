@@ -8,7 +8,7 @@ depends-on: [BL-2670]
 touches: [Application/Surl.Composition.Stores.UnitLibrary/CompressionDictionaryStoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/CompressionDictionaryStoreRegistrationTests.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2834 — Add the compression-dictionaries store: add, remove, list, read uses, events
 
@@ -39,3 +39,4 @@ Built `CompressionDictionaryStoreRegistration` (store `compression_dictionaries`
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. compression_dictionaries store: add_dictionary, remove_dictionary, list_dictionaries, read_uses, used/missed events, reset/snapshot/restore
