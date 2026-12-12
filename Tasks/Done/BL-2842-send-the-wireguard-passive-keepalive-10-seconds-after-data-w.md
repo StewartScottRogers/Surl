@@ -8,7 +8,7 @@ depends-on: [BL-2711]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2842 — Send the WireGuard passive keepalive 10 seconds after data with nothing to send
 
@@ -33,3 +33,4 @@ Left over from BL-2707 and BL-2711. The tunnel's TCP stack acknowledges data at 
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Passive keepalive sent 10 s after data with nothing sent (whitepaper 6.5); 100% line/branch measured
