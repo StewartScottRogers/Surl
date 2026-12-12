@@ -26,16 +26,18 @@ Oracle: specification (ADR-0210): RFC 9577 sections 2.1 and 2.2.
 
 ## Acceptance criteria
 
-- [ ] A `GET` of a chosen path without a token gets `401` and the challenge, matching ADR-0224's value byte for byte (a test).
-- [ ] The same `GET` with a token issued in the test for that challenge is served `200`, and a second use of the token is refused (tests).
-- [ ] A token for another challenge or another key is refused with a fresh challenge (tests).
-- [ ] Paths not chosen are served as before (a test).
-- [ ] A valid token for `/a` is refused at `/b` with a fresh challenge, a token refused for any reason does not burn its nonce, and a valid token at the 100,000 cap is `503` `private token memory full` (tests).
-- [ ] A route or `--add-header` rule cannot answer a chosen path without a token, and `error;path=` on a chosen path answers before the challenge and spends no token (tests).
-- [ ] The exchange log and trace dumps redact the value of `Authorization: PrivateToken` (a test following ADR-0182's pattern), and the same handler answers over HTTP/3 (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A `GET` of a chosen path without a token gets `401` and the challenge, matching ADR-0224's value byte for byte (a test).
+- [x] The same `GET` with a token issued in the test for that challenge is served `200`, and a second use of the token is refused (tests).
+- [x] A token for another challenge or another key is refused with a fresh challenge (tests).
+- [x] Paths not chosen are served as before (a test).
+- [x] A valid token for `/a` is refused at `/b` with a fresh challenge, a token refused for any reason does not burn its nonce, and a valid token at the 100,000 cap is `503` `private token memory full` (tests).
+- [x] A route or `--add-header` rule cannot answer a chosen path without a token, and `error;path=` on a chosen path answers before the challenge and spends no token (tests).
+- [x] The exchange log and trace dumps redact the value of `Authorization: PrivateToken` (a test following ADR-0182's pattern), and the same handler answers over HTTP/3 (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+The origin sits in PrivacyPassOriginHandler (outside the directory handler, inside the compression, cookie and response-field handlers): fault rule first, then the token, then everything past the faults as an anonymous caller (the login is never asked). Decisions are exchange-log notes; PrivacyPassEvent and the store are BL-2810's, the options BL-2750's. Measured: Surl.Protocol.Http.UnitLibrary 100% line, 100% branch, worst CRAP 10, 0 failing members. RFC 9577 sections 2.1, 2.2 read; ADR-0224 Log has the entry.
 
 ## Log
 
