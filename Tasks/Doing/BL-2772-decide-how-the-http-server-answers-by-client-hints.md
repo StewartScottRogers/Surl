@@ -44,3 +44,4 @@ Oracle: upstream curl and the specifications. RFC 8942 (HTTP Client Hints: `Acce
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
