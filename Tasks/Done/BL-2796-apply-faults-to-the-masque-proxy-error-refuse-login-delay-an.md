@@ -8,7 +8,7 @@ depends-on: [BL-2688]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2796 — Apply faults to the MASQUE proxy: error, refuse-login, delay and drop
 
@@ -29,7 +29,7 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 ## Notes
 
-- The criterion "out-of-space is refused for masque" moved to BL-2867: it belongs to the command-line reader (outside this task's touches), and the rule cannot match anything in the proxy meanwhile (it has no store-write point).
+- The criterion "out-of-space is refused for masque" moved to BL-2868: it belongs to the command-line reader (outside this task's touches), and the rule cannot match anything in the proxy meanwhile (it has no store-write point).
 - `every=` is not a fault key; only `times=` exists. `mode=connect` is written `command=CONNECT`; datagram rules are `command=receive` / `command=send` (see the library CLAUDE.md).
 - Coverage measured: Surl.Extended.Protocol.Masque.UnitLibrary line 100, branch 100, 156 members, 0 failing, worst CRAP 9.
 
@@ -37,3 +37,4 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. MASQUE faults: error, refuse-login, delay, drop on CONNECT and datagrams; 100% line and branch; out-of-space refusal filed as BL-2868

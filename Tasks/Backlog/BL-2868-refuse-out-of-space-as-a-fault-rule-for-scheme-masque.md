@@ -1,5 +1,5 @@
 ---
-id: BL-2867
+id: BL-2868
 title: Refuse out-of-space as a --fault rule for scheme masque
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2867 — Refuse out-of-space as a --fault rule for scheme masque
+# BL-2868 — Refuse out-of-space as a --fault rule for scheme masque
 
 ## Goal
 
