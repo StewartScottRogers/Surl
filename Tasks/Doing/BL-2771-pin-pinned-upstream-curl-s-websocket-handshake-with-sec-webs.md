@@ -35,3 +35,4 @@ Oracle: the handshake is upstream curl's (RFC 6455 section 4). The reference win
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
