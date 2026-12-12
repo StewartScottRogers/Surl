@@ -8,7 +8,7 @@ depends-on: [BL-2657]
 touches: [Protocols/Http/Surl.WebDav.UnitLibrary, Protocols/Http/Surl.WebDav.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2658 — Answer COPY and MOVE with Destination, Overwrite and Depth (RFC 4918 sections 9.8 and 9.9)
 
@@ -39,3 +39,4 @@ Oracle: specification (ADR-0210): RFC 4918 sections 9.8 and 9.9, and 10.3 (`Dest
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; Destination is mapped through MapRequestPathForCaller; another authority is 502; MOVE is RenameEntry within a share, copy then delete otherwise; dead properties move through the webdav store (BL-2786).
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. COPY and MOVE answered by CopyMoveAnswerer; Surl.WebDav.UnitLibrary measured 100% line and branch
