@@ -8,7 +8,7 @@ depends-on: [BL-2759]
 touches: [Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortClientCallsGrpcWebMethodsOnSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2762 — Run the Curl port's --grpc-web client against surl's gRPC server
 
@@ -36,3 +36,4 @@ The pinned port (commit 74f3f45c) accepts `--grpc-web` but its `--help all` does
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Both --grpc-web cases (HTTP/2 prior knowledge, HTTP/1.1) pass against surl; asserted on surl's -v gRPC-Web call note
