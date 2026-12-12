@@ -36,3 +36,4 @@ Source: ADR-0215 decision 4 (https gateway URLs refused until this task). `IOrig
 - 2026-12-11: ADR-0222 (BL-2730) adds IOriginTlsConnector (BL-2805) in Surl.Protocol.Abstractions for the ODoH proxy https hop; use that seam here rather than a second one, and add BL-2805 to depends-on.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Library seam landed; waiting on BL-2681 for the option (box 1).
+- 2026-12-12: Doing -> Blocked. Library seam done and measured (100% line and branch); box 1 needs the --ohttp-relay option, which BL-2681 builds. Waiting on BL-2681.
