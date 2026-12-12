@@ -8,7 +8,7 @@ depends-on: [BL-2734]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.ObliviousDoh.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2735 — Expose the ODoH target and proxy to the in-process hosts
 
@@ -36,3 +36,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - 2026-12-11: ADR-0222 names the five SurlServerOptions members; criterion adjusted.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Surl.Api measured 100% line, 100% branch, worst CRAP 9, CA1502 clean. The proxy relay is proved on two real loopback instances (Surl.Api) and through start_server against a real target (Surl.Mcp).
+- 2026-12-12: Doing -> Done. Surl.Api OdohTarget, OdohProxy, OdohKey, OdohSeed and OdohProxyInsecure; Api and start_server tests; Surl.Api 100/100
