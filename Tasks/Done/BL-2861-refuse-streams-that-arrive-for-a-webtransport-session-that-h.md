@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2861 — Refuse streams that arrive for a WebTransport session that has just ended in Surl.Http3
 
@@ -43,4 +43,4 @@ Draft: draft-ietf-webtrans-http3-16 section 6 (Session Termination: WT_SESSION_G
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
-
+- 2026-12-11: Doing -> Done. Streams queued on a WebTransport session when its handler returns are now refused via ServeStreamWithoutSessionAsync (WT_SESSION_GONE, draft-16 s6); Surl.Http3 100% line/branch
