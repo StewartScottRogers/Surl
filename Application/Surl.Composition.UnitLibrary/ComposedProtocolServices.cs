@@ -266,6 +266,17 @@ public sealed class ComposedProtocolServices(
     public IOriginConnector? OriginConnector { get; init; }
 
     /// <summary>
+    /// Gets the Oblivious DoH target <c>--odoh-target</c> asks for (ADR-0222 decision 3), one key for the instance's life; <see langword="null"/> without it.
+    /// </summary>
+    public ObliviousDohTarget? ObliviousDohTarget { get; init; }
+
+    /// <summary>
+    /// Gets the Oblivious DoH proxy <c>--odoh-proxy</c> asks for (ADR-0222 decision 4), over the outbound TLS seam under the same allowed-origin rule
+    /// as <see cref="OriginConnector"/>; <see langword="null"/> without it.
+    /// </summary>
+    public ObliviousDohProxy? ObliviousDohProxy { get; init; }
+
+    /// <summary>
     /// Gets how a server opens outbound UDP flows to origins (ADR-0216 decision 4): a <c>SocketUdpOriginConnector</c>
     /// over the very allowed-origin rule <see cref="OriginConnector"/> is composed over; <see langword="null"/> when none is composed.
     /// </summary>

@@ -116,6 +116,8 @@ public static partial class SurlServerComposition
             EventStreams = eventStreams ?? (ServesScheme(commandLine, "http", "https") ? new ServerSentEventStreams() : null),
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
+            ObliviousDohTarget = ObliviousDohComposition.ComposeTarget(commandLine, authentication.ObliviousDohPrivateKey),
+            ObliviousDohProxy = ObliviousDohComposition.ComposeProxy(commandLine, CreateOriginTlsConnector(seams, allowedOrigins), seams.TimeProvider),
             UdpOriginConnector = new SocketUdpOriginConnector(allowedOrigins, seams.TimeProvider),
             SshTcpForwarding = TcpForwardingComposition.Compose(commandLine, rule => CreateOriginConnector(seams, rule)),
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,

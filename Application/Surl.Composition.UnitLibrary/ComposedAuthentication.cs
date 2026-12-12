@@ -35,4 +35,7 @@ internal sealed record ComposedAuthentication(
 
     /// <summary>The key <c>--oauth2-signing-key</c> names, read before the lock (ADR-0211 decision 4); <see langword="null"/> without it.</summary>
     public Surl.OpenIdProvider.OAuth2SigningKey? OAuth2SigningKey { get; init; }
+
+    /// <summary>The private key <c>--odoh-key</c> names, read before the lock (ADR-0222 decision 2); <see langword="null"/> without it.</summary>
+    public byte[]? ObliviousDohPrivateKey { get; init; }
 }

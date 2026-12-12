@@ -1,4 +1,4 @@
-﻿namespace Surl.Cli.Help;
+namespace Surl.Cli.Help;
 
 [TestClass]
 public sealed class HelpTextTests
@@ -256,6 +256,24 @@ public sealed class HelpTextTests
         "        surl warns on every start while it is on, from the info log level up.",
     ];
 
+    private static readonly string[] OdohProxyInsecureExplanationLines =
+    [
+        "        Lets the Oblivious DoH proxy accept any certificate from its target,",
+        "        which is how it reaches a surl target served with --self-signed. It is",
+        "        not the default because a proxy that trusts any certificate can be made",
+        "        to send sealed queries to an impostor. surl warns on every start while",
+        "        it is on, from the info log level up.",
+    ];
+
+    private static readonly string[] OdohSeedExplanationLines =
+    [
+        "        Makes the Oblivious DoH target's key (unless --odoh-key gives it) and",
+        "        every response nonce come from the seed, so a test that starts twice",
+        "        with the same seed fetches the same configuration. It is not",
+        "        --random-seed, which never seeds a secret. A seeded key can be guessed",
+        "        by anyone who knows the seed, so a start writes a warning.",
+    ];
+
     private static readonly string[] WireGuardSeedExplanationLines =
     [
         "        Makes the WireGuard peer's generated private key, ephemeral keys,",
@@ -430,6 +448,11 @@ public sealed class HelpTextTests
             Row(38, "    --oauth2-token-path <path>", "Path of the OAuth 2.0 token endpoint"),
             Row(38, "    --oauth2-user <account;claim=v>", "Make an account an OpenID user"),
             Row(38, "    --oci-plaintext", "Serve oci as plain HTTP (warns)"),
+            Row(38, "    --odoh-key <file>", "Oblivious DoH target's key file"),
+            Row(38, "    --odoh-proxy", "Forward Oblivious DoH as a proxy"),
+            Row(38, "    --odoh-proxy-insecure", "Trust any Oblivious DoH cert (warns)"),
+            Row(38, "    --odoh-seed <n>", "Repeatable Oblivious DoH key (warns)"),
+            Row(38, "    --odoh-target", "Answer Oblivious DoH as a target"),
             Row(38, "    --pass <phrase>", "Passphrase for --key and --hostkey"),
             Row(38, "-x, --proxy <listen URL>", "Add a proxy listener (repeatable)"),
             Row(38, "    --proxy-allow-origin <address>", "Let the proxy reach more origins"),
@@ -562,6 +585,11 @@ public sealed class HelpTextTests
                 Row(43, "    --gs-plaintext", "Serve gs as plain HTTP (warns)"),
                 Row(43, "    --oauth2-seed <n>", "Repeatable OAuth 2.0 tokens (warns)"),
                 Row(43, "    --oci-plaintext", "Serve oci as plain HTTP (warns)"),
+                Row(43, "    --odoh-key <file>", "Oblivious DoH target's key file"),
+                Row(43, "    --odoh-proxy", "Forward Oblivious DoH as a proxy"),
+                Row(43, "    --odoh-proxy-insecure", "Trust any Oblivious DoH cert (warns)"),
+                Row(43, "    --odoh-seed <n>", "Repeatable Oblivious DoH key (warns)"),
+                Row(43, "    --odoh-target", "Answer Oblivious DoH as a target"),
                 Row(43, "    --random-seed <n>", "Seed non-secret identifiers"),
                 Row(43, "    --s3-plaintext", "Serve s3 as plain HTTP (warns)"),
                 Row(40, "    --seed <store>:<op>[;...]", "Seed a store before serving (repeatable)"),
@@ -606,6 +634,12 @@ public sealed class HelpTextTests
                 "",
                 "    --oci-plaintext",
                 .. OciPlaintextExplanationLines,
+                "",
+                "    --odoh-proxy-insecure",
+                .. OdohProxyInsecureExplanationLines,
+                "",
+                "    --odoh-seed <n>",
+                .. OdohSeedExplanationLines,
                 "",
                 "    --s3-plaintext",
                 .. S3PlaintextExplanationLines,
@@ -1083,6 +1117,8 @@ public sealed class HelpTextTests
             Row(43, "    --oauth2-allow-plain-pkce", "Accept the plain PKCE method (warns)"),
             Row(43, "    --oauth2-seed <n>", "Repeatable OAuth 2.0 tokens (warns)"),
             Row(43, "    --oci-plaintext", "Serve oci as plain HTTP (warns)"),
+            Row(43, "    --odoh-proxy-insecure", "Trust any Oblivious DoH cert (warns)"),
+            Row(43, "    --odoh-seed <n>", "Repeatable Oblivious DoH key (warns)"),
             Row(43, "    --proxy-allow-origin <address>", "Let the proxy reach more origins"),
             Row(43, "    --s3-plaintext", "Serve s3 as plain HTTP (warns)"),
             Row(43, "    --self-signed", "Throwaway certificate (warns)"),

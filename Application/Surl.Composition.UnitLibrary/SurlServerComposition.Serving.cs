@@ -35,6 +35,10 @@ public static partial class SurlServerComposition
     private static IOriginConnector CreateOriginConnector(SurlServerCompositionSeams seams, AllowedOriginRule rule) =>
         seams.CreateOriginConnector is { } create ? create(rule) : new SocketOriginConnector(rule, seams.TimeProvider);
 
+    // The same for the Oblivious DoH proxy's https hop (ADR-0222 decision 4).
+    private static IOriginTlsConnector CreateOriginTlsConnector(SurlServerCompositionSeams seams, AllowedOriginRule rule) =>
+        seams.CreateOriginTlsConnector is { } create ? create(rule) : new SocketOriginTlsConnector(rule, timeProvider: seams.TimeProvider);
+
     private static SurlServerStart ComposeServing(
         SurlCommandLine commandLine,
         SurlServerCompositionSeams seams,

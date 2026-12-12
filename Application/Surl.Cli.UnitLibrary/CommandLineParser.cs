@@ -431,6 +431,7 @@ public static class CommandLineParser
             _ when OAuth2OpenIdOptionReader.IsCountedAcrossTheLine(longName) =>
                 CountOAuth2Option(reading, longName, reportedName),
             GroupLongName => CountItemOption(reading.GroupOptionNames, reportedName),
+            _ when ObliviousDohOptionReader.IsGivenOnce(longName) => RefuseSecondOdohValue(reading, longName, reportedName),
             _ => null,
         };
 
@@ -705,6 +706,10 @@ public static class CommandLineParser
     /// Refuses the <c>--oauth2-client</c> past <see cref="OAuth2OptionReader.MaxClients"/>, or one whose id an earlier one has
     /// (ADR-0211 decision 3), counted across the command line and every config file; null otherwise.
     /// </summary>
+    /// <summary>Refuses a second <c>--odoh-key</c> or <c>--odoh-seed</c> (ADR-0222 decision 6); null for the first.</summary>
+    private static CommandLineParseResult? RefuseSecondOdohValue(CommandLineReading reading, string longName, string reportedName) =>
+        reading.OdohValueOptions.Add(longName) ? null : RefusedOption(reportedName, ObliviousDohOptionReader.GivenTwice);
+
     private static CommandLineParseResult? CountOAuth2Option(CommandLineReading reading, string longName, string reportedName) =>
         OAuth2OpenIdOptionReader.RefuseLatest(reading.CommandLine, longName) is { } reason ? RefusedOption(reportedName, reason) : null;
 
@@ -859,7 +864,8 @@ public static class CommandLineParser
         ControlEndpointOptionReader.RefuseCombination(reading.CommandLine)
         ?? TcpForwardingOptionReader.RefuseCombination(reading.CommandLine)
         ?? OAuth2OptionReader.RefuseCombination(reading.CommandLine, reading.GivenOptions, reading.ListenUrls)
-        ?? WireGuardOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls);
+        ?? WireGuardOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
+        ?? ObliviousDohOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls, reading.ExtendedSchemes);
 
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)
@@ -1108,6 +1114,9 @@ public static class CommandLineParser
 
         /// <summary>The name each accepted <c>--user-ldap</c> was written with, in order.</summary>
         public List<string> UserLdapOptionNames { get; } = [];
+
+        /// <summary>The <c>--odoh-key</c> and <c>--odoh-seed</c> already read.</summary>
+        public HashSet<string> OdohValueOptions { get; } = new(StringComparer.Ordinal);
 
         /// <summary>The name each accepted <c>--mailbox</c> was written with, one per mailbox, in order.</summary>
         public List<string> MailboxOptionNames { get; } = [];

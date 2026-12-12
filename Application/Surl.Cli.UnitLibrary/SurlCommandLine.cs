@@ -498,6 +498,36 @@ public sealed record SurlCommandLine
     /// decision 8); <see langword="null"/> means they are random. A loosening: a seeded key can be guessed.
     /// </summary>
     public long? WireGuardSeed { get; init; }
+
+    /// <summary>
+    /// <c>--odoh-target</c>: the DNS over HTTPS listener also serves <c>/.well-known/odohconfigs</c> and answers Oblivious DoH queries as a
+    /// target (ADR-0222 decision 3). Off by default.
+    /// </summary>
+    public bool OdohTarget { get; init; }
+
+    /// <summary>
+    /// <c>--odoh-proxy</c>: the DNS over HTTPS listener also forwards sealed queries at <c>/odoh-proxy</c> to a target over <c>https</c>
+    /// (ADR-0222 decision 4). Off by default.
+    /// </summary>
+    public bool OdohProxy { get; init; }
+
+    /// <summary>
+    /// <c>--odoh-key</c>: the file holding the target's X25519 private key as 64 hexadecimal digits, as given; none by default, and then the
+    /// key is made from <see cref="OdohSeed"/> or from the operating system's random source (ADR-0222 decision 2). Read at start, never
+    /// while parsing, and never echoed.
+    /// </summary>
+    public string? OdohKeyFile { get; init; }
+
+    /// <summary>
+    /// <c>--odoh-seed</c>: makes the target's key (unless <see cref="OdohKeyFile"/> gives it) and every response nonce repeatable (ADR-0222
+    /// decision 7); <see langword="null"/> means they are random. A loosening: a seeded key can be guessed.
+    /// </summary>
+    public long? OdohSeed { get; init; }
+
+    /// <summary>
+    /// <c>--odoh-proxy-insecure</c>: the Oblivious DoH proxy accepts any target certificate (ADR-0222 decision 4). A loosening; off by default.
+    /// </summary>
+    public bool OdohProxyInsecure { get; init; }
     /// <summary>
     /// <c>--webdav</c>: lets the HTTP servers answer <c>OPTIONS</c> and <c>PROPFIND</c> on the served folder (ADR-0213
     /// decision 3). A loosening, since a <c>PROPFIND</c> lists folders whatever <c>--list-directories</c> says; off by default.

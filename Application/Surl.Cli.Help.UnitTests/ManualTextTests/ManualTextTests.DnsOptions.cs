@@ -17,7 +17,12 @@ public sealed partial class ManualTextTests
         "    --cert, --self-signed or TLS-SRP. Under TLS-SRP a dns listen URL counts",
         "    as one that uses TLS only with tls or https among its transports. quic",
         "    needs --cert or --self-signed, under TLS-SRP too. surl --aihelp dns says",
-        "    how each query is answered.",
+        "    how each query is answered. With --dns-transport https, --odoh-target",
+        "    serves /.well-known/odohconfigs and answers Oblivious DoH (RFC 9230)",
+        "    queries from the zones, --odoh-proxy forwards sealed queries at",
+        "    /odoh-proxy to a target over https, --odoh-key <file> or --odoh-seed <n>",
+        "    fixes the target's key, and --odoh-proxy-insecure makes the proxy trust",
+        "    any target certificate.",
         "",
     ];
 
