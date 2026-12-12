@@ -8,7 +8,7 @@ depends-on: [BL-2668]
 touches: [Foundation/Surl.Compression.UnitLibrary/BrotliCompoundDictionaryDecoder.cs, Foundation/Surl.Compression.UnitLibrary/CLAUDE.md, Foundation/Surl.Compression.UnitTests/BrotliCompoundDictionaryDecoderTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2832 — Hand-build a Brotli decoder that reads a compound dictionary, to verify dcb bodies
 
@@ -36,3 +36,4 @@ The BCL `BrotliDecoder` takes no dictionary (ADR-0214 Context), so a body that r
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Hand-built Brotli decoder with compound dictionary landed; Surl.Compression.UnitLibrary measured 100% line and branch, 0 failing members
