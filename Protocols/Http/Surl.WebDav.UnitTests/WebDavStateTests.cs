@@ -176,4 +176,65 @@ public sealed class WebDavStateTests
         Assert.AreEqual("   1  ", state.PropertiesOf("/a")[0].Value);
         CollectionAssert.AreEqual(snapshot.DeadProperties.ToArray(), state.Snapshot().DeadProperties.ToArray());
     }
+
+    [TestMethod]
+    public void CopyAndMoveProperties_NullArguments_Throw()
+    {
+        var state = new WebDavState();
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => state.CopyProperties(null!, "/b"));
+        Assert.ThrowsExactly<ArgumentNullException>(() => state.CopyProperties("/a", null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => state.MoveProperties(null!, "/b"));
+        Assert.ThrowsExactly<ArgumentNullException>(() => state.MoveProperties("/a", null!));
+    }
+
+    [TestMethod]
+    public void CopyProperties_ReplacesTheCopiesOwnAndKeepsTheOriginal()
+    {
+        var state = new WebDavState();
+        state.Apply("/a", [Set("one", "1"), Set("two", "2")]);
+        state.Apply("/b", [Set("old")]);
+
+        Assert.IsTrue(state.CopyProperties("/a", "/b"));
+        Assert.IsTrue(state.CopyProperties("/none", "/c"));
+
+        CollectionAssert.AreEqual(new[] { "one", "two" }, state.PropertiesOf("/b").Select(property => property.Name.LocalName).ToArray());
+        Assert.HasCount(2, state.PropertiesOf("/a"));
+        Assert.IsEmpty(state.PropertiesOf("/c"));
+        Assert.HasCount(4, state.Snapshot().DeadProperties);
+    }
+
+    [TestMethod]
+    public void CopyProperties_PastTheLimitInAll_ReturnsFalseAndCopiesNothing()
+    {
+        var state = new WebDavState();
+        for (int resource = 0; resource < WebDavState.MaxPropertiesInAll / WebDavState.MaxPropertiesPerResource; resource++)
+        {
+            state.Apply("/r" + resource, [.. Enumerable.Range(0, WebDavState.MaxPropertiesPerResource).Select(index => Set("p" + index))]);
+        }
+
+        state.Apply("/rest", [.. Enumerable.Range(0, (WebDavState.MaxPropertiesInAll % WebDavState.MaxPropertiesPerResource) - 1).Select(index => Set("p" + index))]);
+        state.Apply("/a", [Set("x")]);
+
+        Assert.IsFalse(state.CopyProperties("/a", "/copy"));
+        Assert.IsEmpty(state.PropertiesOf("/copy"));
+    }
+
+    [TestMethod]
+    public void MoveProperties_ReKeysTheResourceAndEverythingUnderItOnly()
+    {
+        var state = new WebDavState();
+        state.Apply("/a", [Set("one")]);
+        state.Apply("/a/x", [Set("two")]);
+        state.Apply("/ab", [Set("three")]);
+
+        state.MoveProperties("/a", "/z/");
+
+        Assert.IsEmpty(state.PropertiesOf("/a"));
+        Assert.IsEmpty(state.PropertiesOf("/a/x"));
+        Assert.AreEqual("one", state.PropertiesOf("/z")[0].Name.LocalName);
+        Assert.AreEqual("two", state.PropertiesOf("/z/x")[0].Name.LocalName);
+        Assert.AreEqual("three", state.PropertiesOf("/ab")[0].Name.LocalName);
+        Assert.HasCount(3, state.Snapshot().DeadProperties);
+    }
 }

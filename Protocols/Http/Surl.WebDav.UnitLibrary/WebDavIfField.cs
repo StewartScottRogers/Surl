@@ -98,10 +98,11 @@ internal static class WebDavIfField
     /// <param name="key">The resource key the lists are judged against.</param>
     /// <param name="entityTag">The resource's current entity tag with its quotes; <see langword="null"/> when it has none.</param>
     /// <param name="liveTokens">The tokens of the locks that matter to the request.</param>
+    /// <param name="untaggedListsApply">Whether a list with no resource tag counts for <paramref name="key"/>; false for a resource other than the request URI.</param>
     /// <returns>The outcome.</returns>
-    public static WebDavIfOutcome Evaluate(IReadOnlyList<WebDavIfList> lists, string key, string? entityTag, IReadOnlyCollection<string> liveTokens)
+    public static WebDavIfOutcome Evaluate(IReadOnlyList<WebDavIfList> lists, string key, string? entityTag, IReadOnlyCollection<string> liveTokens, bool untaggedListsApply = true)
     {
-        WebDavIfList[] applicable = [.. lists.Where(list => list.TagKey is null || list.TagKey == key)];
+        WebDavIfList[] applicable = [.. lists.Where(list => list.TagKey is null ? untaggedListsApply : list.TagKey == key)];
         HashSet<string> submitted = new(StringComparer.Ordinal);
         bool satisfied = false;
         foreach (WebDavIfList list in applicable.Where(list => list.Conditions.All(condition => Holds(condition, entityTag, liveTokens))))

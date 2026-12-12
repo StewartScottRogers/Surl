@@ -107,6 +107,60 @@ public sealed class WebDavState
     }
 
     /// <summary>
+    /// Gives a resource the dead properties another one has, as a <c>COPY</c> does (RFC 4918, section 9.8.2). The
+    /// resource's own properties are replaced.
+    /// </summary>
+    /// <param name="from">The key of the resource copied.</param>
+    /// <param name="to">The key of the copy.</param>
+    /// <returns><see langword="false"/> when the copy would pass <see cref="MaxPropertiesInAll"/>; nothing was copied.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public bool CopyProperties(string from, string to)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+        lock (gate)
+        {
+            if (!deadProperties.TryGetValue(from, out List<XElement>? held))
+            {
+                return true;
+            }
+
+            int replaced = deadProperties.TryGetValue(to, out List<XElement>? old) ? old.Count : 0;
+            if (total - replaced + held.Count > MaxPropertiesInAll)
+            {
+                return false;
+            }
+
+            deadProperties[to] = [.. held.Select(property => new XElement(property))];
+            total += held.Count - replaced;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Moves the dead properties of a resource and of everything under it to the same places under another path, as a
+    /// <c>MOVE</c> does (RFC 4918, section 9.9.1). The locks stay where they are.
+    /// </summary>
+    /// <param name="from">The key of the resource moved.</param>
+    /// <param name="to">The key it now has.</param>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public void MoveProperties(string from, string to)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+        string below = from.TrimEnd('/') + "/";
+        lock (gate)
+        {
+            foreach (string key in deadProperties.Keys.Where(key => key == from || key.StartsWith(below, StringComparison.Ordinal)).ToList())
+            {
+                List<XElement> moved = deadProperties[key];
+                deadProperties.Remove(key);
+                deadProperties[to.TrimEnd('/') + key[from.TrimEnd('/').Length..]] = moved;
+            }
+        }
+    }
+
+    /// <summary>
     /// Forgets every dead property.
     /// </summary>
     public void Reset()

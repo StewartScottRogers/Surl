@@ -49,6 +49,16 @@ the Curl port is never a client.
   it for `PUT` (BL-2786 and the dispatch task wire it). `PROPFIND` lists `supportedlock` and `lockdiscovery` when given the
   state. `WebDavRequest` gained the optional `IfField`, `LockTokenField` and `TimeoutField`. A write that needs a `207`
   naming the locked descendants (section 9.10.6) is answered a plain `423` instead.
+- `CopyMoveAnswerer` (BL-2658) - public: `AnswerCopyAsync` and `AnswerMoveAsync` take a `WebDavRequest` with the new optional
+  `DestinationField`, `OverwriteField` and `HostField`. `Destination` is required (`400`), an absolute path or an `http(s)` URI whose
+  authority equals `HostField` (else `502`); `Overwrite` `T` (default) or `F` (`412` over an existing destination, else `400` for
+  other values); `201` new, `204` replaced (the old destination is deleted as `DELETE` does), `404` source, `409` no folder above the
+  destination, `403` same resource or one inside the other. `COPY` of a folder takes `Depth` 0 (empty folder) or infinity, `MOVE`
+  only infinity (`400` otherwise). A folder is copied by walking it (64 levels, 10,000 named failures, `207` with `403`/`507` per
+  member); a file is copied through memory. `MOVE` is `RenameEntry`, else copy then delete the source. Dead properties go with
+  each copied resource (`507` if the state is full) and are re-keyed by a rename. With a `WebDavState`, the destination (and the
+  source for `MOVE`) must have its locks submitted: the destination is judged by tagged `If` lists only (`WebDavLockGuard.RefusalOf`
+  gained `untaggedListsApply`).
 - `WebDavRequest`, `WebDavAnswer`, `DeadPropertyInstruction` - public. No `HttpRequest`, no `HttpAnswer`, no socket: the library never learns
   which HTTP version carried the request.
 - `PropfindBodyReader`, `WebDavDepthField`, `WebDavHref`, `WebDavResource`, `MultistatusWriter`, `WebDavNames` -

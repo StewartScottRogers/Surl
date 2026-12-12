@@ -22,9 +22,9 @@ public sealed class WebDavLockGuard(WebDavState state)
     /// <param name="request">The request; its path and <c>If</c> field are read.</param>
     /// <param name="kind">What the write does.</param>
     /// <param name="currentETag">The resource's current entity tag with its quotes; <see langword="null"/> when it has none.</param>
-    /// <returns>The refusal; <see langword="null"/> when the write may go on.</returns>
+    /// <param name="untaggedListsApply">Whether a list with no resource tag speaks of this resource; it speaks only of the request\n    /// URI, so a <c>COPY</c> or <c>MOVE</c> clears it when it judges the destination (section 10.4).</param>\n    /// <returns>The refusal; <see langword="null"/> when the write may go on.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is null.</exception>
-    public WebDavAnswer? RefusalOf(WebDavRequest request, WebDavWriteKind kind, string? currentETag)
+    public WebDavAnswer? RefusalOf(WebDavRequest request, WebDavWriteKind kind, string? currentETag, bool untaggedListsApply = true)
     {
         ArgumentNullException.ThrowIfNull(request);
         string key = WebDavHref.KeyOf(WebDavHref.Of(request.RequestPath, false));
@@ -39,7 +39,7 @@ public sealed class WebDavLockGuard(WebDavState state)
             return WebDavWriteTarget.Plain(400);
         }
 
-        WebDavIfOutcome outcome = WebDavIfField.Evaluate(lists, key, currentETag, [.. blocking.Select(held => held.Token)]);
+        WebDavIfOutcome outcome = WebDavIfField.Evaluate(lists, key, currentETag, [.. blocking.Select(held => held.Token)], untaggedListsApply);
         if (outcome.HasApplicableList && !outcome.IsSatisfied)
         {
             return WebDavWriteTarget.Plain(412);

@@ -26,11 +26,11 @@ Oracle: specification (ADR-0210): RFC 4918 sections 9.8 and 9.9, and 10.3 (`Dest
 
 ## Acceptance criteria
 
-- [ ] `COPY` of a file and of a folder, with `Depth: 0` and `Depth: infinity`, answers `201` to a new destination and `204` over an existing one with `Overwrite: T` (tests).
-- [ ] `Overwrite: F` over an existing destination is `412` (a test).
-- [ ] `MOVE` removes the source, and a cross-authority destination is `502` (tests).
-- [ ] Each change publishes the content store's events (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] `COPY` of a file and of a folder, with `Depth: 0` and `Depth: infinity`, answers `201` to a new destination and `204` over an existing one with `Overwrite: T` (tests).
+- [x] `Overwrite: F` over an existing destination is `412` (a test).
+- [x] `MOVE` removes the source, and a cross-authority destination is `502` (tests).
+- [x] Each change publishes the content store's events (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
