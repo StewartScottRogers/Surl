@@ -582,6 +582,19 @@ public sealed record SurlCommandLine
 
     /// <summary><c>--ohttp-relay-insecure</c>: a relay accepts any certificate from an <c>https</c> gateway (ADR-0215 amendment 2). A loosening; off by default.</summary>
     public bool OhttpRelayInsecure { get; init; }
+
+    /// <summary>
+    /// <c>--otlp-receiver</c>: the HTTP servers answer OTLP/HTTP exports on <c>/v1/traces</c>, <c>/v1/metrics</c> and <c>/v1/logs</c> and keep
+    /// them in the <c>otlp</c> store (ADR-0212 decision 2). Off by default.
+    /// </summary>
+    public bool OtlpReceiver { get; init; }
+
+    /// <summary>
+    /// <c>--otlp-path-prefix</c>: the path before <c>/v1/...</c>, with no trailing <c>/</c> (ADR-0212 decision 2); <see langword="null"/> means
+    /// none. Needs <see cref="OtlpReceiver"/>.
+    /// </summary>
+    public string? OtlpPathPrefix { get; init; }
+
     /// <summary>The paths of every <c>--require-private-token</c>, in command-line order, at most 64 (ADR-0224 decision 2). None by default.</summary>
     public IReadOnlyList<string> RequirePrivateTokenPaths { get; init; } = [];
 

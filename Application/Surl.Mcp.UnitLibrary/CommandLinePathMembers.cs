@@ -99,6 +99,8 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.OhttpRelays),
         nameof(SurlCommandLine.OhttpSeed),
         nameof(SurlCommandLine.OhttpRelayInsecure),
+        nameof(SurlCommandLine.OtlpReceiver),
+        nameof(SurlCommandLine.OtlpPathPrefix),
         nameof(SurlCommandLine.PrivacyPassIssuer),
         nameof(SurlCommandLine.PrivacyPassIssuerPath),
         nameof(SurlCommandLine.PrivacyPassIssuerName),

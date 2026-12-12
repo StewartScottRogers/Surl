@@ -884,7 +884,8 @@ public static class CommandLineParser
         ?? ObliviousDohOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls, reading.ExtendedSchemes)
         ?? DpopOptionReader.RefuseCombination(reading.CommandLine)
         ?? PrivacyPassOptionReader.RefuseCombination(reading.CommandLine)
-        ?? ObliviousHttpOptionReader.RefuseCombination(reading.CommandLine);
+        ?? ObliviousHttpOptionReader.RefuseCombination(reading.CommandLine)
+        ?? OtlpReceiverOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls);
 
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)
