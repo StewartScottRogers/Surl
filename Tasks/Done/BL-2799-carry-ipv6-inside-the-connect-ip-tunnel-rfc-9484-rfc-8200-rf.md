@@ -8,7 +8,7 @@ depends-on: [BL-2689, BL-2791]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2799 — Carry IPv6 inside the CONNECT-IP tunnel (RFC 9484, RFC 8200, RFC 4443)
 
@@ -35,3 +35,4 @@ IPv6 is opt-in through MasqueIpSettings.IsIpv6Enabled (both IPv6 addresses set; 
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. IPv6 carried inside CONNECT-IP: UDP relay, ICMPv6 answers, address and route capsules; Masque and TunnelIp libraries at 100% line and branch
