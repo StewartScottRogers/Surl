@@ -33,3 +33,4 @@ Oracle: none; this is Surl's own observation contract.
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
