@@ -8,7 +8,7 @@ depends-on: [BL-2739]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2740 — Take a token only as Authorization: DPoP with a valid proof and challenge with DPoP-Nonce
 
@@ -42,3 +42,4 @@ Oracle: specification (ADR-0210): RFC 9449 sections 7.1, 8, 9 and 12. BL-2744 pi
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Built in Surl.Protocol.Http.UnitLibrary (DpopRequirement, DpopAuthenticationSession, HttpAuthenticationVerdict.ResponseFields); 24 tests in DpopServingTests; library measured 100% line, 100% branch, worst CRAP 10. Decisions in ADR-0223's Log.
+- 2026-12-11: Doing -> Done. Resource side of ADR-0223 built: DPoP-only tokens, invalid_token / invalid_dpop_proof / use_dpop_nonce challenges, replay refused; library 100% line and branch
