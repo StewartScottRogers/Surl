@@ -24,9 +24,9 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The grpc prose names gRPC-Web, its content types, both HTTP versions and the trailers frame.
-- [ ] One example shows a gRPC-Web call with upstream curl.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The grpc prose names gRPC-Web, its content types, both HTTP versions and the trailers frame.
+- [x] One example shows a gRPC-Web call with upstream curl.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
