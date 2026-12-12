@@ -374,6 +374,7 @@ public sealed class ComposedServing : IAsyncDisposable
         PrivacyPassComposition.WriteLooseningWarning(commandLine, log);
         WebDavComposition.WriteLooseningWarning(commandLine, log);
         VmSocketComposition.WriteLooseningWarning(commandLine, log);
+        MasqueTunnelComposition.WriteLooseningWarning(commandLine, log);
 
         // The --fault warning, once, with the other loosening warnings (ADR-0124, decision 4).
         FaultPlanComposition.WriteWarning(commandLine, log);

@@ -22,9 +22,9 @@ BL-2883 (2026-12-12) wired `MasqueTunnelListeners` into `Surl.Composition` (`Mas
 
 ## Acceptance criteria
 
-- [ ] With `--proxy-allow-origin <range>` the tunnel admits a target in that range and refuses one outside it with the ADR's refusal (composition tests); without the option only loopback is admitted, as today.
-- [ ] The widening is warned at startup as ADR-0216 says, and `--aihelp masque` describes it truthfully (every example still runs as shown).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] With `--proxy-allow-origin <range>` the tunnel admits a target in that range and refuses one outside it with the ADR's refusal (composition tests); without the option only loopback is admitted, as today.
+- [x] The widening is warned at startup as ADR-0216 says, and `--aihelp masque` describes it truthfully (every example still runs as shown).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
 

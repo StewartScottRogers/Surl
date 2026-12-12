@@ -1,5 +1,6 @@
 using System.Net;
 using Surl.Cli;
+using Surl.Output;
 using Surl.Extended.Protocol.Masque;
 using Surl.Protocol.Abstractions;
 
@@ -27,17 +28,58 @@ public sealed record MasqueTunnelComposition(MasqueIpSettings Settings, MasqueTu
     /// <returns>The tunnel, or <see langword="null"/> when no <c>masque</c> listen URL is served.</returns>
     public static MasqueTunnelComposition? Compose(SurlCommandLine commandLine, TimeProvider timeProvider, IIdentifierRandom identifiers)
     {
-        if (!commandLine.ListenUrls.Any(listenUrl => listenUrl.Scheme == MasqueProtocolServer.Scheme))
+        if (!ServesMasque(commandLine))
         {
             return null;
         }
 
         var settings = MasqueIpSettings.Default with
         {
+            AllowedRanges = AllowedRangesOf(commandLine),
             ProxyAddress = commandLine.MasqueAddress ?? DefaultAddress,
             ClientAddress = commandLine.MasqueClientAddress ?? DefaultClientAddress,
         };
         var upgrader = new DeferredTlsStreamUpgrader();
         return new MasqueTunnelComposition(settings, new MasqueTunnelListeners(settings, timeProvider, identifiers, upgrader), upgrader);
+    }
+
+    /// <summary>
+    /// Writes the warning that <c>--proxy-allow-origin</c> widens what the tunnel relays to beyond loopback, from the info level up,
+    /// when a <c>masque</c> listen URL is served (ADR-0216 decision 3, BL-2895).
+    /// </summary>
+    /// <param name="commandLine">The command line.</param>
+    /// <param name="log">Where the start-up warnings go.</param>
+    internal static void WriteLooseningWarning(SurlCommandLine commandLine, TextWriter log)
+    {
+        if (commandLine.LogLevel < LogLevel.Info || commandLine.ProxyAllowedOrigins.Count == 0 || !ServesMasque(commandLine))
+        {
+            return;
+        }
+
+        var ranges = string.Join(", ", commandLine.ProxyAllowedOrigins.Select(origin => origin.ToString()));
+        log.WriteLine($"surl: warning: --proxy-allow-origin: the MASQUE tunnel relays to {ranges} as well as loopback");
+    }
+
+    private static bool ServesMasque(SurlCommandLine commandLine) =>
+        commandLine.ListenUrls.Any(listenUrl => listenUrl.Scheme == MasqueProtocolServer.Scheme);
+
+    // Loopback, then every --proxy-allow-origin range as the proxy's allowed-origin rule reads them; * is every address of both families.
+    private static List<(IPAddress Network, int PrefixLength)> AllowedRangesOf(SurlCommandLine commandLine)
+    {
+        List<(IPAddress Network, int PrefixLength)> ranges = [.. MasqueIpSettings.Default.AllowedRanges];
+        foreach (var origin in commandLine.ProxyAllowedOrigins)
+        {
+            if (origin.AdmitsEveryAddress)
+            {
+                ranges.Add((IPAddress.Any, 0));
+                ranges.Add((IPAddress.IPv6Any, 0));
+            }
+            else
+            {
+                ranges.Add((origin.Network, origin.PrefixLength));
+            }
+        }
+
+        return ranges;
     }
 }

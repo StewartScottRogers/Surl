@@ -39,6 +39,67 @@ public sealed class MasqueTunnelCompositionTests
     }
 
     [TestMethod]
+    public void Compose_NoAllowOrigin_AdmitsLoopbackOnly()
+    {
+        var tunnel = MasqueTunnelComposition.Compose(ParseMasque("masque://127.0.0.1:0/"), TimeProvider.System, CryptographicIdentifierRandom.Instance)!;
+
+        CollectionAssert.AreEqual(
+            new[] { "127.0.0.0/8" },
+            tunnel.Settings.AllowedRanges.Select(range => $"{range.Network}/{range.PrefixLength}").ToArray());
+    }
+
+    [TestMethod]
+    public void Compose_AllowOriginRanges_AreAddedToLoopbackInOrder()
+    {
+        var commandLine = ParseMasque("--proxy-allow-origin", "192.0.2.0/24", "--proxy-allow-origin", "2001:db8::/32", "masque://127.0.0.1:0/");
+
+        var tunnel = MasqueTunnelComposition.Compose(commandLine, TimeProvider.System, CryptographicIdentifierRandom.Instance)!;
+
+        CollectionAssert.AreEqual(
+            new[] { "127.0.0.0/8", "192.0.2.0/24", "2001:db8::/32" },
+            tunnel.Settings.AllowedRanges.Select(range => $"{range.Network}/{range.PrefixLength}").ToArray());
+    }
+
+    [TestMethod]
+    public void Compose_AllowOriginStar_AdmitsEveryAddressOfBothFamilies()
+    {
+        var commandLine = ParseMasque("--proxy-allow-origin", "*", "masque://127.0.0.1:0/");
+
+        var tunnel = MasqueTunnelComposition.Compose(commandLine, TimeProvider.System, CryptographicIdentifierRandom.Instance)!;
+
+        CollectionAssert.AreEqual(
+            new[] { "127.0.0.0/8", "0.0.0.0/0", "::/0" },
+            tunnel.Settings.AllowedRanges.Select(range => $"{range.Network}/{range.PrefixLength}").ToArray());
+    }
+
+    [TestMethod]
+    public void WriteLooseningWarning_AllowOriginWithMasque_NamesTheRanges()
+    {
+        var commandLine = ParseMasque("--log-level", "info", "--proxy-allow-origin", "192.0.2.0/24", "--proxy-allow-origin", "*", "masque://127.0.0.1:0/");
+        using var log = new StringWriter();
+
+        MasqueTunnelComposition.WriteLooseningWarning(commandLine, log);
+
+        Assert.AreEqual(
+            "surl: warning: --proxy-allow-origin: the MASQUE tunnel relays to 192.0.2.0/24, * as well as loopback" + Environment.NewLine,
+            log.ToString());
+    }
+
+    [TestMethod]
+    public void WriteLooseningWarning_NoAllowOriginOrNoMasqueOrBelowInfo_WritesNothing()
+    {
+        using var log = new StringWriter();
+
+        MasqueTunnelComposition.WriteLooseningWarning(ParseMasque("--log-level", "info", "masque://127.0.0.1:0/"), log);
+        MasqueTunnelComposition.WriteLooseningWarning(
+            CommandLineParser.Parse(["--allow-anonymous", "--log-level", "info", "--proxy-allow-origin", "192.0.2.0/24", "http://127.0.0.1:0/"]).CommandLine!, log);
+        MasqueTunnelComposition.WriteLooseningWarning(
+            ParseMasque("--log-level", "error", "--proxy-allow-origin", "192.0.2.0/24", "masque://127.0.0.1:0/"), log);
+
+        Assert.AreEqual(string.Empty, log.ToString());
+    }
+
+    [TestMethod]
     public void Compose_BothAddressOptions_BuildTheSettingsAndTheListenersFromThem()
     {
         var commandLine = ParseMasque("--masque-address", "10.99.0.1", "--masque-client-address", "10.99.0.2", "masque://127.0.0.1:0/");
