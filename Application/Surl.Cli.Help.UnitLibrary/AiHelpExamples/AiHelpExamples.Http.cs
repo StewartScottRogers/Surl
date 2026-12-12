@@ -83,6 +83,20 @@ public static partial class AiHelpExamples
             [ListeningOnHttp],
             [],
             ["curl -X PROPFIND -H \"Depth: 1\" http://127.0.0.1:<port>/"]),
+        Serving(
+            "http",
+            "For a test: serve a stream of two events and resume it",
+            ["--seed", "sse:add_stream;path=/events;text=retry: 1000%0A%0Aid: 1%0Adata: one%0A%0Aid: 2%0Adata: two%0A%0A", HttpListenUrl],
+            [ListeningOnHttp],
+            [],
+            ["curl -N http://127.0.0.1:<port>/events", "curl -N -H \"Last-Event-ID: 1\" http://127.0.0.1:<port>/events", "curl -N -H \"Last-Event-ID: 2\" http://127.0.0.1:<port>/events"]),
+        Serving(
+            "http",
+            "For a test: hold a stream open for events pushed live",
+            ["--seed", "sse:add_stream;path=/live;open=true", HttpListenUrl],
+            [ListeningOnHttp],
+            [],
+            ["curl -N http://127.0.0.1:<port>/live"]),
         Refused(
             "http",
             "HTTP/3 needs an https listen URL",
