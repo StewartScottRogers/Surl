@@ -33,17 +33,22 @@ Test bytes are written from those sections.
 
 ## Acceptance criteria
 
-- [ ] The project and its `.UnitTests` twin exist, are listed in `Surl.slnx` under `/Protocols/Proxy/` in ordinal order, and have a `CLAUDE.md`.
-- [ ] A valid CONNECT-UDP gets `200` with `Capsule-Protocol: ?1`, and a datagram payload reaches the in-memory UDP target and its reply comes back (tests).
-- [ ] The judgement order of ADR-0216 decision 3 holds (tests): `400` for a `:scheme` other than `https`, then `407` for a login needed and missing, then `404` for a path outside both templates, `400` for a malformed variable and `405` with `allow: CONNECT` for another method, then `403`, `502` or `504` from the seam's failure. Each `4xx` and `5xx` of the last two steps carries `proxy-status: surl; error=<type>` and no body.
-- [ ] A datagram with a context ID other than 0 is dropped (a test).
-- [ ] The stream closing closes the UDP flow, and a flow idle for 120 s on the manual clock is closed (tests).
-- [ ] A reply goes as a QUIC DATAGRAM, or as a `DATAGRAM` capsule when the client takes no datagrams or it does not fit (tests).
-- [ ] A `LoginJudgedEvent` (scheme `masque`) and a `MasqueTunnelEvent` `opened`, `refused` and `closed` with counters are published (tests; the record is BL-2795).
-- [ ] `ProtocolIsolationTests` allows the server's references to `Surl.Http3`, `Surl.Quic` and `Surl.TunnelIp` and nothing else.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
+- [x] The project and its `.UnitTests` twin exist, are listed in `Surl.slnx` under `/Protocols/Proxy/` in ordinal order, and have a `CLAUDE.md`.
+- [x] A valid CONNECT-UDP gets `200` with `Capsule-Protocol: ?1`, and a datagram payload reaches the in-memory UDP target and its reply comes back (tests).
+- [x] The judgement order of ADR-0216 decision 3 holds (tests): `400` for a `:scheme` other than `https`, then `407` for a login needed and missing, then `404` for a path outside both templates, `400` for a malformed variable and `405` with `allow: CONNECT` for another method, then `403`, `502` or `504` from the seam's failure. Each `4xx` and `5xx` of the last two steps carries `proxy-status: surl; error=<type>` and no body.
+- [x] A datagram with a context ID other than 0 is dropped (a test).
+- [x] The stream closing closes the UDP flow, and a flow idle for 120 s on the manual clock is closed (tests).
+- [x] A reply goes as a QUIC DATAGRAM, or as a `DATAGRAM` capsule when the client takes no datagrams or it does not fit (tests).
+- [x] A `LoginJudgedEvent` (scheme `masque`) and a `MasqueTunnelEvent` `opened`, `refused` and `closed` with counters are published (tests; the record is BL-2795).
+- [x] `ProtocolIsolationTests` allows the server's references to `Surl.Http3`, `Surl.Quic` and `Surl.TunnelIp` and nothing else.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library is at 100% line and branch coverage.
 
 ## Notes
+
+- Library Surl.Extended.Protocol.Masque.UnitLibrary (CONNECT-UDP only; CONNECT-IP is BL-2689, the fault plan BL-2796, registration and the protocol server wrapper with its certificate source BL-2690). Measured with Measure-CodeQuality.ps1 on 2026-12-11: 100% line, 100% branch, worst CRAP 7, 60 members, 115 tests.
+- The library references Abstractions, Http3 and Quic only; Surl.TunnelIp joins with BL-2689. ProtocolIsolationTests pins that it may reference those three and TunnelIp and nothing else. Surl.Http3.UnitLibrary gained one InternalsVisibleTo for the new test project, as WebTransport has.
+- The MasqueTunnelEvent counters count the context-0 payloads relayed (not dropped ones). A failed relay on the flow ends the tunnel (noted in the log, never sent to the peer) and the stream ends with FIN.
+- A :scheme/:authority missing altogether never reaches the handler (Surl.Http3 rejects such a request first); the judge's rule for them is unit-tested with a hand-built head.
 
 ## Log
 

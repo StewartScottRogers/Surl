@@ -272,6 +272,8 @@
   </Folder>
 
   <Folder Name="/Protocols/Proxy/">
+    <Project Path="Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/Surl.Extended.Protocol.Masque.UnitLibrary.csproj" />
+    <Project Path="Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests/Surl.Extended.Protocol.Masque.UnitTests.csproj" />
     <Project Path="Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary/Surl.Extended.Protocol.WireGuard.UnitLibrary.csproj" />
     <Project Path="Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests/Surl.Extended.Protocol.WireGuard.UnitTests.csproj" />
     <Project Path="Protocols/Proxy/Surl.Protocol.Socks.UnitLibrary/Surl.Protocol.Socks.UnitLibrary.csproj" />

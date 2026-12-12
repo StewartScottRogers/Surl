@@ -216,6 +216,19 @@ public sealed class ProtocolIsolationTests
         Assert.IsEmpty(ForbiddenProtocolReferences(references));
     }
 
+    /// <summary>
+    /// The MASQUE server (ADR-0216 decision 1) is found as a protocol server and references the abstractions,
+    /// <c>Surl.Http3</c>, <c>Surl.Quic</c> and <c>Surl.TunnelIp</c> (the last for CONNECT-IP) and nothing else.
+    /// </summary>
+    [TestMethod]
+    public void ProtocolServers_IncludeTheMasqueServer_ReferencingOnlyAbstractionsHttp3QuicAndTunnelIp()
+    {
+        var masque = ProtocolServers().Single(path => ProjectName(path) == "Surl.Extended.Protocol.Masque.UnitLibrary");
+
+        Assert.IsEmpty(ProjectReferences(masque).Except([Abstractions, Http3, Quic, TunnelIp]));
+        Assert.IsEmpty(ForbiddenProtocolReferences(ProjectReferences(masque)));
+    }
+
     [TestMethod]
     [DataRow(ExtendedRedis, true)]
     [DataRow("Surl.Protocol.Http.UnitLibrary", false)]
