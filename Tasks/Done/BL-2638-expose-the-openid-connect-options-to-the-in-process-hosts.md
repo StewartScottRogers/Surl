@@ -8,7 +8,7 @@ depends-on: [BL-2637, BL-2830, BL-2629]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.OpenIdConnect.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2638 — Expose the OpenID Connect options to the in-process hosts
 
@@ -43,3 +43,4 @@ A key given in memory is read through `ApiTestSeams.StartFiles`, as `--key` is.
 - 2026-12-11: task-planner: depends on BL-2830, which composes the device authorization endpoint this task's device flow needs.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Lane: added OAuth2PublicClients (BL-2629 left it out) and the eight ADR-0211 members as SurlServerOptions; OAuth2SigningKey (PEM) reaches the parser as a fixed path answered from memory by a wrapped start-file reader. Surl.Api measured 100% line, 100% branch, max complexity 9, 0 failing members.
+- 2026-12-11: Doing -> Done. OpenID Connect options exposed to Surl.Api and start_server; Surl.Api 100% line and branch
