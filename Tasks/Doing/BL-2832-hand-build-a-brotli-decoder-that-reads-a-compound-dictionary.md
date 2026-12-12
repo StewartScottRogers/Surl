@@ -24,11 +24,11 @@ The BCL `BrotliDecoder` takes no dictionary (ADR-0214 Context), so a body that r
 
 ## Acceptance criteria
 
-- [ ] A stream written by `BrotliEncoder` at several qualities and window sizes decodes to its input (tests).
-- [ ] A stream whose copies reach into a supplied raw dictionary decodes with it and is refused without it (a test with a stream written by hand from RFC 9841).
-- [ ] A malformed stream is refused with `DecompressionRefusedException` and never throws another type or reads out of range (tests).
-- [ ] The output is bounded by the caller's limit (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Compression.UnitLibrary` stays at 100% line and branch coverage with every method at complexity 10 or less.
+- [x] A stream written by `BrotliEncoder` at several qualities and window sizes decodes to its input (tests).
+- [x] A stream whose copies reach into a supplied raw dictionary decodes with it and is refused without it (a test with a stream written by hand from RFC 9841).
+- [x] A malformed stream is refused with `DecompressionRefusedException` and never throws another type or reads out of range (tests).
+- [x] The output is bounded by the caller's limit (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Compression.UnitLibrary` stays at 100% line and branch coverage with every method at complexity 10 or less.
 
 ## Notes
 

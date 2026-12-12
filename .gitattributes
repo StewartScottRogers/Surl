@@ -75,3 +75,6 @@ Documentation/Planning/Decisions/README.md merge=union
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+# The Brotli static dictionary (RFC 7932, appendix A) holds CR and LF bytes that must never be normalised.
+Foundation/Surl.Compression.UnitLibrary/BrotliStaticDictionary.bin -text

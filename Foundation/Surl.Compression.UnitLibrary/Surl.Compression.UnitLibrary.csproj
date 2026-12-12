@@ -4,4 +4,9 @@
     <InternalsVisibleTo Include="Surl.Compression.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- RFC 7932, appendix A: the 122,784 bytes of the static dictionary, read from the RFC's hexadecimal text. -->
+    <EmbeddedResource Include="BrotliStaticDictionary.bin" LogicalName="Surl.Compression.BrotliStaticDictionary.bin" />
+  </ItemGroup>
+
 </Project>

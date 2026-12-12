@@ -17,6 +17,23 @@ library to ADR-0002 decision 3's table). It references nothing.
   offsets), `ZstdHuffmanTable`, `ZstdFiniteStateEntropyTable` and `ZstdBackwardBitReader`. A match
   never reaches into an earlier frame, only the prefix; the window size is not enforced, the output bound is.
 - `XxHash64`: XXH64 with seed 0; a zstd content checksum is its lowest 32 bits.
+- `BrotliCompoundDictionaryDecoder` (BL-2832): Brotli (RFC 7932) with an optional raw LZ77 dictionary
+  (RFC 9841, section 3.2), to check `dcb` bodies (ADR-0214). It reads every meta-block kind, prefix codes,
+  context maps, block types, the built-in static dictionary with its 121 transforms, and windows of 10 to
+  24 bits. With a dictionary, a distance past the window and no further than window plus dictionary length
+  copies from it (and on from the output's first byte if it runs off the dictionary's end); beyond that it is a
+  static word, whose word ID is counted from after the dictionary. Not read: the large-window header,
+  custom static dictionaries and the framing format (all RFC 9841); bytes after the stream are refused. Its
+  parts are internal: `BrotliBitReader`, `BrotliPrefixCode` and `BrotliPrefixCodeReader` (with
+  `BrotliCodeLengthAccumulator`), `BrotliBlockCategory`, `BrotliContextMap`, `BrotliContextLookup` (the RFC's
+  Lut0 to Lut2), `BrotliLengthCodes`, `BrotliDistanceRing`, `BrotliCompressedMetaBlock` (the header),
+  `BrotliCommandDecoder`, `BrotliStaticDictionary` (the 122,784 bytes of RFC 7932 appendix A, parsed from
+  the RFC's hexadecimal text into the embedded `BrotliStaticDictionary.bin`; `.gitattributes` marks it
+  `-text` because it holds CR and LF bytes) and `BrotliWordTransforms` (appendix B). The tests pin the
+  dictionary and each table to the length and CRC-32 the RFC prints. Unverified: whether a distance that
+  reaches into the dictionary is pushed onto the last-distance ring (decided yes, as RFC 9841 calls it a
+  regular LZ77 copy), and where "the beginning" is once the output has passed the window; no
+  compound-dictionary-capable decoder was available to cross-check either.
 
 Rules:
 
