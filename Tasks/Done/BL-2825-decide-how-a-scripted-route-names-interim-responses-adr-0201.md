@@ -8,7 +8,7 @@ depends-on: [BL-2816]
 touches: [Documentation/Planning/Decisions/ADR-0201-a-test-scripts-http-answers-through-the-routes-store.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2825 — Decide how a scripted route names interim responses (ADR-0201 amendment)
 
@@ -42,10 +42,10 @@ Stand-in: the argument belongs to the existing `routes` store. Seed, reset, snap
 
 ## Acceptance criteria
 
-- [ ] `Documentation/Planning/Decisions/ADR-0201-a-test-scripts-http-answers-through-the-routes-store.md` ends with a dated amendment headed with this task's ID, marked "Decided by Claude under Stewart's delegation", that settles every point listed in Context, each with its RFC section.
-- [ ] The amendment names the build tasks BL-2826 (the route book in `Surl.Protocol.Http`), BL-2827 (the `add_route` argument), BL-2828 (`--aihelp`) and BL-2829 (the upstream measurement), and what each must test.
-- [ ] The ADR-0201 row in `Documentation/Planning/Decisions/README.md` mentions the amendment in one clause.
-- [ ] If the decision changes what BL-2826 to BL-2829 must do, each of those tasks has a Log line saying so.
+- [x] `Documentation/Planning/Decisions/ADR-0201-a-test-scripts-http-answers-through-the-routes-store.md` ends with a dated amendment headed with this task's ID, marked "Decided by Claude under Stewart's delegation", that settles every point listed in Context, each with its RFC section.
+- [x] The amendment names the build tasks BL-2826 (the route book in `Surl.Protocol.Http`), BL-2827 (the `add_route` argument), BL-2828 (`--aihelp`) and BL-2829 (the upstream measurement), and what each must test.
+- [x] The ADR-0201 row in `Documentation/Planning/Decisions/README.md` mentions the amendment in one clause.
+- [x] If the decision changes what BL-2826 to BL-2829 must do, each of those tasks has a Log line saying so.
 
 ## Notes
 
@@ -53,3 +53,4 @@ Stand-in: the argument belongs to the existing `routes` store. Seed, reset, snap
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. ADR-0201 amendment 2026-12-12 fixes the interim argument; BL-2826 to BL-2829 carry it
