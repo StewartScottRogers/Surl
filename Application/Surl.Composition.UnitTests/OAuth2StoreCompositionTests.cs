@@ -1,4 +1,7 @@
+using System.Text;
+using System.Text.RegularExpressions;
 using Surl.Cli;
+using Surl.Core;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Composition;
@@ -54,6 +57,64 @@ public sealed class OAuth2StoreCompositionTests
         await running.Stores.RunOperationAsync(OAuth2, "list_clients", new Dictionary<string, StoreArgumentValue>(), writer, TestContext.CancellationToken);
 
         CollectionAssert.AreEqual(new[] { "app" }, writer.Ids.ToArray());
+    }
+
+    [TestMethod]
+    public async Task DescribeStores_OnlyTheOpenIdConnectLevel_ListsTheDeviceOperations()
+    {
+        await using var openId = await ComposeAsync("--oauth2-public-client", "pub", "--oauth2-allow-http", "http://127.0.0.1:0/");
+        await using var clientCredentials = await ComposeAsync("--oauth2-client", "app:s3cret", "--oauth2-allow-http", "http://127.0.0.1:0/");
+
+        var withDevices = openId.Stores.DescribeStores().Single(store => store.Store == OAuth2).Operations.Select(operation => operation.Name).ToArray();
+        var without = clientCredentials.Stores.DescribeStores().Single(store => store.Store == OAuth2).Operations.Select(operation => operation.Name).ToArray();
+
+        CollectionAssert.IsSubsetOf(new[] { "list_device_codes", "approve_device", "deny_device" }, withDevices);
+        Assert.DoesNotContain("approve_device", without);
+        Assert.DoesNotContain("deny_device", without);
+        Assert.DoesNotContain("list_device_codes", without);
+    }
+
+    [TestMethod]
+    public async Task RunOperationAsync_ApproveDeviceOfACodeTheEndpointIssued_PublishesOneEventNamedByTheUserCode()
+    {
+        var connection = new FakeConnection(
+            Encoding.ASCII.GetBytes(
+                "POST /oauth2/device HTTP/1.1\r\nHost: x\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 13\r\nConnection: close\r\n\r\nclient_id=pub"));
+        var seams = new StartTestSeams(new FakeListenerFactory
+        {
+            ConnectionsByScheme = new Dictionary<string, Task<FakeConnection>> { ["http"] = Task.FromResult(connection) },
+        });
+        var start = await SurlServerComposition.ComposeAsync(
+            StartTestSeams.Parse("--oauth2-public-client", "pub", "--oauth2-allow-http", "--allow-anonymous", "http://127.0.0.1:0/"),
+            seams.Seams,
+            TestContext.CancellationToken);
+        await using var serving = start.Serving!;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var serve = serving.ServeAsync(StartTestSeams.Outputs(TextWriter.Null), stop.Token);
+        await connection.Disposed.Task.WaitAsync(TestContext.CancellationToken);
+        var userCode = Regex.Match(Encoding.ASCII.GetString(connection.WrittenBytes), "\"user_code\":\"([^\"]+)\"").Groups[1].Value;
+        await using var subscription = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        await serving.Stores.RunOperationAsync(
+            OAuth2,
+            "approve_device",
+            new Dictionary<string, StoreArgumentValue> { ["user_code"] = StoreArgumentValue.Text(userCode) },
+            new IdWriter(),
+            TestContext.CancellationToken);
+        List<StoreChangedEvent> changes = [];
+        while (subscription.TryRead(out var published))
+        {
+            if (published is StoreChangedEvent change && change.Store == OAuth2)
+            {
+                changes.Add(change);
+            }
+        }
+
+        await stop.CancelAsync();
+        await serve;
+        Assert.AreNotEqual(string.Empty, userCode);
+        Assert.HasCount(1, changes);
+        Assert.AreEqual($"device/{userCode}", changes[0].Name);
     }
 
     private async Task<ComposedServing> ComposeAsync(params string[] arguments)
