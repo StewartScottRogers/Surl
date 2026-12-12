@@ -87,6 +87,17 @@ internal static class UnitTestMasque
         return client.Response(0);
     }
 
+    /// <summary>The path of a CONNECT-IP with no target or protocol scope (RFC 9484 section 3).</summary>
+    public const string IpPath = "/.well-known/masque/ip/*/*/";
+
+    /// <summary>Sends an extended CONNECT for <c>connect-ip</c> on stream 0 and waits for the server's answer.</summary>
+    public static async Task<Http3TestResponse> ConnectIpAsync(Http3TestQuicClient client, CancellationToken cancellationToken, string path = IpPath, string protocol = "connect-ip")
+    {
+        client.Send(0, Connect(client, path, protocol));
+        await client.UntilAsync(() => client.StreamSent(0).Data.Length > 0 || client.ResetCode(0) is not null, cancellationToken);
+        return client.Response(0);
+    }
+
     /// <summary>Sends a QUIC DATAGRAM frame carrying <paramref name="hex"/>.</summary>
     public static void SendDatagram(Http3TestQuicClient client, string hex) =>
         client.Flow.DeliverFromClient(client.Quic.SealOneRtt(new QuicDatagramFrame(Convert.FromHexString(hex))));

@@ -12,11 +12,15 @@ internal sealed class UnitTestMasqueTunnelStream : IMasqueTunnelStream
     private readonly Channel<Http3Capsule?> capsules = Channel.CreateUnbounded<Http3Capsule?>();
     private readonly Channel<byte[]?> datagrams = Channel.CreateUnbounded<byte[]?>();
     private readonly List<byte[]> sent = [];
+    private readonly List<Http3Capsule> written = [];
 
     private int attempts;
 
     /// <summary>Whether <see cref="SendHttpDatagramAsync"/> reports a datagram as sent.</summary>
     public volatile bool Accepts = true;
+
+    /// <summary>Whether <see cref="SendHttpDatagramAsync"/> finishes after a yield, as a send that waits for the connection does.</summary>
+    public volatile bool YieldsBeforeSending;
 
     /// <summary>How many times the tunnel tried to send a datagram, accepted or not.</summary>
     public int Attempts => Volatile.Read(ref attempts);
@@ -45,12 +49,39 @@ internal sealed class UnitTestMasqueTunnelStream : IMasqueTunnelStream
     /// <summary>The session ends: the next datagram wait returns <see langword="null"/>.</summary>
     public void EndDatagrams() => datagrams.Writer.TryWrite(null);
 
+    /// <summary>The capsules the tunnel wrote, in order.</summary>
+    public IReadOnlyList<Http3Capsule> WrittenCapsules
+    {
+        get
+        {
+            lock (written)
+            {
+                return [.. written];
+            }
+        }
+    }
+
+    public Task WriteCapsuleAsync(Http3Capsule capsule, CancellationToken cancellationToken)
+    {
+        lock (written)
+        {
+            written.Add(capsule);
+        }
+
+        return Task.CompletedTask;
+    }
+
     public async Task<Http3Capsule?> ReadCapsuleAsync(CancellationToken cancellationToken) => await capsules.Reader.ReadAsync(cancellationToken);
 
     public async ValueTask<byte[]?> ReceiveDatagramAsync(CancellationToken cancellationToken) => await datagrams.Reader.ReadAsync(cancellationToken);
 
-    public ValueTask<bool> SendHttpDatagramAsync(ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
+    public async ValueTask<bool> SendHttpDatagramAsync(ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
     {
+        if (YieldsBeforeSending)
+        {
+            await Task.Yield();
+        }
+
         Interlocked.Increment(ref attempts);
         if (Accepts)
         {
@@ -60,6 +91,6 @@ internal sealed class UnitTestMasqueTunnelStream : IMasqueTunnelStream
             }
         }
 
-        return ValueTask.FromResult(Accepts);
+        return Accepts;
     }
 }

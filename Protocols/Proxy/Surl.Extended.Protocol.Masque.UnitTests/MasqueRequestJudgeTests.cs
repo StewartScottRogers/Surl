@@ -39,6 +39,32 @@ public sealed class MasqueRequestJudgeTests
     }
 
     [TestMethod]
+    [DataRow("/.well-known/masque/udp/h/53/", "400", DisplayName = "connect-ip on the udp template")]
+    [DataRow("/.well-known/masque/ip/*/x/", "400", DisplayName = "A malformed ip variable")]
+    [DataRow("/x/", "404", DisplayName = "A path outside both templates")]
+    [DataRow("/.well-known/masque/ip/*/17/", null, DisplayName = "The ip template")]
+    public async Task JudgeAsync_ConnectIp_IsJudgedByTheIpTemplate(string path, string? status)
+    {
+        var judge = new MasqueRequestJudge(new MasqueProxyAuthentication(new UnitTestScriptedAuthentication().StartHttpConnection(null)), string.Empty);
+        var head = new Http3RequestHead("CONNECT", path, "proxy:443", [new("proxy-authorization", Good)], null, false) { Scheme = "https", Protocol = "connect-ip" };
+
+        var verdict = await judge.JudgeAsync(head, isConnectUdp: false, Token, isConnectIp: true);
+
+        Assert.AreEqual(status, verdict.Refusal?.Single(line => line.Name == ":status").Value);
+    }
+
+    [TestMethod]
+    public async Task JudgeAsync_ConnectIp_NamesTheTargetAndProtocol()
+    {
+        var judge = new MasqueRequestJudge(new MasqueProxyAuthentication(new UnitTestScriptedAuthentication().StartHttpConnection(null)), string.Empty);
+        var head = new Http3RequestHead("CONNECT", "/.well-known/masque/ip/192.0.2.6/17/", "proxy:443", [new("proxy-authorization", Good)], null, false) { Scheme = "https", Protocol = "connect-ip" };
+
+        var verdict = await judge.JudgeAsync(head, isConnectUdp: false, Token, isConnectIp: true);
+
+        Assert.AreEqual("192.0.2.6 17", verdict.Path.TargetText);
+    }
+
+    [TestMethod]
     public async Task JudgeAsync_MethodNotAllowed_CarriesAllowConnect()
     {
         var judge = new MasqueRequestJudge(new MasqueProxyAuthentication(new UnitTestScriptedAuthentication(allowAnonymous: true).StartHttpConnection(null)), string.Empty);

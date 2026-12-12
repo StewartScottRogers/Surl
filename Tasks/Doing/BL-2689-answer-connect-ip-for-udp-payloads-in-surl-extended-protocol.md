@@ -33,13 +33,19 @@ Packet bytes in tests are written by hand from those.
 
 ## Acceptance criteria
 
-- [ ] A CONNECT-IP request gets `200`, `ADDRESS_ASSIGN` with `10.78.0.2` and `ROUTE_ADVERTISEMENT` for the ranges the allowed-target rule admits, scoped by the request's `target` and `ipproto` (ADR-0216 decision 5; tests). An `ADDRESS_REQUEST` is answered as RFC 9484 section 4.7 requires; Notes says how.
-- [ ] An IPv4 UDP packet in a datagram reaches the in-memory UDP target, and the reply returns as an IPv4 UDP packet with correct checksums (a test).
-- [ ] ICMP echo to `10.78.0.1` gets an echo reply, a UDP packet to a refused destination or a 65th flow gets ICMP destination unreachable code 13, TTL 1 gets time exceeded, TCP gets code 13 and another protocol code 2, and an ICMP error gets no ICMP error (tests).
-- [ ] A malformed packet, a fragment and a wrong source address are dropped (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A CONNECT-IP request gets `200`, `ADDRESS_ASSIGN` with `10.78.0.2` and `ROUTE_ADVERTISEMENT` for the ranges the allowed-target rule admits, scoped by the request's `target` and `ipproto` (ADR-0216 decision 5; tests). An `ADDRESS_REQUEST` is answered as RFC 9484 section 4.7 requires; Notes says how.
+- [x] An IPv4 UDP packet in a datagram reaches the in-memory UDP target, and the reply returns as an IPv4 UDP packet with correct checksums (a test).
+- [x] ICMP echo to `10.78.0.1` gets an echo reply, a UDP packet to a refused destination or a 65th flow gets ICMP destination unreachable code 13, TTL 1 gets time exceeded, TCP gets code 13 and another protocol code 2, and an ICMP error gets no ICMP error (tests).
+- [x] A malformed packet, a fragment and a wrong source address are dropped (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+- Measured 2026-12-11 with `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Masque.UnitLibrary`: line 100%, branch 100%, 0 failing members, worst CRAP 9, 213 tests.
+- `ADDRESS_REQUEST` (RFC 9484 section 4.7.2): each Requested Address is answered in one `ADDRESS_ASSIGN` by request ID. The first IPv4 request for no preference (0.0.0.0) or for `10.78.0.2` is granted `10.78.0.2/32`; every other request (IPv6, another address, a second one, the one address being only one) gets all-zero at the full prefix (`0.0.0.0/32` or `::/128`). A request with no address, a zero request ID, an unknown IP version or an over-long prefix is malformed and resets the stream `H3_MESSAGE_ERROR` (section 4.7.2 and RFC 9297 section 3.3).
+- `target` (RFC 9484 section 4.6) is `*`, an IPv4 address or prefix (`address%2Flength`, lower bits zero), narrowed against the allowed ranges (`MasqueIpSettings.AllowedRanges`, default loopback; BL-2797 and the composition derive them from `AllowedOriginRule`, which exposes no ranges today). A target the rule refuses is `403 destination_ip_prohibited`; an IPv6 target `502 destination_ip_unroutable` (BL-2799); a DNS name `502 destination_not_found` since the library has no resolver. `ipproto` sets the protocol in `ROUTE_ADVERTISEMENT`; ICMP is always in scope (RFC 9484 section 4.7.3), and a packet of another protocol or to an address outside the routes gets ICMP code 13.
+- ICMP to any address but the proxy's is dropped (no raw socket), which also means an ICMP error never provokes an ICMP error (RFC 1122 section 3.2.2). A UDP packet to the proxy address gets port unreachable (3), TCP to it code 13, another protocol code 2; a destination the seam reports unreachable or timed out gets host unreachable (1).
+- The ICMP error messages are written in `MasqueIcmpErrors` (RFC 792) because `Surl.TunnelIp` has only echo reply and port unreachable; the counters of `MasqueTunnelEvent` count context-0 IP packets and their bytes.
 
 ## Log
 
