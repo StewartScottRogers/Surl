@@ -8,7 +8,7 @@ depends-on: [BL-2717]
 touches: [Application/Surl.Composition.Stores.UnitLibrary/ServerSentEventStoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/ServerSentEventStoreOperationsTests.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2719 — Make event streams the sse store: add events and end a stream while it is open
 
@@ -41,3 +41,4 @@ Store change names are snake_case (StoreChangeName demands it): seeded, event_ad
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0220 decided: operations add_stream, add_event, end_stream, list_streams, read_connections; events and states named; criteria adjusted.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The sse store: add_stream, add_event, end_stream, list_streams and read_connections; events published; reset, snapshot and restore; live add and end on an open stream
