@@ -8,7 +8,7 @@ depends-on: [BL-2778]
 touches: [Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2779 — Accept extended CONNECT in Surl.Http2 (RFC 8441 SETTINGS_ENABLE_CONNECT_PROTOCOL)
 
@@ -45,3 +45,4 @@ ADR-0227 decision 1: the handler seam is `IHttp2ExtendedConnectHandler` (a `Prot
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Surl.Http2 seam built (IHttp2ExtendedConnectHandler, Http2ExtendedConnectSession); RFC 8441 raw re-read agrees with ADR-0227. Coverage measured: Surl.Http2.UnitLibrary 100% line, 100% branch, worst CRAP 7.
+- 2026-12-12: Doing -> Done. Surl.Http2 accepts extended CONNECT: IHttp2ExtendedConnectHandler, setting 0x8, 501, stream errors; Http2 library 100% line and branch
