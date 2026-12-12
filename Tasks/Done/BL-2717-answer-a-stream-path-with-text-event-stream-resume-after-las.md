@@ -8,7 +8,7 @@ depends-on: [BL-2716, BL-2803]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2717 — Answer a stream path with text/event-stream, resume after Last-Event-ID and answer 204 when used up
 
@@ -43,3 +43,4 @@ Measured 2026-12-11 with Measure-CodeQuality.ps1: Surl.Protocol.Http.UnitLibrary
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0220 decided: depends also on BL-2803 (the HTTP/2 and HTTP/3 writers cannot send a Streamed body today); 204 rule, open streams, HEAD, 405 and the reader limit added to the criteria.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. A GET of a stream path is answered text/event-stream, resumes after Last-Event-ID and is 204 when used up, over HTTP/1.x, HTTP/2 and HTTP/3
