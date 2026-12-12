@@ -22,7 +22,7 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 ## Acceptance criteria
 
-- [ ] The non-Windows arm is pinned by [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)] (bind refused, exit 45); the Curl port client, if used, is Integration only.
+- [x] The non-Windows arm is pinned by [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)] (bind refused, exit 45); the Curl port client, if used, is Integration only.
 
 ## Notes
 
