@@ -34,3 +34,4 @@ Oracle: specification: STOMP 1.2 (stomp.github.io/stomp-specification-1.2.html):
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
