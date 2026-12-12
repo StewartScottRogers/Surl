@@ -8,7 +8,7 @@ depends-on: [BL-2711]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/ITlsStreamUpgrader.cs, Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Protocols/Proxy/Surl.TunnelIp.UnitLibrary, Protocols/Proxy/Surl.TunnelIp.UnitTests, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2792 — Let a tunnel connection upgrade to TLS through ITlsStreamUpgrader
 
@@ -37,3 +37,4 @@ Delivered: `ITlsStreamUpgrader` and `TlsUpgradeResult` in Surl.Protocol.Abstract
 - 2026-12-11: Created.
 - 2026-12-11: touches adds Surl.Composition's start file, which hands the tunnel endpoint its upgrader.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A tunnel connection upgrades to TLS through ITlsStreamUpgrader (Networking's TlsStreamUpgrader), so https, ftps and imaps serve inside the WireGuard tunnel
