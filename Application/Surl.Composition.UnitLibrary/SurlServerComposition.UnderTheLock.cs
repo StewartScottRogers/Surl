@@ -128,6 +128,7 @@ public static partial class SurlServerComposition
             ObliviousDohTarget = ObliviousDohComposition.ComposeTarget(commandLine, authentication.ObliviousDohPrivateKey),
             ObliviousDohProxy = ObliviousDohComposition.ComposeProxy(commandLine, CreateOriginTlsConnector(seams, allowedOrigins), seams.TimeProvider),
             UdpOriginConnector = new SocketUdpOriginConnector(allowedOrigins, seams.TimeProvider),
+            MasqueTunnel = MasqueTunnelComposition.Compose(commandLine, seams.TimeProvider, identifiersForServer("masque")),
             SshTcpForwarding = TcpForwardingComposition.Compose(commandLine, rule => CreateOriginConnector(seams, rule)),
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,
             SocksGssApiLogin = ComposeSocksGssApiLogin(authentication.Policy.Settings.KerberosAcceptor),
@@ -172,7 +173,7 @@ public static partial class SurlServerComposition
             servers,
             tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
                 .SavingInto(fileSystem, served.DataDirectory),
-            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState);
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 

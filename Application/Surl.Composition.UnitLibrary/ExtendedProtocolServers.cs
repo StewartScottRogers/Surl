@@ -152,7 +152,9 @@ public static class ExtendedProtocolServers
             services.ProxyAuthenticationPolicy,
             () => services.QuicCertificate.Certificate is { } certificate ? new MasqueServerCertificate(certificate.Chain, certificate.Key) : null,
             services.UdpOriginConnector ?? new InMemoryUdpOriginConnector(),
-            services.IdleTimeout)),
+            services.IdleTimeout,
+            services.MasqueTunnel?.Settings,
+            services.MasqueTunnel?.Listeners)),
         // The MCP server (ADR-0111, BL-978) at /mcp, since an mcp listen URL takes no path; mcps is TLS from the first byte
         // through TlsSchemes with ALPN http/1.1, so the one registration claims both schemes.
         new([McpProtocolServer.PlainScheme, McpProtocolServer.SecureScheme], services => new McpProtocolServer(

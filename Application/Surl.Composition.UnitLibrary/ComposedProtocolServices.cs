@@ -281,6 +281,12 @@ public sealed class ComposedProtocolServices(
     public IUdpOriginConnector? UdpOriginConnector { get; init; }
 
     /// <summary>
+    /// Gets the MASQUE proxy's CONNECT-IP tunnel (ADR-0216 decision 5, BL-2883): the addresses and the one listener factory of the listen URLs on the
+    /// proxy address; <see langword="null"/> when the instance serves no <c>masque</c> listen URL.
+    /// </summary>
+    public MasqueTunnelComposition? MasqueTunnel { get; init; }
+
+    /// <summary>
     /// Gets the <c>direct-tcpip</c> forwarding the SSH server is given (ADR-0051 Amendment 3): the destinations a client may
     /// open channels to and the connector that reaches them; <see langword="null"/> without <c>--allow-tcp-forwarding</c>.
     /// </summary>

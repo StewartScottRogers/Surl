@@ -36,6 +36,9 @@ public sealed class ComposedServing : IAsyncDisposable
     /// <summary>The Privacy Pass issuer this instance hosts (ADR-0224), whose key ID the status line names when the key was made at start; <see langword="null"/> without one.</summary>
     internal PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; init; }
 
+    /// <summary>The MASQUE CONNECT-IP tunnel (BL-2883): listen URLs whose host is its proxy address bind inside it, others through the socket factory; <see langword="null"/> without a <c>masque</c> listen URL.</summary>
+    internal MasqueTunnelComposition? MasqueTunnel { get; init; }
+
     internal ComposedServing(
         SurlCommandLine commandLine,
         SurlServerCompositionSeams seams,
@@ -227,7 +230,7 @@ public sealed class ComposedServing : IAsyncDisposable
         CancellationToken cancellationToken)
     {
         var reporter = new ListenerStartReporter(
-            listenerFactory,
+            MasqueTunnel is { } tunnel ? new TunnelRoutingListenerFactory(listenerFactory, tunnel.Listeners) : listenerFactory,
             new ListenerStatusLine(StatusOutputOf(outputs)),
             commandLine.ListenUrls.Count,
             listenUrls =>

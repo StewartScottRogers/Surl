@@ -93,4 +93,4 @@ from 49152): `StartDatagramListenerAsync` gives an `IDatagramListener` (`MasqueT
 flows every session's `TunnelEndpoint.ListenUdp` feeds, one flow per inner address and port, whose replies leave through the same ordered send
 loop as TCP segments. UDP to a proxy address some datagram listen URL serves goes to the session's endpoint, which answers an unbound port with
 ICMP or ICMPv6 port unreachable; with none bound the tunnel answers it as before. A session that ends ends its flows. `MasqueProtocolServer` and `MasqueApplicationProtocol` take the optional
-`MasqueIpSettings` and `MasqueTunnelListeners` (built from the same settings); the composition and the options that set them are BL-2797's.
+`MasqueIpSettings` and `MasqueTunnelListeners` (built from the same settings); `Surl.Composition`'s `MasqueTunnelComposition` builds both from `--masque-address` and `--masque-client-address` (BL-2883) and its `TunnelRoutingListenerFactory` starts a listen URL whose host is the proxy address through `MasqueTunnelListeners` and every other through the socket factory; the instance's one HTTP server (and so its stores) serves both.

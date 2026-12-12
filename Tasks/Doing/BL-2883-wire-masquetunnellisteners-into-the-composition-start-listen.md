@@ -22,11 +22,13 @@ BL-2800 built MasqueTunnelListeners (Surl.Extended.Protocol.Masque) and gave Mas
 
 ## Acceptance criteria
 
-- [ ] A listen URL with the MASQUE address as host is bound through MasqueTunnelListeners and any other through the socket factory (a test).
-- [ ] The instance shares its stores between the loopback and the tunnel listen URLs (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] A listen URL with the MASQUE address as host is bound through MasqueTunnelListeners and any other through the socket factory (a test).
+- [x] The instance shares its stores between the loopback and the tunnel listen URLs (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+Files: Application/Surl.Composition.UnitLibrary (MasqueTunnelComposition, DeferredTlsStreamUpgrader, TunnelRoutingListenerFactory, ComposedServing, ComposedProtocolServices, ExtendedProtocolServers, SurlServerComposition.UnderTheLock/Serving), tests MasqueTunnelCompositionTests. Coverage measured: Surl.Composition.UnitLibrary 100 line / 100 branch; Surl.Cli.Help.UnitLibrary 100/100. The tunnel's allowed ranges stay the loopback default.
 
 ## Log
 

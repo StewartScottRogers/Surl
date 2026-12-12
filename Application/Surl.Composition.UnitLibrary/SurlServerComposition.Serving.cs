@@ -57,7 +57,8 @@ public static partial class SurlServerComposition
         Surl.Protocol.Http.DpopRequirement? dpop = null,
         Surl.Protocol.Http.PrivacyPassIssuerEndpoint? privacyPassIssuer = null,
         Surl.Protocol.Http.PrivacyPassOriginRequirement? privacyPassOrigin = null,
-        Surl.WebDav.WebDavState? webDavState = null)
+        Surl.WebDav.WebDavState? webDavState = null,
+        MasqueTunnelComposition? masqueTunnel = null)
     {
         ServerTlsComposition tls;
         try
@@ -83,13 +84,14 @@ public static partial class SurlServerComposition
 
         var stores = composeStores(tls.Settings?.TlsSrpAccounts);
 
+        masqueTunnel?.TlsUpgrader.Use(tls.Settings);
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
             ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop, privacyPassIssuer, privacyPassOrigin, webDavState)]
             : servers;
         return new SurlServerStart(
-            null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints) { PrivacyPassIssuer = privacyPassIssuer });
+            null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints) { PrivacyPassIssuer = privacyPassIssuer, MasqueTunnel = masqueTunnel });
     }
 
     // --http3: the HTTP/3 server on every https listen URL's UDP side, sharing the scheme with the
