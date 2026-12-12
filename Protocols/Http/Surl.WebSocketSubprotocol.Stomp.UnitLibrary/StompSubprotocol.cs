@@ -11,7 +11,7 @@ namespace Surl.WebSocketSubprotocol.Stomp;
 /// <remarks>
 /// <para>
 /// <c>CONNECT</c> or <c>STOMP</c> is answered <c>CONNECTED</c> (<c>version:1.2</c>, <c>heart-beat</c>, <c>session</c>).
-/// <c>SUBSCRIBE</c> subscribes to the bus topic its <c>/topic/</c> destination names, as the <c>stomp://</c> server does, and each
+/// <c>SUBSCRIBE</c> subscribes to the bus topic or consumes the bus queue its <c>/topic/</c> or <c>/queue/</c> destination names, as the <c>stomp://</c> server does (a queue message goes to one subscriber, <c>ACK</c> settles it, <c>NACK</c> requeues it), and each
 /// message published there is a <c>MESSAGE</c>; <c>SEND</c> publishes. <c>UNSUBSCRIBE</c>, <c>ACK</c>, <c>NACK</c>, <c>BEGIN</c>,
 /// <c>COMMIT</c>, <c>ABORT</c> and <c>DISCONNECT</c> are served, and a <c>receipt</c> header on any of them is answered
 /// <c>RECEIPT</c>. A frame before <c>CONNECT</c> or a malformed one is answered <c>ERROR</c> and the connection is closed.
@@ -52,6 +52,6 @@ public sealed class StompSubprotocol : IWebSocketSubprotocol
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return new StompSession(context, bus.Connect(context.Account), random, heartBeatMilliseconds);
+        return new StompSession(context, bus, bus.Connect(context.Account), random, heartBeatMilliseconds);
     }
 }

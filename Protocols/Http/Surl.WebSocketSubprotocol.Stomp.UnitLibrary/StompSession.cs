@@ -5,6 +5,7 @@ using System.Threading.Channels;
 using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 using Surl.WebSocket;
+using MessageBusStore = Surl.MessageBus.MessageBus;
 
 namespace Surl.WebSocketSubprotocol.Stomp;
 
@@ -25,6 +26,7 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
     private const ulong IdMask = (1UL << 53) - 1;
 
     private readonly WebSocketSubprotocolContext context;
+    private readonly MessageBusStore bus;
     private readonly BusConnection busConnection;
     private readonly IIdentifierRandom random;
     private readonly long heartBeatMilliseconds;
@@ -34,6 +36,8 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
     private readonly Channel<StreamedMessage> streamed = Channel.CreateUnbounded<StreamedMessage>(new UnboundedChannelOptions { SingleReader = true });
     private readonly Task pump;
     private readonly Dictionary<string, Func<StompFrame, Task>> bodilessCommands;
+    private readonly Dictionary<long, StompOutstandingMessage> outstanding = [];
+    private long lastSequence;
     private bool connected;
     private int disposed;
 
@@ -41,12 +45,14 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
     /// Starts the session.
     /// </summary>
     /// <param name="context">What the connection tells the session.</param>
+    /// <param name="bus">The bus whose queues a <c>/queue/</c> destination names.</param>
     /// <param name="busConnection">The session's place on the bus; disposed with the session.</param>
     /// <param name="random">The seeded source of the session id and the message ids.</param>
     /// <param name="heartBeatMilliseconds">The heart-beat interval the server offers both ways; 0 for none.</param>
-    public StompSession(WebSocketSubprotocolContext context, BusConnection busConnection, IIdentifierRandom random, long heartBeatMilliseconds)
+    public StompSession(WebSocketSubprotocolContext context, MessageBusStore bus, BusConnection busConnection, IIdentifierRandom random, long heartBeatMilliseconds)
     {
         this.context = context;
+        this.bus = bus;
         this.busConnection = busConnection;
         this.random = random;
         this.heartBeatMilliseconds = heartBeatMilliseconds;
@@ -225,10 +231,7 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
         {
             if (IsLive(queued.Subscription))
             {
-                var frame = StompMessageFrames.ToMessageFrame(Show(NextId()), queued.Subscription, queued.Message);
-                await (frame is null
-                    ? FailAsync(StompErrors.Frame(StompErrors.NotText, "A message published on a subscribed destination is not text", null, null), InternalErrorClose)
-                    : SendAsync(frame));
+                await DeliverLiveAsync(queued);
             }
         }
         finally
@@ -237,5 +240,37 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
         }
     }
 
-    private sealed record StreamedMessage(StompSubscription Subscription, BusMessage Message);
+    // A queue message is outstanding from before its MESSAGE is sent, so an ACK that follows at once finds it; an auto
+    // subscription's is acknowledged once sent. One never sent (not text, or the send failed) goes back to the queue with the consumer.
+    private async Task DeliverLiveAsync(StreamedMessage queued)
+    {
+        var frame = StompMessageFrames.ToMessageFrame(queued.Destination, Show(NextId()), queued.Subscription, queued.Message);
+        if (frame is null)
+        {
+            await FailAsync(StompErrors.Frame(StompErrors.NotText, "A message published on a subscribed destination is not text", null, null), InternalErrorClose);
+
+            return;
+        }
+
+        if (queued.DeliveryTag is { } tag && queued.Subscription.RequiresAcknowledgement)
+        {
+            MarkOutstanding(frame.Header("message-id")!, queued.Subscription, tag);
+        }
+
+        await SendAsync(frame);
+        if (queued.DeliveryTag is { } sentTag && !queued.Subscription.RequiresAcknowledgement)
+        {
+            _ = queued.Subscription.Queue!.Acknowledge(sentTag);
+        }
+    }
+
+    private void MarkOutstanding(string messageId, StompSubscription subscription, long tag)
+    {
+        lock (gate)
+        {
+            outstanding[long.Parse(messageId, CultureInfo.InvariantCulture)] = new StompOutstandingMessage(++lastSequence, subscription, tag);
+        }
+    }
+
+    private sealed record StreamedMessage(StompSubscription Subscription, BusMessage Message, long? DeliveryTag, string Destination);
 }

@@ -42,11 +42,12 @@ internal static class StompMessageFrames
     /// <c>subscription</c>, <c>ack</c> under a client mode, <c>content-type</c> when known, <c>content-length</c>, then the bus
     /// headers that are not STOMP's own and hold no U+0000, and the body exact.
     /// </summary>
+    /// <param name="destination">The STOMP destination, <c>/topic/&lt;t&gt;</c> or <c>/queue/&lt;q&gt;</c>.</param>
     /// <param name="messageId">The message id.</param>
     /// <param name="subscription">The subscription it is delivered to.</param>
     /// <param name="message">The bus message.</param>
     /// <returns>The frame, or <see langword="null"/> when the body is not UTF-8, which a text message cannot carry.</returns>
-    public static StompFrame? ToMessageFrame(string messageId, StompSubscription subscription, BusMessage message)
+    public static StompFrame? ToMessageFrame(string destination, string messageId, StompSubscription subscription, BusMessage message)
     {
         if (!IsUtf8(message.Payload))
         {
@@ -55,7 +56,7 @@ internal static class StompMessageFrames
 
         var headers = new List<KeyValuePair<string, string>>
         {
-            new("destination", StompDestinationNames.ToDestination(new BusDestination(BusDestinationKind.Topic, message.Topic))),
+            new("destination", destination),
             new("message-id", messageId),
             new("subscription", subscription.Id),
         };

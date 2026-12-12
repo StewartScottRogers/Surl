@@ -22,10 +22,10 @@ BL-2767 built `v12.stomp` (`Surl.WebSocketSubprotocol.Stomp.UnitLibrary`) for `/
 
 ## Acceptance criteria
 
-- [ ] `SEND` to `/queue/<q>` puts the message on the bus queue and `SUBSCRIBE` to it gets each message as `MESSAGE` once the `RECEIPT` is out (tests).
-- [ ] `ack:client` and `ack:client-individual` settle as the `stomp://` server does, and `NACK` requeues; ending a subscription puts its unacknowledged messages back (tests).
-- [ ] A queue message sent over `v12.stomp` is received through `stomp://` and the reverse (a test on the shared bus).
-- [ ] The library stays at 100% line and branch coverage, `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `SEND` to `/queue/<q>` puts the message on the bus queue and `SUBSCRIBE` to it gets each message as `MESSAGE` once the `RECEIPT` is out (tests).
+- [x] `ack:client` and `ack:client-individual` settle as the `stomp://` server does, and `NACK` requeues; ending a subscription puts its unacknowledged messages back (tests).
+- [x] A queue message sent over `v12.stomp` is received through `stomp://` and the reverse (a test on the shared bus).
+- [x] The library stays at 100% line and branch coverage, `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
@@ -33,3 +33,4 @@ BL-2767 built `v12.stomp` (`Surl.WebSocketSubprotocol.Stomp.UnitLibrary`) for `/
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Built: queue SEND, SUBSCRIBE (consumer started after the RECEIPT), ACK/NACK (cumulative and individual, also in transactions), requeue on UNSUBSCRIBE and close. StompQueueTests added; a Surl.Composition test has a stomp:// client send to a v12.stomp subscriber. Library measured 100% line and branch (Measure-CodeQuality.ps1), CA1502 ok. ADR-0225 Log updated.

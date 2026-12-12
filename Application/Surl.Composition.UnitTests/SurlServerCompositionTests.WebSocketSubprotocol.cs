@@ -1,4 +1,5 @@
 using System.Text;
+using Surl.Cli;
 using Surl.MessageBus;
 
 namespace Surl.Composition;
@@ -114,6 +115,41 @@ public sealed partial class SurlServerCompositionTests
         await serve;
 
         StringAssert.Contains(Encoding.UTF8.GetString(connection.WrittenBytes), "destination:/topic/orders");
+    }
+
+    [TestMethod]
+    public async Task ComposeAsync_WsStompSubscriberToAQueue_ReceivesAMessageAStompClientSent()
+    {
+        var subscriber = new FakeConnection(
+            WebSocketUpgrade(
+                "v12.stomp",
+                "CONNECT\naccept-version:1.2\nhost:x\n\n\0",
+                "SUBSCRIBE\nid:0\ndestination:/queue/jobs\nreceipt:r1\n\n\0"),
+            holdsOpen: true);
+        var sender = new FakeConnection(
+            Encoding.ASCII.GetBytes("CONNECT\naccept-version:1.2\nhost:x\n\n\0SEND\ndestination:/queue/jobs\n\nfrom-stomp-server\0DISCONNECT\n\n\0"));
+        var seams = new StartTestSeams(new FakeListenerFactory
+        {
+            ConnectionsByScheme = new Dictionary<string, Task<FakeConnection>>
+            {
+                ["ws"] = Task.FromResult(subscriber),
+                ["stomp"] = Task.FromResult(sender),
+            },
+        });
+        var start = await SurlServerComposition.ComposeAsync(
+            CommandLineParser.Parse(["--ws-subprotocol", "v12.stomp", "--allow-anonymous", "ws://127.0.0.1:0/", "stomp://127.0.0.1:0/"], ["stomp"]).CommandLine!,
+            seams.Seams with { AreExtensionsTurnedOn = true },
+            TestContext.CancellationToken);
+        Assert.IsNull(start.Failure, start.Failure?.Lines[0]);
+        await using var serving = start.Serving!;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var serve = serving.ServeAsync(StartTestSeams.Outputs(TextWriter.Null), stop.Token);
+
+        await WaitForWrittenAsync(subscriber, "from-stomp-server");
+        await stop.CancelAsync();
+        await serve;
+
+        StringAssert.Contains(Encoding.UTF8.GetString(subscriber.WrittenBytes), "destination:/queue/jobs");
     }
 
     private async Task WaitForWrittenAsync(FakeConnection connection, string text)

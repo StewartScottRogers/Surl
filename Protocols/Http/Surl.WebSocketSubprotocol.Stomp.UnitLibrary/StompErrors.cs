@@ -23,7 +23,6 @@ internal static class StompErrors
     public const string MissingIdHeader = "Missing id header";
     public const string MissingTransactionHeader = "Missing transaction header";
     public const string UnknownDestination = "Unknown destination";
-    public const string QueueNotServed = "Queue destinations are not served";
     public const string AccessRefused = "Access refused";
     public const string DuplicateSubscriptionId = "Duplicate subscription id";
     public const string InvalidAckMode = "Invalid ack mode";

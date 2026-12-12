@@ -178,6 +178,21 @@ over `v12.stomp` and consume over `stomp://` or MQTT, or the reverse; `reset`, `
 
 ## Log
 
+- 2026-12-12 (BL-2904): `v12.stomp` serves `/queue/<q>` from the shared bus queues, as the `stomp://` server does, read against the STOMP
+  1.2 text ("SEND", "SUBSCRIBE", "ACK", "NACK", "MESSAGE"). This replaces the BL-2767 entry's "`/queue/` is not served" and "`ACK`/`NACK`
+  have no other effect" for queues; topics are unchanged. (1) A `SEND` declares the queue durable, after the `$queue/<q>` access
+  check (a refused account creates nothing), and publishes to it; a `SUBSCRIBE` declares it the same way and makes one consumer, started
+  after the `RECEIPT` is out, so a queue message goes to one subscriber of the queue across sessions and protocols. Refusals are the
+  topic ones: `Access refused`, `Too many subscriptions`, `Resource limit exceeded` (too many queues). (2) The `MESSAGE` names
+  `destination:/queue/<q>`; under `client` or `client-individual` it carries `ack`, and the message is outstanding before it is sent. An
+  `auto` message is acknowledged once sent; one that could not be sent (not text, or the write failed) is never acknowledged, so it goes
+  back to the queue with the consumer. (3) `ACK` settles the message its `id` names and, under `client`, every earlier one of that
+  subscription (earlier by the order sent, not by id, since ids are drawn at random); under `client-individual` that one alone. `NACK`
+  puts it back (requeue). An id naming nothing outstanding, or a topic message, takes effect as before: only the `RECEIPT`. Inside a
+  transaction an `ACK` or `NACK` is held, in order with the `SEND`s, until `COMMIT` and dropped at `ABORT`. (4) `UNSUBSCRIBE`, a close
+  and a disposed session end the subscription's consumer, which puts its unacknowledged messages back; a later `ACK` of one is ignored.
+  The `QueueNotServed` error text is gone. `StompSession` now also takes the `MessageBus` (for access checks and queue publishing).
+
 - 2026-12-12 (BL-2767): built `v12.stomp` (`Surl.WebSocketSubprotocol.Stomp.UnitLibrary`) after reading the STOMP 1.2 specification
   (`stomp/stomp-spec` `src/stomp-specification-1.2.md`, fetched raw on this date: "STOMP Frames" and its Augmented BNF, "Value Encoding",
   "Repeated Header Entries", "Header content-length", "CONNECT or STOMP Frame", "CONNECTED Frame", "Heart-beating", "SEND", "SUBSCRIBE",
