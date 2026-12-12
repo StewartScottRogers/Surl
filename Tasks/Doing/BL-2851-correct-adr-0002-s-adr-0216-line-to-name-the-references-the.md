@@ -26,9 +26,9 @@ The "Amended: decision 3's table by ADR-0216" line in `Documentation/Planning/De
 
 ## Acceptance criteria
 
-- [ ] The ADR-0216 line in ADR-0002 names exactly the project references the Masque `.csproj` holds when the task runs. If `Surl.TunnelIp` is not one of them, it says that BL-2689 adds it for CONNECT-IP's packet codecs.
-- [ ] The line says `ProtocolIsolationTests` allows Abstractions, Http3, Quic and TunnelIp, naming the test `ProtocolServers_IncludeTheMasqueServer_ReferencingOnlyAbstractionsHttp3QuicAndTunnelIp`.
-- [ ] No other line of ADR-0002 changes, and decision 3's table gains no row.
+- [x] The ADR-0216 line in ADR-0002 names exactly the project references the Masque `.csproj` holds when the task runs. If `Surl.TunnelIp` is not one of them, it says that BL-2689 adds it for CONNECT-IP's packet codecs.
+- [x] The line says `ProtocolIsolationTests` allows Abstractions, Http3, Quic and TunnelIp, naming the test `ProtocolServers_IncludeTheMasqueServer_ReferencingOnlyAbstractionsHttp3QuicAndTunnelIp`.
+- [x] No other line of ADR-0002 changes, and decision 3's table gains no row.
 
 ## Notes
 
