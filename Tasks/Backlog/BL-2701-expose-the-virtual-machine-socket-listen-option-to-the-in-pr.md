@@ -24,13 +24,19 @@ The end-to-end proof that bytes cross a VM socket needs a VM, so it stays in BL-
 
 ## Acceptance criteria
 
-- [ ] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`). A bad value is `surl`'s refusal as `SurlServerStartException`.
-- [ ] `StartServerSafetyCheck` accepts or refuses each VM address kind as ADR-0218 decides (tests in `StartServerSafetyCheckTests.cs`).
-- [ ] A test in `StartServerToolTests.cs` starts a server with the option in `arguments` through the test host's fake listeners.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the member.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both projects stay at 100% line and branch coverage.
+- [x] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`). A bad value is `surl`'s refusal as `SurlServerStartException`.
+- [x] `StartServerSafetyCheck` accepts or refuses each VM address kind as ADR-0218 decides (tests in `StartServerSafetyCheckTests.cs`).
+- [x] A test in `StartServerToolTests.cs` starts a server with the option in `arguments` through the test host's fake listeners.
+- [x] `Application/Surl.Api/CLAUDE.md` names the member.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and both projects stay at 100% line and branch coverage.
 
 ## Notes
+
+Checked against the code as it is now (2026-12-12); BL-2847 delivered it.
+- Member `SurlServerOptions.VmSocket` with XML doc; composed: `SurlServerArgumentsTests.Parse_VmSocket_ComposesWhatTheOptionComposes` and `Compose_VmSocketNotGiven_AddsNoVmSocketWord` (in `SurlServerArgumentsTests.WebDav.cs`). A bad value is a `SurlServerStartException`: gap filled with `SurlServerTests.StartAsync_AVmSocketThatDoesNotParse_IsRefusedAsSurlRefusesIt`; also the two combination refusals in `SurlServerTests.VmSocket.cs`.
+- Safety check: `StartServerSafetyCheckTests.FindRefusal_AVmSocket_IsAcceptedOnlyWhenItReachesThisPartitionUnlessTheHostAllowsIt` (9 endpoints) and `IsLocal_AVmSocketListenUrlOnALoopbackHost_IsFalseUnlessItReachesOnlyThisPartition`.
+- `StartServerToolTests.StartServer_LocalVsockInArguments_ReportsTheEndpointAndKeepsTheListenUrlAsTheBoundUrl` (fake listeners) and `StartServer_AVmSocketReachingAnotherPartition_IsRefusedWithoutAllowNonLoopback`; `ListServersToolTests.Handler_AServerOnAVsock_...`.
+- `Application/Surl.Api/CLAUDE.md` lines 201-205 name `SurlServerOptions.VmSocket` and `SurlServer.BoundVmSocket`.
 
 ## Log
 

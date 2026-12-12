@@ -24,11 +24,16 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The listen-urls prose names the option, its pairing, its platform scope and its access rule.
-- [ ] One example serves HTTP on a pipe, valid on every platform the examples run on.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The listen-urls prose names the option, its pairing, its platform scope and its access rule.
+- [x] One example serves HTTP on a pipe, valid on every platform the examples run on.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
+
+Checked against the code as it is now (2026-12-12); BL-2838/BL-2839 delivered it (ADR-0217 amendment 2).
+- Prose: `AiHelpProse.ListenUrls.cs` `--named-pipe` paragraph names the option, grammar, pairing (one listen URL, stream schemes, not with --unix-socket), Windows scope (exit 45 elsewhere), current-user-only access rule, Surl.Api members.
+- Example: `AiHelpExamples.Surl.cs` "Serve HTTP on a Windows named pipe" (runs over the fake listener factory on every platform) and "A named pipe and a Unix socket together"; both run in `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows`.
+- `AiHelpTextTests`, `AiHelpExamplesTests`, `CommandLineRunnerAiHelpTests` pass in the whole fast suite.
 
 ## Log
 
