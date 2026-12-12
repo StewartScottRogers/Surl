@@ -25,7 +25,7 @@ public sealed class MasqueFaultTests
         var server = await UnitTestMasque.StartAsync(client, Token, faults: new ScriptedFaultPlan(rule));
 
         client.Send(0, UnitTestMasque.Connect(client), fin: true);
-        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin, Token);
+        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin && server.Tunnels.Count > 0 && Applied(server).Count > 0, Token);
 
         var response = client.Response(0);
         Assert.AreEqual("503", response.Status);
@@ -45,7 +45,7 @@ public sealed class MasqueFaultTests
         var server = await UnitTestMasque.StartAsync(client, Token, faults: new ScriptedFaultPlan(ConnectRule("f1", FaultKind.Error) with { Reply = reply }));
 
         client.Send(0, UnitTestMasque.Connect(client), fin: true);
-        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin, Token);
+        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin && server.Tunnels.Count > 0, Token);
 
         Assert.AreEqual(reply.Trim(), client.Response(0).Status);
         Assert.IsEmpty(client.Response(0).Body);
@@ -156,7 +156,7 @@ public sealed class MasqueFaultTests
         var server = await UnitTestMasque.StartAsync(client, Token, faults: new ScriptedFaultPlan(ConnectRule("f4", FaultKind.Drop)));
 
         client.Send(0, UnitTestMasque.Connect(client));
-        await UnitTestMasque.UntilAsync(client, () => client.ResetCode(0) is not null, Token);
+        await UnitTestMasque.UntilAsync(client, () => client.ResetCode(0) is not null && Applied(server).Count > 0 && server.Tunnels.Count > 0, Token);
 
         Assert.AreEqual((ulong)Http3ErrorCode.RequestRejected, client.ResetCode(0));
         Assert.IsEmpty(client.StreamSent(0).Data);
@@ -191,7 +191,7 @@ public sealed class MasqueFaultTests
         var server = await UnitTestMasque.StartAsync(client, Token, faults: new ScriptedFaultPlan(ConnectRule("f1", FaultKind.Error) with { Reply = "502 no route" }));
 
         client.Send(0, UnitTestMasque.Connect(client, UnitTestMasque.IpPath, "connect-ip"), fin: true);
-        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin, Token);
+        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin && server.Tunnels.Count > 0, Token);
 
         Assert.AreEqual("502", client.Response(0).Status);
         Assert.AreEqual(MasqueTunnelEvent.ConnectIp, server.Tunnels.Single().TunnelKind);

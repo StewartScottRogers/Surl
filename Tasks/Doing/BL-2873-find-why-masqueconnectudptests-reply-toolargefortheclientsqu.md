@@ -22,10 +22,10 @@ Seen by BL-2799 (2026-12-12, ae729f2aa): the test failed once with `ArgumentOutO
 
 ## Acceptance criteria
 
-- [ ] The cause is written in this task's Notes, naming the code and the timing or boundary that triggers it.
-- [ ] If the defect is in production code, it is fixed with a test that fails without the fix. If it is in the test client, the client reads frames correctly at every boundary, with a test that feeds it the triggering split.
-- [ ] The test passes 200 runs in a row (`dotnet test --filter` in a loop), and the whole Masque test project passes 20 runs in a row.
-- [ ] Every library changed measures 100% line and branch with `Measure-CodeQuality.ps1`, CA1502 at most 10.
+- [x] The cause is written in this task's Notes, naming the code and the timing or boundary that triggers it.
+- [x] If the defect is in production code, it is fixed with a test that fails without the fix. If it is in the test client, the client reads frames correctly at every boundary, with a test that feeds it the triggering split.
+- [x] The test passes 200 runs in a row (`dotnet test --filter` in a loop), and the whole Masque test project passes 20 runs in a row.
+- [x] Every library changed measures 100% line and branch with `Measure-CodeQuality.ps1`, CA1502 at most 10.
 
 ## Notes
 
@@ -37,3 +37,4 @@ Fix: `ReadFrames` returns only whole frames and leaves an incomplete header or b
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Repeat runs after the fix: the single test 200 of 200, the whole Masque project 18 of 20 (two other tests, `MasqueFaultTests.Connect_DropRule_ResetsTheRequestStreamRejectedAndAnswersNothing` and `ConnectIp_ErrorRule_AnswersTheChosenStatusAndRefusesTheTunnel`, asserted on server events published after the client saw the reply; their waits now include the events), then 25 of 25. Not reproduced before the fix by looping; the cause is by inspection and the split tests.
