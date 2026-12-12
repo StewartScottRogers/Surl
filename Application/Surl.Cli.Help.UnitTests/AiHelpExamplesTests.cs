@@ -8,7 +8,7 @@ public sealed class AiHelpExamplesTests
 {
     // The file AiHelpExamplePrecondition.ConfigFileExists names.
     // The extended schemes the nats and s3 topics' examples serve, as surl registers them (BL-528, BL-421).
-    private static readonly string[] ExtendedSchemesServed = ["abfs", "abfss", "amqp", "amqp1", "amqp1s", "amqps", "az", "coap", "coaps", "dns", "grpc", "grpcs", "gs", "kafka", "kafkas", "mcp", "mcp+stdio", "mcps", "mqtt5", "mqtt5+ws", "mqtt5s", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "webtransport", "xmpp", "xmpps"];
+    private static readonly string[] ExtendedSchemesServed = ["abfs", "abfss", "amqp", "amqp1", "amqp1s", "amqps", "az", "coap", "coaps", "dns", "grpc", "grpcs", "gs", "kafka", "kafkas", "masque", "mcp", "mcp+stdio", "mcps", "mqtt5", "mqtt5+ws", "mqtt5s", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "webtransport", "xmpp", "xmpps"];
 
     private static readonly FakeConfigFileSource ExampleConfigFiles = new(("surl.cfg", "url = http://127.0.0.1:0/\n"));
 
@@ -18,7 +18,7 @@ public sealed class AiHelpExamplesTests
         string[] topics =
         [
             "overview", "listen-urls", "listen-urls", "surl", "surl", "surl", "content", "content", "content", "content", "auth", "auth", "auth", "auth", "mail", "mail", "messages", "proxy", "proxy", "testing", "testing", "testing", "testing", "tls", "tls", "tls", "tls",
-            "logging", "limits", "amqp", "amqp1", "azure-storage", "azure-storage", "coap", "dict", "dns", "ftp", "gopher", "grpc", "gs", "gs", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "imap", "kafka", "ldap", "mcp", "mcp", "mqtt", "mqtt5", "nats", "oci", "oci", "pop3", "redis", "rtsp", "s3", "s3", "smb", "smtp", "signalr", "socketio", "socks", "socks", "ssh", "ssh", "stomp", "telnet", "telnet", "tftp",
+            "logging", "limits", "amqp", "amqp1", "azure-storage", "azure-storage", "coap", "dict", "dns", "ftp", "gopher", "grpc", "gs", "gs", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "imap", "kafka", "ldap", "masque", "mcp", "mcp", "mqtt", "mqtt5", "nats", "oci", "oci", "pop3", "redis", "rtsp", "s3", "s3", "smb", "smtp", "signalr", "socketio", "socks", "socks", "ssh", "ssh", "stomp", "telnet", "telnet", "tftp",
             "websocket", "webtransport", "websocket", "xmpp", "xmpp", "extended", "control",
         ];
 

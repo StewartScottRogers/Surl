@@ -344,12 +344,13 @@ public sealed class ServerTlsCompositionTests
 
     [TestMethod]
     [DataRow("webtransport://127.0.0.1:0/", DisplayName = "webtransport")]
+    [DataRow("masque://127.0.0.1:0/", DisplayName = "masque")]
     [DataRow("dns://127.0.0.1:5300", "--dns-transport", "quic", DisplayName = "DNS over QUIC")]
     public void Compose_TlsSrpWithSelfSignedAndAQuicListenUrl_HasTheThrowawayCertificateForQuic(string listenUrl, params string[] options)
     {
         var commandLine = CommandLineParser.Parse(
             ["--tlsuser", "u", "--tlspassword", "p", "--self-signed", .. options, "https://127.0.0.1:0/", listenUrl],
-            ["dns", "webtransport"]).CommandLine!;
+            ["dns", "masque", "webtransport"]).CommandLine!;
 
         using var composition = ServerTlsComposition.Compose(DnsTransportComposition.ExpandDnsListenUrls(commandLine), TimeProvider.System);
 
@@ -426,6 +427,28 @@ public sealed class ServerTlsCompositionTests
         Assert.AreEqual(
             new ListenUrl("webtransport", "127.0.0.1", 0),
             ServerTlsComposition.FindListenUrlWithoutCertificate(ParseWithWebTransport("webtransport://127.0.0.1:0/")));
+    }
+
+    [TestMethod]
+    public void FindListenUrlWithoutCertificate_MasqueWithoutACertificate_IsTheMasqueListenUrlEvenUnderTlsSrp()
+    {
+        Assert.AreEqual(
+            new ListenUrl("masque", "127.0.0.1", 0),
+            ServerTlsComposition.FindListenUrlWithoutCertificate(ParseWithWebTransport("masque://127.0.0.1:0/")));
+        Assert.AreEqual(
+            new ListenUrl("masque", "127.0.0.1", 0),
+            ServerTlsComposition.FindListenUrlWithoutCertificate(
+                ParseWithWebTransport("--tlsuser", "u", "--tlspassword", "p", "https://127.0.0.1:0/", "masque://127.0.0.1:0/")));
+        Assert.IsNull(ServerTlsComposition.FindListenUrlWithoutCertificate(ParseWithWebTransport("--self-signed", "masque://127.0.0.1:0/")));
+    }
+
+    [TestMethod]
+    public void Compose_MasqueWithSelfSignedAndNoHttp3_HasTheThrowawayCertificateForQuic()
+    {
+        using var composition = ServerTlsComposition.Compose(ParseWithWebTransport("--self-signed", "masque://127.0.0.1:0/"), TimeProvider.System);
+
+        var quic = composition.QuicCertificate!;
+        Assert.AreEqual(composition.ThrowawayCertificateFingerprint, Convert.ToHexString(SHA256.HashData(quic.Chain[0].Span)));
     }
 
     [TestMethod]
@@ -548,7 +571,7 @@ public sealed class ServerTlsCompositionTests
             path => path == "conf" ? System.Text.Encoding.UTF8.GetBytes(groupFile) : []);
 
     private static SurlCommandLine ParseWithWebTransport(params string[] args) =>
-        CommandLineParser.Parse(args, ["webtransport"]).CommandLine ?? throw new AssertFailedException("The command line was refused.");
+        CommandLineParser.Parse(args, ["masque", "webtransport"]).CommandLine ?? throw new AssertFailedException("The command line was refused.");
 
     private static SurlCommandLine ParseWithNats(params string[] args) =>
         CommandLineParser.Parse(args, ["nats", "natss"]).CommandLine ?? throw new AssertFailedException("The command line was refused.");

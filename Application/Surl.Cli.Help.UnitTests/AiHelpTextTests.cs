@@ -14,7 +14,7 @@ public sealed partial class AiHelpTextTests
     private static readonly string[] AdrTopicNames =
     [
         "amqp", "amqp1", "auth", "azure-storage", "coap", "content", "control", "dict", "dns", "exit-codes", "extended", "ftp", "gopher", "grpc", "gs", "http", "imap", "kafka", "ldap", "limits", "listen-urls",
-        "logging", "mail", "mcp", "messages", "mqtt", "mqtt5", "nats", "oci", "pop3", "proxy", "redis", "rtsp", "s3", "security", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "surl", "telnet", "testing", "tftp", "tls", "websocket", "webtransport", "xmpp",
+        "logging", "mail", "masque", "mcp", "messages", "mqtt", "mqtt5", "nats", "oci", "pop3", "proxy", "redis", "rtsp", "s3", "security", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "surl", "telnet", "testing", "tftp", "tls", "websocket", "webtransport", "xmpp",
     ];
 
     // ADR-0046 decision 4's section headings, in order, on every topic page.
@@ -47,6 +47,7 @@ public sealed partial class AiHelpTextTests
         "| `listen-urls` | Listen URLs, ports and the Listening on line |",
         "| `logging` | Log levels, tracing and the log file |",
         "| `mail` | Mail domains, mailboxes and aliases |",
+        "| `masque` | MASQUE proxy over HTTP/3 protocol (extended) |",
         "| `mcp` | MCP over Streamable HTTP and over TLS protocol (extended) |",
         "| `messages` | Topics, queues and topic access |",
         "| `mqtt` | MQTT and MQTTS protocol |",
@@ -447,6 +448,19 @@ public sealed partial class AiHelpTextTests
 
         Assert.Contains("A `CONNECT` without a login is refused `401` unless `--allow-anonymous` is given", webTransport);
         Assert.DoesNotContain("as an HTTP request is", webTransport);
+    }
+
+    [TestMethod]
+    public void Answer_MasqueTopic_IsJudgedBySpecificationsAndNamesItsPortCertificateAndTargetRule()
+    {
+        var masque = AiHelpText.Answer("masque").Output;
+
+        Assert.Contains("judged by its specification, not by upstream curl", masque);
+        Assert.Contains("RFC 9298", masque);
+        Assert.Contains("The default port is 443.", masque);
+        Assert.Contains("a `masque` listen URL needs `--cert` or `--self-signed`, under TLS-SRP too", masque);
+        Assert.Contains("loopback addresses only, and never to its own end point", masque);
+        Assert.Contains("| `--proxy-allow-origin <address>` |", masque);
     }
 
     [TestMethod]

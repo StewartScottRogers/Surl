@@ -30,7 +30,7 @@ internal static class ProxyComposition
             rule = origin.AdmitsEveryAddress ? AllowedOriginRule.EveryAddress : rule.WithRange(origin.Network, origin.PrefixLength);
         }
 
-        var proxyListenUrls = commandLine.ProxyListenUrls.Concat(commandLine.ListenUrls.Where(listenUrl => listenUrl.Scheme.StartsWith("socks", StringComparison.Ordinal))).Distinct();
+        var proxyListenUrls = commandLine.ProxyListenUrls.Concat(commandLine.ListenUrls.Where(IsSocksOrMasqueListenUrl)).Distinct();
         foreach (var listenUrl in proxyListenUrls.Where(listenUrl => listenUrl.Port > 0))
         {
             rule = rule.WithProxyEndPoint(new IPEndPoint(AddressOf(listenUrl), listenUrl.Port));
@@ -39,9 +39,12 @@ internal static class ProxyComposition
         return rule.WithLaterProxyEndPoints(boundProxyEndPoints.Snapshot);
     }
 
-    /// <summary>Says whether a listen URL is served by a proxy: a <c>--proxy</c> one or a SOCKS one.</summary>
+    /// <summary>Says whether a listen URL is served by a proxy: a <c>--proxy</c> one, a SOCKS one or a MASQUE one (ADR-0216, BL-2690).</summary>
     internal static bool IsProxyListenUrl(ListenUrl listenUrl) =>
-        listenUrl.IsProxy || listenUrl.Scheme.StartsWith("socks", StringComparison.Ordinal);
+        listenUrl.IsProxy || IsSocksOrMasqueListenUrl(listenUrl);
+
+    private static bool IsSocksOrMasqueListenUrl(ListenUrl listenUrl) =>
+        listenUrl.Scheme.StartsWith("socks", StringComparison.Ordinal) || listenUrl.Scheme == "masque";
 
     /// <summary>The address a proxy listen URL names, or every address when its host is not one.</summary>
     internal static IPAddress AddressOf(ListenUrl listenUrl) =>

@@ -195,12 +195,12 @@ internal static class CommandLineOptions
         WithArgument<string>("proxy", 'x', OptionArgumentReader.ProxyListenUrlText, (c, _) => c,
             new("<listen URL>", "Add a proxy listener (repeatable)", ["proxy"], IsInShortList: false, Default: "none")),
         WithArgument<CommandLineAccount>("proxy-user", 'U', OptionArgumentReader.Account, (c, v) => c with { ProxyAccounts = [.. c.ProxyAccounts, v] },
-            new("<user:password>", "Add a proxy account (repeatable)", ["auth", "proxy", "socks"], IsInShortList: false, Default: "no login asked"))
+            new("<user:password>", "Add a proxy account (repeatable)", ["auth", "masque", "proxy", "socks"], IsInShortList: false, Default: "no login asked"))
             with { ArgumentHoldsSecret = true },
         WithArgument<string>("proxy-user-file", null, OptionArgumentReader.Path, (c, v) => c with { ProxyUserFile = v },
-            new("<file>", "Read proxy accounts from a file", ["auth", "proxy", "socks"], IsInShortList: false, Default: "none")),
+            new("<file>", "Read proxy accounts from a file", ["auth", "masque", "proxy", "socks"], IsInShortList: false, Default: "none")),
         WithArgument<ProxyAllowedOrigin>("proxy-allow-origin", null, OptionArgumentReader.AllowedOrigin, (c, v) => c with { ProxyAllowedOrigins = [.. c.ProxyAllowedOrigins, v] },
-            new("<address>", "Let the proxy reach more origins", ["proxy", "security", "socks"], IsInShortList: false, Default: "loopback only")),
+            new("<address>", "Let the proxy reach more origins", ["masque", "proxy", "security", "socks"], IsInShortList: false, Default: "loopback only")),
         WithArgument<IReadOnlyList<string>>("proxy-auth", null, OptionArgumentReader.AuthenticationMethods, (c, v) => c with { GivenProxyAuthenticationMethods = v },
             new("<methods>", "Methods the proxy accepts", ["auth", "proxy"], IsInShortList: false, Default: "digest,basic")),
         WithArgument<string>("unix-socket", null, OptionArgumentReader.Path,

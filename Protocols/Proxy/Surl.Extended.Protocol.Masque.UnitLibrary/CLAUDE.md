@@ -3,7 +3,7 @@
 An extended server (ADR-0083, ADR-0210 kind C): the MASQUE proxy of ADR-0216, over HTTP/3. Upstream curl has no
 MASQUE option, so it is judged by RFC 9298 (CONNECT-UDP), RFC 9297 (HTTP Datagrams and the Capsule Protocol), RFC 9220
 (extended CONNECT), RFC 9221 (QUIC DATAGRAM) and RFC 9209 (`Proxy-Status`), never by the Curl port, and its unit tests
-replay bytes written from those specifications. `SURL_EXTENSIONS=0` turns it off (when registered, BL-2690).
+replay bytes written from those specifications. `SURL_EXTENSIONS=0` turns it off.
 
 It references `Surl.Protocol.Abstractions`, `Surl.Http3` and `Surl.Quic`, and no other protocol server;
 `ProtocolIsolationTests` allows it those three and `Surl.TunnelIp` (for CONNECT-IP, BL-2689). It constructs no socket:

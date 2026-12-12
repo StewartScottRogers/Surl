@@ -504,6 +504,7 @@ public sealed class CommandLineRunnerExtendedProtocolTests
     [DataRow("stomps")]
     [DataRow("kafka")]
     [DataRow("kafkas")]
+    [DataRow("masque")]
     public async Task RunAsync_NatsSchemeWithTheSwitchAtZero_RefusesItAsAnUnknownScheme(string scheme)
     {
         using var output = new StringWriter();
@@ -643,6 +644,7 @@ public sealed class CommandLineRunnerExtendedProtocolTests
     [DataRow("stomps", 61614, new[] { "--self-signed" })]
     [DataRow("kafka", 9092, new string[0])]
     [DataRow("kafkas", 9093, new[] { "--self-signed" })]
+    [DataRow("masque", 443, new[] { "--self-signed" })]
     public async Task RunAsync_AmqpStompOrKafkaSchemeWithTheSwitchUnset_ListensAtItsDefaultPort(string scheme, int port, string[] options)
     {
         var factory = new FakeListenerFactory();
@@ -849,7 +851,7 @@ public sealed class CommandLineRunnerExtendedProtocolTests
 
         var schemes = runner.ComposeExtendedSchemes();
 
-        CollectionAssert.AreEqual(new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "mcp", "mcps", "mcp+stdio", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "webtransport", "xmpp", "xmpps" }, schemes.ToArray());
+        CollectionAssert.AreEqual(new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "mcp", "mcps", "mcp+stdio", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "webtransport", "xmpp", "xmpps" }, schemes.ToArray());
     }
 
     [TestMethod]

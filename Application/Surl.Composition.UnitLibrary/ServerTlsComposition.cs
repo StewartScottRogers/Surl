@@ -50,14 +50,16 @@ public sealed class ServerTlsComposition : IDisposable
     /// The listen URL schemes that require a certificate whatever the options, as a scheme TLS from
     /// the first byte does, though <see cref="TlsSchemes"/> does not list them: the extended
     /// <c>natss</c>, which starts in plain text and requires TLS before <c>CONNECT</c> (ADR-0113
-    /// decision 6), and the extended <c>webtransport</c>, which is UDP and QUIC, whose TLS 1.3 needs a
-    /// certificate from its first packet (BL-461). <see cref="RequiresCertificate"/> adds
+    /// decision 6), and the extended <c>webtransport</c> and <c>masque</c>, which are UDP and QUIC, whose TLS 1.3 needs a
+    /// certificate from its first packet (BL-461, BL-2690). <see cref="RequiresCertificate"/> adds
     /// <c>coaps</c> and <c>xmpp</c>, which require one only under some options, and under TLS-SRP
     /// <see cref="IsSecuredByTlsSrp"/> lifts the requirement from a TCP listener.
     /// </summary>
-    private static readonly HashSet<string> UpgradeRequiredSchemes = new(StringComparer.OrdinalIgnoreCase) { "natss", WebTransportScheme };
+    private static readonly HashSet<string> UpgradeRequiredSchemes = new(StringComparer.OrdinalIgnoreCase) { "natss", WebTransportScheme, MasqueScheme };
 
     private const string WebTransportScheme = "webtransport";
+
+    private const string MasqueScheme = "masque";
 
     private const string CoapsScheme = "coaps";
 
@@ -83,7 +85,7 @@ public sealed class ServerTlsComposition : IDisposable
 
     /// <summary>
     /// The same certificate as QUIC's TLS 1.3 and <c>coaps</c>' DTLS serve it, with <c>--http3</c>
-    /// (ADR-0082, decision 6) or a <c>webtransport</c>, <c>coaps</c> or DNS over QUIC listen URL,
+    /// (ADR-0082, decision 6) or a <c>webtransport</c>, <c>masque</c>, <c>coaps</c> or DNS over QUIC listen URL,
     /// under TLS-SRP too (ADR-0122 Amendment 5); <see langword="null"/> otherwise, and when no
     /// certificate is served.
     /// </summary>
@@ -129,11 +131,11 @@ public sealed class ServerTlsComposition : IDisposable
     /// to serve because neither <c>--cert</c> nor <c>--self-signed</c> was given (ADR-0032, section
     /// 10). A listen URL requires one when it is TLS from the first byte
     /// (<see cref="ListenUrl.IsImplicitTls"/>); when it is <c>natss</c> (ADR-0113 decision 6) or
-    /// <c>webtransport</c> (BL-461); when it is <c>coaps</c> and there is neither a <c>--user</c>
+    /// <c>webtransport</c> (BL-461) or <c>masque</c> (BL-2690); when it is <c>coaps</c> and there is neither a <c>--user</c>
     /// account nor a <c>--user-file</c> to give a pre-shared key (ADR-0087 decision 3); or when it is
     /// <c>xmpp</c> and neither <c>--allow-plaintext-auth</c> nor <c>--allow-anonymous</c> is given
     /// (ADR-0114 decision 2). Under TLS-SRP, which secures the TCP listeners without a certificate,
-    /// only a <c>webtransport</c>, <c>coaps</c> (requiring one as above) or DNS over QUIC listen URL
+    /// only a <c>webtransport</c>, <c>masque</c>, <c>coaps</c> (requiring one as above) or DNS over QUIC listen URL
     /// can be that one (ADR-0122 Amendment 5).
     /// </summary>
     /// <param name="commandLine">The parsed command line.</param>
@@ -144,7 +146,7 @@ public sealed class ServerTlsComposition : IDisposable
             : null;
 
     // Under TLS-SRP every TCP listener is secured without a certificate (ADR-0122 decisions 2 and 5);
-    // QUIC (webtransport, DNS over QUIC) and DTLS (coaps) are not TLS-SRP's, so they still need one.
+    // QUIC (webtransport, masque, DNS over QUIC) and DTLS (coaps) are not TLS-SRP's, so they still need one.
     private static bool IsSecuredByTlsSrp(SurlCommandLine commandLine, ListenUrl listenUrl) =>
         commandLine.ServesTlsSrp && !NeedsQuicCertificate(listenUrl);
 
@@ -412,9 +414,9 @@ public sealed class ServerTlsComposition : IDisposable
         SurlCommandLine commandLine, X509Certificate2 certificate, IReadOnlyList<X509Certificate2> intermediateCertificates) =>
         (commandLine.Http3 || commandLine.ListenUrls.Any(NeedsQuicCertificate)) ? QuicServerCertificate.From(certificate, intermediateCertificates) : null;
 
-    // webtransport, coaps, and the datagram side of dns that is TLS from the first byte (DNS over QUIC, BL-1019).
+    // webtransport, masque (BL-2690), coaps, and the datagram side of dns that is TLS from the first byte (DNS over QUIC, BL-1019).
     private static bool NeedsQuicCertificate(ListenUrl listenUrl) =>
-        listenUrl.Scheme is WebTransportScheme or CoapsScheme
+        listenUrl.Scheme is WebTransportScheme or MasqueScheme or CoapsScheme
         || (listenUrl.Scheme == "dns" && listenUrl.IsImplicitTls && listenUrl.OnlyTransport == ListenTransport.Datagrams);
 
     private static IEnumerable<IDisposable> OwnedKey(QuicServerCertificate? quicCertificate) =>

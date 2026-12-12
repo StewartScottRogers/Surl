@@ -35,6 +35,7 @@ public sealed class HelpTextTests
         " limits         Connection, time and size limits",
         " logging        Log levels, tracing and the log file",
         " mail           Mail domains, mailboxes and aliases",
+        " masque         MASQUE proxy over HTTP/3 protocol (extended)",
         " mcp            MCP over Streamable HTTP and over TLS protocol (extended)",
         " messages       Topics, queues and topic access",
         " mqtt           MQTT and MQTTS protocol",
@@ -341,10 +342,10 @@ public sealed class HelpTextTests
             "This is not the full help; this menu is split into categories.",
             "Use \"--help category\" to get an overview of all categories, which are:",
             "amqp, amqp1, auth, azure-storage, coap, content, dict, dns, ftp, gopher, grpc,",
-            "gs, http, imap, kafka, ldap, limits, logging, mail, mcp, messages, mqtt,",
-            "mqtt5, nats, oci, pop3, proxy, redis, rtsp, s3, security, signalr, smb, smtp,",
-            "socketio, socks, ssh, stomp, surl, telnet, testing, tftp, tls, websocket,",
-            "webtransport, xmpp.",
+            "gs, http, imap, kafka, ldap, limits, logging, mail, masque, mcp, messages,",
+            "mqtt, mqtt5, nats, oci, pop3, proxy, redis, rtsp, s3, security, signalr, smb,",
+            "smtp, socketio, socks, ssh, stomp, surl, telnet, testing, tftp, tls,",
+            "websocket, webtransport, xmpp.",
             "Use \"--help all\" to list all options",
             "Use \"--help [option]\" to view documentation for a given option");
     }
@@ -1222,6 +1223,8 @@ public sealed class HelpTextTests
         ["imap"] = AllFive,
         ["kafka"] = AllFive,
         ["ldap"] = AllFive,
+        // MASQUE judges the proxy accounts (-U) only, never --user or --auth, as the proxy and SOCKS do.
+        ["masque"] = "",
         ["mcp"] = AllFive,
         ["mqtt"] = AccountsAndBothLoosenings,
         ["mqtt5"] = AllFive,

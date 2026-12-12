@@ -402,6 +402,17 @@ public sealed class ProxyCompositionTests
     }
 
     [TestMethod]
+    public void ComposeAllowedOriginRule_APositionalMasqueListenUrl_NeverAdmitsTheMasqueProxyItself()
+    {
+        var listenUrl = ListenUrlParser.Parse("masque://127.0.0.1:4433", ["masque"]).ListenUrl!;
+
+        var rule = ProxyComposition.ComposeAllowedOriginRule(new SurlCommandLine { ListenUrls = [listenUrl, new ListenUrl("http", "127.0.0.1", 8080)] }, new BoundProxyEndPoints());
+
+        Assert.IsFalse(rule.Admits(new IPEndPoint(IPAddress.Loopback, 4433)));
+        Assert.IsTrue(rule.Admits(new IPEndPoint(IPAddress.Loopback, 8080)));
+    }
+
+    [TestMethod]
     public void ComposeAllowedOriginRule_AProxyOnPortZeroBeforeItBinds_RefusesNoPort()
     {
         var rule = ProxyComposition.ComposeAllowedOriginRule(CommandLine("http://127.0.0.1:0"), new BoundProxyEndPoints());

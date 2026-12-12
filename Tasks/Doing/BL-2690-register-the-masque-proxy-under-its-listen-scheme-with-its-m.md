@@ -30,11 +30,11 @@ Follow the last extended server added, `Surl.Extended.Protocol.WebTransport`, st
 
 ## Acceptance criteria
 
-- [ ] The server is registered in `ExtendedProtocolServers.cs` with the shared datagram seam and origin rules. Its scheme and port are in `ExtendedSchemeDefaultPorts.cs`, with the source column ADR-0083 decision 7 requires. With `SURL_EXTENSIONS=0`, the scheme is `UnsupportedProtocol` (1) (a test).
-- [ ] `HelpCategories` has the row with its scheme. `AiHelpProse.Masque.cs` holds the topic's about text, with the sentence "judged by its specification, not by upstream curl" that ADR-0083 decision 8 requires. `AiHelpExamples.Masque.cs` holds an example, and the pinned topic list in `AiHelpTextTests` grows by `masque`.
-- [ ] `PeerDisclosureCoverageTests` names the server's peer-disclosure test class, which exists and passes: no exception text, resolved address, account name or version reaches a peer, and every refusal body is empty (ADR-0216 decision 7).
-- [ ] `CommandLineRunnerAiHelpTests`, `AiHelpTextTests` and `AiHelpFactsTests` pass.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] The server is registered in `ExtendedProtocolServers.cs` with the shared datagram seam and origin rules. Its scheme and port are in `ExtendedSchemeDefaultPorts.cs`, with the source column ADR-0083 decision 7 requires. With `SURL_EXTENSIONS=0`, the scheme is `UnsupportedProtocol` (1) (a test).
+- [x] `HelpCategories` has the row with its scheme. `AiHelpProse.Masque.cs` holds the topic's about text, with the sentence "judged by its specification, not by upstream curl" that ADR-0083 decision 8 requires. `AiHelpExamples.Masque.cs` holds an example, and the pinned topic list in `AiHelpTextTests` grows by `masque`.
+- [x] `PeerDisclosureCoverageTests` names the server's peer-disclosure test class, which exists and passes: no exception text, resolved address, account name or version reaches a peer, and every refusal body is empty (ADR-0216 decision 7).
+- [x] `CommandLineRunnerAiHelpTests`, `AiHelpTextTests` and `AiHelpFactsTests` pass.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
 
