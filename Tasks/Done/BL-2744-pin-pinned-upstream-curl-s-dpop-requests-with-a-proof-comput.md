@@ -8,7 +8,7 @@ depends-on: [BL-2741]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlSendsDpopProofsToSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2744 — Pin pinned upstream curl's DPoP requests, with a proof computed in the test, against surl --dpop-required
 
@@ -37,3 +37,4 @@ Oracle: the server is judged by RFC 9449 (ADR-0210, ADR-0223). The requests are 
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. UpstreamCurlSendsDpopProofsToSurlTests: 9 Integration tests pass against pinned curl 8.21.0
