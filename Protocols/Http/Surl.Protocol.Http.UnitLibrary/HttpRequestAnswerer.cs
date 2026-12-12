@@ -151,8 +151,13 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     // anonymous): a fault rule's chosen error, the upload limit, then method dispatch.
     private async Task<HttpAnswer> AnswerLetInRequestAsync(HttpRequest request, string? accountName, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
     {
-        var chosen = await FindChosenErrorAsync(request, accountName, challenges, readsRequestBody: true);
-        request = chosen.Request;
+        return await AnswerPastChosenErrorAsync(await FindChosenErrorAsync(request, accountName, challenges, readsRequestBody: true), accountName, challenges, cancellationToken);
+    }
+
+    // What follows the chosen-error step: its answer if it gave one, then the upload limit and the rest of method dispatch.
+    private async Task<HttpAnswer> AnswerPastChosenErrorAsync(ChosenError chosen, string? accountName, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
+    {
+        var request = chosen.Request;
         var refusal = chosen.Answer ?? RefuseUploadPastLimit(request, challenges);
         if (refusal is not null)
         {

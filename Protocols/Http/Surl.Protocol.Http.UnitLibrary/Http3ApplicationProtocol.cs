@@ -35,8 +35,9 @@ namespace Surl.Protocol.Http;
 /// <param name="dpop">The DPoP requirement (ADR-0223); null for none.</param>
 /// <param name="privacyPassIssuer">The Privacy Pass issuer (ADR-0224); null for none.</param>
 /// <param name="obliviousGateway">The Oblivious HTTP gateway (ADR-0215); null for none.</param>
+/// <param name="privacyPassOrigin">The Privacy Pass origin (ADR-0224): its chosen paths need a token; null for none.</param>
 internal sealed class Http3ApplicationProtocol(
-    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, CompressionDictionaryRules? compressionDictionaries = null, OtlpReceiver? otlpReceiver = null, DpopRequirement? dpop = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null, ObliviousGatewayEndpoint? obliviousGateway = null)
+    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, CompressionDictionaryRules? compressionDictionaries = null, OtlpReceiver? otlpReceiver = null, DpopRequirement? dpop = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null, ObliviousGatewayEndpoint? obliviousGateway = null, PrivacyPassOriginRequirement? privacyPassOrigin = null)
     : IQuicApplicationProtocol
 {
     private volatile bool hasStarted;
@@ -64,6 +65,7 @@ internal sealed class Http3ApplicationProtocol(
         var answerer = new HttpRequestAnswerer(context, contentStore, dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, dpop, context), scriptedResponses: scriptedResponses, webDav: webDav, eventStreams: eventStreams, resumableUploads: resumableUploads, otlpReceiver: otlpReceiver, privacyPassIssuer: privacyPassIssuer);
         IHttpRequestHandler handler = openIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, openIdProvider, context);
         handler = privacyPassIssuer is null ? handler : new PrivacyPassDirectoryHandler(handler, answerer, privacyPassIssuer);
+        handler = privacyPassOrigin is null ? handler : new PrivacyPassOriginHandler(handler, answerer, privacyPassOrigin);
         handler = compressionDictionaries is null ? handler : new CompressionDictionaryHandler(handler, compressionDictionaries);
         var options = new Http3ServerOptions { ServerFieldValue = HttpResponseHead.ServerName };
         IHttpRequestHandler decorated = new ResponseHeaderHandler(new CookieHandler(handler, cookies, context), responseHeaders ?? []);

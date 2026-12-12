@@ -91,6 +91,9 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
     /// <summary>The Privacy Pass issuer the HTTP/3 server is given (ADR-0224); null for none.</summary>
     public PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; set; }
 
+    /// <summary>The Privacy Pass origin the HTTP/3 server is given (ADR-0224); null for none.</summary>
+    public PrivacyPassOriginRequirement? PrivacyPassOrigin { get; set; }
+
     public ObliviousGatewayEndpoint? ObliviousGateway { get; set; }
 
     /// <summary>Where the exchange publishes its events; null leaves the context's own publisher.</summary>
@@ -132,7 +135,7 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
         if (ProtocolServerPolicy is { } policy)
         {
             Clock = Time;
-            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, Dpop = Dpop, WebDav = WebDav, EventStreams = EventStreams, OtlpReceiver = OtlpReceiver, PrivacyPassIssuer = PrivacyPassIssuer, ObliviousGateway = ObliviousGateway }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
+            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, Dpop = Dpop, WebDav = WebDav, EventStreams = EventStreams, OtlpReceiver = OtlpReceiver, PrivacyPassIssuer = PrivacyPassIssuer, PrivacyPassOrigin = PrivacyPassOrigin, ObliviousGateway = ObliviousGateway }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
             return Serving;
         }
 

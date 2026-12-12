@@ -1,0 +1,114 @@
+using System.Globalization;
+using System.Text;
+using Surl.HttpMessage;
+using Surl.HttpServing;
+using Surl.PrivacyPass;
+
+namespace Surl.Protocol.Http;
+
+/// <summary>
+/// How the answerer serves a Privacy Pass origin (ADR-0224 decision 4, with the corrections its Log records from RFC 9577): a chosen path is
+/// answered after the fault rules and before the routes, with no login, and only a request whose token verifies and is unspent goes on.
+/// </summary>
+internal sealed partial class HttpRequestAnswerer
+{
+    private const string PrivateTokenRequiredText = "private token required";
+
+    private const string PrivateTokenMemoryFullText = "private token memory full";
+
+    // A chosen path: a fault rule's chosen error first (a chosen status or a drop answers in place of the challenge and spends no
+    // token), then the challenge or the token's judgement, then, for a token that was accepted, everything past the faults as an
+    // anonymous caller: the upload limit, the routes and the content store. The login is never asked (ADR-0224: a token replaces it).
+    internal async Task<HttpAnswer> AnswerPrivateTokenPathAsync(HttpRequest request, PrivacyPassOriginRequirement origin, CancellationToken cancellationToken)
+    {
+        var chosen = await FindChosenErrorAsync(request, accountName: null, verdictValues: [], readsRequestBody: true);
+        if (chosen.Answer is not null)
+        {
+            return chosen.Answer;
+        }
+
+        return JudgePrivateToken(chosen.Request, origin) ?? await AnswerPastChosenErrorAsync(chosen, accountName: null, challenges: [], cancellationToken);
+    }
+
+    // Null when the token was accepted and spent; otherwise the answer that refuses the request.
+    private HttpAnswer? JudgePrivateToken(HttpRequest request, PrivacyPassOriginRequirement origin)
+    {
+        var host = FieldValue(request, "Host") ?? request.Authority ?? string.Empty;
+        if (!TokenChallengeBuilder.TryBuild(origin.IssuerName ?? host, RequestPath(request.Target), host, out var challenge))
+        {
+            return Refuse(request, HttpStatus.BadRequest, null, [], $"{request.Method} {request.Target}: the request names no usable host, so no Privacy Pass challenge can be made");
+        }
+
+        var fieldValue = FieldValue(request, "Authorization");
+        if (fieldValue is null || !NamesPrivateTokenScheme(fieldValue))
+        {
+            return PrivateTokenChallenge(request, origin, challenge!, "challenge sent");
+        }
+
+        if (!PrivateTokenHeaders.TryReadAuthorization(fieldValue, out var tokenBytes))
+        {
+            return PrivateTokenChallenge(request, origin, challenge!, "token refused (malformed)");
+        }
+
+        var result = origin.Checker.Check(tokenBytes, challenge!);
+        if (result != TokenCheckResult.Accepted)
+        {
+            return PrivateTokenChallenge(request, origin, challenge!, $"token refused ({PrivacyPassTokenChecker.ReasonName(result)})");
+        }
+
+        return SpendPrivateToken(request, origin, challenge!, tokenBytes);
+    }
+
+    // The token passed every check, so it parses; a nonce already spent is the last refusal, and a full set is not the client's fault.
+    private HttpAnswer? SpendPrivateToken(HttpRequest request, PrivacyPassOriginRequirement origin, TokenChallenge challenge, byte[] tokenBytes)
+    {
+        Token.TryParse(tokenBytes, out var token);
+        switch (origin.SpentTokens.Spend(token!.Nonce))
+        {
+            case PrivacyPassSpendOutcome.AlreadySpent:
+                return PrivateTokenChallenge(request, origin, challenge, "token refused (already-spent)");
+            case PrivacyPassSpendOutcome.Full:
+                context.Log.Note($"{request.Method} {request.Target}: 503, the Privacy Pass spent set is full ({PrivacyPassSpentTokens.Capacity} nonces); a valid token was not served");
+
+                return PrivateTokenAnswer(request, HttpStatus.ServiceUnavailable, PrivateTokenMemoryFullText, []);
+            default:
+                context.Log.Note($"{request.Method} {request.Target}: Privacy Pass token accepted");
+
+                return null;
+        }
+    }
+
+    // The 401 is the same whatever the reason; the reason is in the exchange log only, so the answer teaches a client nothing.
+    private HttpAnswer PrivateTokenChallenge(HttpRequest request, PrivacyPassOriginRequirement origin, TokenChallenge challenge, string what)
+    {
+        context.Log.Note($"{request.Method} {request.Target}: 401, Privacy Pass {what}");
+
+        return PrivateTokenAnswer(request, HttpStatus.Unauthorized, PrivateTokenRequiredText, [PrivateTokenHeaders.FormatChallenge(challenge, origin.TokenKey)]);
+    }
+
+    // A 4xx or 5xx with a fixed text and no-store; a request that announced a body, never read, closes the connection as a refused login does.
+    private HttpAnswer PrivateTokenAnswer(HttpRequest request, HttpStatus status, string text, IReadOnlyList<string> challenges)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        List<KeyValuePair<string, string>> fields =
+        [
+            new("Date", FormatHttpDate(Now())),
+            new("Server", HttpResponseHead.ServerName),
+            new("Content-Type", HttpErrorText.ContentType),
+            new("Content-Length", bytes.Length.ToString(CultureInfo.InvariantCulture)),
+            new("Cache-Control", "no-store"),
+        ];
+        var body = request.Method == "HEAD" ? HttpAnswerBody.None : new HttpAnswerBody.Bytes(bytes);
+
+        return new HttpAnswer(status, AddChallenges(fields, challenges), body, IsRefusal: request.Body.IsAnnounced, LeavesRequestBodyUnread: false);
+    }
+
+    // The scheme word of an Authorization field, compared without case (RFC 9110 section 11.1).
+    private static bool NamesPrivateTokenScheme(string fieldValue)
+    {
+        var end = fieldValue.AsSpan().IndexOfAny(' ', '\t');
+        var scheme = end < 0 ? fieldValue.AsSpan() : fieldValue.AsSpan(0, end);
+
+        return scheme.Equals(PrivateTokenHeaders.Scheme, StringComparison.OrdinalIgnoreCase);
+    }
+}

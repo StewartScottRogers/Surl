@@ -273,6 +273,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; init; }
 
     /// <summary>
+    /// The Privacy Pass origin (ADR-0224): each chosen path is answered <c>401</c> with a <c>PrivateToken</c> challenge until a request carries a valid,
+    /// unspent token, after a fault rule's chosen error and before the login and the routes; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public PrivacyPassOriginRequirement? PrivacyPassOrigin { get; init; }
+
+    /// <summary>
     /// The Oblivious HTTP gateway (ADR-0215): outside every other handler, it answers its paths without a login and answers the request sealed in a POST through them all;
     /// <see langword="null"/> for none, which leaves every answer unchanged.
     /// </summary>
@@ -380,6 +386,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     {
         IHttpRequestHandler inner = OpenIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, OpenIdProvider, context);
         inner = PrivacyPassIssuer is null ? inner : new PrivacyPassDirectoryHandler(inner, answerer, PrivacyPassIssuer);
+        inner = PrivacyPassOrigin is null ? inner : new PrivacyPassOriginHandler(inner, answerer, PrivacyPassOrigin);
         inner = CompressionDictionaries is null ? inner : new CompressionDictionaryHandler(inner, CompressionDictionaries);
 
         var decorated = new ResponseHeaderHandler(
