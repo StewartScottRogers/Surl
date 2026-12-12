@@ -8,7 +8,7 @@ depends-on: [BL-2759]
 touches: [Documentation/Conformance/Extended/Grpc.md, Documentation/Planning/Decisions/ADR-0002-mirror-the-curl-ports-project-map.md]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2870 — Record the gRPC server's Surl.HttpMessage reference and its gRPC-Web matrix rows
 
@@ -32,3 +32,4 @@ ADR-0116 amendment 2 (BL-2757), decisions 10 to 14, and FR-100. Add one "Amended
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. gRPC server's Surl.HttpMessage reference recorded in ADR-0002; 24 gRPC-Web matrix rows added to Grpc.md
