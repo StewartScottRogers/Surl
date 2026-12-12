@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using Surl.Cli;
+using Surl.Composition.Stores;
 using Surl.Cryptography.BlindRsa;
 using Surl.Output;
 using Surl.PrivacyPass;
@@ -93,6 +94,28 @@ internal static class PrivacyPassComposition
             : new PrivacyPassOriginRequirement(trusted!, commandLine.RequirePrivateTokenPaths, commandLine.PrivacyPassIssuerName);
 
         return new PrivacyPassComposed(issuer, origin);
+    }
+
+    /// <summary>
+    /// Makes the <c>privacy_pass</c> store (ADR-0224 decision 6, BL-2810), held only by an instance that is an issuer or an origin. A seeded
+    /// instance draws <c>mint_token</c>'s nonces and salts from the seeded <c>nonce</c> stream, so they repeat.
+    /// </summary>
+    /// <param name="composed">The issuer and the origin the instance holds.</param>
+    /// <param name="seed"><c>--privacy-pass-seed</c>, or <see langword="null"/>.</param>
+    /// <param name="events">Where the store's changes are published.</param>
+    /// <returns>The store, or <see langword="null"/> when the instance is neither an issuer nor an origin.</returns>
+    internal static DelegateStoreAdapter? ComposeStore(PrivacyPassComposed composed, long? seed, ISurlEventPublisher events)
+    {
+        if (composed.Issuer is null && composed.Origin is null)
+        {
+            return null;
+        }
+
+        IPrivacyPassRandom random = seed is { } given
+            ? new SeededPrivacyPassRandom(given, SeededPrivacyPassRandom.NonceLabel)
+            : new CryptographicPrivacyPassRandom();
+
+        return new PrivacyPassStore(composed, random, events).ToStore();
     }
 
     /// <summary>The status line that names the issuer's key ID, made when the key did not come from a file (so a test can match it to a <c>token-key</c>).</summary>

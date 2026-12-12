@@ -3,6 +3,7 @@ using System.Text;
 using Surl.HttpMessage;
 using Surl.HttpServing;
 using Surl.PrivacyPass;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Protocol.Http;
 
@@ -42,18 +43,18 @@ internal sealed partial class HttpRequestAnswerer
         var fieldValue = FieldValue(request, "Authorization");
         if (fieldValue is null || !NamesPrivateTokenScheme(fieldValue))
         {
-            return PrivateTokenChallenge(request, origin, challenge!, "challenge sent");
+            return PrivateTokenChallenge(request, origin, challenge!, refusedFor: null);
         }
 
         if (!PrivateTokenHeaders.TryReadAuthorization(fieldValue, out var tokenBytes))
         {
-            return PrivateTokenChallenge(request, origin, challenge!, "token refused (malformed)");
+            return PrivateTokenChallenge(request, origin, challenge!, "malformed");
         }
 
         var result = origin.Checker.Check(tokenBytes, challenge!);
         if (result != TokenCheckResult.Accepted)
         {
-            return PrivateTokenChallenge(request, origin, challenge!, $"token refused ({PrivacyPassTokenChecker.ReasonName(result)})");
+            return PrivateTokenChallenge(request, origin, challenge!, PrivacyPassTokenChecker.ReasonName(result));
         }
 
         return SpendPrivateToken(request, origin, challenge!, tokenBytes);
@@ -66,22 +67,27 @@ internal sealed partial class HttpRequestAnswerer
         switch (origin.SpentTokens.Spend(token!.Nonce))
         {
             case PrivacyPassSpendOutcome.AlreadySpent:
-                return PrivateTokenChallenge(request, origin, challenge, "token refused (already-spent)");
+                return PrivateTokenChallenge(request, origin, challenge, "already-spent");
             case PrivacyPassSpendOutcome.Full:
                 context.Log.Note($"{request.Method} {request.Target}: 503, the Privacy Pass spent set is full ({PrivacyPassSpentTokens.Capacity} nonces); a valid token was not served");
+                PublishPrivacyPass(request, PrivacyPassAction.TokenRefused, origin.TokenKey, "memory-full");
 
                 return PrivateTokenAnswer(request, HttpStatus.ServiceUnavailable, PrivateTokenMemoryFullText, []);
             default:
                 context.Log.Note($"{request.Method} {request.Target}: Privacy Pass token accepted");
+                PublishPrivacyPass(request, PrivacyPassAction.TokenAccepted, origin.TokenKey, string.Empty);
+                context.Events.Publish(new StoreChangedEvent(PrivacyPassOriginRequirement.StoreName, StoreChange.Written, $"spent/{origin.SpentTokens.Count}", null, context.ExchangeId));
 
                 return null;
         }
     }
 
-    // The 401 is the same whatever the reason; the reason is in the exchange log only, so the answer teaches a client nothing.
-    private HttpAnswer PrivateTokenChallenge(HttpRequest request, PrivacyPassOriginRequirement origin, TokenChallenge challenge, string what)
+    // The 401 is the same whatever the reason; the reason is in the exchange log and the event only, so the answer teaches a client nothing.
+    // No refusal reason means no token was offered: the challenge is the answer.
+    private HttpAnswer PrivateTokenChallenge(HttpRequest request, PrivacyPassOriginRequirement origin, TokenChallenge challenge, string? refusedFor)
     {
-        context.Log.Note($"{request.Method} {request.Target}: 401, Privacy Pass {what}");
+        context.Log.Note($"{request.Method} {request.Target}: 401, Privacy Pass {(refusedFor is null ? "challenge sent" : $"token refused ({refusedFor})")}");
+        PublishPrivacyPass(request, refusedFor is null ? PrivacyPassAction.ChallengeSent : PrivacyPassAction.TokenRefused, origin.TokenKey, refusedFor ?? string.Empty);
 
         return PrivateTokenAnswer(request, HttpStatus.Unauthorized, PrivateTokenRequiredText, [PrivateTokenHeaders.FormatChallenge(challenge, origin.TokenKey)]);
     }

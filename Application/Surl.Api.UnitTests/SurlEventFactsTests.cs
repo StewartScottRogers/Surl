@@ -27,6 +27,7 @@ public sealed class SurlEventFactsTests
         [new ClientHintRuleAppliedEvent(9, "http", "/", 1, "f", "v", "/a"), SurlEventKind.ClientHintRuleApplied, 9L],
         [new ObliviousRequestEvent(7, "http", "https", "GET", "a.test", "/x", 200), SurlEventKind.ObliviousRequest, 7L],
         [new PeerRefusedEvent("vsock://x", "http", null, PeerRefusedEvent.PeerUnreadable), SurlEventKind.PeerRefused, null],
+        [new PrivacyPassEvent(5, PrivacyPassAction.TokenAccepted, "/hello.txt", "AB", string.Empty), SurlEventKind.PrivacyPass, 5L],
         [new UnknownEvent(), null, null],
     ];
 

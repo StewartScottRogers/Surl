@@ -29,6 +29,7 @@ public sealed class ControlEventMemberWriterTests
         new ClientHintRuleAppliedEvent(8, "http", "/", 1, "f", "v", "/a"),
         new ObliviousRequestEvent(8, "http", "https", "GET", "a.test", "/x", 200),
         new PeerRefusedEvent("vsock://x", "http", VmSocketPeer.ForVsock(3, 4), PeerRefusedEvent.WrongVirtualMachine),
+        new PrivacyPassEvent(8, PrivacyPassAction.IssuanceRefused, "/privacy-pass/token-request", "AB", "unknown-key-id"),
     ];
 
     private static IEnumerable<Type> ExportedEventTypes() =>

@@ -129,6 +129,10 @@ internal sealed record ControlEventJson
     public string? Field { get; init; }
 
     public string? File { get; init; }
+
+    public string? Action { get; init; }
+
+    public string? KeyId { get; init; }
 }
 
 /// <summary>The answer to <c>GET /v1/events</c>.</summary>

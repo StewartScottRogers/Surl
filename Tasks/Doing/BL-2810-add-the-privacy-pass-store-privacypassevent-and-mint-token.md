@@ -22,9 +22,9 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] `PrivacyPassEvent` (`ChallengeSent`, `TokenIssued`, `IssuanceRefused`, `TokenAccepted`, `TokenRefused` with ADR-0224's reasons) is published once per case, with the exchange id, the path and the key ID, and holds no nonce, token, signature or private key (tests).
-- [ ] The `privacy-pass` store's five operations work as ADR-0224 decision 6 says: `mint_token` returns an `Authorization` value the origin accepts once; `forget_spent` lets it be spent again; reset empties the spent set, snapshot and restore keep it, none touches the key (tests).
-- [ ] The event reaches `Surl.Api`, `Surl.Mcp` and the control endpoint as ADR-0171 requires (tests).
+- [x] `PrivacyPassEvent` (`ChallengeSent`, `TokenIssued`, `IssuanceRefused`, `TokenAccepted`, `TokenRefused` with ADR-0224's reasons) is published once per case, with the exchange id, the path and the key ID, and holds no nonce, token, signature or private key (tests).
+- [x] The `privacy-pass` store's five operations work as ADR-0224 decision 6 says: `mint_token` returns an `Authorization` value the origin accepts once; `forget_spent` lets it be spent again; reset empties the spent set, snapshot and restore keep it, none touches the key (tests).
+- [x] The event reaches `Surl.Api`, `Surl.Mcp` and the control endpoint as ADR-0171 requires (tests).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
