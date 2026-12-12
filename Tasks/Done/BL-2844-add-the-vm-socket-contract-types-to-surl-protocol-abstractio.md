@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/VmSocketAddress.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/VmSocketPeer.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ListenUrl.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ListenerBindFailure.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2844 — Add the VM socket contract types to Surl.Protocol.Abstractions (ADR-0218)
 
@@ -30,3 +30,4 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. VM socket contract types added; Abstractions 100% line and branch, CRAP 9; ADR-0218 constants verified
