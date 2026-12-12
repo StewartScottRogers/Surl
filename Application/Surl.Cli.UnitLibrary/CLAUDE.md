@@ -163,8 +163,8 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   45 refusals, are `Surl.Networking`'s.
 - Windows named pipe (ADR-0217 decisions 1 and 3, BL-2838): `--named-pipe <name>` (category `surl`, `OptionArgumentReader.NamedPipeName`,
   read by `NamedPipeAddress.TryCreate`, so its refusal reasons are the address's) sets `SurlCommandLine.NamedPipe`, the last one winning,
-  and is read and refused on every platform. Only the binding is Windows-only. Serving it is composed by BL-2839; until then `Surl.Composition`
-  does not look at `ListenUrl.NamedPipe`.
+  and is read and refused on every platform. Only the binding is Windows-only. `SocketListenerFactory` binds it on Windows and every other
+  platform is refused at the bind with exit 45 (BL-2839; `Surl.Composition`'s `FormatBindFailure` words it).
 - Hyper-V socket and vsock (ADR-0218 decisions 1 and 2, BL-2846): `--vm-socket <endpoint>` (categories `surl` and `security`, `OptionArgumentReader.VmSocketEndpoint`,
   read by `VmSocketAddress.TryParse`, so its refusal reasons are the address's) sets `SurlCommandLine.VmSocket`, the last one winning, and is read and
   refused on every platform; `StreamEndpointCombination` also refuses it with `--unix-socket`, `--abstract-unix-socket` or `--named-pipe` (naming the

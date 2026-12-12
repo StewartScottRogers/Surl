@@ -22,7 +22,7 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 ## Acceptance criteria
 
-- [ ] surl and Surl.Api start a listener on a pipe via NamedPipeConnectionListener; BoundUrls keeps the listen URL; the event stream records the client as NamedPipePeer; a test on Windows connects with NamedPipeClientStream.
+- [x] surl and Surl.Api start a listener on a pipe via NamedPipeConnectionListener; BoundUrls keeps the listen URL; the event stream records the client as NamedPipePeer; a test on Windows connects with NamedPipeClientStream.
 
 ## Notes
 

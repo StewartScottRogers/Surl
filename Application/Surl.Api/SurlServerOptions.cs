@@ -22,6 +22,15 @@ public sealed class SurlServerOptions
     public IList<string> ListenUrls { get; } = [];
 
     /// <summary>
+    /// The Windows named pipe the one listen URL listens on instead of a TCP port (<c>--named-pipe</c>, ADR-0217), written
+    /// as <c>surl</c> reads it: a bare name (<c>surl-test</c>), a full one (<c>\\.\pipe\surl-test</c>), or <c>*</c> to have
+    /// a name chosen, which a test then reads from <see cref="SurlServer.BoundNamedPipe"/>. <see langword="null"/>, the
+    /// default, listens on TCP. The same refusals as the option hold (one listen URL, a stream scheme, not with
+    /// <c>--unix-socket</c>), and off Windows the start is refused as <see cref="SurlServerStartException"/> (exit 45).
+    /// </summary>
+    public string? NamedPipe { get; set; }
+
+    /// <summary>
     /// The test's own protocol servers (ADR-0124, decision 2), each served on every listen URL in
     /// <see cref="ListenUrls"/> that names its scheme, written <c>scheme://host:port</c> with the port (0 for an
     /// ephemeral one); none by default. Add only: a scheme an original or extended server claims, turned on or not,

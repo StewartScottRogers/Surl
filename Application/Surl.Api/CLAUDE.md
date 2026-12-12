@@ -193,6 +193,11 @@ measures it by name.
   `ArgumentException` naming the rule), reads it with the stand-in reply `500`, and `WithScopeOf`/`Read` put the real
   `reply` back; `ResponseOverrideHook.ToRule` does the same for an `AddOverride` error answer at a custom-scheme
   point (a refusal is a `HookFailedEvent`). Any custom scope in `AdditionalArguments` is refused (`surl`'s reader). `SurlProtocolServer.IsImplicitTls` (BL-2540, ADR-0203) marks each of its listen URLs `IsImplicitTls` in `CustomProtocolServers.Of`; the composition then needs a certificate (58 without) and secures the connection (`SurlServerTests.ProtocolServerImplicitTls.cs`).
+- Named pipe (BL-2839, ADR-0217 decisions 5 and 7): `SurlServerOptions.NamedPipe` (`string?`, composed as `--named-pipe` before `--control`) puts the
+  one listen URL on a Windows pipe; every refusal is `surl`'s (exit 2 for the grammar and the combination, 45 off Windows with
+  `(45) Windows named pipes exist only on Windows`, 45 for a pipe that exists). `BoundUrls` keeps the listen URL (`http://localhost/`) and
+  `SurlServer.BoundNamedPipe` is `\\.\pipe\<name>` with a `*` resolved (null with no pipe), taken from the bound listen URLs. Tests:
+  `SurlServerTests.NamedPipe.cs` (the real pipe is `[OSCondition(OperatingSystems.Windows)]`, the off-Windows refusal its excluded twin).
 - Control endpoint (BL-1176, ADR-0124 decision 7): `ControlListenUrl` and `ControlTokenFile` are composed as `--control` and `--control-token-file` (so every refusal is `surl`'s, a `SurlServerStartException`); `SurlServer.ControlUrl` is `ComposedServing.ControlListenUrl` once bound, null without them. The token file is read through `ReadStartFile`.
 - `SurlServerHostSeams.ReadStartFile` is handed to the composition's `ReadStartFile`, so tests
   give the files it reads in memory (`ApiTestSeams.StartFiles`), the `--user-file`, `--hostkey`,

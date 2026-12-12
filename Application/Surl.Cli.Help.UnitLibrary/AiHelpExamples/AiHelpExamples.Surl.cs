@@ -22,6 +22,13 @@ public static partial class AiHelpExamples
             ["Listening on http://localhost:80/ over unix://surl.sock"],
             [],
             ["curl --unix-socket surl.sock http://localhost/"]),
+        Serving(
+            "surl",
+            "Serve HTTP on a Windows named pipe",
+            ["--named-pipe", "surl-test", "http://localhost/"],
+            ["Listening on http://localhost:80/ over npipe:////./pipe/surl-test"],
+            [],
+            []),
         Refused(
             "surl",
             "A named pipe and a Unix socket together",

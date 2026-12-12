@@ -144,3 +144,18 @@ Decision 6 stands, read as "the process token's owner alone": no `Everyone`, no 
 what the account running `surl` already holds. Narrowing an elevated pipe to the user's own SID would need an explicit
 `PipeSecurity`; it is not offered now, and anyone who needs it files a task. The Windows test asserts the token's owner, and
 `Surl.Networking`'s `CLAUDE.md` and `NamedPipeConnectionListener`'s remarks say the same.
+
+## Amendment 2 (2026-12-12): help category and the two examples, decided in BL-2839
+
+Decided by Claude under Stewart's delegation.
+
+- **Help category.** `--named-pipe` stays in the `surl` category alone, as `--unix-socket` is; decision 1's "and `security`" is not done, for
+  neither option. The pipe's current-user-only rule is written in the `listen-urls` topic, where a reader looks for it, and the
+  `security` topic stays about what widens what a peer may do.
+- **Examples.** `AiHelpExamples` has "Serve HTTP on a Windows named pipe" (`--named-pipe surl-test`, the status line over
+  `npipe:////./pipe/surl-test`) and the refusal beside `--unix-socket`. Decision 10's other two - the exit 45 refusal off
+  Windows and the `*` name - are in the `listen-urls` prose instead: every example runs in `CommandLineRunnerAiHelpTests` over
+  a fake listener factory on every platform, which binds no pipe, so it can neither refuse off Windows nor choose a name, and an
+  example that did not run as shown would be untrue. The refusal is pinned by `CommandLineRunnerNamedPipeTests` (off Windows) and
+  `FormatBindFailure_NamedPipe_*`; the `*` name by `SurlServerTests.NamedPipe.cs` (Windows).
+- **Surl.Api.** `SurlServerOptions.NamedPipe` is composed as `--named-pipe`; `SurlServer.BoundNamedPipe` is the pipe's full name from the bound listen URLs.

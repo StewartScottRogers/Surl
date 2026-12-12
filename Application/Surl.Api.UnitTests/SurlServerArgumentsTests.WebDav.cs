@@ -1,3 +1,5 @@
+using Surl.Protocol.Abstractions;
+
 namespace Surl.Api;
 
 // BL-2654: SurlServerOptions.WebDav is --webdav (ADR-0213 decision 3).
@@ -12,6 +14,26 @@ public sealed partial class SurlServerArgumentsTests
         var actual = AssertComposesAsSurl(options, HttpListenUrl, "--webdav");
 
         Assert.IsTrue(actual.WebDav);
+    }
+
+    // BL-2839: SurlServerOptions.NamedPipe is --named-pipe (ADR-0217).
+    [TestMethod]
+    public void Parse_NamedPipe_ComposesWhatTheOptionComposes()
+    {
+        var options = ApiTestSeams.Options("http://localhost/");
+        options.NamedPipe = "*";
+
+        var actual = AssertComposesAsSurl(options, "http://localhost/", "--named-pipe", "*");
+
+        Assert.AreEqual(NamedPipeAddress.ChosenName, actual.NamedPipe?.Name);
+    }
+
+    [TestMethod]
+    public void Compose_NamedPipeNotGiven_AddsNoNamedPipeWord()
+    {
+        var arguments = SurlServerArguments.Compose(ApiTestSeams.Options(HttpListenUrl));
+
+        CollectionAssert.DoesNotContain(arguments.ToList(), "--named-pipe");
     }
 
     [TestMethod]

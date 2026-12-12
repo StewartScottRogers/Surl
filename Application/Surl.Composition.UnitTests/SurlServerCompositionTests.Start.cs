@@ -456,6 +456,20 @@ public sealed partial class SurlServerCompositionTests
     }
 
     [TestMethod]
+    [DataRow(ListenerBindFailure.NamedPipeUnsupported, "(45) Windows named pipes exist only on Windows")]
+    [DataRow(ListenerBindFailure.AddressInUse, @"(45) Could not bind \\.\pipe\surl-test: the pipe exists already")]
+    [DataRow(ListenerBindFailure.NamedPipeNameInvalid, @"(45) Could not bind \\.\pipe\surl-test: the pipe name is not valid")]
+    [DataRow(ListenerBindFailure.PermissionDenied, "(45) Could not bind http://localhost:80/: Permission denied")]
+    public void FormatBindFailure_NamedPipe_SaysWhyThePipeCouldNotBeBound(ListenerBindFailure failure, string expected)
+    {
+        var bindFailure = new ListenerBindException(
+            new ListenUrl("http", "localhost", 80) { NamedPipe = new NamedPipeAddress("surl-test") },
+            null, failure, null);
+
+        Assert.AreEqual(expected, SurlServerComposition.FormatBindFailure(bindFailure));
+    }
+
+    [TestMethod]
     public void FormatBindFailure_AbstractUnixSocketUnsupported_SaysOnlyLinux()
     {
         var bindFailure = new ListenerBindException(

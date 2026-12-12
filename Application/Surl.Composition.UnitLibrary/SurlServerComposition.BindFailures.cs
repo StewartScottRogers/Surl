@@ -54,6 +54,15 @@ public static partial class SurlServerComposition
             }
         }
 
+        if (listenUrl.NamedPipe is { } namedPipe)
+        {
+            var pipeMessage = FormatNamedPipeBindFailure(bindFailure.Failure, namedPipe);
+            if (pipeMessage is not null)
+            {
+                return pipeMessage;
+            }
+        }
+
         var address = bindFailure.EndPoint is IPEndPoint endPoint ? endPoint.Address.ToString() : listenUrl.Host;
         var bracketed = address.Contains(':', StringComparison.Ordinal) ? $"[{address}]" : address;
         return $"(45) Could not bind {listenUrl.Scheme}://{bracketed}:{listenUrl.Port}/: {DescribeBindFailure(bindFailure.Failure)}";
@@ -90,6 +99,15 @@ public static partial class SurlServerComposition
             + $" and this platform allows {UnixSocketBindRules.MaximumPathBytes(OperatingSystem.IsMacOS())}",
         ListenerBindFailure.AddressInUse => $"(45) Could not bind {unixSocket.Name}: the path exists already",
         ListenerBindFailure.AbstractUnixSocketUnsupported => "(45) Abstract Unix socket names exist only on Linux",
+        _ => null,
+    };
+
+    // ADR-0217, decisions 4 and 5: the refusals made when a named pipe is bound.
+    private static string? FormatNamedPipeBindFailure(ListenerBindFailure failure, NamedPipeAddress namedPipe) => failure switch
+    {
+        ListenerBindFailure.NamedPipeUnsupported => "(45) Windows named pipes exist only on Windows",
+        ListenerBindFailure.AddressInUse => $"(45) Could not bind {namedPipe.PipePath}: the pipe exists already",
+        ListenerBindFailure.NamedPipeNameInvalid => $"(45) Could not bind {namedPipe.PipePath}: the pipe name is not valid",
         _ => null,
     };
 
