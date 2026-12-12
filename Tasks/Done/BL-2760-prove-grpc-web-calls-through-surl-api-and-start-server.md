@@ -8,7 +8,7 @@ depends-on: [BL-2759]
 touches: [Application/Surl.Api.UnitTests/SurlServerTests.GrpcWeb.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2760 — Prove gRPC-Web calls through Surl.Api and start_server
 
@@ -36,3 +36,4 @@ Test-only, no host change. Both tests call over HTTP/1.1 (fake connection), buil
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. gRPC-Web unary calls are proven through Surl.Api (fake listener) and start_server/get_exchanges: message frame then 0x80 grpc-status 0 trailers frame
