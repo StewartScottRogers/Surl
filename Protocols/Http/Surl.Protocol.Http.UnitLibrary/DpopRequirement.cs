@@ -29,6 +29,12 @@ public sealed class DpopRequirement
         Checker = new DpopProofChecker(time, policy, replaySet);
     }
 
+    /// <summary>The name of the <c>dpop</c> store (ADR-0223 decision 7).</summary>
+    public static Surl.Protocol.Abstractions.StoreName StoreName { get; } = new("dpop");
+
+    /// <summary>What a proof may be signed with and how far its <c>iat</c> may be from the clock.</summary>
+    public DpopProofPolicy Policy => _policy;
+
     /// <summary>This instance's remembered <c>jti</c> values, which a reset forgets (ADR-0223 decision 7).</summary>
     public DpopReplaySet ReplaySet { get; }
 

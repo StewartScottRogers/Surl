@@ -27,6 +27,8 @@ internal sealed class DpopAuthenticationSession(IHttpAuthenticationSession inner
 
         if (string.Equals(scheme, "Bearer", StringComparison.OrdinalIgnoreCase))
         {
+            Publish(DpopEvent.TokenRefused, request, string.Empty, "bearer-not-allowed");
+
             return Refusal(InvalidToken, null);
         }
 
@@ -49,22 +51,57 @@ internal sealed class DpopAuthenticationSession(IHttpAuthenticationSession inner
 
         if (!result.IsValid)
         {
-            return result.Reason == DpopProofReason.NonceRequired
-                ? Refusal("use_dpop_nonce", [new("DPoP-Nonce", nonce!), new("Cache-Control", "no-store")])
-                : Refusal(InvalidProof, null);
+            return RefuseProof(request, result.Reason, nonce);
         }
+
+        PublishAcceptedProof(request, result.Thumbprint!);
 
         var bearer = request with { Fields = request.Fields.Select(field => IsField(field, "Authorization") ? new("Authorization", "Bearer " + token) : field).ToList() };
         var verdict = await inner.JudgeAsync(bearer, cancellationToken);
 
         if (verdict.Outcome != HttpAuthenticationOutcome.Proceed)
         {
+            Publish(DpopEvent.TokenRefused, request, result.Thumbprint!, "token-unknown");
+
             return Challenged(verdict, InvalidToken);
         }
 
-        return requirement.BoundThumbprints.Count == 0 || requirement.BoundThumbprints.Contains(result.Thumbprint!)
-            ? verdict
-            : Refusal(InvalidToken, null);
+        if (requirement.BoundThumbprints.Count == 0 || requirement.BoundThumbprints.Contains(result.Thumbprint!))
+        {
+            return verdict;
+        }
+
+        Publish(DpopEvent.TokenRefused, request, result.Thumbprint!, "token-key-mismatch");
+
+        return Refusal(InvalidToken, null);
+    }
+
+    private HttpAuthenticationVerdict RefuseProof(HttpAuthenticationRequest request, DpopProofReason reason, string? nonce)
+    {
+        Publish(DpopEvent.ProofRefused, request, string.Empty, reason.NameOf());
+
+        if (reason != DpopProofReason.NonceRequired)
+        {
+            return Refusal(InvalidProof, null);
+        }
+
+        Publish(DpopEvent.NonceIssued, request, string.Empty, string.Empty);
+
+        return Refusal("use_dpop_nonce", [new("DPoP-Nonce", nonce!), new("Cache-Control", "no-store")]);
+    }
+
+    // A remembered proof is a change to the dpop store: one event, named for how many proofs are now remembered (ADR-0223 decision 7).
+    private void PublishAcceptedProof(HttpAuthenticationRequest request, string thumbprint)
+    {
+        Publish(DpopEvent.ProofAccepted, request, thumbprint, string.Empty);
+        context.Events.Publish(new StoreChangedEvent(DpopRequirement.StoreName, StoreChange.Written, $"proofs/{requirement.ReplaySet.Count}", null, context.ExchangeId));
+    }
+
+    private void Publish(string action, HttpAuthenticationRequest request, string thumbprint, string reason)
+    {
+        var query = request.Target.IndexOf('?', StringComparison.Ordinal);
+
+        context.Events.Publish(new DpopEvent(context.ExchangeId, action, query < 0 ? request.Target : request.Target[..query], thumbprint, reason));
     }
 
     private HttpAuthenticationVerdict Refusal(string error, IReadOnlyList<KeyValuePair<string, string>>? fields) =>

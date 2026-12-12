@@ -326,6 +326,140 @@ public sealed class DpopServingTests
         Assert.IsNotNull(h3);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_ValidProof_PublishesProofAcceptedAndOneWrittenChangeToTheDpopStore()
+    {
+        var requirement = Requirement(out _);
+        var proof = Proof();
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP " + Token, proof), requirement);
+
+        var accepted = events.Events.OfType<DpopEvent>().Single();
+        var change = events.Events.OfType<StoreChangedEvent>().Single();
+        Assert.AreEqual(DpopEvent.ProofAccepted, accepted.Action);
+        Assert.AreEqual("/file.txt", accepted.Path);
+        Assert.AreEqual(Thumbprint(), accepted.Thumbprint);
+        Assert.AreEqual(string.Empty, accepted.Reason);
+        Assert.IsNotNull(accepted.ExchangeId);
+        Assert.AreEqual(new StoreName("dpop"), change.Store);
+        Assert.AreEqual((StoreChangeName)StoreChange.Written, change.Change);
+        Assert.AreEqual("proofs/1", change.Name);
+        Assert.AreEqual(accepted.ExchangeId, change.ExchangeId);
+        AssertHoldsNoSecret(events, proof);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ProofWithAQueryOnTheTarget_PublishesThePathWithoutTheQuery()
+    {
+        var requirement = Requirement(out _);
+        var request = Ascii("GET /file.txt?x=1 HTTP/1.1\r\nHost: 127.0.0.1:18050\r\nAuthorization: DPoP " + Token + "\r\nDPoP: " + Proof() + "\r\n\r\n");
+
+        var (_, events) = await ServeHttp1Async(request, requirement);
+
+        Assert.AreEqual("/file.txt", events.Events.OfType<DpopEvent>().Single().Path);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_BearerToken_PublishesTokenRefusedBearerNotAllowed()
+    {
+        var requirement = Requirement(out _);
+
+        var (_, events) = await ServeHttp1Async(Get("Bearer " + Token), requirement);
+
+        var refused = events.Events.OfType<DpopEvent>().Single();
+        Assert.AreEqual(DpopEvent.TokenRefused, refused.Action);
+        Assert.AreEqual("bearer-not-allowed", refused.Reason);
+        Assert.AreEqual(string.Empty, refused.Thumbprint);
+        AssertHoldsNoSecret(events);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoSchemeOfDpop_PublishesNoDpopEvent()
+    {
+        var requirement = Requirement(out _);
+
+        var (_, events) = await ServeHttp1Async(Get(null), requirement);
+
+        Assert.IsEmpty(events.Events.OfType<DpopEvent>());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoProof_PublishesProofRefusedWithItsReasonName()
+    {
+        var requirement = Requirement(out _);
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP " + Token), requirement);
+
+        var refused = events.Events.OfType<DpopEvent>().Single();
+        Assert.AreEqual(DpopEvent.ProofRefused, refused.Action);
+        Assert.AreEqual("proof-missing", refused.Reason);
+        Assert.IsEmpty(events.Events.OfType<StoreChangedEvent>());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ReplayedProof_PublishesProofRefusedJtiReplayedAndNoSecondWrittenChange()
+    {
+        var requirement = Requirement(out _);
+        var proof = Proof();
+        await ServeHttp1Async(Get("DPoP " + Token, proof), requirement);
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP " + Token, proof), requirement);
+
+        var refused = events.Events.OfType<DpopEvent>().Single();
+        Assert.AreEqual("jti-replayed", refused.Reason);
+        Assert.IsEmpty(events.Events.OfType<StoreChangedEvent>());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoncesOnAndNoNonce_PublishesProofRefusedNonceRequiredThenNonceIssuedWithoutTheNonce()
+    {
+        var requirement = Requirement(out var clock, nonces: true);
+
+        var (written, events) = await ServeHttp1Async(Get("DPoP " + Token, Proof()), requirement, clock);
+
+        var published = events.Events.OfType<DpopEvent>().ToArray();
+        CollectionAssert.AreEqual(new[] { DpopEvent.ProofRefused, DpopEvent.NonceIssued }, published.Select(e => e.Action).ToArray());
+        Assert.AreEqual("nonce-required", published[0].Reason);
+        Assert.AreEqual(string.Empty, published[1].Reason);
+        AssertHoldsNoSecret(events, Regex(written, "DPoP-Nonce: ([^\r]+)\r\n"));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ValidProofForAnUnknownToken_PublishesTokenRefusedTokenUnknownWithTheKeysThumbprint()
+    {
+        var requirement = Requirement(out _);
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP wrong", Proof(token: "wrong")), requirement);
+
+        var refused = events.Events.OfType<DpopEvent>().Last();
+        Assert.AreEqual(DpopEvent.TokenRefused, refused.Action);
+        Assert.AreEqual("token-unknown", refused.Reason);
+        Assert.AreEqual(Thumbprint(), refused.Thumbprint);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ProofByAnotherKeyThanTheBoundOne_PublishesTokenRefusedTokenKeyMismatch()
+    {
+        var requirement = Requirement(out _, bound: ["x".PadRight(43, 'A')]);
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP " + Token, Proof()), requirement);
+
+        var published = events.Events.OfType<DpopEvent>().ToArray();
+        CollectionAssert.AreEqual(new[] { DpopEvent.ProofAccepted, DpopEvent.TokenRefused }, published.Select(e => e.Action).ToArray());
+        Assert.AreEqual("token-key-mismatch", published[1].Reason);
+        Assert.AreEqual(Thumbprint(), published[1].Thumbprint);
+    }
+
+    private static void AssertHoldsNoSecret(RecordingSurlEventPublisher events, params string[] secrets)
+    {
+        foreach (var published in events.Events.OfType<DpopEvent>())
+        {
+            var text = string.Join("|", published.Action, published.Path, published.Thumbprint, published.Reason);
+            Assert.DoesNotContain(Token, text, StringComparison.Ordinal);
+            Assert.IsFalse(secrets.Any(secret => text.Contains(secret, StringComparison.Ordinal)));
+        }
+    }
+
     private static string Regex(string text, string pattern)
     {
         var match = System.Text.RegularExpressions.Regex.Match(text, pattern);

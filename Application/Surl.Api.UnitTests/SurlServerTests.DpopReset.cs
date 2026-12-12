@@ -41,6 +41,33 @@ public sealed partial class SurlServerTests
         StringAssert.StartsWith(await ServeAsync(seams, "http", request), "HTTP/1.1 200 OK\r\n");
     }
 
+    // BL-2823: the dpop store lists the remembered proof, forgetting it lets the same proof in again, and each judgment is a dpop event of Surl.Api.
+    [TestMethod]
+    public async Task DpopStore_AProofListedThenForgotten_IsRefusedWhenReplayedThenTakenAgainWithEventsForEach()
+    {
+        var seams = new ApiTestSeams();
+        var options = DpopOptions();
+        options.RecordExchanges = true;
+        await using var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = DpopGet(DpopProof(key));
+        var store = new Surl.Protocol.Abstractions.StoreName("dpop");
+        await ServeAsync(seams, "http", request);
+        var replayed = await ServeAsync(seams, "http", request);
+
+        var listed = await server.RunStoreOperationAsync(store, "list_proofs", StoreArguments(), TestContext.CancellationToken);
+        var hash = listed.Json.GetProperty("proofs")[0].GetProperty("jti_hash").GetString()!;
+        await server.RunStoreOperationAsync(store, "forget_proof", StoreArguments(("jti_hash", Surl.Protocol.Abstractions.StoreArgumentValue.Text(hash))), TestContext.CancellationToken);
+        var again = await ServeAsync(seams, "http", request);
+
+        StringAssert.Contains(replayed, "error=\"invalid_dpop_proof\"");
+        StringAssert.StartsWith(again, "HTTP/1.1 200 OK\r\n");
+        var actions = server.FindEvents(new SurlEventQuery { Kind = SurlEventKind.Dpop }).Cast<Surl.Protocol.Abstractions.DpopEvent>().Select(published => (published.Action, published.Reason)).ToArray();
+        CollectionAssert.AreEqual(
+            new[] { (Surl.Protocol.Abstractions.DpopEvent.ProofAccepted, string.Empty), (Surl.Protocol.Abstractions.DpopEvent.ProofRefused, "jti-replayed"), (Surl.Protocol.Abstractions.DpopEvent.ProofAccepted, string.Empty) },
+            actions);
+    }
+
     private static SurlServerOptions DpopOptions()
     {
         var options = BearerOptions(false);
