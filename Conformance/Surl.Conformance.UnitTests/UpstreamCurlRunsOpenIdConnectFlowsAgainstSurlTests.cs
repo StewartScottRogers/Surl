@@ -257,8 +257,10 @@ public sealed class UpstreamCurlRunsOpenIdConnectFlowsAgainstSurlTests
     private static string NullDevice => OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
 
     // The pinned Windows build checks revocation and the test authority publishes none, so each run adds
-    // --ssl-no-revoke beside --cacert (ADR-0010); OpenSSL builds ignore it.
-    private string[] CurlBase => ["-sS", "--ssl-no-revoke", "--cacert", authority!.CaCertificateFile];
+    // --ssl-no-revoke beside --cacert (ADR-0010); OpenSSL builds ignore it. The pinned Linux and macOS builds
+    // carry HTTP/2 and offer h2 in ALPN, so surl answers them in HTTP/2 while the Windows build speaks HTTP/1.1;
+    // --http1.1 pins the exchange these tests and their recorded fixtures describe on every platform.
+    private string[] CurlBase => ["-sS", "--http1.1", "--ssl-no-revoke", "--cacert", authority!.CaCertificateFile];
 
     private TestCertificateAuthority? authority;
 
