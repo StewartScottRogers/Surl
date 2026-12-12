@@ -8,7 +8,7 @@ depends-on: [BL-2711]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/WireGuardOptionTests.cs, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2712 — Add the WireGuard key and peer options
 
@@ -48,3 +48,4 @@ The registration that consumes the options is BL-2713. Until it lands, the optio
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: the option table is decision 3 (seven options, two loosenings that warn); two criteria added.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. surl parses the seven --wireguard-* options of ADR-0219 with refusals that never echo a key
