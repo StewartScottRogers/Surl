@@ -8,7 +8,7 @@ depends-on: [BL-2688, BL-2708]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2689 — Answer CONNECT-IP for UDP payloads in Surl.Extended.Protocol.Masque (RFC 9484)
 
@@ -52,3 +52,4 @@ Packet bytes in tests are written by hand from those.
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: scope is IPv4 UDP relay and ICMP echo with ICMP answers for the rest (decision 5), IPv4 only (IPv6 is BL-2799); packet codecs come from `Surl.TunnelIp`, so it depends on BL-2708; addresses are `10.78.0.1` and `10.78.0.2` in a record of the library until BL-2797 adds the options.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. CONNECT-IP answered in Surl.Extended.Protocol.Masque: ADDRESS_ASSIGN, ROUTE_ADVERTISEMENT, ADDRESS_REQUEST, IPv4 UDP relay, ICMP echo and errors
