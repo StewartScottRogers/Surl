@@ -32,3 +32,4 @@ BL-2636 built `OAuth2RefreshTokenBook` and BL-2637 composed it and made the `oau
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

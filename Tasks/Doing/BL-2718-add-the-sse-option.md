@@ -36,3 +36,4 @@ ADR-0220 decides: the file is read once at start through `ReadStartFile`, its te
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0220 decided: grammar --sse <path>=<file>, repeatable 64, categories http and testing, -K line sse; the file is read through ReadStartFile; refusals listed in the criteria.
+- 2026-12-11: Backlog -> Doing.

@@ -35,3 +35,4 @@ The BCL `BrotliDecoder` takes no dictionary (ADR-0214 Context), so a body that r
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

@@ -37,3 +37,4 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 section 4.3 (proxy: `target
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 decided: proxy at /odoh-proxy, https hop through the new IOriginTlsConnector (BL-2805, now a dependency; IOriginConnector is plain only), loopback targets unless --proxy-allow-origin, Proxy-Status answers. Criteria adjusted.
+- 2026-12-11: Backlog -> Doing.

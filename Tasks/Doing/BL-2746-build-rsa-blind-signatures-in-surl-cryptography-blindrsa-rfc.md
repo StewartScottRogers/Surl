@@ -42,3 +42,4 @@ Oracle: specification, RFC 9474 sections 4 and 5, and its Appendix A test vector
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0224 (BL-2745): also builds seeded 2048-bit RSA key generation (a Miller-Rabin prime search over a caller-supplied byte stream) for `--privacy-pass-seed`; type 2 uses salt length 48, modulus 2048, and the library references nothing. Criterion added.
+- 2026-12-11: Backlog -> Doing.
