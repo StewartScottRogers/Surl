@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitLibrary/ConfiguredFaultReader.cs, Application/Surl.Cli.UnitTests/CommandLineParserFaultTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2868 — Refuse out-of-space as a --fault rule for scheme masque
 
@@ -34,3 +34,4 @@ Same gap, not fixed (the table makes each a one-line row once confirmed): scheme
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. masque refuses out-of-space via a scheme-to-kinds table; Cli 100/100 measured
