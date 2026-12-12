@@ -8,7 +8,7 @@ depends-on: [BL-2764]
 touches: [Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2765 — Answer graphql-transport-ws on the WebSocket server
 
@@ -37,3 +37,4 @@ Built from graphql-ws PROTOCOL.md, not ADR-0225's first text: a `subscription` o
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. graphql-transport-ws answered from the shared message bus; library 100% line and branch
