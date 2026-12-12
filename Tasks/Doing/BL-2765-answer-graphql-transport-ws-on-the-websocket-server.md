@@ -34,3 +34,4 @@ Oracle: specification: graphql-ws's `PROTOCOL.md` (github.com/enisdenjo/graphql-
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.

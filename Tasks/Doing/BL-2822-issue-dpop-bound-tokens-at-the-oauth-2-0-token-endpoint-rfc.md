@@ -33,3 +33,4 @@ ADR-0223 decision 5. ADR-0211 (the provider, token endpoint, token book), BL-274
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
