@@ -24,10 +24,10 @@ Oracle: the seam has no wire format of its own; the TLS it speaks is `Surl.Netwo
 
 ## Acceptance criteria
 
-- [ ] `IOriginTlsConnector.ConnectAsync(host, port, serverName, verifyCertificate, timeout, cancellationToken)` is in `Surl.Protocol.Abstractions` with XML docs, returns the TLS-wrapped `IConnection` (ALPN `http/1.1`) and throws `OriginConnectionException` with the existing failures plus a named TLS failure.
-- [ ] `Surl.Networking` implements it over `SslStream` under the same `AllowedOriginRule` as `IOriginConnector`; `verifyCertificate: false` accepts any certificate, and `true` validates for `serverName` (tests, both).
-- [ ] `InMemoryOriginTlsConnector` fakes it for protocol tests, and no protocol server constructs an `SslStream` (`ProtocolIsolationTests` passes).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the changed libraries stay at 100% line and branch coverage.
+- [x] `IOriginTlsConnector.ConnectAsync(host, port, serverName, verifyCertificate, timeout, cancellationToken)` is in `Surl.Protocol.Abstractions` with XML docs, returns the TLS-wrapped `IConnection` (ALPN `http/1.1`) and throws `OriginConnectionException` with the existing failures plus a named TLS failure.
+- [x] `Surl.Networking` implements it over `SslStream` under the same `AllowedOriginRule` as `IOriginConnector`; `verifyCertificate: false` accepts any certificate, and `true` validates for `serverName` (tests, both).
+- [x] `InMemoryOriginTlsConnector` fakes it for protocol tests, and no protocol server constructs an `SslStream` (`ProtocolIsolationTests` passes).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the changed libraries stay at 100% line and branch coverage.
 
 ## Notes
 

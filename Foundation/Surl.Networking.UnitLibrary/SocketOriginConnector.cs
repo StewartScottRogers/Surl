@@ -74,27 +74,8 @@ public sealed class SocketOriginConnector : IOriginConnector
         }
     }
 
-    private async Task<IConnection> ConnectFirstAsync(string host, IPEndPoint[] targets, CancellationToken cancellationToken)
-    {
-        OriginConnectionException? lastFailure = null;
-
-        foreach (var target in targets)
-        {
-            try
-            {
-                return CreateConnection(await sockets.ConnectAsync(target, cancellationToken));
-            }
-            catch (SocketException exception)
-            {
-                lastFailure = new OriginConnectionException(
-                    exception.SocketErrorCode == SocketError.ConnectionRefused ? OriginConnectionFailure.Refused : OriginConnectionFailure.Unreachable,
-                    $"Origin {host} could not be reached at {target}.",
-                    exception);
-            }
-        }
-
-        throw lastFailure!;
-    }
+    private async Task<IConnection> ConnectFirstAsync(string host, IPEndPoint[] targets, CancellationToken cancellationToken) =>
+        CreateConnection(await OriginTransportConnection.ConnectFirstAsync(sockets, host, targets, cancellationToken));
 
     private StreamConnection CreateConnection(DataTransport transport) =>
         new(transport.Stream, transport.LocalEndPoint, transport.RemoteEndPoint, transport.Control, null, timeProvider);
