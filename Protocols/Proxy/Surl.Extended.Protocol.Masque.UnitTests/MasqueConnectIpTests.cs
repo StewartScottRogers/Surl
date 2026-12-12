@@ -177,7 +177,7 @@ public sealed class MasqueConnectIpTests
         var server = await UnitTestMasque.StartAsync(client, Token);
 
         var response = await UnitTestMasque.ConnectIpAsync(client, Token, path);
-        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin, Token);
+        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin && server.Tunnels.Count > 0, Token);
 
         Assert.AreEqual(status, response.Status);
         CollectionAssert.Contains(response.RegularFields, $"proxy-status: surl; error={errorType}");

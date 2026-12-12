@@ -22,9 +22,9 @@ CI run 48984420619 (commit 4b359b7de, ubuntu-latest) failed `MasqueRefusalTests.
 
 ## Acceptance criteria
 
-- [ ] Every assertion on events in `MasqueRefusalTests.cs` first waits (bounded by a `CancellationToken`) for the event it reads, as `MasqueFaultTests.cs` does since BL-2873.
-- [ ] The named test passes 200 runs in a row locally and the whole `Surl.Extended.Protocol.Masque.UnitTests` project passes 20 runs in a row.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] Every assertion on events in `MasqueRefusalTests.cs` first waits (bounded by a `CancellationToken`) for the event it reads, as `MasqueFaultTests.cs` does since BL-2873.
+- [x] The named test passes 200 runs in a row locally and the whole `Surl.Extended.Protocol.Masque.UnitTests` project passes 20 runs in a row.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
