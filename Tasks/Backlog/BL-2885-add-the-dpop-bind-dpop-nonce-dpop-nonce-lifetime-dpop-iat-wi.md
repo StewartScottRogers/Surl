@@ -1,5 +1,5 @@
 ---
-id: BL-2882
+id: BL-2885
 title: Add the --dpop-bind, --dpop-nonce, --dpop-nonce-lifetime, --dpop-iat-window, --dpop-alg and --dpop-seed options
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2882 — Add the --dpop-bind, --dpop-nonce, --dpop-nonce-lifetime, --dpop-iat-window, --dpop-alg and --dpop-seed options
+# BL-2885 — Add the --dpop-bind, --dpop-nonce, --dpop-nonce-lifetime, --dpop-iat-window, --dpop-alg and --dpop-seed options
 
 ## Goal
 
