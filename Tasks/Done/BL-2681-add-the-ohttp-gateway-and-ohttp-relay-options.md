@@ -8,7 +8,7 @@ depends-on: [BL-2680]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/ObliviousHttpOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2681 — Add the --ohttp-gateway and --ohttp-relay options
 
@@ -42,3 +42,4 @@ A key-file option is read through `ReadStartFile` and classified in `CommandLine
 - 2026-12-11: ADR-0215 decisions 3, 4 and 7: the options are --ohttp-gateway <path> (one), --ohttp-relay <path>=<http URL> (up to 16), --ohttp-key <file> (64 hex digits; a path member) and --ohttp-seed <n> (warns); the key and seed need a gateway; categories http, security, testing; an https gateway URL is refused with exit 2.
 - 2026-12-12: BL-2785 (ADR-0215 Amendment 2) lets the relay forward to an https gateway: an https URL in --ohttp-relay is no longer refused; build the endpoint with the composition's IOriginTlsConnector (ObliviousRelayEndpoint's second constructor), verifying the certificate. Any skip-verification switch is an explicit security-category option with a startup warning. BL-2785 waits on this task for its first box.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. --ohttp-gateway, --ohttp-relay (http and https gateway URLs), --ohttp-key, --ohttp-seed and --ohttp-relay-insecure are parsed, composed onto the HTTP and HTTP/3 servers and in --aihelp facts
