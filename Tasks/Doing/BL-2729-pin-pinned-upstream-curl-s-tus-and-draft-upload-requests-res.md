@@ -37,3 +37,4 @@ Oracle: the server is judged by tus 1.0 and the draft revision ADR-0221 names (A
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 decided: the cutting fault is after-received-bytes (BL-2813); curl 8.21.0 exits 56 expected for a cut request, to be measured here.
+- 2026-12-12: Backlog -> Doing.
