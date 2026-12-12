@@ -4,7 +4,7 @@ title: Pin pinned upstream curl's requests against the OHTTP gateway and relay
 priority: Normal
 assignee: Claude
 pipeline: direct
-depends-on: [BL-2680]
+depends-on: [BL-2680, BL-2681]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlOhttpTests.cs]
 requirement: none
 created: 2026-12-11
@@ -31,3 +31,4 @@ Source: ADR-0215 decisions 2, 4 and 9 (Surly book item 5). Oracle: ADR-0003 and 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Coordinator added BL-2681 to depends-on: the gateway and relay are only reachable through `surl` once BL-2681 adds --ohttp-gateway and --ohttp-relay.
