@@ -883,8 +883,14 @@ public static class CommandLineParser
         ?? MasqueOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
         ?? ObliviousDohOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls, reading.ExtendedSchemes)
         ?? DpopOptionReader.RefuseCombination(reading.CommandLine)
-        ?? PrivacyPassOptionReader.RefuseCombination(reading.CommandLine)
-        ?? ObliviousHttpOptionReader.RefuseCombination(reading.CommandLine);
+        ?? RefuseHttpOptionGroupCombination(reading);
+
+    /// <summary>Refuses the first HTTP-server option group given in a combination that cannot work; null when none is.</summary>
+    private static CommandLineFailure? RefuseHttpOptionGroupCombination(CommandLineReading reading) =>
+        PrivacyPassOptionReader.RefuseCombination(reading.CommandLine)
+        ?? ObliviousHttpOptionReader.RefuseCombination(reading.CommandLine)
+        ?? OtlpReceiverOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
+        ?? ResumableUploadsOptionReader.RefuseCombination(reading.CommandLine);
 
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)

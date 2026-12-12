@@ -4,6 +4,7 @@ using System.Text.Json;
 using Surl.Dpop;
 using Surl.HttpServing;
 using Surl.Jose;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.OpenIdProvider;
 
@@ -326,14 +327,78 @@ public sealed class DpopTokenEndpointTests
         Assert.AreEqual("THUMB", refreshes.Snapshot().RefreshTokens.Single().KeyThumbprint);
     }
 
+    [TestMethod]
+    public async Task AnswerAsync_ABoundToken_PublishesOneTokenBoundEventWithTheKeyAndNoSecret()
+    {
+        var events = new CollectingEventPublisher();
+        var (endpoint, _, _) = Make(events: events);
+        var proof = ProofFor(Htu, "j1");
+
+        var answer = await endpoint.AnswerAsync(Request(Basic, ClientCredentials, proof), CancellationToken.None);
+
+        var published = events.Published.OfType<DpopEvent>().Single();
+        Assert.AreEqual(DpopEvent.TokenBound, published.Action);
+        Assert.AreEqual("/oauth2/token", published.Path);
+        Assert.AreEqual(DpopProofForge.Thumbprint(key), published.Thumbprint);
+        Assert.AreEqual(string.Empty, published.Reason);
+        Assert.IsNull(published.ExchangeId);
+        var text = string.Join("|", published.Action, published.Path, published.Thumbprint, published.Reason);
+        Assert.DoesNotContain(DeviceFlowHarness.MemberOf(answer, "access_token"), text, StringComparison.Ordinal);
+        Assert.DoesNotContain(proof, text, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_NoProofOrARefusedProof_PublishesNothing()
+    {
+        var events = new CollectingEventPublisher();
+        var (endpoint, _, _) = Make(events: events);
+
+        await endpoint.AnswerAsync(Request(Basic, ClientCredentials), CancellationToken.None);
+        await endpoint.AnswerAsync(Request(Basic, ClientCredentials, "not-a-proof"), CancellationToken.None);
+
+        Assert.IsEmpty(events.Published);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_AProofAndAFailedGrant_PublishesNothing()
+    {
+        var events = new CollectingEventPublisher();
+        var (endpoint, _, _) = Make(events: events);
+
+        var answer = await endpoint.AnswerAsync(Request(Basic, "grant_type=client_credentials&scope=a%22b", ProofFor(Htu, "j1")), CancellationToken.None);
+
+        Assert.AreNotEqual(200, answer.Status.Code);
+        Assert.IsEmpty(events.Published);
+    }
+
+    [TestMethod]
+    public void PublishTokenBound_ATargetWithAQuery_PublishesThePathWithoutIt()
+    {
+        var events = new CollectingEventPublisher();
+        var binding = new OAuth2DpopBinding(new DpopProofChecker(clock, new DpopProofPolicy(), new DpopReplaySet()), events: events);
+
+        binding.PublishTokenBound(new HttpRequest("POST", "/oauth2/token?x=1", "auth.example", [], new FakeRequestBody(string.Empty)), "THUMB");
+
+        Assert.AreEqual("/oauth2/token", events.Published.OfType<DpopEvent>().Single().Path);
+    }
+
+    private sealed class CollectingEventPublisher : ISurlEventPublisher
+    {
+        public List<SurlEvent> Published { get; } = [];
+
+        public bool IsPublishingBytes => false;
+
+        public void Publish(SurlEvent surlEvent) => Published.Add(surlEvent);
+    }
+
     private (ClientCredentialsTokenEndpoint Endpoint, OAuth2TokenBook Tokens, DpopNonceSource? Nonces) Make(
-        bool withDpop = true, bool withNonces = false, OAuth2JwtIssuer? jwtIssuer = null)
+        bool withDpop = true, bool withNonces = false, OAuth2JwtIssuer? jwtIssuer = null, ISurlEventPublisher? events = null)
     {
         var clients = new OAuth2ClientBook();
         clients.Add("s6BhdRkqt3", "gX1fBat3bV");
         var tokens = new OAuth2TokenBook(clock, new FixedProviderRandom());
         var nonces = withNonces ? new DpopNonceSource(new SeededDpopRandom(7), clock) : null;
-        var binding = withDpop ? new OAuth2DpopBinding(new DpopProofChecker(clock, new DpopProofPolicy(), new DpopReplaySet()), nonces) : null;
+        var binding = withDpop ? new OAuth2DpopBinding(new DpopProofChecker(clock, new DpopProofPolicy(), new DpopReplaySet()), nonces, events) : null;
 
         return (new ClientCredentialsTokenEndpoint(clients, tokens, 3600, jwtIssuer, dpop: binding), tokens, nonces);
     }

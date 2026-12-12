@@ -1,5 +1,6 @@
 using Surl.Dpop;
 using Surl.HttpServing;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.OpenIdProvider;
 
@@ -10,9 +11,24 @@ namespace Surl.OpenIdProvider;
 /// </summary>
 /// <param name="checker">Judges a proof; its replay set and clock are the instance's.</param>
 /// <param name="nonces">The nonce source, or <see langword="null"/> when nonces are off.</param>
-public sealed class OAuth2DpopBinding(DpopProofChecker checker, DpopNonceSource? nonces = null)
+/// <param name="events">Where a <see cref="DpopEvent.TokenBound"/> event is published when a bound token is issued, or <see langword="null"/> to publish none.</param>
+public sealed class OAuth2DpopBinding(DpopProofChecker checker, DpopNonceSource? nonces = null, ISurlEventPublisher? events = null)
 {
     private const string ProofFieldName = "DPoP";
+
+    /// <summary>
+    /// Publishes that a token was issued bound to a proof's key: the request's path without its query, the key's thumbprint, no
+    /// token, proof, nonce or <c>jti</c>. The request carries no exchange id, so the event has none.
+    /// </summary>
+    /// <param name="request">The token request.</param>
+    /// <param name="thumbprint">The RFC 7638 thumbprint of the proof's key.</param>
+    internal void PublishTokenBound(HttpRequest request, string thumbprint)
+    {
+        var query = request.Target.IndexOf('?', StringComparison.Ordinal);
+        var path = query < 0 ? request.Target : request.Target[..query];
+
+        events?.Publish(new DpopEvent(null, DpopEvent.TokenBound, path, thumbprint, string.Empty));
+    }
 
     /// <summary>
     /// Judges the <c>DPoP</c> header of a token request: the request's method, its target as <c>htu</c>, and no access token, so no <c>ath</c>.

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Surl.Api" />
     <InternalsVisibleTo Include="Surl.Cli.Help.UnitLibrary" />
     <InternalsVisibleTo Include="Surl.Cli.Help.UnitTests" />
     <InternalsVisibleTo Include="Surl.Cli.UnitTests" />

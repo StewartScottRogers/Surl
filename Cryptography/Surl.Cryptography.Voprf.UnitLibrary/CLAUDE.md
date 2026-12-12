@@ -3,7 +3,7 @@
 The verifiable oblivious pseudorandom function of RFC 9497, mode VOPRF (0x01), ciphersuite `P384-SHA384`, hand-built for Privacy Pass
 token type 1 (ADR-0224, BL-2811). The OPRF (0x00) and POPRF (0x02) modes are not built here.
 
-- `VoprfP384Sha384` is the whole public surface: `GenerateKeyPair`, `DeriveKeyPair`, `Blind`, `BlindEvaluate` (a batch, with one DLEQ
+- `VoprfP384Sha384` is the whole public surface: `GenerateKeyPair`, `DeriveKeyPair`, `KeyPairFromSecretKey` (a 48-byte secret key read back into its key pair, BL-2812), `Blind`, `BlindEvaluate` (a batch, with one DLEQ
   proof), `VerifyProof`, `Finalize`, `ComputeOutput` (the unblind-and-hash half, for batch members) and `Evaluate`. Values are
   bytes: 49-byte compressed points, 48-byte scalars, a 96-byte proof. Overloads with an explicit blind or proof scalar replay vectors.
 - A bad value from a peer comes back as a `VoprfStatus` inside a `VoprfResult<T>`, never an exception (invalid element, invalid

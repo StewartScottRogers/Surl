@@ -77,6 +77,12 @@ Upstream curl has no Privacy Pass option; it can only fetch the challenge and th
 | `privacy-pass-token-request` | `-sS --http1.1 -i -H "Content-Type: application/private-token-request" --data-binary @request.bin <url>/privacy-pass/token-request` | `POST`, the media type as given, `Content-Length: 259`, no `Expect` |
 | `privacy-pass-redeem` | `-sS --http1.1 -i -H "Authorization: PrivateToken token=TOKENVALUE" <url>/secret` | `GET /secret` with the `Authorization` field as given, last |
 
+Token type 1 (BL-2812) adds one: the challenge, directory and redemption requests are the same bytes as above, so `UpstreamCurlRedeemsAType1TokenAtSurlTests` pins only the token request. Recorded with `Record-CurlExchange.ps1 -Port 18754` on 2026-12-12 from the same build (exit 0, empty `stderr.txt`, empty `200`); the body is 52 bytes, `0x0001` then `A`s.
+
+| Folder | `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `privacy-pass-token-request-type1` | `-sS --http1.1 -i -H "Content-Type: application/private-token-request" --data-binary @request.bin <url>/privacy-pass/token-request` | the same `POST` head as `privacy-pass-token-request` with `Content-Length: 52` |
+
 ## WebDAV write and lock request fixtures (BL-2662)
 
 Recorded with `Record-CurlExchange.ps1 -Port 18140` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
@@ -105,3 +111,28 @@ Every case used `-sS --http1.1 -o NUL`. Upstream curl has no Oblivious HTTP clie
 | `ohttp-keys-get` | `http://127.0.0.1:18150/gateway` | `GET /gateway`, `Host`, `User-Agent: curl/8.21.0`, `Accept: */*`, no body |
 | `ohttp-keys-well-known-get` | `http://127.0.0.1:18150/.well-known/ohttp-gateway` | the same head for the well-known path |
 | `ohttp-relay-post` | `-H "Content-Type: message/ohttp-req" --data-binary @request.bin http://127.0.0.1:18150/relay` | `POST /relay`, the same three fields, `Content-Type: message/ohttp-req`, `Content-Length: 100`, no `Expect`, the body unchanged |
+
+## Compression dictionary request fixtures (BL-2674)
+
+Recorded with `Record-CurlExchange.ps1 -Port 18160` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
+Every case used `-sS --http1.1 -D - -o NUL`. Upstream curl has no dictionary option and does not decode `dcb` or `dcz`; it can only fetch the dictionary, send `Available-Dictionary` and `Accept-Encoding` with `-H`, and write the encoded body as it came. `UpstreamCurlFetchesDictionaryCompressedAnswersFromSurlTests` checks curl sends these requests again (host and the hash replaced; the recorded hash is the 32 bytes `01` to `20`) and replays them over a socket.
+
+| Folder | Extra `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `dictionary-get` | `http://127.0.0.1:18160/site.dict` | `GET /site.dict`, `Host`, `User-Agent: curl/8.21.0`, `Accept: */*` |
+| `dictionary-dcb-get` | `-H "Available-Dictionary: :<base64>:" -H "Accept-Encoding: dcb" http://127.0.0.1:18160/pages/a.html` | `GET /pages/a.html`, the same three fields, then `Available-Dictionary` and `Accept-Encoding: dcb` as given, in that order |
+| `dictionary-dcz-get` | the same with `Accept-Encoding: dcz` | as `dictionary-dcb-get` with `dcz` |
+## OTLP/HTTP export request fixtures (BL-2649)
+
+Recorded with `Record-CurlExchange.ps1 -Port 18170` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
+Every case used `-sS --http1.1 -o NUL` and a URL under `http://127.0.0.1:18170/`. Upstream curl has no telemetry option; it can only carry bytes a test made. `UpstreamCurlExportsTelemetryToSurlTests` checks curl sends these requests again (only the port replaced, body included) and replays the recorded bytes whole over a socket. The JSON bodies are exports written from the OTLP JSON mapping and `opentelemetry-proto` (they were re-recorded on 2026-12-12, BL-2903, after the first recording held a double-brace typo; the truncated protobuf was re-recorded too, as it was cut 5 bytes short, not 6); each decodes as an OTLP export request, and the gzip body inflates to the trace JSON.
+
+| Folder | Extra `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `otlp-json-trace-post` | `--json @trace.json /v1/traces` | `POST /v1/traces`, `Host`, `User-Agent: curl/8.21.0`, then `Content-Type: application/json`, `Accept: application/json`, `Content-Length` (`--json` sets all three, and no `Accept: */*`) |
+| `otlp-json-metrics-post` | `--json @metrics.json /v1/metrics` | the same head for `/v1/metrics` |
+| `otlp-json-logs-post` | `--json @logs.json /v1/logs` | the same head for `/v1/logs` |
+| `otlp-protobuf-trace-post` | `-H "Content-Type: application/x-protobuf" --data-binary @trace.pb /v1/traces` | `POST`, `User-Agent`, `Accept: */*`, `Content-Type: application/x-protobuf`, `Content-Length: 151`, the bytes unchanged |
+| `otlp-protobuf-truncated-post` | the same with the file cut 6 bytes short | the same head, the truncated bytes |
+| `otlp-text-plain-post` | `-H "Content-Type: text/plain" --data-binary @plain.txt /v1/traces` | `POST`, `Accept: */*`, `Content-Type: text/plain`, `Content-Length: 13` |
+| `otlp-gzip-post` | `-H "Content-Type: application/json" -H "Content-Encoding: gzip" --data-binary @trace.json.gz /v1/traces` | `Content-Type`, then `Content-Encoding: gzip` as given, then `Content-Length`; the gzip bytes unchanged |

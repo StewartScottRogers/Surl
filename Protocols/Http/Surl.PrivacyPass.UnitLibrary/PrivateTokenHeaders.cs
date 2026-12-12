@@ -32,6 +32,28 @@ public static class PrivateTokenHeaders
         return field + $", max-age=\"{maxAgeSeconds.Value.ToString(CultureInfo.InvariantCulture)}\"";
     }
 
+    /// <summary>Writes the <c>WWW-Authenticate</c> field value of a type 1 challenge: <c>PrivateToken challenge="...", token-key="..."</c>.</summary>
+    /// <param name="challenge">The challenge.</param>
+    /// <param name="tokenKey">The type 1 token key.</param>
+    /// <returns>The field value.</returns>
+    public static string FormatChallenge(TokenChallenge challenge, VoprfTokenKey tokenKey)
+    {
+        ArgumentNullException.ThrowIfNull(challenge);
+        ArgumentNullException.ThrowIfNull(tokenKey);
+
+        return $"{Scheme} challenge=\"{Base64UrlPadded.Encode(challenge.Encode())}\", token-key=\"{tokenKey.EncodeBase64Url()}\"";
+    }
+
+    /// <summary>Writes the <c>Authorization</c> field value of a type 1 token: <c>PrivateToken token="..."</c>.</summary>
+    /// <param name="token">The token.</param>
+    /// <returns>The field value.</returns>
+    public static string FormatAuthorization(VoprfToken token)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+
+        return $"{Scheme} token=\"{Base64UrlPadded.Encode(token.Encode())}\"";
+    }
+
     /// <summary>Writes the <c>Authorization</c> field value of a token: <c>PrivateToken token="..."</c>.</summary>
     /// <param name="token">The token.</param>
     /// <returns>The field value.</returns>

@@ -19,16 +19,16 @@ public sealed partial class HttpRequestAnswererTests
     {
         var endpoint = PrivacyPassTestKeys.Endpoint();
 
-        var published = Assert.ContainsSingle(await IssuerEventsAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer.TokenKey)), endpoint));
+        var published = Assert.ContainsSingle(await IssuerEventsAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey)), endpoint));
 
-        Assert.AreEqual(new PrivacyPassEvent(1, PrivacyPassAction.TokenIssued, "/privacy-pass/token-request", Convert.ToHexString(endpoint.Issuer.TokenKey.KeyId), string.Empty), published);
+        Assert.AreEqual(new PrivacyPassEvent(1, PrivacyPassAction.TokenIssued, "/privacy-pass/token-request", Convert.ToHexString(endpoint.Issuer!.TokenKey.KeyId), string.Empty), published);
     }
 
     [TestMethod]
     public async Task AnswerAsync_ARefusedIssuance_PublishesIssuanceRefusedWithItsReason()
     {
         var endpoint = PrivacyPassTestKeys.Endpoint();
-        var good = PrivacyPassRequestBytes(endpoint.Issuer.TokenKey);
+        var good = PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey);
         var wrongType = (byte[])good.Clone();
         wrongType[1] = 1;
         var unknownKey = (byte[])good.Clone();
@@ -54,7 +54,7 @@ public sealed partial class HttpRequestAnswererTests
 
             Assert.AreEqual(PrivacyPassAction.IssuanceRefused, published.Action, reason);
             Assert.AreEqual(reason, published.Reason);
-            Assert.AreEqual(Convert.ToHexString(endpoint.Issuer.TokenKey.KeyId), published.KeyId);
+            Assert.AreEqual(Convert.ToHexString(endpoint.Issuer!.TokenKey.KeyId), published.KeyId);
         }
     }
 

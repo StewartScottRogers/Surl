@@ -568,6 +568,12 @@ public sealed record SurlCommandLine
     /// <summary><c>--privacy-pass-seed</c>: makes the issuer key and minted tokens repeatable (ADR-0224 decision 8); <see langword="null"/> means random. A loosening.</summary>
     public long? PrivacyPassSeed { get; init; }
 
+    /// <summary><c>--privacy-pass-type</c> (repeatable): the token types the issuer serves and an origin accepts (ADR-0224 decision 1, BL-2812), without repeats; empty means type 2 only.</summary>
+    public IReadOnlyList<int> PrivacyPassTypes { get; init; } = [];
+
+    /// <summary><c>--privacy-pass-voprf-key</c>: the file holding the type 1 issuer's 48-byte secret key as 96 hexadecimal digits, as given. Read at start, never while parsing, and never echoed.</summary>
+    public string? PrivacyPassVoprfKeyFile { get; init; }
+
     /// <summary><c>--ohttp-gateway</c>: the path the HTTP servers host an Oblivious HTTP gateway at (ADR-0215 decision 3), as given; <see langword="null"/> means none.</summary>
     public string? OhttpGatewayPath { get; init; }
 
@@ -582,6 +588,31 @@ public sealed record SurlCommandLine
 
     /// <summary><c>--ohttp-relay-insecure</c>: a relay accepts any certificate from an <c>https</c> gateway (ADR-0215 amendment 2). A loosening; off by default.</summary>
     public bool OhttpRelayInsecure { get; init; }
+
+    /// <summary>
+    /// <c>--otlp-receiver</c>: the HTTP servers answer OTLP/HTTP exports on <c>/v1/traces</c>, <c>/v1/metrics</c> and <c>/v1/logs</c> and keep
+    /// them in the <c>otlp</c> store (ADR-0212 decision 2). Off by default.
+    /// </summary>
+    public bool OtlpReceiver { get; init; }
+
+    /// <summary>
+    /// <c>--otlp-path-prefix</c>: the path before <c>/v1/...</c>, with no trailing <c>/</c> (ADR-0212 decision 2); <see langword="null"/> means
+    /// none. Needs <see cref="OtlpReceiver"/>.
+    /// </summary>
+    public string? OtlpPathPrefix { get; init; }
+
+    /// <summary>
+    /// <c>--resumable-uploads</c>: the HTTP servers accept tus and IETF draft resumable uploads (ADR-0221 decision 2). Needs
+    /// <see cref="AllowUploads"/>. Off by default.
+    /// </summary>
+    public bool ResumableUploads { get; init; }
+
+    /// <summary>
+    /// <c>--resumable-upload-lifetime</c>: seconds an upload may lie untouched before it expires, 1 to 604800 (ADR-0221 decision 2);
+    /// <see langword="null"/> means the default of 3600. Needs <see cref="ResumableUploads"/>.
+    /// </summary>
+    public int? ResumableUploadLifetimeSeconds { get; init; }
+
     /// <summary>The paths of every <c>--require-private-token</c>, in command-line order, at most 64 (ADR-0224 decision 2). None by default.</summary>
     public IReadOnlyList<string> RequirePrivateTokenPaths { get; init; } = [];
 

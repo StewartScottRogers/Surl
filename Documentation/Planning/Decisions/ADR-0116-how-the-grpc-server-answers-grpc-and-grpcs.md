@@ -602,3 +602,58 @@ the stream" and that header names may be mixed case over HTTP/1.1; it does not c
   offers `http/1.1` in ALPN), BL-2870 (the `Grpc.md` matrix rows and ADR-0002's "Amended" note), then
   BL-2760 (`Surl.Api` and `start_server` tests), BL-2761 (`--aihelp grpc`) and BL-2762 (the Curl port's
   client as an `Integration` test). The row is FR-100 in `Documentation/Product/Requirements.md`.
+
+
+## Amendment 3: a test scripts its own unary methods through the `grpc` store (BL-2902, 2026-12-12)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-12.
+
+**Amends:** decision 1 ("no user `.proto` services") and decision 3's last row (a `:path` naming no served service or method):
+a service or method a test scripted is served too. Everything not named here holds byte for byte; with no method scripted every
+call is answered as before.
+
+**Oracle.** The specification (ADR-0083 decision 1): no new byte is pinned. A scripted reply is the Length-Prefixed-Message and
+the trailers PROTOCOL-HTTP2 and PROTOCOL-WEB already give every method; the status is `statuscodes.md`'s 0 to 16. No upstream
+curl or Curl port output is evidence here.
+
+**Need.** The Surly recipe `grpc-web-call-a-grpc-web-service-in-csharp` calls `greet.v1.Greeter/SayHello` and needs a chosen
+answer message, and for an empty name a chosen `grpc-status` and `grpc-message` (BL-2898, `SurlyRecipeGrpcWebCallTests`).
+
+**Decision.** One mechanism, the one ADR-0201 and ADR-0205 already use for scripted HTTP answers and the TELNET conversation, so
+every host reaches it with no new surface:
+
+1. **A `grpc` store**, `new StoreName("grpc")` (no `StoreKind` member), held when a `grpc` or `grpcs` listen URL is served,
+   over one `GrpcScriptedMethods` per instance (`ComposedProtocolServices.RegisterGrpcScriptedMethods()`, given to the one
+   `GrpcProtocolServer` and so to `GrpcStreamHandler`, on HTTP/2 and on HTTP/1.1 gRPC-Web alike).
+2. **`add_method`** (seed): `service` and `method` (required; letters, digits and `_`, and `.` in a service; at most 255
+   characters), `message_base64` (Text holding base64, as `add_route`'s `body_base64`: the reply's protobuf bytes, up to 1 MiB
+   decoded, the length checked before decoding; the store never parses a schema), `status_code` (Integer 0 to 16, default 0),
+   `status_message` (Text up to 1024 characters; refused with status 0) and `keep_on_reset` (Flag). A refusal is the store's own
+   (`StoreOperationRefusedException`) and names the argument, never its value. **`list_methods`** (list) gives each method's
+   service, name, status, message and message size.
+3. **What a scripted method answers.** It is unary (a client sending no or several request messages is answered `request
+   cardinality violation` as for any unary method); whatever the request holds, it writes the one reply message and returns the
+   status. With `message_base64` given the message is that, even empty. With none and status 0 it is one empty message (the
+   proto3 default). With none and a failing status there is no message, so the answer is Trailers-Only (`grpc-status` and
+   `grpc-message` in the headers; in gRPC-Web too). With both a message and a failing status the message is sent and then the
+   status ends the call.
+4. **Lookup.** A scripted method is asked before the built-in services, so a test may script `surl.test.Echo/Echo` too. A service
+   that has a scripted method but not the method asked is `unknown method`; otherwise as before. Methods are found at each call,
+   so one added after a connection opened (or re-added with other bytes) answers its next call. Adding a service and name already
+   scripted replaces it in place. Reflection does not list scripted services (no descriptor is known).
+5. **Reset, snapshot, restore.** Reset drops the methods not `keep_on_reset`, snapshot and restore carry all of them (size: the
+   reply bytes). The change events are `Seeded` (name `service/method`, size the reply bytes), `Reset` and `Restored`.
+6. **Hosts.** `surl` and the `-K` file take `--seed 'grpc:add_method;service=greet.v1.Greeter;method=SayHello;message_base64=CgtIZWxsbywgQWRhLg%3D%3D'`
+   (the `=` of base64 padding is percent-encoded in a seed item); `Surl.Api` takes the same string in `SurlServerOptions.Seeds` or
+   calls `RunStoreOperationAsync(new StoreName("grpc"), "add_method", ...)`; `surl-mcp`'s `start_server` takes it in `seeds`; the
+   control endpoint and `run_store_operation` take the arguments as JSON. Nothing is added to `SurlServerOptions`, the command
+   line or the tools: ADR-0201 decision 6 already carries seeds to each.
+7. **Limits.** At most 1000 methods; a seed item stays at 4096 characters, so a larger message is added after start. No streaming
+   scripted method, no per-request matching and no request recording: the event stream already shows each exchange. Those would be
+   additions to `add_method`, never a change of what is here.
+
+**Secure by default.** Nothing is scripted until asked; scripting widens no login or limit and an answer is only what a test
+chose.
+
+**Consequences.** The recipe call is provable through `Surl.Api` alone (`SurlyRecipeGrpcWebCallTests`), BL-2898 can finish, and a
+recipe's `HttpListener` goes. `--aihelp grpc` gains the paragraph and an example that runs as shown.

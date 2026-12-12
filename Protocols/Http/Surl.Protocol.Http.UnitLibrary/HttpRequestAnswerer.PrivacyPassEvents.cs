@@ -10,6 +10,6 @@ namespace Surl.Protocol.Http;
 /// </summary>
 internal sealed partial class HttpRequestAnswerer
 {
-    private void PublishPrivacyPass(HttpRequest request, PrivacyPassAction action, TokenKey key, string reason) =>
-        context.Events.Publish(new PrivacyPassEvent(context.ExchangeId, action, RequestPath(request.Target), Convert.ToHexString(key.KeyId), reason));
+    private void PublishPrivacyPass(HttpRequest request, PrivacyPassAction action, byte[] keyId, string reason) =>
+        context.Events.Publish(new PrivacyPassEvent(context.ExchangeId, action, RequestPath(request.Target), Convert.ToHexString(keyId), reason));
 }

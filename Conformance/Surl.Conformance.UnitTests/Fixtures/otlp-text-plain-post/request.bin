@@ -1,0 +1,8 @@
+POST /v1/traces HTTP/1.1
+Host: 127.0.0.1:18170
+User-Agent: curl/8.21.0
+Accept: */*
+Content-Type: text/plain
+Content-Length: 13
+
+not telemetry

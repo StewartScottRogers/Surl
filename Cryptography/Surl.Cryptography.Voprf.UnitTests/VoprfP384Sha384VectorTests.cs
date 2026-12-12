@@ -23,6 +23,23 @@ public sealed class VoprfP384Sha384VectorTests
     }
 
     [TestMethod]
+    public void KeyPairFromSecretKey_TheVectorSecretKey_GivesTheVectorPublicKey()
+    {
+        var result = VoprfP384Sha384.KeyPairFromSecretKey(SecretKey);
+
+        Assert.IsTrue(result.IsSuccess);
+        CollectionAssert.AreEqual(SecretKey, result.Value.SecretKey);
+        CollectionAssert.AreEqual(PublicKey, result.Value.PublicKey);
+    }
+
+    [TestMethod]
+    public void KeyPairFromSecretKey_ZeroOrWrongLength_IsInvalidScalar()
+    {
+        Assert.AreEqual(VoprfStatus.InvalidScalar, VoprfP384Sha384.KeyPairFromSecretKey(new byte[VoprfP384Sha384.ScalarLength]).Status);
+        Assert.AreEqual(VoprfStatus.InvalidScalar, VoprfP384Sha384.KeyPairFromSecretKey(new byte[5]).Status);
+    }
+
+    [TestMethod]
     public void Vectors_AreThreeAndTheSecondBatchHasTwoElements()
     {
         Assert.HasCount(3, Rfc9497P384VoprfVectors.All);

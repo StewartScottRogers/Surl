@@ -172,6 +172,54 @@ public sealed class StartServerToolTests
         StringAssert.Contains(sent, "message/ohttp-res");
     }
 
+    // BL-2672 (ADR-0214 decision 9): --compression-dictionary travels in start_server's arguments; the dictionary and page are its files.
+    // RFC 9842 section 2.2: Available-Dictionary is the SHA-256 of the dictionary as a Byte Sequence; section 6.2: Content-Encoding dcz.
+    private async Task<string> SentByDictionaryExchangeAsync(string requestPath, string extraFields)
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            $"GET {requestPath} HTTP/1.1\r\nHost: x\r\n{extraFields}Connection: close\r\n\r\n"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            files = new { dict_bin = DictionaryText, page_html = PageText },
+            arguments = new[] { "--allow-anonymous", "--compression-dictionary", "/dict.bin;match=/page.html;id=v1" },
+        }).Replace("dict_bin", "dict.bin", StringComparison.Ordinal).Replace("page_html", "page.html", StringComparison.Ordinal);
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+
+        return string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+    }
+
+    private const string DictionaryText = "the product information and the description of every item, again and again, the product information";
+    private const string PageText = "the product information and the description of every item, again and again, the product information 7";
+
+    [TestMethod]
+    public async Task StartServer_CompressionDictionaryInArguments_GetExchangesShowsUseAsDictionaryOnTheDictionary()
+    {
+        var sent = await SentByDictionaryExchangeAsync("/dict.bin", string.Empty);
+
+        StringAssert.Contains(sent, "Use-As-Dictionary: match=\"/page.html\", id=\"v1\"");
+    }
+
+    [TestMethod]
+    public async Task StartServer_CompressionDictionaryInArguments_GetExchangesShowsADczAnswerToARequestNamingTheHash()
+    {
+        var hash = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(DictionaryText)));
+
+        var sent = await SentByDictionaryExchangeAsync("/page.html", $"Accept-Encoding: dcz\r\nAvailable-Dictionary: :{hash}:\r\n");
+
+        StringAssert.Contains(sent, "Content-Encoding: dcz");
+        StringAssert.Contains(sent, "Vary: Accept-Encoding, Available-Dictionary");
+    }
+
     // BL-2619 (ADR-0209 decision 7): --add-header travels in start_server's arguments.
     [TestMethod]
     public async Task StartServer_AddHeaderInArguments_PutsTheFieldInTheAnswerGetExchangesShows()
@@ -466,6 +514,37 @@ public sealed class StartServerToolTests
             .Select(chunk => chunk.GetProperty("data").GetString()));
         StringAssert.StartsWith(sent, "HTTP/1.1 207 ");
         StringAssert.Contains(sent, "listed.txt");
+    }
+
+    // BL-2647 (ADR-0212): --otlp-receiver travels in start_server's arguments; run_store_operation reads the posted span.
+    [TestMethod]
+    public async Task StartServer_OtlpReceiverInArguments_AnswersAnExportAndRunStoreOperationReadsTheSpan()
+    {
+        const string body = "{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"traceId\":\"5b8efff798038103d269b633813fc60c\","
+            + "\"spanId\":\"eee19b7ec3c1b174\",\"name\":\"GET /thing\",\"startTimeUnixNano\":\"1\",\"endTimeUnixNano\":\"2\"}]}]}]}";
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            $"POST /v1/traces HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://127.0.0.1:0"], "arguments": ["--allow-anonymous", "--otlp-receiver"]}""",
+            TestContext.CancellationToken);
+        host.Seams.ListenerFactory.Accept("http", connection);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+        var spans = await McpTestHost.CallAsync(
+            host.RunStoreOperation,
+            """{"server_id": "s1", "store": "otlp", "operation": "read_spans", "arguments": {"name": "GET /thing"}}""",
+            TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.StartsWith(sent, "HTTP/1.1 200 ");
+        Assert.IsFalse(spans.IsError, spans.TextContent.FirstOrDefault());
+        StringAssert.Contains(string.Concat(spans.TextContent) + spans.StructuredContent, "5b8efff798038103d269b633813fc60c");
     }
 
     [TestMethod]

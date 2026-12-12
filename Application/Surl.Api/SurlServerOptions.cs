@@ -139,6 +139,21 @@ public sealed class SurlServerOptions
     public long? PrivacyPassSeed { get; set; }
 
     /// <summary>
+    /// The token types the issuer serves (<c>--privacy-pass-type</c>, once each): 2, blind RSA (RFC 9578 section 6), and 1, private
+    /// verification (section 5, RFC 9497's VOPRF). None, the default, serves type 2 only, as before. Type 1 needs
+    /// <see cref="PrivacyPassIssuer"/>; a value <c>surl</c> would refuse refuses the start.
+    /// </summary>
+    public IList<int> PrivacyPassTypes { get; } = [];
+
+    /// <summary>
+    /// The type 1 issuer's secret key (<c>--privacy-pass-voprf-key</c>) as 96 hexadecimal digits, held in memory as
+    /// <see cref="PrivacyPassKey"/> is and never in any exception text. <see langword="null"/>, the default, makes a key at start, or
+    /// from <see cref="PrivacyPassSeed"/> when that is given. Needs type 1 in <see cref="PrivacyPassTypes"/>; an empty value is an
+    /// <see cref="ArgumentException"/>, a key <c>surl</c> would refuse refuses the start.
+    /// </summary>
+    public string? PrivacyPassVoprfKey { get; set; }
+
+    /// <summary>
     /// The paths whose GET needs a Privacy Pass token (<c>--require-private-token</c>, once each; a path ending in <c>/</c> covers
     /// everything beneath it), at most 64 counting any in <see cref="ConfigFiles"/> and <see cref="AdditionalArguments"/>; a request
     /// without a valid token is answered 401 with a <c>PrivateToken</c> challenge, and a token spends once. None by default. May not
@@ -182,6 +197,15 @@ public sealed class SurlServerOptions
     /// with an <c>https</c> gateway URL.
     /// </summary>
     public bool OhttpRelayInsecure { get; set; }
+
+    /// <summary>
+    /// The compression dictionaries the HTTP server serves (<c>--compression-dictionary</c>, ADR-0214 decision 9), one option each, at
+    /// most 16: the file at a dictionary's path is answered with <c>Use-As-Dictionary</c>, and a request that fits its match and names
+    /// its SHA-256 in <c>Available-Dictionary</c> is answered <c>dcz</c> or <c>dcb</c> when <c>Accept-Encoding</c> offers it (RFC 9842).
+    /// The dictionary and the pages are ordinary files: seed them through <see cref="Files"/> or a directory. None by default. May not
+    /// hold null, an empty path, or a match destination that is empty or holds a comma; every other refusal is <c>surl</c>'s.
+    /// </summary>
+    public IList<SurlCompressionDictionary> CompressionDictionaries { get; } = [];
 
     /// <summary>
     /// The test's own protocol servers (ADR-0124, decision 2), each served on every listen URL in
@@ -228,6 +252,23 @@ public sealed class SurlServerOptions
     /// a start without <see cref="ListDirectories"/> warns in <see cref="Log"/>. Writes use <see cref="AllowUploads"/>.
     /// </summary>
     public bool WebDav { get; set; }
+
+    /// <summary>
+    /// Makes the HTTP servers (HTTP/1.x, HTTP/2 and HTTP/3 share one receiver) answer an OTLP/HTTP export posted to
+    /// <c>/v1/traces</c>, <c>/v1/metrics</c> or <c>/v1/logs</c> under <see cref="OtlpPathPrefix"/> (<c>--otlp-receiver</c>, ADR-0212;
+    /// off by default). What was posted is read back from the <c>otlp</c> store with
+    /// <see cref="SurlServer.RunStoreOperationAsync"/> (<c>read_spans</c>, <c>read_metrics</c>, <c>read_logs</c>, <c>list_exports</c>).
+    /// Needs an <c>http</c> or <c>https</c> listen URL; the login still applies, so a test sets <see cref="AllowAnonymous"/>.
+    /// </summary>
+    public bool OtlpReceiver { get; set; }
+
+    /// <summary>
+    /// The path the three OTLP paths sit under (<c>--otlp-path-prefix</c>, ADR-0212), for an exporter whose base URL has a path such
+    /// as <c>/otel</c>; <see langword="null"/> is none. It starts with <c>/</c>, holds only printable ASCII with no <c>?</c>, <c>#</c>,
+    /// <c>%</c> or <c>..</c> segment, and is at most 128 bytes; a trailing <c>/</c> is dropped. Needs <see cref="OtlpReceiver"/>. A
+    /// prefix refused by those rules, or given without the receiver, is an <see cref="ArgumentException"/> at start.
+    /// </summary>
+    public string? OtlpPathPrefix { get; set; }
 
     /// <summary>Follows links that stay in the served root (<c>--follow-symlinks</c>); off by default.</summary>
     public bool FollowSymlinks { get; set; }

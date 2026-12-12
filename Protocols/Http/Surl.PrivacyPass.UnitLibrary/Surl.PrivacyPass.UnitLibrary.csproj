@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Cryptography\Surl.Cryptography.BlindRsa.UnitLibrary\Surl.Cryptography.BlindRsa.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Cryptography\Surl.Cryptography.Voprf.UnitLibrary\Surl.Cryptography.Voprf.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

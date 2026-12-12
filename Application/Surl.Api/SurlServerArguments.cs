@@ -49,6 +49,8 @@ internal static class SurlServerArguments
         MasqueArguments.ThrowIfMisused(options);
         PrivacyPassArguments.ThrowIfMisused(options);
         ObliviousHttpArguments.ThrowIfMisused(options);
+        ThrowIfOtlpMisused(options);
+        CompressionDictionaryArguments.ThrowIfMisused(options);
         ThrowIfTlsVersionMisused(options.LowestTlsVersion, nameof(options.LowestTlsVersion));
         ThrowIfTlsVersionMisused(options.HighestTlsVersion, nameof(options.HighestTlsVersion));
         if (options.MaxRequestHeadBytes < 1)
@@ -67,6 +69,24 @@ internal static class SurlServerArguments
         ThrowIfRedisKeyMisused(options.RedisKeys);
         ThrowIfDnsZoneMisused(options.DnsZones);
         SurlServerEventStreams.ThrowIfMisused(options.EventStreams);
+    }
+
+    private static void ThrowIfOtlpMisused(SurlServerOptions options)
+    {
+        if (options.OtlpPathPrefix is not { } prefix)
+        {
+            return;
+        }
+
+        if (!options.OtlpReceiver)
+        {
+            throw new ArgumentException("OtlpPathPrefix needs OtlpReceiver.", nameof(options));
+        }
+
+        if (OtlpReceiverOptionReader.ReadPrefix(prefix, out _) is { } reason)
+        {
+            throw new ArgumentException($"OtlpPathPrefix {reason}.", nameof(options));
+        }
     }
 
     private static void ThrowIfRedisKeyMisused(IReadOnlyList<SurlRedisKey> keys)
@@ -202,6 +222,8 @@ internal static class SurlServerArguments
         AddFlag(arguments, options.AllowUploads, "--allow-uploads");
         AddFlag(arguments, options.ListDirectories, "--list-directories");
         AddFlag(arguments, options.WebDav, "--webdav");
+        AddFlag(arguments, options.OtlpReceiver, "--otlp-receiver");
+        AddValue(arguments, options.OtlpPathPrefix, "--otlp-path-prefix");
         AddFlag(arguments, options.FollowSymlinks, "--follow-symlinks");
         AddFlag(arguments, options.ServeDotFiles, "--serve-dot-files");
         AddAuthentication(arguments, options);
@@ -212,6 +234,7 @@ internal static class SurlServerArguments
         MasqueArguments.Add(arguments, options);
         PrivacyPassArguments.Add(arguments, options);
         ObliviousHttpArguments.Add(arguments, options);
+        CompressionDictionaryArguments.Add(arguments, options);
         AddValue(arguments, options.ControlListenUrl, "--control");
         AddValue(arguments, options.ControlTokenFile, "--control-token-file");
         AddLimits(arguments, options);

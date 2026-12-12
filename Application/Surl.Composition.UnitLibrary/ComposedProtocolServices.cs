@@ -3,6 +3,7 @@ using Surl.Content;
 using Surl.Cookies;
 using Surl.Core;
 using Surl.Extended.Protocol.DnsQuery;
+using Surl.Extended.Protocol.Grpc;
 using Surl.Extended.Protocol.Kafka;
 using Surl.Extended.Protocol.Mqtt5;
 using Surl.Extended.Protocol.Redis;
@@ -157,6 +158,23 @@ public sealed class ComposedProtocolServices(
         var book = new XmppAccountBook(TimeProvider) { Events = Events, StoreName = XmppAccountStoreRegistration.Name };
         Stores.AddBuiltIn(new LoadedServiceStore<XmppAccountBook>(XmppAccountStoreRegistration.Name, [], book));
         return book;
+    }
+
+    /// <summary>
+    /// The instance's one set of scripted gRPC methods (ADR-0116 amendment 3), made on first use and registered in
+    /// <see cref="Stores"/>, which the composed <c>grpc</c> and <c>grpcs</c> server answers from.
+    /// </summary>
+    /// <returns>The scripted methods.</returns>
+    internal GrpcScriptedMethods RegisterGrpcScriptedMethods()
+    {
+        if (Stores.FindHeld<GrpcScriptedMethods>() is { } registered)
+        {
+            return registered;
+        }
+
+        var scripted = new GrpcScriptedMethods();
+        Stores.AddBuiltIn(new LoadedServiceStore<GrpcScriptedMethods>(GrpcScriptedMethodStoreRegistration.Name, [], scripted));
+        return scripted;
     }
 
     /// <summary>
@@ -399,6 +417,12 @@ public sealed class ComposedProtocolServices(
     /// option that turns the receiver on (BL-2646) sets it and builds the <c>OtlpReceiver</c> over it.
     /// </summary>
     public OtlpTelemetryStore? Otlp { get; init; }
+
+    /// <summary>
+    /// Gets the one OTLP receiver (ADR-0212, BL-2646) every HTTP version on the instance shares, built over <see cref="Otlp"/> from
+    /// <c>--otlp-receiver</c> and <c>--otlp-path-prefix</c>; <see langword="null"/>, the default, when the option is not given.
+    /// </summary>
+    public Surl.Otlp.OtlpReceiver? OtlpReceiver { get; init; }
 
     /// <summary>
     /// Gets the instance's one book of resumable uploads in progress (ADR-0221), which the HTTP server, the HTTP/3 server and the

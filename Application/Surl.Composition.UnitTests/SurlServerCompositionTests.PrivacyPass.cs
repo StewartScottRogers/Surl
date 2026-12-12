@@ -388,7 +388,7 @@ public sealed partial class SurlServerCompositionTests
         var made = PrivacyPassComposition.Compose(
             StartTestSeams.Parse("--privacy-pass-issuer", "--require-private-token", "/a", "http://127.0.0.1:0/"), keys: null);
 
-        Assert.AreSame(made.Issuer!.Issuer.TokenKey, made.Origin!.TokenKey);
+        Assert.AreSame(made.Issuer!.Issuer!.TokenKey, made.Origin!.TokenKey);
         Assert.IsNull(made.Origin.IssuerName);
         StringAssert.StartsWith(PrivacyPassComposition.FormatKeyIdLine(made.Issuer, keys: null)!, "privacy pass issuer key id ");
     }

@@ -17,6 +17,9 @@ public sealed class SeededPrivacyPassRandom : IPrivacyPassRandom
     /// <summary>The label of minted tokens' nonces.</summary>
     public const string NonceLabel = "nonce";
 
+    /// <summary>The label of the type 1 issuer key's stream.</summary>
+    public const string VoprfKeyLabel = "voprf-key";
+
     private readonly object _gate = new();
     private readonly byte[] _key = new byte[sizeof(long)];
     private readonly byte[] _label;

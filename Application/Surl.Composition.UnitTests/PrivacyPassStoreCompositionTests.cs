@@ -102,7 +102,7 @@ public sealed class PrivacyPassStoreCompositionTests
     public async Task ReadKey_AnIssuerAndOrigin_ReadsTheTypeTheKeyIdAndTheTokenKeyAndNothingPrivate()
     {
         var composed = IssuerAndOrigin();
-        var tokenKey = composed.Issuer!.Issuer.TokenKey;
+        var tokenKey = composed.Issuer!.Issuer!.TokenKey;
 
         var result = await RunAsync(StoreOf(composed, new RecordingSurlEventPublisher()), "read_key");
 
@@ -119,7 +119,7 @@ public sealed class PrivacyPassStoreCompositionTests
 
         var result = await RunAsync(StoreOf(composed, new RecordingSurlEventPublisher()), "read_key");
 
-        Assert.AreEqual(Convert.ToHexString(composed.Issuer!.Issuer.TokenKey.KeyId), result.GetProperty("key_id").GetString());
+        Assert.AreEqual(Convert.ToHexString(composed.Issuer!.Issuer!.TokenKey.KeyId), result.GetProperty("key_id").GetString());
     }
 
     [TestMethod]
@@ -131,7 +131,7 @@ public sealed class PrivacyPassStoreCompositionTests
 
         var result = await RunAsync(StoreOf(composed, new RecordingSurlEventPublisher()), "read_key");
 
-        Assert.AreEqual(composed.Origin!.TokenKey.EncodeBase64Url(), result.GetProperty("token_key").GetString());
+        Assert.AreEqual(composed.Origin!.TokenKey!.EncodeBase64Url(), result.GetProperty("token_key").GetString());
     }
 
     [TestMethod]
@@ -236,7 +236,7 @@ public sealed class PrivacyPassStoreCompositionTests
         var minted = await RunAsync(store, "mint_token", ("path", "/hello.txt"), ("host", Host));
 
         var token = TokenIn(minted);
-        var checker = new PrivacyPassTokenChecker([composed.Origin!.TokenKey]);
+        var checker = new PrivacyPassTokenChecker([composed.Origin!.TokenKey!]);
         Assert.AreEqual(TokenCheckResult.Accepted, checker.Check(token.Encode(), challenge!));
         Assert.AreEqual(0, composed.Origin.SpentTokens.Count, "minting itself spends nothing");
         Assert.AreEqual(PrivacyPassSpendOutcome.Spent, composed.Origin.SpentTokens.Spend(token.Nonce));
@@ -296,7 +296,7 @@ public sealed class PrivacyPassStoreCompositionTests
 
         var token = TokenIn(await RunAsync(StoreOf(composed, new RecordingSurlEventPublisher()), "mint_token", ("path", "/any"), ("host", Host)));
 
-        Assert.AreEqual(TokenCheckResult.Accepted, new PrivacyPassTokenChecker([composed.Issuer!.Issuer.TokenKey]).Check(token.Encode(), challenge!));
+        Assert.AreEqual(TokenCheckResult.Accepted, new PrivacyPassTokenChecker([composed.Issuer!.Issuer!.TokenKey]).Check(token.Encode(), challenge!));
     }
 
     [TestMethod]

@@ -142,13 +142,21 @@ public sealed class ClientCredentialsTokenEndpoint(
         // A public client's refresh token is bound to the key (RFC 9449 section 5); a confidential client's is not.
         var keys = new DpopTokenKeys(proof.Thumbprint, clients.IsPublic(clientId) ? proof.Thumbprint : null);
 
-        return grantType switch
+        var answer = grantType switch
         {
             "authorization_code" => AnswerGrant(request, codeGrant!.Exchange(clientId, form, issuer, keys)),
             DeviceCodeGrantType => AnswerGrant(request, deviceGrant!.Exchange(clientId, form, issuer, keys)),
             RefreshGrantType => AnswerGrant(request, refreshGrant!.Exchange(clientId, form, issuer, keys)),
             _ => AnswerClientCredentials(request, clientId, form, issuer, keys.Access),
         };
+
+        // A token was issued bound to the proof's key (RFC 9449 section 5): tell whoever watches, naming the key and never the token.
+        if (proof.Thumbprint is { } thumbprint && answer.Status == HttpStatus.Ok)
+        {
+            dpop!.PublishTokenBound(request, thumbprint);
+        }
+
+        return answer;
     }
 
     private static HttpAnswer AnswerGrant(HttpRequest request, AuthorizationCodeOutcome outcome)

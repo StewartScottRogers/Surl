@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\Application\Surl.Api\Surl.Api.csproj" />
     <ProjectReference Include="..\..\Application\Surl.Console\Surl.Console.csproj" />
     <ProjectReference Include="..\..\Application\Surl.Mcp\Surl.Mcp.csproj" />
+    <ProjectReference Include="..\..\Foundation\Surl.Compression.UnitLibrary\Surl.Compression.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Cryptography\Surl.Cryptography.Hpke.UnitLibrary\Surl.Cryptography.Hpke.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Http\Surl.ObliviousHttp.UnitLibrary\Surl.ObliviousHttp.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Http\Surl.PrivacyPass.UnitLibrary\Surl.PrivacyPass.UnitLibrary.csproj" />

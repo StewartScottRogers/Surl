@@ -77,5 +77,11 @@ public static partial class AiHelpExamples
             ["--privacy-pass-token-key", "issuer.pem", HttpListenUrl],
             ["surl: (2) --privacy-pass-token-key: needs --require-private-token"],
             SurlExitCode.FailedInit),
+        Refused(
+            "auth",
+            "Privacy Pass token type 1 (private verification) with no issuer, whose secret key alone checks a type 1 token",
+            ["--privacy-pass-type", "1", "--require-private-token", "/private/", HttpListenUrl],
+            ["surl: (2) --privacy-pass-type: type 1 needs --privacy-pass-issuer, since only the issuer's secret key checks a type 1 token"],
+            SurlExitCode.FailedInit),
     ];
 }

@@ -42,6 +42,7 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
     private const string GrpcProtoMediaType = "application/grpc+proto";
 
     private readonly Dictionary<string, GrpcService> services;
+    private readonly GrpcScriptedMethods? scriptedMethods;
     private readonly IHttpAuthenticationSession authentication;
     private readonly ExchangeContext context;
     private readonly int maximumMessageLength;
@@ -53,13 +54,15 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
     /// <param name="services">The services served, each name once.</param>
     /// <param name="authentication">The connection's authentication session (ADR-0032 section 6).</param>
     /// <param name="context">The exchange: its clock, log and limits (<c>--max-message</c>, <c>--max-filesize</c>; 0 is no limit).</param>
-    public GrpcStreamHandler(IEnumerable<GrpcService> services, IHttpAuthenticationSession authentication, ExchangeContext context)
+    /// <param name="scriptedMethods">The methods a test scripted, asked before <paramref name="services"/> (ADR-0116 amendment 3); none when null.</param>
+    public GrpcStreamHandler(IEnumerable<GrpcService> services, IHttpAuthenticationSession authentication, ExchangeContext context, GrpcScriptedMethods? scriptedMethods = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(authentication);
         ArgumentNullException.ThrowIfNull(context);
         this.services = services.ToDictionary(service => service.Name, StringComparer.Ordinal);
         this.authentication = authentication;
+        this.scriptedMethods = scriptedMethods;
         this.context = context;
         var maxMessage = context.Limits.MaxMessageBytes;
         maximumMessageLength = maxMessage is 0 or > int.MaxValue ? int.MaxValue : (int)maxMessage;
@@ -224,9 +227,20 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
     {
         // Surl.Http2 has already refused a :path not beginning with "/" (RFC 9113 section 8.3.1).
         var segments = path.Split('/');
-        if (segments.Length != 3 || !services.TryGetValue(segments[1], out var service))
+        if (segments.Length != 3)
         {
             throw new GrpcCallException(GrpcStatus.UnknownService);
+        }
+
+        // ADR-0116 amendment 3: a method a test scripted answers before the built-in services.
+        if (scriptedMethods?.Find(segments[1], segments[2]) is { } scripted)
+        {
+            return scripted;
+        }
+
+        if (!services.TryGetValue(segments[1], out var service))
+        {
+            throw new GrpcCallException(scriptedMethods?.HasService(segments[1]) == true ? GrpcStatus.UnknownMethod : GrpcStatus.UnknownService);
         }
 
         return service.Methods.FirstOrDefault(method => method.Name == segments[2])

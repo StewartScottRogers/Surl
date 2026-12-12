@@ -38,6 +38,14 @@ public sealed class VoprfP384Sha384
     /// <summary><c>GenerateKeyPair</c>: a random secret key and its public key.</summary>
     public VoprfKeyPair GenerateKeyPair() => KeyPairOf(P384Scalar.RandomNonZero(_random));
 
+    /// <summary>The key pair of a secret key already held (a key file, a seed's derivation): the public key is <c>skS * G</c>.</summary>
+    /// <param name="secretKey"><c>skS</c>: 48 bytes, big-endian, in 1 to n-1.</param>
+    /// <returns>The key pair, or <see cref="VoprfStatus.InvalidScalar" />.</returns>
+    public static VoprfResult<VoprfKeyPair> KeyPairFromSecretKey(ReadOnlySpan<byte> secretKey) =>
+        P384Scalar.TryDeserializeNonZero(secretKey, out var scalar)
+            ? VoprfResult<VoprfKeyPair>.Ok(KeyPairOf(scalar))
+            : VoprfResult<VoprfKeyPair>.Fail(VoprfStatus.InvalidScalar);
+
     /// <summary><c>DeriveKeyPair</c> (RFC 9497 section 3.2.1): the key pair a seed and info string always give.</summary>
     /// <param name="seed">32 bytes from a cryptographic random source.</param>
     /// <param name="info">Public application info, up to 65535 bytes.</param>

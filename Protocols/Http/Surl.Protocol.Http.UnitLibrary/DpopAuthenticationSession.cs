@@ -64,7 +64,8 @@ internal sealed class DpopAuthenticationSession(IHttpAuthenticationSession inner
 
         if (verdict.Outcome != HttpAuthenticationOutcome.Proceed)
         {
-            Publish(DpopEvent.TokenRefused, request, result.Thumbprint!, "token-unknown");
+            var reason = provider?.IsExpired(Encoding.Latin1.GetBytes(token)) == true ? "token-expired" : "token-unknown";
+            Publish(DpopEvent.TokenRefused, request, result.Thumbprint!, reason);
 
             return Challenged(verdict, InvalidToken);
         }

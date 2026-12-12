@@ -221,6 +221,11 @@ public sealed class ComposedServing : IAsyncDisposable
         {
             statusOutput.WriteLine(line);
         }
+
+        if (PrivacyPassComposition.FormatVoprfKeyIdLine(PrivacyPassIssuer, authentication.PrivacyPassKeys) is { } voprfLine)
+        {
+            statusOutput.WriteLine(voprfLine);
+        }
     }
 
     private Task<SurlServingOutcome> ServeProtocolsAsync(

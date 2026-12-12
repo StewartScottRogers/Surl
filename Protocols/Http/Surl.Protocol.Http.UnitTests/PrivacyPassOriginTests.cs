@@ -117,7 +117,7 @@ public sealed partial class PrivacyPassOriginTests
     private static void AssertChallenge(HttpAnswer answer, PrivacyPassOriginRequirement origin, TokenChallenge challenge)
     {
         Assert.AreEqual(HttpStatus.Unauthorized, answer.Status);
-        Assert.AreEqual($"PrivateToken challenge=\"{PaddedBase64Url(challenge.Encode())}\", token-key=\"{origin.TokenKey.EncodeBase64Url()}\"", FieldOf(answer, "WWW-Authenticate"));
+        Assert.AreEqual($"PrivateToken challenge=\"{PaddedBase64Url(challenge.Encode())}\", token-key=\"{origin.TokenKey!.EncodeBase64Url()}\"", FieldOf(answer, "WWW-Authenticate"));
         Assert.AreEqual("no-store", FieldOf(answer, "Cache-Control"));
         Assert.AreEqual("text/plain; charset=utf-8", FieldOf(answer, "Content-Type"));
         Assert.AreEqual("private token required", TextOf(answer));

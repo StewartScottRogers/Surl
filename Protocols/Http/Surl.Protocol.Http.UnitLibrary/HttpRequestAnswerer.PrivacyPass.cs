@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using System.Security.Cryptography;
 using Surl.HttpMessage;
@@ -72,7 +73,7 @@ internal sealed partial class HttpRequestAnswerer
 
         return captured.IsTruncated
             ? RefuseIssuanceTooLarge(request, challenges, $"the body went past the Privacy Pass request limit of {PrivacyPassIssuerEndpoint.MaxBodyBytes} bytes")
-            : Issue(request, privacyPassIssuer.Issuer, captured.Content(), challenges);
+            : Issue(request, privacyPassIssuer, captured.Content(), challenges);
     }
 
     // The method, the media types and the declared size, judged before any body byte is read; null when the request may be read.
@@ -108,7 +109,7 @@ internal sealed partial class HttpRequestAnswerer
     }
 
     private void PublishIssuanceRefused(HttpRequest request, string reason) =>
-        PublishPrivacyPass(request, PrivacyPassAction.IssuanceRefused, privacyPassIssuer!.Issuer.TokenKey, reason);
+        PublishPrivacyPass(request, PrivacyPassAction.IssuanceRefused, privacyPassIssuer!.PrimaryKeyId, reason);
 
     private static string IssuanceFaultName(IssuanceFault fault) => fault switch
     {
@@ -118,13 +119,14 @@ internal sealed partial class HttpRequestAnswerer
         _ => "out-of-range",
     };
 
-    private HttpAnswer Issue(HttpRequest request, TokenIssuer issuer, byte[] requestBytes, IReadOnlyList<string> challenges)
+    private HttpAnswer Issue(HttpRequest request, PrivacyPassIssuerEndpoint endpoint, byte[] requestBytes, IReadOnlyList<string> challenges)
     {
         IssuanceFault fault;
         byte[] response;
+        byte[] keyId;
         try
         {
-            fault = issuer.Issue(requestBytes, out response);
+            (fault, response, keyId) = IssueByTokenType(endpoint, requestBytes);
         }
         catch (CryptographicException)
         {
@@ -136,13 +138,13 @@ internal sealed partial class HttpRequestAnswerer
         if (fault != IssuanceFault.None)
         {
             context.Log.Note($"{request.Method} {request.Target}: 422, the token request was refused ({fault})");
-            PublishPrivacyPass(request, PrivacyPassAction.IssuanceRefused, issuer.TokenKey, IssuanceFaultName(fault));
+            PublishPrivacyPass(request, PrivacyPassAction.IssuanceRefused, keyId, IssuanceFaultName(fault));
 
             return ReadBodyErrorAnswer(request, UnprocessableContent, challenges);
         }
 
         context.Log.Note($"{request.Method} {request.Target}: 200, a token response was signed");
-        PublishPrivacyPass(request, PrivacyPassAction.TokenIssued, issuer.TokenKey, string.Empty);
+        PublishPrivacyPass(request, PrivacyPassAction.TokenIssued, keyId, string.Empty);
         List<KeyValuePair<string, string>> fields =
         [
             new("Date", FormatHttpDate(Now())),
@@ -153,6 +155,23 @@ internal sealed partial class HttpRequestAnswerer
         ];
 
         return new HttpAnswer(HttpStatus.Ok, AddChallenges(fields, challenges), new HttpAnswerBody.Bytes(response), IsRefusal: false, LeavesRequestBodyUnread: false);
+    }
+
+    // The request names its own token type: type 1 goes to the VOPRF issuer when there is one, everything else to the blind RSA issuer;
+    // an endpoint with no issuer for the request refuses it as an unsupported type.
+    private static (IssuanceFault Fault, byte[] Response, byte[] KeyId) IssueByTokenType(PrivacyPassIssuerEndpoint endpoint, byte[] requestBytes)
+    {
+        if (endpoint.VoprfIssuer is { } voprf && requestBytes.Length >= sizeof(ushort) && BinaryPrimitives.ReadUInt16BigEndian(requestBytes) == VoprfTokenFormat.TokenType)
+        {
+            return (voprf.Issue(requestBytes, out var voprfResponse), voprfResponse, voprf.TokenKey.KeyId.ToArray());
+        }
+
+        if (endpoint.Issuer is { } blindRsa)
+        {
+            return (blindRsa.Issue(requestBytes, out var blindRsaResponse), blindRsaResponse, blindRsa.TokenKey.KeyId.ToArray());
+        }
+
+        return (IssuanceFault.UnsupportedType, [], endpoint.PrimaryKeyId);
     }
 
     // A 4xx or 5xx with ADR-0186's text after the request's body was read, so the connection goes on.

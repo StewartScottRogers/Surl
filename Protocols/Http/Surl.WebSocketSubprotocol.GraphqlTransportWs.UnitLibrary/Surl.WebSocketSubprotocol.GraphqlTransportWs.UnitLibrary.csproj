@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Foundation\Surl.Protocol.Abstractions.UnitLibrary\Surl.Protocol.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Messaging\Surl.MessageBus.UnitLibrary\Surl.MessageBus.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.WebSocket.UnitLibrary\Surl.WebSocket.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

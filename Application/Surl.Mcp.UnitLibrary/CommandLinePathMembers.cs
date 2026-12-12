@@ -44,6 +44,7 @@ internal static class CommandLinePathMembers
         new(nameof(SurlCommandLine.OdohKeyFile), "--odoh-key", commandLine => OneOrNone(commandLine.OdohKeyFile)),
         new(nameof(SurlCommandLine.PrivacyPassKeyFile), "--privacy-pass-key", commandLine => OneOrNone(commandLine.PrivacyPassKeyFile)),
         new(nameof(SurlCommandLine.PrivacyPassTokenKeyFile), "--privacy-pass-token-key", commandLine => OneOrNone(commandLine.PrivacyPassTokenKeyFile)),
+        new(nameof(SurlCommandLine.PrivacyPassVoprfKeyFile), "--privacy-pass-voprf-key", commandLine => OneOrNone(commandLine.PrivacyPassVoprfKeyFile)),
         new(nameof(SurlCommandLine.OhttpKeyFile), "--ohttp-key", commandLine => OneOrNone(commandLine.OhttpKeyFile)),
     ];
 
@@ -99,10 +100,15 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.OhttpRelays),
         nameof(SurlCommandLine.OhttpSeed),
         nameof(SurlCommandLine.OhttpRelayInsecure),
+        nameof(SurlCommandLine.OtlpReceiver),
+        nameof(SurlCommandLine.OtlpPathPrefix),
+        nameof(SurlCommandLine.ResumableUploads),
+        nameof(SurlCommandLine.ResumableUploadLifetimeSeconds),
         nameof(SurlCommandLine.PrivacyPassIssuer),
         nameof(SurlCommandLine.PrivacyPassIssuerPath),
         nameof(SurlCommandLine.PrivacyPassIssuerName),
         nameof(SurlCommandLine.PrivacyPassSeed),
+        nameof(SurlCommandLine.PrivacyPassTypes),
         nameof(SurlCommandLine.RequirePrivateTokenPaths),
         nameof(SurlCommandLine.DeliveredTo),
         nameof(SurlCommandLine.DnsTransports),

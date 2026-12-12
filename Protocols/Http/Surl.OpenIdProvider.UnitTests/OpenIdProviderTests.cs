@@ -83,6 +83,22 @@ public sealed class OpenIdProviderTests
     }
 
     [TestMethod]
+    public void IsExpired_ExpiredLiveRevokedAndUnknownTokens_IsTrueOnlyForTheExpiredOne()
+    {
+        var (provider, tokens, clock) = Make();
+        tokens.Seed("old", "app", "app", null, 60);
+        tokens.Seed("fresh", "app", "app", null, 600);
+        var revoked = tokens.Seed("gone", "app", "app", null, 600);
+        tokens.Revoke(revoked.Id);
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        Assert.IsTrue(provider.IsExpired("old"u8));
+        Assert.IsFalse(provider.IsExpired("fresh"u8));
+        Assert.IsFalse(provider.IsExpired("gone"u8));
+        Assert.IsFalse(provider.IsExpired("nothing"u8));
+    }
+
+    [TestMethod]
     public void TryAcceptToken_ARevokedToken_IsNotAcceptedAndIsRevoked()
     {
         var (provider, tokens, _) = Make();

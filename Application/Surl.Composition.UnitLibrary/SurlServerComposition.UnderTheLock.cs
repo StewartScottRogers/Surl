@@ -96,7 +96,8 @@ public static partial class SurlServerComposition
             ? new SeededIdentifierRandom(seed).ForServer
             : _ => CryptographicIdentifierRandom.Instance;
         var webDavState = WebDavComposition.ComposeState(commandLine, seams.TimeProvider, identifiersForServer);
-        var dpop = DpopComposition.Compose(commandLine, seams.TimeProvider);
+        var dpop = DpopComposition.Compose(commandLine, seams.TimeProvider, instruments.Events);
+        var (otlpTelemetry, otlpReceiver) = OtlpComposition.Compose(commandLine, seams.TimeProvider, instruments.Events);
         var services = new ComposedProtocolServices(
             contentStore,
             loaded.State,
@@ -128,6 +129,9 @@ public static partial class SurlServerComposition
             ObliviousRelays = obliviousRelays,
             EventStreams = eventStreams ?? (ServesScheme(commandLine, "http", "https") ? new ServerSentEventStreams() : null),
             CompressionDictionaries = compressionDictionaries,
+            Otlp = otlpTelemetry,
+            OtlpReceiver = otlpReceiver,
+            ResumableUploads = ResumableUploadsComposition.Compose(commandLine),
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
             ObliviousDohTarget = ObliviousDohComposition.ComposeTarget(commandLine, authentication.ObliviousDohPrivateKey),
@@ -178,7 +182,7 @@ public static partial class SurlServerComposition
             servers,
             tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
                 .SavingInto(fileSystem, served.DataDirectory),
-            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel, services.ObliviousGateway, services.ObliviousRelays, services.CompressionDictionaries);
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel, services.ObliviousGateway, services.ObliviousRelays, services.CompressionDictionaries, services.OtlpReceiver);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 
@@ -237,4 +241,5 @@ public static partial class SurlServerComposition
             commandLine, contentStore, ServesScheme(commandLine, "http", "https"));
 
         return (eventStreams, rules, dictionaryExitCode, dictionaryFailure);
-    }}
+    }
+}
