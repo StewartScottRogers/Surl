@@ -66,4 +66,39 @@ public sealed class ResumableUploadsBookTests
         CollectionAssert.AreEqual(new[] { "a", "b" }, dropped.ToArray());
         Assert.IsEmpty(book.Ids);
     }
+
+    [TestMethod]
+    public void Append_ToAnUploadOfUnknownLength_HasRoomToTheStagingLimitAndOnlyUploadCompleteFinishesIt()
+    {
+        var book = new ResumableUploads(TimeSpan.FromMinutes(5), 100);
+        book.Create("a", "/a", ResumableUploadState.UnknownLength, null, Start, ResumableUploadState.DraftProtocol);
+
+        var room = book.RoomFor("a");
+        var byLength = book.Append("a", 0, "abc"u8, Start);
+        var incomplete = book.Append("a", 3, "de"u8, Start, ResumableCompletion.Incomplete);
+        var complete = book.Append("a", 5, "f"u8, Start, ResumableCompletion.Complete);
+
+        Assert.AreEqual(100, room);
+        Assert.AreEqual(ResumableAppendOutcome.Appended, byLength.Outcome);
+        Assert.AreEqual(ResumableAppendOutcome.Appended, incomplete.Outcome);
+        Assert.AreEqual(ResumableAppendOutcome.Completed, complete.Outcome);
+        Assert.AreEqual("abcdef", Encoding.ASCII.GetString(complete.CompletedBytes!));
+        Assert.IsEmpty(book.Ids);
+    }
+
+    [TestMethod]
+    [DataRow(ResumableCompletion.Complete, 3, ResumableAppendOutcome.LengthMismatch)]
+    [DataRow(ResumableCompletion.Complete, 4, ResumableAppendOutcome.Completed)]
+    [DataRow(ResumableCompletion.Incomplete, 4, ResumableAppendOutcome.LengthMismatch)]
+    [DataRow(ResumableCompletion.Incomplete, 3, ResumableAppendOutcome.Appended)]
+    public void Append_ToAnUploadOfKnownLength_CompletionMustAgreeWithTheLength(ResumableCompletion completion, int count, ResumableAppendOutcome expected)
+    {
+        var book = new ResumableUploads(TimeSpan.FromMinutes(5));
+        book.Create("a", "/a", 4, null, Start, ResumableUploadState.DraftProtocol);
+
+        var result = book.Append("a", 0, "abcd"u8[..count], Start, completion);
+
+        Assert.AreEqual(expected, result.Outcome);
+        Assert.AreEqual(expected is ResumableAppendOutcome.LengthMismatch ? 0 : count, result.State!.Offset);
+    }
 }

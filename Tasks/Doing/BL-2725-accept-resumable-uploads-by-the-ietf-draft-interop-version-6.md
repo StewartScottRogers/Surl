@@ -30,14 +30,18 @@ Oracle: specification (ADR-0210, ADR-0221): the draft revision ADR-0221 names (`
 
 ## Acceptance criteria
 
-- [ ] First read the full text of draft -05 and settle the points ADR-0221 marks unverified (append success status, `Upload-Complete` in an append response, `Upload-Limit` keys and units, `Location` on a `?0` creation, the `104` wording); amend ADR-0221 where the text differs.
-- [ ] A creation request with `Upload-Draft-Interop-Version: 6` and `Upload-Complete: ?0` answers with the upload's `Location` and the fields the revision names, and no file is stored yet (tests).
-- [ ] `HEAD` reports the offset, `PATCH` with `Upload-Offset` appends, a wrong offset is answered as the revision says, and `Upload-Complete: ?1` stores the file (tests).
-- [ ] A `PUT` without the draft's fields is stored as before (a test).
-- [ ] The interim `104` is written where the revision requires it, on HTTP/1.1 and HTTP/2 (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] First read the full text of draft -05 and settle the points ADR-0221 marks unverified (append success status, `Upload-Complete` in an append response, `Upload-Limit` keys and units, `Location` on a `?0` creation, the `104` wording); amend ADR-0221 where the text differs.
+- [x] A creation request with `Upload-Draft-Interop-Version: 6` and `Upload-Complete: ?0` answers with the upload's `Location` and the fields the revision names, and no file is stored yet (tests).
+- [x] `HEAD` reports the offset, `PATCH` with `Upload-Offset` appends, a wrong offset is answered as the revision says, and `Upload-Complete: ?1` stores the file (tests).
+- [x] A `PUT` without the draft's fields is stored as before (a test).
+- [x] The interim `104` is written where the revision requires it, on HTTP/1.1 and HTTP/2 (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+- Draft revision: draft-ietf-httpbis-resumable-upload-05 (interop 6), read 2026-12-12. ADR-0221 Amendment 1 records the settled points (append is 201; Upload-Limit keys; Location on creation; 104 rules).
+- Code: HttpRequestAnswerer.DraftResumableUploads.cs; the book gained UnknownLength, ResumableCompletion and the LengthMismatch outcome. Measured Surl.Protocol.Http.UnitLibrary: 100% line, 100% branch, worst CRAP 10, CA1502 clean.
+- Not built: optimistic recording of a ?1 creation (a PUT with ?1 is stored as before); a login bound to a PATCH body.
 
 ## Log
 

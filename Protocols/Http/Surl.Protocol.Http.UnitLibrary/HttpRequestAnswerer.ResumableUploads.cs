@@ -54,6 +54,11 @@ internal sealed partial class HttpRequestAnswerer
             return await AnswerUploadUrlAsync(request, path[ResumableUploadState.UrlPrefix.Length..], caller, challenges, cancellationToken);
         }
 
+        if (request.Method is "PUT" or "POST" && FieldValue(request, "Upload-Complete") is not null)
+        {
+            return await AnswerDraftCreationAsync(request, path, caller, challenges, cancellationToken);
+        }
+
         return request.Method == "POST" && FieldValue(request, "Tus-Resumable") is not null
             ? await CreateTusUploadAsync(request, path, caller, challenges)
             : null;
@@ -70,7 +75,7 @@ internal sealed partial class HttpRequestAnswerer
         }
 
         var allow = isUploadUrl ? UploadUrlAllow : webDav is null ? ServedPathAllow : WebDavAllow + ", POST";
-        List<KeyValuePair<string, string>> extra = [new("Tus-Version", TusVersion), new("Tus-Extension", TusExtensions), new("Allow", allow)];
+        List<KeyValuePair<string, string>> extra = [new("Tus-Version", TusVersion), new("Tus-Extension", TusExtensions), new("Allow", allow), new("Upload-Limit", UploadLimitValue(Now() + resumableUploads!.Lifetime))];
         if (context.Limits.MaxUploadBytes != 0)
         {
             extra.Add(new("Tus-Max-Size", context.Limits.MaxUploadBytes.ToString(CultureInfo.InvariantCulture)));
@@ -95,6 +100,12 @@ internal sealed partial class HttpRequestAnswerer
         if (request.Method is not ("HEAD" or "PATCH" or "DELETE"))
         {
             return Refuse(request, HttpStatus.MethodNotAllowed, UploadUrlAllow, challenges, $"{request.Method} {request.Target}: an upload url is read with HEAD, appended with PATCH and ended with DELETE");
+        }
+
+        var upload = resumableUploads!.Find(id);
+        if (upload is null ? FieldValue(request, "Tus-Resumable") is null : upload.Protocol == ResumableUploadState.DraftProtocol)
+        {
+            return await AnswerDraftUploadUrlAsync(request, id, upload, caller, challenges, cancellationToken);
         }
 
         if (FieldValue(request, "Tus-Resumable") != TusVersion)

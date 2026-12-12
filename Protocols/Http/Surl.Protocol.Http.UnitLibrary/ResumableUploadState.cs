@@ -19,6 +19,9 @@ public sealed record ResumableUploadState(string Id, string DestinationPath, lon
     /// <summary>The protocol name of an upload of the IETF resumable-upload draft.</summary>
     public const string DraftProtocol = "draft";
 
+    /// <summary>The <see cref="Length"/> of an upload whose final size is not known (a draft upload created without <c>Upload-Length</c>).</summary>
+    public const long UnknownLength = -1;
+
     /// <summary>The upload's url, an origin-relative path.</summary>
     public string Url => UrlPrefix + Id;
 }

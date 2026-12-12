@@ -20,4 +20,7 @@ public enum ResumableAppendOutcome
 
     /// <summary>The staging limit leaves no room for the bytes; nothing changed.</summary>
     NoRoom,
+
+    /// <summary>The request's completion claim disagrees with the declared length; nothing changed.</summary>
+    LengthMismatch,
 }
