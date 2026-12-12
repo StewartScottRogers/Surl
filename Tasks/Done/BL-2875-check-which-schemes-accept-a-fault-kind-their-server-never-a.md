@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitLibrary/ConfiguredFaultReader.cs, Application/Surl.Cli.UnitTests/CommandLineParserFaultTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2875 — Check which schemes accept a --fault kind their server never applies, and refuse each in ConfiguredFaultReader's table
 
@@ -49,3 +49,4 @@ Checked 2026-12-12 against the servers' code. Every `FaultKind` is in `Foundatio
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Checked every registered scheme; 29 rows now refuse out-of-space and refuse-login where the server never asks; measured Surl.Cli 100/100
