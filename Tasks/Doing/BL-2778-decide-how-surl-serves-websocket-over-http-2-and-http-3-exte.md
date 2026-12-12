@@ -56,3 +56,4 @@ Pinned upstream curl 8.21.0 (reference build in `UpstreamCurlBuilds.json`, SHA-2
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.

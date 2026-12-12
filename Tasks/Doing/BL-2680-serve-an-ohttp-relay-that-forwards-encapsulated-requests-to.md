@@ -38,3 +38,4 @@ Oracle: specification (ADR-0210): RFC 9458 section 6 (the relay's duties: no cli
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decision 4: forwarded fields are exactly Host, Content-Type, Content-Length, Connection: close and Accept: message/ohttp-res; no Via or Forwarded added; unreachable gateway 502 (text bad gateway), timeout 504 (text gateway timeout), body over 1 MiB 413; http gateway URLs only (https is a filed follow-on task); a relay path equal to the gateway path is refused at start.
+- 2026-12-12: Backlog -> Doing.
