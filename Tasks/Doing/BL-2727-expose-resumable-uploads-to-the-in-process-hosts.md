@@ -34,3 +34,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 decided: member names, the fault spelling is after-received-bytes (after-bytes counts bytes sent), depends on BL-2813.
+- 2026-12-12: Backlog -> Doing.
