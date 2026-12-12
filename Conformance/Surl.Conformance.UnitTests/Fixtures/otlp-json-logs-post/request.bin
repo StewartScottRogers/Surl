@@ -1,0 +1,8 @@
+POST /v1/logs HTTP/1.1
+Host: 127.0.0.1:18170
+User-Agent: curl/8.21.0
+Content-Type: application/json
+Accept: application/json
+Content-Length: 373
+
+{"resourceLogs":[{{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"surl-curl-test"}}]},"scopeLogs":[{"scope":{"name":"curl-exporter"},"logRecords":[{"timeUnixNano":"1544712660300000000","severityNumber":9,"severityText":"Info","body":{"stringValue":"transfer finished"},"traceId":"5b8efff798038103d269b633813fc60c","spanId":"eee19b7ec3c1b174"}]}]}]}

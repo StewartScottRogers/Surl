@@ -116,3 +116,17 @@ Every case used `-sS --http1.1 -D - -o NUL`. Upstream curl has no dictionary opt
 | `dictionary-get` | `http://127.0.0.1:18160/site.dict` | `GET /site.dict`, `Host`, `User-Agent: curl/8.21.0`, `Accept: */*` |
 | `dictionary-dcb-get` | `-H "Available-Dictionary: :<base64>:" -H "Accept-Encoding: dcb" http://127.0.0.1:18160/pages/a.html` | `GET /pages/a.html`, the same three fields, then `Available-Dictionary` and `Accept-Encoding: dcb` as given, in that order |
 | `dictionary-dcz-get` | the same with `Accept-Encoding: dcz` | as `dictionary-dcb-get` with `dcz` |
+## OTLP/HTTP export request fixtures (BL-2649)
+
+Recorded with `Record-CurlExchange.ps1 -Port 18170` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
+Every case used `-sS --http1.1 -o NUL` and a URL under `http://127.0.0.1:18170/`. Upstream curl has no telemetry option; it can only carry bytes a test made. `UpstreamCurlExportsTelemetryToSurlTests` checks curl sends these heads again (host and content length replaced, the body being the test's own export) and replays them over a socket. The recorded bodies are hand-written exports and only their heads are pinned; the tests' bodies are written from the OTLP specification and `opentelemetry-proto`.
+
+| Folder | Extra `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `otlp-json-trace-post` | `--json @trace.json /v1/traces` | `POST /v1/traces`, `Host`, `User-Agent: curl/8.21.0`, then `Content-Type: application/json`, `Accept: application/json`, `Content-Length` (`--json` sets all three, and no `Accept: */*`) |
+| `otlp-json-metrics-post` | `--json @metrics.json /v1/metrics` | the same head for `/v1/metrics` |
+| `otlp-json-logs-post` | `--json @logs.json /v1/logs` | the same head for `/v1/logs` |
+| `otlp-protobuf-trace-post` | `-H "Content-Type: application/x-protobuf" --data-binary @trace.pb /v1/traces` | `POST`, `User-Agent`, `Accept: */*`, `Content-Type: application/x-protobuf`, `Content-Length: 151`, the bytes unchanged |
+| `otlp-protobuf-truncated-post` | the same with the file cut 6 bytes short | the same head, the truncated bytes |
+| `otlp-text-plain-post` | `-H "Content-Type: text/plain" --data-binary @plain.txt /v1/traces` | `POST`, `Accept: */*`, `Content-Type: text/plain`, `Content-Length: 13` |
+| `otlp-gzip-post` | `-H "Content-Type: application/json" -H "Content-Encoding: gzip" --data-binary @trace.json.gz /v1/traces` | `Content-Type`, then `Content-Encoding: gzip` as given, then `Content-Length`; the gzip bytes unchanged |
