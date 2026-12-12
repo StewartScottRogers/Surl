@@ -8,7 +8,7 @@ depends-on: [BL-2692]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/NamedPipeAddress.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/NamedPipePeer.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ListenUrl.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ListenerBindFailure.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2836 — Add the named pipe contract types to Surl.Protocol.Abstractions (ADR-0217)
 
@@ -30,3 +30,4 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Named pipe contract types added to Surl.Protocol.Abstractions (ADR-0217); Abstractions measured 100% line and branch, max complexity 9
