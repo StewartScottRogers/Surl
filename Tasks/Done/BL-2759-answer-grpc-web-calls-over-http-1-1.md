@@ -8,7 +8,7 @@ depends-on: [BL-2758]
 touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2759 — Answer gRPC-Web calls over HTTP/1.1
 
@@ -37,3 +37,4 @@ Oracle: specification (ADR-0083): gRPC's `doc/PROTOCOL-WEB.md` and RFC 9112 for 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Done in the lane. Reply is chunked (ADR-0116 BL-2759 implementation notes). Library measured 100% line, 100% branch, CA1502 clean.
+- 2026-12-12: Doing -> Done. gRPC-Web over HTTP/1.1 answered through Surl.HttpMessage; grpc library 100% line and branch
