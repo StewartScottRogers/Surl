@@ -181,3 +181,40 @@ not an event, and no other listener refuses a peer of its own. This names the ev
    `VmSocketConnectionListener` calls it for each connection it closes unanswered, and for none it admits (an endpoint that
    names no VM, `any` included, publishes none).
 3. Connections past `--max-connections` stay a log note, as ADR-0028 has them; this event is only for a peer the listener itself refuses.
+## Amendment 2 - a Linux vsock is made by the C library (BL-2867)
+
+Decided by Claude under Stewart's delegation (2026-12-12). It amends decision 4, whose `new Socket((AddressFamily)40, SocketType.Stream,
+ProtocolType.Unspecified)` cannot work: BL-2699 read dotnet/runtime's `pal_networking.c` (`release/10.0`) and found that `SystemNative_Socket`
+converts the address family through a fixed table, so 40 is refused `EAFNOSUPPORT` and the constructor throws `AddressFamilyNotSupported`.
+Hyper-V sockets are untouched: Winsock takes any family, so decision 4's constructor stands for `AF_HYPERV` on Windows.
+
+Read in dotnet/runtime `release/10.0` on 2026-12-12 (`Socket.cs`, `SocketAddress.cs`, `SocketAddressPal.Unix.cs`, `pal_networking.c`) and then measured:
+
+- `new Socket(SafeSocketHandle)` loads the family, type and blocking mode from the descriptor. `SystemNative_GetSocketType` reads `SO_DOMAIN` and, for a
+  family it cannot convert, reports `AddressFamily.Unknown` instead of failing, so the constructor accepts a vsock descriptor. The socket's
+  `AddressFamily` is `Unknown`, and it takes the `_rightEndPoint` null until a bind.
+- `Bind(EndPoint)` calls `endPoint.Serialize()` and hands the bytes to `bind(2)` unchecked, so a `VmSocketEndPoint` binds as written.
+  `Listen`, `Accept`, `AcceptAsync`, `Connect` and the receive and send calls never look at the family.
+- `LocalEndPoint` and `RemoteEndPoint` build `new SocketAddress(_rightEndPoint.AddressFamily, size)`, and on Unix `SocketAddress` converts a family other than
+  `Unknown` through `SystemNative_SetAddressFamily`, which throws `PlatformNotSupportedException` for 40. So the endpoint must report `AddressFamily.Unknown`
+  (which skips the conversion) while its bytes still carry 40 and the kernel's own answer is read back through `Create(SocketAddress)`.
+
+1. **How the socket is made.** `VsockSocketFactory` (`Surl.Networking`, internal) calls `socket(40, SOCK_STREAM | SOCK_CLOEXEC, 0)` through
+   `NativeSocketCall`, a `[LibraryImport("libc", SetLastError = true)]` P/Invoke of three `int`s (source generated, no runtime marshalling, native-AOT
+   safe, no package), wraps the descriptor in `new SafeSocketHandle(fd, ownsHandle: true)` and then in `new Socket(handle)`; a wrap that throws releases
+   the handle. A negative result is a `SocketException` whose code names the `errno` (`EAFNOSUPPORT` is `AddressFamilyNotSupported`, which decision 3 already
+   reports as `VmSocketFamilyUnavailable`). `Surl.Networking.UnitLibrary` gains `AllowUnsafeBlocks`, which the generator requires; nothing else uses it.
+   A missing `libc` or `socket` export is reported as `EAFNOSUPPORT`, so it too is `VmSocketFamilyUnavailable` and never an unhandled exception.
+2. **The endpoint.** `VmSocketEndPoint` takes `hidesFamilyFromSocket` (default `false`, so Hyper-V and every existing caller are unchanged); when set, its
+   `AddressFamily` is `AddressFamily.Unknown` and `Create(SocketAddress)` keeps the flag. Its bytes are as decision 4 wrote them. The vsock listener and a
+   test's vsock client both set it. This is the only place the numeric 40 is named besides `VmSocketBindRules.VsockAddressFamily`.
+3. **Where it lives.** Only `Surl.Networking` calls into libc, and only `VmSocketConnectionListener` (and the tests' own client) make a vsock socket, so
+   "only `Surl.Networking` constructs sockets" holds. The descriptor call and the wrapping are parameters of an internal `Create`, so the fast tests prove
+   the call's arguments, the `errno` mapping and the release of the handle on every platform; `NativeSocketCall`, the one line that reaches libc, is excluded
+   from coverage with that reason and is reached by the Linux `Integration` tests.
+4. **Proof.** On 2026-12-12 a self-contained linux-x64 build of the listener ran under WSL 2 (Ubuntu, kernel 6.6.87.2-microsoft-standard-WSL2, `modprobe
+   vsock_loopback` as root; the real libc, no mock): `VmSocketConnectionListener.StartAsync` on `vsock:local:*` bound and reported the port the kernel chose, a vsock
+   client made the same way connected to it, `AcceptAsync` returned a connection whose peer was `vsock:1:<port>`, and `ping` and `pong` crossed both ways. Without the
+   module the bind fails `EADDRNOTAVAIL` (`AddressNotAvailable`), as decision 3 expects, and the Linux tests are Inconclusive then.
+5. **Not changed.** The option grammar, `VmSocketBindRules`, the wrong-VM check, the event stream and every other listener. macOS still refuses `vsock:` (decision 3).
+   The factory is the extension point if a later task serves another family the shim does not know.

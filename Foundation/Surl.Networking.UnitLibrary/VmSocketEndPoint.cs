@@ -44,6 +44,7 @@ internal sealed class VmSocketEndPoint : EndPoint
 
     private readonly VmSocketFamily family;
     private readonly int nativeFamily;
+    private readonly bool hidesFamilyFromSocket;
     private readonly Guid vmId;
     private readonly Guid serviceId;
     private readonly uint cid;
@@ -54,15 +55,23 @@ internal sealed class VmSocketEndPoint : EndPoint
     /// </summary>
     /// <param name="address">The address to write.</param>
     /// <param name="nativeFamily">The numeric address family the structure carries.</param>
-    public VmSocketEndPoint(VmSocketAddress address, int nativeFamily)
-        : this(address.Family, nativeFamily, address.VmId, address.ServiceId, address.Cid, address.Port)
+    /// <param name="hidesFamilyFromSocket">
+    /// Whether <see cref="AddressFamily"/> reports <see cref="System.Net.Sockets.AddressFamily.Unknown"/> instead of
+    /// <paramref name="nativeFamily"/>: true for a Linux vsock, whose family the .NET native shim cannot convert, so a
+    /// <see cref="Socket"/> asked to build a <see cref="SocketAddress"/> of it (to read its local or remote endpoint)
+    /// would throw. The bytes still carry <paramref name="nativeFamily"/> (ADR-0218, amendment 2).
+    /// </param>
+    public VmSocketEndPoint(VmSocketAddress address, int nativeFamily, bool hidesFamilyFromSocket = false)
+        : this(address.Family, nativeFamily, hidesFamilyFromSocket, address.VmId, address.ServiceId, address.Cid, address.Port)
     {
     }
 
-    private VmSocketEndPoint(VmSocketFamily family, int nativeFamily, Guid vmId, Guid serviceId, uint cid, uint port)
+    private VmSocketEndPoint(
+        VmSocketFamily family, int nativeFamily, bool hidesFamilyFromSocket, Guid vmId, Guid serviceId, uint cid, uint port)
     {
         this.family = family;
         this.nativeFamily = nativeFamily;
+        this.hidesFamilyFromSocket = hidesFamilyFromSocket;
         this.vmId = vmId;
         this.serviceId = serviceId;
         this.cid = cid;
@@ -70,9 +79,11 @@ internal sealed class VmSocketEndPoint : EndPoint
     }
 
     /// <summary>
-    /// The numeric family the structure carries, as an <see cref="System.Net.Sockets.AddressFamily"/>.
+    /// The numeric family the structure carries, as an <see cref="System.Net.Sockets.AddressFamily"/>, or
+    /// <see cref="System.Net.Sockets.AddressFamily.Unknown"/> when the endpoint hides it from the socket.
     /// </summary>
-    public override AddressFamily AddressFamily => (AddressFamily)nativeFamily;
+    public override AddressFamily AddressFamily =>
+        hidesFamilyFromSocket ? System.Net.Sockets.AddressFamily.Unknown : (AddressFamily)nativeFamily;
 
     /// <summary>
     /// How many bytes the structure takes.
@@ -111,10 +122,11 @@ internal sealed class VmSocketEndPoint : EndPoint
 
         return family == VmSocketFamily.HyperV
             ? new VmSocketEndPoint(
-                family, nativeFamily, new Guid(bytes.Slice(VmIdOffset, 16)), new Guid(bytes.Slice(ServiceIdOffset, 16)), 0, 0)
+                family, nativeFamily, hidesFamilyFromSocket, new Guid(bytes.Slice(VmIdOffset, 16)), new Guid(bytes.Slice(ServiceIdOffset, 16)), 0, 0)
             : new VmSocketEndPoint(
                 family,
                 nativeFamily,
+                hidesFamilyFromSocket,
                 Guid.Empty,
                 Guid.Empty,
                 BinaryPrimitives.ReadUInt32LittleEndian(bytes[VsockCidOffset..]),

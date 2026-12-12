@@ -120,4 +120,26 @@ public sealed class VmSocketEndPointTests
         Assert.AreEqual((AddressFamily)40, vsock.AddressFamily);
         Assert.AreEqual(16, vsock.SizeInBytes);
     }
-}
+
+    [TestMethod]
+    public void AddressFamily_WhenHiddenFromTheSocket_IsUnknownAndTheBytesStillCarryTheFamily()
+    {
+        var hidden = new VmSocketEndPoint(VmSocketAddress.ForVsock(1, 5000), 40, hidesFamilyFromSocket: true);
+
+        Assert.AreEqual(AddressFamily.Unknown, hidden.AddressFamily);
+        CollectionAssert.AreEqual(LocalPort5000Bytes, hidden.Serialize().Buffer.ToArray());
+    }
+
+    [TestMethod]
+    public void Create_KeepsWhetherTheFamilyIsHiddenFromTheSocket()
+    {
+        var hidden = new VmSocketEndPoint(VmSocketAddress.ForVsock(1, 5000), 40, hidesFamilyFromSocket: true);
+        var hyperV = new VmSocketEndPoint(VmSocketAddress.ForHyperV(VmSocketAddress.ChildrenVmId, Guid.NewGuid()), 34, hidesFamilyFromSocket: true);
+
+        Assert.AreEqual(AddressFamily.Unknown, hidden.Create(hidden.Serialize()).AddressFamily);
+        Assert.AreEqual(AddressFamily.Unknown, hyperV.Create(hyperV.Serialize()).AddressFamily);
+        Assert.AreEqual((AddressFamily)40, new VmSocketEndPoint(VmSocketAddress.ForVsock(1, 5), 40).Create(LocalPort5000Socket()).AddressFamily);
+    }
+
+    private static SocketAddress LocalPort5000Socket() =>
+        new VmSocketEndPoint(VmSocketAddress.ForVsock(1, 5000), 40).Serialize();}

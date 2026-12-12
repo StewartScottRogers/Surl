@@ -273,9 +273,10 @@ public sealed class VmSocketConnectionListenerTests
     // ---- a real vsock, Linux only ----
 
     // The BCL's native socket shim converts only the families it knows, and AF_VSOCK (40) is not one of
-    // them (dotnet/runtime pal_networking.c, TryConvertAddressFamilyPalToPlatform), so on a runtime that
-    // still refuses it the constructor fails with AddressFamilyNotSupported, which is VmSocketFamilyUnavailable.
-    // Here that, or a kernel without vsock_loopback (cannot assign the local CID), is Inconclusive, never a failure.
+    // them (dotnet/runtime pal_networking.c, TryConvertAddressFamilyPalToPlatform), so the listener makes the
+    // descriptor through the C library and wraps it (VsockSocketFactory; ADR-0218, amendment 2). Here a kernel
+    // without vsock (the socket call fails with EAFNOSUPPORT) or without vsock_loopback (the local CID cannot be
+    // assigned) is Inconclusive, never a failure.
     private async Task<VmSocketConnectionListener> StartLocalVsockOrInconclusiveAsync()
     {
         var listenUrl = new ListenUrl("http", "localhost", 80)
@@ -299,6 +300,7 @@ public sealed class VmSocketConnectionListenerTests
 
     [TestMethod]
     [OSCondition(OperatingSystems.Linux)]
+    [TestCategory("Integration")]
     public async Task StartAsync_VsockLocalOnAnyPort_BindsAndReportsThePortTheKernelChose()
     {
         await using var listener = await StartLocalVsockOrInconclusiveAsync();
@@ -312,15 +314,16 @@ public sealed class VmSocketConnectionListenerTests
 
     [TestMethod]
     [OSCondition(OperatingSystems.Linux)]
+    [TestCategory("Integration")]
     public async Task AcceptAsync_VsockLocalClient_ExchangesBytesBothWays()
     {
         await using var listener = await StartLocalVsockOrInconclusiveAsync();
         var bound = (VmSocketPeer)listener.BoundEndPoints[0];
-        using var client = new Socket(
-            (AddressFamily)VmSocketBindRules.VsockAddressFamily, SocketType.Stream, ProtocolType.Unspecified);
+        using var client = VsockSocketFactory.Create();
 
         await client.ConnectAsync(
-            new VmSocketEndPoint(VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, bound.Port), VmSocketBindRules.VsockAddressFamily),
+            new VmSocketEndPoint(
+                VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, bound.Port), VmSocketBindRules.VsockAddressFamily, hidesFamilyFromSocket: true),
             TestContext.CancellationToken);
         await using var connection = await listener.AcceptAsync(TestContext.CancellationToken);
         await client.SendAsync(Encoding.ASCII.GetBytes("ping"), TestContext.CancellationToken);
@@ -334,6 +337,25 @@ public sealed class VmSocketConnectionListenerTests
         Assert.AreEqual("pong", Encoding.ASCII.GetString(reply, 0, replyCount));
         Assert.IsInstanceOfType<VmSocketPeer>(connection.RemoteEndPoint);
         Assert.AreEqual(VmSocketAddress.LocalCid, ((VmSocketPeer)connection.RemoteEndPoint).Cid);
+    }
+
+    [TestMethod]
+    public void CreateListeningSocket_ForAVsock_MakesTheSocketThroughTheVsockSeamAndBindsIt()
+    {
+        var made = 0;
+        var address = VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, 1);
+
+        // A TCP socket cannot bind a vsock address, so the bind fails; what is shown is that the vsock seam made the
+        // socket and that a failed bind disposes it.
+        using var stand = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        Assert.Throws<SocketException>(() => VmSocketConnectionListener.CreateListeningSocket(address, () =>
+        {
+            made++;
+            return stand;
+        }));
+
+        Assert.AreEqual(1, made);
+        Assert.ThrowsExactly<ObjectDisposedException>(() => _ = stand.LocalEndPoint);
     }
 
     [TestMethod]
