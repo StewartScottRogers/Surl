@@ -8,7 +8,7 @@ depends-on: [BL-2732, BL-2805]
 touches: [Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2733 — Forward ODoH queries as a proxy to a target
 
@@ -41,3 +41,4 @@ Built as ObliviousDohProxy (relay over IOriginTlsConnector), ObliviousDohProxyTa
 - 2026-12-11: ADR-0222 decided: proxy at /odoh-proxy, https hop through the new IOriginTlsConnector (BL-2805, now a dependency; IOriginConnector is plain only), loopback targets unless --proxy-allow-origin, Proxy-Status answers. Criteria adjusted.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Built the proxy; criteria ticked after measuring coverage.
+- 2026-12-11: Doing -> Done. ODoH proxy at /odoh-proxy forwards sealed queries over the TLS seam with only RFC 9230 4.5 fields and relays the target's answer; DnsQuery library at 100% line and branch
