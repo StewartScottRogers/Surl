@@ -95,7 +95,8 @@ protocol server.
   hex digits from the instance's `Random` (retried up to 5 times when the name is taken), and maps a
   refused first instance to `AddressInUse` (`UnauthorizedAccessException` or `IOException`, which is what
   `FILE_FLAG_FIRST_PIPE_INSTANCE` yields) or `NamedPipeNameInvalid` (`ArgumentException`). Every instance is
-  `PipeOptions.Asynchronous | CurrentUserOnly` (first also `FirstPipeInstance`), `MaxAllowedServerInstances`,
+  `PipeOptions.Asynchronous | CurrentUserOnly` (first also `FirstPipeInstance`; `CurrentUserOnly` grants the
+  process token's owner, which is `BUILTIN\Administrators` rather than the user when the process is elevated), `MaxAllowedServerInstances`,
   64 KiB buffers (with none a write waits for the other end to read). One instance waits; the next
   is created before an accepted one is handed out, and when the system refuses one the next
   `AcceptAsync` retries every 50 ms on the `TimeProvider`. `ListenUrl` carries the resolved name and

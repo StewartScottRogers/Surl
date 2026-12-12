@@ -270,7 +270,7 @@ public sealed class NamedPipeConnectionListenerTests
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
     [SupportedOSPlatform("windows")]
-    public async Task StartAsync_RealPipe_AccessRuleAdmitsOnlyTheCurrentUser()
+    public async Task StartAsync_RealPipe_AccessRuleAdmitsOnlyTheTokensOwner()
     {
         var name = NewPipeName();
         await using var listener = await NamedPipeConnectionListener.StartAsync(PipeListenUrl(name), null, TestContext.CancellationToken);
@@ -279,11 +279,13 @@ public sealed class NamedPipeConnectionListenerTests
 
         var rules = client.GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier));
 
-        var currentUser = WindowsIdentity.GetCurrent().User;
+        // CurrentUserOnly grants the token's owner: the user, or BUILTIN\Administrators when the
+        // process is elevated (as on the CI runner).
+        var tokensOwner = WindowsIdentity.GetCurrent().Owner;
         Assert.IsNotEmpty(rules);
         foreach (AuthorizationRule rule in rules)
         {
-            Assert.AreEqual(currentUser, rule.IdentityReference, $"The pipe's access rule names {rule.IdentityReference}.");
+            Assert.AreEqual(tokensOwner, rule.IdentityReference, $"The pipe's access rule names {rule.IdentityReference}.");
         }
     }
 

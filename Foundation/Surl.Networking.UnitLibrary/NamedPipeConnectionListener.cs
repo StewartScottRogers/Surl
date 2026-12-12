@@ -13,7 +13,8 @@ namespace Surl.Networking;
 /// <para>
 /// The first instance is created with <see cref="PipeOptions.FirstPipeInstance"/>, so a pipe that
 /// exists already is refused <see cref="ListenerBindFailure.AddressInUse"/>. Every instance is created
-/// with <see cref="PipeOptions.CurrentUserOnly"/>, whose access rule admits the current user's SID alone;
+/// with <see cref="PipeOptions.CurrentUserOnly"/>, whose access rule admits the process token's owner
+/// alone (the user's SID, or <c>BUILTIN\Administrators</c> when the process is elevated);
 /// one instance waits for a client at a time, and the next is created before an accepted one is handed
 /// out, so a second client never finds the pipe busy. When the system refuses another instance the
 /// listener waits, retrying, until a connection closes.
@@ -245,7 +246,7 @@ public sealed class NamedPipeConnectionListener : IConnectionListener
         }
     }
 
-    // Creates one instance: the first with FILE_FLAG_FIRST_PIPE_INSTANCE, all with the current user's
+    // Creates one instance: the first with FILE_FLAG_FIRST_PIPE_INSTANCE, all with the token owner's
     // access alone and as many instances as the system allows (ADR-0217, decisions 5, 6 and 8).
     private static NamedPipeServerStream CreateInstance(string name, bool first) => new(
         name,
