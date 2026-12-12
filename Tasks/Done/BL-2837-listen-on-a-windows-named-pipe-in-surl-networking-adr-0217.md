@@ -8,7 +8,7 @@ depends-on: [BL-2836]
 touches: [Foundation/Surl.Networking.UnitLibrary/NamedPipeBindRules.cs, Foundation/Surl.Networking.UnitLibrary/NamedPipeConnectionListener.cs, Foundation/Surl.Networking.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2837 — Listen on a Windows named pipe in Surl.Networking (ADR-0217)
 
@@ -31,3 +31,4 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Criterion ticked after measuring coverage; added the 20-instances test.
+- 2026-12-12: Doing -> Done. Already built by BL-2693; coverage measured 100/100; added 20 side-by-side chosen-name pipes test
