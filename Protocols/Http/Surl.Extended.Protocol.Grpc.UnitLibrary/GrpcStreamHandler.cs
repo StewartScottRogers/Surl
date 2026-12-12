@@ -14,7 +14,8 @@ namespace Surl.Extended.Protocol.Grpc;
 /// <c>content-type</c> not beginning <c>application/grpc</c> is HTTP <c>415</c>; neither carries a
 /// <c>grpc-status</c>. The rest are gRPC calls, judged in this order, the first failure answered as
 /// Trailers-Only: the subtype (<c>application/grpc</c> or <c>application/grpc+proto</c>, parameters
-/// ignored), <c>te: trailers</c>, authentication through the connection's
+/// ignored; a gRPC-Web <c>content-type</c> is read by <see cref="GrpcWebProfile" /> and its calls are served
+/// the same way, answered with a trailers frame in the body and needing no <c>te</c>), <c>te: trailers</c>, authentication through the connection's
 /// <see cref="IHttpAuthenticationSession" /> (only Basic and Bearer are shown to it), <c>grpc-timeout</c>,
 /// <c>grpc-encoding</c>, then the service and method <c>:path</c> names.
 /// </para>
@@ -89,14 +90,15 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
             return;
         }
 
-        await ServeCallAsync(stream, MediaType(contentType), cancellationToken);
+        var mediaType = MediaType(contentType);
+        await ServeCallAsync(stream, mediaType, GrpcWebProfile.Read(mediaType, FirstValue(head, "accept")), cancellationToken);
     }
 
-    private async Task ServeCallAsync(Http2RequestStream stream, string mediaType, CancellationToken cancellationToken)
+    private async Task ServeCallAsync(Http2RequestStream stream, string mediaType, GrpcWebProfile? web, CancellationToken cancellationToken)
     {
-        var served = IsServedMediaType(mediaType);
-        var writer = new GrpcResponseWriter(stream, served ? mediaType.ToLowerInvariant() : GrpcMediaType);
-        context.Log.Note($"gRPC call {stream.Head.Target}, metadata: {string.Join(", ", stream.Head.Fields.Select(field => field.Key))}");
+        var served = web?.IsServed ?? IsServedMediaType(mediaType);
+        var writer = new GrpcResponseWriter(stream, web?.ReplyContentType ?? (served ? mediaType.ToLowerInvariant() : GrpcMediaType), web);
+        LogCall(stream.Head, web);
         GrpcCallException end;
         try
         {
@@ -105,7 +107,7 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
                 throw new GrpcCallException(GrpcStatus.ContentTypeNotServed);
             }
 
-            var status = await AnswerAsync(stream, writer, cancellationToken);
+            var status = await AnswerAsync(stream, writer, web, cancellationToken);
             if (status is null)
             {
                 return;
@@ -134,6 +136,14 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
         await EndCallAsync(stream, writer, end);
     }
 
+    private void LogCall(Http2RequestHead head, GrpcWebProfile? web)
+    {
+        var names = string.Join(", ", head.Fields.Select(field => field.Key));
+        context.Log.Note(web is null
+            ? $"gRPC call {head.Target}, metadata: {names}"
+            : $"gRPC-Web call {head.Target} ({(web.IsRequestText ? "text" : "binary")}, HTTP/2), metadata: {names}");
+    }
+
     private Task EndCallAsync(Http2RequestStream stream, GrpcResponseWriter writer, GrpcCallException end) =>
         end.Status.IsSizeLimitRefusal
             ? WriteSizeLimitRefusalAsync(stream, writer, end)
@@ -149,10 +159,11 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
     }
 
     // Null when a drop rule reset the stream: nothing more is written.
-    private async Task<GrpcStatus?> AnswerAsync(Http2RequestStream stream, GrpcResponseWriter writer, CancellationToken cancellationToken)
+    private async Task<GrpcStatus?> AnswerAsync(Http2RequestStream stream, GrpcResponseWriter writer, GrpcWebProfile? web, CancellationToken cancellationToken)
     {
         var head = stream.Head;
-        if (!Values(head, "te").Contains("trailers", StringComparer.OrdinalIgnoreCase))
+        // gRPC-Web needs no te: trailers, its trailers being in the body (ADR-0116 amendment 2, decision 11).
+        if (web is null && !Values(head, "te").Contains("trailers", StringComparer.OrdinalIgnoreCase))
         {
             throw new GrpcCallException(GrpcStatus.TeTrailersRequired);
         }
@@ -173,7 +184,7 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
             throw new GrpcCallException(chosen);
         }
 
-        var requests = new GrpcRequestReader(stream, encoding, maximumMessageLength, maximumCallLength);
+        var requests = new GrpcRequestReader(stream, encoding, maximumMessageLength, maximumCallLength, web is { IsRequestText: true });
         return await ServeWithinDeadlineAsync(method, requests, writer, timeout, cancellationToken);
     }
 

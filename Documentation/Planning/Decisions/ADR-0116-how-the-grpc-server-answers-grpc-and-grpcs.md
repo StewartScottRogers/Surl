@@ -538,6 +538,13 @@ connect in an `Integration` test (BL-2762) and is never proof.
   the content types, both HTTP versions, the trailers frame, `grpc-web-text` and the CORS note, with
   one example (BL-2761).
 
+### Implementation notes (amendment 2, BL-2758, 2026-12-12)
+
+Two points the code settles that the decisions above left open, both decided by Claude under Stewart's delegation:
+
+- **The encoded bound** of decision 12 is `4 * ceil(--max-filesize / 3)` characters: the base64 of a body of exactly `--max-filesize` bytes, so a call at the limit is not refused for its own padding.
+- **A gRPC-Web call open at shutdown over HTTP/2** after its Response-Headers is `RST_STREAM` `CANCEL`, not an `UNAVAILABLE` trailers frame: the frame is `DATA`, and `Surl.Http2` has no farewell `DATA` write that respects the send window. BL-2872 adds one and moves the call to the frame. Before any message the call is Trailers-Only as for a native call.
+
 ### Alternatives considered (amendment 2)
 
 - **A gRPC-Web option, or a separate `grpcweb://` scheme.** Rejected: nothing about it widens what a
