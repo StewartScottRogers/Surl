@@ -8,7 +8,7 @@ depends-on: [BL-2730, BL-2676]
 touches: [Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2731 — Publish ODoH configs and open and seal ODoH messages in Surl.Extended.Protocol.DnsQuery (RFC 9230)
 
@@ -50,3 +50,4 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 sections 4.1 (configs), 6 (
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 decided: suite fixed to X25519/HKDF-SHA256/AES-128-GCM, own IObliviousDohRandom, ComputePublicKey added to Hpke, 468-octet padding; criteria extended.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ODoH configs, messages, target open and seal on hand-built HPKE (RFC 9230), HpkeBaseMode.ComputePublicKey; 100% line and branch measured
