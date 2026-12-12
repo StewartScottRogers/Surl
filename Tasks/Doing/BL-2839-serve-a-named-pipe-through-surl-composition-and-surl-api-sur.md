@@ -35,3 +35,4 @@ Left for this task by BL-2838 (they are true only once the start is wired):
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
