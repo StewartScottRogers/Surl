@@ -10,8 +10,10 @@ namespace Surl.Http2;
 /// </summary>
 /// <remarks>
 /// Malformed: a pseudo-header field after a regular one, one that is unknown (<c>:protocol</c>
-/// included, since the server never enables extended <c>CONNECT</c>; ADR-0081, decision 9) or
-/// repeated, or a missing <c>:method</c>; a request other than <c>CONNECT</c> without
+/// included unless the caller says extended <c>CONNECT</c> is enabled, RFC 8441 section 3;
+/// ADR-0081, decision 9; ADR-0227) or repeated, or a missing <c>:method</c>; a <c>:protocol</c>
+/// on a request other than <c>CONNECT</c>, or on a <c>CONNECT</c> without <c>:scheme</c>, a
+/// <c>:path</c> that is not empty or <c>:authority</c> (RFC 8441 sections 4 and 5); a request other than <c>CONNECT</c> without
 /// <c>:scheme</c> or with an empty or missing <c>:path</c>, and a <c>CONNECT</c> without
 /// <c>:authority</c> or with <c>:scheme</c> or <c>:path</c>; a field name that is empty or holds
 /// an uppercase letter, a control character, a space or a byte past 0x7E; a value, a
@@ -24,6 +26,8 @@ namespace Surl.Http2;
 /// </remarks>
 public static class Http2RequestHeadMapping
 {
+    private const string ProtocolField = ":protocol";
+
     private static readonly string[] PseudoHeaderFields = [":method", ":scheme", ":authority", ":path"];
 
     private static readonly string[] ConnectionSpecificFields = ["connection", "keep-alive", "proxy-connection", "transfer-encoding", "upgrade"];
@@ -33,14 +37,15 @@ public static class Http2RequestHeadMapping
     /// </summary>
     /// <param name="fields">The decoded header section, in the order received.</param>
     /// <returns>The head, or <see langword="null"/> and why the request is malformed.</returns>
-    public static (Http2RequestHead? Head, string? Malformation) Map(IReadOnlyList<HpackHeaderField> fields)
+    /// <param name="allowsExtendedConnect">Whether the server sent <c>SETTINGS_ENABLE_CONNECT_PROTOCOL</c> 1, so <c>:protocol</c> is a pseudo-header field a request may carry (RFC 8441 sections 3 and 4).</param>
+    public static (Http2RequestHead? Head, string? Malformation) Map(IReadOnlyList<HpackHeaderField> fields, bool allowsExtendedConnect = false)
     {
         var pseudoHeaders = new Dictionary<string, string>(StringComparer.Ordinal);
         var regularFields = new List<KeyValuePair<string, string>>();
         foreach (var field in fields)
         {
             var malformation = field.Name.StartsWith(':')
-                ? AddPseudoHeader(pseudoHeaders, field, regularFields.Count > 0)
+                ? AddPseudoHeader(pseudoHeaders, field, regularFields.Count > 0, allowsExtendedConnect)
                 : RegularFieldMalformation(field);
             if (malformation is not null)
             {
@@ -56,14 +61,15 @@ public static class Http2RequestHeadMapping
         return MapHead(pseudoHeaders, regularFields);
     }
 
-    private static string? AddPseudoHeader(Dictionary<string, string> pseudoHeaders, HpackHeaderField field, bool followsRegularField)
+    private static string? AddPseudoHeader(Dictionary<string, string> pseudoHeaders, HpackHeaderField field, bool followsRegularField, bool allowsExtendedConnect)
     {
         if (followsRegularField)
         {
             return $"the pseudo-header field {field.Name} follows a regular field";
         }
 
-        if (!PseudoHeaderFields.Contains(field.Name, StringComparer.Ordinal))
+        var isProtocolAllowed = allowsExtendedConnect && field.Name == ProtocolField;
+        if (!isProtocolAllowed && !PseudoHeaderFields.Contains(field.Name, StringComparer.Ordinal))
         {
             return $"the pseudo-header field {field.Name} is not one a request may carry";
         }
@@ -112,7 +118,8 @@ public static class Http2RequestHeadMapping
             return (null, "the request has no :method");
         }
 
-        var malformation = method == "CONNECT" ? ConnectMalformation(pseudoHeaders) : RequestTargetMalformation(pseudoHeaders);
+        var isExtendedConnect = pseudoHeaders.ContainsKey(ProtocolField);
+        var malformation = TargetMalformation(method, isExtendedConnect, pseudoHeaders);
         if (malformation is not null)
         {
             return (null, malformation);
@@ -124,10 +131,31 @@ public static class Http2RequestHeadMapping
             return (null, "the content-length is not one number of decimal digits");
         }
 
-        var target = method == "CONNECT" ? pseudoHeaders[":authority"] : pseudoHeaders[":path"];
+        var target = method == "CONNECT" && !isExtendedConnect ? pseudoHeaders[":authority"] : pseudoHeaders[":path"];
 
-        return (new Http2RequestHead(method, target, Authority(pseudoHeaders, fields), fields, contentLength, ExpectsContinue(fields)) { Scheme = pseudoHeaders.GetValueOrDefault(":scheme") }, null);
+        return (new Http2RequestHead(method, target, Authority(pseudoHeaders, fields), fields, contentLength, ExpectsContinue(fields))
+        {
+            Scheme = pseudoHeaders.GetValueOrDefault(":scheme"),
+            Protocol = pseudoHeaders.GetValueOrDefault(ProtocolField),
+        }, null);
     }
+
+    private static string? TargetMalformation(string method, bool isExtendedConnect, Dictionary<string, string> pseudoHeaders)
+    {
+        if (isExtendedConnect)
+        {
+            return method == "CONNECT" ? ExtendedConnectMalformation(pseudoHeaders) : "the :protocol pseudo-header field is for a CONNECT request only";
+        }
+
+        return method == "CONNECT" ? ConnectMalformation(pseudoHeaders) : RequestTargetMalformation(pseudoHeaders);
+    }
+
+    // RFC 8441 section 4: :scheme and :path MUST be included, and :authority is required on every
+    // HTTP/2 request (section 5).
+    private static string? ExtendedConnectMalformation(Dictionary<string, string> pseudoHeaders) =>
+        !pseudoHeaders.ContainsKey(":authority") || RequestTargetMalformation(pseudoHeaders) is not null
+            ? "an extended CONNECT request needs :scheme, a :path that is not empty and :authority"
+            : null;
 
     private static string? ConnectMalformation(Dictionary<string, string> pseudoHeaders) =>
         !pseudoHeaders.ContainsKey(":authority") || pseudoHeaders.ContainsKey(":scheme") || pseudoHeaders.ContainsKey(":path")

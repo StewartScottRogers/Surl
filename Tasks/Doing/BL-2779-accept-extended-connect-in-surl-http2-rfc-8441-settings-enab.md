@@ -28,13 +28,13 @@ Oracle: specification (ADR-0210): RFC 8441 sections 3 (the setting), 4 (the exte
 
 ## Acceptance criteria
 
-- [ ] With the handler configured, the server's SETTINGS carries 0x8 = 1 (a test on the bytes).
-- [ ] An extended CONNECT reaches the handler with its pseudo-headers. The handler's `200` is written, and DATA frames carry bytes both ways under flow control (tests).
-- [ ] `:protocol` without the setting, and an extended CONNECT missing `:path` or `:scheme`, each get the RFC's stream error (tests).
-- [ ] END_STREAM from either side closes the handler's stream, and RST_STREAM aborts it (tests).
-- [ ] Without a handler, behaviour is unchanged (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
-- [ ] A registered handler gets only the `:protocol` values it names; any other is answered `501` with `content-length: 0` (a test).
+- [x] With the handler configured, the server's SETTINGS carries 0x8 = 1 (a test on the bytes).
+- [x] An extended CONNECT reaches the handler with its pseudo-headers. The handler's `200` is written, and DATA frames carry bytes both ways under flow control (tests).
+- [x] `:protocol` without the setting, and an extended CONNECT missing `:path` or `:scheme`, each get the RFC's stream error (tests).
+- [x] END_STREAM from either side closes the handler's stream, and RST_STREAM aborts it (tests).
+- [x] Without a handler, behaviour is unchanged (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A registered handler gets only the `:protocol` values it names; any other is answered `501` with `content-length: 0` (a test).
 ## Notes
 
 ADR-0227 decision 1: the handler seam is `IHttp2ExtendedConnectHandler` (a `Protocol` string and `ServeSessionAsync`), like `IHttp3ExtendedConnectHandler`. The setting (0x8 = 1) is sent only when a handler is registered, once, never lowered. `:protocol` without the setting, and a missing `:path`, `:scheme` or `:authority`, are stream errors `PROTOCOL_ERROR`; a `:protocol` value no handler names is `501` when a handler exists (decision 2 check 1); a `connection` or `upgrade` field is the same malformed stream error. Reaching the handler from a listener is BL-2780.
@@ -44,3 +44,4 @@ ADR-0227 decision 1: the handler seam is `IHttp2ExtendedConnectHandler` (a `Prot
 - 2026-12-11: Created.
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Surl.Http2 seam built (IHttp2ExtendedConnectHandler, Http2ExtendedConnectSession); RFC 8441 raw re-read agrees with ADR-0227. Coverage measured: Surl.Http2.UnitLibrary 100% line, 100% branch, worst CRAP 7.

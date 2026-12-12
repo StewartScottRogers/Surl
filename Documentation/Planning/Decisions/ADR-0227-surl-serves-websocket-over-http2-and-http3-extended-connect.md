@@ -196,3 +196,9 @@ write deadline of ADR-0006 on the injected `TimeProvider`. The lingering close o
 - 2026-12-12 (BL-2778): decided. BL-2779 to BL-2783 stand; BL-2779 and BL-2780 are amended (handler name, ALPN and preface, refusal
   table, the `ProtocolIsolationTests` allowance); BL-2781 and BL-2782 are amended (opt-in, HTTP/3 reached through the `--http3`
   listener); BL-2783 names the option. Two tasks are filed: BL-2881 and BL-2880.
+- 2026-12-12 (BL-2779): RFC 8441 sections 3 to 5 were re-read as raw text (`rfc8441.txt`) and agree with this ADR: identifier 0x8, value 0 or 1,
+  never lowered after 1 (section 3); `:scheme`, `:path` and `:authority` required (sections 4 and 5); `connection` and `upgrade` forbidden, key
+  and accept not processed; END_STREAM for an orderly close and `RST_STREAM` `CANCEL` for an abort (section 5). No RFC difference. One ordering
+  detail of decision 2 is refined: `Surl.Http2` maps the head before it looks up the handler, so a `:protocol` no handler names that is also
+  missing `:path`, `:scheme` or `:authority` is the check 2 stream error, not the `501` of check 1. `IHttp2ExtendedConnectHandler.ServeSessionAsync`
+  takes an `Http2ExtendedConnectSession` (`Head`, `RequestStream`), as the HTTP/3 seam does.
