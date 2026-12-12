@@ -164,6 +164,15 @@ internal static class OptionArgumentReader
 
     private static readonly NamedPipeAddress ChosenNamedPipe = new(NamedPipeAddress.ChosenName);
 
+    /// <summary>
+    /// <c>--vm-socket</c>'s argument (ADR-0218, decision 1): <c>hyperv:&lt;vm&gt;:&lt;service&gt;</c> or
+    /// <c>vsock:&lt;cid&gt;:&lt;port&gt;</c>, read as <see cref="VmSocketAddress.TryParse"/> reads it.
+    /// </summary>
+    public static readonly OptionArgumentReading<VmSocketAddress> VmSocketEndpoint =
+        new(ReadVmSocketEndpoint, new("endpoint", "hyperv:<vm>:<service> (vm: GUID, children, parent, loopback or any; service: GUID or decimal port) or vsock:<cid>:<port> (cid: decimal, local, host or any; port: decimal or *)"));
+
+    private static readonly VmSocketAddress FallbackVmSocket = VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, VmSocketAddress.AnyPort);
+
     /// <summary><see cref="ReadText"/> and its argument type (ADR-0046 decision 5).</summary>
     public static readonly OptionArgumentReading<string> Text =
         new(ReadText, new("text", "any text, the empty string included"));
@@ -334,6 +343,17 @@ internal static class OptionArgumentReader
     {
         NamedPipeAddress.TryCreate(argument, out var address, out var refusalReason);
         value = address ?? ChosenNamedPipe;
+        return refusalReason;
+    }
+
+    /// <summary>Reads <c>&lt;endpoint&gt;</c> of <c>--vm-socket</c> (ADR-0218, decision 1).</summary>
+    /// <param name="argument">The argument as given.</param>
+    /// <param name="value">The endpoint; <see cref="FallbackVmSocket"/> when refused.</param>
+    /// <returns>The refusal reason, or <see langword="null"/>.</returns>
+    public static string? ReadVmSocketEndpoint(string argument, out VmSocketAddress value)
+    {
+        VmSocketAddress.TryParse(argument, out var address, out var refusalReason);
+        value = address ?? FallbackVmSocket;
         return refusalReason;
     }
 

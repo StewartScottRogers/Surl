@@ -22,10 +22,11 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 ## Acceptance criteria
 
-- [ ] OptionArgumentType, both categories, AiHelpExamples and the topic text are present and the completeness tests pass; refused with --unix-socket, --abstract-unix-socket, --named-pipe, --proxy, UDP schemes and --http3 (fast tests on all platforms); coverage and complexity gates hold.
+- [x] OptionArgumentType, both categories, AiHelpExamples and the topic text are present and the completeness tests pass; refused with --unix-socket, --abstract-unix-socket, --named-pipe, --proxy, UDP schemes and --http3 (fast tests on all platforms); coverage and complexity gates hold.
 
 ## Notes
 
+- Parsed only: composition (binding, exit 45, any-form warning) is BL-2847. Measure-CodeQuality -Library Surl.Cli.UnitLibrary,Surl.Cli.Help.UnitLibrary: 0 failing members (100% line, 100% branch, CA1502 <= 10, CRAP <= 30).
 ## Log
 
 - 2026-12-11: Created.

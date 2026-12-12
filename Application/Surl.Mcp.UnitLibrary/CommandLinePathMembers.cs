@@ -52,6 +52,7 @@ internal static class CommandLinePathMembers
     [
         nameof(SurlCommandLine.UnixSocket),
         nameof(SurlCommandLine.NamedPipe),
+        nameof(SurlCommandLine.VmSocket),
         nameof(SurlCommandLine.LogLevel),
         nameof(SurlCommandLine.ShowError),
         nameof(SurlCommandLine.TraceLayout),

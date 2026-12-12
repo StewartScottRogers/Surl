@@ -4,9 +4,9 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Cli;
 
 /// <summary>
-/// Checks the local stream endpoint options, <c>--unix-socket</c>, <c>--abstract-unix-socket</c> and
-/// <c>--named-pipe</c>, once the whole command line is read (ADR-0094, decisions 1 and 2; ADR-0217,
-/// decision 3), and moves the endpoint onto the one listen URL they serve.
+/// Checks the stream endpoint options, <c>--unix-socket</c>, <c>--abstract-unix-socket</c>,
+/// <c>--named-pipe</c> and <c>--vm-socket</c>, once the whole command line is read (ADR-0094, decisions 1 and 2;
+/// ADR-0217, decision 3; ADR-0218, decision 2), and moves the endpoint onto the one listen URL they serve.
 /// </summary>
 internal static class StreamEndpointCombination
 {
@@ -34,9 +34,9 @@ internal static class StreamEndpointCombination
             return null;
         }
 
-        if (commandLine.NamedPipe is not null && commandLine.UnixSocket is { } unixSocket)
+        if (OtherOptionName(commandLine) is { } otherOptionName)
         {
-            return Refused(optionName, $"cannot be used with {UnixSocketOptionName(unixSocket)}");
+            return Refused(optionName, $"cannot be used with {otherOptionName}");
         }
 
         if (commandLine.ProxyListenUrls.Count > 0)
@@ -51,7 +51,7 @@ internal static class StreamEndpointCombination
 
     /// <summary>
     /// The listen URLs to serve: <paramref name="listenUrls"/> as given, or, with a stream endpoint,
-    /// the one listen URL with its <see cref="ListenUrl.UnixSocket"/> or <see cref="ListenUrl.NamedPipe"/> set.
+    /// the one listen URL with its <see cref="ListenUrl.UnixSocket"/>, <see cref="ListenUrl.NamedPipe"/> or <see cref="ListenUrl.VmSocket"/> set.
     /// </summary>
     /// <param name="commandLine">The command line read, past <see cref="Refuse"/>.</param>
     /// <param name="listenUrls">The listen URLs given.</param>
@@ -59,13 +59,28 @@ internal static class StreamEndpointCombination
     public static IReadOnlyList<ListenUrl> Apply(SurlCommandLine commandLine, IReadOnlyList<ListenUrl> listenUrls) =>
         OptionName(commandLine) is null
             ? [.. listenUrls]
-            : [listenUrls[0] with { UnixSocket = commandLine.UnixSocket, NamedPipe = commandLine.NamedPipe }];
+            : [listenUrls[0] with { UnixSocket = commandLine.UnixSocket, NamedPipe = commandLine.NamedPipe, VmSocket = commandLine.VmSocket }];
 
-    // The option that set the endpoint: --named-pipe when one is given, else the Unix socket's own; null for neither.
+    // The option that set the endpoint: --vm-socket when one is given, else --named-pipe, else the Unix socket's own; null for none.
     private static string? OptionName(SurlCommandLine commandLine) =>
-        commandLine.NamedPipe is not null
-            ? "--named-pipe"
-            : commandLine.UnixSocket is { } unixSocket ? UnixSocketOptionName(unixSocket) : null;
+        commandLine.VmSocket is not null
+            ? "--vm-socket"
+            : commandLine.NamedPipe is not null
+                ? "--named-pipe"
+                : commandLine.UnixSocket is { } unixSocket ? UnixSocketOptionName(unixSocket) : null;
+
+    // The option given beside the one OptionName names, in the same order of precedence; null when only one is given.
+    private static string? OtherOptionName(SurlCommandLine commandLine)
+    {
+        if (commandLine.VmSocket is not null && commandLine.NamedPipe is not null)
+        {
+            return "--named-pipe";
+        }
+
+        var hasLaterOption = commandLine.VmSocket is not null || commandLine.NamedPipe is not null;
+
+        return hasLaterOption && commandLine.UnixSocket is { } unixSocket ? UnixSocketOptionName(unixSocket) : null;
+    }
 
     private static string UnixSocketOptionName(UnixSocketAddress unixSocket) =>
         unixSocket.IsAbstract ? "--abstract-unix-socket" : "--unix-socket";

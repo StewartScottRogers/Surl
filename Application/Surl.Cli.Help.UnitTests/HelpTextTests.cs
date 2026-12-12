@@ -1,4 +1,4 @@
-namespace Surl.Cli.Help;
+﻿namespace Surl.Cli.Help;
 
 [TestClass]
 public sealed class HelpTextTests
@@ -476,6 +476,7 @@ public sealed class HelpTextTests
             Row(38, "    --user-ldap <ldap-url>[;...]", "Check logins against LDAP"),
             Row(38, "-v, --verbose", "Log every exchange event"),
             Row(38, "-V, --version", "Show version number and quit"),
+            Row(38, "    --vm-socket <endpoint>", "Listen on a Hyper-V socket or vsock"),
             Row(38, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
             Row(38, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
             Row(38, "    --wireguard-address <address>", "WireGuard peer's own tunnel address"),
@@ -1090,6 +1091,7 @@ public sealed class HelpTextTests
             Row(43, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
             Row(43, "    --tlsv1.0", "Accept TLS 1.0 or later"),
             Row(43, "    --tlsv1.1", "Accept TLS 1.1 or later"),
+            Row(43, "    --vm-socket <endpoint>", "Listen on a Hyper-V socket or vsock"),
             Row(43, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
             Row(43, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
             Row(43, "    --wireguard-seed <n>", "Repeatable WireGuard keys (warns)"));
@@ -1107,7 +1109,8 @@ public sealed class HelpTextTests
             Row(37, "    --named-pipe <name>", "Listen on a Windows named pipe"),
             Row(37, "    --unix-socket <path>", "Listen on a Unix domain socket file"),
             Row(37, "    --url <listen URL>", "Add a listen URL (repeatable)"),
-            Row(37, "-V, --version", "Show version number and quit"));
+            Row(37, "-V, --version", "Show version number and quit"),
+            Row(37, "    --vm-socket <endpoint>", "Listen on a Hyper-V socket or vsock"));
 
     [TestMethod]
     public void Answer_Telnet_ListsItsOptions() =>

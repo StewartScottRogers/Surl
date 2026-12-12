@@ -26,6 +26,8 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 ## Notes
 
+- BL-2846 parses --vm-socket only. The any-form loosening warning (ADR-0218 decision 6), the 45 refusals and binding belong here; the --aihelp listen-urls prose says they are not wired until this lands.
+
 ## Log
 
 - 2026-12-11: Created.

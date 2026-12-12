@@ -28,5 +28,11 @@ public static partial class AiHelpExamples
             ["--named-pipe", "surl-test", "--unix-socket", "surl.sock", "http://localhost/"],
             ["surl: option --named-pipe: cannot be used with --unix-socket", "surl: " + CommandLineFailure.TryHelpLine],
             SurlExitCode.FailedInit),
+        Refused(
+            "surl",
+            "A VM socket and a named pipe together",
+            ["--vm-socket", "vsock:local:5000", "--named-pipe", "surl-test", "http://localhost/"],
+            ["surl: option --vm-socket: cannot be used with --named-pipe", "surl: " + CommandLineFailure.TryHelpLine],
+            SurlExitCode.FailedInit),
     ];
 }
