@@ -28,11 +28,11 @@ Stand-in: seed, reset, snapshot and restore are the `routes` store's (ADR-0201 d
 
 ## Acceptance criteria
 
-- [ ] `ScriptedResponseStoreOperationsTests` adds a route with the new argument through the operation and shows the route answering with the interim responses, in order (through `ScriptedHttpResponses`, no network).
-- [ ] The same test class shows a `--seed`-style text value (percent-encoded as ADR-0201's BL-2609 amendment says) and a JSON value giving the same route.
-- [ ] Each refusal the amendment names is the store's refusal, naming the argument and never echoing a field value (tests).
-- [ ] An `add_route` without the argument behaves byte for byte as before (the existing tests pass unchanged).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Composition.Stores.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `ScriptedResponseStoreOperationsTests` adds a route with the new argument through the operation and shows the route answering with the interim responses, in order (through `ScriptedHttpResponses`, no network).
+- [x] The same test class shows a `--seed`-style text value (percent-encoded as ADR-0201's BL-2609 amendment says) and a JSON value giving the same route.
+- [x] Each refusal the amendment names is the store's refusal, naming the argument and never echoing a field value (tests).
+- [x] An `add_route` without the argument behaves byte for byte as before (the existing tests pass unchanged).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Composition.Stores.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -41,3 +41,4 @@ Stand-in: seed, reset, snapshot and restore are the `routes` store's (ADR-0201 d
 - 2026-12-11: Created.
 - 2026-12-12: BL-2825's ADR-0201 amendment fixes the design: argument `interim` (Text; status line then Name: value lines, blank line between responses; 100-199 except 101; at most 8 responses, 16 fields, 8192 characters; connection and framing fields refused; none to HTTP/1.0). Read it before starting.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Done in the worktree: argument `interim` (`ScriptedInterimResponseText` reads and writes the grammar; `list_routes` shows it; `ScriptedHttpResponses.AddBytesBody` gained the same `interim` overload so `body_base64` routes carry it). Stores library 100% line, 100% branch (measured). Also a Surl.Api `--seed` test with the answer's 103 and 104 heads.

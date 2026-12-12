@@ -97,6 +97,20 @@ public sealed partial class SurlServerTests
         Assert.IsTrue(reply.AsSpan().EndsWith(new byte[] { 0, 1, 2, 255 }));
     }
 
+    [TestMethod]
+    public async Task SeedOption_AddRouteWithInterim_SendsTheInterimHeadsBeforeTheAnswer()
+    {
+        var seams = new ApiTestSeams();
+        var options = AnonymousHookOptions();
+        options.AdditionalArguments.Add("--seed");
+        options.AdditionalArguments.Add("routes:add_route;method=GET;path=/p;status=200;interim=103%0ALink: </s.css>%3B rel%3Dpreload%0A%0A104%0AUpload-Draft-Interop-Version: 6");
+        await using var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
+
+        var reply = await ServeAsync(seams, "http", "GET /p HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n");
+
+        StringAssert.StartsWith(reply, "HTTP/1.1 103 Early Hints\r\nLink: </s.css>; rel=preload\r\n\r\nHTTP/1.1 104 Upload Resumption Supported\r\nUpload-Draft-Interop-Version: 6\r\n\r\nHTTP/1.1 200 OK\r\n");
+    }
+
     // Scripted answers sit behind the login like every answer: without an account the test lets anonymous clients in.
     private static SurlServerOptions AnonymousHookOptions()
     {

@@ -86,7 +86,22 @@ public sealed class ScriptedHttpResponses
     /// <returns>The route added.</returns>
     /// <exception cref="ArgumentException">An argument is one a route cannot hold; the message says which.</exception>
     public ScriptedHttpRoute AddBytesBody(string method, string pathPattern, int status, ReadOnlyMemory<byte> body, string? contentType, string? headers, int? times, bool keepOnReset) =>
-        AddRoute(method, pathPattern, status, body.ToArray(), contentType, headers, times, keepOnReset, null);
+        AddBytesBody(method, pathPattern, status, body, contentType, headers, times, keepOnReset, null);
+
+    /// <summary>Adds a route after the ones held whose response body is exactly the bytes given and that sends interim (1xx) responses before its final answer.</summary>
+    /// <param name="method">The method to match, any case, or <c>*</c>.</param>
+    /// <param name="pathPattern">The path pattern, starting with <c>/</c>, or <c>*</c> alone.</param>
+    /// <param name="status">The status, 200 to 599.</param>
+    /// <param name="body">The response body bytes, copied; empty for none.</param>
+    /// <param name="contentType">The body's content type; null for plain text.</param>
+    /// <param name="headers">Header fields, one <c>Name: value</c> per line; null for none.</param>
+    /// <param name="times">How many requests it answers; null for all.</param>
+    /// <param name="keepOnReset">Whether a reset keeps it.</param>
+    /// <param name="interim">The interim responses in the order sent; null or empty for none, with the limits of <see cref="Add(string, string, int, string?, string?, string?, int?, bool, IReadOnlyList{HttpInterimResponse}?)"/>.</param>
+    /// <returns>The route added.</returns>
+    /// <exception cref="ArgumentException">An argument is one a route cannot hold; the message says which.</exception>
+    public ScriptedHttpRoute AddBytesBody(string method, string pathPattern, int status, ReadOnlyMemory<byte> body, string? contentType, string? headers, int? times, bool keepOnReset, IReadOnlyList<HttpInterimResponse>? interim) =>
+        AddRoute(method, pathPattern, status, body.ToArray(), contentType, headers, times, keepOnReset, interim);
 
     private ScriptedHttpRoute AddRoute(string method, string pathPattern, int status, byte[] bodyBytes, string? contentType, string? headers, int? times, bool keepOnReset, IReadOnlyList<HttpInterimResponse>? interimResponses)
     {
