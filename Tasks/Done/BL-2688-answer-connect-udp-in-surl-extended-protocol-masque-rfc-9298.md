@@ -8,7 +8,7 @@ depends-on: [BL-2685, BL-2687, BL-2795]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests, Surl.slnx]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2688 — Answer CONNECT-UDP in Surl.Extended.Protocol.Masque (RFC 9298)
 
@@ -55,3 +55,4 @@ Test bytes are written from those sections.
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: judgement order, `Proxy-Status`, `404` for a path outside the templates (not `400`), the datagram-or-capsule reply, idle timeout, events and the isolation allowance; depends on BL-2795 as well.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. CONNECT-UDP (RFC 9298) answered by Surl.Extended.Protocol.Masque: 200 with capsule-protocol, outbound UDP relay both ways, ADR-0216 judgement order, idle close, tunnel events; 100% line and branch
