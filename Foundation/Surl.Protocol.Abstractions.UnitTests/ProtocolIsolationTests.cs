@@ -20,6 +20,7 @@ public sealed class ProtocolIsolationTests
     private const string Cryptography = "Surl.Cryptography.UnitLibrary";
     private const string BcryptPbkdf = "Surl.Cryptography.BcryptPbkdf.UnitLibrary";
     private const string Blake2s = "Surl.Cryptography.Blake2s.UnitLibrary";
+    private const string BlindRsa = "Surl.Cryptography.BlindRsa.UnitLibrary";
     private const string Blowfish = "Surl.Cryptography.Blowfish.UnitLibrary";
     private const string Cast128 = "Surl.Cryptography.Cast128.UnitLibrary";
     private const string ChaCha20 = "Surl.Cryptography.ChaCha20.UnitLibrary";
@@ -84,6 +85,7 @@ public sealed class ProtocolIsolationTests
         [Cryptography] = [],
         [BcryptPbkdf] = [Blowfish],
         [Blake2s] = [],
+        [BlindRsa] = [],
         [Blowfish] = [],
         [Cast128] = [],
         [ChaCha20] = [],
@@ -304,6 +306,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Cryptography)]
     [DataRow(BcryptPbkdf)]
     [DataRow(Blake2s)]
+    [DataRow(BlindRsa)]
     [DataRow(Blowfish)]
     [DataRow(Cast128)]
     [DataRow(ChaCha20)]
@@ -426,6 +429,8 @@ public sealed class ProtocolIsolationTests
     [DataRow(Blowfish, BcryptPbkdf)]
     [DataRow(Blake2s, Blowfish)]
     [DataRow(Blake2s, Poly1305)]
+    [DataRow(BlindRsa, Abstractions)]
+    [DataRow(BlindRsa, Cryptography)]
     [DataRow(Noise, Abstractions)]
     [DataRow(Noise, Hpke)]
     [DataRow(Cast128, Blowfish)]
