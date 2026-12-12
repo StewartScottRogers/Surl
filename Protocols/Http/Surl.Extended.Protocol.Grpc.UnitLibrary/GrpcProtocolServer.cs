@@ -32,6 +32,10 @@ public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolic
     // RFC 9113 section 6.8: GOAWAY, stream 0, last stream 0, PROTOCOL_ERROR (1), no debug data.
     private static readonly byte[] GoAwayProtocolError = [0, 0, 8, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
 
+    // RFC 9110 section 5.6.2: the token characters a method is made of.
+    private static readonly System.Buffers.SearchValues<byte> MethodTokenBytes =
+        System.Buffers.SearchValues.Create("!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"u8);
+
     // The longest a timer can wait; a time left past it (about 49.7 days) never runs out in practice.
     private static readonly TimeSpan LongestTimerDelay = TimeSpan.FromMilliseconds(uint.MaxValue - 1.0);
 
@@ -52,7 +56,7 @@ public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolic
     /// <param name="context">The exchange the redactor is for.</param>
     /// <returns>A redactor for that exchange alone.</returns>
     public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) =>
-        new Http2RequestBytesRedactor(HttpWithheldHeaderNames.ApiKeysAndSessionTokens);
+        new GrpcConnectionBytesRedactor();
 
     /// <inheritdoc />
     public async Task ServeAsync(IConnection connection, ExchangeContext context)
@@ -66,17 +70,35 @@ public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolic
             return;
         }
 
-        if (!preface.IsComplete)
+        var session = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
+        var handler = new GrpcStreamHandler(ServedServices, session, context);
+        if (preface.IsComplete)
         {
-            await connection.WriteAsync(GoAwayProtocolError, context.CancellationToken);
-            await connection.CompleteWritesAsync(context.CancellationToken);
+            await new Http2ConnectionServer(handler, context, new AlreadyReadBytesConnection(connection, preface.BytesReadAfterPreface)).ServeAsync();
 
             return;
         }
 
-        var session = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
-        var handler = new GrpcStreamHandler(ServedServices, session, context);
-        await new Http2ConnectionServer(handler, context, new AlreadyReadBytesConnection(connection, preface.BytesReadAfterPreface)).ServeAsync();
+        if (IsStartOfHttp1Request(preface.BytesRead.Span)
+            && await new GrpcHttp1Connection(handler, context, connection, preface.BytesRead).ServeAsync())
+        {
+            return;
+        }
+
+        await connection.WriteAsync(GoAwayProtocolError, context.CancellationToken);
+        await connection.CompleteWritesAsync(context.CancellationToken);
+    }
+
+    // The bytes read are the start of an HTTP/1.x request line (ADR-0116 decision 13): a method token, which
+    // the HTTP/2 preface's own prefix is not told from until a byte differs, so a half-closed prefix of it is not one.
+    private static bool IsStartOfHttp1Request(ReadOnlySpan<byte> bytesRead)
+    {
+        var methodLength = bytesRead.IndexOf((byte)' ');
+        var method = methodLength < 0 ? bytesRead : bytesRead[..methodLength];
+
+        return !method.IsEmpty
+            && !Http2ConnectionPreface.Preface.StartsWith(bytesRead)
+            && method.IndexOfAnyExcept(MethodTokenBytes) < 0;
     }
 
     // False, with the head timeout noted, when the first head clock ran out part way through the read.

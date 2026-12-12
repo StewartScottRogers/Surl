@@ -545,6 +545,33 @@ Two points the code settles that the decisions above left open, both decided by 
 - **The encoded bound** of decision 12 is `4 * ceil(--max-filesize / 3)` characters: the base64 of a body of exactly `--max-filesize` bytes, so a call at the limit is not refused for its own padding.
 - **A gRPC-Web call open at shutdown over HTTP/2** after its Response-Headers is `RST_STREAM` `CANCEL`, not an `UNAVAILABLE` trailers frame: the frame is `DATA`, and `Surl.Http2` has no farewell `DATA` write that respects the send window. BL-2877 adds one and moves the call to the frame. Before any message the call is Trailers-Only as for a native call.
 
+### Implementation notes (amendment 2, BL-2759, 2026-12-12)
+
+Decided by Claude under Stewart's delegation. PROTOCOL-WEB ("HTTP wire protocols", downloaded verbatim from `master` on
+2026-12-12, SHA-256 `4363DBEEAFC2F47A116710F35706AC89E53A0D69C10C80D5FD4A9C8B5CC7ADD6`) says to "use EOF (end of body) to close
+the stream" and that header names may be mixed case over HTTP/1.1; it does not choose a body framing.
+
+- **The reply is chunked, not close-delimited.** Decision 13's `Transfer-Encoding: chunked` stands: it keeps the connection
+  for keep-alive (RFC 9112 section 6.3 would otherwise need `Connection: close` after every reply) and lets a server-streaming
+  reply arrive frame by frame. Each frame the call writes is one chunk and the trailers frame is the last chunk before
+  `0 CRLF CRLF`. A Trailers-Only answer is `200` with `Content-Length: 0`. The head fields are written lower-case in the
+  order of the HTTP/2 header block (`content-type`, `grpc-accept-encoding`), then `Transfer-Encoding` or `Content-Length`,
+  then `Connection: close` when the connection is to close.
+- **One call reads one request.** `Surl.HttpMessage`'s `HttpConnectionReader` reads each head (the first within the first head
+  clock) and the body, whole, before the call runs: a `Content-Length` body or a chunked one decoded as RFC 9112 section 7.1
+  says (chunk extensions and a trailer section are read and dropped). The body is held to `--max-filesize` (a text body to its
+  base64 length, decision 12); a body past it is not read further, the call ends `RESOURCE_EXHAUSTED` `call larger than the
+  limit` and the connection closes after the answer.
+- **Statuses.** `405` (`Allow: POST`), `415` (any `content-type` that is not gRPC-Web), `400` (a body framing that cannot be
+  read, malformed chunks, a later head that is malformed), `431`, `408` (a head that stalled after its first byte), `505` (a
+  later head naming another major version), each with `Content-Length: 0` and `Connection: close`. A first head that is not
+  a request line at all, or names another major version, is decision 0's `GOAWAY` `PROTOCOL_ERROR`; bytes that do not start
+  with a method token are never read as HTTP/1.1.
+- **`Expect: 100-continue`** is answered `HTTP/1.1 100 Continue` once the head is judged, before a body is read. No curl byte is
+  pinned: every byte above is written from the RFCs and PROTOCOL-WEB.
+- **Redaction.** A connection's received bytes are redacted by `Surl.HttpMessage`'s head redactor when the first bytes are not
+  the HTTP/2 preface, by `Http2RequestBytesRedactor` when they are (`GrpcConnectionBytesRedactor`).
+
 ### Alternatives considered (amendment 2)
 
 - **A gRPC-Web option, or a separate `grpcweb://` scheme.** Rejected: nothing about it widens what a

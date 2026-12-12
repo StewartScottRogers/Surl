@@ -24,11 +24,11 @@ Oracle: specification (ADR-0083): gRPC's `doc/PROTOCOL-WEB.md` and RFC 9112 for 
 
 ## Acceptance criteria
 
-- [ ] An HTTP/1.1 unary gRPC-Web call to the echo service is answered with the frames and trailers frame, checked byte for byte (a test).
-- [ ] Keep-alive serves a second call on the same connection (a test).
-- [ ] An HTTP/1.1 request that is not gRPC-Web gets the amendment's status (a test).
-- [ ] An HTTP/2 preface is still served as HTTP/2 (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] An HTTP/1.1 unary gRPC-Web call to the echo service is answered with the frames and trailers frame, checked byte for byte (a test).
+- [x] Keep-alive serves a second call on the same connection (a test).
+- [x] An HTTP/1.1 request that is not gRPC-Web gets the amendment's status (a test).
+- [x] An HTTP/2 preface is still served as HTTP/2 (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -36,3 +36,4 @@ Oracle: specification (ADR-0083): gRPC's `doc/PROTOCOL-WEB.md` and RFC 9112 for 
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Done in the lane. Reply is chunked (ADR-0116 BL-2759 implementation notes). Library measured 100% line, 100% branch, CA1502 clean.

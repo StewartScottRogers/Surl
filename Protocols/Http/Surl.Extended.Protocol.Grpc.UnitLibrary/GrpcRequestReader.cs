@@ -1,4 +1,3 @@
-using Surl.Http2;
 
 namespace Surl.Extended.Protocol.Grpc;
 
@@ -9,7 +8,7 @@ namespace Surl.Extended.Protocol.Grpc;
 /// </summary>
 internal sealed class GrpcRequestReader
 {
-    private readonly Http2RequestStream stream;
+    private readonly GrpcExchangeStream stream;
     private readonly GrpcMessageEncoding encoding;
     private readonly int maximumMessageLength;
     private readonly LengthPrefixedMessageReader messages;
@@ -22,7 +21,7 @@ internal sealed class GrpcRequestReader
     /// <param name="maximumMessageLength">The longest message, framed or decompressed.</param>
     /// <param name="maximumCallLength">The most bytes the call's messages may hold together.</param>
     /// <param name="isText">Whether the body is <c>grpc-web-text</c> base64, decoded before the messages are read (ADR-0116 decision 12).</param>
-    public GrpcRequestReader(Http2RequestStream stream, GrpcMessageEncoding encoding, int maximumMessageLength, long maximumCallLength, bool isText = false)
+    public GrpcRequestReader(GrpcExchangeStream stream, GrpcMessageEncoding encoding, int maximumMessageLength, long maximumCallLength, bool isText = false)
     {
         textDecoder = isText ? new GrpcWebTextDecoder(maximumCallLength) : null;
         this.stream = stream;

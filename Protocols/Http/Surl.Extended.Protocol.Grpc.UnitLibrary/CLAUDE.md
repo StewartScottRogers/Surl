@@ -61,7 +61,18 @@ base64-encodes each message and the trailers frame separately, one write each. `
 request in 4-character groups as it arrives (padding anywhere; anything malformed is `request message did not parse`;
 the encoded body is bounded at 4 * ceil(`--max-filesize` / 3) characters, `call larger than the limit`). A web call
 open at shutdown after its Response-Headers is `RST_STREAM` `CANCEL`, since its trailers frame is body bytes that the
-farewell write has no flow-control window for (follow-up task). HTTP/1.1 is BL-2759.
+farewell write has no flow-control window for (follow-up task).
+
+gRPC-Web over HTTP/1.1 (BL-2759, ADR-0116 decision 13 and its BL-2759 implementation notes), read with `Surl.HttpMessage`:
+`GrpcProtocolServer` still reads the HTTP/2 preface first; bytes that are not it but start with a method token go to
+`GrpcHttp1Connection`, which reads each head with `HttpConnectionReader`, answers `405`/`415`/`400`/`431`/`408`/`505` with
+`Connection: close`, reads the whole body (`GrpcHttp1RequestBody`: `Content-Length` or chunked, held to `--max-filesize`) and
+serves the call through `GrpcStreamHandler.ServeCallAsync`, the same path as HTTP/2. `GrpcExchangeStream` is what the handler,
+`GrpcRequestReader` and `GrpcResponseWriter` see of a call: `Http2GrpcExchangeStream` wraps an HTTP/2 stream and
+`Http1GrpcExchangeStream` maps the writer's header block and `DATA` onto a status line, fields and chunks (the reply is
+chunked, a Trailers-Only answer has `Content-Length: 0`). Keep-alive serves the next request until `Connection: close`, an
+answer that leaves the body unread, or the end of the exchange. `GrpcConnectionBytesRedactor` picks the HTTP/2 or HTTP/1.x
+redactor from the connection's first bytes.
 
 Server reflection (BL-444, ADR-0116 decision 9):
 
@@ -111,7 +122,7 @@ Rules:
 - No protobuf package and no `protoc`: the codec is hand-written (root `CLAUDE.md`, "Base class library only").
 - Every failure that ends a call is a `GrpcCallException` carrying an ADR-0116 status, or a
   `ProtobufFormatException`; never invent a new `grpc-message` text outside `GrpcStatus` and ADR-0116.
-- This library references `Surl.Protocol.Abstractions` and `Surl.Http2`, never another protocol server.
+- This library references `Surl.Protocol.Abstractions`, `Surl.Http2` and `Surl.HttpMessage`, never another protocol server.
 - A new service plugs in as a `GrpcService` handed to `GrpcStreamHandler`; never add a switch on service
   names to the handler.
 
