@@ -1,5 +1,5 @@
 ---
-id: BL-2872
+id: BL-2877
 title: End a gRPC-Web call open at shutdown with a trailers frame over HTTP/2
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2872 — End a gRPC-Web call open at shutdown with a trailers frame over HTTP/2
+# BL-2877 — End a gRPC-Web call open at shutdown with a trailers frame over HTTP/2
 
 ## Goal
 

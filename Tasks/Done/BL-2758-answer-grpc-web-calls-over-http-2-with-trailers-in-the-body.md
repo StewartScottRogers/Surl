@@ -8,7 +8,7 @@ depends-on: [BL-2757]
 touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2758 — Answer gRPC-Web calls over HTTP/2 with trailers in the body
 
@@ -32,9 +32,10 @@ Oracle: specification (ADR-0083): gRPC's `doc/PROTOCOL-WEB.md`. Test bytes are w
 
 ## Notes
 
-Built from PROTOCOL-WEB.md (downloaded verbatim from grpc/grpc master 2026-12-12): "Content-Type", "HTTP wire protocols", "Message framing" items 1 to 4, "Text-encoded (response) streams". Tests: `GrpcWebStreamHandlerTests`, `GrpcWebTrailersFrameTests`, `GrpcWebTextDecoderTests`, `GrpcWebProfileTests`. Measured with `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Grpc.UnitLibrary`: line 100%, branch 100%, worst CRAP 10, CA1502 within 10. Shutdown after a web reply resets the stream `CANCEL` until BL-2872 adds a farewell `DATA` write (ADR-0116 implementation notes).
+Built from PROTOCOL-WEB.md (downloaded verbatim from grpc/grpc master 2026-12-12): "Content-Type", "HTTP wire protocols", "Message framing" items 1 to 4, "Text-encoded (response) streams". Tests: `GrpcWebStreamHandlerTests`, `GrpcWebTrailersFrameTests`, `GrpcWebTextDecoderTests`, `GrpcWebProfileTests`. Measured with `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Grpc.UnitLibrary`: line 100%, branch 100%, worst CRAP 10, CA1502 within 10. Shutdown after a web reply resets the stream `CANCEL` until BL-2877 adds a farewell `DATA` write (ADR-0116 implementation notes).
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. gRPC-Web over HTTP/2: binary and base64 text, trailers frame in the body, Trailers-Only in headers; 100% line and branch
