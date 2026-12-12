@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Surl.Dpop.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Cryptography\Surl.Jose.UnitLibrary\Surl.Jose.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -34,6 +34,7 @@ public sealed class ProtocolIsolationTests
     private const string Ripemd160 = "Surl.Cryptography.Ripemd160.UnitLibrary";
     private const string Sm2 = "Surl.Cryptography.Sm2.UnitLibrary";
     private const string Srp = "Surl.Cryptography.Srp.UnitLibrary";
+    private const string Dpop = "Surl.Dpop.UnitLibrary";
     private const string Dtls = "Surl.Dtls.UnitLibrary";
     private const string Hpack = "Surl.Hpack.UnitLibrary";
     private const string Http2 = "Surl.Http2.UnitLibrary";
@@ -101,6 +102,7 @@ public sealed class ProtocolIsolationTests
         [Ripemd160] = [],
         [Sm2] = [],
         [Srp] = [],
+        [Dpop] = [Jose],
         [Dtls] = [Abstractions, Curve25519],
         [Hpack] = [],
         [Http2] = [Abstractions, Hpack],
@@ -323,6 +325,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Ripemd160)]
     [DataRow(Sm2)]
     [DataRow(Srp)]
+    [DataRow(Dpop)]
     [DataRow(Dtls)]
     [DataRow(Hpack)]
     [DataRow(Http2)]
@@ -370,6 +373,7 @@ public sealed class ProtocolIsolationTests
     [TestMethod]
     [DataRow(Content, Abstractions)]
     [DataRow(BcryptPbkdf, Blowfish)]
+    [DataRow(Dpop, Jose)]
     [DataRow(Ed25519, Curve25519)]
     [DataRow(HttpMessage, Abstractions)]
     [DataRow(Dtls, Abstractions)]
@@ -442,6 +446,9 @@ public sealed class ProtocolIsolationTests
     [DataRow(Ed25519, Cryptography)]
     [DataRow(Hpack, Abstractions)]
     [DataRow(Hpack, HttpMessage)]
+    [DataRow(Dpop, Abstractions)]
+    [DataRow(Dpop, HttpMessage)]
+    [DataRow(Dpop, Cryptography)]
     [DataRow(Http2, HttpServing)]
     [DataRow(Http2, "Surl.Protocol.Http.UnitLibrary")]
     [DataRow(Http3, Http2)]

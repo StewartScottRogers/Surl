@@ -182,6 +182,8 @@
   </Folder>
 
   <Folder Name="/Protocols/Http/">
+    <Project Path="Protocols/Http/Surl.Dpop.UnitLibrary/Surl.Dpop.UnitLibrary.csproj" />
+    <Project Path="Protocols/Http/Surl.Dpop.UnitTests/Surl.Dpop.UnitTests.csproj" />
     <Project Path="Protocols/Http/Surl.Extended.Protocol.Coap.UnitLibrary/Surl.Extended.Protocol.Coap.UnitLibrary.csproj" />
     <Project Path="Protocols/Http/Surl.Extended.Protocol.Coap.UnitTests/Surl.Extended.Protocol.Coap.UnitTests.csproj" />
     <Project Path="Protocols/Http/Surl.Extended.Protocol.Grpc.UnitLibrary/Surl.Extended.Protocol.Grpc.UnitLibrary.csproj" />
