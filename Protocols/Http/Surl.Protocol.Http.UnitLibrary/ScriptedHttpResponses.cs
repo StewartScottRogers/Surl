@@ -1,4 +1,5 @@
 using System.Globalization;
+using Surl.HttpServing;
 
 namespace Surl.Protocol.Http;
 
@@ -21,6 +22,21 @@ public sealed class ScriptedHttpResponses
     /// <summary>The most requests kept; the oldest is dropped past it.</summary>
     public const int MaxRecordedRequests = 1000;
 
+    /// <summary>The most interim responses one route sends.</summary>
+    public const int MaxInterimResponses = 8;
+
+    /// <summary>The most fields one interim response holds.</summary>
+    public const int MaxInterimFields = 16;
+
+    /// <summary>The most characters the interim responses of one route hold, counted as the argument text would be.</summary>
+    public const int MaxInterimCharacters = 8192;
+
+    private static readonly string[] InterimRefusedFields =
+    [
+        "content-length", "content-type", "content-encoding", "content-range", "trailer",
+        "connection", "keep-alive", "proxy-connection", "transfer-encoding", "te", "upgrade",
+    ];
+
     private static readonly string[] ReservedHeaders = ["content-length", "transfer-encoding", "connection", "content-type"];
 
     private readonly object gate = new();
@@ -41,7 +57,22 @@ public sealed class ScriptedHttpResponses
     /// <exception cref="ArgumentException">An argument is one a route cannot hold; the message says which.</exception>
     public ScriptedHttpRoute Add(string method, string pathPattern, int status, string? body, string? contentType, string? headers, int? times, bool keepOnReset)
     =>
-        AddRoute(method, pathPattern, status, System.Text.Encoding.UTF8.GetBytes(body ?? string.Empty), contentType, headers, times, keepOnReset);
+        Add(method, pathPattern, status, body, contentType, headers, times, keepOnReset, null);
+
+    /// <summary>Adds a route after the ones held that sends interim (1xx) responses before its final answer (ADR-0201 amendment, BL-2825).</summary>
+    /// <param name="method">The method to match, any case, or <c>*</c>.</param>
+    /// <param name="pathPattern">The path pattern, starting with <c>/</c>, or <c>*</c> alone.</param>
+    /// <param name="status">The status, 200 to 599.</param>
+    /// <param name="body">The response body text; null or empty for none.</param>
+    /// <param name="contentType">The body's content type; null for plain text.</param>
+    /// <param name="headers">Header fields, one <c>Name: value</c> per line; null for none.</param>
+    /// <param name="times">How many requests it answers; null for all.</param>
+    /// <param name="keepOnReset">Whether a reset keeps it.</param>
+    /// <param name="interim">The interim responses in the order sent; null or empty for none. At most <see cref="MaxInterimResponses"/>, each 100 to 199 except 101 with at most <see cref="MaxInterimFields"/> fields.</param>
+    /// <returns>The route added.</returns>
+    /// <exception cref="ArgumentException">An argument is one a route cannot hold; the message says which.</exception>
+    public ScriptedHttpRoute Add(string method, string pathPattern, int status, string? body, string? contentType, string? headers, int? times, bool keepOnReset, IReadOnlyList<HttpInterimResponse>? interim) =>
+        AddRoute(method, pathPattern, status, System.Text.Encoding.UTF8.GetBytes(body ?? string.Empty), contentType, headers, times, keepOnReset, interim);
 
     /// <summary>Adds a route after the ones held whose response body is exactly the bytes given, whatever they hold.</summary>
     /// <param name="method">The method to match, any case, or <c>*</c>.</param>
@@ -55,9 +86,9 @@ public sealed class ScriptedHttpResponses
     /// <returns>The route added.</returns>
     /// <exception cref="ArgumentException">An argument is one a route cannot hold; the message says which.</exception>
     public ScriptedHttpRoute AddBytesBody(string method, string pathPattern, int status, ReadOnlyMemory<byte> body, string? contentType, string? headers, int? times, bool keepOnReset) =>
-        AddRoute(method, pathPattern, status, body.ToArray(), contentType, headers, times, keepOnReset);
+        AddRoute(method, pathPattern, status, body.ToArray(), contentType, headers, times, keepOnReset, null);
 
-    private ScriptedHttpRoute AddRoute(string method, string pathPattern, int status, byte[] bodyBytes, string? contentType, string? headers, int? times, bool keepOnReset)
+    private ScriptedHttpRoute AddRoute(string method, string pathPattern, int status, byte[] bodyBytes, string? contentType, string? headers, int? times, bool keepOnReset, IReadOnlyList<HttpInterimResponse>? interimResponses)
     {
         var upperMethod = ReadMethod(method);
         ReadPathPattern(pathPattern);
@@ -87,6 +118,7 @@ public sealed class ScriptedHttpResponses
         }
 
         var fields = ReadHeaders(headers);
+        var interim = ReadInterimResponses(interimResponses);
         lock (gate)
         {
             if (routes.Count >= MaxRoutes)
@@ -96,7 +128,7 @@ public sealed class ScriptedHttpResponses
 
             added++;
             var route = new ScriptedHttpRoute(
-                "r" + added.ToString(CultureInfo.InvariantCulture), upperMethod, pathPattern, status, bodyBytes, contentType, fields, times, keepOnReset);
+                "r" + added.ToString(CultureInfo.InvariantCulture), upperMethod, pathPattern, status, bodyBytes, contentType, fields, times, keepOnReset, interim);
             routes.Add(new Held(route, times));
             return route;
         }
@@ -282,6 +314,70 @@ public sealed class ScriptedHttpResponses
 
             var value = trimmed[(colon + 1)..].Trim();
             fields.Add(new(name, IsFieldValue(value) ? value : throw new ArgumentException($"The value of {name} must be one line of text.", nameof(headers))));
+        }
+
+        return fields;
+    }
+
+    private static List<HttpInterimResponse>? ReadInterimResponses(IReadOnlyList<HttpInterimResponse>? interimResponses)
+    {
+        if (interimResponses is null || interimResponses.Count == 0)
+        {
+            return null;
+        }
+
+        if (interimResponses.Count > MaxInterimResponses)
+        {
+            throw new ArgumentException($"The interim holds {interimResponses.Count} responses, more than the {MaxInterimResponses} a route holds.", "interim");
+        }
+
+        var characters = 0;
+        var kept = new List<HttpInterimResponse>();
+        for (var position = 0; position < interimResponses.Count; position++)
+        {
+            var response = interimResponses[position] ?? throw new ArgumentException($"Interim response {position + 1} is missing.", "interim");
+            var fields = ReadInterimFields(response, position + 1);
+            characters += 3 + fields.Sum(field => field.Key.Length + field.Value.Length + 3);
+            kept.Add(new HttpInterimResponse(response.Status, fields));
+        }
+
+        return characters > MaxInterimCharacters
+            ? throw new ArgumentException($"The interim holds {characters} characters, more than the {MaxInterimCharacters} a route holds.", "interim")
+            : kept;
+    }
+
+    private static List<KeyValuePair<string, string>> ReadInterimFields(HttpInterimResponse response, int position)
+    {
+        if (response.Status.Code is < 100 or > 199 or 101)
+        {
+            throw new ArgumentException($"Interim response {position} has a status outside 100 to 199 or is 101, which is not interim.", "interim");
+        }
+
+        if (response.Fields.Count > MaxInterimFields)
+        {
+            throw new ArgumentException($"Interim response {position} holds {response.Fields.Count} fields, more than the {MaxInterimFields} it may.", "interim");
+        }
+
+        var fields = new List<KeyValuePair<string, string>>();
+        foreach (var field in response.Fields)
+        {
+            var validName = field.Key.Length > 0 && field.Key.All(character => char.IsAsciiLetterOrDigit(character) || character == '-');
+            if (!validName)
+            {
+                throw new ArgumentException($"Interim response {position} has a field with a bad name.", "interim");
+            }
+
+            if (InterimRefusedFields.Contains(field.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException($"Interim response {position} has the field {field.Key}, which a 1xx response cannot carry.", "interim");
+            }
+
+            if (!IsFieldValue(field.Value))
+            {
+                throw new ArgumentException($"The value of {field.Key} in interim response {position} must be one line of text.", "interim");
+            }
+
+            fields.Add(new(field.Key, field.Value.Trim()));
         }
 
         return fields;

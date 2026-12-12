@@ -126,6 +126,43 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_RouteWithInterimResponses_CarriesThemInOrder_AndOneWithoutCarriesNone()
+    {
+        var responses = new ScriptedHttpResponses();
+        responses.Add(
+            "GET", "/early", 200, "ok", null, null, null, false,
+            [
+                new HttpInterimResponse(new HttpStatus(103, "Early Hints"), [new("Link", "</s.css>; rel=preload")]),
+                new HttpInterimResponse(new HttpStatus(104, "Upload Resumption Supported"), []),
+            ]);
+        responses.Add("GET", "/plain", 200, "ok", null, null, null, false);
+        var answerer = ScriptedAnswerer(responses);
+
+        var early = await answerer.AnswerAsync(Request("GET", "/early"), TestContext.CancellationToken);
+        var plain = await answerer.AnswerAsync(Request("GET", "/plain"), TestContext.CancellationToken);
+
+        Assert.AreEqual(200, early.Status.Code);
+        Assert.AreEqual(new[] { 103, 104 }.Length, early.InterimResponses!.Count);
+        Assert.AreEqual(103, early.InterimResponses[0].Status.Code);
+        Assert.AreEqual("Link", early.InterimResponses[0].Fields.Single().Key);
+        Assert.AreEqual(104, early.InterimResponses[1].Status.Code);
+        Assert.IsTrue(plain.InterimResponses is null or { Count: 0 });
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_RouteWithInterimResponsesAndAFaultRule_TheFaultAnswersWithNoInterimResponse()
+    {
+        var responses = new ScriptedHttpResponses();
+        responses.Add("GET", "/early", 200, null, null, null, null, false, [new HttpInterimResponse(new HttpStatus(103, "Early Hints"), [new("Link", "</s.css>")])]);
+        var answerer = ScriptedAnswerer(responses, new ScriptedFaultPlan(new FaultRule("f1", FaultKind.Error) { Reply = "503" }));
+
+        var answer = await answerer.AnswerAsync(Request("GET", "/early"), TestContext.CancellationToken);
+
+        Assert.AreEqual(503, answer.Status.Code);
+        Assert.IsTrue(answer.InterimResponses is null or { Count: 0 });
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_RequestBodyPastTheBound_IsCutAndMarkedTruncated()
     {
         var responses = new ScriptedHttpResponses();

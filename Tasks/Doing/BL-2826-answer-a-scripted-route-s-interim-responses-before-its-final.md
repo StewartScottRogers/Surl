@@ -29,14 +29,16 @@ Stand-in: the `routes` store (ADR-0201) holds the routes. Snapshot and restore c
 
 ## Acceptance criteria
 
-- [ ] `ScriptedHttpResponsesTests` covers a route with one interim response, one with several, and each refusal the amendment names. Each refusal's message names the argument and the cause.
-- [ ] `HttpRequestAnswererTests.ScriptedResponses` shows the answer to a matching request carrying the route's interim responses in order, and a route without them giving `InterimResponses` empty or null as before.
-- [ ] A request a fault rule answers carries no interim response (test).
-- [ ] A snapshot and restore of the routes keeps a route's interim responses (test).
-- [ ] Every existing `ScriptedHttpResponsesTests` and `HttpRequestAnswererTests` test passes unchanged.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `ScriptedHttpResponsesTests` covers a route with one interim response, one with several, and each refusal the amendment names. Each refusal's message names the argument and the cause.
+- [x] `HttpRequestAnswererTests.ScriptedResponses` shows the answer to a matching request carrying the route's interim responses in order, and a route without them giving `InterimResponses` empty or null as before.
+- [x] A request a fault rule answers carries no interim response (test).
+- [x] A snapshot and restore of the routes keeps a route's interim responses (test).
+- [x] Every existing `ScriptedHttpResponsesTests` and `HttpRequestAnswererTests` test passes unchanged.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
+
+Built: `ScriptedHttpRoute.InterimResponses` (null by default); `ScriptedHttpResponses.Add` and its new overload take `IReadOnlyList<HttpInterimResponse>? interim` (limits 8 responses, 16 fields, 8192 characters; 101 and framing fields refused, each `ArgumentException` naming `interim`). The text grammar is BL-2827's. Measured: Surl.Protocol.Http.UnitLibrary 100% line, 100% branch, max complexity 10.
 
 ## Log
 

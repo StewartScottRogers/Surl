@@ -1,3 +1,5 @@
+using Surl.HttpMessage;
+using Surl.HttpServing;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Protocol.Http;
@@ -183,5 +185,70 @@ public sealed class ScriptedHttpResponsesTests
         Assert.ThrowsExactly<ArgumentNullException>(() => responses.Add(null!, "/a", 200, null, null, null, null, false));
         Assert.ThrowsExactly<ArgumentNullException>(() => responses.Add("GET", null!, 200, null, null, null, null, false));
         Assert.ThrowsExactly<ArgumentNullException>(() => responses.Record(null!));
+    }
+
+    private static HttpInterimResponse EarlyHints(params (string Name, string Value)[] fields) => new(new HttpStatus(103, "Early Hints"), [.. fields.Select(field => new KeyValuePair<string, string>(field.Name, field.Value))]);
+
+    [TestMethod]
+    public void Add_InterimResponses_AreKeptInOrderAndTrimmed()
+    {
+        var responses = new ScriptedHttpResponses();
+        var hints = EarlyHints(("Link", " </a.css>; rel=preload "));
+        var route = responses.Add("GET", "/a", 200, null, null, null, null, false, [hints, new HttpInterimResponse(new HttpStatus(102, "Processing"), [])]);
+
+        var interim = route.InterimResponses!;
+        Assert.HasCount(2, interim);
+        Assert.AreEqual(103, interim[0].Status.Code);
+        Assert.AreEqual("Link: </a.css>; rel=preload", $"{interim[0].Fields[0].Key}: {interim[0].Fields[0].Value}");
+        Assert.AreEqual(102, interim[1].Status.Code);
+        Assert.IsNull(responses.Add("GET", "/b", 200, null, null, null, null, false, []).InterimResponses);
+        Assert.IsNull(responses.Add("GET", "/c", 200, null, null, null, null, false, null).InterimResponses);
+    }
+
+    [TestMethod]
+    public void Add_InterimResponses_SurviveSnapshotAndRestore()
+    {
+        var responses = new ScriptedHttpResponses();
+        responses.Add("GET", "/a", 200, null, null, null, null, false, [EarlyHints(("Link", "</a>"))]);
+        var (restore, _) = responses.TakeSnapshot();
+        responses.Reset();
+        Assert.IsEmpty(responses.Routes);
+
+        restore();
+
+        Assert.AreEqual(103, responses.Routes.Single().Route.InterimResponses!.Single().Status.Code);
+    }
+
+    [TestMethod]
+    public void Add_InterimResponsesARouteCannotHold_AreRefusedNamingInterimAndTheCause()
+    {
+        var responses = new ScriptedHttpResponses();
+        var tooMany = Enumerable.Repeat(EarlyHints(), ScriptedHttpResponses.MaxInterimResponses + 1).ToList();
+        var tooManyFields = EarlyHints([.. Enumerable.Range(0, ScriptedHttpResponses.MaxInterimFields + 1).Select(index => ("X-" + index, "v"))]);
+        var tooLong = EarlyHints(("Link", new string('x', ScriptedHttpResponses.MaxInterimCharacters)));
+        (IReadOnlyList<HttpInterimResponse> Interim, string Cause)[] cases =
+        [
+            (tooMany, "more than the 8"),
+            ([new HttpInterimResponse(new HttpStatus(101, "Switching Protocols"), [])], "101"),
+            ([new HttpInterimResponse(new HttpStatus(99, "x"), [])], "outside 100 to 199"),
+            ([new HttpInterimResponse(new HttpStatus(200, "OK"), [])], "outside 100 to 199"),
+            ([tooManyFields], "17 fields"),
+            ([EarlyHints(("Bad Name", "v"))], "bad name"),
+            ([EarlyHints(("", "v"))], "bad name"),
+            ([EarlyHints(("Content-Length", "0"))], "Content-Length"),
+            ([EarlyHints(("upgrade", "h2c"))], "upgrade"),
+            ([EarlyHints(("Link", "a\r\nb"))], "one line of text"),
+            ([tooLong], "characters"),
+            ([null!], "missing"),
+        ];
+
+        foreach (var (interim, cause) in cases)
+        {
+            var error = Assert.ThrowsExactly<ArgumentException>(() => responses.Add("GET", "/a", 200, null, null, null, null, false, interim));
+            Assert.AreEqual("interim", error.ParamName);
+            Assert.Contains(cause, error.Message);
+        }
+
+        Assert.IsEmpty(responses.Routes);
     }
 }
