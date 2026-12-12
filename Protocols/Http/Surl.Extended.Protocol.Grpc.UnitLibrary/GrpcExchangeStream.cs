@@ -64,7 +64,7 @@ internal abstract class GrpcExchangeStream
     /// <returns>A task that completes when it is written.</returns>
     public abstract Task WriteFarewellTrailersAsync(IEnumerable<HpackHeaderField> fields);
 
-    /// <summary>Ends the call after the exchange was cancelled with its last body bytes, or by cutting the response off where there is no way to write them (HTTP/2 has no flow-control window left).</summary>
+    /// <summary>Ends the call after the exchange was cancelled with its last body bytes, or by cutting the response off where there is no way to write them (HTTP/2 has no flow-control window left for them).</summary>
     /// <param name="data">The last bytes: a gRPC-Web trailers frame.</param>
     /// <returns>A task that completes when it is done.</returns>
     public abstract Task WriteFarewellBodyAsync(ReadOnlyMemory<byte> data);

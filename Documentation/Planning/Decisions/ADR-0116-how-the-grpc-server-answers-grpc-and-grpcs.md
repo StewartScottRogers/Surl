@@ -543,7 +543,14 @@ connect in an `Integration` test (BL-2762) and is never proof.
 Two points the code settles that the decisions above left open, both decided by Claude under Stewart's delegation:
 
 - **The encoded bound** of decision 12 is `4 * ceil(--max-filesize / 3)` characters: the base64 of a body of exactly `--max-filesize` bytes, so a call at the limit is not refused for its own padding.
-- **A gRPC-Web call open at shutdown over HTTP/2** after its Response-Headers is `RST_STREAM` `CANCEL`, not an `UNAVAILABLE` trailers frame: the frame is `DATA`, and `Surl.Http2` has no farewell `DATA` write that respects the send window. BL-2877 adds one and moves the call to the frame. Before any message the call is Trailers-Only as for a native call.
+- **A gRPC-Web call open at shutdown over HTTP/2** after its Response-Headers ends with the `UNAVAILABLE` `server shutting down` trailers frame as one last `DATA` frame carrying `END_STREAM` (BL-2877), then the connection's `GOAWAY`, as over HTTP/1.1. Before any message the call is Trailers-Only as for a native call. A reply cut off mid-write is `RST_STREAM` `CANCEL` as before.
+
+### Implementation notes (amendment 2, BL-2877, 2026-12-12)
+
+Decided by Claude under Stewart's delegation.
+
+- **The farewell DATA never waits for window.** Http2RequestStream.TryWriteFarewellDataAsync takes room for the whole frame from the stream's and the connection's send windows at once (Http2SendWindows.TryTake, all or nothing) and writes it within FarewellWriteDeadline. A cancelled exchange has stopped reading the client, so no WINDOW_UPDATE can arrive and waiting could only run out the deadline. When the windows (or one frame, 16384 bytes) cannot hold the frame it writes nothing and returns alse, and the call resets the stream RST_STREAM CANCEL, as for a reply cut off mid-write. Surl.Http2 knows nothing of gRPC: the frame's bytes are the caller's.
+- A text call's frame is its base64, in the same one write.
 
 ### Implementation notes (amendment 2, BL-2759, 2026-12-12)
 

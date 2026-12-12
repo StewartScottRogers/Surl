@@ -47,7 +47,13 @@ internal sealed class Http2GrpcExchangeStream(Http2RequestStream stream) : GrpcE
     public override Task WriteFarewellTrailersAsync(IEnumerable<HpackHeaderField> fields) => stream.WriteFarewellTrailersAsync(fields);
 
     /// <inheritdoc />
-    public override Task WriteFarewellBodyAsync(ReadOnlyMemory<byte> data) => WriteFarewellResetAsync();
+    public override async Task WriteFarewellBodyAsync(ReadOnlyMemory<byte> data)
+    {
+        if (!await stream.TryWriteFarewellDataAsync(data))
+        {
+            await WriteFarewellResetAsync();
+        }
+    }
 
     /// <inheritdoc />
     public override Task WriteFarewellResetAsync() => stream.WriteFarewellResetAsync(Http2ErrorCode.Cancel);

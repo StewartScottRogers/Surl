@@ -177,6 +177,29 @@ internal sealed class Http2SendWindows
         }
     }
 
+    /// <summary>
+    /// Takes room for exactly <paramref name="count"/> bytes of <c>DATA</c> on <paramref name="streamId"/>
+    /// from both its window and the connection's, without waiting: all of it or none.
+    /// </summary>
+    /// <param name="streamId">The stream.</param>
+    /// <param name="count">The bytes wanted, at least 1.</param>
+    /// <returns><see langword="true"/> when both windows had room and it is taken; <see langword="false"/> when either lacked it or the stream is not open.</returns>
+    public bool TryTake(int streamId, int count)
+    {
+        lock (gate)
+        {
+            if (!streamWindows.TryGetValue(streamId, out var streamWindow) || Math.Min(connectionWindow, streamWindow) < count)
+            {
+                return false;
+            }
+
+            connectionWindow -= count;
+            streamWindows[streamId] = streamWindow - count;
+
+            return true;
+        }
+    }
+
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private void Signal()

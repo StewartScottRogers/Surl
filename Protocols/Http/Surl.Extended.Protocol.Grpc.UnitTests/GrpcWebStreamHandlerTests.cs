@@ -322,32 +322,6 @@ public sealed class GrpcWebStreamHandlerTests
             Text(fields));
     }
 
-    [TestMethod]
-    public async Task ServeStreamAsync_ShutdownAfterAGrpcWebReply_ResetsTheStreamCancel()
-    {
-        var client = new GrpcHttp2TestFrames();
-        var connection = new InMemoryConnection(
-            [(byte[])[.. Start, .. client.Request(1, "POST", ChatPath, endStream: false, ("content-type", "application/grpc-web+proto")), .. Data(1, Message(Hi), endStream: false)]],
-            peerHalfClosesWhenExhausted: false);
-        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        var context = Context() with { CancellationToken = shutdown.Token, ShutdownToken = shutdown.Token };
-        var serving = new Http2ConnectionServer(Handler(context: context), context, connection).ServeAsync();
-
-        while (Response(connection.WrittenBytes, 1).Body.Length == 0)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(5), TestContext.CancellationToken);
-        }
-
-        await shutdown.CancelAsync();
-        await Assert.ThrowsAsync<OperationCanceledException>(() => serving);
-
-        var (fields, body, ended, resetCode) = Response(connection.WrittenBytes, 1);
-        Assert.AreEqual(":status: 200\ncontent-type: application/grpc-web+proto\n" + AcceptEncoding, Text(fields));
-        CollectionAssert.AreEqual(Message(Hi), body);
-        Assert.IsFalse(ended);
-        Assert.AreEqual(0x8u, resetCode);
-    }
-
     private async Task<(IReadOnlyList<Hpack.HpackHeaderField> Fields, byte[] Body, bool Ended, uint? ResetCode)> CallAsync(GrpcStreamHandler handler, params byte[][] frames)
     {
         var connection = new InMemoryConnection([(byte[])[.. Start, .. frames.SelectMany(frame => frame)]]);

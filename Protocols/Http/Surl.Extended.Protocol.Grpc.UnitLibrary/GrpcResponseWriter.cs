@@ -57,8 +57,8 @@ internal sealed class GrpcResponseWriter(GrpcExchangeStream stream, string conte
     /// Ends a call still open when the exchange was cancelled (ADR-0116 decision 4): <c>RST_STREAM</c>
     /// <c>CANCEL</c> when a reply was cut off mid-write, otherwise <see cref="GrpcStatus.ServerShuttingDown" />
     /// as Trailers or Trailers-Only, within the farewell's own write deadline. A gRPC-Web call that has
-    /// written its Response-Headers ends with its trailers frame, which is body bytes: over HTTP/2 the
-    /// farewell write has no flow-control window to put them in, so that stream is reset instead
+    /// written its Response-Headers ends with its trailers frame, which is body bytes: over HTTP/2 it is
+    /// one <c>DATA</c> frame ending the stream, or a reset <c>CANCEL</c> when the windows cannot hold it.
     /// </summary>
     /// <returns>A task that completes when the end is written.</returns>
     public Task FinishAtShutdownAsync()
