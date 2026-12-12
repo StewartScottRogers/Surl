@@ -56,6 +56,45 @@ public sealed class CommandLineParserFaultTests
         Assert.AreEqual(kind, Served("--fault", fault, Url).Faults.Single().Kind);
 
     [TestMethod]
+    [DataRow("coap", "refuse-login")]
+    [DataRow("dict", "refuse-login")]
+    [DataRow("dict", "out-of-space")]
+    [DataRow("dns", "out-of-space")]
+    [DataRow("gopher", "refuse-login")]
+    [DataRow("gopher", "out-of-space")]
+    [DataRow("gophers", "out-of-space")]
+    [DataRow("ldap", "out-of-space")]
+    [DataRow("pop3", "out-of-space")]
+    [DataRow("socks4", "refuse-login")]
+    [DataRow("socks4a", "out-of-space")]
+    [DataRow("telnet", "refuse-login")]
+    [DataRow("telnet", "out-of-space")]
+    [DataRow("tftp", "refuse-login")]
+    [DataRow("webtransport", "out-of-space")]
+    [DataRow("ws", "out-of-space")]
+    [DataRow("xmpps", "out-of-space")]
+    public void Parse_AKindTheSchemesServerNeverApplies_IsRefusedWithItsReason(string scheme, string kind) =>
+        AssertOptionRefused(["--fault", $"{kind};scheme={scheme}", Url], $"option --fault: kind {kind} does not apply to scheme {scheme}");
+
+    [TestMethod]
+    public void Parse_EveryServedSchemeAndStoreOrLoginKind_IsRefusedExactlyWhereTheServerNeverAppliesIt()
+    {
+        string[] neverStoreWrite =
+        [
+            "dict", "dns", "gopher", "gophers", "grpc", "grpcs", "http-proxy", "https-proxy", "ldap", "ldaps", "masque", "pop3", "pop3s",
+            "signalr", "signalrs", "socketio", "socketios", "socks4", "socks4a", "socks5", "socks5h", "telnet", "webtransport", "ws", "wss", "xmpp", "xmpps",
+        ];
+        string[] neverLogin = ["coap", "dict", "gopher", "socks4", "socks4a", "telnet", "tftp"];
+        var schemes = SchemeDefaultPorts.Schemes.Concat(ExtendedSchemeDefaultPorts.Schemes).Concat(["http-proxy", "https-proxy"]);
+
+        foreach (var scheme in schemes)
+        {
+            AssertRefusedExactlyWhen(scheme, "out-of-space", neverStoreWrite.Contains(scheme));
+            AssertRefusedExactlyWhen(scheme, "refuse-login", neverLogin.Contains(scheme));
+        }
+    }
+
+    [TestMethod]
     public void Parse_TheAdrsExamples_AreEachRead()
     {
         var faults = Served(
@@ -436,6 +475,20 @@ public sealed class CommandLineParserFaultTests
         Assert.AreEqual(CommandLineOutcome.Serve, result.Outcome, result.Failure?.Message);
         Assert.IsNotNull(result.CommandLine);
         return result.CommandLine;
+    }
+
+    private static void AssertRefusedExactlyWhen(string scheme, string kind, bool isRefused)
+    {
+        var result = CommandLineParser.Parse(["--fault", $"{kind};scheme={scheme}", Url]);
+
+        if (isRefused)
+        {
+            Assert.AreEqual(CommandLineOutcome.Refused, result.Outcome, $"{kind} on {scheme}");
+            Assert.AreEqual($"option --fault: kind {kind} does not apply to scheme {scheme}", result.Failure?.Message);
+            return;
+        }
+
+        Assert.AreEqual(CommandLineOutcome.Serve, result.Outcome, $"{kind} on {scheme}: {result.Failure?.Message}");
     }
 
     private static void AssertOptionRefused(string[] arguments, string message)
