@@ -22,10 +22,10 @@ Split out of BL-2845 (Surl.Networking), which throws `ListenerBindException` wit
 
 ## Acceptance criteria
 
-- [ ] `FormatBindFailure` for a `hyperv:` listen URL with `VmSocketUnsupported` returns `(45) Hyper-V sockets exist only on Windows`, and for a `vsock:` one `(45) vsock sockets exist only on Linux` (decision 3), each pinned by a fast test that passes on every platform.
-- [ ] `VmSocketFamilyUnavailable` returns `(45) The <family> address family is not available on this machine` with the decision 3 hint (`load the vsock modules` or `enable the Hyper-V feature`).
-- [ ] `VmSocketServiceNotRegistered` returns `(45) Could not bind hyperv:<vm>:<service>: <system message>; register the service GUID under GuestCommunicationServices first (see --aihelp listen-urls)` (decision 5).
-- [ ] The exit code for each is `SurlExitCode.BindFailed` (45), proven through `CommandLineRunner` or `ListenerStartReporter`; coverage and complexity gates hold.
+- [x] `FormatBindFailure` for a `hyperv:` listen URL with `VmSocketUnsupported` returns `(45) Hyper-V sockets exist only on Windows`, and for a `vsock:` one `(45) vsock sockets exist only on Linux` (decision 3), each pinned by a fast test that passes on every platform.
+- [x] `VmSocketFamilyUnavailable` returns `(45) The <family> address family is not available on this machine` with the decision 3 hint (`load the vsock modules` or `enable the Hyper-V feature`).
+- [x] `VmSocketServiceNotRegistered` returns `(45) Could not bind hyperv:<vm>:<service>: <system message>; register the service GUID under GuestCommunicationServices first (see --aihelp listen-urls)` (decision 5).
+- [x] The exit code for each is `SurlExitCode.BindFailed` (45), proven through `CommandLineRunner` or `ListenerStartReporter`; coverage and complexity gates hold.
 
 ## Notes
 

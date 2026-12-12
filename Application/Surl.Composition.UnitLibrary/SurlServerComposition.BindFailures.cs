@@ -45,22 +45,10 @@ public static partial class SurlServerComposition
             return $"(6) Could not resolve host: {listenUrl.Host}";
         }
 
-        if (listenUrl.UnixSocket is { } unixSocket)
+        var socketMessage = FormatSocketAddressBindFailure(bindFailure);
+        if (socketMessage is not null)
         {
-            var unixMessage = FormatUnixSocketBindFailure(bindFailure.Failure, unixSocket);
-            if (unixMessage is not null)
-            {
-                return unixMessage;
-            }
-        }
-
-        if (listenUrl.NamedPipe is { } namedPipe)
-        {
-            var pipeMessage = FormatNamedPipeBindFailure(bindFailure.Failure, namedPipe);
-            if (pipeMessage is not null)
-            {
-                return pipeMessage;
-            }
+            return socketMessage;
         }
 
         var address = bindFailure.EndPoint is IPEndPoint endPoint ? endPoint.Address.ToString() : listenUrl.Host;
@@ -91,6 +79,33 @@ public static partial class SurlServerComposition
             + "give --cert <file>, or --self-signed for a throwaway one";
     }
 
+    // The refusals specific to a listen URL that names a Unix socket, a named pipe or a VM socket instead of a TCP port.
+    private static string? FormatSocketAddressBindFailure(ListenerBindException bindFailure) => bindFailure.ListenUrl switch
+    {
+        { UnixSocket: { } unixSocket } => FormatUnixSocketBindFailure(bindFailure.Failure, unixSocket),
+        { NamedPipe: { } namedPipe } => FormatNamedPipeBindFailure(bindFailure.Failure, namedPipe),
+        { VmSocket: { } vmSocket } => FormatVmSocketBindFailure(bindFailure, vmSocket),
+        _ => null,
+    };
+
+    // ADR-0218, decisions 3 and 5: the refusals made when a Hyper-V socket or a vsock is bound.
+    private static string? FormatVmSocketBindFailure(ListenerBindException bindFailure, VmSocketAddress vmSocket)
+    {
+        var isHyperV = vmSocket.Family == VmSocketFamily.HyperV;
+        return bindFailure.Failure switch
+        {
+            ListenerBindFailure.VmSocketUnsupported => isHyperV
+                ? "(45) Hyper-V sockets exist only on Windows"
+                : "(45) vsock sockets exist only on Linux",
+            ListenerBindFailure.VmSocketFamilyUnavailable => isHyperV
+                ? "(45) The Hyper-V address family is not available on this machine; enable the Hyper-V feature"
+                : "(45) The vsock address family is not available on this machine; load the vsock modules",
+            ListenerBindFailure.VmSocketServiceNotRegistered =>
+                $"(45) Could not bind {vmSocket.VmSocketText}: {bindFailure.InnerException?.Message ?? "the system refused the bind"}"
+                + "; register the service GUID under GuestCommunicationServices first (see --aihelp listen-urls)",
+            _ => null,
+        };
+    }
     // ADR-0094, decisions 3 and 5: the three refusals made before a Unix socket is bound.
     private static string? FormatUnixSocketBindFailure(ListenerBindFailure failure, UnixSocketAddress unixSocket) => failure switch
     {
