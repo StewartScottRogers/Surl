@@ -122,6 +122,8 @@
     <Project Path="Cryptography/Surl.Cryptography.Srp.UnitTests/Surl.Cryptography.Srp.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.UnitLibrary/Surl.Cryptography.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.UnitTests/Surl.Cryptography.UnitTests.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Voprf.UnitLibrary/Surl.Cryptography.Voprf.UnitLibrary.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Voprf.UnitTests/Surl.Cryptography.Voprf.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Dtls.UnitLibrary/Surl.Dtls.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Dtls.UnitTests/Surl.Dtls.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Jose.UnitLibrary/Surl.Jose.UnitLibrary.csproj" />

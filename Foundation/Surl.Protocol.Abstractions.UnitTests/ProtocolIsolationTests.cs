@@ -34,6 +34,7 @@ public sealed class ProtocolIsolationTests
     private const string Ripemd160 = "Surl.Cryptography.Ripemd160.UnitLibrary";
     private const string Sm2 = "Surl.Cryptography.Sm2.UnitLibrary";
     private const string Srp = "Surl.Cryptography.Srp.UnitLibrary";
+    private const string Voprf = "Surl.Cryptography.Voprf.UnitLibrary";
     private const string Dpop = "Surl.Dpop.UnitLibrary";
     private const string Dtls = "Surl.Dtls.UnitLibrary";
     private const string Hpack = "Surl.Hpack.UnitLibrary";
@@ -103,6 +104,7 @@ public sealed class ProtocolIsolationTests
         [Ripemd160] = [],
         [Sm2] = [],
         [Srp] = [],
+        [Voprf] = [],
         [Dpop] = [Jose],
         [Dtls] = [Abstractions, Curve25519],
         [Hpack] = [],
@@ -327,6 +329,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Ripemd160)]
     [DataRow(Sm2)]
     [DataRow(Srp)]
+    [DataRow(Voprf)]
     [DataRow(Dpop)]
     [DataRow(Dtls)]
     [DataRow(Hpack)]
@@ -442,6 +445,8 @@ public sealed class ProtocolIsolationTests
     [DataRow(Blake2s, Poly1305)]
     [DataRow(BlindRsa, Abstractions)]
     [DataRow(BlindRsa, Cryptography)]
+    [DataRow(Voprf, Abstractions)]
+    [DataRow(Voprf, Cryptography)]
     [DataRow(Noise, Abstractions)]
     [DataRow(Noise, Hpke)]
     [DataRow(Cast128, Blowfish)]
