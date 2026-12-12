@@ -229,8 +229,11 @@ jobs:
           lsmod | grep -i vsock || echo "no vsock modules listed"
           ls -l /dev/vsock || true
 
+      # dotnet build takes one project at a time (MSB1008 otherwise).
       - name: Build
-        run: dotnet build -c Release Application/Surl.Api.UnitTests Foundation/Surl.Networking.UnitTests
+        run: |
+          dotnet build -c Release Application/Surl.Api.UnitTests
+          dotnet build -c Release Foundation/Surl.Networking.UnitTests
 
       # Only the VM socket tests: every one has "Vsock" in its name; TestCategory=Integration
       # keeps the unit tests of the same name out (they run in the fast suite).

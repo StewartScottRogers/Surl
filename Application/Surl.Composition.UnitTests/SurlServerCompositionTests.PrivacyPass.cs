@@ -418,7 +418,9 @@ public sealed partial class SurlServerCompositionTests
             }
 
             var totient = (primeP - 1) * (primeQ - 1);
-            var exponent = totient % 3 == 2 ? ((2 * totient) + 1) / 3 : (totient + 1) / 3;
+            // d is 3's inverse modulo the totient: (t + 1) / 3 when t is 2 modulo 3, (2t + 1) / 3 when it is 1.
+            // OpenSSL checks d * e = 1 when the key is imported; Windows does not, so a wrong d broke only Linux and macOS.
+            var exponent = totient % 3 == 2 ? (totient + 1) / 3 : ((2 * totient) + 1) / 3;
             var parameters = new RSAParameters
             {
                 Modulus = original.Modulus,
