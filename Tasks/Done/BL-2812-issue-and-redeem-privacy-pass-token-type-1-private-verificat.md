@@ -8,7 +8,7 @@ depends-on: [BL-2750, BL-2810, BL-2811]
 touches: [Protocols/Http/Surl.PrivacyPass.UnitLibrary, Protocols/Http/Surl.PrivacyPass.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2812 — Issue and redeem Privacy Pass token type 1 (private verification)
 
@@ -34,3 +34,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Token type 1 (VOPRF P-384) issued and redeemed: library, Http issuer/origin, Cli, Composition, Api, aihelp, conformance case; all libraries 100/100
