@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests, Foundation/Surl.TunnelIp.UnitLibrary]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2886 — Find and fix why the WireGuard tunnel TLS test fails now and then
 
@@ -37,3 +37,4 @@ Fix: `Sent` now returns a copy taken under the lock `SendAsync` adds under, and 
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The WireGuard TLS test's flow double is read under a lock; 200 single and 20 project runs pass
