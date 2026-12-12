@@ -8,7 +8,7 @@ depends-on: [BL-2816]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlReadsInterimResponsesOverHttp11Tests.cs, Conformance/Surl.Conformance.UnitTests/Fixtures/http1-interim-104, Conformance/Surl.Conformance.UnitTests/Fixtures/http1-interim-103-104, Conformance/Surl.Conformance.UnitTests/Fixtures/README.md, Protocols/Http/Surl.HttpServing.UnitLibrary/Http1AnswerWriter.cs, Protocols/Http/Surl.HttpServing.UnitTests/Http1AnswerWriterTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2824 — Record pinned upstream curl 8.21.0 reading Surl's HTTP/1.1 interim responses and pin Http1AnswerWriter's bytes to it
 
@@ -46,3 +46,4 @@ Measured 2026-12-11 with the pinned win-x64 curl 8.21.0 (Schannel): both cases e
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Pinned curl 8.21.0 read one and two HTTP/1.1 interim responses (exit 0, heads printed as fed); Http1AnswerWriter's bytes pinned to the recordings, no divergence
