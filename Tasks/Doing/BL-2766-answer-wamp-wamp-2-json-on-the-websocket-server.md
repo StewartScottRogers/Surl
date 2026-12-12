@@ -34,3 +34,4 @@ Oracle: specification: the WAMP Basic Profile (wamp-proto.org): `HELLO` [1], `WE
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
