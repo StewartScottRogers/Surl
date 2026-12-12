@@ -24,13 +24,15 @@ Oracle: specification (ADR-0083): gRPC's `doc/PROTOCOL-WEB.md`. Test bytes are w
 
 ## Acceptance criteria
 
-- [ ] A unary call with `content-type: application/grpc-web+proto` to the echo service is answered with one message frame and a trailers frame carrying `grpc-status:0`, checked byte for byte (a test).
-- [ ] An unknown method gets a Trailers-Only gRPC-Web reply: `200`, the gRPC-Web `content-type`, `grpc-status: 12` and its `grpc-message` in the response headers, and an empty body (ADR-0116 amendment 2, decision 11; a test).
-- [ ] A call fault (`GrpcCallFaults`) answers its chosen status Trailers-Only (a test); an error after a message is a trailers frame.
-- [ ] `application/grpc` calls are answered exactly as before (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A unary call with `content-type: application/grpc-web+proto` to the echo service is answered with one message frame and a trailers frame carrying `grpc-status:0`, checked byte for byte (a test).
+- [x] An unknown method gets a Trailers-Only gRPC-Web reply: `200`, the gRPC-Web `content-type`, `grpc-status: 12` and its `grpc-message` in the response headers, and an empty body (ADR-0116 amendment 2, decision 11; a test).
+- [x] A call fault (`GrpcCallFaults`) answers its chosen status Trailers-Only (a test); an error after a message is a trailers frame.
+- [x] `application/grpc` calls are answered exactly as before (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Built from PROTOCOL-WEB.md (downloaded verbatim from grpc/grpc master 2026-12-12): "Content-Type", "HTTP wire protocols", "Message framing" items 1 to 4, "Text-encoded (response) streams". Tests: `GrpcWebStreamHandlerTests`, `GrpcWebTrailersFrameTests`, `GrpcWebTextDecoderTests`, `GrpcWebProfileTests`. Measured with `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Grpc.UnitLibrary`: line 100%, branch 100%, worst CRAP 10, CA1502 within 10. Shutdown after a web reply resets the stream `CANCEL` until BL-2872 adds a farewell `DATA` write (ADR-0116 implementation notes).
 
 ## Log
 
