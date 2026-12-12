@@ -78,6 +78,37 @@ public sealed class StartServerToolTests
         Assert.IsTrue(target.Exchanges.Any(relayed => Encoding.Latin1.GetString(relayed.Received).StartsWith("POST /dns-query", StringComparison.Ordinal)));
     }
 
+    // BL-2751 (ADR-0224 decision 7): the Privacy Pass options travel in start_server's arguments, a seed is not a path so it is not refused,
+    // and get_exchanges shows the challenge the origin sent.
+    [TestMethod]
+    public async Task StartServer_PrivacyPassOptionsInArguments_GetExchangesShowsTheChallenge()
+    {
+        var connection = new FakeConnection(
+            Encoding.ASCII.GetBytes("GET /hello.txt HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            arguments = new[]
+            {
+                "--allow-anonymous", "--privacy-pass-issuer", "--privacy-pass-issuer-name", "issuer.example", "--privacy-pass-seed", "1",
+                "--require-private-token", "/hello.txt",
+            },
+        });
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.StartsWith(sent, "HTTP/1.1 401");
+        StringAssert.Contains(sent, "WWW-Authenticate: PrivateToken challenge=\"");
+    }
+
     // BL-2619 (ADR-0209 decision 7): --add-header travels in start_server's arguments.
     [TestMethod]
     public async Task StartServer_AddHeaderInArguments_PutsTheFieldInTheAnswerGetExchangesShows()

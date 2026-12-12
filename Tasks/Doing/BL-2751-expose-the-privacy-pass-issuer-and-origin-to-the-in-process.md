@@ -22,13 +22,15 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The members exist with XML doc comments, each composed as its option, and no private key is written to `Log` (tests in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.PrivacyPass.cs` gets the challenge, has a token issued, redeems it through the fake listener, and is served.
-- [ ] A test in `StartServerToolTests.cs` starts with the options in `arguments`, and `get_exchanges` shows the challenge.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the members.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] The members exist with XML doc comments, each composed as its option, and no private key is written to `Log` (tests in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.PrivacyPass.cs` gets the challenge, has a token issued, redeems it through the fake listener, and is served.
+- [x] A test in `StartServerToolTests.cs` starts with the options in `arguments`, and `get_exchanges` shows the challenge.
+- [x] `Application/Surl.Api/CLAUDE.md` names the members.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
+
+Members: PrivacyPassIssuer, PrivacyPassIssuerPath, PrivacyPassIssuerName, PrivacyPassKey and PrivacyPassTokenKey (in-memory text via PrivacyPassArguments.ReadStartFileWithKeys), PrivacyPassSeed, RequirePrivateTokenPaths. MCP: no new StartServerSafetyCheck rule (key paths are already path members; the seed is not a path), recorded in ADR-0224's log. Surl.Api measured 100% line, 100% branch (Measure-CodeQuality -Library Surl.Api).
 
 ## Log
 

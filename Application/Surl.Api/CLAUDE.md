@@ -211,6 +211,12 @@ measures it by name.
   refusal is `surl`'s. A test sets `AreExtensionsTurnedOn = true` and gives `--dns-transport https` in `AdditionalArguments` (the DoH listener is
   implicit TLS, so the fake connection is `new FakeConnection(bytes, carriesTls: true)`). Tests: `SurlServerTests.ObliviousDoh.cs` (a sealed
   query on the fake listener; two real instances for the proxy), `SurlServerArgumentsTests.ObliviousDoh.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
+- Privacy Pass (BL-2751, ADR-0224 decision 7; `PrivacyPassArguments`): `SurlServerOptions.PrivacyPassIssuer` (`--privacy-pass-issuer`), `PrivacyPassIssuerPath`, `PrivacyPassIssuerName`,
+  `PrivacyPassKey` (the issuer's PEM as a string) and `PrivacyPassTokenKey` (PEM or base64url, public) are composed after `--masque-*`; `PrivacyPassSeed` (`long?`, `--privacy-pass-seed`, warns) and
+  `RequirePrivateTokenPaths` (`IList<string>`, one `--require-private-token` each). The keys are given to the parser as `--privacy-pass-key surl-api-privacy-pass-key.pem` and
+  `--privacy-pass-token-key surl-api-privacy-pass-token-key.pem`, answered from memory by `ReadStartFileWithKeys`; no key is in any exception, event or log, and a bad key is `surl`'s `(37)` naming only that path.
+  An empty key or a null path is an `ArgumentException`; every other refusal is `surl`'s. The issuer's POST is anonymous, so a test sets `AllowAnonymous`. Tests: `SurlServerTests.PrivacyPass.cs`
+  (challenge, blind token request, redemption once, replay refused; `privacy_pass` `mint_token`, `list_spent`, `forget_spent`), `SurlServerArgumentsTests.PrivacyPass.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
 - Server-sent events (BL-2720, ADR-0220 decision 11): `SurlServerOptions.EventStreams` (`IReadOnlyList<SurlSseStream>`: `Path`, `Events`
   as event-stream text, `Open`, `RetryMilliseconds`, `KeepAliveMilliseconds`, `PaceMilliseconds`; named `SurlSseStream` because
   `Surl.Core` already has `SurlEventStream`) adds no word. `StartTimeSeeds` applies each, after the DNS zones, through
