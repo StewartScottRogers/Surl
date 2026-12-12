@@ -27,9 +27,9 @@ Oracle: the server is judged by RFC 9449 (ADR-0210, ADR-0223). The requests are 
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlSendsDpopProofsToSurlTests` holds the three cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
-- [ ] Each case checks curl's exit code, the status, and the `WWW-Authenticate` value byte for byte where there is one.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `UpstreamCurlSendsDpopProofsToSurlTests` holds the three cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
+- [x] Each case checks curl's exit code, the status, and the `WWW-Authenticate` value byte for byte where there is one.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
