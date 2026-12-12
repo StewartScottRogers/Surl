@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitLibrary/VmSocketConnectionListener.cs, Foundation/Surl.Networking.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Core.UnitLibrary, Application/Surl.Api, Application/Surl.Control.UnitLibrary, Application/Surl.Mcp.UnitLibrary]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2865 — Count a connection the VM socket listener closes for the wrong VM id as a refused connection in the event stream (ADR-0218 decision 6)
 
@@ -36,3 +36,4 @@ No refused-connection event type exists in `Surl.Protocol.Abstractions` today (s
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. PeerRefusedEvent published through IConnectionListener.ReportRefusedPeersTo; ADR-0218 amendment 1; coverage 100/100
