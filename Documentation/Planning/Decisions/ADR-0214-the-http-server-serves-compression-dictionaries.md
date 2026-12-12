@@ -21,11 +21,11 @@
   `Accept-Encoding: dcb, dcz` with `-H`, reads `Use-As-Dictionary` with `-D`, and writes the encoded body as is with `-o`;
   BL-2674 measures it with `Record-CurlExchange.ps1`. No byte of upstream curl is pinned by this ADR. The Curl port is not
   evidence.
-- **Not verified.** The RFC text was read on 2026-12-11 through a summarising fetch tool (`rfc-editor.org/rfc/rfc9842.txt`),
-  not as a whole file. Everything this ADR takes from it is marked below as **(RFC, unverified)** where a byte or limit
-  matters, and BL-2669 and BL-2670 re-read the sections named before they write a test from them: the two magic numbers and
-  the 32-byte hash, the window limits, the `Vary` requirement, the `id` limit of 1024, the single-hash `Available-Dictionary`,
-  section 9.3.3's cross-origin rule, and whether a plain (non-Shared) Brotli stream is a valid `dcb` body.
+- **Verified in part.** The RFC text was first read on 2026-12-11 through a summarising fetch tool, and is marked below
+  **(RFC, unverified)** where a byte or limit matters. BL-2669 then read the whole file `rfc-editor.org/rfc/rfc9842.txt`
+  (35,626 bytes, downloaded to disk and read in full); **Amendment 1 at the end** says which points it settled and where this
+  ADR was wrong. Still unverified, for BL-2670: whether a plain (non-Shared) Brotli stream is a valid `dcb` body (RFC 9841
+  was not read), and the URL Pattern standard's own rules, which RFC 9842 only cites.
 
 ## Context
 
@@ -242,3 +242,60 @@ BL-2669 to BL-2674 are the build; their criteria are amended as their `## Log` l
 - **Default `match` to the dictionary's own directory.** A test that puts the dictionary in `/dict/` and the pages in `/` would
   see nothing compressed with no reason shown. Refused; the default is `/*` and the answer's field shows it.
 - **Add `Vary` only to compressed answers.** Breaks caches, which RFC 9842 section 6.2 warns of. Refused.
+
+## Amendment 1 (BL-2669, 2026-12-11): RFC 9842 read in full
+
+Decided by Claude under Stewart's delegation. BL-2669 downloaded `https://www.rfc-editor.org/rfc/rfc9842.txt` to disk (35,626 bytes,
+878 lines) and read sections 2 to 9 as the file holds them, not through a summary. What it settled:
+
+**Confirmed as the ADR wrote them.**
+- Section 2.1: `Use-As-Dictionary` is a Structured Field Dictionary with `match`, `match-dest`, `id` and `type`. `match` is a String, required,
+  "does not support using regular expressions", and operates on the percent-encoded path. `match-dest` is an Inner List of Strings, empty by
+  default, and an empty list "MUST match all destinations". `id` is a String of up to 1024 characters, empty by default. `type` is a Token,
+  `raw` by default (the example in section 2.1.5.1 is `match="/product/*", match-dest=("document")`).
+- Section 2.2: `Available-Dictionary` is a Byte Sequence holding the SHA-256 "of a single available dictionary"; "the client MUST only send a
+  single `Available-Dictionary` request header with a single hash value".
+- Section 2.3: `Dictionary-ID` is a String of up to 1024 characters that echoes the stored `id`; section 2.1.3 says the server "MUST NOT" rely
+  on the id to guarantee the contents and "the dictionary hash MUST be validated before use", which is why Surl reads the id and never checks it.
+- Section 4: `dcb` header is 36 bytes, `0xff 0x44 0x43 0x42` then the 32-byte SHA-256; window at most 16 MB; the dictionary is a `raw` dictionary
+  used as a prefix dictionary (RFC 9841 section 8.2). Section 5: `dcz` header is 40 bytes, `0x5e 0x2a 0x4d 0x18 0x20 0x00 0x00 0x00` then the 32-byte
+  SHA-256; a Zstandard skippable frame; the dictionary is a raw dictionary as Zstandard section 5 says.
+
+**Corrected.**
+1. **Decision 6 (cross-origin) was wrong about the rule.** Section 9.3.3 is an algorithm that returns FALSE for a cross-origin request that
+   fails CORS: (1) no `Sec-Fetch-Site` gives TRUE; (2) `same-origin` gives TRUE; (3) no `Sec-Fetch-Mode` gives TRUE; (4) `navigate` or `same-origin`
+   gives TRUE; (5) `cors`: FALSE with no `Access-Control-Allow-Origin` in the response, FALSE with no `Origin` in the request, TRUE when the response
+   field is `*`, TRUE when it equals the `Origin`; (6) otherwise FALSE (so `no-cors` and `websocket` are FALSE). The ADR tested only
+   `Sec-Fetch-Mode: cors` with an `Origin`. Surl implements the whole algorithm (`CompressionDictionaryRules.AllowsDictionaryCompression`), and a
+   FALSE answer means no dictionary answer and `Missed` with the reason `cors`. A request with no `Sec-Fetch-Site` is not subject to it even when it
+   sends `Sec-Fetch-Mode: cors`; a test of the cors case therefore sends `Sec-Fetch-Site: cross-site` (or `same-site`). The RFC says FALSE means
+   "precautions such as not using dictionary-based compression should be considered", so refusing is Surl's choice, as decision 6 already said.
+2. **The `dcz` window (decision 4).** Section 5 says a `dcz` client MUST decode a window of at least 8 MB or 1.25 times the dictionary, whichever
+   is greater, up to 128 MB. The ADR's "at most 8 MiB" is Surl's own bound, not the RFC's; it stays (4 MiB file plus 1 MiB dictionary is below it)
+   and is a limit of Surl, not of the RFC.
+3. **Decision 5 (`Vary`) is wider than the RFC.** Section 6.2 says only "If the response is cacheable, it MUST include a `Vary` header" for a
+   response compressed with a dictionary, with the example `Vary: accept-encoding, available-dictionary`. It says nothing of identity answers or of
+   `304` or `HEAD`. Adding `Vary` to every answer under a `match` is Surl's decision (a cache that stored an identity answer without it would serve
+   it to a client that sent a hash), made here for that reason alone; the alternative "Add `Vary` only to compressed answers" is not "which RFC
+   9842 section 6.2 warns of": section 6.2 requires it for the compressed answer only. BL-2670 builds `Vary` as decision 5 says.
+4. **"Ignored, never refused" (decision 3) is Surl's rule, not the RFC's.** The RFC has no sentence on a malformed `Available-Dictionary`; the
+   nearest text is section 9.1, where a server "would just ignore any `Available-Dictionary` requests that do not use the updated hash". The task
+   BL-2669 said "as the RFC says"; it is corrected to "as section 9.1 implies and a stand-in should".
+5. **Section 8** says dictionary transport "MUST only be used in secure contexts (HTTPS)". It binds the client; decision 6's last sentence stands.
+
+**Added by this task (decisions the ADR left open).**
+- **Matching.** `match` is tested against the request path without its query. The RFC delegates to the URL Pattern standard (not read here); for
+  a pattern given as a constructor string with no search part the standard leaves the search component a wildcard, which is what path-only
+  matching does. A relative `match` (not starting with `/`) is resolved against the dictionary's directory, as a URL Pattern with a base URL is.
+  Refused with `match: ...`: an empty pattern, one over 1,024 characters, `(` `)` `{` `}` `+` `?` `#` `\`, a space, control or non-ASCII
+  character, and a `:` not followed by a name (letters, digits, `_`, `$`, not starting with a digit).
+- **`match-dest` and `id` values.** Each destination is a token of ASCII letters, digits, `-` and `_`; an `id` is printable ASCII (so it serializes
+  as an RFC 8941 String with no further encoding). Both are refusals of `CompressionDictionaryRule.TryCreate`, which BL-2671's option uses.
+- **Why a lookup missed.** A well-formed hash that is the hash of some configured dictionary's file but of none that fits the request: `not-matching`.
+  Otherwise, if a rule that fits the request has a file that is gone: `dictionary-missing`; else if one is over 1 MiB: `too-large`; else
+  `hash-mismatch`. A cross-origin request that fails section 9.3.3: `cors`. The reason and the `Dictionary-ID` read are on
+  `CompressionDictionaryLookup`, ready for BL-2670's `Missed` event; the lookup carries the dictionary's bytes and hash so BL-2670 reads the
+  file once.
+- **Two servers, same mark.** `CompressionDictionaryHandler` adds `Use-As-Dictionary` to the `200` of a `GET` or `HEAD` of a dictionary's path
+  for HTTP/1.x, HTTP/2 and HTTP/3 (`HttpProtocolServer.CompressionDictionaries`, `Http3ProtocolServer.CompressionDictionaries`), inside `--add-header`'s
+  fields so those follow it. `Vary` is BL-2670's.

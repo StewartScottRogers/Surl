@@ -70,6 +70,9 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
     /// <summary>The response header fields <see cref="Http3ProtocolServer"/> is given to add; null gives it none.</summary>
     public IReadOnlyList<ResponseHeaderDefinition>? ResponseHeaders { get; set; }
 
+    /// <summary>Makes the compression dictionaries <see cref="Http3ProtocolServer"/> is given from the content store it serves; null gives it none.</summary>
+    public Func<ContentStore, CompressionDictionaryRules>? CompressionDictionaries { get; set; }
+
     /// <summary>The OpenID provider <see cref="Http3ProtocolServer"/> is given; null gives it none.</summary>
     public OpenIdProviderHost? OpenIdProvider { get; set; }
 
@@ -118,7 +121,7 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
         if (ProtocolServerPolicy is { } policy)
         {
             Clock = Time;
-            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, OpenIdProvider = OpenIdProvider, WebDav = WebDav, EventStreams = EventStreams }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
+            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, WebDav = WebDav, EventStreams = EventStreams }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
             return Serving;
         }
 

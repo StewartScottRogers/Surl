@@ -266,6 +266,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public IReadOnlyList<ResponseHeaderDefinition>? ResponseHeaders { get; init; }
 
     /// <summary>
+    /// The compression dictionaries (ADR-0214): the <c>200</c> answer to a <c>GET</c> or <c>HEAD</c> of a dictionary's path
+    /// gains <c>Use-As-Dictionary</c>; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public CompressionDictionaryRules? CompressionDictionaries { get; init; }
+
+    /// <summary>
     /// The OpenID provider (ADR-0211): it answers every path it claims before the login and the content store, and its live
     /// tokens are accepted as Bearer logins; <see langword="null"/> for none, which leaves every answer unchanged.
     /// </summary>
@@ -346,6 +352,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     private ResponseHeaderHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context)
     {
         IHttpRequestHandler inner = OpenIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, OpenIdProvider, context);
+        inner = CompressionDictionaries is null ? inner : new CompressionDictionaryHandler(inner, CompressionDictionaries);
 
         return new(
             new CookieHandler(

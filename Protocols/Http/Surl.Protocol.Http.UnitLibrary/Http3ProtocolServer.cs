@@ -93,6 +93,12 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     public IReadOnlyList<ResponseHeaderDefinition>? ResponseHeaders { get; init; }
 
     /// <summary>
+    /// The compression dictionaries (ADR-0214): the <c>200</c> answer to a <c>GET</c> or <c>HEAD</c> of a dictionary's path
+    /// gains <c>Use-As-Dictionary</c>; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public CompressionDictionaryRules? CompressionDictionaries { get; init; }
+
+    /// <summary>
     /// The OpenID provider (ADR-0211): it answers every path it claims before the login and the content store, and its live
     /// tokens are accepted as Bearer logins; <see langword="null"/> for none, which leaves every answer unchanged.
     /// </summary>
@@ -144,7 +150,7 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
             DecryptedBytes = context.DecryptedBytes,
         };
         using var random = RandomNumberGenerator.Create();
-        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads);
+        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries);
 
         // Once HTTP/3 is served, cancelling the exchange is the HTTP/3 server's to answer, with
         // GOAWAY and CONNECTION_CLOSE H3_NO_ERROR, and the flow loop ends after it (ADR-0082
