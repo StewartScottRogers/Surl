@@ -153,6 +153,12 @@ measures it by name.
 - WebDAV (BL-2654, ADR-0213): `SurlServerOptions.WebDav` (`bool`, `--webdav`, off by default) lets the HTTP servers answer `OPTIONS` and
   `PROPFIND`; composed after `--list-directories`. It is a loosening that warns on start when `ListDirectories` is off. Writes use the
   existing `AllowUploads`. `start_server` takes `--webdav` in `arguments`, with no new field (`SurlServerTests.WebDav.cs`).
+- OTLP receiver (BL-2647, ADR-0212 decision 10): `SurlServerOptions.OtlpReceiver` (`bool`, `--otlp-receiver`, off by default) makes the HTTP/1.x, HTTP/2 and HTTP/3
+  servers answer an OTLP/HTTP export on `/v1/traces`, `/v1/metrics` and `/v1/logs`, and `OtlpPathPrefix` (`string?`, `--otlp-path-prefix`) sets the path they sit under; composed after
+  `--webdav`. A prefix `surl` refuses (its `OtlpReceiverOptionReader.ReadPrefix`, shared through `InternalsVisibleTo`) or one given without the receiver is an `ArgumentException`
+  naming `OtlpPathPrefix`. The login still applies, so a test sets `AllowAnonymous`. A test reads what was posted with `RunStoreOperationAsync(new StoreName("otlp"), "read_spans" | "read_metrics" | "read_logs" | "list_exports", ...)`
+  and waits with `WaitForEventAsync` on a `StoreChangedEvent` of store `otlp`. `start_server` takes both options in `arguments`, with no new field. Tests: `SurlServerTests.Otlp.cs`,
+  `SurlServerArgumentsTests.Otlp.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
 - Seeds (BL-2612, ADR-0201 amendment 2026-12-11): `SurlServerOptions.Seeds` is an `IList<string>`, each item a `--seed`
   value (`routes:add_route;method=POST;path=/graphql;...`) composed once per item after `--set-cookie` and before
   `--log-level`; seeds in `AdditionalArguments` apply after these. A null item is an `ArgumentException`, every other

@@ -516,6 +516,37 @@ public sealed class StartServerToolTests
         StringAssert.Contains(sent, "listed.txt");
     }
 
+    // BL-2647 (ADR-0212): --otlp-receiver travels in start_server's arguments; run_store_operation reads the posted span.
+    [TestMethod]
+    public async Task StartServer_OtlpReceiverInArguments_AnswersAnExportAndRunStoreOperationReadsTheSpan()
+    {
+        const string body = "{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"traceId\":\"5b8efff798038103d269b633813fc60c\","
+            + "\"spanId\":\"eee19b7ec3c1b174\",\"name\":\"GET /thing\",\"startTimeUnixNano\":\"1\",\"endTimeUnixNano\":\"2\"}]}]}]}";
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            $"POST /v1/traces HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://127.0.0.1:0"], "arguments": ["--allow-anonymous", "--otlp-receiver"]}""",
+            TestContext.CancellationToken);
+        host.Seams.ListenerFactory.Accept("http", connection);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+        var spans = await McpTestHost.CallAsync(
+            host.RunStoreOperation,
+            """{"server_id": "s1", "store": "otlp", "operation": "read_spans", "arguments": {"name": "GET /thing"}}""",
+            TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.StartsWith(sent, "HTTP/1.1 200 ");
+        Assert.IsFalse(spans.IsError, spans.TextContent.FirstOrDefault());
+        StringAssert.Contains(string.Concat(spans.TextContent) + spans.StructuredContent, "5b8efff798038103d269b633813fc60c");
+    }
+
     [TestMethod]
     public void Description_NamesTheFourMiBMessageLimitAndPointsAtPutFile()
     {

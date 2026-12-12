@@ -22,12 +22,12 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The `SurlServerOptions` member ADR-0212 names exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.Otlp.cs` posts a JSON trace export through the fake listener, gets `200`, waits for the `otlp` store change with `WaitForEventAsync`, and reads the span's trace id back.
-- [ ] A test in `StartServerToolTests.cs` starts a receiver through `start_server`, and `run_store_operation` reads a posted span.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the member.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
-- [ ] `SurlServerOptions.OtlpReceiver` (a `bool`) and `OtlpPathPrefix` (a `string?`) exist, composed as `--otlp-receiver` and `--otlp-path-prefix`; a prefix the option refuses is an `ArgumentException` (tests).
+- [x] The `SurlServerOptions` member ADR-0212 names exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.Otlp.cs` posts a JSON trace export through the fake listener, gets `200`, waits for the `otlp` store change with `WaitForEventAsync`, and reads the span's trace id back.
+- [x] A test in `StartServerToolTests.cs` starts a receiver through `start_server`, and `run_store_operation` reads a posted span.
+- [x] `Application/Surl.Api/CLAUDE.md` names the member.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] `SurlServerOptions.OtlpReceiver` (a `bool`) and `OtlpPathPrefix` (a `string?`) exist, composed as `--otlp-receiver` and `--otlp-path-prefix`; a prefix the option refuses is an `ArgumentException` (tests).
 
 ## Notes
 

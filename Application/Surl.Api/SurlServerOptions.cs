@@ -238,6 +238,23 @@ public sealed class SurlServerOptions
     /// </summary>
     public bool WebDav { get; set; }
 
+    /// <summary>
+    /// Makes the HTTP servers (HTTP/1.x, HTTP/2 and HTTP/3 share one receiver) answer an OTLP/HTTP export posted to
+    /// <c>/v1/traces</c>, <c>/v1/metrics</c> or <c>/v1/logs</c> under <see cref="OtlpPathPrefix"/> (<c>--otlp-receiver</c>, ADR-0212;
+    /// off by default). What was posted is read back from the <c>otlp</c> store with
+    /// <see cref="SurlServer.RunStoreOperationAsync"/> (<c>read_spans</c>, <c>read_metrics</c>, <c>read_logs</c>, <c>list_exports</c>).
+    /// Needs an <c>http</c> or <c>https</c> listen URL; the login still applies, so a test sets <see cref="AllowAnonymous"/>.
+    /// </summary>
+    public bool OtlpReceiver { get; set; }
+
+    /// <summary>
+    /// The path the three OTLP paths sit under (<c>--otlp-path-prefix</c>, ADR-0212), for an exporter whose base URL has a path such
+    /// as <c>/otel</c>; <see langword="null"/> is none. It starts with <c>/</c>, holds only printable ASCII with no <c>?</c>, <c>#</c>,
+    /// <c>%</c> or <c>..</c> segment, and is at most 128 bytes; a trailing <c>/</c> is dropped. Needs <see cref="OtlpReceiver"/>. A
+    /// prefix refused by those rules, or given without the receiver, is an <see cref="ArgumentException"/> at start.
+    /// </summary>
+    public string? OtlpPathPrefix { get; set; }
+
     /// <summary>Follows links that stay in the served root (<c>--follow-symlinks</c>); off by default.</summary>
     public bool FollowSymlinks { get; set; }
 
