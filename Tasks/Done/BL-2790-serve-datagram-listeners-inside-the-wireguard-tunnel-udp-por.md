@@ -8,7 +8,7 @@ depends-on: [BL-2711]
 touches: [Protocols/Proxy/Surl.TunnelIp.UnitLibrary, Protocols/Proxy/Surl.TunnelIp.UnitTests, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2790 — Serve datagram listeners inside the WireGuard tunnel: UDP ports and ICMP port-unreachable
 
@@ -36,3 +36,4 @@ Design: `UdpStack` (TunnelIp) keeps listeners and flows by (inner address, inner
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Datagram listeners inside the WireGuard tunnel: UDP flows per inner endpoint, ICMP port unreachable for unserved ports, bad checksums dropped, tunnel disposal ends every flow
