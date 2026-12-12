@@ -235,6 +235,8 @@
     <Project Path="Protocols/Http/Surl.WebDav.UnitTests/Surl.WebDav.UnitTests.csproj" />
     <Project Path="Protocols/Http/Surl.WebSocket.UnitLibrary/Surl.WebSocket.UnitLibrary.csproj" />
     <Project Path="Protocols/Http/Surl.WebSocket.UnitTests/Surl.WebSocket.UnitTests.csproj" />
+    <Project Path="Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary.csproj" />
+    <Project Path="Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitTests/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitTests.csproj" />
   </Folder>
 
   <Folder Name="/Protocols/Lookup/">

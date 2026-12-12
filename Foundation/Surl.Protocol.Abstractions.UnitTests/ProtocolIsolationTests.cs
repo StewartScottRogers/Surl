@@ -62,6 +62,7 @@ public sealed class ProtocolIsolationTests
     private const string TunnelIp = "Surl.TunnelIp.UnitLibrary";
     private const string WebSocket = "Surl.WebSocket.UnitLibrary";
     private const string WebDav = "Surl.WebDav.UnitLibrary";
+    private const string WebSocketGraphqlTransportWs = "Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary";
     private const string ExtendedRedis = "Surl.Extended.Protocol.Redis.UnitLibrary";
     private const string ExtendedDnsQuery = "Surl.Extended.Protocol.DnsQuery.UnitLibrary";
     private const string ExtendedServerPrefix = "Surl.Extended.Protocol.";
@@ -129,6 +130,7 @@ public sealed class ProtocolIsolationTests
         [TunnelIp] = [Abstractions],
         [WebDav] = [Abstractions, Content],
         [WebSocket] = [Abstractions, HttpMessage],
+        [WebSocketGraphqlTransportWs] = [Abstractions, MessageBus, WebSocket],
     };
 
     [TestMethod]
@@ -353,6 +355,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(TunnelIp)]
     [DataRow(WebDav)]
     [DataRow(WebSocket)]
+    [DataRow(WebSocketGraphqlTransportWs)]
     public void ForbiddenProtocolReferences_AllowedLibrary_IsNotForbidden(string referenced)
     {
         Assert.IsEmpty(ForbiddenProtocolReferences([referenced]));
@@ -411,6 +414,9 @@ public sealed class ProtocolIsolationTests
     [DataRow(TunnelIp, Abstractions)]
     [DataRow(WebDav, Abstractions)]
     [DataRow(WebDav, Content)]
+    [DataRow(WebSocketGraphqlTransportWs, Abstractions)]
+    [DataRow(WebSocketGraphqlTransportWs, MessageBus)]
+    [DataRow(WebSocketGraphqlTransportWs, WebSocket)]
     [DataRow(Qpack, Hpack)]
     [DataRow(Quic, Abstractions)]
     [DataRow(Quic, Tls13)]
@@ -491,6 +497,9 @@ public sealed class ProtocolIsolationTests
     [DataRow(TunnelIp, "Surl.Networking.UnitLibrary")]
     [DataRow(WebDav, "Surl.Protocol.Http.UnitLibrary")]
     [DataRow(WebDav, "Surl.Networking.UnitLibrary")]
+    [DataRow(WebSocketGraphqlTransportWs, Content)]
+    [DataRow(WebSocketGraphqlTransportWs, HttpMessage)]
+    [DataRow(WebSocketGraphqlTransportWs, "Surl.Protocol.Ws.UnitLibrary")]
     [DataRow(Qpack, Abstractions)]
     [DataRow(Qpack, Quic)]
     [DataRow(Quic, Hpack)]

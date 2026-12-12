@@ -178,6 +178,26 @@ over `v12.stomp` and consume over `stomp://` or MQTT, or the reverse; `reset`, `
 
 ## Log
 
+- 2026-12-12 (BL-2765): built `graphql-transport-ws` (`Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary`) after reading graphql-ws's
+  `PROTOCOL.md` (fetched raw from `github.com/enisdenjo/graphql-ws`, master, on this date). It differs from decision 4 in these places,
+  and the library follows the text: (1) **`PROTOCOL.md` has a single-result operation** (`query` and `mutation`: at most one `next`, then
+  `complete`) beside the streaming one (`subscription`), so a `subscribe` whose document starts with the `subscription` keyword streams
+  as decision 4 says, and any other starts no stream: the topic's retained message, if any, is its one `next`, then `complete`
+  (this is what makes the task's "`next` messages, then `complete`" true); an operation ended by `error` gets no `complete`, as the text
+  says. (2) **`4403: Forbidden`** is the text's recommended close for a rejected connection; no login is checked inside the subprotocol
+  (the upgrade's login runs first), so it is never sent, and decision 5's "refused login becomes `4401`" is not followed; a topic the
+  account may not subscribe to is an `error` message for that operation, which the text names for an operation that is "not valid, e.g.
+  checking permissions". (3) **A binary message** is "a type or format which is not specified": `4400`, not decision 4's `1003`.
+  (4) The text names no `4499`; none is sent. (5) `PROTOCOL.md` leaves `connection_ack`'s payload optional: none is sent. (6) An
+  `operationName` that is not a GraphQL name (letters, digits and underscores, not starting with a digit) is answered `error`, so a
+  name can never be a bus wildcard. The `connection_init` payload is redacted as `"****"` in the log and events (ADR-0182), and the
+  fault session decision 5 mentions is not in the seam's context yet: nothing in this library uses a fault rule. The seam needed
+  three things BL-2764 did not give it, added here in `Surl.WebSocket` and `Surl.Protocol.Ws` (BL-2766 and BL-2767 need them too):
+  `IWebSocketMessageSender.Close(code, reason)` (a session ends the connection with its own code, first close wins, the exchange stops
+  waiting for the client when one is decided from another thread, such as the `4408` timer), the session is `IDisposable` and is
+  disposed when the exchange ends, and sends are written one at a time under a gate (bus deliveries are sent from the session's own
+  task, not the exchange's loop). The library is not registered anywhere: composition and the option are BL-2768.
+
 - 2026-12-12 (BL-2764): built the seam and the negotiation. Read RFC 6455 4.1, 4.2.2 and 11.3.4 as meant: the server echoes at most one
   offered name, never an unoffered one. Two refinements of decision 2, both keeping "no subprotocol configured: byte-for-byte as
   before": the malformed-field `400` applies only when the server serves at least one subprotocol (a check in `Surl.Protocol.Ws`, not
