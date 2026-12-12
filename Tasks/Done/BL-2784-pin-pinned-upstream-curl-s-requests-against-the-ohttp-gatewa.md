@@ -8,7 +8,7 @@ depends-on: [BL-2680, BL-2681]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlOhttpTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2784 — Pin pinned upstream curl's requests against the OHTTP gateway and relay
 
@@ -35,3 +35,4 @@ Recorded 2026-12-12 with pinned curl 8.21.0 (SHA-256 0E773709...8778) through `R
 - 2026-12-11: Created.
 - 2026-12-12: Coordinator added BL-2681 to depends-on: the gateway and relay are only reachable through `surl` once BL-2681 adds --ohttp-gateway and --ohttp-relay.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Pinned curl 8.21.0's GET of the OHTTP key configuration and POST of message/ohttp-req to the relay, live and replayed
