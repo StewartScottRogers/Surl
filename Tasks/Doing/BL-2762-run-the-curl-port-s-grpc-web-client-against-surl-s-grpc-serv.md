@@ -33,3 +33,4 @@ Oracle: ADR-0083's exception. The gRPC server is extended, so the Curl port's cl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
