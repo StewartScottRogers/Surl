@@ -8,7 +8,7 @@ depends-on: [BL-2746]
 touches: [Protocols/Http/Surl.PrivacyPass.UnitLibrary, Protocols/Http/Surl.PrivacyPass.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2747 — Read and write the Privacy Pass token encodings in Surl.PrivacyPass (RFC 9577, RFC 9578)
 
@@ -52,3 +52,4 @@ Test values are written from those sections. Where an RFC gives a test vector fo
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0224 (BL-2745): also builds the client side for tests (`PrivacyPassTokenRequester`), `IPrivacyPassRandom` with cryptographic and seeded (HMAC-SHA256 counter mode over seed and label) implementations, and the 354-byte `Token` checks with ADR-0224 decision 4 reasons `Malformed`, `WrongType`, `UnknownKey`, `WrongChallenge`, `BadSignature`. The challenge a path gets is `issuer_name` + 32-byte `redemption_context` (SHA-256 of the path) + `origin_info`, built by a function of (issuer name, path, host). The library references `Surl.Cryptography.BlindRsa` only. Criteria added; BL-2747 also verifies the RFC 9577/9578 field details ADR-0224 marks (directory fields, `issuer_name` and `origin_info` forms, error statuses) and corrects the ADR's Log if any differs.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Surl.PrivacyPass reads and writes the Privacy Pass type 2 encodings (RFC 9577, 9578), checks tokens, has a test client; RFC vectors replay byte for byte, 100% line and branch
