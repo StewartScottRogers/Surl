@@ -170,14 +170,15 @@ internal sealed class TunnelClient(
     public List<byte[]> TakePackets()
     {
         List<byte[]> packets = [];
-        foreach (byte[] message in Flow.Sent.Skip(consumed))
+        List<byte[]> sentSoFar = Flow.Sent;
+        foreach (byte[] message in sentSoFar.Skip(consumed))
         {
             ulong messageCounter = BinaryPrimitives.ReadUInt64LittleEndian(message.AsSpan(8));
             byte[] padded = TestAead.OpenCounter(keys!.ReceiveKey, messageCounter, message[16..])!;
             packets.Add(padded[..BinaryPrimitives.ReadUInt16BigEndian(padded.AsSpan(2))]);
         }
 
-        consumed = Flow.Sent.Count;
+        consumed = sentSoFar.Count;
 
         return packets;
     }
@@ -186,14 +187,15 @@ internal sealed class TunnelClient(
     public List<byte[]> TakeIpv6Packets()
     {
         List<byte[]> packets = [];
-        foreach (byte[] message in Flow.Sent.Skip(consumed))
+        List<byte[]> sentSoFar = Flow.Sent;
+        foreach (byte[] message in sentSoFar.Skip(consumed))
         {
             ulong messageCounter = BinaryPrimitives.ReadUInt64LittleEndian(message.AsSpan(8));
             byte[] padded = TestAead.OpenCounter(keys!.ReceiveKey, messageCounter, message[16..])!;
             packets.Add(padded[..(Ipv6PacketReader.HeaderLength + BinaryPrimitives.ReadUInt16BigEndian(padded.AsSpan(4)))]);
         }
 
-        consumed = Flow.Sent.Count;
+        consumed = sentSoFar.Count;
 
         return packets;
     }

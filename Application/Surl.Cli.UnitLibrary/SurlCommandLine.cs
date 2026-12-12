@@ -535,6 +535,27 @@ public sealed record SurlCommandLine
     /// </summary>
     public bool DpopRequired { get; init; }
 
+    /// <summary><c>--privacy-pass-issuer</c>: the HTTP servers host a Privacy Pass issuer (ADR-0224 decision 3). Off by default.</summary>
+    public bool PrivacyPassIssuer { get; init; }
+
+    /// <summary><c>--privacy-pass-issuer-path</c>: where the issuer takes a <c>TokenRequest</c>, as given; <see langword="null"/> means the default.</summary>
+    public string? PrivacyPassIssuerPath { get; init; }
+
+    /// <summary><c>--privacy-pass-issuer-name</c>: the <c>issuer_name</c> of every challenge, as given; <see langword="null"/> means the request's own authority.</summary>
+    public string? PrivacyPassIssuerName { get; init; }
+
+    /// <summary><c>--privacy-pass-key</c>: the file holding the issuer's 2048-bit RSA private key as a PEM, as given. Read at start, never while parsing, and never echoed.</summary>
+    public string? PrivacyPassKeyFile { get; init; }
+
+    /// <summary><c>--privacy-pass-token-key</c>: the file holding the token key an origin trusts when the issuer is elsewhere, as given. Read at start.</summary>
+    public string? PrivacyPassTokenKeyFile { get; init; }
+
+    /// <summary><c>--privacy-pass-seed</c>: makes the issuer key and minted tokens repeatable (ADR-0224 decision 8); <see langword="null"/> means random. A loosening.</summary>
+    public long? PrivacyPassSeed { get; init; }
+
+    /// <summary>The paths of every <c>--require-private-token</c>, in command-line order, at most 64 (ADR-0224 decision 2). None by default.</summary>
+    public IReadOnlyList<string> RequirePrivateTokenPaths { get; init; } = [];
+
     /// <summary>
     /// <c>--webdav</c>: lets the HTTP servers answer <c>OPTIONS</c> and <c>PROPFIND</c> on the served folder (ADR-0213
     /// decision 3). A loosening, since a <c>PROPFIND</c> lists folders whatever <c>--list-directories</c> says; off by default.

@@ -25,8 +25,12 @@ public sealed class DpopRequirement
         _policy = policy;
         Nonces = nonces;
         BoundThumbprints = new HashSet<string>(boundThumbprints ?? [], StringComparer.Ordinal);
+        ReplaySet = replaySet;
         Checker = new DpopProofChecker(time, policy, replaySet);
     }
+
+    /// <summary>This instance's remembered <c>jti</c> values, which a reset forgets (ADR-0223 decision 7).</summary>
+    public DpopReplaySet ReplaySet { get; }
 
     /// <summary>The nonce source, or <see langword="null"/> when nonces are off.</summary>
     public DpopNonceSource? Nonces { get; }

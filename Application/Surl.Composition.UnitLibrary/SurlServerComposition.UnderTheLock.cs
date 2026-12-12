@@ -90,6 +90,7 @@ public static partial class SurlServerComposition
         // The one rule --proxy-allow-origin and the proxy listen URLs make (ADR-0088 decision 2), which the TCP and UDP origin connectors share (ADR-0216).
         var allowedOrigins = ProxyComposition.ComposeAllowedOriginRule(commandLine, boundProxyEndPoints);
         var originConnector = CreateOriginConnector(seams, allowedOrigins);
+        var privacyPass = PrivacyPassComposition.Compose(commandLine, authentication.PrivacyPassKeys);
         var services = new ComposedProtocolServices(
             contentStore,
             loaded.State,
@@ -114,6 +115,8 @@ public static partial class SurlServerComposition
                 commandLine, seams.TimeProvider, authentication.OAuth2SigningKey, authentication.Policy.Settings.Accounts),
             WebDav = WebDavComposition.Compose(commandLine, contentStore),
             Dpop = DpopComposition.Compose(commandLine, seams.TimeProvider),
+            PrivacyPassIssuer = privacyPass.Issuer,
+            PrivacyPassOrigin = privacyPass.Origin,
             EventStreams = eventStreams ?? (ServesScheme(commandLine, "http", "https") ? new ServerSentEventStreams() : null),
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
@@ -166,7 +169,7 @@ public static partial class SurlServerComposition
             servers,
             tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
                 .SavingInto(fileSystem, served.DataDirectory),
-            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop);
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 

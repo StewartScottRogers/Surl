@@ -21,6 +21,6 @@ public enum OhttpOpenOutcome
     /// <summary>The request opened but is not a valid Binary HTTP request message.</summary>
     MalformedBinaryHttp,
 
-    /// <summary>The message, or what it holds, is larger than the limit.</summary>
+    /// <summary>The message is larger than the limit (no sealer), or the Binary HTTP it holds is (a sealer, so the answer is encapsulated).</summary>
     TooLarge,
 }

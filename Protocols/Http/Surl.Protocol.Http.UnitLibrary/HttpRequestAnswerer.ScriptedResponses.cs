@@ -66,7 +66,10 @@ internal sealed partial class HttpRequestAnswerer
 
         HttpAnswerBody body = request.Method == "HEAD" || route.Body.Length == 0 ? HttpAnswerBody.None : new HttpAnswerBody.Bytes(route.Body);
 
-        return new HttpAnswer(new HttpStatus(route.Status, ReasonPhraseOf(route.Status)), fields, body, IsRefusal: false, LeavesRequestBodyUnread: false);
+        return new HttpAnswer(new HttpStatus(route.Status, ReasonPhraseOf(route.Status)), fields, body, IsRefusal: false, LeavesRequestBodyUnread: false)
+        {
+            InterimResponses = route.InterimResponses,
+        };
     }
 
     private static readonly Dictionary<int, string> ReasonPhrases = new()

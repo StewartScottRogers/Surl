@@ -411,6 +411,7 @@ public static class CommandLineParser
         ?? ActOnAcceptedContentOption(reading, longName, reportedName)
         ?? ActOnAcceptedMessagingOption(reading, longName, reportedName)
         ?? (longName == UserLdapLongName ? ReadUserLdap(reading, reportedName) : null)
+        ?? (longName == PrivacyPassOptionReader.RequireLongName ? RefuseLatestRequiredPath(reading, reportedName) : null)
         ?? ActOnAcceptedLimitedOption(reading, longName, reportedName)
         ?? ActOnAcceptedConfigOrListenOption(reading, longName, argument);
 
@@ -710,6 +711,10 @@ public static class CommandLineParser
     private static CommandLineParseResult? RefuseSecondOdohValue(CommandLineReading reading, string longName, string reportedName) =>
         reading.OdohValueOptions.Add(longName) ? null : RefusedOption(reportedName, ObliviousDohOptionReader.GivenTwice);
 
+    /// <summary>Refuses the <c>--require-private-token</c> past 64, or whose path overlaps an earlier one (ADR-0224 decision 2); null otherwise.</summary>
+    private static CommandLineParseResult? RefuseLatestRequiredPath(CommandLineReading reading, string reportedName) =>
+        PrivacyPassOptionReader.RefuseLatest(reading.CommandLine.RequirePrivateTokenPaths) is { } reason ? RefusedOption(reportedName, reason) : null;
+
     private static CommandLineParseResult? CountOAuth2Option(CommandLineReading reading, string longName, string reportedName) =>
         OAuth2OpenIdOptionReader.RefuseLatest(reading.CommandLine, longName) is { } reason ? RefusedOption(reportedName, reason) : null;
 
@@ -866,7 +871,8 @@ public static class CommandLineParser
         ?? OAuth2OptionReader.RefuseCombination(reading.CommandLine, reading.GivenOptions, reading.ListenUrls)
         ?? WireGuardOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
         ?? ObliviousDohOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls, reading.ExtendedSchemes)
-        ?? DpopOptionReader.RefuseCombination(reading.CommandLine);
+        ?? DpopOptionReader.RefuseCombination(reading.CommandLine)
+        ?? PrivacyPassOptionReader.RefuseCombination(reading.CommandLine);
 
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)

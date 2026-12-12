@@ -75,6 +75,8 @@ internal sealed class SingleRuleFaultPlan(FaultRule rule) : IFaultPlan
 internal sealed class ScriptedDatagramFlow(byte[] firstDatagram, params byte[][] later) : IDatagramFlow
 {
     private readonly Queue<byte[]> remaining = new(later);
+    private readonly Lock sentGate = new();
+    private readonly List<byte[]> sent = [];
 
     public EndPoint LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 51820);
 
@@ -82,7 +84,17 @@ internal sealed class ScriptedDatagramFlow(byte[] firstDatagram, params byte[][]
 
     public ReadOnlyMemory<byte> FirstDatagram { get; } = firstDatagram;
 
-    public List<byte[]> Sent { get; } = [];
+    /// <summary>The datagrams sent so far, as a copy taken under the lock the senders add under: the tunnel sends from its own threads while a test reads, and a list read as it grows loses or repeats a datagram or throws (BL-2886).</summary>
+    public List<byte[]> Sent
+    {
+        get
+        {
+            lock (sentGate)
+            {
+                return [.. sent];
+            }
+        }
+    }
 
     public ValueTask<ReadOnlyMemory<byte>> ReceiveAsync(CancellationToken cancellationToken)
     {
@@ -96,7 +108,10 @@ internal sealed class ScriptedDatagramFlow(byte[] firstDatagram, params byte[][]
 
     public ValueTask SendAsync(ReadOnlyMemory<byte> datagram, CancellationToken cancellationToken)
     {
-        Sent.Add(datagram.ToArray());
+        lock (sentGate)
+        {
+            sent.Add(datagram.ToArray());
+        }
 
         return ValueTask.CompletedTask;
     }

@@ -68,6 +68,7 @@ internal static class MasqueConnectFaults
     /// <returns>A task that completes when the request stream has been answered or reset.</returns>
     public static async Task AnswerAsync(ExchangeContext context, Http3ExtendedConnectSession session, Answer answer, string tunnelKind, string target, CancellationToken cancellationToken)
     {
+        context.Events.Publish(new MasqueTunnelEvent(context.ExchangeId, tunnelKind, target, MasqueTunnelEvent.Refused, 0, 0, 0, 0));
         if (answer.IsDrop)
         {
             await session.RequestStream.ResetAsync(Http3ErrorCode.RequestRejected, "dropped by a fault rule", cancellationToken);
@@ -82,8 +83,6 @@ internal static class MasqueConnectFaults
                 await session.RequestStream.WriteDataAsync(Encoding.UTF8.GetBytes(answer.Text!), endStream: true, cancellationToken);
             }
         }
-
-        context.Events.Publish(new MasqueTunnelEvent(context.ExchangeId, tunnelKind, target, MasqueTunnelEvent.Refused, 0, 0, 0, 0));
     }
 
     private static async ValueTask<bool> FindLoginRefusalAsync(ExchangeContext context, string? accountName)

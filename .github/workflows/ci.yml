@@ -199,3 +199,53 @@ jobs:
             Conformance/Surl.Conformance.UpstreamTestCases.UnitTests/bin/Release/net10.0/upstream-test-cases-passing.*.txt
             ${{ runner.temp }}/upstream-test-cases/**/upstream-test-case*.txt
           if-no-files-found: error
+
+  # Runs the Linux-only VM socket integration tests, which no other job runs (BL-2891; ADR-0218
+  # Amendment 2). They need the kernel's vsock_loopback module so that CID 1 (local) answers; a
+  # runner that cannot load it is shown as a warning annotation and in the job summary, and the
+  # tests then report their own Inconclusive reasons, so the job never passes silently. Console
+  # verbosity is detailed so a passing test's TestContext lines reach the log.
+  vm-socket-integration:
+    name: VM socket integration tests (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Load vsock_loopback
+        shell: bash
+        run: |
+          if sudo modprobe vsock_loopback; then
+            echo "vsock_loopback loaded"
+            echo "vsock_loopback loaded: yes" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=vsock_loopback::sudo modprobe vsock_loopback failed on this runner (kernel $(uname -r)); the VM socket tests below report their own Inconclusive reasons"
+            echo "vsock_loopback loaded: NO (kernel $(uname -r))" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          lsmod | grep -i vsock || echo "no vsock modules listed"
+          ls -l /dev/vsock || true
+
+      # dotnet build takes one project at a time (MSB1008 otherwise).
+      - name: Build
+        run: |
+          dotnet build -c Release Application/Surl.Api.UnitTests
+          dotnet build -c Release Foundation/Surl.Networking.UnitTests
+
+      # Only the VM socket tests: every one has "Vsock" in its name; TestCategory=Integration
+      # keeps the unit tests of the same name out (they run in the fast suite).
+      - name: VM socket integration tests
+        run: >-
+          dotnet test -c Release --no-build Application/Surl.Api.UnitTests
+          --filter "TestCategory=Integration&Name~Vsock"
+          --logger "console;verbosity=detailed"
+
+      - name: VM socket integration tests (Surl.Networking)
+        if: success() || failure()
+        run: >-
+          dotnet test -c Release --no-build Foundation/Surl.Networking.UnitTests
+          --filter "TestCategory=Integration&Name~Vsock"
+          --logger "console;verbosity=detailed"

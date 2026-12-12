@@ -13,6 +13,71 @@ public sealed class StartServerToolTests
 
     public TestContext TestContext { get; set; } = null!;
 
+    // BL-2735 (ADR-0222 decision 6): the --odoh-* options travel in start_server's arguments and get_exchanges shows the exchange.
+    [TestMethod]
+    public async Task StartServer_OdohTargetInArguments_ServesTheConfigsGetExchangesShows()
+    {
+        var connection = new FakeConnection(
+            Encoding.ASCII.GetBytes("GET /.well-known/odohconfigs HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"), carriesTls: true);
+        await using var host = new McpTestHost(
+            listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection }, areExtensionsTurnedOn: true);
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "dns://127.0.0.1:0" },
+            arguments = new[]
+            {
+                "--allow-anonymous", "--self-signed", "--dns-transport", "https", "--odoh-target", "--odoh-seed", "1", "--odoh-proxy",
+                "--odoh-proxy-insecure",
+            },
+        });
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.StartsWith(sent, "HTTP/1.1 200");
+    }
+
+    // BL-2735: a proxy started through start_server relays to a real target instance; get_exchanges shows the proxy's exchange and the
+    // target's own record shows the relayed one.
+    [TestMethod]
+    public async Task StartServer_OdohProxyInArguments_RelaysToTheTargetAndGetExchangesShowsTheProxyExchange()
+    {
+        var targetOptions = new SurlServerOptions { SelfSigned = true, AreExtensionsTurnedOn = true, RecordExchanges = true, AllowAnonymous = true, OdohTarget = true, OdohSeed = 1 };
+        targetOptions.ListenUrls.Add("dns://127.0.0.1:0");
+        targetOptions.AdditionalArguments.Add("--dns-transport");
+        targetOptions.AdditionalArguments.Add("https");
+        await using var target = await SurlServer.StartAsync(targetOptions, TestContext.CancellationToken);
+        var request = Encoding.ASCII.GetBytes(
+            $"POST /odoh-proxy?targethost=127.0.0.1:{target.BoundUrl.Port}&targetpath=/dns-query HTTP/1.1\r\nHost: x\r\n"
+            + "Content-Type: application/oblivious-dns-message\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc");
+        var connection = new FakeConnection(request, carriesTls: true);
+        await using var host = new McpTestHost(
+            listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection }, areExtensionsTurnedOn: true);
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "dns://127.0.0.1:0" },
+            arguments = new[] { "--allow-anonymous", "--self-signed", "--dns-transport", "https", "--odoh-proxy", "--odoh-proxy-insecure" },
+        });
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.StartsWith(sent, "HTTP/1.1 ");
+        Assert.IsTrue(target.Exchanges.Any(relayed => Encoding.Latin1.GetString(relayed.Received).StartsWith("POST /dns-query", StringComparison.Ordinal)));
+    }
+
     // BL-2619 (ADR-0209 decision 7): --add-header travels in start_server's arguments.
     [TestMethod]
     public async Task StartServer_AddHeaderInArguments_PutsTheFieldInTheAnswerGetExchangesShows()
@@ -37,6 +102,39 @@ public sealed class StartServerToolTests
             .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
             .Select(chunk => chunk.GetProperty("data").GetString()));
         StringAssert.Contains(sent, "Cache-Status: surl; hit");
+    }
+
+    // BL-2760: a gRPC-Web call to a grpc:// server started through start_server is answered with gRPC-Web frames (the built-in
+    // surl.test.Echo, over HTTP/1.1), and get_exchanges shows the message frame and the 0x80 trailers frame, not grpc-status 12.
+    [TestMethod]
+    public async Task StartServer_GrpcWebUnaryCall_GetExchangesShowsTheMessageFrameAndTheGrpcStatusZeroTrailersFrame()
+    {
+        byte[] frame = [0x00, 0x00, 0x00, 0x00, 0x04, 0x0A, 0x02, 0x68, 0x69];
+        var head = Encoding.ASCII.GetBytes(
+            "POST /surl.test.Echo/Echo HTTP/1.1\r\nHost: x\r\nContent-Type: application/grpc-web+proto\r\n"
+            + $"Content-Length: {frame.Length}\r\n\r\n");
+        var connection = new FakeConnection([.. head, .. frame]);
+        await using var host = new McpTestHost(
+            listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection }, areExtensionsTurnedOn: true);
+
+        var started = await McpTestHost.CallAsync(
+            host.StartServer, """{"listen_urls": ["grpc://127.0.0.1:0"], "arguments": ["--allow-anonymous"]}""", TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .SelectMany(chunk => chunk.GetProperty("encoding").GetString() == "base64"
+                ? Convert.FromBase64String(chunk.GetProperty("data").GetString()!)
+                : Encoding.Latin1.GetBytes(chunk.GetProperty("data").GetString()!))
+            .ToArray();
+        var text = Encoding.Latin1.GetString(sent);
+        StringAssert.StartsWith(text, "HTTP/1.1 200 OK\r\ncontent-type: application/grpc-web+proto\r\n");
+        Assert.DoesNotContain("grpc-status: 12", text);
+        StringAssert.Contains(text, "\0\0\0\0\u0004\n\u0002hi");
+        StringAssert.Contains(text, "\u0080\0\0\0\u0010grpc-status: 0\r\n");
     }
 
     // BL-2720 (ADR-0220 decision 11): --sse travels in start_server's arguments, its event file confined to the root, and

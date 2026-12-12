@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
+  
+  <PropertyGroup>
+    <!-- The source-generated LibraryImport of NativeSocketCall needs it (ADR-0218, amendment 2). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+<ItemGroup>
     <InternalsVisibleTo Include="Surl.Networking.UnitTests" />
   </ItemGroup>
 

@@ -103,6 +103,7 @@ public sealed class MasqueFaultTests
         var server = await UnitTestMasque.StartAsync(client, Token, authenticationPolicy: new UnitTestScriptedAuthentication(), faults: new ScriptedFaultPlan(rule));
 
         var response = await UnitTestMasque.ConnectAsync(client, Token, extra: ("proxy-authorization", UnitTestScriptedAuthentication.GoodAuthorization));
+        await UnitTestMasque.UntilAsync(client, () => server.Tunnels.Count > 0 && Applied(server).Count > 0, Token);
 
         Assert.AreEqual("407", response.Status);
         Assert.IsEmpty(server.Origin.Requests);

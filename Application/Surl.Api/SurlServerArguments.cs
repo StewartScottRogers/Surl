@@ -45,6 +45,7 @@ internal static class SurlServerArguments
         InMemoryFiles.ThrowIfMisused(options.Files);
         ThrowIfAuthenticationMisused(options);
         ThrowIfOAuth2Misused(options);
+        ObliviousDohArguments.ThrowIfMisused(options);
         ThrowIfTlsVersionMisused(options.LowestTlsVersion, nameof(options.LowestTlsVersion));
         ThrowIfTlsVersionMisused(options.HighestTlsVersion, nameof(options.HighestTlsVersion));
         if (options.MaxRequestHeadBytes < 1)
@@ -203,6 +204,7 @@ internal static class SurlServerArguments
         AddTls(arguments, options);
         AddValue(arguments, options.NamedPipe, "--named-pipe");
         AddValue(arguments, options.VmSocket, "--vm-socket");
+        ObliviousDohArguments.Add(arguments, options);
         AddValue(arguments, options.ControlListenUrl, "--control");
         AddValue(arguments, options.ControlTokenFile, "--control-token-file");
         AddLimits(arguments, options);

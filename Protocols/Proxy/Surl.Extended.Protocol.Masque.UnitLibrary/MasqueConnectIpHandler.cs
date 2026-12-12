@@ -81,8 +81,8 @@ internal sealed class MasqueConnectIpHandler(MasqueRequestJudge judge, IUdpOrigi
     private async Task RefuseAsync(Http3ExtendedConnectSession session, QpackFieldLine[] answer, string target, CancellationToken cancellationToken)
     {
         context.Log.Note($"CONNECT-IP {session.Id} was answered {answer[0].Value}.");
-        await session.RequestStream.WriteHeadersAsync(answer, endStream: true, cancellationToken);
         context.Events.Publish(new MasqueTunnelEvent(context.ExchangeId, MasqueTunnelEvent.ConnectIp, target, MasqueTunnelEvent.Refused, 0, 0, 0, 0));
+        await session.RequestStream.WriteHeadersAsync(answer, endStream: true, cancellationToken);
     }
 
     private void Publish(Http3ExtendedConnectSession session, string target, string state, MasqueIpTunnel tunnel)

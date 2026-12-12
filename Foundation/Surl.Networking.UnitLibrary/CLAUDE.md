@@ -107,7 +107,7 @@ protocol server.
 - Hyper-V sockets and vsocks (ADR-0218, decisions 3 to 6 and 8; BL-2698). `VmSocketConnectionListener`
   (public) - `StartAsync(ListenUrl, ServerTlsSettings?, CancellationToken, TimeProvider?)` listens on the
   listen URL's `VmSocket`. It makes `new Socket((AddressFamily)34, Stream, (ProtocolType)1)` for Hyper-V and
-  `(AddressFamily)40` with `ProtocolType.Unspecified` for vsock (the numbers are constants of `VmSocketBindRules`) and
+  a vsock made by `VsockSocketFactory` instead (the .NET constructor refuses `AF_VSOCK` 40; the C library's `socket(2)` makes the descriptor through `NativeSocketCall`'s `LibraryImport`, and `new Socket(SafeSocketHandle)` wraps it; ADR-0218 amendment 2; BL-2867) - the numbers are constants of `VmSocketBindRules` - and
   binds through `VmSocketEndPoint`, which writes and reads `SOCKADDR_HV` (36 bytes) and `sockaddr_vm` (16 bytes)
   itself, the family passed as a value so the fast tests pin the bytes on every platform. `VmSocketBindRules`
   (fast-tested everywhere) refuses a Hyper-V socket off Windows and a vsock off Linux (`VmSocketUnsupported`; an
@@ -118,7 +118,7 @@ protocol server.
   (`wrong-virtual-machine` or `peer-unreadable`; ADR-0218 amendment 1; BL-2865); the internal `ReadPeersWith` lets the fast tests give it a peer.
   `VmSocketBindRules.ResolveBound` gives the listener's `ListenUrl` a vsock `*` port as the system chose it (BL-2847).
   Each remote end point is a `VmSocketPeer`. The connection limits are the serving engine's. Only the real Hyper-V
-  tests are Windows-only and are Inconclusive where the family or service is unavailable; the vsock tests on Linux (`VmSocketConnectionListenerTests`, `[OSCondition(OperatingSystems.Linux)]`) are Inconclusive when the bind is refused `VmSocketFamilyUnavailable` or `AddressNotAvailable`: the BCL's native socket shim does not know `AF_VSOCK` 40 and refuses it (BL-2867), and a kernel without `vsock_loopback` cannot assign the local CID.
+  tests are Windows-only and are Inconclusive where the family or service is unavailable; the vsock tests on Linux (`VmSocketConnectionListenerTests`, `[OSCondition(OperatingSystems.Linux)]`, `Integration`) are Inconclusive when the bind is refused `VmSocketFamilyUnavailable` (no vsock in the kernel) or `AddressNotAvailable` (no `vsock_loopback` module, so the local CID cannot be assigned). A vsock endpoint hides its family from the socket (`VmSocketEndPoint` `hidesFamilyFromSocket`), so `LocalEndPoint` and `RemoteEndPoint` do not throw for a family the shim cannot convert.
 - `SocketListenerFactory` (public) - implements `IListenerFactory` by delegating
   to `TcpConnectionListener.StartAsync` (or `UnixSocketConnectionListener.StartAsync` when the
   listen URL's `UnixSocket` is set, `NamedPipeConnectionListener.StartAsync` when its `NamedPipe` is, `VmSocketConnectionListener.StartAsync` when its `VmSocket` is) and `UdpDatagramListener.StartAsync`; it is what the

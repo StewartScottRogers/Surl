@@ -57,5 +57,25 @@ public static partial class AiHelpExamples
                 "curl -d client_id=tv -d grant_type=urn:ietf:params:oauth:grant-type:device_code -d device_code=<device_code> http://127.0.0.1:<port>/oauth2/token",
             ])
             with { Precondition = AiHelpExamplePrecondition.ControlTokenFileExists },
+        Serving(
+            "auth",
+            "Refuse a Bearer token: a token is taken only with a DPoP proof (RFC 9449); the 401 says DPoP error=\"invalid_token\"",
+            ["--user", ":t0ken", "--dpop-required", HttpListenUrl],
+            [ListeningOnHttp],
+            [],
+            ["curl -i -H \"Authorization: Bearer t0ken\" http://127.0.0.1:<port>/"]),
+        Serving(
+            "auth",
+            "For a test: answer every path under /private/ with a Privacy Pass challenge naming the issuer (RFC 9577)",
+            ["--privacy-pass-issuer", "--privacy-pass-seed", "7", "--privacy-pass-issuer-name", "issuer.example", "--require-private-token", "/private/", HttpListenUrl],
+            [ListeningOnHttp, "privacy pass issuer key id FF9A01ABB1A1DE1DE688B6F40F3ADC89AB0A57A483C55635353E01F4D966B8A1"],
+            ["surl: warning: --privacy-pass-seed makes the Privacy Pass issuer key and minted tokens predictable"],
+            ["curl -i http://127.0.0.1:<port>/private/report.txt"]),
+        Refused(
+            "auth",
+            "A Privacy Pass token key with no path to guard",
+            ["--privacy-pass-token-key", "issuer.pem", HttpListenUrl],
+            ["surl: (2) --privacy-pass-token-key: needs --require-private-token"],
+            SurlExitCode.FailedInit),
     ];
 }

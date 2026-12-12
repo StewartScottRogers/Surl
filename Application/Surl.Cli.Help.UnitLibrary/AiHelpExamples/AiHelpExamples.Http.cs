@@ -57,6 +57,18 @@ public static partial class AiHelpExamples
             ["curl -i http://127.0.0.1:<port>/api/items"]),
         Serving(
             "http",
+            "For a test: send a 103 Early Hints before the answer",
+            [
+                "--allow-anonymous",
+                "--seed",
+                "routes:add_route;method=GET;path=/p;status=200;body=hello;interim=103%0ALink: </s.css>%3B rel%3Dpreload",
+                HttpListenUrl,
+            ],
+            [ListeningOnHttp],
+            ["surl: warning: --allow-anonymous: most requests and logins are accepted without checking credentials (see surl --help --allow-anonymous)"],
+            ["curl -sS -i http://127.0.0.1:<port>/p"]),
+        Serving(
+            "http",
             "For a test: add Structured Fields to every answer",
             ["--add-header", "*=Cache-Status: surl; hit", "--add-header", "*=Priority: u=2, i", HttpListenUrl],
             [ListeningOnHttp],
@@ -104,6 +116,13 @@ public static partial class AiHelpExamples
             [ListeningOnHttp],
             [],
             ["curl -i -H \"Authorization: Bearer t0ken\" http://127.0.0.1:<port>/"]),
+        Serving(
+            "http",
+            "For a test: be a Privacy Pass issuer and need a private token at /hello.txt (RFC 9577, 9578)",
+            ["--privacy-pass-issuer", "--privacy-pass-seed", "7", "--require-private-token", "/hello.txt", HttpListenUrl],
+            [ListeningOnHttp, "privacy pass issuer key id FF9A01ABB1A1DE1DE688B6F40F3ADC89AB0A57A483C55635353E01F4D966B8A1"],
+            ["surl: warning: --privacy-pass-seed makes the Privacy Pass issuer key and minted tokens predictable"],
+            ["curl -i http://127.0.0.1:<port>/hello.txt", "curl -i http://127.0.0.1:<port>/.well-known/private-token-issuer-directory"]),
         Refused(
             "http",
             "HTTP/3 needs an https listen URL",

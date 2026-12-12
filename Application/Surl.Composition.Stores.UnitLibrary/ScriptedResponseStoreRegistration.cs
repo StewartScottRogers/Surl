@@ -40,6 +40,7 @@ public static class ScriptedResponseStoreRegistration
                 new StoreArgument("headers", StoreArgumentType.Text, false, "More response header fields, one Name: value per line."),
                 new StoreArgument("times", StoreArgumentType.Integer, false, "How many requests the route answers before it stops matching; every request when not given."),
                 new StoreArgument("keep_on_reset", StoreArgumentType.Flag, false, "Whether a reset keeps the route, with its count restored."),
+                new StoreArgument("interim", StoreArgumentType.Text, false, "Interim (1xx) responses sent before the answer: each a status 100 to 199 except 101, then Name: value lines, with a blank line between responses; at most 8 responses of 16 fields."),
             ],
             (values, _, cancellationToken) => AddRouteOrRefuseAsync(responses, events, values, cancellationToken)),
         new(
@@ -110,10 +111,11 @@ public static class ScriptedResponseStoreRegistration
     {
         var status = (int)Math.Clamp(values.Integer("status") ?? 200, int.MinValue, int.MaxValue);
         var times = values.Integer("times") is { } timesGiven ? (int)Math.Clamp(timesGiven, int.MinValue, int.MaxValue) : (int?)null;
+        var interim = values.Text("interim") is { } interimText ? ScriptedInterimResponseText.Read(interimText) : null;
         var bodyBase64 = values.Text("body_base64");
         if (bodyBase64 is null)
         {
-            return responses.Add(values.Text("method")!, values.Text("path")!, status, values.Text("body"), values.Text("content_type"), values.Text("headers"), times, values.Flag("keep_on_reset"));
+            return responses.Add(values.Text("method")!, values.Text("path")!, status, values.Text("body"), values.Text("content_type"), values.Text("headers"), times, values.Flag("keep_on_reset"), interim);
         }
 
         if (values.Text("body") is not null)
@@ -129,7 +131,8 @@ public static class ScriptedResponseStoreRegistration
             values.Text("content_type") ?? "application/octet-stream",
             values.Text("headers"),
             times,
-            values.Flag("keep_on_reset"));
+            values.Flag("keep_on_reset"),
+            interim);
     }
 
     private static byte[] DecodeBase64Body(string bodyBase64)
@@ -162,6 +165,11 @@ public static class ScriptedResponseStoreRegistration
             if (remaining is { } left)
             {
                 writer.Number("remaining", left);
+            }
+
+            if (route.InterimResponses is { } interim)
+            {
+                writer.Text("interim", ScriptedInterimResponseText.Write(interim));
             }
 
             writer.EndItem();

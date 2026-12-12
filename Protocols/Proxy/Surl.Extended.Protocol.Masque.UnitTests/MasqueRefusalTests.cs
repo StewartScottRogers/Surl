@@ -23,7 +23,7 @@ public sealed class MasqueRefusalTests
         var server = await UnitTestMasque.StartAsync(client, Token);
 
         client.Send(0, UnitTestMasque.Connect(client, path, scheme: scheme, authority: authority), fin: true);
-        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin, Token);
+        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin && server.Tunnels.Count > 0, Token);
 
         var response = client.Response(0);
         Assert.AreEqual(status, response.Status);
@@ -54,6 +54,7 @@ public sealed class MasqueRefusalTests
         var server = await UnitTestMasque.StartAsync(client, Token, authenticationPolicy: new UnitTestScriptedAuthentication());
 
         var response = await UnitTestMasque.ConnectAsync(client, Token, "/nowhere");
+        await UnitTestMasque.UntilAsync(client, () => server.Tunnels.Count > 0, Token);
 
         Assert.AreEqual("407", response.Status);
         CollectionAssert.Contains(response.RegularFields, "proxy-authenticate: Basic realm=\"surl\"");
@@ -96,7 +97,7 @@ public sealed class MasqueRefusalTests
         var server = await UnitTestMasque.StartAsync(client, Token, connector);
 
         var response = await UnitTestMasque.ConnectAsync(client, Token);
-        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin, Token);
+        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Fin && server.Tunnels.Count > 0, Token);
 
         Assert.AreEqual(status, response.Status);
         CollectionAssert.Contains(response.RegularFields, $"proxy-status: surl; error={errorType}");
@@ -152,6 +153,8 @@ public sealed class MasqueRefusalTests
         _ = await UnitTestMasque.StartAsync(client, Token, authenticationPolicy: policy);
 
         var response = await UnitTestMasque.ConnectAsync(client, Token, extra: ("proxy-authorization", "Basic YWxpY2U6c2VjcmV0"));
+
+        await UnitTestMasque.UntilAsync(client, () => events.Events.OfType<LoginJudgedEvent>().Any(), Token);
 
         Assert.AreEqual("200", response.Status);
         var judged = events.Events.OfType<LoginJudgedEvent>().Single();

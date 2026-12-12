@@ -13,6 +13,12 @@ internal static class ObliviousInnerExchange
     /// <summary>What a gateway answers when the inner answer cannot be carried (RFC 9458 section 5.2: an encapsulated 502).</summary>
     public static BinaryHttpResponse BadGateway { get; } = ErrorResponse(502, "bad gateway");
 
+    /// <summary>What a gateway answers when the opened request holds Binary HTTP that does not decode (RFC 9458 section 5.2: an encapsulated 400).</summary>
+    public static BinaryHttpResponse MalformedRequest { get; } = ErrorResponse(400, "bad request");
+
+    /// <summary>What a gateway answers when the opened request holds Binary HTTP past the limits (an encapsulated 413).</summary>
+    public static BinaryHttpResponse RequestTooLarge { get; } = ErrorResponse(413, "content too large");
+
     /// <summary>What a gateway answers to an inner <c>Expect: 100-continue</c>, which RFC 9458 section 5.1 says it must refuse.</summary>
     public static BinaryHttpResponse ExpectationFailed { get; } = ErrorResponse(417, "expectation failed");
 

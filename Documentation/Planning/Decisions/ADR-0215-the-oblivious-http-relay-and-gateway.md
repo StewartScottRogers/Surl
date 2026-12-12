@@ -101,8 +101,16 @@ the client's address. Read from source on 2026-12-11:
 - A request that cannot be answered inside the encapsulation is a plain answer (RFC 9458 section 5.2), with a fixed text and a
   `Content-Type: application/problem+json` body where the RFC shows one: wrong media type `415`; a message shorter than the
   header, an unknown key id, a KEM, KDF or AEAD the key configuration does not list, or an open that fails (wrong key, tampered
-  bytes) `422` (section 6.4); a Binary HTTP request that does not decode, `400`. A body over 1 MiB is `413`. The text never
+  bytes) `422` (section 6.4). An encapsulated request body over 1 MiB is a plain `413`. The text never
   echoes key material, the message or the failure's cause (NFR-019: no exception text).
+- Amended by BL-2874 (2026-12-12): once HPKE has opened the request, the encapsulation is removed, and RFC 9458 section 5.2 says
+  "Errors detected by the Oblivious Gateway Resource after successfully removing encapsulation and errors detected by the Target
+  Resource MUST be sent in an Encapsulated Response. This might be because the Encapsulated Request is malformed ... the Oblivious
+  Gateway Resource can generate a response with an appropriate error status code (such as 400 (Bad Request) ...). This response is
+  encapsulated in the same way as a successful response." So a Binary HTTP request that does not decode is an outer `200`
+  `message/ohttp-res` holding an encapsulated `400` (text `bad request`), and one past `BinaryHttpLimits` an encapsulated `413`
+  (text `content too large`); no `ObliviousRequestEvent` follows. `OpenRequest` gives the `ResponseSealer` for both. This replaces
+  the earlier plain `400` for malformed Binary HTTP.
 - Replay is not detected (RFC 9458 section 6.5 puts it on the server's policy); the limit is listed under Consequences.
 
 ### 4. The relay

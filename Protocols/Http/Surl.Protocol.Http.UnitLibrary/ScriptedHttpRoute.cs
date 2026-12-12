@@ -13,6 +13,7 @@ namespace Surl.Protocol.Http;
 /// <param name="Headers">Further response header fields, in order.</param>
 /// <param name="Times">How many requests it answers before it stops matching; null for every request.</param>
 /// <param name="KeepOnReset">Whether a reset keeps it (with its count restored).</param>
+/// <param name="InterimResponses">The interim (1xx) responses sent, in order, before each final answer; null for none (ADR-0201 amendment, BL-2825).</param>
 public sealed record ScriptedHttpRoute(
     string Id,
     string Method,
@@ -22,4 +23,5 @@ public sealed record ScriptedHttpRoute(
     string? ContentType,
     IReadOnlyList<KeyValuePair<string, string>> Headers,
     int? Times,
-    bool KeepOnReset);
+    bool KeepOnReset,
+    IReadOnlyList<Surl.HttpServing.HttpInterimResponse>? InterimResponses = null);

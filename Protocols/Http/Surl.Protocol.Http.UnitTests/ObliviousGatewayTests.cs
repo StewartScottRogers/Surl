@@ -521,25 +521,46 @@ public sealed class ObliviousGatewayTests
     }
 
     [TestMethod]
-    public async Task AnswerAsync_ARequestThatOpensToMalformedBinaryHttp_Is400WithTheFixedText()
+    public async Task AnswerAsync_ARequestThatOpensToMalformedBinaryHttp_IsAnOuter200HoldingASealed400AndNoRequestEvent()
     {
         var rig = NewRig();
+        byte[][] malformed =
+        [
+            [0x07, 0x01],
+            [0x00],
+            [0x00, 0x03, 0x47, 0x45, 0x54],
+            [0x00, 0x3F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF],
+            [],
+        ];
 
-        var answer = await rig.Handler.AnswerAsync(Post(rig.Client.SealBytes([0x07, 0x01]).Message), Token);
+        foreach (var inner in malformed)
+        {
+            var sealedRequest = rig.Client.SealBytes(inner);
+            var answer = await rig.Handler.AnswerAsync(Post(sealedRequest.Message), Token);
 
-        Assert.AreEqual(400, answer.Status.Code);
-        Assert.AreEqual("400 Bad Request\n", Encoding.ASCII.GetString(BodyOf(answer)));
+            Assert.AreEqual(200, answer.Status.Code, Convert.ToHexString(inner));
+            Assert.AreEqual("message/ohttp-res", FieldOf(answer, "Content-Type"));
+            var (status, _, content) = ObliviousGatewayTestClient.Open(sealedRequest, BodyOf(answer));
+            Assert.AreEqual(400, status, Convert.ToHexString(inner));
+            Assert.AreEqual("bad request", Encoding.ASCII.GetString(content));
+        }
+
+        Assert.IsEmpty(rig.Events.Events.OfType<ObliviousRequestEvent>());
     }
 
     [TestMethod]
-    public async Task AnswerAsync_ARequestThatOpensToTooManyFields_Is413()
+    public async Task AnswerAsync_ARequestThatOpensToTooManyFields_IsAnOuter200HoldingASealed413AndNoRequestEvent()
     {
         var rig = NewRig();
         var fields = Enumerable.Range(0, 1001).Select(index => new BinaryHttpField($"x{index}", "v")).ToArray();
+        var sealedRequest = rig.Client.Seal(ObliviousGatewayTestClient.Get("/", "example.test", fields));
 
-        var answer = await rig.Handler.AnswerAsync(Post(rig.Client.Seal(ObliviousGatewayTestClient.Get("/", "example.test", fields)).Message), Token);
+        var answer = await rig.Handler.AnswerAsync(Post(sealedRequest.Message), Token);
 
-        Assert.AreEqual(413, answer.Status.Code);
+        Assert.AreEqual(200, answer.Status.Code);
+        Assert.AreEqual("message/ohttp-res", FieldOf(answer, "Content-Type"));
+        Assert.AreEqual(413, ObliviousGatewayTestClient.Open(sealedRequest, BodyOf(answer)).Status);
+        Assert.IsEmpty(rig.Events.Events.OfType<ObliviousRequestEvent>());
     }
 
     [TestMethod]

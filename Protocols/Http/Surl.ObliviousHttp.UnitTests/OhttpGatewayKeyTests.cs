@@ -206,7 +206,9 @@ public sealed class OhttpGatewayKeyTests
         var opened = AppendixAKey().OpenRequest(Encapsulate(1, 0x0020, 0x0001, 0x0001, [0x05]));
 
         Assert.AreEqual(OhttpOpenOutcome.MalformedBinaryHttp, opened.Outcome);
-        Assert.IsNull(opened.ResponseSealer);
+        Assert.IsNotNull(opened.ResponseSealer);
+        Assert.IsNull(opened.Request);
+        Assert.IsEmpty(opened.BinaryHttpBytes);
     }
 
     [TestMethod]
@@ -215,6 +217,7 @@ public sealed class OhttpGatewayKeyTests
         var opened = AppendixAKey().OpenRequest(Rfc9458AppendixA.EncapsulatedRequest, Rfc9458AppendixA.EncapsulatedRequest.Length - 1);
 
         Assert.AreEqual(OhttpOpenOutcome.TooLarge, opened.Outcome);
+        Assert.IsNull(opened.ResponseSealer);
     }
 
     [TestMethod]
@@ -236,6 +239,7 @@ public sealed class OhttpGatewayKeyTests
             Encapsulate(1, 0x0020, 0x0001, 0x0001, withField), binaryHttpLimits: new BinaryHttpLimits { MaxFieldLines = 0 });
 
         Assert.AreEqual(OhttpOpenOutcome.TooLarge, opened.Outcome);
+        Assert.IsNotNull(opened.ResponseSealer);
     }
 
     [TestMethod]

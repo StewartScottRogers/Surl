@@ -167,13 +167,21 @@ public sealed class VmSocketConnectionListener : IConnectionListener
     }
 
     // Creates the raw-family socket, binds it through the hand-built endpoint, and listens. A failure
-    // disposes the socket. This is the only place the raw families are constructed (ADR-0218, decision 4).
-    private static Socket CreateListeningSocket(VmSocketAddress address)
+    // disposes the socket. This is the only place the raw families are constructed (ADR-0218, decision 4 and amendment 2).
+    private static Socket CreateListeningSocket(VmSocketAddress address) => CreateListeningSocket(address, VsockSocketFactory.Create);
+
+    // The seam makeVsockSocket is how a vsock is made, so the fast tests reach the vsock arm on any platform.
+    internal static Socket CreateListeningSocket(VmSocketAddress address, Func<Socket> makeVsockSocket)
     {
         var nativeFamily = VmSocketBindRules.NativeFamilyOf(address.Family);
-        var socket = new Socket((AddressFamily)nativeFamily, SocketType.Stream, VmSocketBindRules.ProtocolOf(address.Family));
 
-        return BindAndListen(socket, new VmSocketEndPoint(address, nativeFamily));
+        // A vsock is made by the C library: the .NET constructor refuses AF_VSOCK (ADR-0218, amendment 2).
+        var isVsock = address.Family == VmSocketFamily.Vsock;
+        var socket = isVsock
+            ? makeVsockSocket()
+            : new Socket((AddressFamily)nativeFamily, SocketType.Stream, VmSocketBindRules.ProtocolOf(address.Family));
+
+        return BindAndListen(socket, new VmSocketEndPoint(address, nativeFamily, hidesFamilyFromSocket: isVsock));
     }
 
     // Binds and listens; a failure disposes the socket and is rethrown.

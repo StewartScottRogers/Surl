@@ -203,6 +203,14 @@ measures it by name.
   `hyperv:` off Windows and `vsock:` off Linux, a missing family or an unregistered Hyper-V service), and the `any` forms warn on `Log`. `BoundUrls` keeps
   the listen URL and `SurlServer.BoundVmSocket` is `VmSocketAddress.VmSocketText` of the bound listen URL (a vsock `*` resolved; null with none). Nothing
   here reads or writes the registry. Tests: `SurlServerTests.VmSocket.cs`, `SurlServerArgumentsTests.WebDav.cs` (the real sockets are Integration, BL-2848).
+- Oblivious DoH (BL-2735, ADR-0222 decision 6; `ObliviousDohArguments`): `SurlServerOptions.OdohTarget` (`--odoh-target`), `OdohProxy` (`--odoh-proxy`),
+  `OdohKey` (the private key's 64 hex digits as a string, `--odoh-key`), `OdohSeed` (`long?`, `--odoh-seed`, warns) and `OdohProxyInsecure`
+  (`--odoh-proxy-insecure`, warns), composed after `--vm-socket`. The key is given to the parser as `--odoh-key surl-api-odoh-key.hex`, and
+  `ReadStartFileWithKey` wraps the start-file reader so that one path is answered from memory (as the OpenID signing key is); the key is in no
+  exception, event or log, and a bad key is `surl`'s `(37)` naming only that path. An empty `OdohKey` is an `ArgumentException`; every other
+  refusal is `surl`'s. A test sets `AreExtensionsTurnedOn = true` and gives `--dns-transport https` in `AdditionalArguments` (the DoH listener is
+  implicit TLS, so the fake connection is `new FakeConnection(bytes, carriesTls: true)`). Tests: `SurlServerTests.ObliviousDoh.cs` (a sealed
+  query on the fake listener; two real instances for the proxy), `SurlServerArgumentsTests.ObliviousDoh.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
 - Server-sent events (BL-2720, ADR-0220 decision 11): `SurlServerOptions.EventStreams` (`IReadOnlyList<SurlSseStream>`: `Path`, `Events`
   as event-stream text, `Open`, `RetryMilliseconds`, `KeepAliveMilliseconds`, `PaceMilliseconds`; named `SurlSseStream` because
   `Surl.Core` already has `SurlEventStream`) adds no word. `StartTimeSeeds` applies each, after the DNS zones, through

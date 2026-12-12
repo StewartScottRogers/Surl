@@ -38,4 +38,7 @@ internal sealed record ComposedAuthentication(
 
     /// <summary>The private key <c>--odoh-key</c> names, read before the lock (ADR-0222 decision 2); <see langword="null"/> without it.</summary>
     public byte[]? ObliviousDohPrivateKey { get; init; }
+
+    /// <summary>The keys <c>--privacy-pass-key</c> and <c>--privacy-pass-token-key</c> name, read before the lock (ADR-0224 decision 3); <see langword="null"/> without either.</summary>
+    public PrivacyPassStartKeys? PrivacyPassKeys { get; init; }
 }

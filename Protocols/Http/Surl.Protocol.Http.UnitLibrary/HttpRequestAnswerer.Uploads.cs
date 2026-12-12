@@ -37,6 +37,11 @@ internal sealed partial class HttpRequestAnswerer
 
         var mapping = contentStore.MapRequestPathForCaller(RequestPath(request.Target), caller);
         var replaces = mapping.IsMapped && contentStore.GetEntryKind(mapping) == ContentEntryKind.File;
+        if (await RefuseLockedPutAsync(request, caller, mapping, replaces, bodyCheck, challenges, cancellationToken) is { } lockRefusal)
+        {
+            return lockRefusal;
+        }
+
         var opening = mapping.IsMapped
             ? await contentStore.OpenUploadAsync(mapping, ReplacingUpload, cancellationToken)
             : new ContentUploadOpeningOutcome(ContentUploadOpeningResult.NotPermitted, null);
