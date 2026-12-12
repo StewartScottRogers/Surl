@@ -4,7 +4,7 @@ title: Pin pinned upstream curl's requests against the ODoH configs and target
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2732]
+depends-on: [BL-2732, BL-2734]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlFetchesSurlObliviousDohConfigsTests.cs]
 requirement: none
 created: 2026-12-11
@@ -28,7 +28,10 @@ Source: ADR-0222 (oracle paragraph). Upstream curl has no `--odoh-*` and cannot 
 
 ## Notes
 
+Found 2026-12-12: nothing composes an ODoH target yet (`DnsOverHttpsHandler` takes one only through its constructor; the option is BL-2734's), so a started surl serves no configs for pinned curl to fetch. The task depended on BL-2732 alone; BL-2734 is added. Once it is Done, start surl with `--dns-transport https --self-signed --odoh-target` and seed zones, seal the query with the HPKE test client, and measure both curl calls with `Record-CurlExchange.ps1` first.
+
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Blocked. Needs BL-2734 (--odoh-target): nothing composes the ODoH target yet, so surl serves no configs for curl to fetch; depends-on corrected
