@@ -1,7 +1,7 @@
 # Surl.TunnelIp.UnitLibrary
 
 The user-space IP endpoint of ADR-0219 decision 4 (BL-2708 builds the IPv4, ICMP and UDP layers; BL-2709 the passive TCP handshake, in-order data, FIN and RST; BL-2710 adds retransmission). RFC 791, 768,
-792, 1071 and 9293 are the oracle; the Curl port is never a client. References `Surl.Protocol.Abstractions.UnitLibrary` only. No sockets: the
+792, 1071, 8200, 4443 and 9293 are the oracle (BL-2791 adds IPv6); the Curl port is never a client. References `Surl.Protocol.Abstractions.UnitLibrary` only. No sockets: the
 library parses and writes bytes, and hands packets to an injected `ITunnelPacketSink`.
 
 - `InternetChecksum` - RFC 1071 (`Add`, `Finish`, `Compute`); valid bytes sum to a checksum of 0.
@@ -9,16 +9,18 @@ library parses and writes bytes, and hands packets to an injected `ITunnelPacket
   not version 4, bad header length, options, bad header checksum, total length mismatch, fragment. Bytes after the total length are
   ignored (WireGuard pads packets). Writing sets Don't Fragment and a correct checksum, and throws `ArgumentException` for a non-IPv4
   address or a payload over 65,515 bytes (a caller's bug, never hostile input).
-- `UdpDatagramReader` / `UdpDatagramWriter` - RFC 768 with the IPv4 pseudo-header; a received checksum of 0 means none was computed, a
+- `UdpDatagramReader` / `UdpDatagramWriter` - RFC 768 with the IPv4 or IPv6 pseudo-header; a received checksum of 0 means none was computed (refused over IPv6, RFC 8200 section 8.1), a
   computed 0 is written as 0xFFFF; the length field must equal the bytes given.
+- `Ipv6PacketReader` / `Ipv6PacketWriter` (BL-2791) - the 40-byte header of RFC 8200 section 3. Reading names why a packet is refused (`Ipv6ReadOutcome`: truncated, not version 6, payload length beyond the bytes, fragment header, hop-by-hop/routing/destination-options/authentication header); bytes after the payload length are ignored. Writing sets traffic class and flow label 0.
+- `Icmpv6Messages` (BL-2791) - RFC 4443 echo request (128) to echo reply (129) and destination unreachable code 4 quoting the offending packet up to 1280 bytes, both with the checksum over the IPv6 pseudo-header.
 - `IcmpMessages` - echo request to echo reply, and port unreachable quoting the offending header and its first 8 payload bytes.
-- `TcpSegmentReader` / `TcpSegmentWriter` - RFC 9293 section 3.1 with the IPv4 pseudo-header (`TransportPseudoHeader`, shared with UDP). Reading
-  names why a segment is refused (`TcpReadOutcome`: truncated, bad data offset, non-IPv4 address, bad checksum, malformed option); only the
+- `TcpSegmentReader` / `TcpSegmentWriter` - RFC 9293 section 3.1 with the IPv4 or IPv6 pseudo-header (`TransportPseudoHeader`, shared with UDP and ICMPv6). Reading
+  names why a segment is refused (`TcpReadOutcome`: truncated, bad data offset, addresses of two families, bad checksum, malformed option); only the
   MSS option is kept, other options are skipped by length, flag bits above URG are dropped. Writing sends the MSS option when given.
 - `TunnelEndpoint` - `Receive` takes a packet in, answers echo, answers every valid UDP datagram with port unreachable (datagram
-  listeners are a filed task), and hands TCP to the stack; it writes through `ITunnelPacketSink`. IPv6 is BL-2791. It takes a
+  listeners are a filed task), and hands TCP to the stack; it writes through `ITunnelPacketSink`. The endpoint speaks the family of its own address, IPv4 or IPv6, and reads by the version nibble (an IPv6 refusal is `TunnelReceiveOutcome.Ipv6Rejected` with `Ipv6Outcome`). It takes a
   `TimeProvider` (TIME-WAIT), an `IIdentifierRandom` (initial sequence numbers, ADR-0219 decision 4), the tunnel MTU (the MSS offered
-  is MTU less 40) and `TcpLimits`. `ListenTcp(port)` returns a `TunnelTcpListener` whose `AcceptAsync` hands out each connection
+  is MTU less 40, or less 60 over IPv6, where the MTU is at least 1280) and `TcpLimits`. `ListenTcp(port)` returns a `TunnelTcpListener` whose `AcceptAsync` hands out each connection
   whose final handshake ACK arrived as an `IConnection` (the WireGuard library's `TunnelListenerFactory` wraps it as an `IConnectionListener`,
   BL-2711). `AbortConnections()` resets every connection, accepted or waiting.
 - Passive TCP (`TcpStack`, `TcpConnection`): SYN to a listened port gets SYN-ACK with the MSS option; a SYN to an unlistened port, a segment
@@ -43,6 +45,6 @@ library parses and writes bytes, and hands packets to an injected `ITunnelPacket
   are not counted, so a live peer is probed forever; a window that opens resends what is unacknowledged and then sends the rest. FIN-WAIT-2
   ends with RST after `TcpLimits.FinWait2Timeout` (60 s by default; ADR-0219 and RFC 9293 name no value, so it follows Linux's `tcp_fin_timeout`).
   TIME-WAIT is still swept lazily on the clock, with no timer.
-- Limits: no IP options, no fragment reassembly, no IPv6, no ICMP errors in, no TTL handling; no congestion control, SACK, timestamps, window
+- Limits: no IP options, no fragment reassembly, no IPv6 extension headers, no ICMP errors in, no TTL handling; no congestion control, SACK, timestamps, window
   scaling, Nagle, delayed ACK, urgent data or simultaneous open (ADR-0219 decision 4). Retransmission resends all unacknowledged data at once
   rather than one segment (there is no SACK to say which was lost).

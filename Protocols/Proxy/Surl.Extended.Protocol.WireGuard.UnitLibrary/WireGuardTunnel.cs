@@ -13,9 +13,10 @@ namespace Surl.Extended.Protocol.WireGuard;
 /// </summary>
 public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, IAsyncDisposable
 {
-    private const int Ipv4HeaderLength = 20;
-    private const int SourceAddressOffset = 12;
-    private const int AddressLength = 4;
+    private const int Ipv4SourceAddressOffset = 12;
+    private const int Ipv4AddressLength = 4;
+    private const int Ipv6SourceAddressOffset = 8;
+    private const int Ipv6AddressLength = 16;
 
     private readonly TunnelEndpoint endpoint;
     private readonly List<WireGuardPeer> peers;
@@ -30,7 +31,7 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
     /// <param name="timeProvider">The clock of the TCP timers.</param>
     /// <param name="identifiers">Where the TCP initial sequence numbers come from.</param>
     /// <param name="mtu">The tunnel MTU, 576 to 1500; it fixes the MSS the endpoint offers.</param>
-    /// <exception cref="ArgumentException">A key is not 32 bytes, a client is listed twice, or the tunnel address is not IPv4.</exception>
+    /// <exception cref="ArgumentException">A key is not 32 bytes, a client is listed twice.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The MTU is out of range.</exception>
     public WireGuardTunnel(
         byte[] privateKey,
@@ -68,7 +69,7 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
 
     /// <summary>Routes a packet the endpoint wrote to the client whose allowed address is <paramref name="destination"/>; a packet nobody may receive is dropped.</summary>
     /// <param name="destination">The packet's destination address.</param>
-    /// <param name="packet">The whole IPv4 packet.</param>
+    /// <param name="packet">The whole IPv4 or IPv6 packet.</param>
     void ITunnelPacketSink.Send(IPAddress destination, ReadOnlyMemory<byte> packet)
     {
         if (RouteOf(destination) is { } peer)
@@ -106,10 +107,17 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
         }
     }
 
-    private static IPAddress? InnerSourceOf(ReadOnlySpan<byte> packet) =>
-        packet.Length >= Ipv4HeaderLength && packet[0] >> 4 == 4
-            ? new IPAddress(packet.Slice(SourceAddressOffset, AddressLength))
+    private static IPAddress? InnerSourceOf(ReadOnlySpan<byte> packet)
+    {
+        if (packet.Length >= Ipv4PacketReader.HeaderLength && packet[0] >> 4 == 4)
+        {
+            return new IPAddress(packet.Slice(Ipv4SourceAddressOffset, Ipv4AddressLength));
+        }
+
+        return packet.Length >= Ipv6PacketReader.HeaderLength && packet[0] >> 4 == 6
+            ? new IPAddress(packet.Slice(Ipv6SourceAddressOffset, Ipv6AddressLength))
             : null;
+    }
 
     /// <summary>Cryptokey routing for a packet that arrived (whitepaper section 2): its source must be an address the client may use.</summary>
     private bool IsAllowedFor(byte[] peerPublicKey, IPAddress source) =>

@@ -80,7 +80,7 @@ public sealed class TcpSegmentWriterTests
     }
 
     [TestMethod]
-    public void Write_AnIpv6Address_Throws()
+    public void Write_AnIpv6SourceWithIpv4Destination_Throws()
     {
         var segment = new TcpSegment(1, 2, 0, 0, TcpFlags.Ack, 0, null, default);
 

@@ -179,6 +179,22 @@ internal sealed class TunnelClient(
         return packets;
     }
 
+    /// <summary>The IPv6 packets the peer sent since the last call, opened under the client's receive key and cut to the length their payload length field gives.</summary>
+    public List<byte[]> TakeIpv6Packets()
+    {
+        List<byte[]> packets = [];
+        foreach (byte[] message in Flow.Sent.Skip(consumed))
+        {
+            ulong messageCounter = BinaryPrimitives.ReadUInt64LittleEndian(message.AsSpan(8));
+            byte[] padded = TestAead.OpenCounter(keys!.ReceiveKey, messageCounter, message[16..])!;
+            packets.Add(padded[..(Ipv6PacketReader.HeaderLength + BinaryPrimitives.ReadUInt16BigEndian(padded.AsSpan(4)))]);
+        }
+
+        consumed = Flow.Sent.Count;
+
+        return packets;
+    }
+
     /// <summary>The TCP segments among <see cref="TakePackets"/>.</summary>
     public List<TcpSegment> TakeSegments() =>
         [.. TakePackets().Select(packet => ParseSegment(packet))];

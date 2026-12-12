@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Net;
+using System.Net.Sockets;
 
 namespace Surl.TunnelIp;
 
@@ -10,7 +11,7 @@ public static class UdpDatagramReader
     public const int HeaderLength = 8;
 
     /// <summary>Reads one datagram.</summary>
-    /// <param name="bytes">The IPv4 payload.</param>
+    /// <param name="bytes">The IPv4 or IPv6 payload.</param>
     /// <param name="source">The packet's source address, for the pseudo-header.</param>
     /// <param name="destination">The packet's destination address, for the pseudo-header.</param>
     /// <returns>The outcome, and the datagram when it is accepted.</returns>
@@ -27,14 +28,15 @@ public static class UdpDatagramReader
             return new UdpReadResult(UdpReadOutcome.LengthMismatch, null);
         }
 
-        // A checksum field of 0 means the sender computed none (RFC 768).
+        // A checksum field of 0 means the sender computed none (RFC 768), which over IPv6 is not allowed (RFC 8200 section 8.1).
         var hasChecksum = BinaryPrimitives.ReadUInt16BigEndian(bytes[6..]) != 0;
         if (!TransportPseudoHeader.TryChecksum(Ipv4Protocols.Udp, source, destination, bytes, out var checksum))
         {
-            return new UdpReadResult(UdpReadOutcome.AddressNotIpv4, null);
+            return new UdpReadResult(UdpReadOutcome.AddressesNotOneFamily, null);
         }
 
-        if (hasChecksum && checksum != 0)
+        var checksumRequired = destination.AddressFamily == AddressFamily.InterNetworkV6;
+        if (hasChecksum ? checksum != 0 : checksumRequired)
         {
             return new UdpReadResult(UdpReadOutcome.BadChecksum, null);
         }

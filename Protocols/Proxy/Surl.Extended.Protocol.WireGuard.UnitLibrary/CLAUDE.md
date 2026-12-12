@@ -30,7 +30,7 @@ What is here so far is the handshake (BL-2706), transport data, cookies and sess
   the exchange's clock, a `drop` rule discards it (`WireGuardTransportOutcome.DroppedByFault`, `WireGuardSendOutcome.DroppedByFault`); each publishes a
   `FaultAppliedEvent`. A rule that does not name `command` meets both directions, so a delayed request also delays its answer.
 - The tunnel (BL-2711): `WireGuardTunnel` joins the server and `Surl.TunnelIp`'s `TunnelEndpoint`. It is the server's `IWireGuardPacketSink` (an opened
-  packet goes to the endpoint only when its source is the client's `WireGuardPeer.ClientAddress`, or any address when the client has none) and the
+  packet, IPv4 or IPv6, goes to the endpoint only when its source is the client's `WireGuardPeer.ClientAddress` (either family), or any address when the client has none) and the
   endpoint's `ITunnelPacketSink` (a packet goes to the client whose address is the destination, else to the first client with no address; a send is
   started and not awaited, and a failed send is a lost packet that TCP retransmission recovers). `Listeners` is a `TunnelListenerFactory`
   (`IListenerFactory`) that binds TCP ports on the tunnel address - a listen URL whose host is that address; port 0 takes the next free port from 49152 -

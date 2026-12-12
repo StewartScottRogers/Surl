@@ -99,8 +99,10 @@ public sealed class WireGuardTunnelTests
         await using var _t = tunnel;
         await client.HandshakeAsync();
 
+        await client.SendIpAsync(new byte[4]); // padded to 16 bytes: shorter than any IP header
         await client.SendIpAsync(new byte[19]);
         await client.SendIpAsync([.. new byte[] { 0x65 }, .. new byte[39]]);
+        await client.SendIpAsync([.. new byte[] { 0x55 }, .. new byte[39]]);
 
         Assert.IsEmpty(client.TakePackets());
     }
@@ -196,13 +198,52 @@ public sealed class WireGuardTunnelTests
     }
 
     [TestMethod]
-    public void Peer_ClientAddress_IsKeptAndMustBeIpv4()
+    public void Peer_ClientAddress_IsKeptWhetherIpv4OrIpv6()
     {
         var peer = new WireGuardPeer(WireGuardTestKit.Key(1), null, ClientAddress);
+        var ipv6Peer = new WireGuardPeer(WireGuardTestKit.Key(1), null, IPAddress.IPv6Loopback);
 
         Assert.AreEqual(ClientAddress, peer.ClientAddress);
+        Assert.AreEqual(IPAddress.IPv6Loopback, ipv6Peer.ClientAddress);
         Assert.IsNull(new WireGuardPeer(WireGuardTestKit.Key(1)).ClientAddress);
-        Assert.ThrowsExactly<ArgumentException>(() => new WireGuardPeer(WireGuardTestKit.Key(1), null, IPAddress.IPv6Loopback));
+    }
+
+    /// <summary>An ICMPv6 echo request (RFC 4443 section 4.1) in an IPv6 packet (RFC 8200), its checksum summed over the pseudo-header of section 8.1.</summary>
+    private static byte[] Ipv6EchoRequest(IPAddress source, IPAddress destination)
+    {
+        byte[] message = [128, 0, 0, 0, 0x00, 0x01, 0x00, 0x02, 0x61, 0x62];
+        byte[] pseudo = [.. source.GetAddressBytes(), .. destination.GetAddressBytes(), 0, 0, 0, (byte)message.Length, 0, 0, 0, 58];
+        ushort checksum = InternetChecksum.Compute([.. pseudo, .. message]);
+        message[2] = (byte)(checksum >> 8);
+        message[3] = (byte)checksum;
+
+        return [0x60, 0, 0, 0, 0, (byte)message.Length, 58, 64, .. source.GetAddressBytes(), .. destination.GetAddressBytes(), .. message];
+    }
+
+    [TestMethod]
+    [Timeout(10000)]
+    public async Task Tunnel_Ipv6ClientAtItsAddress_GetsAnIcmpv6EchoReplyThroughTheTunnel()
+    {
+        IPAddress tunnelAddress = IPAddress.Parse("2001:db8::1");
+        IPAddress clientAddress = IPAddress.Parse("2001:db8::2");
+        var tunnel = new WireGuardTunnel(
+            WireGuardTestKit.Key(7),
+            [new WireGuardPeer(WireGuardTestKit.Initiator(1, WireGuardTestKit.Key(9)).StaticPublicKey, null, clientAddress)],
+            new FixedWireGuardRandom(5, 6, 7),
+            tunnelAddress,
+            clock,
+            new CountingIdentifierRandom());
+        await using var _t = tunnel;
+        var client = new TunnelClient(tunnel, 1, clientAddress, clock, log, events);
+        await client.HandshakeAsync();
+
+        await client.SendIpAsync(Ipv6EchoRequest(clientAddress, tunnelAddress));
+        await client.SendIpAsync(Ipv6EchoRequest(IPAddress.Parse("2001:db8::9"), tunnelAddress));
+
+        var reply = client.TakeIpv6Packets().Single();
+        Assert.AreEqual((byte)129, reply[40]);
+        CollectionAssert.AreEqual(tunnelAddress.GetAddressBytes(), reply[8..24]);
+        CollectionAssert.AreEqual(clientAddress.GetAddressBytes(), reply[24..40]);
     }
 
     [TestMethod]

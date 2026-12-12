@@ -90,23 +90,23 @@ public sealed class UdpDatagramTests
     }
 
     [TestMethod]
-    public void Read_Ipv6Address_IsAddressNotIpv4()
+    public void Read_Ipv6SourceWithIpv4Destination_IsAddressesNotOneFamily()
     {
         var result = UdpDatagramReader.Read(HandWrittenDatagram(), IPAddress.IPv6Loopback, TunnelTestPackets.Tunnel);
 
-        Assert.AreEqual(UdpReadOutcome.AddressNotIpv4, result.Outcome);
+        Assert.AreEqual(UdpReadOutcome.AddressesNotOneFamily, result.Outcome);
     }
 
     [TestMethod]
-    public void Read_Ipv6Destination_IsAddressNotIpv4()
+    public void Read_Ipv6DestinationWithIpv4Source_IsAddressesNotOneFamily()
     {
         var result = UdpDatagramReader.Read(HandWrittenDatagram(), TunnelTestPackets.Client, IPAddress.IPv6Loopback);
 
-        Assert.AreEqual(UdpReadOutcome.AddressNotIpv4, result.Outcome);
+        Assert.AreEqual(UdpReadOutcome.AddressesNotOneFamily, result.Outcome);
     }
 
     [TestMethod]
-    public void Write_Ipv6Address_Throws()
+    public void Write_Ipv6SourceWithIpv4Destination_Throws()
     {
         var datagram = new UdpDatagram(1, 2, Array.Empty<byte>());
 
@@ -114,7 +114,7 @@ public sealed class UdpDatagramTests
     }
 
     [TestMethod]
-    public void Write_Ipv6Destination_Throws()
+    public void Write_Ipv6DestinationWithIpv4Source_Throws()
     {
         var datagram = new UdpDatagram(1, 2, Array.Empty<byte>());
 

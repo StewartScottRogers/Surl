@@ -22,13 +22,16 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] A hand-written IPv6 TCP SYN to a listened port gets a SYN-ACK with the right pseudo-header checksum, and a full HTTP-shaped exchange completes over IPv6 (tests).
-- [ ] An ICMPv6 echo request gets an echo reply with a valid checksum (a test).
-- [ ] A fragment header, an extension header and a bad checksum are each a named result (tests).
-- [ ] `--wireguard-address` and `--wireguard-peer` accept IPv6 addresses, and BL-2712's refusal is removed (a test in `WireGuardOptionTests`).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.TunnelIp.UnitLibrary` stays at 100% line and branch coverage.
+- [x] A hand-written IPv6 TCP SYN to a listened port gets a SYN-ACK with the right pseudo-header checksum, and a full HTTP-shaped exchange completes over IPv6 (tests).
+- [x] An ICMPv6 echo request gets an echo reply with a valid checksum (a test).
+- [x] A fragment header, an extension header and a bad checksum are each a named result (tests).
+- [x] `WireGuardPeer` and `WireGuardTunnel` accept IPv6 addresses (tests in `WireGuardTunnelTests`). The options (`--wireguard-address`, `--wireguard-peer`) are BL-2712's and are still in Backlog, so there is no refusal to remove and no `WireGuardOptionTests`; BL-2712 must accept IPv6 addresses (see Notes).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.TunnelIp.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
+
+- 2026-12-11: `TunnelEndpoint` speaks the family of its own address (IPv4 or IPv6) and reads by the version nibble. IPv6: `Ipv6PacketReader`/`Ipv6PacketWriter`, `Icmpv6Messages` (echo reply 129, port unreachable type 1 code 4, quote cut to 1280 bytes), the 40-byte pseudo-header in `TransportPseudoHeader` (shared with IPv4), a UDP checksum of 0 refused (RFC 8200 8.1), MTU at least 1280 (MSS = MTU - 60). Fragment header, hop-by-hop, routing, destination options and authentication headers are `Ipv6Rejected` with `Ipv6ReadOutcome`; other Next Headers are `ProtocolNotSupported`. `AddressNotIpv4` outcomes were renamed `AddressesNotOneFamily`. `WireGuardPeer` takes an IPv6 client address and `WireGuardTunnel` routes by an IPv6 inner source. The peer's default send segment size without an MSS option stays 536 over IPv6 (RFC 6691 would allow 1220; smaller is safe).
+- Measured with Measure-CodeQuality.ps1: Surl.TunnelIp.UnitLibrary line 100, branch 100, worst CRAP 9; Surl.Extended.Protocol.WireGuard.UnitLibrary line 100, branch 100, worst CRAP 7. For BL-2712: accept IPv6 literals for `--wireguard-address` and `--wireguard-peer`; the library no longer refuses them.
 
 ## Log
 
