@@ -8,7 +8,7 @@ depends-on: [BL-2726, BL-2813]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlResumesAnUploadToSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2729 — Pin pinned upstream curl's tus and draft upload requests, resumed after a dropped PATCH
 
@@ -27,9 +27,9 @@ Oracle: the server is judged by tus 1.0 and the draft revision ADR-0221 names (A
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlResumesAnUploadToSurlTests` holds the three cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
-- [ ] Each case checks curl's exit code and status lines, the offsets returned, and the stored file's bytes.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `UpstreamCurlResumesAnUploadToSurlTests` holds the three cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
+- [x] Each case checks curl's exit code and status lines, the offsets returned, and the stored file's bytes.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
@@ -38,3 +38,4 @@ Oracle: the server is judged by tus 1.0 and the draft revision ADR-0221 names (A
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 decided: the cutting fault is after-received-bytes (BL-2813); curl 8.21.0 exits 56 expected for a cut request, to be measured here.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Pinned curl 8.21.0 completes a tus upload, a draft interop-6 upload and a tus upload resumed after a cut PATCH (curl exit 56) against surl --resumable-uploads
