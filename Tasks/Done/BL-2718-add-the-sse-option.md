@@ -8,7 +8,7 @@ depends-on: [BL-2717]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/SseOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2718 — Add the --sse option
 
@@ -37,3 +37,4 @@ ADR-0220 decides: the file is read once at start through `ReadStartFile`, its te
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0220 decided: grammar --sse <path>=<file>, repeatable 64, categories http and testing, -K line sse; the file is read through ReadStartFile; refusals listed in the criteria.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. --sse <path>=<file> serves a file as an event stream on the HTTP and HTTP/3 servers; none given changes nothing
