@@ -308,7 +308,7 @@ public sealed class CompressionDictionaryRulesTests
         }
     }
 
-    private sealed class NoBody : IHttpRequestBody
+    internal sealed class NoBody : IHttpRequestBody
     {
         public bool IsAnnounced => false;
 

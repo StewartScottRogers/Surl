@@ -299,3 +299,21 @@ Decided by Claude under Stewart's delegation. BL-2669 downloaded `https://www.rf
 - **Two servers, same mark.** `CompressionDictionaryHandler` adds `Use-As-Dictionary` to the `200` of a `GET` or `HEAD` of a dictionary's path
   for HTTP/1.x, HTTP/2 and HTTP/3 (`HttpProtocolServer.CompressionDictionaries`, `Http3ProtocolServer.CompressionDictionaries`), inside `--add-header`'s
   fields so those follow it. `Vary` is BL-2670's.
+
+## Amendment 2 (BL-2670, 2026-12-11): RFC 9841 read; the codings built
+
+Decided by Claude under Stewart's delegation. BL-2670 downloaded `https://www.rfc-editor.org/rfc/rfc9841.txt` (1,214 lines) and read sections 2, 3 and 7 as the file holds them.
+
+**Settled.**
+- Section 7: "The format of a shared brotli compressed data stream without a framing format is backwards compatible with brotli [RFC7932] with the following optional differences": LZ77 dictionaries, custom static dictionaries, large-window. Section 3: "If no shared dictionary is set, the decoder behaves the same as in [RFC7932] on a brotli stream." So **a plain Brotli stream is a valid `dcb` body** (RFC 9842 section 4: the 36-byte header, then a Shared Brotli stream). The point decision 4 left unverified is verified.
+- Section 3.2 redefines the static-dictionary word id when a dictionary is set: `word_id = distance - (max allowed distance + 1 + LZ77_DICTIONARY_LENGTH)`. A plain stream that **refers to Brotli's built-in static dictionary** would decode to other bytes for a client that holds the dictionary. So the BCL `BrotliEncoder` is called at **quality 1** (window 22 bits), its one-pass fast path, which does not search the static dictionary. That is read from the encoder's design, not from the RFC; the tests decode every `dcb` body with `BrotliCompoundDictionaryDecoder` given the dictionary (and without it) and compare to the file, which fails if a static word appears in the tested page. It is no proof for every input; BL-2833's own encoder removes the question.
+
+**Decided here (the ADR left them open, or had them wrong).**
+1. `Surl.Protocol.Http.UnitLibrary` did **not** reference `Surl.Compression.UnitLibrary` as the ADR's header said; BL-2670 adds the project reference (a horizontal library of ADR-0002 decision 3's table, per ADR-0105 decision 4).
+2. The server has no `--compress`, so there is no `gzip`, `br` or `zstd` answer for a dictionary answer to take precedence over; decision 4's sentences about `--compress` apply when such an option exists.
+3. **`HEAD` gets `Vary` and no coding.** A `HEAD` answer has no body and no mapping the handler may read for the caller (the login and share rules are the answerer's), so it cannot compute the encoded `Content-Length`. A `HEAD` that sends `Available-Dictionary` sees the identity head.
+4. **`ETag`**: the encoded body is another representation (RFC 9110 section 8.8.3), so a quoted tag gets `-dcz` or `-dcb` before its closing quote (`"abc"` becomes `"abc-dcz"`). A request's `If-None-Match` is judged by the answerer against the stored file's tag, so a client revalidating with the coded tag gets `200`, not `304`.
+5. **`Accept-Encoding`**: every field and comma element is read; a coding is offered by name (`*` offers neither) with a quality above zero (a malformed quality, or one outside 0 to 1, withdraws the offer); the higher quality wins and `dcz` a tie.
+6. **When**: a `GET` answered `200` whose body is the whole of one content-store file of at most 4 MiB, with no `Content-Encoding` already, whose path is no dictionary's, and for which `CompressionDictionaryRules.FindAsync` finds a dictionary. A `Range` answer, a route (`HttpAnswerBody.Bytes`), a stream, an error and a larger file are served as before.
+7. **`Vary`** is added as decision 5 says to every `200` and `304` of a `GET` or `HEAD` whose path fits any dictionary's `match`: tokens are compared case-insensitively over every `Vary` field, missing ones are appended to the first `Vary` field, a `*` leaves it alone, and with no `Vary` field `Accept-Encoding, Available-Dictionary` is added.
+8. No `Used` or `Missed` event is published: the `compression-dictionaries` store of decision 8 (BL-2834) does not exist yet.

@@ -40,6 +40,12 @@ public sealed class CompressionDictionaryRules
     public CompressionDictionaryRule? RuleForDictionaryAt(string requestPath) =>
         rules.FirstOrDefault(rule => rule.Path == requestPath);
 
+    /// <summary>Whether <paramref name="requestPath"/> fits the <c>match</c> of any dictionary (ADR-0214 decision 5: such a path varies).</summary>
+    /// <param name="requestPath">The request path, with no query or fragment.</param>
+    /// <returns><see langword="true"/> when some rule's <c>match</c> matches it.</returns>
+    public bool AnyMatches(string requestPath) =>
+        rules.Any(rule => rule.Pattern.Matches(requestPath));
+
     /// <summary>
     /// Finds the dictionary a request's <c>Available-Dictionary</c> names. A missing, malformed or repeated field names none and
     /// is no error (ADR-0214 decision 3); a well-formed hash that names no dictionary the request fits says why in
