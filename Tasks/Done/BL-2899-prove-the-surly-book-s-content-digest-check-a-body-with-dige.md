@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Api.UnitTests/SurlyRecipeContentDigestTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2899 — Prove the Surly book's content-digest-check-a-body-with-digest-fields-in-csharp exchange through Surl.Api with no HttpListener
 
@@ -35,3 +35,4 @@ Test: `StartAsync_DigestFieldsChosenPerPath_ServeOneRightAndOneWrongForTheSameBo
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Surl.Api test serves one file with right and wrong Content-Digest/Repr-Digest per path through SurlServerOptions.ResponseHeaders, no HttpListener
