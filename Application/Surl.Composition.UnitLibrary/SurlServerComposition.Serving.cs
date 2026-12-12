@@ -61,7 +61,8 @@ public static partial class SurlServerComposition
         MasqueTunnelComposition? masqueTunnel = null,
         Surl.Protocol.Http.ObliviousGatewayEndpoint? obliviousGateway = null,
         IReadOnlyList<Surl.Protocol.Http.ObliviousRelayEndpoint>? obliviousRelays = null,
-        Surl.Protocol.Http.CompressionDictionaryRules? compressionDictionaries = null)
+        Surl.Protocol.Http.CompressionDictionaryRules? compressionDictionaries = null,
+        Surl.Otlp.OtlpReceiver? otlpReceiver = null)
     {
         ServerTlsComposition tls;
         try
@@ -91,7 +92,7 @@ public static partial class SurlServerComposition
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
-            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop, privacyPassIssuer, privacyPassOrigin, webDavState, obliviousGateway, obliviousRelays, compressionDictionaries)]
+            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop, privacyPassIssuer, privacyPassOrigin, webDavState, obliviousGateway, obliviousRelays, compressionDictionaries, otlpReceiver)]
             : servers;
         return new SurlServerStart(
             null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints) { PrivacyPassIssuer = privacyPassIssuer, MasqueTunnel = masqueTunnel });
@@ -118,7 +119,8 @@ public static partial class SurlServerComposition
         Surl.WebDav.WebDavState? webDavState = null,
         Surl.Protocol.Http.ObliviousGatewayEndpoint? obliviousGateway = null,
         IReadOnlyList<Surl.Protocol.Http.ObliviousRelayEndpoint>? obliviousRelays = null,
-        Surl.Protocol.Http.CompressionDictionaryRules? compressionDictionaries = null) =>
+        Surl.Protocol.Http.CompressionDictionaryRules? compressionDictionaries = null,
+        Surl.Otlp.OtlpReceiver? otlpReceiver = null) =>
         new(
             contentStore,
             policy,
@@ -141,6 +143,7 @@ public static partial class SurlServerComposition
             ObliviousGateway = obliviousGateway,
             ObliviousRelays = obliviousRelays,
             CompressionDictionaries = compressionDictionaries,
+            OtlpReceiver = otlpReceiver,
         };
 
     /// <summary>The HTTP servers' own form of every <c>--add-header</c>, in command-line order (ADR-0209).</summary>

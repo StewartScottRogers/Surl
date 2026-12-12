@@ -401,6 +401,12 @@ public sealed class ComposedProtocolServices(
     public OtlpTelemetryStore? Otlp { get; init; }
 
     /// <summary>
+    /// Gets the one OTLP receiver (ADR-0212, BL-2646) every HTTP version on the instance shares, built over <see cref="Otlp"/> from
+    /// <c>--otlp-receiver</c> and <c>--otlp-path-prefix</c>; <see langword="null"/>, the default, when the option is not given.
+    /// </summary>
+    public Surl.Otlp.OtlpReceiver? OtlpReceiver { get; init; }
+
+    /// <summary>
     /// Gets the instance's one book of resumable uploads in progress (ADR-0221), which the HTTP server, the HTTP/3 server and the
     /// <c>uploads</c> store share (BL-2863); <see langword="null"/>, the default, when resumable uploads are not on: then no server
     /// accepts one and the <c>uploads</c> store has none of its operations. The option that turns them on sets it.
