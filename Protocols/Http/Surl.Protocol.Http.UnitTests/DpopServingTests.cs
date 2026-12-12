@@ -504,6 +504,53 @@ public sealed class DpopServingTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_AnExpiredProviderToken_PublishesTokenRefusedTokenExpired()
+    {
+        var requirement = Requirement(out var clock);
+        var provider = ProviderWithToken("short-lived", null, clock, lifetimeSeconds: 1);
+        clock.Advance(TimeSpan.FromSeconds(2));
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP short-lived", Proof(token: "short-lived")), requirement, clock, provider: provider);
+
+        var refused = events.Events.OfType<DpopEvent>().Last();
+        Assert.AreEqual(DpopEvent.TokenRefused, refused.Action);
+        Assert.AreEqual("token-expired", refused.Reason);
+        Assert.AreEqual(Thumbprint(), refused.Thumbprint);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AProviderTokenItNeverHeld_PublishesTokenRefusedTokenUnknown()
+    {
+        var requirement = Requirement(out var clock);
+        var provider = ProviderWithToken("another-token", null, clock);
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP wrong", Proof(token: "wrong")), requirement, clock, provider: provider);
+
+        Assert.AreEqual("token-unknown", events.Events.OfType<DpopEvent>().Last().Reason);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ATokenEndpointRequestWithAProof_PublishesTokenBoundWithTheKeyAndNoSecret()
+    {
+        var instanceEvents = new RecordingSurlEventPublisher();
+        var clock = new ManualTimeProvider(Now);
+        var requirement = new DpopRequirement(clock, new DpopProofPolicy(), new DpopReplaySet(), events: instanceEvents);
+        var provider = ProviderOverTokenEndpoint(requirement, clock);
+        var proof = TokenProof("tj1");
+
+        var (issued, _) = await ServeHttp1Async(TokenRequest(proof), requirement, clock, provider: provider);
+
+        var bound = instanceEvents.Events.OfType<DpopEvent>().Single();
+        Assert.AreEqual(DpopEvent.TokenBound, bound.Action);
+        Assert.AreEqual("/oauth2/token", bound.Path);
+        Assert.AreEqual(Thumbprint(), bound.Thumbprint);
+        Assert.AreEqual(string.Empty, bound.Reason);
+        var text = string.Join("|", bound.Action, bound.Path, bound.Thumbprint, bound.Reason);
+        Assert.DoesNotContain(Regex(issued, "\"access_token\":\"([^\"]+)\""), text, StringComparison.Ordinal);
+        Assert.DoesNotContain(proof, text, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ProofByAnotherKeyThanTheBoundOne_PublishesTokenRefusedTokenKeyMismatch()
     {
         var requirement = Requirement(out _, bound: ["x".PadRight(43, 'A')]);
@@ -562,10 +609,10 @@ public sealed class DpopServingTests
 
     private string Thumbprint() => JsonWebKey.FromEcdsa(_key).Thumbprint();
 
-    private static Surl.OpenIdProvider.OpenIdProvider ProviderWithToken(string token, string? keyThumbprint, TimeProvider clock)
+    private static Surl.OpenIdProvider.OpenIdProvider ProviderWithToken(string token, string? keyThumbprint, TimeProvider clock, int lifetimeSeconds = 600)
     {
         var tokens = new Surl.OpenIdProvider.OAuth2TokenBook(clock, new Surl.OpenIdProvider.CryptographicProviderRandom());
-        tokens.Seed(token, "app", "app", null, 600, keyThumbprint);
+        tokens.Seed(token, "app", "app", null, lifetimeSeconds, keyThumbprint);
         var clients = new Surl.OpenIdProvider.OAuth2ClientBook();
         clients.Add("app", "s3cret");
 

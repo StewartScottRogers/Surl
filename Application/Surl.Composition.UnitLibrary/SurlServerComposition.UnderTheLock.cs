@@ -96,7 +96,7 @@ public static partial class SurlServerComposition
             ? new SeededIdentifierRandom(seed).ForServer
             : _ => CryptographicIdentifierRandom.Instance;
         var webDavState = WebDavComposition.ComposeState(commandLine, seams.TimeProvider, identifiersForServer);
-        var dpop = DpopComposition.Compose(commandLine, seams.TimeProvider);
+        var dpop = DpopComposition.Compose(commandLine, seams.TimeProvider, instruments.Events);
         var services = new ComposedProtocolServices(
             contentStore,
             loaded.State,
@@ -237,4 +237,5 @@ public static partial class SurlServerComposition
             commandLine, contentStore, ServesScheme(commandLine, "http", "https"));
 
         return (eventStreams, rules, dictionaryExitCode, dictionaryFailure);
-    }}
+    }
+}

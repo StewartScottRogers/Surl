@@ -22,8 +22,8 @@ ADR-0223 decisions 5 and 7. BL-2823 defined `DpopEvent.TokenBound` and published
 
 ## Acceptance criteria
 
-- [ ] A token bound at the token endpoint publishes one `DpopEvent` with action `token_bound` and the key thumbprint, holding no token (tests).
-- [ ] A refusal of an expired DPoP token publishes `TokenRefused` with reason `token-expired` (tests).
+- [x] A token bound at the token endpoint publishes one `DpopEvent` with action `token_bound` and the key thumbprint, holding no token (tests).
+- [x] A refusal of an expired DPoP token publishes `TokenRefused` with reason `token-expired` (tests).
 
 ## Notes
 

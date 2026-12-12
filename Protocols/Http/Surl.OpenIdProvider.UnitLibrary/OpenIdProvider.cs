@@ -149,6 +149,13 @@ public sealed class OpenIdProvider(
         tokens.Check(Encoding.Latin1.GetString(token)) is OAuth2TokenState.Expired or OAuth2TokenState.Revoked;
 
     /// <summary>
+    /// Says whether the book once held a token that has expired, as opposed to one revoked or never held.
+    /// </summary>
+    /// <param name="token">The token as the client sent it, one byte per character.</param>
+    /// <returns><see langword="true"/> when the clock has reached the token's expiry and it was not revoked.</returns>
+    public bool IsExpired(ReadOnlySpan<byte> token) => tokens.Check(Encoding.Latin1.GetString(token)) == OAuth2TokenState.Expired;
+
+    /// <summary>
     /// Gives the RFC 6750 section 3.1 challenge for a Bearer token that was once honoured and is no longer: one past its expiry on the
     /// injected clock, or revoked.
     /// </summary>

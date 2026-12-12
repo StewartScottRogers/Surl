@@ -1,5 +1,6 @@
 using Surl.Dpop;
 using Surl.OpenIdProvider;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Protocol.Http;
 
@@ -18,7 +19,8 @@ public sealed class DpopRequirement
     /// <param name="replaySet">This instance's remembered <c>jti</c> values.</param>
     /// <param name="nonces">The nonce source, or <see langword="null"/> when nonces are off.</param>
     /// <param name="boundThumbprints">The RFC 7638 thumbprints a proof's key must be one of; <see langword="null"/> or empty for any key.</param>
-    public DpopRequirement(TimeProvider time, DpopProofPolicy policy, DpopReplaySet replaySet, DpopNonceSource? nonces = null, IEnumerable<string>? boundThumbprints = null)
+    /// <param name="events">Where the token endpoint publishes <c>token_bound</c> when it binds a token, or <see langword="null"/> for none.</param>
+    public DpopRequirement(TimeProvider time, DpopProofPolicy policy, DpopReplaySet replaySet, DpopNonceSource? nonces = null, IEnumerable<string>? boundThumbprints = null, ISurlEventPublisher? events = null)
     {
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(policy);
@@ -28,7 +30,7 @@ public sealed class DpopRequirement
         BoundThumbprints = new HashSet<string>(boundThumbprints ?? [], StringComparer.Ordinal);
         ReplaySet = replaySet;
         Checker = new DpopProofChecker(time, policy, replaySet);
-        TokenEndpointBinding = new OAuth2DpopBinding(Checker, nonces);
+        TokenEndpointBinding = new OAuth2DpopBinding(Checker, nonces, events);
     }
 
     /// <summary>The name of the <c>dpop</c> store (ADR-0223 decision 7).</summary>
