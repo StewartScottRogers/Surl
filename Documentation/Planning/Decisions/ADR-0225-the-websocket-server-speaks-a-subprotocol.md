@@ -178,6 +178,33 @@ over `v12.stomp` and consume over `stomp://` or MQTT, or the reverse; `reset`, `
 
 ## Log
 
+- 2026-12-12 (BL-2767): built `v12.stomp` (`Surl.WebSocketSubprotocol.Stomp.UnitLibrary`) after reading the STOMP 1.2 specification
+  (`stomp/stomp-spec` `src/stomp-specification-1.2.md`, fetched raw on this date: "STOMP Frames" and its Augmented BNF, "Value Encoding",
+  "Repeated Header Entries", "Header content-length", "CONNECT or STOMP Frame", "CONNECTED Frame", "Heart-beating", "SEND", "SUBSCRIBE",
+  "UNSUBSCRIBE", "ACK", "NACK", "DISCONNECT", "MESSAGE", "RECEIPT", "ERROR"). It differs from decision 4 in these places, and the
+  library follows the text: (1) **Heart-beating is implemented, not only declined**: the server offers `heart-beat:0,0` unless the
+  subprotocol is built with an interval (`StompSubprotocol`'s third argument, so composition may offer one later), and then, as
+  "Heart-beating" says, each direction beats at `MAX` of what its sender can do and its receiver wants, or not at all when either is 0.
+  Over WebSocket a heart-beat is a message of nothing but a line end (the specification defines no WebSocket mapping; a client's lone
+  EOL is ignored and counts as proof of life), the server's is a `"\n"` text message on the injected `TimeProvider`, and a client silent
+  for twice its interval is answered `ERROR` `Heart-beat timeout` and closed `1002`, as the `stomp://` server does. (2) **Only STOMP 1.2
+  is spoken**: a `CONNECT` whose `accept-version` (absent means 1.0, "Protocol Negotiation") does not list `1.2` is answered `ERROR`
+  `Unsupported protocol version` with `version:1.2`; `host` is not required though "CONNECT or STOMP Frame" says a client must send it
+  (a stand-in need not be strict), `login` and `passcode` are ignored and the `passcode` is written `****` in the log and events, and a
+  `receipt` on `CONNECT` is ignored ("any client frame other than CONNECT"). (3) **`/queue/` destinations are not served yet**: only
+  `/topic/<t>`, which `StompDestinationNames` maps to the canonical topic the `stomp://` server and MQTT see, is; a `/queue/` destination
+  is `ERROR` `Queue destinations are not served`, and BL-2904 serves it. (4) **`ACK`/`NACK` need an `id` and have no other effect**: a topic
+  message cannot be redelivered; an unknown id is ignored as the `stomp://` server ignores it; a `MESSAGE` to a `client` or
+  `client-individual` subscription carries `ack`. `BEGIN`, `COMMIT` and `ABORT` are served (at most 32 transactions open), a `SEND`
+  inside one reaching the bus at `COMMIT`. (5) **Closes**: every `ERROR` is followed by a `1002` close ("ERROR": the server must close),
+  a binary message gets `ERROR` and `1003` (decision 4), and a bus message whose body is not UTF-8, which a text message cannot carry,
+  gets `ERROR` `Message is not text` and `1011` rather than being sent damaged. A body on any frame but `SEND` is an `ERROR` ("Frames":
+  only `SEND`, `MESSAGE` and `ERROR` may have one). (6) **`ERROR`** carries `message` (a fixed text), the `receipt-id` of the frame at
+  fault, and a plain-text body saying what was wrong. (7) **Ids**: the `CONNECTED` `session` and each `message-id` are drawn from the
+  seeded `IIdentifierRandom`, which `StompSubprotocol` takes in its constructor as `WampSubprotocol` does. (8) A subscriber also receives
+  what it `SEND`s itself, as the `stomp://` server's does. Each `MESSAGE` follows the answer to its `SUBSCRIBE`. The fault session
+  decision 5 mentions is still not in the seam's context; nothing in this library uses a fault rule.
+
 - 2026-12-12 (BL-2766): built `wamp.2.json` (`Surl.WebSocketSubprotocol.Wamp.UnitLibrary`) after reading the WAMP specification's Basic Profile
   (github.com/wamp-proto/wamp-proto, `rfc/text/basic`: Messages, Sessions, Publish and Subscribe, Building Blocks, URI reference, fetched
   on this date). It differs from decision 4 in these places, and the library follows the text: (1) **`CALL` and `REGISTER` are not both

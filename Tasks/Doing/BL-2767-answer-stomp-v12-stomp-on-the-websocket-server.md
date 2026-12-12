@@ -24,12 +24,14 @@ Oracle: specification: STOMP 1.2 (stomp.github.io/stomp-specification-1.2.html):
 
 ## Acceptance criteria
 
-- [ ] `CONNECT` gets `CONNECTED`; `SUBSCRIBE` to a destination gets each message ADR-0225 names as `MESSAGE`; a `SEND` with `receipt` gets `RECEIPT` (tests).
-- [ ] A frame before `CONNECT` and a malformed frame each get `ERROR` and a close (tests).
-- [ ] Each message received and sent is published on the event stream as ADR-0225 names it (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] `CONNECT` gets `CONNECTED`; `SUBSCRIBE` to a destination gets each message ADR-0225 names as `MESSAGE`; a `SEND` with `receipt` gets `RECEIPT` (tests).
+- [x] A frame before `CONNECT` and a malformed frame each get `ERROR` and a close (tests).
+- [x] Each message received and sent is published on the event stream as ADR-0225 names it (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Built in Surl.WebSocketSubprotocol.Stomp.UnitLibrary (topic destinations; /queue/ is BL-2904). Where it follows the STOMP 1.2 text over ADR-0225 is in the ADR's Log. Measured: 100% line, 100% branch, 123 tests.
 
 ## Log
 
