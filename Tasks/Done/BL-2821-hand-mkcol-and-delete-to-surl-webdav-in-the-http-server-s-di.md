@@ -8,7 +8,7 @@ depends-on: [BL-2657]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.WebDav.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/HttpRequestAnswererTests.WebDav.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2821 — Hand MKCOL and DELETE to Surl.WebDav in the HTTP server's dispatch and answer a bodyless success
 
@@ -33,3 +33,4 @@ BL-2657 built `Surl.WebDav`'s `MkcolAnswerer` and `DeleteAnswerer` (ADR-0213 dec
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. MKCOL (201/405/409/415) and DELETE (204/207/404/423) reach Surl.WebDav under --webdav and --allow-uploads on HTTP/1.1, HTTP/2 and HTTP/3; bodyless success answered
