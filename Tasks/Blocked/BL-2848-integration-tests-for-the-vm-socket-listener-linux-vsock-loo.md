@@ -4,7 +4,7 @@ title: Integration tests for the VM socket listener: Linux vsock loopback, Windo
 priority: Normal
 assignee: Claude
 pipeline: direct
-depends-on: [BL-2847]
+depends-on: [BL-2847, BL-2891]
 touches: [Foundation/Surl.Networking.UnitTests, Application/Surl.Api.UnitTests]
 requirement: none
 created: 2026-12-11
@@ -44,3 +44,4 @@ First run (2026-12-12, Windows 11; WSL here has no dotnet, so Linux first runs i
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Tests and by-hand procedure written; Windows run Inconclusive (loopback connect InvalidArgument), Linux run pending CI. Criterion left unticked.
+- 2026-12-12: Doing -> Blocked. Waiting for BL-2891: CI never runs Integration tests, so the Linux vsock tests need a job of their own; Hyper-V loopback was Inconclusive here (connect InvalidArgument)
