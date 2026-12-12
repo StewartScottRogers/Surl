@@ -50,6 +50,7 @@ internal static class SurlServerArguments
         PrivacyPassArguments.ThrowIfMisused(options);
         ObliviousHttpArguments.ThrowIfMisused(options);
         ThrowIfOtlpMisused(options);
+        ResumableUploadArguments.ThrowIfMisused(options);
         CompressionDictionaryArguments.ThrowIfMisused(options);
         ThrowIfTlsVersionMisused(options.LowestTlsVersion, nameof(options.LowestTlsVersion));
         ThrowIfTlsVersionMisused(options.HighestTlsVersion, nameof(options.HighestTlsVersion));
@@ -224,6 +225,7 @@ internal static class SurlServerArguments
         AddFlag(arguments, options.WebDav, "--webdav");
         AddFlag(arguments, options.OtlpReceiver, "--otlp-receiver");
         AddValue(arguments, options.OtlpPathPrefix, "--otlp-path-prefix");
+        ResumableUploadArguments.Add(arguments, options);
         AddFlag(arguments, options.FollowSymlinks, "--follow-symlinks");
         AddFlag(arguments, options.ServeDotFiles, "--serve-dot-files");
         AddAuthentication(arguments, options);

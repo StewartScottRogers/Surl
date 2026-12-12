@@ -270,6 +270,23 @@ public sealed class SurlServerOptions
     /// </summary>
     public string? OtlpPathPrefix { get; set; }
 
+    /// <summary>
+    /// Makes the HTTP and HTTP/3 servers accept tus 1.0.0 and IETF draft resumable uploads (<c>--resumable-uploads</c>, ADR-0221; off by
+    /// default): a client creates an upload, appends to it in <c>PATCH</c>es, reads the offset with <c>HEAD</c> and resumes after a
+    /// break, and the finished file lands in the content store. Needs <see cref="AllowUploads"/>; without it, start throws an
+    /// <see cref="ArgumentException"/>. Uploads in progress are read, seeded and cancelled through the <c>uploads</c> store with
+    /// <see cref="SurlServer.RunStoreOperationAsync"/>, and a test breaks one on purpose with
+    /// <see cref="SurlFault.AfterReceivedBytes"/> on a <c>drop</c> rule scoped to <c>command=PATCH</c>.
+    /// </summary>
+    public bool ResumableUploads { get; set; }
+
+    /// <summary>
+    /// Seconds an upload may lie untouched before it expires (<c>--resumable-upload-lifetime</c>, ADR-0221), from 1 to 604800;
+    /// <see langword="null"/> is the default, 3600. Needs <see cref="ResumableUploads"/>; a value outside the range, or one given
+    /// without it, is an <see cref="ArgumentException"/> at start.
+    /// </summary>
+    public int? ResumableUploadLifetimeSeconds { get; set; }
+
     /// <summary>Follows links that stay in the served root (<c>--follow-symlinks</c>); off by default.</summary>
     public bool FollowSymlinks { get; set; }
 

@@ -516,6 +516,86 @@ public sealed class StartServerToolTests
         StringAssert.Contains(sent, "listed.txt");
     }
 
+
+    /// <summary>
+    /// The path the HTTP server hosts an Oblivious HTTP gateway at (<c>--ohttp-gateway</c>, ADR-0215 decision 3), such as
+    /// <c>/gateway</c>: it serves its key configuration on <c>GET</c> and opens a sealed request on <c>POST</c>, answering it from this
+    /// instance. <see langword="null"/>, the default, hosts none. A path <c>surl</c> would refuse refuses the start.
+    /// </summary>
+    public string? OhttpGatewayPath { get; set; }
+
+    /// <summary>
+    /// The Oblivious HTTP relays the HTTP server hosts (<c>--ohttp-relay</c>, ADR-0215 decision 4), one option each, at most 16: a sealed
+    /// request posted at a relay's path is forwarded to its gateway and the answer returned. A relay reaches loopback only, as the
+    /// origin connector's allowed-origin rule allows, unless <c>--proxy-allow-origin</c> in <see cref="AdditionalArguments"/> widens it.
+    /// None by default. May not hold null.
+    /// </summary>
+    public IList<SurlObliviousRelay> OhttpRelays { get; } = [];
+
+    /// <summary>
+    /// The gateway's X25519 private key as 64 hexadecimal digits (<c>--ohttp-key</c>), held in memory: Surl.Api writes no file and the
+    /// key is never written to <see cref="Log"/>, an event or any exception text. <see langword="null"/>, the default, makes a key at
+    /// start, or from <see cref="OhttpSeed"/> when that is given. Needs <see cref="OhttpGatewayPath"/>; an empty value is an
+    /// <see cref="ArgumentException"/>, a key <c>surl</c> would refuse refuses the start naming only the in-memory file.
+    /// </summary>
+    public string? OhttpKey { get; set; }
+
+    /// <summary>
+    /// Makes the gateway key (unless <see cref="OhttpKey"/> gives it) and every response nonce repeatable (<c>--ohttp-seed</c>, ADR-0215
+    /// decision 8), from 0 to 2^63-1; a value <c>surl</c> would refuse refuses the start. A seeded key is guessable, so this is a security
+    /// loosening and warns on <see cref="Log"/>. Needs <see cref="OhttpGatewayPath"/>.
+    /// </summary>
+    public long? OhttpSeed { get; set; }
+
+    /// <summary>
+    /// Whether every relay to an <c>https</c> gateway trusts any certificate (<c>--ohttp-relay-insecure</c>); a security loosening that
+    /// warns on <see cref="Log"/>. <see langword="false"/>, the default, checks the certificate. Needs an <see cref="OhttpRelays"/> entry
+    /// with an <c>https</c> gateway URL.
+    /// </summary>
+    public bool OhttpRelayInsecure { get; set; }
+    // BL-2727 (ADR-0221): --resumable-uploads and a --fault with after-received-bytes travel in start_server's arguments; get_exchanges
+    // shows the creation, the dropped PATCH, the HEAD and the resumed PATCH.
+    [TestMethod]
+    public async Task StartServer_ResumableUploadsInArguments_ShowsTheCreationTheDroppedPatchAndTheResumedPatchInGetExchanges()
+    {
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://127.0.0.1:0"], "arguments": ["--allow-anonymous", "--allow-uploads", "--resumable-uploads", "--fault", "drop;after-received-bytes=4;command=PATCH;times=1"]}""",
+            TestContext.CancellationToken);
+
+        var created = await ServeUploadRequestAsync(host, "POST /report.bin HTTP/1.1\r\nHost: x\r\nTus-Resumable: 1.0.0\r\nUpload-Length: 10\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        var location = created.Split("\r\n").Single(line => line.StartsWith("Location:", StringComparison.OrdinalIgnoreCase))["Location:".Length..].Trim();
+        var broken = await ServeUploadRequestAsync(host, PatchText(location, 0, "0123456789"));
+        var head = await ServeUploadRequestAsync(host, $"HEAD {location} HTTP/1.1\r\nHost: x\r\nTus-Resumable: 1.0.0\r\nConnection: close\r\n\r\n");
+        var resumed = await ServeUploadRequestAsync(host, PatchText(location, 4, "456789"));
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        StringAssert.StartsWith(created, "HTTP/1.1 201 ");
+        Assert.AreEqual(string.Empty, broken);
+        StringAssert.Contains(head, "Upload-Offset: 4");
+        StringAssert.StartsWith(resumed, "HTTP/1.1 204 ");
+        StringAssert.Contains(resumed, "Upload-Offset: 10");
+        var received = exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray()
+            .Select(exchange => string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+                .Where(chunk => chunk.GetProperty("direction").GetString() == "received")
+                .Select(chunk => chunk.GetProperty("data").GetString())).Split(' ')[0])
+            .ToArray();
+        CollectionAssert.AreEqual(new[] { "POST", "PATCH", "HEAD", "PATCH" }, received);
+    }
+
+    private static string PatchText(string location, int offset, string body) =>
+        $"PATCH {location} HTTP/1.1\r\nHost: x\r\nTus-Resumable: 1.0.0\r\nContent-Type: application/offset+octet-stream\r\nUpload-Offset: {offset}\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}";
+
+    private async Task<string> ServeUploadRequestAsync(McpTestHost host, string requestText)
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(requestText));
+        host.Seams.ListenerFactory.Accept("http", connection);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        return Encoding.ASCII.GetString(connection.WrittenToClient);
+    }
+
     // BL-2647 (ADR-0212): --otlp-receiver travels in start_server's arguments; run_store_operation reads the posted span.
     [TestMethod]
     public async Task StartServer_OtlpReceiverInArguments_AnswersAnExportAndRunStoreOperationReadsTheSpan()

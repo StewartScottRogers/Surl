@@ -159,6 +159,11 @@ measures it by name.
   naming `OtlpPathPrefix`. The login still applies, so a test sets `AllowAnonymous`. A test reads what was posted with `RunStoreOperationAsync(new StoreName("otlp"), "read_spans" | "read_metrics" | "read_logs" | "list_exports", ...)`
   and waits with `WaitForEventAsync` on a `StoreChangedEvent` of store `otlp`. `start_server` takes both options in `arguments`, with no new field. Tests: `SurlServerTests.Otlp.cs`,
   `SurlServerArgumentsTests.Otlp.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
+- Resumable uploads (BL-2727, ADR-0221 decision 11; `ResumableUploadArguments`): `SurlServerOptions.ResumableUploads` (`bool`, `--resumable-uploads`, off by default) makes the HTTP and HTTP/3 servers accept tus 1.0.0 and draft resumable uploads
+  and registers the `uploads` store, and `ResumableUploadLifetimeSeconds` (`int?`, 1 to 604800, `--resumable-upload-lifetime`) sets how long an untouched upload lives; composed after `--otlp-path-prefix`. `ResumableUploads` without `AllowUploads`, a lifetime
+  without `ResumableUploads` or one out of range is an `ArgumentException` naming the property. A test breaks an append on purpose with `SurlFault.DropConnection() with { AfterReceivedBytes = 4, Command = "PATCH", Times = 1 }` (BL-2813; the recipe's
+  `after-bytes` counts bytes sent and is refused with `command`), reads the offset with `HEAD`, resumes with a `PATCH`, and reads the finished file with `Files.ReadAsync`; `RunStoreOperationAsync(new StoreName("uploads"), "list_uploads" | "read_upload" | "seed_upload" | "cancel_upload", ...)` reaches uploads in progress.
+  `start_server` takes both options and `--fault` in `arguments`, with no new field. Tests: `SurlServerTests.ResumableUploads.cs`, `SurlServerArgumentsTests.ResumableUploads.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
 - Seeds (BL-2612, ADR-0201 amendment 2026-12-11): `SurlServerOptions.Seeds` is an `IList<string>`, each item a `--seed`
   value (`routes:add_route;method=POST;path=/graphql;...`) composed once per item after `--set-cookie` and before
   `--log-level`; seeds in `AdditionalArguments` apply after these. A null item is an `ArgumentException`, every other
