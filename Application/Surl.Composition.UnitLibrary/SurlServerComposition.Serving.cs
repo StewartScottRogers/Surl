@@ -54,7 +54,9 @@ public static partial class SurlServerComposition
         Surl.WebDav.PropfindAnswerer? webDav = null,
         ServerSentEventStreams? eventStreams = null,
         ResumableUploads? resumableUploads = null,
-        Surl.Protocol.Http.DpopRequirement? dpop = null)
+        Surl.Protocol.Http.DpopRequirement? dpop = null,
+        Surl.Protocol.Http.PrivacyPassIssuerEndpoint? privacyPassIssuer = null,
+        Surl.Protocol.Http.PrivacyPassOriginRequirement? privacyPassOrigin = null)
     {
         ServerTlsComposition tls;
         try
@@ -83,10 +85,10 @@ public static partial class SurlServerComposition
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
-            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop)]
+            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop, privacyPassIssuer, privacyPassOrigin)]
             : servers;
         return new SurlServerStart(
-            null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints));
+            null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints) { PrivacyPassIssuer = privacyPassIssuer });
     }
 
     // --http3: the HTTP/3 server on every https listen URL's UDP side, sharing the scheme with the
@@ -104,7 +106,9 @@ public static partial class SurlServerComposition
         Surl.WebDav.PropfindAnswerer? webDav,
         ServerSentEventStreams? eventStreams,
         ResumableUploads? resumableUploads = null,
-        Surl.Protocol.Http.DpopRequirement? dpop = null) =>
+        Surl.Protocol.Http.DpopRequirement? dpop = null,
+        Surl.Protocol.Http.PrivacyPassIssuerEndpoint? privacyPassIssuer = null,
+        Surl.Protocol.Http.PrivacyPassOriginRequirement? privacyPassOrigin = null) =>
         new(
             contentStore,
             policy,
@@ -121,6 +125,8 @@ public static partial class SurlServerComposition
             EventStreams = eventStreams,
             ResumableUploads = resumableUploads,
             Dpop = dpop,
+            PrivacyPassIssuer = privacyPassIssuer,
+            PrivacyPassOrigin = privacyPassOrigin,
         };
 
     /// <summary>The HTTP servers' own form of every <c>--add-header</c>, in command-line order (ADR-0209).</summary>

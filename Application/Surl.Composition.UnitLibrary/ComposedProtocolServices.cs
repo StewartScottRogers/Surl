@@ -350,6 +350,16 @@ public sealed class ComposedProtocolServices(
     public Surl.Protocol.Http.DpopRequirement? Dpop { get; init; }
 
     /// <summary>
+    /// Gets the Privacy Pass issuer (ADR-0224 decision 3) the HTTP server and the HTTP/3 server share; <see langword="null"/>, the default, without <c>--privacy-pass-issuer</c>.
+    /// </summary>
+    public Surl.Protocol.Http.PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; init; }
+
+    /// <summary>
+    /// Gets the Privacy Pass origin (ADR-0224 decision 4) the HTTP server and the HTTP/3 server share, one spent set between them; <see langword="null"/>, the default, without <c>--require-private-token</c>.
+    /// </summary>
+    public Surl.Protocol.Http.PrivacyPassOriginRequirement? PrivacyPassOrigin { get; init; }
+
+    /// <summary>
     /// Gets the event streams (ADR-0220), read from the <c>--sse</c> files at start, which the HTTP server and the HTTP/3 server
     /// share; <see langword="null"/>, the default, when <c>--sse</c> was not given.
     /// </summary>

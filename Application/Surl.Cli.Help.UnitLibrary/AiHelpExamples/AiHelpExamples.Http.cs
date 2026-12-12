@@ -104,6 +104,13 @@ public static partial class AiHelpExamples
             [ListeningOnHttp],
             [],
             ["curl -i -H \"Authorization: Bearer t0ken\" http://127.0.0.1:<port>/"]),
+        Serving(
+            "http",
+            "For a test: be a Privacy Pass issuer and need a private token at /hello.txt (RFC 9577, 9578)",
+            ["--privacy-pass-issuer", "--privacy-pass-seed", "7", "--require-private-token", "/hello.txt", HttpListenUrl],
+            [ListeningOnHttp, "privacy pass issuer key id FF9A01ABB1A1DE1DE688B6F40F3ADC89AB0A57A483C55635353E01F4D966B8A1"],
+            ["surl: warning: --privacy-pass-seed makes the Privacy Pass issuer key and minted tokens predictable"],
+            ["curl -i http://127.0.0.1:<port>/hello.txt", "curl -i http://127.0.0.1:<port>/.well-known/private-token-issuer-directory"]),
         Refused(
             "http",
             "HTTP/3 needs an https listen URL",

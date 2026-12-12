@@ -1247,6 +1247,8 @@ public sealed partial class AiHelpTextTests
             // Written by Surl.Composition's TcpForwardingComposition, whose tests pin them (BL-2665).
             "surl: warning: --allow-tcp-forwarding: a logged-in SSH client may open TCP connections to loopback",
             "surl: warning: --tcp-forwarding-destination <dest>: a logged-in SSH client may also open TCP connections to <dest>",
+            // Written by Surl.Composition's PrivacyPassComposition, whose tests pin it (BL-2750).
+            "surl: warning: --privacy-pass-seed makes the Privacy Pass issuer key and minted tokens predictable",
             // Written by Surl.Composition's AccountGroupExpansion, whose tests pin each (BL-646).
             "surl: (2) option --group: member <member> names no account or group",
             "surl: (2) option --group: group <name> includes itself",

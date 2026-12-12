@@ -42,6 +42,8 @@ internal static class CommandLinePathMembers
         new(nameof(SurlCommandLine.WireGuardPrivateKeyFile), "--wireguard-private-key", commandLine => OneOrNone(commandLine.WireGuardPrivateKeyFile)),
         new(nameof(SurlCommandLine.WireGuardPresharedKeys), "--wireguard-preshared-key", commandLine => commandLine.WireGuardPresharedKeys.Select(key => key.File)),
         new(nameof(SurlCommandLine.OdohKeyFile), "--odoh-key", commandLine => OneOrNone(commandLine.OdohKeyFile)),
+        new(nameof(SurlCommandLine.PrivacyPassKeyFile), "--privacy-pass-key", commandLine => OneOrNone(commandLine.PrivacyPassKeyFile)),
+        new(nameof(SurlCommandLine.PrivacyPassTokenKeyFile), "--privacy-pass-token-key", commandLine => OneOrNone(commandLine.PrivacyPassTokenKeyFile)),
     ];
 
     /// <summary>
@@ -89,6 +91,11 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.OdohSeed),
         nameof(SurlCommandLine.OdohProxyInsecure),
         nameof(SurlCommandLine.DpopRequired),
+        nameof(SurlCommandLine.PrivacyPassIssuer),
+        nameof(SurlCommandLine.PrivacyPassIssuerPath),
+        nameof(SurlCommandLine.PrivacyPassIssuerName),
+        nameof(SurlCommandLine.PrivacyPassSeed),
+        nameof(SurlCommandLine.RequirePrivateTokenPaths),
         nameof(SurlCommandLine.DeliveredTo),
         nameof(SurlCommandLine.DnsTransports),
         nameof(SurlCommandLine.KafkaFetchCompression),

@@ -100,14 +100,14 @@ public sealed class AiHelpFactsTests
     }
 
     [TestMethod]
-    public void LoosensSecurityForTestsOnly_IsExactlyTheEighteenTestingOptions()
+    public void LoosensSecurityForTestsOnly_IsExactlyTheNineteenTestingOptions()
     {
         var testing = CommandLineOptions.All
             .Where(option => option.Help.Categories.Contains("testing") && option.Help.Categories.Contains("security"))
             .ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "allow-anonymous", "allow-plaintext-auth", "auth", "az-plaintext", "control", "control-token-file", "fault", "gs-plaintext", "oci-plaintext", "oauth2-seed", "s3-plaintext", "self-signed", "throwaway-hostkey", "webdav", "wireguard-accept-any-peer", "wireguard-seed", "odoh-seed", "odoh-proxy-insecure" },
+            new[] { "allow-anonymous", "allow-plaintext-auth", "auth", "az-plaintext", "control", "control-token-file", "fault", "gs-plaintext", "oci-plaintext", "oauth2-seed", "s3-plaintext", "self-signed", "throwaway-hostkey", "webdav", "wireguard-accept-any-peer", "wireguard-seed", "odoh-seed", "odoh-proxy-insecure", "privacy-pass-seed" },
             testing.Select(option => option.LongName).ToArray());
         foreach (var option in testing)
         {

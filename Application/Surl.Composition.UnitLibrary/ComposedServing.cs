@@ -5,6 +5,7 @@ using Surl.Core;
 using Surl.Networking;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
+using Surl.Protocol.Http;
 
 namespace Surl.Composition;
 
@@ -31,6 +32,9 @@ public sealed class ComposedServing : IAsyncDisposable
     private readonly IDisposable? dataDirectoryLock;
     private readonly SeededIdentifierRandom? seededIdentifiers;
     private readonly BoundProxyEndPoints boundProxyEndPoints;
+
+    /// <summary>The Privacy Pass issuer this instance hosts (ADR-0224), whose key ID the status line names when the key was made at start; <see langword="null"/> without one.</summary>
+    internal PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; init; }
 
     internal ComposedServing(
         SurlCommandLine commandLine,
@@ -207,6 +211,15 @@ public sealed class ComposedServing : IAsyncDisposable
     private TextWriter StatusOutputOf(SurlServingOutputs outputs) =>
         commandLine.LogLevel >= LogLevel.Info ? outputs.StatusOutput : TextWriter.Null;
 
+    // The issuer's key ID, when the key was made at start and not read from a file (ADR-0224 decision 3), after the Listening on lines.
+    private void WriteKeyIdLine(TextWriter statusOutput)
+    {
+        if (PrivacyPassComposition.FormatKeyIdLine(PrivacyPassIssuer, authentication.PrivacyPassKeys) is { } line)
+        {
+            statusOutput.WriteLine(line);
+        }
+    }
+
     private Task<SurlServingOutcome> ServeProtocolsAsync(
         IListenerFactory listenerFactory,
         SurlServingOutputs outputs,
@@ -217,7 +230,11 @@ public sealed class ComposedServing : IAsyncDisposable
             listenerFactory,
             new ListenerStatusLine(StatusOutputOf(outputs)),
             commandLine.ListenUrls.Count,
-            allListenersBound,
+            listenUrls =>
+            {
+                WriteKeyIdLine(StatusOutputOf(outputs));
+                allListenersBound(listenUrls);
+            },
             listenUrl => WriteHttp3Note(listenUrl, outputs.Log))
         {
             ListenUrlBound = boundProxyEndPoints.Record,
@@ -351,6 +368,7 @@ public sealed class ComposedServing : IAsyncDisposable
         TcpForwardingComposition.WriteLooseningWarnings(commandLine, log);
         OAuth2Composition.WriteLooseningWarnings(commandLine, log);
         ObliviousDohComposition.WriteLooseningWarnings(commandLine, log);
+        PrivacyPassComposition.WriteLooseningWarning(commandLine, log);
         WebDavComposition.WriteLooseningWarning(commandLine, log);
         VmSocketComposition.WriteLooseningWarning(commandLine, log);
 

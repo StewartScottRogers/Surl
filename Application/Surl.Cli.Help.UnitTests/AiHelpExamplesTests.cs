@@ -18,7 +18,7 @@ public sealed class AiHelpExamplesTests
         string[] topics =
         [
             "overview", "listen-urls", "listen-urls", "surl", "surl", "surl", "surl", "surl", "surl", "content", "content", "content", "content", "auth", "auth", "auth", "auth", "auth", "auth", "auth", "mail", "mail", "messages", "proxy", "proxy", "testing", "testing", "testing", "testing", "tls", "tls", "tls", "tls",
-            "logging", "limits", "amqp", "amqp1", "azure-storage", "azure-storage", "coap", "dict", "dns", "dns", "dns", "ftp", "gopher", "grpc", "gs", "gs", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "imap", "kafka", "ldap", "masque", "mcp", "mcp", "mqtt", "mqtt5", "nats", "oci", "oci", "pop3", "redis", "rtsp", "s3", "s3", "smb", "smtp", "signalr", "socketio", "socks", "socks", "ssh", "ssh", "stomp", "telnet", "telnet", "tftp",
+            "logging", "limits", "amqp", "amqp1", "azure-storage", "azure-storage", "coap", "dict", "dns", "dns", "dns", "ftp", "gopher", "grpc", "gs", "gs", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "imap", "kafka", "ldap", "masque", "mcp", "mcp", "mqtt", "mqtt5", "nats", "oci", "oci", "pop3", "redis", "rtsp", "s3", "s3", "smb", "smtp", "signalr", "socketio", "socks", "socks", "ssh", "ssh", "stomp", "telnet", "telnet", "tftp",
             "websocket", "webtransport", "websocket", "xmpp", "xmpp", "extended", "control",
         ];
 
@@ -67,7 +67,10 @@ public sealed class AiHelpExamplesTests
                 expected = [.. expected, "Control endpoint listening on " + Surl.Output.ListenerStatusLine.FormatBoundListenUrl(controlListenUrl.WithBoundPort(boundPort)).Replace(":49731/", ":<port>/", StringComparison.Ordinal)];
             }
 
-            CollectionAssert.AreEqual(expected, example.Output.ToArray(), example.Title);
+            // An issuer with a key made at start names its key ID after the other status lines (BL-2750); the ID is not a function of this test.
+            var keyIdLines = example.Output.Where(line => line.StartsWith("privacy pass issuer key id ", StringComparison.Ordinal)).ToArray();
+            Assert.AreEqual(commandLine.PrivacyPassIssuer && commandLine.PrivacyPassKeyFile is null ? 1 : 0, keyIdLines.Length, example.Title);
+            CollectionAssert.AreEqual(expected, example.Output.Except(keyIdLines).ToArray(), example.Title);
             Assert.AreEqual(SurlExitCode.Ok, example.ExitCode, example.Title);
         }
     }

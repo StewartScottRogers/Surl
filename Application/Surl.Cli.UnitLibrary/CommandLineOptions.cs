@@ -168,6 +168,11 @@ internal static class CommandLineOptions
         + "starts twice with the same seed fetches the same configuration. It is not --random-seed, which never seeds a secret. "
         + "A seeded key can be guessed by anyone who knows the seed, so a start writes a warning.";
 
+    private const string PrivacyPassSeedExplanation =
+        "Makes the Privacy Pass issuer's key (unless --privacy-pass-key gives it) and the nonces of tokens a test mints come from the seed, "
+        + "so a test that starts twice with the same seed gets the same key, key ID and directory. It is not --random-seed, which never "
+        + "seeds a secret. A seeded key can be guessed by anyone who knows the seed, so a start writes a warning.";
+
     private const string OdohProxyInsecureExplanation =
         "Lets the Oblivious DoH proxy accept any certificate from its target, which is how it reaches a surl target served with "
         + "--self-signed. It is not the default because a proxy that trusts any certificate can be made to send sealed queries to an "
@@ -461,6 +466,22 @@ internal static class CommandLineOptions
                 OdohProxyInsecureExplanation)),
         Flag("dpop-required", null, negatable: true, (c, on) => c with { DpopRequired = on },
             new(null, "Take tokens only with a DPoP proof", ["auth", "http"], IsInShortList: false, Default: "off")),
+        Flag("privacy-pass-issuer", null, negatable: true, (c, on) => c with { PrivacyPassIssuer = on },
+            new(null, "Host a Privacy Pass issuer", ["auth", "http"], IsInShortList: false, Default: "off")),
+        WithArgument<string>("privacy-pass-issuer-path", null, PrivacyPassOptionReader.Path, (c, v) => c with { PrivacyPassIssuerPath = v },
+            new("<path>", "Path the issuer takes token requests at", ["auth", "http"], IsInShortList: false, Default: "/privacy-pass/token-request")),
+        WithArgument<string>("privacy-pass-issuer-name", null, PrivacyPassOptionReader.IssuerName, (c, v) => c with { PrivacyPassIssuerName = v },
+            new("<name>", "The issuer name in each challenge", ["auth", "http"], IsInShortList: false, Default: "the request's own host")),
+        WithArgument<string>("privacy-pass-key", null, OptionArgumentReader.Path, (c, v) => c with { PrivacyPassKeyFile = v },
+            new("<file>", "Privacy Pass issuer's private key (PEM)", ["auth", "http"], IsInShortList: false, Default: "a key made at start"))
+            with { ArgumentHoldsSecret = true },
+        WithArgument<string>("privacy-pass-token-key", null, OptionArgumentReader.Path, (c, v) => c with { PrivacyPassTokenKeyFile = v },
+            new("<file>", "Token key an origin trusts", ["auth", "http"], IsInShortList: false, Default: "the issuer's own key")),
+        WithArgument<long>("privacy-pass-seed", null, OptionArgumentReader.Seed, (c, v) => c with { PrivacyPassSeed = v },
+            new("<n>", "Repeatable Privacy Pass key (warns)", ["auth", "http", "security", "testing"], IsInShortList: false, Default: "random",
+                PrivacyPassSeedExplanation)),
+        WithArgument<string>(PrivacyPassOptionReader.RequireLongName, null, PrivacyPassOptionReader.Path, (c, v) => c with { RequirePrivateTokenPaths = [.. c.RequirePrivateTokenPaths, v] },
+            new("<path>", "Need a Privacy Pass token (repeatable)", ["auth", "http"], IsInShortList: false, Default: "no path needs one")),
         Flag("webdav", null, negatable: false, (c, _) => c with { WebDav = true },
             new(null, "Answer WebDAV PROPFIND (warns)", ["http", "security", "testing"], IsInShortList: false, Default: "off",
                 WebDavExplanation)),
