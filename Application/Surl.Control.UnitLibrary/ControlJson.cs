@@ -134,6 +134,8 @@ internal sealed record ControlEventJson
 
     public string? KeyId { get; init; }
 
+    public string? Thumbprint { get; init; }
+
     public string? Subprotocol { get; init; }
 
     public IReadOnlyList<string>? Offered { get; init; }

@@ -31,6 +31,7 @@ internal static class ControlEventKinds
         NameOfType(typeof(ObliviousRequestEvent)),
         NameOfType(typeof(ClientHintRuleAppliedEvent)),
         NameOfType(typeof(PeerRefusedEvent)),
+        NameOfType(typeof(DpopEvent)),
         NameOfType(typeof(PrivacyPassEvent)),
         NameOfType(typeof(WebSocketSubprotocolEvent)),
     };

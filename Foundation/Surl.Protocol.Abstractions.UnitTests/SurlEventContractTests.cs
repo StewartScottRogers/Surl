@@ -18,6 +18,7 @@ public sealed class SurlEventContractTests
                 nameof(ClientHintRuleAppliedEvent),
                 nameof(ConsumerGroupChangedEvent),
                 nameof(CookieReceivedEvent),
+                nameof(DpopEvent),
                 nameof(ExchangeBytesEvent),
                 nameof(ExchangeEndedEvent),
                 nameof(ExchangeStartedEvent),
