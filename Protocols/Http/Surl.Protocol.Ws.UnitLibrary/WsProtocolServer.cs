@@ -1,6 +1,7 @@
 using Surl.Content;
 using Surl.HttpMessage;
 using Surl.Protocol.Abstractions;
+using Surl.WebSocket;
 
 namespace Surl.Protocol.Ws;
 
@@ -35,7 +36,8 @@ namespace Surl.Protocol.Ws;
 /// <para>
 /// An upgrade that passes every check is answered <c>101 Switching Protocols</c> with
 /// <c>Date</c>, <c>Server: surl</c>, <c>Upgrade: websocket</c>, <c>Connection: Upgrade</c> and
-/// <c>Sec-WebSocket-Accept</c>. No subprotocol or extension is ever selected. Every refusal and
+/// <c>Sec-WebSocket-Accept</c>, and <c>Sec-WebSocket-Protocol</c> naming the one subprotocol chosen when the
+/// client offered one the server speaks (ADR-0225 decision 2); no extension is ever selected. Every refusal and
 /// every <c>101</c> is noted in the exchange log (decision 9).
 /// </para>
 /// <para>
@@ -64,6 +66,10 @@ public sealed class WsProtocolServer : IConnectionProtocolServer, IExchangeBytes
 
     private readonly bool echoesMessages;
 
+    private readonly WebSocketSubprotocolSet subprotocols;
+
+    private readonly bool requiresSubprotocol;
+
     /// <summary>
     /// Creates a WebSocket server that upgrades requests for paths in
     /// <paramref name="contentStore"/> that <paramref name="authenticationPolicy"/> lets in
@@ -89,13 +95,34 @@ public sealed class WsProtocolServer : IConnectionProtocolServer, IExchangeBytes
     /// </param>
     /// <param name="echoesMessages">Whether every upgrade echoes client messages instead of sending its path.</param>
     public WsProtocolServer(ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, bool echoesMessages)
+        : this(contentStore, authenticationPolicy, echoesMessages, new WebSocketSubprotocolSet([]), requiresSubprotocol: false)
+    {
+    }
+
+    /// <summary>
+    /// Creates a WebSocket server that also speaks <paramref name="subprotocols"/> (ADR-0225
+    /// decision 2): an upgrade whose <c>Sec-WebSocket-Protocol</c> offer lists one of them gets the
+    /// first the client lists, named in the <c>101</c>, and that subprotocol's session answers every
+    /// client message instead of the file or the echo. An offer that lists none gets the <c>101</c>
+    /// with no <c>Sec-WebSocket-Protocol</c> field, as a server with none does. A field that is
+    /// not a list of tokens is refused <c>400</c>.
+    /// </summary>
+    /// <param name="contentStore">The content store every request path is looked up in when the server does not echo.</param>
+    /// <param name="authenticationPolicy">Judges every upgrade request.</param>
+    /// <param name="echoesMessages">Whether an upgrade that chooses no subprotocol echoes client messages instead of sending its path.</param>
+    /// <param name="subprotocols">The subprotocols served; empty for none.</param>
+    /// <param name="requiresSubprotocol">Whether an upgrade whose offer names none served is refused <c>400</c> (<c>--ws-subprotocol-required</c>).</param>
+    public WsProtocolServer(ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, bool echoesMessages, WebSocketSubprotocolSet subprotocols, bool requiresSubprotocol)
     {
         ArgumentNullException.ThrowIfNull(contentStore);
         ArgumentNullException.ThrowIfNull(authenticationPolicy);
+        ArgumentNullException.ThrowIfNull(subprotocols);
 
         this.contentStore = contentStore;
         this.authenticationPolicy = authenticationPolicy;
         this.echoesMessages = echoesMessages;
+        this.subprotocols = subprotocols;
+        this.requiresSubprotocol = requiresSubprotocol;
     }
 
     /// <summary>
@@ -128,7 +155,7 @@ public sealed class WsProtocolServer : IConnectionProtocolServer, IExchangeBytes
 
         var reader = new HttpConnectionReader(connection, context.Limits.MaxRequestHeadBytes);
         var authenticationSession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
-        var responder = new WebSocketUpgradeResponder(connection, reader, context, contentStore, authenticationSession, echoesMessages);
+        var responder = new WebSocketUpgradeResponder(connection, reader, context, contentStore, authenticationSession, echoesMessages, subprotocols, requiresSubprotocol);
         var isFirstHead = true;
         var keepsConnectionOpen = true;
 

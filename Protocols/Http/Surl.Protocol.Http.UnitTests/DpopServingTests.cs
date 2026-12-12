@@ -172,6 +172,72 @@ public sealed class DpopServingTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_AProviderTokenBoundToTheProofsKey_IsServedWhateverDpopBindNames()
+    {
+        var requirement = Requirement(out var clock, bound: ["x".PadRight(43, 'A')]);
+        var provider = ProviderWithToken("bound-token", Thumbprint(), clock);
+
+        var (written, _) = await ServeHttp1Async(Get("DPoP bound-token", Proof(token: "bound-token")), requirement, clock, provider: provider);
+
+        StringAssert.StartsWith(written, "HTTP/1.1 200 ");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AProviderTokenBoundToAnotherKeyThanTheProofs_IsInvalidTokenAndPublishesTokenKeyMismatch()
+    {
+        var requirement = Requirement(out var clock);
+        var provider = ProviderWithToken("bound-token", "x".PadRight(43, 'A'), clock);
+
+        var (written, events) = await ServeHttp1Async(Get("DPoP bound-token", Proof(token: "bound-token")), requirement, clock, provider: provider);
+
+        StringAssert.StartsWith(written, "HTTP/1.1 401 ");
+        StringAssert.Contains(written, "error=\"invalid_token\"");
+        Assert.AreEqual("token-key-mismatch", events.Events.OfType<DpopEvent>().Single(item => item.Action == DpopEvent.TokenRefused).Reason);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AProviderTokenWithNoKey_IsServedWithAProofOfAnyKey()
+    {
+        var requirement = Requirement(out var clock);
+        var provider = ProviderWithToken("plain-token", null, clock);
+
+        var (written, _) = await ServeHttp1Async(Get("DPoP plain-token", Proof(token: "plain-token")), requirement, clock, provider: provider);
+
+        StringAssert.StartsWith(written, "HTTP/1.1 200 ");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ATokenEndpointRequestWithAProof_IssuesATokenTheFileIsThenServedForOnlyWithThatKeysProof()
+    {
+        var requirement = Requirement(out var clock);
+        var provider = ProviderOverTokenEndpoint(requirement, clock);
+
+        var (issued, _) = await ServeHttp1Async(TokenRequest(TokenProof("tj1")), requirement, clock, provider: provider);
+        var token = Regex(issued, "\"access_token\":\"([^\"]+)\"");
+        var (served, _) = await ServeHttp1Async(Get("DPoP " + token, Proof(token: token)), requirement, clock, provider: provider);
+        using var other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var (refused, _) = await ServeHttp1Async(Get("DPoP " + token, ProofBy(other, token)), requirement, clock, provider: provider);
+
+        StringAssert.StartsWith(issued, "HTTP/1.1 200 ");
+        StringAssert.Contains(issued, "\"token_type\":\"DPoP\"");
+        StringAssert.StartsWith(served, "HTTP/1.1 200 ");
+        StringAssert.Contains(refused, "error=\"invalid_token\"");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ATokenEndpointRequestWithNoncesOnAndNoNonce_IsAskedForTheAuthorizationServersNonce()
+    {
+        var requirement = Requirement(out var clock, nonces: true);
+        var provider = ProviderOverTokenEndpoint(requirement, clock);
+
+        var (refused, _) = await ServeHttp1Async(TokenRequest(TokenProof("tj1")), requirement, clock, provider: provider);
+
+        StringAssert.StartsWith(refused, "HTTP/1.1 400 ");
+        StringAssert.Contains(refused, "\"error\":\"use_dpop_nonce\"");
+        Assert.AreEqual(requirement.Nonces!.Current(DpopNonceLabel.AuthorizationServer), Regex(refused, "DPoP-Nonce: ([^\r]+)\r\n"));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_NoncesOn_FirstRequestIsAskedForANonceAndTheRetryIsServed()
     {
         var requirement = Requirement(out var clock, nonces: true);
@@ -326,6 +392,140 @@ public sealed class DpopServingTests
         Assert.IsNotNull(h3);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_ValidProof_PublishesProofAcceptedAndOneWrittenChangeToTheDpopStore()
+    {
+        var requirement = Requirement(out _);
+        var proof = Proof();
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP " + Token, proof), requirement);
+
+        var accepted = events.Events.OfType<DpopEvent>().Single();
+        var change = events.Events.OfType<StoreChangedEvent>().Single();
+        Assert.AreEqual(DpopEvent.ProofAccepted, accepted.Action);
+        Assert.AreEqual("/file.txt", accepted.Path);
+        Assert.AreEqual(Thumbprint(), accepted.Thumbprint);
+        Assert.AreEqual(string.Empty, accepted.Reason);
+        Assert.IsNotNull(accepted.ExchangeId);
+        Assert.AreEqual(new StoreName("dpop"), change.Store);
+        Assert.AreEqual((StoreChangeName)StoreChange.Written, change.Change);
+        Assert.AreEqual("proofs/1", change.Name);
+        Assert.AreEqual(accepted.ExchangeId, change.ExchangeId);
+        AssertHoldsNoSecret(events, proof);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ProofWithAQueryOnTheTarget_PublishesThePathWithoutTheQuery()
+    {
+        var requirement = Requirement(out _);
+        var request = Ascii("GET /file.txt?x=1 HTTP/1.1\r\nHost: 127.0.0.1:18050\r\nAuthorization: DPoP " + Token + "\r\nDPoP: " + Proof() + "\r\n\r\n");
+
+        var (_, events) = await ServeHttp1Async(request, requirement);
+
+        Assert.AreEqual("/file.txt", events.Events.OfType<DpopEvent>().Single().Path);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_BearerToken_PublishesTokenRefusedBearerNotAllowed()
+    {
+        var requirement = Requirement(out _);
+
+        var (_, events) = await ServeHttp1Async(Get("Bearer " + Token), requirement);
+
+        var refused = events.Events.OfType<DpopEvent>().Single();
+        Assert.AreEqual(DpopEvent.TokenRefused, refused.Action);
+        Assert.AreEqual("bearer-not-allowed", refused.Reason);
+        Assert.AreEqual(string.Empty, refused.Thumbprint);
+        AssertHoldsNoSecret(events);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoSchemeOfDpop_PublishesNoDpopEvent()
+    {
+        var requirement = Requirement(out _);
+
+        var (_, events) = await ServeHttp1Async(Get(null), requirement);
+
+        Assert.IsEmpty(events.Events.OfType<DpopEvent>());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoProof_PublishesProofRefusedWithItsReasonName()
+    {
+        var requirement = Requirement(out _);
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP " + Token), requirement);
+
+        var refused = events.Events.OfType<DpopEvent>().Single();
+        Assert.AreEqual(DpopEvent.ProofRefused, refused.Action);
+        Assert.AreEqual("proof-missing", refused.Reason);
+        Assert.IsEmpty(events.Events.OfType<StoreChangedEvent>());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ReplayedProof_PublishesProofRefusedJtiReplayedAndNoSecondWrittenChange()
+    {
+        var requirement = Requirement(out _);
+        var proof = Proof();
+        await ServeHttp1Async(Get("DPoP " + Token, proof), requirement);
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP " + Token, proof), requirement);
+
+        var refused = events.Events.OfType<DpopEvent>().Single();
+        Assert.AreEqual("jti-replayed", refused.Reason);
+        Assert.IsEmpty(events.Events.OfType<StoreChangedEvent>());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_NoncesOnAndNoNonce_PublishesProofRefusedNonceRequiredThenNonceIssuedWithoutTheNonce()
+    {
+        var requirement = Requirement(out var clock, nonces: true);
+
+        var (written, events) = await ServeHttp1Async(Get("DPoP " + Token, Proof()), requirement, clock);
+
+        var published = events.Events.OfType<DpopEvent>().ToArray();
+        CollectionAssert.AreEqual(new[] { DpopEvent.ProofRefused, DpopEvent.NonceIssued }, published.Select(e => e.Action).ToArray());
+        Assert.AreEqual("nonce-required", published[0].Reason);
+        Assert.AreEqual(string.Empty, published[1].Reason);
+        AssertHoldsNoSecret(events, Regex(written, "DPoP-Nonce: ([^\r]+)\r\n"));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ValidProofForAnUnknownToken_PublishesTokenRefusedTokenUnknownWithTheKeysThumbprint()
+    {
+        var requirement = Requirement(out _);
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP wrong", Proof(token: "wrong")), requirement);
+
+        var refused = events.Events.OfType<DpopEvent>().Last();
+        Assert.AreEqual(DpopEvent.TokenRefused, refused.Action);
+        Assert.AreEqual("token-unknown", refused.Reason);
+        Assert.AreEqual(Thumbprint(), refused.Thumbprint);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ProofByAnotherKeyThanTheBoundOne_PublishesTokenRefusedTokenKeyMismatch()
+    {
+        var requirement = Requirement(out _, bound: ["x".PadRight(43, 'A')]);
+
+        var (_, events) = await ServeHttp1Async(Get("DPoP " + Token, Proof()), requirement);
+
+        var published = events.Events.OfType<DpopEvent>().ToArray();
+        CollectionAssert.AreEqual(new[] { DpopEvent.ProofAccepted, DpopEvent.TokenRefused }, published.Select(e => e.Action).ToArray());
+        Assert.AreEqual("token-key-mismatch", published[1].Reason);
+        Assert.AreEqual(Thumbprint(), published[1].Thumbprint);
+    }
+
+    private static void AssertHoldsNoSecret(RecordingSurlEventPublisher events, params string[] secrets)
+    {
+        foreach (var published in events.Events.OfType<DpopEvent>())
+        {
+            var text = string.Join("|", published.Action, published.Path, published.Thumbprint, published.Reason);
+            Assert.DoesNotContain(Token, text, StringComparison.Ordinal);
+            Assert.IsFalse(secrets.Any(secret => text.Contains(secret, StringComparison.Ordinal)));
+        }
+    }
+
     private static string Regex(string text, string pattern)
     {
         var match = System.Text.RegularExpressions.Regex.Match(text, pattern);
@@ -362,6 +562,48 @@ public sealed class DpopServingTests
 
     private string Thumbprint() => JsonWebKey.FromEcdsa(_key).Thumbprint();
 
+    private static Surl.OpenIdProvider.OpenIdProvider ProviderWithToken(string token, string? keyThumbprint, TimeProvider clock)
+    {
+        var tokens = new Surl.OpenIdProvider.OAuth2TokenBook(clock, new Surl.OpenIdProvider.CryptographicProviderRandom());
+        tokens.Seed(token, "app", "app", null, 600, keyThumbprint);
+        var clients = new Surl.OpenIdProvider.OAuth2ClientBook();
+        clients.Add("app", "s3cret");
+
+        return new Surl.OpenIdProvider.OpenIdProvider(new Surl.OpenIdProvider.ClientCredentialsTokenEndpoint(clients, tokens, 600), tokens);
+    }
+
+    private static Surl.OpenIdProvider.OpenIdProvider ProviderOverTokenEndpoint(DpopRequirement requirement, TimeProvider clock)
+    {
+        var tokens = new Surl.OpenIdProvider.OAuth2TokenBook(clock, new Surl.OpenIdProvider.CryptographicProviderRandom());
+        var clients = new Surl.OpenIdProvider.OAuth2ClientBook();
+        clients.Add("app", "s3cret");
+        var endpoint = new Surl.OpenIdProvider.ClientCredentialsTokenEndpoint(clients, tokens, 600, dpop: requirement.TokenEndpointBinding);
+
+        return new Surl.OpenIdProvider.OpenIdProvider(endpoint, tokens);
+    }
+
+    private static byte[] TokenRequest(string proof)
+    {
+        const string body = "grant_type=client_credentials";
+        var head = "POST /oauth2/token HTTP/1.1\r\nHost: 127.0.0.1:18050\r\nAuthorization: Basic YXBwOnMzY3JldA==\r\nContent-Type: application/x-www-form-urlencoded\r\n"
+            + "Content-Length: " + body.Length + "\r\nDPoP: " + proof + "\r\n\r\n";
+
+        return Ascii(head + body);
+    }
+
+    private string TokenProof(string jti) => SignedProof(_key, $"{{\"jti\":\"{jti}\",\"htm\":\"POST\",\"htu\":\"http://127.0.0.1:18050/oauth2/token\",\"iat\":{Now.ToUnixTimeSeconds()}}}");
+
+    private string ProofBy(ECDsa signer, string token) =>
+        SignedProof(signer, $"{{\"jti\":\"jti-{++_jti}\",\"htm\":\"GET\",\"htu\":\"{Url}\",\"iat\":{Now.ToUnixTimeSeconds()},\"ath\":\"{Base64Url.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(token)))}\"}}");
+
+    private static string SignedProof(ECDsa signer, string claims)
+    {
+        var header = "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":" + JsonWebKey.FromEcdsa(signer).ToJson() + "}";
+        var input = Base64Url.Encode(Encoding.UTF8.GetBytes(header)) + "." + Base64Url.Encode(Encoding.UTF8.GetBytes(claims));
+
+        return input + "." + Base64Url.Encode(signer.SignData(Encoding.ASCII.GetBytes(input), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+    }
+
     private string Proof(string? htu = null, string token = Token, string? nonce = null)
     {
         var claims = $"{{\"jti\":\"jti-{++_jti}\",\"htm\":\"GET\",\"htu\":\"{htu ?? Url}\",\"iat\":{Now.ToUnixTimeSeconds()},\"ath\":\"{Base64Url.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(token)))}\""
@@ -374,8 +616,8 @@ public sealed class DpopServingTests
     }
 
     private Task<(string Written, RecordingSurlEventPublisher Events)> ServeHttp1Async(
-        byte[] request, DpopRequirement requirement, ManualTimeProvider? clock = null, IReadOnlyList<string>? challenges = null) =>
-        ServeAsync(new HttpProtocolServer(Store(), Policy(challenges), false, []) { Dpop = requirement }, request, clock);
+        byte[] request, DpopRequirement requirement, ManualTimeProvider? clock = null, IReadOnlyList<string>? challenges = null, Surl.OpenIdProvider.OpenIdProvider? provider = null) =>
+        ServeAsync(new HttpProtocolServer(Store(), Policy(challenges), false, []) { Dpop = requirement, OpenIdProvider = provider }, request, clock);
 
     private async Task<(string Written, RecordingSurlEventPublisher Events)> ServeAsync(HttpProtocolServer server, byte[] request, ManualTimeProvider? clock = null)
     {

@@ -12,6 +12,14 @@ public sealed class CryptographicDpopRandom : IDpopRandom
     }
 
     /// <inheritdoc />
+    public IReadOnlyDictionary<DpopNonceLabel, long> Positions() => new Dictionary<DpopNonceLabel, long>();
+
+    /// <inheritdoc />
+    public void Restore(IReadOnlyDictionary<DpopNonceLabel, long> positions)
+    {
+    }
+
+    /// <inheritdoc />
     public void Restart()
     {
     }

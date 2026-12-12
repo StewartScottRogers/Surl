@@ -53,7 +53,7 @@ namespace Surl.Protocol.Ws;
 /// (ADR-0006 section 1); the maximum duration still ends its exchange.
 /// </para>
 /// </remarks>
-internal sealed class WebSocketExchange : IDisposable
+internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
 {
     /// <summary>The most payload bytes one frame surl sends holds (ADR-0071 decision 4).</summary>
     public const int MaxFramePayloadBytes = 65536;
@@ -103,6 +103,9 @@ internal sealed class WebSocketExchange : IDisposable
     // Cancels data frames and the CLOSE: with the exchange, or once they are given up on.
     private readonly CancellationTokenSource writeCancellation;
 
+    // The chosen subprotocol's session; null when the upgrade chose none.
+    private IWebSocketSubprotocolSession? session;
+
     // The client frame being read; null once the client closed its end or surl stopped reading.
     private Task<WebSocketFrameReadResult>? pendingRead;
 
@@ -141,11 +144,16 @@ internal sealed class WebSocketExchange : IDisposable
     /// Sends <paramref name="entry"/>, or echoes every client message when it is
     /// <see langword="null"/>, answering client frames throughout, then closes.
     /// </summary>
-    /// <param name="entry">The file or directory to send; <see langword="null"/> under <c>--ws-echo</c>.</param>
+    /// <param name="entry">The file or directory to send; <see langword="null"/> under <c>--ws-echo</c> or when a subprotocol was chosen.</param>
+    /// <param name="subprotocolSession">
+    /// The session of the subprotocol the upgrade chose, which then answers every client message
+    /// instead of an echo (ADR-0225 decision 2); <see langword="null"/> when none was chosen.
+    /// </param>
     /// <returns>A task that completes when the exchange is over.</returns>
     /// <exception cref="OperationCanceledException">The exchange was cancelled at shutdown, or during the lingering close.</exception>
-    public async Task RunAsync(WebSocketServedEntry? entry)
+    public async Task RunAsync(WebSocketServedEntry? entry, IWebSocketSubprotocolSession? subprotocolSession = null)
     {
+        session = subprotocolSession;
         StartReading();
         try
         {
@@ -177,12 +185,32 @@ internal sealed class WebSocketExchange : IDisposable
         messageTooBigDeadline?.Dispose();
     }
 
+    // Answers every client message until a CLOSE is decided: by the chosen subprotocol's session,
+    // or, when there is none, by sending the message back.
     private async Task EchoMessagesAsync()
     {
         while (closeFrame is null && pendingRead is { } read)
         {
             await AnswerAsync(await read, echoes: true);
         }
+    }
+
+    /// <inheritdoc/>
+    public Task SendTextAsync(string text)
+    {
+        var payload = Encoding.UTF8.GetBytes(text);
+
+        return SendMessageAsync(WebSocketOpcode.Text, payload.Length, InMemorySliceReader(payload), answersClientFramesBetween: false);
+    }
+
+    private Task AnswerCompleteMessageAsync(WebSocketMessage message, bool echoes)
+    {
+        if (session is not null)
+        {
+            return session.ReceiveMessageAsync(message, context.CancellationToken);
+        }
+
+        return echoes ? EchoAsync(message) : Task.CompletedTask;
     }
 
     private async Task SendEntryAsync(WebSocketServedEntry entry)
@@ -408,7 +436,7 @@ internal sealed class WebSocketExchange : IDisposable
             case WebSocketReassemblyOutcome.FragmentHeld:
                 return Task.CompletedTask;
             case WebSocketReassemblyOutcome.MessageComplete:
-                return echoes ? EchoAsync(step.Message!) : Task.CompletedTask;
+                return AnswerCompleteMessageAsync(step.Message!, echoes);
             case WebSocketReassemblyOutcome.ControlFrame:
                 return AnswerControlFrameAsync(step.ControlFrame!);
             case WebSocketReassemblyOutcome.ContinuationWithoutMessage:

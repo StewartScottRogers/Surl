@@ -55,4 +55,14 @@ public enum OAuth2Error
     /// <c>expired_token</c> (RFC 8628 section 3.5): the device code lived out its time.
     /// </summary>
     ExpiredToken,
+
+    /// <summary>
+    /// The <c>DPoP</c> proof sent with a token request is not valid (RFC 9449 section 5).
+    /// </summary>
+    InvalidDpopProof,
+
+    /// <summary>
+    /// The authorization server requires a nonce in the DPoP proof (RFC 9449 section 8).
+    /// </summary>
+    UseDpopNonce,
 }

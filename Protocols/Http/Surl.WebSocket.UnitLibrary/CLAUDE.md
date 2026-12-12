@@ -15,6 +15,12 @@ What it holds, all in namespace `Surl.WebSocket`, every type `public`:
   `WebSocketUpgradeAcceptance`, which builds the `101` and chooses a subprotocol from the
   server's own list (RFC 6455 section 4.2.2). It never refuses on a subprotocol and negotiates
   no extension.
+- The subprotocol seam (ADR-0225 decision 1): `IWebSocketSubprotocol` (a name and a session per
+  connection), `IWebSocketSubprotocolSession` (answers each client message; `RedactMessage`),
+  `WebSocketSubprotocolContext`, `IWebSocketMessageSender`, `WebSocketSubprotocolSet` (chooses the
+  first name in the client's order that is served) and `WebSocketSubprotocolOffer` (reads the
+  client's `Sec-WebSocket-Protocol` fields and says whether each element is a token). Which server
+  accepts a malformed offer, and what it does with a chosen subprotocol, is that server's decision.
 - The frame codec, written from RFC 6455 alone: `WebSocketFrameReader` (with
   `WebSocketFrameReadResult` and `WebSocketFrameReadOutcome`), `WebSocketFrameEncoder`,
   `WebSocketMessageReassembler` (with `WebSocketReassemblyStep` and

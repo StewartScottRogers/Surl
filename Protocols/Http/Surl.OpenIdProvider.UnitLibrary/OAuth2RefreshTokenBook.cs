@@ -36,8 +36,9 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
     /// <param name="clientId">The client the refresh token is for.</param>
     /// <param name="subject">Who the refresh token stands for.</param>
     /// <param name="scope">The scope granted, or <see langword="null"/>.</param>
+    /// <param name="keyThumbprint">The thumbprint of the DPoP key a public client's refresh token is bound to (RFC 9449 section 5), or <see langword="null"/> for an unbound one.</param>
     /// <returns>The refresh token, with its value.</returns>
-    public OAuth2IssuedRefreshToken Issue(string clientId, string subject, string? scope)
+    public OAuth2IssuedRefreshToken Issue(string clientId, string subject, string? scope, string? keyThumbprint = null)
     {
         var value = Convert.ToBase64String(random.NextBytes(ProviderRandomKind.RefreshToken, RefreshTokenByteCount))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -46,7 +47,7 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
         {
             id = "refresh-" + (++issuedCount).ToString(System.Globalization.CultureInfo.InvariantCulture);
             entriesByValueHash[HashValue(value)] = new RefreshEntry(
-                id, clientId, subject, scope, timeProvider.GetUtcNow().AddSeconds(lifetimeSeconds), IsSpentOrRevoked: false);
+                id, clientId, subject, scope, timeProvider.GetUtcNow().AddSeconds(lifetimeSeconds), IsSpentOrRevoked: false, keyThumbprint);
         }
 
         Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, NameOf(clientId, id)));
@@ -61,15 +62,16 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
     /// <param name="value">The refresh token as the client sent it.</param>
     /// <param name="clientId">The authenticated client presenting it.</param>
     /// <param name="requestedScope">The scope asked for, or <see langword="null"/> to keep the scope granted.</param>
+    /// <param name="proofThumbprint">The thumbprint of the key of the DPoP proof sent with the request, or <see langword="null"/> when none was; a refresh token bound to a key is invalid without a proof by that key, and is not spent by one.</param>
     /// <returns>Whether it was spent and, if so, who it stood for and with what scope.</returns>
-    public OAuth2RefreshRedemption Redeem(string value, string clientId, string? requestedScope)
+    public OAuth2RefreshRedemption Redeem(string value, string clientId, string? requestedScope, string? proofThumbprint = null)
     {
         string id;
         OAuth2RefreshRedemption redemption;
         lock (gate)
         {
             var key = HashValue(value);
-            if (!entriesByValueHash.TryGetValue(key, out var entry) || !IsLiveFor(entry, clientId))
+            if (!entriesByValueHash.TryGetValue(key, out var entry) || !IsLiveFor(entry, clientId) || !IsPresentedByItsKey(entry, proofThumbprint))
             {
                 return OAuth2RefreshRedemption.Invalid;
             }
@@ -143,7 +145,8 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
                     pair.Value.Subject,
                     pair.Value.Scope,
                     (int)Math.Max(0, Math.Ceiling((pair.Value.ExpiresAt - now).TotalSeconds)),
-                    pair.Value.IsSpentOrRevoked))
+                    pair.Value.IsSpentOrRevoked,
+                    pair.Value.KeyThumbprint))
                 .OrderBy(record => IdNumber(record.Id))
                 .ToList();
 
@@ -164,7 +167,7 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
             foreach (var record in snapshot.RefreshTokens)
             {
                 entriesByValueHash[record.ValueSha256] = new RefreshEntry(
-                    record.Id, record.ClientId, record.Subject, record.Scope, now.AddSeconds(record.RemainingSeconds), record.IsSpentOrRevoked);
+                    record.Id, record.ClientId, record.Subject, record.Scope, now.AddSeconds(record.RemainingSeconds), record.IsSpentOrRevoked, record.KeyThumbprint);
             }
 
             issuedCount = snapshot.IssuedCount;
@@ -178,11 +181,15 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
     private static bool IsWithin(string requestedScope, string? grantedScope) =>
         grantedScope is not null && requestedScope.Split(' ').All(grantedScope.Split(' ').Contains);
 
+    // A refresh token bound to a key (RFC 9449 section 5) is redeemed only with a proof by that key; an unbound one needs none.
+    private static bool IsPresentedByItsKey(RefreshEntry entry, string? proofThumbprint) =>
+        entry.KeyThumbprint is null || string.Equals(entry.KeyThumbprint, proofThumbprint, StringComparison.Ordinal);
+
     private bool IsLiveFor(RefreshEntry entry, string clientId) =>
         entry.ClientId == clientId && !entry.IsSpentOrRevoked && timeProvider.GetUtcNow() < entry.ExpiresAt;
 
     private static string HashValue(string value) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
-    private sealed record RefreshEntry(string Id, string ClientId, string Subject, string? Scope, DateTimeOffset ExpiresAt, bool IsSpentOrRevoked);
+    private sealed record RefreshEntry(string Id, string ClientId, string Subject, string? Scope, DateTimeOffset ExpiresAt, bool IsSpentOrRevoked, string? KeyThumbprint);
 }

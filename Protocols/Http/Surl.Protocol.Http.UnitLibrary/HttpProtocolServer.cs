@@ -356,7 +356,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
 
         var policySession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
         var providerSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
-        var authenticationSession = Dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, Dpop, context);
+        var authenticationSession = Dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, Dpop, context, OpenIdProvider);
         var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer, webDavState: WebDavState), connection, context);
         if (connection.TlsSession is { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
         {

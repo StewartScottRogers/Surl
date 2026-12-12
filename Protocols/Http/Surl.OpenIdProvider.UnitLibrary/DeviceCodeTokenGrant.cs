@@ -26,8 +26,9 @@ internal sealed class DeviceCodeTokenGrant(
     /// <param name="clientId">The authenticated client.</param>
     /// <param name="form">The token request's parameters.</param>
     /// <param name="issuer">The issuer, or <see langword="null"/> when none is known.</param>
+    /// <param name="keys">The keys the access token and the refresh token are bound to by the request's DPoP proof (RFC 9449 section 5).</param>
     /// <returns>The tokens, or why not.</returns>
-    public AuthorizationCodeOutcome Exchange(string clientId, Dictionary<string, string> form, string? issuer)
+    public AuthorizationCodeOutcome Exchange(string clientId, Dictionary<string, string> form, string? issuer, DpopTokenKeys keys)
     {
         if (!form.TryGetValue("device_code", out var deviceCode))
         {
@@ -43,7 +44,7 @@ internal sealed class DeviceCodeTokenGrant(
 
         return poll.Outcome switch
         {
-            OAuth2DevicePollOutcome.Approved => Issue(clientId, issuer, poll),
+            OAuth2DevicePollOutcome.Approved => Issue(clientId, issuer, poll, keys),
             OAuth2DevicePollOutcome.Pending => AuthorizationCodeOutcome.Refused(OAuth2Error.AuthorizationPending),
             OAuth2DevicePollOutcome.SlowDown => AuthorizationCodeOutcome.Refused(OAuth2Error.SlowDown),
             OAuth2DevicePollOutcome.Denied => AuthorizationCodeOutcome.Refused(OAuth2Error.AccessDenied),
@@ -52,20 +53,20 @@ internal sealed class DeviceCodeTokenGrant(
         };
     }
 
-    private AuthorizationCodeOutcome Issue(string clientId, string? issuer, OAuth2DevicePoll approved)
+    private AuthorizationCodeOutcome Issue(string clientId, string? issuer, OAuth2DevicePoll approved, DpopTokenKeys keys)
     {
         var subject = approved.Subject!;
         var token = accessTokenIssuer is null
-            ? tokens.Issue(clientId, subject, approved.Scope, tokenLifetimeSeconds)
+            ? tokens.Issue(clientId, subject, approved.Scope, tokenLifetimeSeconds, keys.Access)
             : tokens.Seed(
-                accessTokenIssuer.IssueAccessToken(issuer!, clientId, subject, approved.Scope, tokenLifetimeSeconds),
-                clientId, subject, approved.Scope, tokenLifetimeSeconds);
+                accessTokenIssuer.IssueAccessToken(issuer!, clientId, subject, approved.Scope, tokenLifetimeSeconds, keys.Access),
+                clientId, subject, approved.Scope, tokenLifetimeSeconds, keys.Access);
 
         var idToken = idTokenIssuer is not null && OAuth2Scope.IncludesOpenId(approved.Scope)
             ? idTokenIssuer.IssueIdToken(new OAuth2IdTokenRequest(
                 issuer!, clientId, subject, approved.ApprovedAt!.Value, tokenLifetimeSeconds, null, token.Value, new Dictionary<string, string>()))
             : null;
 
-        return new AuthorizationCodeOutcome(null, false, token, idToken, refreshTokens?.Issue(clientId, subject, approved.Scope).Value);
+        return new AuthorizationCodeOutcome(null, false, token, idToken, refreshTokens?.Issue(clientId, subject, approved.Scope, keys.Refresh).Value);
     }
 }

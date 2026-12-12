@@ -202,7 +202,7 @@ public sealed class ServerTlsSettingsTests
     }
 
     [TestMethod]
-    public void CreateAuthenticationOptions_GrpcsListenerWithDefaults_EnablesOnlyTls12AndTls13AndOffersOnlyH2()
+    public void CreateAuthenticationOptions_GrpcsListenerWithDefaults_EnablesOnlyTls12AndTls13AndOffersH2ThenHttp11()
     {
         using var certificate = TestCertificates.CreateEcdsaServerCertificate();
         using var settings = new ServerTlsSettings(certificate, [], [], Time);
@@ -212,7 +212,7 @@ public sealed class ServerTlsSettingsTests
 
         // RFC 9113 section 9.2: HTTP/2 over TLS needs TLS 1.2 or later, so neither TLS 1.0 nor TLS 1.1 is enabled.
         Assert.AreEqual(SslProtocols.Tls12 | SslProtocols.Tls13, options.EnabledSslProtocols);
-        CollectionAssert.AreEqual(new[] { SslApplicationProtocol.Http2 }, options.ApplicationProtocols);
+        CollectionAssert.AreEqual(new[] { SslApplicationProtocol.Http2, SslApplicationProtocol.Http11 }, options.ApplicationProtocols);
     }
 
     [TestMethod]

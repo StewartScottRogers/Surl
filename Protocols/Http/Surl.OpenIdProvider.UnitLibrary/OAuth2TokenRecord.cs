@@ -12,6 +12,7 @@ namespace Surl.OpenIdProvider;
 /// <param name="Scope">The scope granted, or <see langword="null"/>.</param>
 /// <param name="RemainingSeconds">Whole seconds of lifetime left, zero when expired.</param>
 /// <param name="IsRevoked">Whether the token was revoked.</param>
+/// <param name="KeyThumbprint">The thumbprint of the DPoP key the token is bound to, or <see langword="null"/>.</param>
 public sealed record OAuth2TokenRecord(
     string Id,
     string ValueSha256,
@@ -19,4 +20,5 @@ public sealed record OAuth2TokenRecord(
     string Subject,
     string? Scope,
     int RemainingSeconds,
-    bool IsRevoked);
+    bool IsRevoked,
+    string? KeyThumbprint = null);

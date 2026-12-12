@@ -94,3 +94,14 @@ Every case used `-sS -i --http1.1` and URLs under `http://127.0.0.1:18140/docs/`
 | `webdav-put-with-if` | `-H "If: (<opaquelocktoken:...0001>)" -T body.txt` | `PUT` with the `If` field before `Content-Length` |
 | `webdav-unlock` | `-X UNLOCK -H "Lock-Token: <opaquelocktoken:...0001>"` | `UNLOCK`, `Lock-Token` |
 | `webdav-delete` | `-X DELETE` | `DELETE /docs/a.txt`, no body |
+
+## Oblivious HTTP gateway and relay request fixtures (BL-2784)
+
+Recorded with `Record-CurlExchange.ps1 -Port 18150` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
+Every case used `-sS --http1.1 -o NUL`. Upstream curl has no Oblivious HTTP client and cannot encapsulate; it can only fetch the key configuration and carry bytes a test made. `UpstreamCurlOhttpTests` checks curl sends these requests again (host and content length replaced) and replays them over a socket. The recorded POST body is the 100 bytes `00` to `63`; the test sends a request it sealed itself.
+
+| Folder | Extra `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `ohttp-keys-get` | `http://127.0.0.1:18150/gateway` | `GET /gateway`, `Host`, `User-Agent: curl/8.21.0`, `Accept: */*`, no body |
+| `ohttp-keys-well-known-get` | `http://127.0.0.1:18150/.well-known/ohttp-gateway` | the same head for the well-known path |
+| `ohttp-relay-post` | `-H "Content-Type: message/ohttp-req" --data-binary @request.bin http://127.0.0.1:18150/relay` | `POST /relay`, the same three fields, `Content-Type: message/ohttp-req`, `Content-Length: 100`, no `Expect`, the body unchanged |

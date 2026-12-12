@@ -147,6 +147,43 @@ public sealed class SurlServerOptions
     public IList<string> RequirePrivateTokenPaths { get; } = [];
 
     /// <summary>
+    /// The path the HTTP server hosts an Oblivious HTTP gateway at (<c>--ohttp-gateway</c>, ADR-0215 decision 3), such as
+    /// <c>/gateway</c>: it serves its key configuration on <c>GET</c> and opens a sealed request on <c>POST</c>, answering it from this
+    /// instance. <see langword="null"/>, the default, hosts none. A path <c>surl</c> would refuse refuses the start.
+    /// </summary>
+    public string? OhttpGatewayPath { get; set; }
+
+    /// <summary>
+    /// The Oblivious HTTP relays the HTTP server hosts (<c>--ohttp-relay</c>, ADR-0215 decision 4), one option each, at most 16: a sealed
+    /// request posted at a relay's path is forwarded to its gateway and the answer returned. A relay reaches loopback only, as the
+    /// origin connector's allowed-origin rule allows, unless <c>--proxy-allow-origin</c> in <see cref="AdditionalArguments"/> widens it.
+    /// None by default. May not hold null.
+    /// </summary>
+    public IList<SurlObliviousRelay> OhttpRelays { get; } = [];
+
+    /// <summary>
+    /// The gateway's X25519 private key as 64 hexadecimal digits (<c>--ohttp-key</c>), held in memory: Surl.Api writes no file and the
+    /// key is never written to <see cref="Log"/>, an event or any exception text. <see langword="null"/>, the default, makes a key at
+    /// start, or from <see cref="OhttpSeed"/> when that is given. Needs <see cref="OhttpGatewayPath"/>; an empty value is an
+    /// <see cref="ArgumentException"/>, a key <c>surl</c> would refuse refuses the start naming only the in-memory file.
+    /// </summary>
+    public string? OhttpKey { get; set; }
+
+    /// <summary>
+    /// Makes the gateway key (unless <see cref="OhttpKey"/> gives it) and every response nonce repeatable (<c>--ohttp-seed</c>, ADR-0215
+    /// decision 8), from 0 to 2^63-1; a value <c>surl</c> would refuse refuses the start. A seeded key is guessable, so this is a security
+    /// loosening and warns on <see cref="Log"/>. Needs <see cref="OhttpGatewayPath"/>.
+    /// </summary>
+    public long? OhttpSeed { get; set; }
+
+    /// <summary>
+    /// Whether every relay to an <c>https</c> gateway trusts any certificate (<c>--ohttp-relay-insecure</c>); a security loosening that
+    /// warns on <see cref="Log"/>. <see langword="false"/>, the default, checks the certificate. Needs an <see cref="OhttpRelays"/> entry
+    /// with an <c>https</c> gateway URL.
+    /// </summary>
+    public bool OhttpRelayInsecure { get; set; }
+
+    /// <summary>
     /// The test's own protocol servers (ADR-0124, decision 2), each served on every listen URL in
     /// <see cref="ListenUrls"/> that names its scheme, written <c>scheme://host:port</c> with the port (0 for an
     /// ephemeral one); none by default. Add only: a scheme an original or extended server claims, turned on or not,
@@ -446,6 +483,16 @@ public sealed class SurlServerOptions
     /// <c>http</c> listen URL refuses the start. A test on loopback sets it.
     /// </summary>
     public bool OAuth2AllowPlainHttp { get; set; }
+
+    /// <summary>
+    /// Whether every token the server takes, a <see cref="Accounts"/> entry with an empty user name or one the OAuth 2.0 provider
+    /// issued, is taken only as <c>Authorization: DPoP &lt;token&gt;</c> with one valid <c>DPoP</c> proof, and a replayed proof is
+    /// refused with <c>invalid_dpop_proof</c> (<c>--dpop-required</c>, RFC 9449, ADR-0223). A Bearer token is refused. It only
+    /// tightens what a token needs, so it widens nothing and does not warn. <see langword="false"/>, the default, takes Bearer
+    /// tokens as before. Needs a token to take: <c>surl</c> would refuse the start without an account holding a token or an
+    /// <see cref="OAuth2Clients"/> or <see cref="OAuth2PublicClients"/> entry, and that refusal refuses the start.
+    /// </summary>
+    public bool DpopRequired { get; set; }
 
     /// <summary>
     /// The ids of the public OAuth 2.0 clients, which hold no secret and use the authorization code grant with PKCE or the

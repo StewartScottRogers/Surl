@@ -48,6 +48,7 @@ public static class CommandLineParser
     private const string SetCookieLongName = "set-cookie";
     private const string AddHeaderLongName = "add-header";
     private const string SseLongName = "sse";
+    private const string CompressionDictionaryLongName = "compression-dictionary";
     private const string MailDomainLongName = "mail-domain";
     private const string MailboxLongName = "mailbox";
     private const string MailAliasLongName = "mail-alias";
@@ -429,10 +430,15 @@ public static class CommandLineParser
             SseLongName => ConfiguredEventStreamReader.RefuseLatest(reading.CommandLine.EventStreams) is { } reason
                 ? RefusedOption(reportedName, reason)
                 : null,
+            CompressionDictionaryLongName => ConfiguredCompressionDictionaryReader.RefuseLatest(reading.CommandLine.CompressionDictionaries) is { } dictionaryReason
+                ? RefusedOption(reportedName, dictionaryReason)
+                : null,
             _ when OAuth2OpenIdOptionReader.IsCountedAcrossTheLine(longName) =>
                 CountOAuth2Option(reading, longName, reportedName),
             GroupLongName => CountItemOption(reading.GroupOptionNames, reportedName),
-            _ when ObliviousDohOptionReader.IsGivenOnce(longName) => RefuseSecondOdohValue(reading, longName, reportedName),
+            _ when ObliviousDohOptionReader.IsGivenOnce(longName) => RefuseSecondGivenOnceValue(reading, longName, reportedName),
+            _ when ObliviousHttpOptionReader.IsGivenOnce(longName) => RefuseSecondGivenOnceValue(reading, longName, reportedName),
+            ObliviousHttpOptionReader.RelayLongName => RefuseLatestOhttpRelay(reading, reportedName),
             _ => null,
         };
 
@@ -707,13 +713,17 @@ public static class CommandLineParser
     /// Refuses the <c>--oauth2-client</c> past <see cref="OAuth2OptionReader.MaxClients"/>, or one whose id an earlier one has
     /// (ADR-0211 decision 3), counted across the command line and every config file; null otherwise.
     /// </summary>
-    /// <summary>Refuses a second <c>--odoh-key</c> or <c>--odoh-seed</c> (ADR-0222 decision 6); null for the first.</summary>
-    private static CommandLineParseResult? RefuseSecondOdohValue(CommandLineReading reading, string longName, string reportedName) =>
+    /// <summary>Refuses a second <c>--odoh-key</c>, <c>--odoh-seed</c>, <c>--ohttp-gateway</c>, <c>--ohttp-key</c> or <c>--ohttp-seed</c> (ADR-0222 decision 6, ADR-0215 decision 7); null for the first.</summary>
+    private static CommandLineParseResult? RefuseSecondGivenOnceValue(CommandLineReading reading, string longName, string reportedName) =>
         reading.OdohValueOptions.Add(longName) ? null : RefusedOption(reportedName, ObliviousDohOptionReader.GivenTwice);
 
     /// <summary>Refuses the <c>--require-private-token</c> past 64, or whose path overlaps an earlier one (ADR-0224 decision 2); null otherwise.</summary>
     private static CommandLineParseResult? RefuseLatestRequiredPath(CommandLineReading reading, string reportedName) =>
         PrivacyPassOptionReader.RefuseLatest(reading.CommandLine.RequirePrivateTokenPaths) is { } reason ? RefusedOption(reportedName, reason) : null;
+
+    /// <summary>Refuses the <c>--ohttp-relay</c> past 16, or at an earlier relay's path (ADR-0215 decision 4); null otherwise.</summary>
+    private static CommandLineParseResult? RefuseLatestOhttpRelay(CommandLineReading reading, string reportedName) =>
+        ObliviousHttpOptionReader.RefuseLatest(reading.CommandLine.OhttpRelays) is { } reason ? RefusedOption(reportedName, reason) : null;
 
     private static CommandLineParseResult? CountOAuth2Option(CommandLineReading reading, string longName, string reportedName) =>
         OAuth2OpenIdOptionReader.RefuseLatest(reading.CommandLine, longName) is { } reason ? RefusedOption(reportedName, reason) : null;
@@ -873,7 +883,8 @@ public static class CommandLineParser
         ?? MasqueOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
         ?? ObliviousDohOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls, reading.ExtendedSchemes)
         ?? DpopOptionReader.RefuseCombination(reading.CommandLine)
-        ?? PrivacyPassOptionReader.RefuseCombination(reading.CommandLine);
+        ?? PrivacyPassOptionReader.RefuseCombination(reading.CommandLine)
+        ?? ObliviousHttpOptionReader.RefuseCombination(reading.CommandLine);
 
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)
@@ -1123,7 +1134,7 @@ public static class CommandLineParser
         /// <summary>The name each accepted <c>--user-ldap</c> was written with, in order.</summary>
         public List<string> UserLdapOptionNames { get; } = [];
 
-        /// <summary>The <c>--odoh-key</c> and <c>--odoh-seed</c> already read.</summary>
+        /// <summary>The <c>--odoh-*</c> and <c>--ohttp-*</c> options that may be given once, already read.</summary>
         public HashSet<string> OdohValueOptions { get; } = new(StringComparer.Ordinal);
 
         /// <summary>The name each accepted <c>--mailbox</c> was written with, one per mailbox, in order.</summary>

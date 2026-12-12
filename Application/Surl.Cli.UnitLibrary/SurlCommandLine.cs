@@ -402,6 +402,9 @@ public sealed record SurlCommandLine
     /// </summary>
     public IReadOnlyList<ConfiguredEventStream> EventStreams { get; init; } = [];
 
+    /// <summary>Every <c>--compression-dictionary</c>, in command-line order, at most 16 (ADR-0214 decision 2). None by default.</summary>
+    public IReadOnlyList<ConfiguredCompressionDictionary> CompressionDictionaries { get; init; } = [];
+
     /// <summary>
     /// The clients from every <c>--oauth2-client</c>, in command-line order, at most 64 (ADR-0211 decision 3). Giving one
     /// turns the OAuth 2.0 provider on; none by default, and then there is no provider.
@@ -565,6 +568,20 @@ public sealed record SurlCommandLine
     /// <summary><c>--privacy-pass-seed</c>: makes the issuer key and minted tokens repeatable (ADR-0224 decision 8); <see langword="null"/> means random. A loosening.</summary>
     public long? PrivacyPassSeed { get; init; }
 
+    /// <summary><c>--ohttp-gateway</c>: the path the HTTP servers host an Oblivious HTTP gateway at (ADR-0215 decision 3), as given; <see langword="null"/> means none.</summary>
+    public string? OhttpGatewayPath { get; init; }
+
+    /// <summary>Every <c>--ohttp-relay</c>, in command-line order, at most 16 (ADR-0215 decision 4). None by default.</summary>
+    public IReadOnlyList<ObliviousRelayDefinition> OhttpRelays { get; init; } = [];
+
+    /// <summary><c>--ohttp-key</c>: the file holding the gateway's X25519 private key as 64 hexadecimal digits, as given. Read at start, never while parsing, and never echoed.</summary>
+    public string? OhttpKeyFile { get; init; }
+
+    /// <summary><c>--ohttp-seed</c>: makes the gateway key (unless <see cref="OhttpKeyFile"/> gives it) and every response nonce repeatable (ADR-0215 decision 8); <see langword="null"/> means random. A loosening.</summary>
+    public long? OhttpSeed { get; init; }
+
+    /// <summary><c>--ohttp-relay-insecure</c>: a relay accepts any certificate from an <c>https</c> gateway (ADR-0215 amendment 2). A loosening; off by default.</summary>
+    public bool OhttpRelayInsecure { get; init; }
     /// <summary>The paths of every <c>--require-private-token</c>, in command-line order, at most 64 (ADR-0224 decision 2). None by default.</summary>
     public IReadOnlyList<string> RequirePrivateTokenPaths { get; init; } = [];
 

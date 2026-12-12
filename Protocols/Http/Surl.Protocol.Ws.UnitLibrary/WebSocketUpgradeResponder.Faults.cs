@@ -48,11 +48,12 @@ internal sealed partial class WebSocketUpgradeResponder
 
     // The 101 as for any upgrade, then the chosen CLOSE, the half-close and the lingering close;
     // the content store is never touched and the connection never stays open.
-    private async Task<bool> AcceptAndCloseAsync(HttpRequestHead head, ChosenClose chosenClose)
+    // No subprotocol is chosen for it: the connection ends before any message.
+    private async Task<bool> AcceptAndCloseAsync(LetInUpgrade upgrade, ChosenClose chosenClose)
     {
-        var accepted = WebSocketUpgradeAcceptance.Accept(head, [], context.TimeProvider.GetUtcNow()).ResponseHead
-            .AddChallengeFields(wwwAuthenticateValues);
-        HttpCommandFaults.PublishApplied(context, chosenClose.Rule, head.Method, chosenClose.Path, $"101 then CLOSE {chosenClose.Code}");
+        var accepted = AcceptanceOf(upgrade, []);
+        PublishNegotiated(upgrade, null);
+        HttpCommandFaults.PublishApplied(context, chosenClose.Rule, upgrade.Head.Method, chosenClose.Path, $"101 then CLOSE {chosenClose.Code}");
         await connection.WriteAsync(accepted.ToBytes(), context.CancellationToken);
         await connection.WriteAsync(WebSocketFrameEncoder.EncodeClose(chosenClose.Code, chosenClose.Reason), context.CancellationToken);
         await connection.CompleteWritesAsync(context.CancellationToken);

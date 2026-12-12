@@ -137,7 +137,7 @@ protocol server.
   (public) makes the certificate served without `--cert`. `TcpConnectionListener.StartAsync`
   takes the settings and gives each connection a `ServerTlsHandshake` with the ALPN IDs
   `TlsApplicationProtocols.ForListener` names for the listen URL (`h2` then `http/1.1` for
-  `https`, `http/1.1` for `wss`, none otherwise; ADR-0081 decision 2), and an `https`
+  `https`, `h2` then `http/1.1` for the extended `grpcs` (BL-2871), `http/1.1` for `wss`, none otherwise; ADR-0081 decision 2), and an `https`
   listen URL with `ListenUrl.IsProxy` - the HTTPS proxy - offers `h2` then `http/1.1` too
   (ADR-0088 Amendment 9, which supersedes Amendment 2's `http/1.1`-only offer). `ServerTlsHandshakeHttpsProxyTests` shake hands as curl does with such a
   listener and serve one request through `Surl.Protocol.HttpProxy`, which is why

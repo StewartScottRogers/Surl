@@ -20,7 +20,8 @@ What it holds, all in namespace `Surl.Protocol.Ws`:
   upgrade head with `Surl.HttpMessage`'s `HttpConnectionReader`.
 - The upgrade (ADR-0071 decisions 1 to 3): `WebSocketUpgradeResponder` (the checks in order,
   the login through `IHttpAuthenticationSession`, the `101` - built by `Surl.WebSocket`'s
-  `WebSocketUpgradeAcceptance` with no subprotocol - and every refusal) and
+  `WebSocketUpgradeAcceptance`, naming a subprotocol only when `Sec-WebSocket-Protocol`
+  negotiation chose one (ADR-0225 decision 2, below) - and every refusal) and
   `WebSocketServedEntry`. `WebSocketUpgradeResponder.Faults.cs` answers a fault rule's chosen close
   (ADR-0134 decision 3): after the login and the field checks, the `101`, then a `CLOSE` with the
   rule's code and reason, asked through `Surl.HttpMessage`'s `HttpCommandFaults`.
@@ -32,6 +33,17 @@ What it holds, all in namespace `Surl.Protocol.Ws`:
   stalls, client frames are read while a file or listing frame is written, up to the first `PING`.
   While a `PONG` or an echo is written nothing is read. An exchange whose write stalls with a
   violation still unread is ended by its idle timeout or maximum duration.
+
+- Subprotocol negotiation (ADR-0225 decision 2, BL-2764): given a `WebSocketSubprotocolSet`, the
+  responder reads the client's `Sec-WebSocket-Protocol` offer, answers `400` to a field that is not
+  a comma-separated list of tokens (only when a subprotocol is served: a server with none answers as
+  before), and, when `requiresSubprotocol` is set, to an offer naming none served. It chooses the
+  first name in the client's order that the set serves, names exactly that one in the `101` (none
+  when none is served), and the chosen `IWebSocketSubprotocol`'s session then answers every client
+  message instead of the file or the echo (no path is looked up). `WebSocketSubprotocolEvent`
+  (`Negotiated`) is published on every accepted upgrade, before the `101` is written. The
+  subprotocols themselves are other libraries (BL-2765 to BL-2767); the option that configures them
+  is BL-2768.
 
 Every type but `WsProtocolServer` is `internal`, visible to `Surl.Protocol.Ws.UnitTests` only.
 The handshake checks, the frame codec, reassembly, close codes and the lingering close are in

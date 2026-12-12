@@ -13,8 +13,9 @@ public sealed class DpopReplaySet
     public const int DefaultCapacity = 10000;
 
     private readonly object _gate = new();
-    private readonly Dictionary<string, DateTimeOffset> _expiryByHash = [];
+    private readonly Dictionary<string, (DateTimeOffset ExpiresAt, string Thumbprint, long Order)> _entryByHash = [];
     private readonly int _capacity;
+    private long _nextOrder;
 
     /// <summary>Makes an empty set.</summary>
     /// <param name="capacity">The most live entries held, at least 1.</param>
@@ -32,7 +33,7 @@ public sealed class DpopReplaySet
         {
             lock (_gate)
             {
-                return _expiryByHash.Count;
+                return _entryByHash.Count;
             }
         }
     }
@@ -41,19 +42,20 @@ public sealed class DpopReplaySet
     /// <param name="jti">The proof's <c>jti</c>.</param>
     /// <param name="expiresAt">When the entry may be forgotten: <c>iat</c> plus the window.</param>
     /// <param name="now">The injected clock's time.</param>
+    /// <param name="thumbprint">The RFC 7638 thumbprint of the proof's key, which <see cref="Entries" /> lists; empty when not known.</param>
     /// <returns>What was done.</returns>
-    public DpopReplayOutcome TryRemember(string jti, DateTimeOffset expiresAt, DateTimeOffset now)
+    public DpopReplayOutcome TryRemember(string jti, DateTimeOffset expiresAt, DateTimeOffset now, string thumbprint = "")
     {
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(jti)));
 
         lock (_gate)
         {
-            foreach (var expired in _expiryByHash.Where(entry => entry.Value <= now).Select(entry => entry.Key).ToList())
+            foreach (var expired in _entryByHash.Where(entry => entry.Value.ExpiresAt <= now).Select(entry => entry.Key).ToList())
             {
-                _expiryByHash.Remove(expired);
+                _entryByHash.Remove(expired);
             }
 
-            return Insert(key, expiresAt);
+            return Insert(key, expiresAt, thumbprint);
         }
     }
 
@@ -62,23 +64,59 @@ public sealed class DpopReplaySet
     {
         lock (_gate)
         {
-            _expiryByHash.Clear();
+            _entryByHash.Clear();
         }
     }
 
-    private DpopReplayOutcome Insert(string key, DateTimeOffset expiresAt)
+    /// <summary>The remembered entries, oldest first (the order they were remembered in), expired ones not yet purged included.</summary>
+    /// <returns>A copy; changing the set afterwards does not change it.</returns>
+    public IReadOnlyList<DpopReplayEntry> Entries()
     {
-        if (_expiryByHash.ContainsKey(key))
+        lock (_gate)
+        {
+            return [.. _entryByHash.OrderBy(entry => entry.Value.Order).Select(entry => new DpopReplayEntry(entry.Key, entry.Value.ExpiresAt, entry.Value.Thumbprint))];
+        }
+    }
+
+    /// <summary>Forgets one remembered proof, so a proof with that <c>jti</c> is taken again.</summary>
+    /// <param name="jtiHash">The SHA-256 of the <c>jti</c> as hexadecimal, in either case.</param>
+    /// <returns><see langword="true" /> when an entry was forgotten.</returns>
+    public bool Forget(string jtiHash)
+    {
+        lock (_gate)
+        {
+            return _entryByHash.Remove(jtiHash.ToUpperInvariant());
+        }
+    }
+
+    /// <summary>Makes the set hold exactly <paramref name="entries" />, in their order (a restore).</summary>
+    /// <param name="entries">What <see cref="Entries" /> returned.</param>
+    public void Replace(IEnumerable<DpopReplayEntry> entries)
+    {
+        lock (_gate)
+        {
+            _entryByHash.Clear();
+
+            foreach (var entry in entries)
+            {
+                _entryByHash[entry.JtiHash] = (entry.ExpiresAt, entry.Thumbprint, _nextOrder++);
+            }
+        }
+    }
+
+    private DpopReplayOutcome Insert(string key, DateTimeOffset expiresAt, string thumbprint)
+    {
+        if (_entryByHash.ContainsKey(key))
         {
             return DpopReplayOutcome.AlreadySeen;
         }
 
-        if (_expiryByHash.Count >= _capacity)
+        if (_entryByHash.Count >= _capacity)
         {
             return DpopReplayOutcome.Full;
         }
 
-        _expiryByHash[key] = expiresAt;
+        _entryByHash[key] = (expiresAt, thumbprint, _nextOrder++);
 
         return DpopReplayOutcome.Remembered;
     }

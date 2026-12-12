@@ -108,6 +108,7 @@ public static class OAuth2StoreRegistration
                 new StoreArgument("scope", StoreArgumentType.Text, false, "The scope granted; none when not given."),
                 new StoreArgument("value", StoreArgumentType.Text, false, "The token's value, which the test presents as a Bearer token; a random one nobody can read when not given."),
                 new StoreArgument("lifetime_seconds", StoreArgumentType.Integer, false, "The lifetime in seconds, 1 to 31536000; 3600 when not given."),
+                new StoreArgument("jkt", StoreArgumentType.Text, false, "The RFC 7638 thumbprint of the DPoP key the token is bound to (43 base64url characters), so a test builds only the proof; unbound when not given."),
             ],
             (values, _, cancellationToken) => RefuseOrRun(cancellationToken, () => IssueToken(provider, values))),
         new(
@@ -257,15 +258,24 @@ public static class OAuth2StoreRegistration
 
         var subject = values.Text("subject") ?? client;
         var scope = values.Text("scope");
+        var keyThumbprint = values.Text("jkt");
+        if (keyThumbprint is not null && !IsThumbprint(keyThumbprint))
+        {
+            throw new ArgumentException("jkt must be 43 base64url characters, an RFC 7638 SHA-256 thumbprint.");
+        }
+
         if (values.Text("value") is { } value)
         {
-            provider.Tokens.Seed(value, client, subject, scope, (int)lifetime);
+            provider.Tokens.Seed(value, client, subject, scope, (int)lifetime, keyThumbprint);
         }
         else
         {
-            provider.Tokens.Issue(client, subject, scope, (int)lifetime);
+            provider.Tokens.Issue(client, subject, scope, (int)lifetime, keyThumbprint);
         }
     }
+
+    private static bool IsThumbprint(string text) =>
+        text.Length == 43 && text.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 
     private static void RevokeToken(OpenIdProviderHost provider, StoreArgumentValues values)
     {
@@ -380,6 +390,10 @@ public static class OAuth2StoreRegistration
             writer.Text("scope", token.Scope);
             writer.Number("remaining_seconds", token.RemainingSeconds);
             writer.Flag("revoked", token.IsRevoked);
+            if (token.KeyThumbprint is not null)
+            {
+                writer.Text("jkt", token.KeyThumbprint);
+            }
             writer.EndItem();
         }
 

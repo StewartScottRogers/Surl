@@ -10,10 +10,11 @@ namespace Surl.Extended.Protocol.Grpc;
 /// </summary>
 /// <remarks>
 /// <c>grpc</c> is HTTP/2 with prior knowledge and <c>grpcs</c> is the same inside TLS from the first byte
-/// (the serving engine wraps it; ALPN offers <c>h2</c> only until BL-2871). Native gRPC is HTTP/2 only; gRPC-Web is
+/// (the serving engine wraps it; ALPN offers <c>h2</c> then <c>http/1.1</c>). Native gRPC is HTTP/2 only; gRPC-Web is
 /// also answered on HTTP/1.1, which a first read that is an HTTP/1.x request line (not the preface) starts. Any
 /// other first bytes are answered with <c>GOAWAY</c> <c>PROTOCOL_ERROR</c> (RFC 9113 section 3.4) and the
-/// connection is closed.
+/// connection is closed. A connection that agreed ALPN <c>h2</c> is served as HTTP/2 only; with any other ALPN
+/// result (<c>http/1.1</c> or none) the first bytes decide, so TLS-SRP, which never agrees <c>h2</c>, is unchanged.
 /// <para>
 /// The preface is read against the connection's first head clock (ADR-0006, Amendment 6): it has the time
 /// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when <see cref="ServeAsync"/> starts. When
@@ -31,6 +32,9 @@ public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolic
 
     /// <summary>The scheme served inside TLS from the first byte.</summary>
     public const string TlsScheme = "grpcs";
+
+    // The ALPN protocol ID of RFC 7301 that makes a grpcs connection HTTP/2 only (BL-2871).
+    private const string Http2ApplicationProtocol = "h2";
 
     // RFC 9113 section 6.8: GOAWAY, stream 0, last stream 0, PROTOCOL_ERROR (1), no debug data.
     private static readonly byte[] GoAwayProtocolError = [0, 0, 8, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
@@ -75,6 +79,9 @@ public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolic
 
         var session = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
         var handler = new GrpcStreamHandler(ServedServices, session, context);
+        // ADR-0116 decision 13: a connection that agreed h2 is HTTP/2 only; any other, http/1.1, no ALPN and
+        // TLS-SRP (which never agrees h2) included, is told apart by its first bytes.
+        var negotiated = connection.TlsSession?.ApplicationProtocol;
         if (preface.IsComplete)
         {
             await new Http2ConnectionServer(handler, context, new AlreadyReadBytesConnection(connection, preface.BytesReadAfterPreface)).ServeAsync();
@@ -82,7 +89,8 @@ public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolic
             return;
         }
 
-        if (IsStartOfHttp1Request(preface.BytesRead.Span)
+        if (negotiated != Http2ApplicationProtocol
+            && IsStartOfHttp1Request(preface.BytesRead.Span)
             && await new GrpcHttp1Connection(handler, context, connection, preface.BytesRead).ServeAsync())
         {
             return;

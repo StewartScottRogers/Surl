@@ -37,6 +37,11 @@ namespace Surl.OpenIdProvider;
 /// When given, the code and device grants also issue a refresh token into this book, and the endpoint serves <c>grant_type=refresh_token</c>
 /// (RFC 6749 section 6); public clients may then authenticate with <c>client_id</c> alone. Client credentials tokens get none (section 4.4.3).
 /// </param>
+/// <param name="dpop">
+/// When given, a request with one valid <c>DPoP</c> proof (RFC 9449 section 5) is answered with <c>token_type</c> <c>DPoP</c>, tokens
+/// bound to the proof's key (a public client's refresh token too), and a refused proof is <c>invalid_dpop_proof</c> or
+/// <c>use_dpop_nonce</c>; a request with no proof gets a Bearer token. When <see langword="null"/> the <c>DPoP</c> header is ignored.
+/// </param>
 public sealed class ClientCredentialsTokenEndpoint(
     OAuth2ClientBook clients,
     OAuth2TokenBook tokens,
@@ -45,7 +50,8 @@ public sealed class ClientCredentialsTokenEndpoint(
     OAuth2CodeBook? codes = null,
     OAuth2JwtIssuer? idTokenIssuer = null,
     OAuth2DeviceCodeBook? devices = null,
-    OAuth2RefreshTokenBook? refreshTokens = null)
+    OAuth2RefreshTokenBook? refreshTokens = null,
+    OAuth2DpopBinding? dpop = null)
 {
     /// <summary>
     /// The <c>grant_type</c> of a device code poll (RFC 8628 section 3.4).
@@ -98,19 +104,20 @@ public sealed class ClientCredentialsTokenEndpoint(
     /// <param name="request">The request, whichever HTTP version carried it.</param>
     /// <param name="cancellationToken">Cuts the body read off.</param>
     /// <param name="issuer">The issuer a JWT access token names; needed only when JWT access tokens are issued.</param>
+    /// <param name="scheme">The scheme of the listener the request arrived on, which a DPoP proof's <c>htu</c> must match; <c>http</c> when not given.</param>
     /// <returns>
     /// The answer: <c>200</c> with a token, a section 5.2 error, or <c>503</c> when JWT access tokens are issued and no issuer is known.
     /// </returns>
-    public async Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? issuer = null)
+    public async Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? issuer = null, string scheme = "http")
     {
         var read = await OAuth2FormRequest.ReadAsync(request, cancellationToken);
 
         return read is null
             ? OAuth2Answers.Error(request, OAuth2Error.InvalidRequest, challenges: false)
-            : Answer(request, read.Authorization, read.Form, issuer);
+            : Answer(request, read.Authorization, read.Form, issuer, scheme);
     }
 
-    private HttpAnswer Answer(HttpRequest request, string? authorization, Dictionary<string, string> form, string? issuer)
+    private HttpAnswer Answer(HttpRequest request, string? authorization, Dictionary<string, string> form, string? issuer, string scheme)
     {
         var usedBasic = authorization is not null;
         var requestError = FindRequestError(usedBasic, form);
@@ -126,12 +133,21 @@ public sealed class ClientCredentialsTokenEndpoint(
             return OAuth2Answers.Error(request, OAuth2Error.InvalidClient, challenges: usedBasic);
         }
 
+        var proof = dpop?.Judge(request, scheme) ?? OAuth2DpopOutcome.NoProof;
+        if (proof.Error is { } proofError)
+        {
+            return OAuth2Answers.Error(request, proofError, challenges: false, proof.Nonce);
+        }
+
+        // A public client's refresh token is bound to the key (RFC 9449 section 5); a confidential client's is not.
+        var keys = new DpopTokenKeys(proof.Thumbprint, clients.IsPublic(clientId) ? proof.Thumbprint : null);
+
         return grantType switch
         {
-            "authorization_code" => AnswerGrant(request, codeGrant!.Exchange(clientId, form, issuer)),
-            DeviceCodeGrantType => AnswerGrant(request, deviceGrant!.Exchange(clientId, form, issuer)),
-            RefreshGrantType => AnswerGrant(request, refreshGrant!.Exchange(clientId, form, issuer)),
-            _ => AnswerClientCredentials(request, clientId, form, issuer),
+            "authorization_code" => AnswerGrant(request, codeGrant!.Exchange(clientId, form, issuer, keys)),
+            DeviceCodeGrantType => AnswerGrant(request, deviceGrant!.Exchange(clientId, form, issuer, keys)),
+            RefreshGrantType => AnswerGrant(request, refreshGrant!.Exchange(clientId, form, issuer, keys)),
+            _ => AnswerClientCredentials(request, clientId, form, issuer, keys.Access),
         };
     }
 
@@ -152,7 +168,7 @@ public sealed class ClientCredentialsTokenEndpoint(
         return OAuth2Answers.Json(request, HttpStatus.Ok, challenges: false, writer =>
         {
             writer.WriteString("access_token", token.Value);
-            writer.WriteString("token_type", "Bearer");
+            writer.WriteString("token_type", TokenTypeOf(token));
             writer.WriteNumber("expires_in", token.ExpiresInSeconds);
             if (token.Scope is not null)
             {
@@ -171,7 +187,7 @@ public sealed class ClientCredentialsTokenEndpoint(
         });
     }
 
-    private HttpAnswer AnswerClientCredentials(HttpRequest request, string clientId, Dictionary<string, string> form, string? issuer)
+    private HttpAnswer AnswerClientCredentials(HttpRequest request, string clientId, Dictionary<string, string> form, string? issuer, string? keyThumbprint)
     {
         var scope = form.GetValueOrDefault("scope");
         if (scope is not null && !OAuth2Scope.IsValid(scope))
@@ -184,12 +200,12 @@ public sealed class ClientCredentialsTokenEndpoint(
             return NoIssuerAnswer(request);
         }
 
-        var token = IssueToken(clientId, scope, issuer);
+        var token = IssueToken(clientId, scope, issuer, keyThumbprint);
 
         return OAuth2Answers.Json(request, HttpStatus.Ok, challenges: false, writer =>
         {
             writer.WriteString("access_token", token.Value);
-            writer.WriteString("token_type", "Bearer");
+            writer.WriteString("token_type", TokenTypeOf(token));
             writer.WriteNumber("expires_in", token.ExpiresInSeconds);
             if (scope is not null)
             {
@@ -198,10 +214,15 @@ public sealed class ClientCredentialsTokenEndpoint(
         });
     }
 
-    private OAuth2IssuedToken IssueToken(string clientId, string? scope, string? issuer) =>
+    // RFC 9449 section 5: token_type DPoP signals that the access token was bound to the proof's key.
+    private static string TokenTypeOf(OAuth2IssuedToken token) => token.KeyThumbprint is null ? "Bearer" : "DPoP";
+
+    private OAuth2IssuedToken IssueToken(string clientId, string? scope, string? issuer, string? keyThumbprint) =>
         jwtIssuer is null
-            ? tokens.Issue(clientId, clientId, scope, tokenLifetimeSeconds)
-            : tokens.Seed(jwtIssuer.IssueAccessToken(issuer!, clientId, clientId, scope, tokenLifetimeSeconds), clientId, clientId, scope, tokenLifetimeSeconds);
+            ? tokens.Issue(clientId, clientId, scope, tokenLifetimeSeconds, keyThumbprint)
+            : tokens.Seed(
+                jwtIssuer.IssueAccessToken(issuer!, clientId, clientId, scope, tokenLifetimeSeconds, keyThumbprint),
+                clientId, clientId, scope, tokenLifetimeSeconds, keyThumbprint);
 
     private static HttpAnswer NoIssuerAnswer(HttpRequest request) =>
         new(

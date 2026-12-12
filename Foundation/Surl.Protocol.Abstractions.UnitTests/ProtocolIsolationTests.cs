@@ -119,7 +119,7 @@ public sealed class ProtocolIsolationTests
         [McpServing] = [],
         [MessageBus] = [Abstractions, Content],
         [ObliviousHttp] = [Hpke],
-        [OpenIdProvider] = [Abstractions, HttpMessage, HttpServing, Jose],
+        [OpenIdProvider] = [Abstractions, Dpop, HttpMessage, HttpServing, Jose],
         [Otlp] = [Abstractions],
         [PrivacyPass] = [BlindRsa],
         [Qpack] = [Hpack],
@@ -402,6 +402,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(MailStore, Abstractions)]
     [DataRow(MailStore, Content)]
     [DataRow(OpenIdProvider, Abstractions)]
+    [DataRow(OpenIdProvider, Dpop)]
     [DataRow(OpenIdProvider, HttpMessage)]
     [DataRow(OpenIdProvider, HttpServing)]
     [DataRow(OpenIdProvider, Jose)]

@@ -21,8 +21,9 @@ internal sealed class RefreshTokenGrant(
     /// <param name="clientId">The authenticated client.</param>
     /// <param name="form">The token request's parameters.</param>
     /// <param name="issuer">The issuer, or <see langword="null"/> when none is known.</param>
+    /// <param name="keys">The keys the access token and the refresh token are bound to by the request's DPoP proof (RFC 9449 section 5).</param>
     /// <returns>The tokens, or why not.</returns>
-    public AuthorizationCodeOutcome Exchange(string clientId, Dictionary<string, string> form, string? issuer)
+    public AuthorizationCodeOutcome Exchange(string clientId, Dictionary<string, string> form, string? issuer, DpopTokenKeys keys)
     {
         var scope = form.GetValueOrDefault("scope");
         if (!form.TryGetValue("refresh_token", out var refreshToken))
@@ -40,25 +41,25 @@ internal sealed class RefreshTokenGrant(
             return AuthorizationCodeOutcome.NoIssuer;
         }
 
-        var redemption = refreshTokens.Redeem(refreshToken, clientId, scope);
+        var redemption = refreshTokens.Redeem(refreshToken, clientId, scope, keys.Access);
 
         return redemption.Outcome switch
         {
-            OAuth2RefreshOutcome.Redeemed => Issue(clientId, issuer, redemption, scope ?? redemption.Scope),
+            OAuth2RefreshOutcome.Redeemed => Issue(clientId, issuer, redemption, scope ?? redemption.Scope, keys),
             OAuth2RefreshOutcome.ScopeExceeded => AuthorizationCodeOutcome.Refused(OAuth2Error.InvalidScope),
             _ => AuthorizationCodeOutcome.Refused(OAuth2Error.InvalidGrant),
         };
     }
 
-    private AuthorizationCodeOutcome Issue(string clientId, string? issuer, OAuth2RefreshRedemption redeemed, string? accessScope)
+    private AuthorizationCodeOutcome Issue(string clientId, string? issuer, OAuth2RefreshRedemption redeemed, string? accessScope, DpopTokenKeys keys)
     {
         var subject = redeemed.Subject!;
         var token = accessTokenIssuer is null
-            ? tokens.Issue(clientId, subject, accessScope, tokenLifetimeSeconds)
+            ? tokens.Issue(clientId, subject, accessScope, tokenLifetimeSeconds, keys.Access)
             : tokens.Seed(
-                accessTokenIssuer.IssueAccessToken(issuer!, clientId, subject, accessScope, tokenLifetimeSeconds),
-                clientId, subject, accessScope, tokenLifetimeSeconds);
+                accessTokenIssuer.IssueAccessToken(issuer!, clientId, subject, accessScope, tokenLifetimeSeconds, keys.Access),
+                clientId, subject, accessScope, tokenLifetimeSeconds, keys.Access);
 
-        return new AuthorizationCodeOutcome(null, false, token, null, refreshTokens.Issue(clientId, subject, redeemed.Scope).Value);
+        return new AuthorizationCodeOutcome(null, false, token, null, refreshTokens.Issue(clientId, subject, redeemed.Scope, keys.Refresh).Value);
     }
 }

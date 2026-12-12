@@ -1,4 +1,5 @@
 using Surl.Dpop;
+using Surl.OpenIdProvider;
 
 namespace Surl.Protocol.Http;
 
@@ -27,7 +28,14 @@ public sealed class DpopRequirement
         BoundThumbprints = new HashSet<string>(boundThumbprints ?? [], StringComparer.Ordinal);
         ReplaySet = replaySet;
         Checker = new DpopProofChecker(time, policy, replaySet);
+        TokenEndpointBinding = new OAuth2DpopBinding(Checker, nonces);
     }
+
+    /// <summary>The name of the <c>dpop</c> store (ADR-0223 decision 7).</summary>
+    public static Surl.Protocol.Abstractions.StoreName StoreName { get; } = new("dpop");
+
+    /// <summary>What a proof may be signed with and how far its <c>iat</c> may be from the clock.</summary>
+    public DpopProofPolicy Policy => _policy;
 
     /// <summary>This instance's remembered <c>jti</c> values, which a reset forgets (ADR-0223 decision 7).</summary>
     public DpopReplaySet ReplaySet { get; }
@@ -40,6 +48,12 @@ public sealed class DpopRequirement
 
     /// <summary>The request field whose whole value the exchange log withholds, as it withholds <c>Authorization</c>: a proof is a credential for its method, URL and token until its <c>iat</c> window ends (ADR-0223 decision 9).</summary>
     internal static IReadOnlyList<string> WithheldFieldNames { get; } = ["DPoP"];
+
+    /// <summary>
+    /// What turns on DPoP at the OAuth 2.0 token endpoint (RFC 9449 section 5; ADR-0223 decision 5): this requirement's checker, so one replay set
+    /// remembers every <c>jti</c>, and its nonce source, whose authorization server stream is not the resource server's.
+    /// </summary>
+    public OAuth2DpopBinding TokenEndpointBinding { get; }
 
     internal DpopProofChecker Checker { get; }
 

@@ -178,6 +178,14 @@ over `v12.stomp` and consume over `stomp://` or MQTT, or the reverse; `reset`, `
 
 ## Log
 
+- 2026-12-12 (BL-2764): built the seam and the negotiation. Read RFC 6455 4.1, 4.2.2 and 11.3.4 as meant: the server echoes at most one
+  offered name, never an unoffered one. Two refinements of decision 2, both keeping "no subprotocol configured: byte-for-byte as
+  before": the malformed-field `400` applies only when the server serves at least one subprotocol (a check in `Surl.Protocol.Ws`, not
+  in `WebSocketUpgradeChecks`, which the extended servers share), and a connection that chooses a subprotocol looks up no path. The
+  `Negotiated` event is published on every accepted upgrade (`Offered` as read, `Subprotocol` empty when none chosen), before the
+  `101`. `WebSocketSubprotocolContext` carries the clock, log, events, exchange id, scheme, account and sender; the seeded
+  `IIdentifierRandom` and the fault session join it with the first subprotocol that needs them.
+
 - 2026-12-12 (BL-2763): decided. The planning's tasks BL-2764 to BL-2771 stand; their `touches` and notes are corrected here:
   BL-2764 also changes `Surl.WebSocket` (the seam and `WebSocketSubprotocolSet`) and waits for BL-2876; BL-2765 to BL-2767 each create
   their own library instead of living in `Surl.Protocol.Ws`; BL-2768 adds `--ws-subprotocol-required`.

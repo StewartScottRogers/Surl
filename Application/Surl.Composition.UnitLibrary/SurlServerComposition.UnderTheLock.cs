@@ -79,11 +79,10 @@ public static partial class SurlServerComposition
             return RefuseLoad(loaded.FailureMessage!);
         }
 
-        var (eventStreams, eventStreamExitCode, eventStreamFailure) = ServerSentEventComposition.Compose(
-            commandLine, seams.ReadStartFile);
-        if (eventStreamFailure is not null)
+        var (eventStreams, compressionDictionaries, httpExitCode, httpFailure) = ComposeHttpServerState(commandLine, seams, contentStore);
+        if (httpFailure is not null)
         {
-            return Refuse(eventStreamExitCode, eventStreamFailure);
+            return Refuse(httpExitCode, httpFailure);
         }
 
         var boundProxyEndPoints = new BoundProxyEndPoints();
@@ -91,10 +90,13 @@ public static partial class SurlServerComposition
         var allowedOrigins = ProxyComposition.ComposeAllowedOriginRule(commandLine, boundProxyEndPoints);
         var originConnector = CreateOriginConnector(seams, allowedOrigins);
         var privacyPass = PrivacyPassComposition.Compose(commandLine, authentication.PrivacyPassKeys);
+        var obliviousGateway = ObliviousHttpComposition.ComposeGateway(commandLine, authentication.ObliviousHttpPrivateKey);
+        var obliviousRelays = ObliviousHttpComposition.ComposeRelays(commandLine, originConnector, CreateOriginTlsConnector(seams, allowedOrigins));
         Func<string, IIdentifierRandom> identifiersForServer = commandLine.RandomSeed is { } seed
             ? new SeededIdentifierRandom(seed).ForServer
             : _ => CryptographicIdentifierRandom.Instance;
         var webDavState = WebDavComposition.ComposeState(commandLine, seams.TimeProvider, identifiersForServer);
+        var dpop = DpopComposition.Compose(commandLine, seams.TimeProvider);
         var services = new ComposedProtocolServices(
             contentStore,
             loaded.State,
@@ -116,18 +118,22 @@ public static partial class SurlServerComposition
             Cookies = commandLine.Cookies,
             ResponseHeaders = ComposeResponseHeaders(commandLine),
             OpenIdProvider = OAuth2Composition.Compose(
-                commandLine, seams.TimeProvider, authentication.OAuth2SigningKey, authentication.Policy.Settings.Accounts),
+                commandLine, seams.TimeProvider, authentication.OAuth2SigningKey, authentication.Policy.Settings.Accounts, dpop?.TokenEndpointBinding),
             WebDavState = webDavState,
             WebDav = WebDavComposition.Compose(commandLine, contentStore, webDavState),
-            Dpop = DpopComposition.Compose(commandLine, seams.TimeProvider),
+            Dpop = dpop,
             PrivacyPassIssuer = privacyPass.Issuer,
             PrivacyPassOrigin = privacyPass.Origin,
+            ObliviousGateway = obliviousGateway,
+            ObliviousRelays = obliviousRelays,
             EventStreams = eventStreams ?? (ServesScheme(commandLine, "http", "https") ? new ServerSentEventStreams() : null),
+            CompressionDictionaries = compressionDictionaries,
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
             ObliviousDohTarget = ObliviousDohComposition.ComposeTarget(commandLine, authentication.ObliviousDohPrivateKey),
             ObliviousDohProxy = ObliviousDohComposition.ComposeProxy(commandLine, CreateOriginTlsConnector(seams, allowedOrigins), seams.TimeProvider),
             UdpOriginConnector = new SocketUdpOriginConnector(allowedOrigins, seams.TimeProvider),
+            MasqueTunnel = MasqueTunnelComposition.Compose(commandLine, seams.TimeProvider, identifiersForServer("masque")),
             SshTcpForwarding = TcpForwardingComposition.Compose(commandLine, rule => CreateOriginConnector(seams, rule)),
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,
             SocksGssApiLogin = ComposeSocksGssApiLogin(authentication.Policy.Settings.KerberosAcceptor),
@@ -172,7 +178,7 @@ public static partial class SurlServerComposition
             servers,
             tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
                 .SavingInto(fileSystem, served.DataDirectory),
-            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState);
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel, services.ObliviousGateway, services.ObliviousRelays, services.CompressionDictionaries);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 
@@ -215,4 +221,20 @@ public static partial class SurlServerComposition
 
         return Refuse(SurlExitCode.FailedInit, refusal);
     }
-}
+
+    // What the HTTP servers read from the command line beside their content: the --sse streams (ADR-0220) and the --compression-dictionary
+    // rules (ADR-0214), or the refusal of either.
+    private static (ServerSentEventStreams? EventStreams, Surl.Protocol.Http.CompressionDictionaryRules? CompressionDictionaries, SurlExitCode ExitCode, string? Failure) ComposeHttpServerState(
+        SurlCommandLine commandLine, SurlServerCompositionSeams seams, ContentStore contentStore)
+    {
+        var (eventStreams, eventStreamExitCode, eventStreamFailure) = ServerSentEventComposition.Compose(commandLine, seams.ReadStartFile);
+        if (eventStreamFailure is not null)
+        {
+            return (null, null, eventStreamExitCode, eventStreamFailure);
+        }
+
+        var (rules, dictionaryExitCode, dictionaryFailure) = CompressionDictionaryComposition.Compose(
+            commandLine, contentStore, ServesScheme(commandLine, "http", "https"));
+
+        return (eventStreams, rules, dictionaryExitCode, dictionaryFailure);
+    }}

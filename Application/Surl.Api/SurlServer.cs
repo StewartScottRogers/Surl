@@ -485,8 +485,8 @@ public sealed partial class SurlServer : IAsyncDisposable
         var timeProvider = options.TimeProvider;
         var areExtensionsTurnedOn = options.AreExtensionsTurnedOn ?? ExtendedProtocolServers.AreTurnedOn(host.EnvironmentVariables);
         var custom = CustomProtocolServers.Of(options);
-        var readStartFile = PrivacyPassArguments.ReadStartFileWithKeys(
-            options, ObliviousDohArguments.ReadStartFileWithKey(options, OAuth2OpenIdArguments.ReadStartFileWithSigningKey(options, host.ReadStartFile)));
+        var readStartFile = ObliviousHttpArguments.ReadStartFileWithKey(options, PrivacyPassArguments.ReadStartFileWithKeys(
+            options, ObliviousDohArguments.ReadStartFileWithKey(options, OAuth2OpenIdArguments.ReadStartFileWithSigningKey(options, host.ReadStartFile))));
         var commandLine = SurlServerArguments.Parse(
             options, SurlServerComposition.ComposeExtendedSchemes(areExtensionsTurnedOn, null, timeProvider), readStartFile, custom);
         if (McpStdioComposition.IsAsked(commandLine))

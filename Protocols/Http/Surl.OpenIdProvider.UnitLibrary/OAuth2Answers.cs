@@ -17,13 +17,18 @@ internal static class OAuth2Answers
     /// <param name="request">The request answered.</param>
     /// <param name="error">The error.</param>
     /// <param name="challenges">Whether to answer <c>401</c> with a Basic challenge rather than <c>400</c>.</param>
+    /// <param name="dpopNonce">The nonce to send in <c>DPoP-Nonce</c> (RFC 9449 section 8), or <see langword="null"/> to send none.</param>
     /// <returns>The answer.</returns>
-    public static HttpAnswer Error(HttpRequest request, OAuth2Error error, bool challenges) =>
-        Json(request, challenges ? HttpStatus.Unauthorized : HttpStatus.BadRequest, challenges, writer =>
+    public static HttpAnswer Error(HttpRequest request, OAuth2Error error, bool challenges, string? dpopNonce = null)
+    {
+        var answer = Json(request, challenges ? HttpStatus.Unauthorized : HttpStatus.BadRequest, challenges, writer =>
         {
             writer.WriteString("error", OAuth2ErrorText.Code(error));
             writer.WriteString("error_description", OAuth2ErrorText.Description(error));
         });
+
+        return dpopNonce is null ? answer : answer with { Fields = [.. answer.Fields, new("DPoP-Nonce", dpopNonce)] };
+    }
 
     /// <summary>
     /// Answers with a JSON object.

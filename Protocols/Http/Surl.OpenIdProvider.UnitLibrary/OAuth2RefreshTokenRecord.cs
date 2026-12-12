@@ -11,6 +11,7 @@ namespace Surl.OpenIdProvider;
 /// <param name="Scope">The scope granted, or <see langword="null"/>.</param>
 /// <param name="RemainingSeconds">Whole seconds of lifetime left, zero when expired.</param>
 /// <param name="IsSpentOrRevoked">Whether the refresh token was redeemed or revoked.</param>
+/// <param name="KeyThumbprint">The thumbprint of the DPoP key a public client's refresh token is bound to (RFC 9449 section 5), or <see langword="null"/>.</param>
 public sealed record OAuth2RefreshTokenRecord(
     string Id,
     string ValueSha256,
@@ -18,4 +19,5 @@ public sealed record OAuth2RefreshTokenRecord(
     string Subject,
     string? Scope,
     int RemainingSeconds,
-    bool IsSpentOrRevoked);
+    bool IsSpentOrRevoked,
+    string? KeyThumbprint = null);

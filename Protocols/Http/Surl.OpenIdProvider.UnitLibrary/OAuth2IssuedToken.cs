@@ -9,4 +9,5 @@ namespace Surl.OpenIdProvider;
 /// <param name="Subject">Who the token stands for: the client id for a client credentials token.</param>
 /// <param name="Scope">The scope granted, or <see langword="null"/> when none was asked.</param>
 /// <param name="ExpiresInSeconds">The token's lifetime in whole seconds.</param>
-public sealed record OAuth2IssuedToken(string Id, string Value, string ClientId, string Subject, string? Scope, int ExpiresInSeconds);
+/// <param name="KeyThumbprint">The thumbprint of the DPoP key the token is bound to, or <see langword="null"/> for a Bearer token.</param>
+public sealed record OAuth2IssuedToken(string Id, string Value, string ClientId, string Subject, string? Scope, int ExpiresInSeconds, string? KeyThumbprint = null);

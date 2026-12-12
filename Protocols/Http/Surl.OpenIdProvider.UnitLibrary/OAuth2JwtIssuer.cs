@@ -40,8 +40,9 @@ public sealed class OAuth2JwtIssuer(TimeProvider timeProvider, IProviderRandom r
     /// <param name="subject">Who the token stands for.</param>
     /// <param name="scope">The scope granted, or <see langword="null"/>.</param>
     /// <param name="lifetimeSeconds">The lifetime in whole seconds.</param>
+    /// <param name="keyThumbprint">The thumbprint of the DPoP key the token is bound to; it is written as <c>"cnf":{"jkt":"..."}</c> (RFC 9449 section 6.1). Nothing is written when <see langword="null"/>.</param>
     /// <returns>The compact JWS.</returns>
-    public string IssueAccessToken(string issuer, string clientId, string subject, string? scope, int lifetimeSeconds)
+    public string IssueAccessToken(string issuer, string clientId, string subject, string? scope, int lifetimeSeconds, string? keyThumbprint = null)
     {
         var issuedAt = timeProvider.GetUtcNow().ToUnixTimeSeconds();
         var payload = WritePayload(writer =>
@@ -56,6 +57,13 @@ public sealed class OAuth2JwtIssuer(TimeProvider timeProvider, IProviderRandom r
             if (scope is not null)
             {
                 writer.WriteString("scope", scope);
+            }
+
+            if (keyThumbprint is not null)
+            {
+                writer.WriteStartObject("cnf");
+                writer.WriteString("jkt", keyThumbprint);
+                writer.WriteEndObject();
             }
         });
 
