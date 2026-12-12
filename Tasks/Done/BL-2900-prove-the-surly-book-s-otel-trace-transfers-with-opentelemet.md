@@ -8,7 +8,7 @@ depends-on: [BL-2647]
 touches: [Application/Surl.Api.UnitTests/SurlyRecipeOtlpTraceTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2900 — Prove the Surly book's otel-trace-transfers-with-opentelemetry-in-csharp export through Surl.Api with no HttpListener
 
@@ -35,3 +35,4 @@ The recipe sends OTLP/HTTP JSON (curl's otel-endpoint). Nothing missing: OtlpRec
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Recipe's OTLP JSON export proven through Surl.Api with OtlpReceiver; SurlyRecipeOtlpTraceTests
