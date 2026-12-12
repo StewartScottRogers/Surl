@@ -1,0 +1,19 @@
+{
+    "schema":  1,
+    "shift":  "claude-subagents",
+    "branch":  "factory/phase-1",
+    "state":  "running",
+    "publishedAt":  "2026-12-12T23:30:48Z",
+    "autoLanes":  null,
+    "lanes":  [
+                  {
+                      "lane":  1,
+                      "task":  "BL-2673",
+                      "title":  "Write --compression-dictionary\u0027s --aihelp prose and examples",
+                      "phase":  "run",
+                      "step":  "subagent",
+                      "taskStartedAt":  "2026-12-12T18:35:24Z",
+                      "heartbeatAt":  "2026-12-12T23:30:48Z"
+                  }
+              ]
+}
