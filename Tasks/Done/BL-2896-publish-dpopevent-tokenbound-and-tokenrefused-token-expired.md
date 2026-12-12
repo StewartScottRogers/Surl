@@ -8,7 +8,7 @@ depends-on: [BL-2822, BL-2823]
 touches: [Protocols/Http/Surl.OpenIdProvider.UnitLibrary, Protocols/Http/Surl.OpenIdProvider.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2896 — Publish DpopEvent TokenBound and TokenRefused token-expired from the provider
 
@@ -31,3 +31,4 @@ ADR-0223 decisions 5 and 7. BL-2823 defined `DpopEvent.TokenBound` and published
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. DpopEvent token_bound is published when the token endpoint binds a token, and token_refused token-expired when an expired provider token is presented with a DPoP proof
