@@ -8,7 +8,7 @@ depends-on: [BL-2754, BL-2736]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Dns.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Dns.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2756 — Write a TLSA example in the dns --aihelp topic
 
@@ -34,3 +34,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. dns --aihelp topic lists the zone record types incl. TLSA and has a TLSA zone example
