@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a-windows-named-pipe.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2692 — Decide how surl listens on a Windows named pipe
 
@@ -43,3 +43,4 @@ Oracle: specification (ADR-0210). Pinned upstream curl 8.21.0's `--help all` (re
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0210 decision 3: a named pipe is a Surl.Networking transport option, not an extended server; SURL_EXTENSIONS does not affect it and the Curl port is never its client.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0217 decides how surl listens on a Windows named pipe; BL-2836 to BL-2841 filed
