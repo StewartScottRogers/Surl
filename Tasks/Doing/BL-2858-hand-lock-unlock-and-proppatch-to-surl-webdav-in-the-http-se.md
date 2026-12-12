@@ -51,3 +51,4 @@ With `--webdav`, `LOCK`, `UNLOCK` and `PROPPATCH` over HTTP/1.1, HTTP/2 and HTTP
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
