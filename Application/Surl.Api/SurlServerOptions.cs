@@ -448,6 +448,16 @@ public sealed class SurlServerOptions
     public bool OAuth2AllowPlainHttp { get; set; }
 
     /// <summary>
+    /// Whether every token the server takes, a <see cref="Accounts"/> entry with an empty user name or one the OAuth 2.0 provider
+    /// issued, is taken only as <c>Authorization: DPoP &lt;token&gt;</c> with one valid <c>DPoP</c> proof, and a replayed proof is
+    /// refused with <c>invalid_dpop_proof</c> (<c>--dpop-required</c>, RFC 9449, ADR-0223). A Bearer token is refused. It only
+    /// tightens what a token needs, so it widens nothing and does not warn. <see langword="false"/>, the default, takes Bearer
+    /// tokens as before. Needs a token to take: <c>surl</c> would refuse the start without an account holding a token or an
+    /// <see cref="OAuth2Clients"/> or <see cref="OAuth2PublicClients"/> entry, and that refusal refuses the start.
+    /// </summary>
+    public bool DpopRequired { get; set; }
+
+    /// <summary>
     /// The ids of the public OAuth 2.0 clients, which hold no secret and use the authorization code grant with PKCE or the
     /// device grant (<c>--oauth2-public-client</c>, once each, in order; ADR-0211 decision 4). None by default; giving one
     /// turns the OpenID Connect endpoints on. An id <c>surl</c> would refuse (empty, over 128 characters, a duplicate) refuses

@@ -22,13 +22,15 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.Dpop.cs` sends a proof built in the test through the fake listener, is served, replays it, and gets `invalid_dpop_proof`.
-- [ ] A test in `StartServerToolTests.cs` starts with the option in `arguments`, and `get_exchanges` shows the `401` and its `WWW-Authenticate`.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the member.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] The member exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.Dpop.cs` sends a proof built in the test through the fake listener, is served, replays it, and gets `invalid_dpop_proof`.
+- [x] A test in `StartServerToolTests.cs` starts with the option in `arguments`, and `get_exchanges` shows the `401` and its `WWW-Authenticate`.
+- [x] `Application/Surl.Api/CLAUDE.md` names the member.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
+
+Only --dpop-required exists on the command line (BL-2741), so DpopRequired is the one member added; ADR-0223 decision 8's other members follow when their options land. Surl.Api measured 100% line, 100% branch.
 
 ## Log
 

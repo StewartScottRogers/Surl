@@ -354,6 +354,7 @@ internal static class SurlServerArguments
         AddValue(arguments, options.AuthenticationMethods.Count > 0 ? string.Join(",", options.AuthenticationMethods) : null, "--auth");
         AddFlag(arguments, options.AllowAnonymous, "--allow-anonymous");
         AddFlag(arguments, options.AllowPlaintextAuthentication, "--allow-plaintext-auth");
+        AddFlag(arguments, options.DpopRequired, "--dpop-required");
     }
 
     private static void AddTls(List<string> arguments, SurlServerOptions options)
