@@ -38,7 +38,7 @@ Public, what a server uses:
   RFC 9113 section 8.1) and `ResetAsync`. Reading and writing are independent. When the exchange
   is cancelled (shutdown, `--idle-timeout`, `--max-time`) every write is cut off;
   `IsExchangeCancelled` tells a handler so, and it may then end its stream once with
-  `WriteFarewellTrailersAsync` or `WriteFarewellResetAsync`, each on its own
+  `WriteFarewellTrailersAsync`, `WriteFarewellResetAsync` or `TryWriteFarewellDataAsync` (one `DATA` frame ending the stream, only when both send windows hold it, else `false` and nothing written; BL-2877), each on its own
   `FarewellWriteDeadline`, before the connection's `GOAWAY` (ADR-0116 amendment 1, BL-886).
   `TryWriteLimitRefusalAsync` writes a limit's refusal within the same one second, the
   `RST_STREAM` `NO_ERROR` of a request still arriving included; given up on, it answers `false`

@@ -112,6 +112,7 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
     // typeof; a test enumerates the exported SurlEvent subclasses and fails when one is missing (ADR-0171).
     private static string[] ReadAllKinds() => new[]
         {
+            typeof(ClientHintRuleAppliedEvent),
             typeof(ConsumerGroupChangedEvent),
             typeof(CookieReceivedEvent),
             typeof(ExchangeBytesEvent),

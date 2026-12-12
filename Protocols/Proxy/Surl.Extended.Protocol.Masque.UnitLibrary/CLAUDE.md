@@ -79,3 +79,15 @@ optional text (a body only when text is given), `delay` holds the answer on the 
 discards it, each publishing `FaultAppliedEvent`. So ADR-0216's `mode=connect` is `command=CONNECT` and a datagram rule is
 `command=receive` or `command=send`; `every=` is not a fault key, only `times=` is. Rules need `stage=command` (the default
 stage of delay and drop, `accept`, is the engine's).
+
+Listen URLs inside the tunnel (BL-2800, ADR-0216 decision 5): `MasqueTunnelListeners` is the `IListenerFactory` the composition starts a listen
+URL with when its host is a proxy address (`IsTunnelHost`; `--masque-address`, and the IPv6 one when the tunnel carries IPv6); every other
+listen URL goes through the socket factory. Unlike the WireGuard peer's `TunnelListenerFactory` (one tunnel, one endpoint) the instance has a
+tunnel per CONNECT-IP session, so a bound port is a queue (`BoundPort`) that every open session's `MasqueTunnelSession` feeds: a session owns one
+`Surl.TunnelIp` `TunnelEndpoint` per proxy address, listens on every port already bound when it opens and on each port bound later, and a
+session that ends resets its connections. A TCP packet to a proxy address that some listen URL serves goes to the session's endpoint (a SYN to a
+port nobody serves gets a RST); with no listen URL bound there, TCP is refused with ICMP code 13 as before. The endpoint's packets leave through one
+queue and one loop, so segments keep their order. Port 0 takes the lowest free port from 49152; TLS upgrades go through the optional
+`ITlsStreamUpgrader`; the MTU is 1280. TCP only: a datagram listen URL on the proxy address is refused (`AddressNotAvailable`), and UDP to the
+proxy address is answered with ICMP port unreachable as before. `MasqueProtocolServer` and `MasqueApplicationProtocol` take the optional
+`MasqueIpSettings` and `MasqueTunnelListeners` (built from the same settings); the composition and the options that set them are BL-2797's.

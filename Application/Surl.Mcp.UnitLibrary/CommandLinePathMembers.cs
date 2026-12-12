@@ -41,6 +41,7 @@ internal static class CommandLinePathMembers
         new(nameof(SurlCommandLine.EventStreams), "--sse", commandLine => commandLine.EventStreams.Select(stream => stream.File)),
         new(nameof(SurlCommandLine.WireGuardPrivateKeyFile), "--wireguard-private-key", commandLine => OneOrNone(commandLine.WireGuardPrivateKeyFile)),
         new(nameof(SurlCommandLine.WireGuardPresharedKeys), "--wireguard-preshared-key", commandLine => commandLine.WireGuardPresharedKeys.Select(key => key.File)),
+        new(nameof(SurlCommandLine.OdohKeyFile), "--odoh-key", commandLine => OneOrNone(commandLine.OdohKeyFile)),
     ];
 
     /// <summary>
@@ -83,6 +84,10 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.WireGuardMtu),
         nameof(SurlCommandLine.WireGuardAcceptAnyPeer),
         nameof(SurlCommandLine.WireGuardSeed),
+        nameof(SurlCommandLine.OdohTarget),
+        nameof(SurlCommandLine.OdohProxy),
+        nameof(SurlCommandLine.OdohSeed),
+        nameof(SurlCommandLine.OdohProxyInsecure),
         nameof(SurlCommandLine.DeliveredTo),
         nameof(SurlCommandLine.DnsTransports),
         nameof(SurlCommandLine.KafkaFetchCompression),

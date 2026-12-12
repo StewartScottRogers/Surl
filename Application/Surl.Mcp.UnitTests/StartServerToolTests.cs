@@ -39,6 +39,55 @@ public sealed class StartServerToolTests
         StringAssert.Contains(sent, "Cache-Status: surl; hit");
     }
 
+    // BL-2720 (ADR-0220 decision 11): --sse travels in start_server's arguments, its event file confined to the root, and
+    // the stream is read back through get_exchanges and run_store_operation.
+    [TestMethod]
+    public async Task StartServer_SseInArguments_ServesTheEventFileAndListStreamsShowsIt()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "surl-mcp-root");
+        var settings = new SurlMcpHostSettings { Root = root };
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            "GET /events HTTP/1.1\r\nHost: x\r\nAccept: text/event-stream\r\nConnection: close\r\n\r\n"));
+        await using var host = new McpTestHost(
+            settings,
+            new StartServerSafetyCheck(settings, new PathConfinement(root, () => root, _ => null)),
+            new FakeListenerFactory());
+        host.Seams.StartFiles["events.txt"] = "id: 1\ndata: hello stream\n\n"u8.ToArray();
+
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://127.0.0.1:0"], "arguments": ["--allow-anonymous", "--sse", "/events=events.txt"]}""",
+            TestContext.CancellationToken);
+        host.Seams.ListenerFactory.Accept("http", connection);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+        var streams = await McpTestHost.CallAsync(
+            host.RunStoreOperation, """{"server_id": "s1", "store": "sse", "operation": "list_streams"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, string.Join("\n", started.TextContent));
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.Contains(sent, "text/event-stream");
+        StringAssert.Contains(sent, "data: hello stream\n\n");
+        Assert.IsFalse(streams.IsError, string.Join("\n", streams.TextContent));
+        StringAssert.Contains(streams.StructuredContent!.Value.GetRawText(), "/events");
+    }
+
+    [TestMethod]
+    public async Task StartServer_SseInArgumentsWithNoRoot_IsRefusedNamingTheOption()
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://127.0.0.1:0"], "arguments": ["--sse", "/events=events.txt"]}""",
+            TestContext.CancellationToken);
+
+        AssertRefused(result, "--sse names a local path, and this host was started with no root");
+    }
+
     // BL-2629 (ADR-0211 decision 7): the --oauth2-* options travel in start_server's arguments.
     [TestMethod]
     public async Task StartServer_OAuth2OptionsInArguments_AnswersAClientCredentialsRequestWithAToken()

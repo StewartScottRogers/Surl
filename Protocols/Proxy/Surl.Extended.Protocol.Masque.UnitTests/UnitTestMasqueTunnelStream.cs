@@ -12,6 +12,7 @@ internal sealed class UnitTestMasqueTunnelStream : IMasqueTunnelStream
     private readonly Channel<Http3Capsule?> capsules = Channel.CreateUnbounded<Http3Capsule?>();
     private readonly Channel<byte[]?> datagrams = Channel.CreateUnbounded<byte[]?>();
     private readonly List<byte[]> sent = [];
+    private readonly Channel<byte[]> sentQueue = Channel.CreateUnbounded<byte[]>();
     private readonly List<Http3Capsule> written = [];
 
     private int attempts;
@@ -36,6 +37,9 @@ internal sealed class UnitTestMasqueTunnelStream : IMasqueTunnelStream
             }
         }
     }
+
+    /// <summary>Waits for the next HTTP Datagram payload the tunnel sends that no earlier call has returned.</summary>
+    public ValueTask<byte[]> NextSentAsync(CancellationToken cancellationToken) => sentQueue.Reader.ReadAsync(cancellationToken);
 
     /// <summary>The client sends the capsule <paramref name="type"/> with <paramref name="value"/>.</summary>
     public void QueueCapsule(ulong type, byte[] value) => capsules.Writer.TryWrite(new Http3Capsule(type, value));
@@ -88,6 +92,7 @@ internal sealed class UnitTestMasqueTunnelStream : IMasqueTunnelStream
             lock (sent)
             {
                 sent.Add(payload.ToArray());
+                sentQueue.Writer.TryWrite(payload.ToArray());
             }
         }
 

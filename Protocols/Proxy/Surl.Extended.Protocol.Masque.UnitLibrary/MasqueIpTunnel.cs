@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
+using System.Threading.Channels;
 using Surl.Http3;
 using Surl.Protocol.Abstractions;
 using Surl.Quic;
@@ -24,6 +25,7 @@ namespace Surl.Extended.Protocol.Masque;
 /// <param name="connectTimeout">How long opening a flow may take.</param>
 /// <param name="timeProvider">The clock the flow idle timeout runs on.</param>
 /// <param name="log">Where a relay failure is noted.</param>
+/// <param name="listeners">The listen URLs served on the proxy address (BL-2800): TCP to a proxy address a listen URL serves is handed to this session's endpoints; null refuses TCP as before.</param>
 internal sealed class MasqueIpTunnel(
     IMasqueTunnelStream session,
     IUdpOriginConnector connector,
@@ -31,7 +33,8 @@ internal sealed class MasqueIpTunnel(
     MasqueIpScope scope,
     TimeSpan connectTimeout,
     TimeProvider timeProvider,
-    IExchangeLog log)
+    IExchangeLog log,
+    MasqueTunnelListeners? listeners = null)
 {
     /// <summary>How long a flow with no datagram either way stays open (ADR-0216 decision 5).</summary>
     public static readonly TimeSpan FlowIdleTimeout = TimeSpan.FromSeconds(120);
@@ -50,6 +53,8 @@ internal sealed class MasqueIpTunnel(
     private readonly ConcurrentDictionary<FlowKey, IpFlow> flows = new();
     private readonly SemaphoreSlim flowGate = new(1, 1);
     private readonly List<Task> receivers = [];
+    private readonly Channel<byte[]> endpointPackets = Channel.CreateUnbounded<byte[]>();
+    private MasqueTunnelSession? endpoints;
     private long datagramsFromClient;
     private long datagramsToClient;
     private long bytesFromClient;
@@ -78,7 +83,8 @@ internal sealed class MasqueIpTunnel(
     {
         using var ended = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = ended.Token;
-        Task[] loops = [ReadCapsulesAsync(token), ReadDatagramsAsync(token), SweepIdleFlowsAsync(token)];
+        endpoints = listeners?.OpenSession(new EndpointPacketSink(endpointPackets.Writer));
+        Task[] loops = [ReadCapsulesAsync(token), ReadDatagramsAsync(token), SweepIdleFlowsAsync(token), SendEndpointPacketsAsync(token)];
         await Task.WhenAny(loops);
         await ended.CancelAsync();
         try
@@ -91,6 +97,10 @@ internal sealed class MasqueIpTunnel(
         }
 
         await CloseFlowsAsync();
+        if (endpoints is not null)
+        {
+            await listeners!.CloseSessionAsync(endpoints);
+        }
     }
 
     private async Task ReadCapsulesAsync(CancellationToken token)
@@ -255,6 +265,12 @@ internal sealed class MasqueIpTunnel(
             return;
         }
 
+        if (IsServedTcp(packet.NextHeader == Ipv6NextHeaders.Tcp, packet.Destination))
+        {
+            endpoints!.Receive(packet.Destination, original.Span);
+            return;
+        }
+
         var error = packet.NextHeader switch
         {
             Ipv6NextHeaders.Udp => Icmpv6Messages.WritePortUnreachable(original.Span, ClientV6, ProxyV6),
@@ -270,6 +286,24 @@ internal sealed class MasqueIpTunnel(
         Ipv6NextHeaders.Tcp => SendIpv6IcmpAsync(Icmpv6Messages.WriteDestinationUnreachable(Icmpv6Messages.AdministrativelyProhibitedCode, original.Span, ClientV6, ProxyV6), token),
         _ => SendIpv6IcmpAsync(Icmpv6Messages.WriteUnrecognizedNextHeader(Ipv6NextHeaderOffset, original.Span, ClientV6, ProxyV6), token),
     };
+
+    // TCP to a proxy address a listen URL serves belongs to this session's endpoints, which answer an unserved port with a RST.
+    private bool IsServedTcp(bool isTcp, IPAddress destination) => isTcp && endpoints is not null && listeners!.IsListeningOn(destination);
+
+    private async Task SendEndpointPacketsAsync(CancellationToken token)
+    {
+        try
+        {
+            while (true)
+            {
+                await SendPacketAsync(await endpointPackets.Reader.ReadAsync(token), token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The tunnel ended while a packet was awaited.
+        }
+    }
 
     private IPAddress ClientV6 => settings.ClientAddressV6!;
 
@@ -308,6 +342,12 @@ internal sealed class MasqueIpTunnel(
                 await SendIcmpAsync(reply, token);
             }
 
+            return;
+        }
+
+        if (IsServedTcp(packet.Protocol == Ipv4Protocols.Tcp, packet.Destination))
+        {
+            endpoints!.Receive(packet.Destination, original.Span);
             return;
         }
 
@@ -499,6 +539,12 @@ internal sealed class MasqueIpTunnel(
 
     private void LogFailure(Exception failure) =>
         log.Note($"The CONNECT-IP relay failed: {failure.GetType().Name}: {failure.Message}");
+
+    // The endpoints write in order into one queue, which one loop sends, so TCP segments keep their order.
+    private sealed class EndpointPacketSink(ChannelWriter<byte[]> writer) : ITunnelPacketSink
+    {
+        public void Send(IPAddress destination, ReadOnlyMemory<byte> packet) => writer.TryWrite(packet.ToArray());
+    }
 
     private readonly record struct FlowKey(ushort SourcePort, IPAddress Destination, ushort DestinationPort);
 

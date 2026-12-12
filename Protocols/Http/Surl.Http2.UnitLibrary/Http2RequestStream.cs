@@ -236,6 +236,29 @@ public sealed class Http2RequestStream
         await frames.WriteAsync(new Http2RstStreamFrame(Id, code), deadline.Token);
     }
 
+    /// <summary>
+    /// Ends the stream after the exchange was cancelled with one last <c>DATA</c> frame carrying
+    /// <c>END_STREAM</c>, written within <see cref="Http2ConnectionServer.FarewellWriteDeadline"/> of its
+    /// own. It never waits for window: the exchange's cancellation has stopped the connection reading, so
+    /// no <c>WINDOW_UPDATE</c> can arrive, and the frame is written only when both the stream's and the
+    /// connection's window hold all of <paramref name="data"/>.
+    /// </summary>
+    /// <param name="data">The last bytes, at most one frame (16384 bytes), not empty.</param>
+    /// <returns><see langword="true"/> when the frame is written; <see langword="false"/> when the windows or the frame size cannot hold it and nothing is written, so the caller resets the stream instead.</returns>
+    /// <exception cref="OperationCanceledException">The write did not finish within its deadline.</exception>
+    public async Task<bool> TryWriteFarewellDataAsync(ReadOnlyMemory<byte> data)
+    {
+        if (data.IsEmpty || data.Length > Http2FrameWriter.MaxPayloadLength || !windows.TryTake(Id, data.Length))
+        {
+            return false;
+        }
+
+        using var deadline = new CancellationTokenSource(Http2ConnectionServer.FarewellWriteDeadline, timeProvider);
+        await frames.WriteAsync(new Http2DataFrame(Id, data.ToArray(), EndStream: true), deadline.Token);
+
+        return true;
+    }
+
     private async Task WriteWholeRefusalAsync(Func<Task> writeAsync)
     {
         await writeAsync();

@@ -163,6 +163,16 @@ internal static class CommandLineOptions
         "Makes the WireGuard peer's generated private key, ephemeral keys, sender indexes and cookie secrets come from the seed, so a "
         + "test that starts twice with the same seed gets the same public key line. It is not --random-seed, which never seeds a secret. "
         + "A seeded key can be guessed by anyone who knows the seed, so a start writes a warning.";
+    private const string OdohSeedExplanation =
+        "Makes the Oblivious DoH target's key (unless --odoh-key gives it) and every response nonce come from the seed, so a test that "
+        + "starts twice with the same seed fetches the same configuration. It is not --random-seed, which never seeds a secret. "
+        + "A seeded key can be guessed by anyone who knows the seed, so a start writes a warning.";
+
+    private const string OdohProxyInsecureExplanation =
+        "Lets the Oblivious DoH proxy accept any certificate from its target, which is how it reaches a surl target served with "
+        + "--self-signed. It is not the default because a proxy that trusts any certificate can be made to send sealed queries to an "
+        + "impostor. surl warns on every start while it is on, from the info log level up.";
+
     private const string ControlExplanation =
         "Asks for the test control endpoint on an http listen URL on loopback (localhost, 127.0.0.0/8 or ::1; port 0 "
         + "allowed), through which a test suite not written in .NET will query events, set faults and seed, reset, "
@@ -435,7 +445,21 @@ internal static class CommandLineOptions
                 WireGuardAcceptAnyPeerExplanation)),
         WithArgument<long>("wireguard-seed", null, OptionArgumentReader.Seed, (c, v) => c with { WireGuardSeed = v },
             new("<n>", "Repeatable WireGuard keys (warns)", ["security", "testing"], IsInShortList: false, Default: "random",
-                WireGuardSeedExplanation)),        Flag("webdav", null, negatable: false, (c, _) => c with { WebDav = true },
+                WireGuardSeedExplanation)),
+        Flag("odoh-target", null, negatable: true, (c, on) => c with { OdohTarget = on },
+            new(null, "Answer Oblivious DoH as a target", ["dns", "testing"], IsInShortList: false, Default: "off")),
+        Flag("odoh-proxy", null, negatable: true, (c, on) => c with { OdohProxy = on },
+            new(null, "Forward Oblivious DoH as a proxy", ["dns", "testing"], IsInShortList: false, Default: "off")),
+        WithArgument<string>("odoh-key", null, OptionArgumentReader.Path, (c, v) => c with { OdohKeyFile = v },
+            new("<file>", "Oblivious DoH target's key file", ["dns", "testing"], IsInShortList: false, Default: "a key made at start"))
+            with { ArgumentHoldsSecret = true },
+        WithArgument<long>("odoh-seed", null, OptionArgumentReader.Seed, (c, v) => c with { OdohSeed = v },
+            new("<n>", "Repeatable Oblivious DoH key (warns)", ["dns", "security", "testing"], IsInShortList: false, Default: "random",
+                OdohSeedExplanation)),
+        Flag("odoh-proxy-insecure", null, negatable: true, (c, on) => c with { OdohProxyInsecure = on },
+            new(null, "Trust any Oblivious DoH cert (warns)", ["dns", "security", "testing"], IsInShortList: false, Default: "off",
+                OdohProxyInsecureExplanation)),
+        Flag("webdav", null, negatable: false, (c, _) => c with { WebDav = true },
             new(null, "Answer WebDAV PROPFIND (warns)", ["http", "security", "testing"], IsInShortList: false, Default: "off",
                 WebDavExplanation)),
         WithArgument<string>("control", null, OptionArgumentReader.ControlListenUrlText, (c, _) => c,

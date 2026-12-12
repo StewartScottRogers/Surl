@@ -34,9 +34,13 @@ Oracle: specification (ADR-0210): RFC 8441 sections 3 (the setting), 4 (the exte
 - [ ] END_STREAM from either side closes the handler's stream, and RST_STREAM aborts it (tests).
 - [ ] Without a handler, behaviour is unchanged (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
-
+- [ ] A registered handler gets only the `:protocol` values it names; any other is answered `501` with `content-length: 0` (a test).
 ## Notes
+
+ADR-0227 decision 1: the handler seam is `IHttp2ExtendedConnectHandler` (a `Protocol` string and `ServeSessionAsync`), like `IHttp3ExtendedConnectHandler`. The setting (0x8 = 1) is sent only when a handler is registered, once, never lowered. `:protocol` without the setting, and a missing `:path`, `:scheme` or `:authority`, are stream errors `PROTOCOL_ERROR`; a `:protocol` value no handler names is `501` when a handler exists (decision 2 check 1); a `connection` or `upgrade` field is the same malformed stream error. Reaching the handler from a listener is BL-2780.
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Amended by ADR-0227 (BL-2778).
+- 2026-12-12: Backlog -> Doing.

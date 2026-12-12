@@ -162,6 +162,7 @@ public sealed class RecordedEventWriterTests
         new TunnelSessionEvent(8, "wireguard", "a2V5", TunnelSessionEvent.Established, 1, 2, 3, 4),
         new MasqueTunnelEvent(8, MasqueTunnelEvent.ConnectUdp, "example.test:53", MasqueTunnelEvent.Opened, 1, 2, 3, 4),
         new ObliviousDnsEvent(8, ObliviousDnsEvent.Target, "a.test", "A", "NOERROR", null, null, 200),
+        new ClientHintRuleAppliedEvent(8, "http", "/", 1, "f", "v", "/a"),
         new ObliviousRequestEvent(8, "http", "https", "GET", "a.test", "/x", 200),
         new LoginJudgedEvent(1, "smtp", "a", "PLAIN", true, false),
         new StoreChangedEvent(StoreKind.Content, StoreChange.Renamed, "b", 1, 1) { PreviousName = "a" },

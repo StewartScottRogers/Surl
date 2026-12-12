@@ -58,7 +58,7 @@ public sealed class ObliviousGatewayEndpoint
 
     internal bool ClaimsPath(string path) => path == GatewayPath || path == WellKnownPath;
 
-    private static bool IsPlainAbsolutePath(string path) =>
+    internal static bool IsPlainAbsolutePath(string path) =>
         path.StartsWith('/')
         && path.IndexOfAny(['?', '#', ' ', '\\']) < 0
         && !path.Split('/').Contains("..", StringComparer.Ordinal);

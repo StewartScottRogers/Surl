@@ -136,7 +136,7 @@ public static class ExtendedProtocolServers
         new(["dns"], services => new DnsDatagramRoutingProtocolServer(
             new DnsUdpProtocolServer(services.GetStore<DnsZoneSet>(), services.AllowsZoneTransfer), () => ComposeDnsOverQuic(services))),
         new(["dns"], services => new DnsConnectionRoutingProtocolServer(
-            new DnsTcpProtocolServer(services.GetStore<DnsZoneSet>(), services.AllowsZoneTransfer), services.GetStore<DnsZoneSet>(), services.AllowsZoneTransfer, services.AuthenticationPolicyFor("dns"))),
+            new DnsTcpProtocolServer(services.GetStore<DnsZoneSet>(), services.AllowsZoneTransfer), services.GetStore<DnsZoneSet>(), services.AllowsZoneTransfer, services.AuthenticationPolicyFor("dns"), services.ObliviousDohTarget, services.ObliviousDohProxy)),
         new(["gs"], services => new GoogleCloudStorageProtocolServer(
             services.GetStore<ContentStore>(), services.ObjectMetadataIndex, services.AuthenticationPolicyFor("gs"), services.TimeProvider)),
         // The gRPC server (ADR-0116, BL-445): stateless echo and reflection over HTTP/2 prior knowledge; grpcs is TLS from the

@@ -198,6 +198,14 @@ measures it by name.
   `(45) Windows named pipes exist only on Windows`, 45 for a pipe that exists). `BoundUrls` keeps the listen URL (`http://localhost/`) and
   `SurlServer.BoundNamedPipe` is `\\.\pipe\<name>` with a `*` resolved (null with no pipe), taken from the bound listen URLs. Tests:
   `SurlServerTests.NamedPipe.cs` (the real pipe is `[OSCondition(OperatingSystems.Windows)]`, the off-Windows refusal its excluded twin).
+- Server-sent events (BL-2720, ADR-0220 decision 11): `SurlServerOptions.EventStreams` (`IReadOnlyList<SurlSseStream>`: `Path`, `Events`
+  as event-stream text, `Open`, `RetryMilliseconds`, `KeepAliveMilliseconds`, `PaceMilliseconds`; named `SurlSseStream` because
+  `Surl.Core` already has `SurlEventStream`) adds no word. `StartTimeSeeds` applies each, after the DNS zones, through
+  `SurlServerEventStreams` as the `sse` store's `add_stream` with `keep_on_reset`, in process, so the text has no 4,096-character
+  seed limit. A refusal, or a stream with no `http`/`https` listen URL, is a `SurlServerStartException` (`FailedInit`, line
+  `EventStreams[n]: <reason>`) and starts nothing. A test then adds events live with `RunStoreOperationAsync` (`add_event`,
+  `end_stream`). `start_server` takes `--sse` in `arguments`, its file confined to the root, with no new field. Tests:
+  `SurlServerTests.ServerSentEvents.cs`, `SurlServerArgumentsTests.ServerSentEvents.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
 - Control endpoint (BL-1176, ADR-0124 decision 7): `ControlListenUrl` and `ControlTokenFile` are composed as `--control` and `--control-token-file` (so every refusal is `surl`'s, a `SurlServerStartException`); `SurlServer.ControlUrl` is `ComposedServing.ControlListenUrl` once bound, null without them. The token file is read through `ReadStartFile`.
 - `SurlServerHostSeams.ReadStartFile` is handed to the composition's `ReadStartFile`, so tests
   give the files it reads in memory (`ApiTestSeams.StartFiles`), the `--user-file`, `--hostkey`,

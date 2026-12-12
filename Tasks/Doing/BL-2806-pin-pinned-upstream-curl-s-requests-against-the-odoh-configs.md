@@ -35,3 +35,4 @@ Found 2026-12-12: nothing composes an ODoH target yet (`DnsOverHttpsHandler` tak
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Doing -> Blocked. Needs BL-2734 (--odoh-target): nothing composes the ODoH target yet, so surl serves no configs for curl to fetch; depends-on corrected
+- 2026-12-12: Blocked -> Doing. BL-2734 landed the ODoH options (43de44694)

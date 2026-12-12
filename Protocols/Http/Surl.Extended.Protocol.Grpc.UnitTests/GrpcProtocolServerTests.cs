@@ -73,7 +73,7 @@ public sealed class GrpcProtocolServerTests
     [TestMethod]
     public async Task ServeAsync_NotThePreface_AnswersGoAwayProtocolErrorAndCloses()
     {
-        var connection = new InMemoryConnection([System.Text.Encoding.ASCII.GetBytes("GET / HTTP/1.1\r\n\r\n")]);
+        var connection = new InMemoryConnection([new byte[] { 0x16, 0x03, 0x01, 0x02, 0x00 }]);
 
         await new GrpcProtocolServer(new AnonymousAuthenticationPolicy()).ServeAsync(connection, Context());
 

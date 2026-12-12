@@ -14,7 +14,8 @@ namespace Surl.Extended.Protocol.Masque;
 /// <param name="connector">Opens the outbound UDP flows of the tunnel.</param>
 /// <param name="settings">The proxy's and the client's addresses and the routes.</param>
 /// <param name="context">The exchange: its clock, limits, log and events.</param>
-internal sealed class MasqueConnectIpHandler(MasqueRequestJudge judge, IUdpOriginConnector connector, MasqueIpSettings settings, ExchangeContext context) : IHttp3ExtendedConnectHandler
+/// <param name="listeners">The listen URLs served inside the tunnel on the proxy address (BL-2800); null serves none.</param>
+internal sealed class MasqueConnectIpHandler(MasqueRequestJudge judge, IUdpOriginConnector connector, MasqueIpSettings settings, ExchangeContext context, MasqueTunnelListeners? listeners = null) : IHttp3ExtendedConnectHandler
 {
     /// <summary>The <c>:protocol</c> RFC 9484 section 4.2 names.</summary>
     public const string ProtocolName = "connect-ip";
@@ -63,7 +64,7 @@ internal sealed class MasqueConnectIpHandler(MasqueRequestJudge judge, IUdpOrigi
     {
         var target = verdict.Path.TargetText;
         var stream = new MasqueFaultingTunnelStream(new Http3MasqueTunnelStream(session), context, session.Head.Target, verdict.AccountName);
-        var tunnel = new MasqueIpTunnel(stream, connector, settings, scope, context.Limits.HeadTimeout, context.TimeProvider, context.Log);
+        var tunnel = new MasqueIpTunnel(stream, connector, settings, scope, context.Limits.HeadTimeout, context.TimeProvider, context.Log, listeners);
         await session.RequestStream.WriteHeadersAsync([new(":status", "200"), new("capsule-protocol", "?1")], endStream: false, cancellationToken);
         Publish(session, target, MasqueTunnelEvent.Opened, tunnel);
         await tunnel.RunAsync(cancellationToken);

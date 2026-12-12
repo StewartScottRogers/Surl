@@ -34,4 +34,9 @@
     <Compile Include="..\..\Protocols\Lookup\Surl.Extended.Protocol.DnsQuery.UnitTests\DnsOverQuicClientHello.cs" Link="DnsOverQuicClientHello.cs" />
   </ItemGroup>
 
+  <!-- The Oblivious DoH client written from RFC 9230, shared with the DNS tests. -->
+  <ItemGroup>
+    <Compile Include="..\..\Protocols\Lookup\Surl.Extended.Protocol.DnsQuery.UnitTests\ObliviousDohTestClient.cs" Link="ObliviousDohTestClient.cs" />
+  </ItemGroup>
+
 </Project>

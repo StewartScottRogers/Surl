@@ -14,7 +14,8 @@ namespace Surl.Composition;
 /// <remarks>
 /// A connection whose handshake agreed ALPN <c>h2</c> is served as HTTP/2 from its first bytes; any
 /// other (<c>http/1.1</c> or none) as HTTP/1.1, both by one <see cref="DnsOverHttpsHandler"/> over the
-/// zones. There is no DoH over HTTP/3 (ADR-0086 decision 6).
+/// zones, which also answers as an Oblivious DoH target and proxy when given the ones --odoh-target and --odoh-proxy compose (ADR-0222).
+/// There is no DoH over HTTP/3 (ADR-0086 decision 6).
 /// <para>
 /// On HTTP/2 the first head clock (ADR-0006, Amendment 6) covers the client's connection preface and ends
 /// with it: a preface not complete within <see cref="ExchangeContext.GetFirstHeadTimeLeft"/>, read as
@@ -26,7 +27,9 @@ internal sealed class DnsConnectionRoutingProtocolServer(
     IConnectionProtocolServer streamServer,
     DnsZoneSet zones,
     bool allowZoneTransfer,
-    IAuthenticationPolicy? authenticationPolicy = null) : IConnectionProtocolServer, IExchangeBytesRedactingServer
+    IAuthenticationPolicy? authenticationPolicy = null,
+    ObliviousDohTarget? obliviousTarget = null,
+    ObliviousDohProxy? obliviousProxy = null) : IConnectionProtocolServer, IExchangeBytesRedactingServer
 {
     private const string Http2ApplicationProtocol = "h2";
 
@@ -56,7 +59,7 @@ internal sealed class DnsConnectionRoutingProtocolServer(
             return streamServer.ServeAsync(connection, context);
         }
 
-        var handler = new DnsOverHttpsHandler(zones, context, allowZoneTransfer, authenticationPolicy?.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context)));
+        var handler = new DnsOverHttpsHandler(zones, context, allowZoneTransfer, authenticationPolicy?.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context)), obliviousTarget, obliviousProxy);
         return connection.TlsSession is { ApplicationProtocol: Http2ApplicationProtocol }
             ? ServeHttp2Async(handler, connection, context)
             : new Http1ConnectionServer(handler, context).ServeAsync(connection);

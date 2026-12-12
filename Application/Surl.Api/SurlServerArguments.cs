@@ -62,6 +62,7 @@ internal static class SurlServerArguments
 
         ThrowIfRedisKeyMisused(options.RedisKeys);
         ThrowIfDnsZoneMisused(options.DnsZones);
+        SurlServerEventStreams.ThrowIfMisused(options.EventStreams);
     }
 
     private static void ThrowIfRedisKeyMisused(IReadOnlyList<SurlRedisKey> keys)

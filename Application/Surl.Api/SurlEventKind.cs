@@ -44,4 +44,7 @@ public enum SurlEventKind
 
     /// <summary>An <see cref="ObliviousRequestEvent"/>: an Oblivious HTTP gateway answered the request sealed inside an encapsulated request.</summary>
     ObliviousRequest,
+
+    /// <summary>A <see cref="ClientHintRuleAppliedEvent"/>: a <c>--vary</c> rule chose the file a request was answered with, or none did.</summary>
+    ClientHintRuleApplied,
 }

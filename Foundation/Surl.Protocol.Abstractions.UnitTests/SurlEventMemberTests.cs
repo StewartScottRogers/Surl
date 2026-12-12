@@ -119,7 +119,7 @@ public sealed class SurlEventMemberTests
         CollectionAssert.AreEqual(
             new[]
             {
-                "consumer_group_changed", "cookie_received", "exchange_bytes", "exchange_ended", "exchange_started",
+                "client_hint_rule_applied", "consumer_group_changed", "cookie_received", "exchange_bytes", "exchange_ended", "exchange_started",
                 "fault_applied", "hook_failed", "login_judged", "masque_tunnel", "oblivious_dns", "oblivious_request", "store_changed", "tunnel_session",
             },
             names);
@@ -215,6 +215,7 @@ public sealed class SurlEventMemberTests
 
     private static IEnumerable<(Type Type, SurlEvent Event)> OneOfEachEvent()
     {
+        yield return (typeof(ClientHintRuleAppliedEvent), new ClientHintRuleAppliedEvent(1, "http", "/", 1, "f", "v", "/a"));
         yield return (typeof(ConsumerGroupChangedEvent), new ConsumerGroupChangedEvent(1, "kafka", "g", ConsumerGroupChange.MemberLeft, "m", 2, "a"));
         yield return (typeof(CookieReceivedEvent), new CookieReceivedEvent(1, "http", "sid", "v"));
         yield return (typeof(ExchangeBytesEvent), new ExchangeBytesEvent(1, ExchangeDirection.Received, new byte[] { 1 }));

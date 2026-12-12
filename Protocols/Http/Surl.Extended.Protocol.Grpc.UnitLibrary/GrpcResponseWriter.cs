@@ -1,5 +1,4 @@
 using Surl.Hpack;
-using Surl.Http2;
 
 namespace Surl.Extended.Protocol.Grpc;
 
@@ -16,7 +15,7 @@ namespace Surl.Extended.Protocol.Grpc;
 /// <param name="stream">The call's stream.</param>
 /// <param name="contentType">The response's <c>content-type</c>.</param>
 /// <param name="web">How the gRPC-Web request asked to be answered, or <see langword="null" /> for a native call.</param>
-internal sealed class GrpcResponseWriter(Http2RequestStream stream, string contentType, GrpcWebProfile? web = null)
+internal sealed class GrpcResponseWriter(GrpcExchangeStream stream, string contentType, GrpcWebProfile? web = null)
 {
     /// <summary>Whether Response-Headers have been written, so the end is Trailers and not Trailers-Only.</summary>
     public bool HasWrittenHeaders { get; private set; }
@@ -58,13 +57,21 @@ internal sealed class GrpcResponseWriter(Http2RequestStream stream, string conte
     /// Ends a call still open when the exchange was cancelled (ADR-0116 decision 4): <c>RST_STREAM</c>
     /// <c>CANCEL</c> when a reply was cut off mid-write, otherwise <see cref="GrpcStatus.ServerShuttingDown" />
     /// as Trailers or Trailers-Only, within the farewell's own write deadline. A gRPC-Web call that has
-    /// written its Response-Headers is also reset: its trailers frame is body bytes, and the farewell
-    /// write has no flow-control window to put them in.
+    /// written its Response-Headers ends with its trailers frame, which is body bytes: over HTTP/2 it is
+    /// one <c>DATA</c> frame ending the stream, or a reset <c>CANCEL</c> when the windows cannot hold it.
     /// </summary>
     /// <returns>A task that completes when the end is written.</returns>
-    public Task FinishAtShutdownAsync() => IsWritingReply || IsTrailersFrameEnd
-        ? stream.WriteFarewellResetAsync(Http2ErrorCode.Cancel)
-        : stream.WriteFarewellTrailersAsync(EndFields(GrpcStatus.ServerShuttingDown, []));
+    public Task FinishAtShutdownAsync()
+    {
+        if (IsWritingReply)
+        {
+            return stream.WriteFarewellResetAsync();
+        }
+
+        return IsTrailersFrameEnd
+            ? stream.WriteFarewellBodyAsync(BodyBytes(GrpcWebTrailersFrame.Write(GrpcStatus.ServerShuttingDown, [])))
+            : stream.WriteFarewellTrailersAsync(EndFields(GrpcStatus.ServerShuttingDown, []));
+    }
 
     // A gRPC-Web call that wrote a reply ends with a trailers frame in the body; every other end is a header block.
     private bool IsTrailersFrameEnd => web is not null && HasWrittenHeaders;

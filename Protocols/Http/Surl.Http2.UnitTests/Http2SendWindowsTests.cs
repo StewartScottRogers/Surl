@@ -64,6 +64,36 @@ public sealed class Http2SendWindowsTests
     }
 
     [TestMethod]
+    public async Task TryTake_RoomInBothWindows_TakesAllOfItAndNeverTakesPartOfIt()
+    {
+        var windows = new Http2SendWindows();
+        windows.OpenStream(1);
+
+        Assert.IsTrue(windows.TryTake(1, Http2SendWindows.DefaultInitialWindowSize - 4));
+        Assert.IsFalse(windows.TryTake(1, 5), "Four bytes of room are not five.");
+        Assert.AreEqual(4, await windows.TakeAsync(1, 100, TestContext.CancellationToken), "The refused take left the four bytes.");
+    }
+
+    [TestMethod]
+    public void TryTake_StreamNotOpen_IsRefused()
+    {
+        var windows = new Http2SendWindows();
+
+        Assert.IsFalse(windows.TryTake(1, 1));
+    }
+
+    [TestMethod]
+    public void TryTake_ConnectionWindowSmallerThanTheStreams_IsRefused()
+    {
+        var windows = new Http2SendWindows();
+        windows.OpenStream(1);
+        Assert.IsTrue(windows.ChangeInitialStreamWindow(Http2SendWindows.DefaultInitialWindowSize + 10));
+        Assert.IsTrue(windows.TryTake(1, Http2SendWindows.DefaultInitialWindowSize));
+
+        Assert.IsFalse(windows.TryTake(1, 1));
+    }
+
+    [TestMethod]
     public void GrowStreamWindow_ClosedStreamIsIgnored()
     {
         var windows = new Http2SendWindows();

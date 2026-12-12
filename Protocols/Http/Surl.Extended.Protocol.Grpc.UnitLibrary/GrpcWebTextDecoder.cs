@@ -58,7 +58,7 @@ internal sealed class GrpcWebTextDecoder(long maximumDecodedLength)
     }
 
     // The base64 of n bytes is 4 * ceil(n / 3) characters; a bound past what a long holds is no bound.
-    private static long EncodedBound(long decodedLength) =>
+    internal static long EncodedBound(long decodedLength) =>
         decodedLength >= long.MaxValue / 2 ? long.MaxValue : (decodedLength + 2) / 3 * GroupLength;
 
     private void DecodeGroup(ArrayBufferWriter<byte> decoded)

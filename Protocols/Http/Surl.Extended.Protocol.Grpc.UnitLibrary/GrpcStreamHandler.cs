@@ -83,7 +83,7 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
             return;
         }
 
-        var contentType = FirstValue(head, "content-type");
+        var contentType = FirstValue(head.Fields, "content-type");
         if (contentType is null || !contentType.StartsWith(GrpcMediaType, StringComparison.OrdinalIgnoreCase))
         {
             await stream.WriteHeadersAsync([new(":status", "415")], endStream: true);
@@ -91,14 +91,23 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
         }
 
         var mediaType = MediaType(contentType);
-        await ServeCallAsync(stream, mediaType, GrpcWebProfile.Read(mediaType, FirstValue(head, "accept")), cancellationToken);
+        await ServeCallAsync(new Http2GrpcExchangeStream(stream), mediaType, cancellationToken);
     }
 
-    private async Task ServeCallAsync(Http2RequestStream stream, string mediaType, GrpcWebProfile? web, CancellationToken cancellationToken)
+    /// <summary>
+    /// Serves one gRPC call over either HTTP version, whose <c>content-type</c> without its parameters is
+    /// <paramref name="mediaType" />, as the remarks say.
+    /// </summary>
+    /// <param name="stream">The call.</param>
+    /// <param name="mediaType">The <c>content-type</c> without its parameters.</param>
+    /// <param name="cancellationToken">Cancelled when the client resets the stream or the connection ends.</param>
+    /// <returns>A task that completes when the call is answered.</returns>
+    internal async Task ServeCallAsync(GrpcExchangeStream stream, string mediaType, CancellationToken cancellationToken)
     {
+        var web = GrpcWebProfile.Read(mediaType, FirstValue(stream.Fields, "accept"));
         var served = web?.IsServed ?? IsServedMediaType(mediaType);
         var writer = new GrpcResponseWriter(stream, web?.ReplyContentType ?? (served ? mediaType.ToLowerInvariant() : GrpcMediaType), web);
-        LogCall(stream.Head, web);
+        LogCall(stream, web);
         GrpcCallException end;
         try
         {
@@ -121,61 +130,61 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
         }
         catch (OperationCanceledException) when (stream.IsExchangeCancelled)
         {
-            context.Log.Note($"gRPC call {stream.Head.Target} ended UNAVAILABLE: the exchange was cancelled while it was open.");
+            context.Log.Note($"gRPC call {stream.Target} ended UNAVAILABLE: the exchange was cancelled while it was open.");
             await writer.FinishAtShutdownAsync();
             return;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || stream.HasRequestBodyEndedEarly)
         {
             context.Log.Note(stream.IsConnectionEndedByServer
-                ? $"gRPC call {stream.Head.Target} CANCELLED by the server ending the connection."
-                : $"gRPC call {stream.Head.Target} CANCELLED by the client.");
+                ? $"gRPC call {stream.Target} CANCELLED by the server ending the connection."
+                : $"gRPC call {stream.Target} CANCELLED by the client.");
             return;
         }
 
         await EndCallAsync(stream, writer, end);
     }
 
-    private void LogCall(Http2RequestHead head, GrpcWebProfile? web)
+    private void LogCall(GrpcExchangeStream head, GrpcWebProfile? web)
     {
         var names = string.Join(", ", head.Fields.Select(field => field.Key));
         context.Log.Note(web is null
             ? $"gRPC call {head.Target}, metadata: {names}"
-            : $"gRPC-Web call {head.Target} ({(web.IsRequestText ? "text" : "binary")}, HTTP/2), metadata: {names}");
+            : $"gRPC-Web call {head.Target} ({(web.IsRequestText ? "text" : "binary")}, {head.VersionName}), metadata: {names}");
     }
 
-    private Task EndCallAsync(Http2RequestStream stream, GrpcResponseWriter writer, GrpcCallException end) =>
+    private Task EndCallAsync(GrpcExchangeStream stream, GrpcResponseWriter writer, GrpcCallException end) =>
         end.Status.IsSizeLimitRefusal
             ? WriteSizeLimitRefusalAsync(stream, writer, end)
             : writer.FinishAsync(end.Status, end.TrailerMetadata);
 
     // Given up on, Surl.Http2 has already abandoned the connection; only the note is left to write.
-    private async Task WriteSizeLimitRefusalAsync(Http2RequestStream stream, GrpcResponseWriter writer, GrpcCallException end)
+    private async Task WriteSizeLimitRefusalAsync(GrpcExchangeStream stream, GrpcResponseWriter writer, GrpcCallException end)
     {
         if (!await stream.TryWriteLimitRefusalAsync(() => writer.FinishAsync(end.Status, end.TrailerMetadata)))
         {
-            context.Log.Note($"Stream {stream.Id}: the grpc-status {end.Status.StatusValue} ({end.Status.Message}) of gRPC call {stream.Head.Target} was not written within its {Http2ConnectionServer.FarewellWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.");
+            context.Log.Note($"{stream.Name}: the grpc-status {end.Status.StatusValue} ({end.Status.Message}) of gRPC call {stream.Target} was not written within its {Http2ConnectionServer.FarewellWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without it.");
         }
     }
 
     // Null when a drop rule reset the stream: nothing more is written.
-    private async Task<GrpcStatus?> AnswerAsync(Http2RequestStream stream, GrpcResponseWriter writer, GrpcWebProfile? web, CancellationToken cancellationToken)
+    private async Task<GrpcStatus?> AnswerAsync(GrpcExchangeStream stream, GrpcResponseWriter writer, GrpcWebProfile? web, CancellationToken cancellationToken)
     {
-        var head = stream.Head;
+        var head = stream;
         // gRPC-Web needs no te: trailers, its trailers being in the body (ADR-0116 amendment 2, decision 11).
-        if (web is null && !Values(head, "te").Contains("trailers", StringComparer.OrdinalIgnoreCase))
+        if (web is null && !Values(head.Fields, "te").Contains("trailers", StringComparer.OrdinalIgnoreCase))
         {
             throw new GrpcCallException(GrpcStatus.TeTrailersRequired);
         }
 
         var accountName = await AuthenticateAsync(head, cancellationToken);
-        var timeout = GrpcTimeout.Read(Values(head, "grpc-timeout"));
-        var encoding = GrpcMessageDecompression.ReadEncoding(FirstValue(head, "grpc-encoding"));
+        var timeout = GrpcTimeout.Read(Values(head.Fields, "grpc-timeout"));
+        var encoding = GrpcMessageDecompression.ReadEncoding(FirstValue(head.Fields, "grpc-encoding"));
         var method = FindMethod(head.Target);
         var fault = await GrpcCallFaults.ApplyAsync(context, head.Target, method.Name, accountName);
         if (fault.IsDrop)
         {
-            await stream.ResetAsync(Http2ErrorCode.InternalError, "dropped by a fault rule");
+            await stream.DropAsync();
             return null;
         }
 
@@ -189,9 +198,9 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
     }
 
     // Returns the account the call logged in with, or null when none was named.
-    private async Task<string?> AuthenticateAsync(Http2RequestHead head, CancellationToken cancellationToken)
+    private async Task<string?> AuthenticateAsync(GrpcExchangeStream head, CancellationToken cancellationToken)
     {
-        var credentials = FirstValue(head, "authorization");
+        var credentials = FirstValue(head.Fields, "authorization");
         if (credentials is not null && !IsBasicOrBearer(credentials))
         {
             throw new GrpcCallException(GrpcStatus.Unauthenticated);
@@ -281,8 +290,8 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
         mediaType.Equals(GrpcMediaType, StringComparison.OrdinalIgnoreCase)
         || mediaType.Equals(GrpcProtoMediaType, StringComparison.OrdinalIgnoreCase);
 
-    private static string? FirstValue(Http2RequestHead head, string name) => Values(head, name).FirstOrDefault();
+    private static string? FirstValue(IReadOnlyList<KeyValuePair<string, string>> fields, string name) => Values(fields, name).FirstOrDefault();
 
-    private static List<string> Values(Http2RequestHead head, string name) =>
-        [.. head.Fields.Where(field => field.Key == name).Select(field => field.Value)];
+    private static List<string> Values(IReadOnlyList<KeyValuePair<string, string>> fields, string name) =>
+        [.. fields.Where(field => field.Key == name).Select(field => field.Value)];
 }

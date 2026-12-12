@@ -460,6 +460,22 @@ public sealed class SurlServerOptions
     } = [];
 
     /// <summary>
+    /// The server-sent events streams the <c>http</c> or <c>https</c> server holds before any listener binds (ADR-0220,
+    /// decision 11), each applied as the <c>sse</c> store's <c>add_stream</c> in process, with no 4,096-character limit
+    /// on its text, and kept on a reset; none by default and no word on the command line. A test then adds events with
+    /// <see cref="SurlServer.RunStoreOperationAsync"/> (<c>add_event</c>, <c>end_stream</c>). A null item, path or text is an
+    /// <see cref="ArgumentException"/>; a stream the store refuses, or any stream when no <c>http</c> or <c>https</c> listen
+    /// URL is served, is a <see cref="SurlServerStartException"/> and starts nothing. Assigning <see langword="null"/>
+    /// leaves it empty.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.AllowNull]
+    public IReadOnlyList<SurlSseStream> EventStreams
+    {
+        get;
+        set => field = value ?? [];
+    } = [];
+
+    /// <summary>
     /// Config files read at start (<c>--config</c>, ADR-0101 decision 2), in order, after every property above and before
     /// <see cref="AdditionalArguments"/>, so <see cref="AdditionalArguments"/> can override a file and a file the properties.
     /// A refusal inside a file is <c>surl</c>'s, prefixed by <c>&lt;file&gt;:&lt;line&gt;: </c>. <c>-</c> (standard input) is refused.
