@@ -26,7 +26,21 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 ## Notes
 
+Tests: `Application/Surl.Api.UnitTests/SurlServerTests.VmSocketIntegration.cs` (Integration; Inconclusive when the family, module or registration is missing; none touches the registry) and, from BL-2867, the two Linux vsock tests in `Surl.Networking.UnitTests/VmSocketConnectionListenerTests.cs`.
+- Linux: `StartAsync_VsockLocalOnAnyPortOnLinux_AnswersAnHttpExchangeOverCidOne` and `StartAsync_TwentyVsockInstancesOnAnyPort_EachHasItsOwnPortAndAnswersItsOwnExchange`. Need `sudo modprobe vsock_loopback` (kernel 5.6 or later).
+- Windows: `StartAsync_HyperVLoopbackWithARegisteredService_AnswersAnHttpExchange` serves `hyperv:loopback:<guid>`; the GUID is the template GUID of port 2761 unless `SURL_TEST_HYPERV_SERVICE` names another (it must be registered by the owner).
+
+Real VM, by hand (never in CI; ADR-0218 decision 10). The owner registers the service; Surl never does:
+1. On the Windows host, elevated: choose `$g = '00000ac9-facb-11e6-bd58-64006a7986d3'` (the port 2761 template), `New-Item "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Virtualization\GuestCommunicationServices\$g"`, then `New-ItemProperty` on it `-Name ElementName -Value 'Surl test'`.
+2. Guest connects to host (Hyper-V, Linux guest with `CONFIG_HYPERV_VSOCKETS`): on the host run `surl --vm-socket hyperv:children:2761 http://localhost/`. In the guest run `socat - VSOCK-CONNECT:2:2761`, type `GET / HTTP/1.1`, `Host: x`, `Connection: close` and a blank line; expect `HTTP/1.1 200`. The exchange's client is a `hyperv:<vm id>:<service>` peer.
+3. Host reaches guest: in the Linux guest run `surl --vm-socket vsock:any:5000 http://localhost/` (warns that every partition is accepted); from the host connect an `AF_HYPERV` socket to the guest's VM id with service `00001388-facb-11e6-bd58-64006a7986d3` (port 5000), send the same request, expect `HTTP/1.1 200` and a `vsock:2:<port>` client. With `vsock:<cid>:5000` and a connection from another CID, the refusal is a PeerRefusedEvent.
+4. KVM or VMware guest: as 3 with `vsock:host:5000` in the guest and a host-side `AF_VSOCK` client connecting to the guest's CID.
+Record date, host and guest operating systems and the result in this task's Log.
+
+First run (2026-12-12, Windows 11; WSL here has no dotnet, so Linux first runs in CI): on Windows the bind of `hyperv:loopback:<guid>` through Surl.Api succeeds for a registered service GUID, but the loopback `connect` fails `InvalidArgument`, so the Hyper-V test is Inconclusive on this machine; whether a loopback connect works on a Hyper-V host is open for the real VM run.
+
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Tests and by-hand procedure written; Windows run Inconclusive (loopback connect InvalidArgument), Linux run pending CI. Criterion left unticked.
