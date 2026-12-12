@@ -33,3 +33,4 @@ Split out of BL-2845 (Surl.Networking), which throws `ListenerBindException` wit
 
 - 2026-12-12: Created.
 - 2026-12-12: Coordinator removed the dependency on BL-2845, which was a cycle: BL-2845 is Blocked waiting on this task, and the listener code this task words already exists (BL-2698, BL-2699).
+- 2026-12-12: Backlog -> Doing.
