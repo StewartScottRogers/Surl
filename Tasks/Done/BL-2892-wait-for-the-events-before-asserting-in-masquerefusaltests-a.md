@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests/MasqueRefusalTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2892 — Wait for the events before asserting in MasqueRefusalTests, as BL-2873 did for MasqueFaultTests
 
@@ -34,3 +34,4 @@ Cause: the refusal paths (`MasqueConnectUdpHandler.RefuseAsync`, `MasqueConnectI
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Refusal events now published before the answer is written; tests wait for the events they read; 200/200 and 20/20 runs
