@@ -8,7 +8,7 @@ depends-on: [BL-2711]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests/WireGuardLossyFetchTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2788 — Prove a whole fetch through the WireGuard tunnel survives dropped and delayed datagrams
 
@@ -35,3 +35,4 @@ WireGuardLossyFetchTests: the tunnel (listener on 10.77.0.1:80), the library ini
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. A 100 KB fetch through the WireGuard tunnel completes byte for byte under one-in-five datagram loss and 300 ms delay, and refuse-login leaves the initiation unanswered
