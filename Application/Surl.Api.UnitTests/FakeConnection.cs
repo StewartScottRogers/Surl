@@ -9,7 +9,8 @@ namespace Surl.Api;
 /// <see cref="Disposed"/> completes once the serving engine disposes it, after the exchange ends.
 /// </summary>
 /// <param name="clientBytes">Everything the client sends.</param>
-internal sealed class FakeConnection(byte[] clientBytes) : IConnection
+/// <param name="carriesTls">Whether an upgrade to TLS succeeds, as a TLS 1.3 session that negotiated HTTP/1.1, with the bytes still plain; false throws.</param>
+internal sealed class FakeConnection(byte[] clientBytes, bool carriesTls = false) : IConnection
 {
     private readonly MemoryStream writtenToClient = new();
     private readonly TaskCompletionSource disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -22,7 +23,7 @@ internal sealed class FakeConnection(byte[] clientBytes) : IConnection
 
     public EndPoint RemoteEndPoint => Client;
 
-    public TlsSession? TlsSession => null;
+    public TlsSession? TlsSession { get; private set; }
 
     /// <summary>Completes once the connection has been disposed.</summary>
     public Task Disposed => disposed.Task;
@@ -63,8 +64,17 @@ internal sealed class FakeConnection(byte[] clientBytes) : IConnection
     {
     }
 
-    public ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken) =>
-        throw new NotSupportedException("The fake connection carries no TLS.");
+    public ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken)
+    {
+        if (!carriesTls)
+        {
+            throw new NotSupportedException("The fake connection carries no TLS.");
+        }
+
+        TlsSession = new TlsSession(System.Security.Authentication.SslProtocols.Tls13, default, "http/1.1", null, null);
+
+        return ValueTask.FromResult(TlsSession);
+    }
 
     public ValueTask DisposeAsync()
     {

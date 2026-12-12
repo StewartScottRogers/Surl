@@ -13,6 +13,71 @@ public sealed class StartServerToolTests
 
     public TestContext TestContext { get; set; } = null!;
 
+    // BL-2735 (ADR-0222 decision 6): the --odoh-* options travel in start_server's arguments and get_exchanges shows the exchange.
+    [TestMethod]
+    public async Task StartServer_OdohTargetInArguments_ServesTheConfigsGetExchangesShows()
+    {
+        var connection = new FakeConnection(
+            Encoding.ASCII.GetBytes("GET /.well-known/odohconfigs HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"), carriesTls: true);
+        await using var host = new McpTestHost(
+            listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection }, areExtensionsTurnedOn: true);
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "dns://127.0.0.1:0" },
+            arguments = new[]
+            {
+                "--allow-anonymous", "--self-signed", "--dns-transport", "https", "--odoh-target", "--odoh-seed", "1", "--odoh-proxy",
+                "--odoh-proxy-insecure",
+            },
+        });
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.StartsWith(sent, "HTTP/1.1 200");
+    }
+
+    // BL-2735: a proxy started through start_server relays to a real target instance; get_exchanges shows the proxy's exchange and the
+    // target's own record shows the relayed one.
+    [TestMethod]
+    public async Task StartServer_OdohProxyInArguments_RelaysToTheTargetAndGetExchangesShowsTheProxyExchange()
+    {
+        var targetOptions = new SurlServerOptions { SelfSigned = true, AreExtensionsTurnedOn = true, RecordExchanges = true, AllowAnonymous = true, OdohTarget = true, OdohSeed = 1 };
+        targetOptions.ListenUrls.Add("dns://127.0.0.1:0");
+        targetOptions.AdditionalArguments.Add("--dns-transport");
+        targetOptions.AdditionalArguments.Add("https");
+        await using var target = await SurlServer.StartAsync(targetOptions, TestContext.CancellationToken);
+        var request = Encoding.ASCII.GetBytes(
+            $"POST /odoh-proxy?targethost=127.0.0.1:{target.BoundUrl.Port}&targetpath=/dns-query HTTP/1.1\r\nHost: x\r\n"
+            + "Content-Type: application/oblivious-dns-message\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc");
+        var connection = new FakeConnection(request, carriesTls: true);
+        await using var host = new McpTestHost(
+            listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection }, areExtensionsTurnedOn: true);
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "dns://127.0.0.1:0" },
+            arguments = new[] { "--allow-anonymous", "--self-signed", "--dns-transport", "https", "--odoh-proxy", "--odoh-proxy-insecure" },
+        });
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.StartsWith(sent, "HTTP/1.1 ");
+        Assert.IsTrue(target.Exchanges.Any(relayed => Encoding.Latin1.GetString(relayed.Received).StartsWith("POST /dns-query", StringComparison.Ordinal)));
+    }
+
     // BL-2619 (ADR-0209 decision 7): --add-header travels in start_server's arguments.
     [TestMethod]
     public async Task StartServer_AddHeaderInArguments_PutsTheFieldInTheAnswerGetExchangesShows()

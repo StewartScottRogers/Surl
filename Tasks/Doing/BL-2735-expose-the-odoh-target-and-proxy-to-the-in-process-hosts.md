@@ -22,11 +22,11 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The members are `OdohTarget`, `OdohProxy`, `OdohKey` (hex string), `OdohSeed` (`long?`) and `OdohProxyInsecure` (ADR-0222 decision 6); they exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.ObliviousDoh.cs` fetches the configs, sends a sealed query through the proxy over the fake listener, and opens the zone's answer.
-- [ ] A test in `StartServerToolTests.cs` starts with the options in `arguments`, and `get_exchanges` shows the proxy and target exchanges.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the members.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] The members are `OdohTarget`, `OdohProxy`, `OdohKey` (hex string), `OdohSeed` (`long?`) and `OdohProxyInsecure` (ADR-0222 decision 6); they exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.ObliviousDoh.cs` fetches the configs, sends a sealed query through the proxy over the fake listener, and opens the zone's answer.
+- [x] A test in `StartServerToolTests.cs` starts with the options in `arguments`, and `get_exchanges` shows the proxy and target exchanges.
+- [x] `Application/Surl.Api/CLAUDE.md` names the members.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -35,3 +35,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 names the five SurlServerOptions members; criterion adjusted.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Surl.Api measured 100% line, 100% branch, worst CRAP 9, CA1502 clean. The proxy relay is proved on two real loopback instances (Surl.Api) and through start_server against a real target (Surl.Mcp).

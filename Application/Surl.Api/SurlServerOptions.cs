@@ -42,6 +42,47 @@ public sealed class SurlServerOptions
     public string? VmSocket { get; set; }
 
     /// <summary>
+    /// Whether the <c>dns</c> listener answers Oblivious DNS over HTTPS as a target (<c>--odoh-target</c>, ADR-0222): it serves
+    /// the configuration at <c>/.well-known/odohconfigs</c> and opens sealed queries at <c>/dns-query</c>. <see langword="false"/>,
+    /// the default, serves neither. It rides the DNS over HTTPS listener, so a test also gives <c>--dns-transport https</c> in
+    /// <see cref="AdditionalArguments"/> and turns <see cref="AreExtensionsTurnedOn"/> on; <c>surl</c>'s refusals hold (exit 2
+    /// without a <c>dns</c> listen URL serving <c>https</c>, exit 1 while the extended servers are off).
+    /// </summary>
+    public bool OdohTarget { get; set; }
+
+    /// <summary>
+    /// Whether the <c>dns</c> listener relays sealed queries to a target as an Oblivious DoH proxy at <c>/odoh-proxy</c>
+    /// (<c>--odoh-proxy</c>, ADR-0222). <see langword="false"/>, the default, serves no proxy. The same refusals as
+    /// <see cref="OdohTarget"/> hold.
+    /// </summary>
+    public bool OdohProxy { get; set; }
+
+    /// <summary>
+    /// The target's X25519 private key as 64 hexadecimal digits, with optional white space around it (<c>--odoh-key</c>; the
+    /// option names a file, which a test needs none of: the text is read in memory, never from the disk). <see langword="null"/>,
+    /// the default, makes a key from the cryptographic source, or from <see cref="OdohSeed"/> when that is given. It is never
+    /// written to <see cref="Log"/> or to any exception text. It needs <see cref="OdohTarget"/>; a key <c>surl</c> would refuse
+    /// refuses the start with a text that names the file and holds none of the key. An empty or white-space value is an
+    /// <see cref="ArgumentException"/>.
+    /// </summary>
+    public string? OdohKey { get; set; }
+
+    /// <summary>
+    /// Makes the target's key (unless <see cref="OdohKey"/> gives it) and every response nonce repeatable
+    /// (<c>--odoh-seed</c>, ADR-0222 decision 7), from 0 to 2^63-1; a value <c>surl</c> would refuse refuses the start.
+    /// <see langword="null"/>, the default, draws both from the cryptographic source. It is a loosening and warns on
+    /// <see cref="Log"/>, and needs <see cref="OdohTarget"/>.
+    /// </summary>
+    public long? OdohSeed { get; set; }
+
+    /// <summary>
+    /// Whether the proxy trusts any target certificate (<c>--odoh-proxy-insecure</c>, ADR-0222 decision 4), as a proxy whose
+    /// target is a <c>surl --self-signed</c> listener needs. <see langword="false"/>, the default, checks the certificate. It is a
+    /// loosening and warns on <see cref="Log"/>, and needs <see cref="OdohProxy"/>.
+    /// </summary>
+    public bool OdohProxyInsecure { get; set; }
+
+    /// <summary>
     /// The test's own protocol servers (ADR-0124, decision 2), each served on every listen URL in
     /// <see cref="ListenUrls"/> that names its scheme, written <c>scheme://host:port</c> with the port (0 for an
     /// ephemeral one); none by default. Add only: a scheme an original or extended server claims, turned on or not,
