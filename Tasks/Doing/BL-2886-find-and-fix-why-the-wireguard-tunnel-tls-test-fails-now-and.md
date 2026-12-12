@@ -22,10 +22,10 @@ BL-2792 (504967a9a) added TLS inside the WireGuard tunnel: `TcpConnection.Upgrad
 
 ## Acceptance criteria
 
-- [ ] The cause is named in Notes with file and line, from reading the code and a run that reproduces it (or a deterministic test that shows it).
-- [ ] The fix is made, and a test that failed before it passes now.
-- [ ] The test passes 200 runs in a row (`dotnet test --filter` in a loop), and the whole WireGuard test project passes 20 runs in a row.
-- [ ] No test is deleted or weakened; any library changed keeps 100% line and branch coverage, measured with `Measure-CodeQuality.ps1`.
+- [x] The cause is named in Notes with file and line, from reading the code and a run that reproduces it (or a deterministic test that shows it).
+- [x] The fix is made, and a test that failed before it passes now.
+- [x] The test passes 200 runs in a row (`dotnet test --filter` in a loop), and the whole WireGuard test project passes 20 runs in a row.
+- [x] No test is deleted or weakened; any library changed keeps 100% line and branch coverage, measured with `Measure-CodeQuality.ps1`.
 
 ## Notes
 
