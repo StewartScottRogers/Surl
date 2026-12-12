@@ -43,12 +43,12 @@ Stand-in:
 
 ## Acceptance criteria
 
-- [ ] `OAuth2CompositionTests`: with `--oauth2-client` and a decision 4 option, the composed provider claims `/oauth2/device` and `Devices` is not null. With `--oauth2-client` alone, it does not claim `/oauth2/device` and `Devices` is null.
-- [ ] `OAuth2CompositionTests`: a device flow through the composed provider, with no network: device authorization, then a poll answered `authorization_pending`, then `approve_device`, then a poll that gets an access token. The clock is a manual `TimeProvider`.
-- [ ] `OAuth2StoreCompositionTests`: `DescribeStores` lists `approve_device`, `deny_device` and `list_device_codes` for the `oauth2` store only at the OpenID Connect level, and an approval publishes one `StoreChangedEvent` named `device/<user code>`.
-- [ ] The same `--oauth2-seed` gives the same user code across two composed instances (test).
-- [ ] `Application/Surl.Composition.UnitLibrary/CLAUDE.md`'s OpenID provider paragraph says when the device endpoint is composed.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Composition.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `OAuth2CompositionTests`: with `--oauth2-client` and a decision 4 option, the composed provider claims `/oauth2/device` and `Devices` is not null. With `--oauth2-client` alone, it does not claim `/oauth2/device` and `Devices` is null.
+- [x] `OAuth2CompositionTests`: a device flow through the composed provider, with no network: device authorization, then a poll answered `authorization_pending`, then `approve_device`, then a poll that gets an access token. The clock is a manual `TimeProvider`.
+- [x] `OAuth2StoreCompositionTests`: `DescribeStores` lists `approve_device`, `deny_device` and `list_device_codes` for the `oauth2` store only at the OpenID Connect level, and an approval publishes one `StoreChangedEvent` named `device/<user code>`.
+- [x] The same `--oauth2-seed` gives the same user code across two composed instances (test).
+- [x] `Application/Surl.Composition.UnitLibrary/CLAUDE.md`'s OpenID provider paragraph says when the device endpoint is composed.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Composition.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
