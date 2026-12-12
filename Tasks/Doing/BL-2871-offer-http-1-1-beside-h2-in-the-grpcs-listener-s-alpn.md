@@ -31,3 +31,4 @@ ADR-0116 amendment 2, decision 13 ("`grpcs`"): decision 0 offered `h2` alone. `E
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
