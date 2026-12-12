@@ -8,7 +8,7 @@ depends-on: [BL-2750, BL-2810]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.PrivacyPass.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2751 — Expose the Privacy Pass issuer and origin to the in-process hosts
 
@@ -37,3 +37,4 @@ Members: PrivacyPassIssuer, PrivacyPassIssuerPath, PrivacyPassIssuerName, Privac
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0224 (BL-2745): the members are `PrivacyPassIssuer`, `PrivacyPassIssuerPath`, `PrivacyPassIssuerName`, `PrivacyPassKey`, `PrivacyPassTokenKey`, `PrivacyPassSeed` and `RequirePrivateTokenPaths`; the test reads the key with the `privacy-pass` store's `read_key` and mints a token with `mint_token` (BL-2810), so this task now depends on BL-2810.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Surl.Api exposes the Privacy Pass issuer and origin as typed SurlServerOptions members; challenge, token request, redemption once and replay proven through Surl.Api, and through start_server arguments
