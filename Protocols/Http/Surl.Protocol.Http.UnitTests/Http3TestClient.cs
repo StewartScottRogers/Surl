@@ -82,6 +82,9 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
     /// <summary>The WebDAV answerer <see cref="Http3ProtocolServer"/> is given; null gives it none.</summary>
     public Surl.WebDav.PropfindAnswerer? WebDav { get; set; }
 
+    /// <summary>The WebDAV locks <see cref="Http3ProtocolServer"/> is given; null gives it none.</summary>
+    public Surl.WebDav.WebDavState? WebDavState { get; set; }
+
     /// <summary>The event streams <see cref="Http3ProtocolServer"/> is given; null gives it none.</summary>
     public ServerSentEventStreams? EventStreams { get; set; }
 
@@ -135,7 +138,7 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
         if (ProtocolServerPolicy is { } policy)
         {
             Clock = Time;
-            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, Dpop = Dpop, WebDav = WebDav, EventStreams = EventStreams, OtlpReceiver = OtlpReceiver, PrivacyPassIssuer = PrivacyPassIssuer, PrivacyPassOrigin = PrivacyPassOrigin, ObliviousGateway = ObliviousGateway }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
+            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, Dpop = Dpop, WebDav = WebDav, WebDavState = WebDavState, EventStreams = EventStreams, OtlpReceiver = OtlpReceiver, PrivacyPassIssuer = PrivacyPassIssuer, PrivacyPassOrigin = PrivacyPassOrigin, ObliviousGateway = ObliviousGateway }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
             return Serving;
         }
 

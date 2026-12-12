@@ -36,17 +36,22 @@ With `--webdav`, `LOCK`, `UNLOCK` and `PROPPATCH` over HTTP/1.1, HTTP/2 and HTTP
 
 ## Acceptance criteria
 
-- [ ] `HttpRequestAnswererTests.WebDav.cs`, over HTTP/1.1:
+- [x] `HttpRequestAnswererTests.WebDav.cs`, over HTTP/1.1:
   - `LOCK` answers `200` with `Lock-Token` and a `lockdiscovery` body, then a second exclusive `LOCK` is `423`;
   - `UNLOCK` with the token is `204`, and with a wrong token `409`;
   - `PROPPATCH` sets a property that the next `PROPFIND` lists.
-- [ ] The same dispatch serves HTTP/2 and HTTP/3: one test each for `LOCK`.
-- [ ] Without `--allow-uploads`, or without a login unless `--allow-anonymous`, all three are refused as `PUT` is. `OPTIONS` then lists the read-only `Allow` (tests).
-- [ ] With `--allow-uploads`, `OPTIONS` answers `Allow` with the three methods in ADR-0213 decision 2's order and `DAV: 1, 2`. A method still unbuilt (`COPY`, `MOVE` until BL-2859) is still `501` (tests).
-- [ ] The WebDAV paragraph of `Protocols/Http/Surl.Protocol.Http.UnitLibrary/CLAUDE.md` names the methods the server now answers and the `DAV` value it sends.
-- [ ] `dotnet build Protocols/Http/Surl.Protocol.Http.UnitTests -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [x] The same dispatch serves HTTP/2 and HTTP/3: one test each for `LOCK`.
+- [x] Without `--allow-uploads`, or without a login unless `--allow-anonymous`, all three are refused as `PUT` is. `OPTIONS` then lists the read-only `Allow` (tests).
+- [x] With `--allow-uploads`, `OPTIONS` answers `Allow` with the three methods in ADR-0213 decision 2's order and `DAV: 1, 2`. A method still unbuilt (`COPY`, `MOVE` until BL-2859) is still `501` (tests).
+- [x] The WebDAV paragraph of `Protocols/Http/Surl.Protocol.Http.UnitLibrary/CLAUDE.md` names the methods the server now answers and the `DAV` value it sends.
+- [x] `dotnet build Protocols/Http/Surl.Protocol.Http.UnitTests -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
+
+- RFC 4918 section 18.2 (read verbatim): "A class 2 compliant resource MUST meet all class 1 requirements and support the LOCK method, ... Class 2 compliant resources MUST return, at minimum, the values '1' and '2' in the DAV header on all responses to the OPTIONS method."
+- LOCK, UNLOCK and PROPPATCH take the MKCOL/DELETE write path of HttpRequestAnswerer.WebDav.cs (405 with the read-only Allow without --allow-uploads). They need a WebDavState: with none (until BL-2857 composes one) they stay 501 and are not advertised. DAV: 1, 2 is sent only under --allow-uploads with a state, as ADR-0213 decision 2 has it; otherwise DAV: 1.
+- A LOCK's 200 and 201 carry a body, so WebDavStatusOf now knows their reason phrases.
+- Measured: Surl.Protocol.Http.UnitLibrary 100% line, 100% branch.
 
 ## Log
 

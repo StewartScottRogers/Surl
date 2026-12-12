@@ -182,6 +182,117 @@ public sealed partial class HttpRequestAnswererTests
         Assert.IsFalse(answer.Fields.Any(field => field.Key == "Allow"));
     }
 
+    private const string ExclusiveLockInfo = "<D:lockinfo xmlns:D=\"DAV:\"><D:lockscope><D:exclusive/></D:lockscope><D:locktype><D:write/></D:locktype></D:lockinfo>";
+
+    private const string SetColorUpdate = "<D:propertyupdate xmlns:D=\"DAV:\" xmlns:Z=\"urn:z\"><D:set><D:prop><Z:color>red</Z:color></D:prop></D:set></D:propertyupdate>";
+
+    private Task<HttpAnswer> WebDavWriteAsync(HttpRequestAnswerer answerer, string method, string target, string? body = null, params KeyValuePair<string, string>[] fields) =>
+        answerer.AnswerAsync(WebDavWriteRequest(method, target, body is null ? null : new UnitTestCopyingRequestBody(Encoding.UTF8.GetBytes(body)), fields), TestContext.CancellationToken);
+
+    [TestMethod]
+    public async Task AnswerAsync_LockThenASecondExclusiveLock_Is200WithLockTokenAndLockdiscoveryThen423()
+    {
+        var answerer = WebDavAnswerer(uploads: true, state: new WebDavState(new FixedTimeProvider(Now)));
+
+        var first = await WebDavWriteAsync(answerer, "LOCK", "/file.txt", ExclusiveLockInfo, Field("Timeout", "Second-60"));
+        var second = await WebDavWriteAsync(answerer, "LOCK", "/file.txt", ExclusiveLockInfo);
+
+        Assert.AreEqual(200, first.Status.Code);
+        StringAssert.StartsWith(first.Fields.Single(field => field.Key == "Lock-Token").Value, "<");
+        StringAssert.Contains(Encoding.UTF8.GetString(((HttpAnswerBody.Bytes)first.Body).Content.Span), "lockdiscovery");
+        Assert.AreEqual(423, second.Status.Code);
+        Assert.AreEqual("Locked", second.Status.ReasonPhrase);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_LockOfAPathThatMapsToNothing_Is201CreatedWithTheLockBody()
+    {
+        var (answerer, fileSystem, _, _) = LockedUploadServer();
+
+        var answer = await WebDavWriteAsync(answerer, "LOCK", "/lockme.txt", ExclusiveLockInfo);
+
+        Assert.AreEqual("Created", answer.Status.ReasonPhrase);
+        Assert.AreEqual(201, answer.Status.Code);
+        Assert.AreEqual(ContentEntryKind.File, fileSystem.GetEntryKind(Path.Join(UploadRoot, "lockme.txt")));
+        Assert.IsTrue(answer.Fields.Any(field => field.Key == "Lock-Token"));
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_UnlockWithTheTokenAndWithAWrongToken_Is204WithNoContentLengthThen409()
+    {
+        var answerer = WebDavAnswerer(uploads: true, state: new WebDavState(new FixedTimeProvider(Now)));
+        var locked = await WebDavWriteAsync(answerer, "LOCK", "/file.txt", ExclusiveLockInfo);
+        var token = locked.Fields.Single(field => field.Key == "Lock-Token").Value;
+
+        var wrong = await WebDavWriteAsync(answerer, "UNLOCK", "/file.txt", null, Field("Lock-Token", "<urn:uuid:no-such-lock>"));
+        var right = await WebDavWriteAsync(answerer, "UNLOCK", "/file.txt", null, Field("Lock-Token", token));
+
+        Assert.AreEqual(409, wrong.Status.Code);
+        Assert.AreEqual(204, right.Status.Code);
+        Assert.AreSame(HttpAnswerBody.None, right.Body);
+        Assert.IsFalse(right.Fields.Any(field => field.Key == "Content-Length"));
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_ProppatchSetsAProperty_TheNextPropfindListsIt()
+    {
+        var answerer = WebDavAnswerer(uploads: true, state: new WebDavState(new FixedTimeProvider(Now)));
+
+        var patched = await WebDavWriteAsync(answerer, "PROPPATCH", "/file.txt", SetColorUpdate);
+        var listed = await answerer.AnswerAsync(Request("PROPFIND", "/file.txt", depth: "0"), TestContext.CancellationToken);
+
+        Assert.AreEqual(207, patched.Status.Code);
+        StringAssert.Contains(Encoding.UTF8.GetString(((HttpAnswerBody.Bytes)listed.Body).Content.Span), "color");
+    }
+
+    [TestMethod]
+    [DataRow("PROPPATCH")]
+    [DataRow("LOCK")]
+    [DataRow("UNLOCK")]
+    public async Task AnswerAsync_LockMethodsWithoutAllowUploads_Are405WithTheReadOnlyAllow(string method)
+    {
+        var answerer = WebDavAnswerer(state: new WebDavState(new FixedTimeProvider(Now)));
+
+        var answer = await WebDavWriteAsync(answerer, method, "/file.txt", ExclusiveLockInfo);
+        var options = await answerer.AnswerAsync(Request("OPTIONS", "/file.txt"), TestContext.CancellationToken);
+
+        Assert.AreEqual(405, answer.Status.Code);
+        Assert.AreEqual("OPTIONS, GET, HEAD, PROPFIND", answer.Fields.Single(field => field.Key == "Allow").Value);
+        Assert.AreEqual("1", options.Fields.Single(field => field.Key == "DAV").Value);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_OptionsWithAllowUploadsAndLocks_ListsTheLockMethodsAndClassTwo()
+    {
+        var answerer = WebDavAnswerer(uploads: true, state: new WebDavState(new FixedTimeProvider(Now)));
+
+        var answer = await answerer.AnswerAsync(Request("OPTIONS", "*"), TestContext.CancellationToken);
+
+        Assert.AreEqual("OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, PROPFIND, PROPPATCH, LOCK, UNLOCK", answer.Fields.Single(field => field.Key == "Allow").Value);
+        Assert.AreEqual("1, 2", answer.Fields.Single(field => field.Key == "DAV").Value);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_OptionsWithAllowUploadsButNoLockState_StaysClassOneWithoutTheLockMethods()
+    {
+        var answer = await WebDavAnswerer(uploads: true).AnswerAsync(Request("OPTIONS", "*"), TestContext.CancellationToken);
+
+        Assert.AreEqual("1", answer.Fields.Single(field => field.Key == "DAV").Value);
+        Assert.DoesNotContain("LOCK", answer.Fields.Single(field => field.Key == "Allow").Value);
+    }
+
+    [TestMethod]
+    [DataRow("COPY")]
+    [DataRow("MOVE")]
+    public async Task AnswerAsync_CopyAndMoveWithLocksOn_AreStill501(string method)
+    {
+        var answerer = WebDavAnswerer(uploads: true, state: new WebDavState(new FixedTimeProvider(Now)));
+
+        var answer = await WebDavWriteAsync(answerer, method, "/file.txt");
+
+        Assert.AreEqual(501, answer.Status.Code);
+    }
+
     [TestMethod]
     [DataRow("GET")]
     [DataRow("HEAD")]
@@ -331,13 +442,13 @@ public sealed partial class HttpRequestAnswererTests
             throw new AssertFailedException("The answerer copied an OPTIONS body.");
     }
 
-    private HttpRequestAnswerer WebDavAnswerer(IAuthenticationPolicy? policy = null, bool uploads = false, InMemoryContentFileSystem? fileSystem = null, ScriptedHttpResponses? responses = null)
+    private HttpRequestAnswerer WebDavAnswerer(IAuthenticationPolicy? policy = null, bool uploads = false, InMemoryContentFileSystem? fileSystem = null, ScriptedHttpResponses? responses = null, WebDavState? state = null)
     {
         var exposure = ContentExposureOptions.ServeEverythingInsideTheRoot with { AllowUploads = uploads };
         var contentStore = new ContentStore(InMemoryContentFileSystem.RootPath, fileSystem ?? WebDavFileSystem(), exposure);
         var session = (policy ?? new AnonymousAuthenticationPolicy()).StartHttpConnection(null);
 
         return new HttpRequestAnswerer(
-            Context(new RecordingExchangeLog(), new FixedTimeProvider(Now), TestContext.CancellationToken), contentStore, session, scriptedResponses: responses, webDav: new PropfindAnswerer(contentStore));
+            Context(new RecordingExchangeLog(), new FixedTimeProvider(Now), TestContext.CancellationToken), contentStore, session, scriptedResponses: responses, webDav: new PropfindAnswerer(contentStore, state), webDavState: state);
     }
 }

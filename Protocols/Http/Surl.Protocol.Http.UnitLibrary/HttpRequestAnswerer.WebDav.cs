@@ -12,8 +12,11 @@ namespace Surl.Protocol.Http;
 /// </summary>
 internal sealed partial class HttpRequestAnswerer
 {
-    // RFC 4918 section 10.1: class 1 is claimed, because no lock is built yet (ADR-0213 decision 2).
-    private const string DavComplianceClasses = "1";
+    // RFC 4918 section 18.2: class 2 means the server "supports the LOCK method". Class 1 is always claimed; class 2 only where LOCK is
+    // served, that is under --allow-uploads with a WebDavState (ADR-0213 decision 2: claim what is built).
+    private const string DavComplianceClassesWithLocks = "1, 2";
+
+    private const string DavComplianceClassesWithoutLocks = "1";
 
     // The most a PROPFIND body may hold is 1 MiB; one more byte is kept so the library can tell an oversize body (413).
     private const int PropfindBodyBytesKept = (1024 * 1024) + 1;
@@ -23,16 +26,32 @@ internal sealed partial class HttpRequestAnswerer
 
     private const string WebDavAllowedMethodsWithUploads = "OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, PROPFIND";
 
+    // Appended, in ADR-0213 decision 2's order, when a WebDavState is given.
+    private const string WebDavAllowedMethodsWithLocks = ", PROPPATCH, LOCK, UNLOCK";
+
+    // RFC 4918 sections 9.2 and 9.10: a PROPPATCH or LOCK body is read up to 1 MiB, one more byte kept so the library can answer 413.
+    private const int WebDavXmlBodyBytesKept = (1024 * 1024) + 1;
+
     // RFC 4918 section 9.3: a MKCOL body is never read for its meaning; one byte kept is enough to answer 415.
     private const int MkcolBodyBytesKept = 1;
 
     private static readonly HttpStatus MultiStatus = new(207, "Multi-Status");
 
+    // The 200 of a LOCK and the 201 of a LOCK that made a file carry a body, so they are not ErrorReasonPhrases' business.
+    private static readonly Dictionary<int, HttpStatus> WebDavSuccessStatuses = new() { [200] = HttpStatus.Ok, [201] = Created };
+
     // RFC 4918's methods that are not built yet: each is 501 until its task builds it and removes it here.
-    private static readonly string[] WebDavMethodsNotBuiltYet = ["PROPPATCH", "COPY", "MOVE", "LOCK", "UNLOCK"];
+    private static readonly string[] WebDavMethodsNotBuiltYet = ["COPY", "MOVE"];
 
     // The Allow field of an OPTIONS answer and of every 405 while WebDAV is on.
-    private string WebDavAllow => contentStore.ExposureOptions.AllowUploads ? WebDavAllowedMethodsWithUploads : WebDavAllowedMethods;
+    private string WebDavAllow => contentStore.ExposureOptions.AllowUploads
+        ? WebDavAllowedMethodsWithUploads + (webDavState is null ? string.Empty : WebDavAllowedMethodsWithLocks)
+        : WebDavAllowedMethods;
+
+    private string DavComplianceClasses => contentStore.ExposureOptions.AllowUploads && webDavState is not null ? DavComplianceClassesWithLocks : DavComplianceClassesWithoutLocks;
+
+    // PROPPATCH, LOCK and UNLOCK need the locks and properties of a WebDavState; without one they stay 501 and are not advertised.
+    private bool IsServedWebDavWrite(string method) => method is "MKCOL" or "DELETE" || (webDavState is not null && method is "PROPPATCH" or "LOCK" or "UNLOCK");
 
     // Null when WebDAV is off or the method is not one it owns, so the content store answers as it always did.
     private async Task<HttpAnswer?> AnswerWebDavAsync(HttpRequest request, string? accountName, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
@@ -52,7 +71,7 @@ internal sealed partial class HttpRequestAnswerer
             return await AnswerPropfindAsync(request, ContentCallerOf(accountName), challenges, cancellationToken);
         }
 
-        if (request.Method is "MKCOL" or "DELETE")
+        if (IsServedWebDavWrite(request.Method))
         {
             return await AnswerWebDavWriteAsync(request, ContentCallerOf(accountName), challenges, cancellationToken);
         }
@@ -121,7 +140,7 @@ internal sealed partial class HttpRequestAnswerer
             return Refuse(request, HttpStatus.BadRequest, null, challenges, $"{request.Method} {request.Target}: the body's framing is not one the server reads");
         }
 
-        await using var capture = new CappedCaptureStream(MkcolBodyBytesKept);
+        await using var capture = new CappedCaptureStream(request.Method is "PROPPATCH" or "LOCK" ? WebDavXmlBodyBytesKept : MkcolBodyBytesKept);
         var bodyOutcome = request.Body.IsAnnounced
             ? await request.Body.CopyToAsync(capture, cancellationToken)
             : HttpRequestBodyDiscardOutcome.Discarded;
@@ -130,14 +149,29 @@ internal sealed partial class HttpRequestAnswerer
             return RefuseBody(request, bodyOutcome, challenges);
         }
 
-        var webDavRequest = new WebDavRequest(RequestPath(request.Target), FieldValue(request, "Depth"), request.Method == "MKCOL" ? capture.Content() : [], caller, IfField: FieldValue(request, "If"));
-        var answer = request.Method == "MKCOL"
-            ? new MkcolAnswerer(contentStore, webDavState).Answer(webDavRequest)
-            : new DeleteAnswerer(contentStore, webDavState).Answer(webDavRequest, cancellationToken);
+        var webDavRequest = new WebDavRequest(
+            RequestPath(request.Target),
+            FieldValue(request, "Depth"),
+            request.Method == "DELETE" ? [] : capture.Content(),
+            caller,
+            IfField: FieldValue(request, "If"),
+            LockTokenField: FieldValue(request, "Lock-Token"),
+            TimeoutField: FieldValue(request, "Timeout"));
+        var answer = await WebDavWriteAnswerOfAsync(request.Method, webDavRequest, cancellationToken);
         context.Log.Note($"{request.Method} {request.Target}: {answer.StatusCode}");
 
         return WebDavAnswerOf(request, answer, challenges);
     }
+
+    // webDavState is never null for PROPPATCH, LOCK and UNLOCK: IsServedWebDavWrite lets them in only with one.
+    private async Task<WebDavAnswer> WebDavWriteAnswerOfAsync(string method, WebDavRequest webDavRequest, CancellationToken cancellationToken) => method switch
+    {
+        "MKCOL" => new MkcolAnswerer(contentStore, webDavState).Answer(webDavRequest),
+        "DELETE" => new DeleteAnswerer(contentStore, webDavState).Answer(webDavRequest, cancellationToken),
+        "PROPPATCH" => new ProppatchAnswerer(contentStore, webDavState!).Answer(webDavRequest),
+        "LOCK" => await new LockAnswerer(contentStore, webDavState!).AnswerAsync(webDavRequest, cancellationToken),
+        _ => new UnlockAnswerer(contentStore, webDavState!).Answer(webDavRequest),
+    };
 
     // RFC 4918 sections 7.4, 7.5 and 10.4: a PUT over a locked file, or one that adds a member to a locked folder, goes through
     // the lock guard before any upload is opened. A refusal is 423 Locked with the lock-token-submitted body, 412 or 400, and
@@ -210,6 +244,6 @@ internal sealed partial class HttpRequestAnswerer
         207 => MultiStatus,
         507 => InsufficientStorage,
         423 => new HttpStatus(423, "Locked"),
-        _ => new HttpStatus(statusCode, ErrorReasonPhrases.GetValueOrDefault(statusCode, string.Empty)),
+        _ => WebDavSuccessStatuses.TryGetValue(statusCode, out var success) ? success : new HttpStatus(statusCode, ErrorReasonPhrases.GetValueOrDefault(statusCode, string.Empty)),
     };
 }
