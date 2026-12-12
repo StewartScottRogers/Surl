@@ -27,6 +27,7 @@ public static class OAuth2StoreRegistration
             .. ClientAndTokenOperations(provider),
             .. provider.Codes is { } codes ? CodeOperations(codes) : [],
             .. provider.Devices is { } devices ? DeviceOperations(devices) : [],
+            .. provider.RefreshTokens is { } refreshTokens ? RefreshTokenOperations(refreshTokens) : [],
         ];
 
     private static StoreOperation[] CodeOperations(OAuth2CodeBook codes) =>
@@ -37,6 +38,16 @@ public static class OAuth2StoreRegistration
             "Lists the authorization codes issued, by id, with whether each is pending, used or expired: never a code.",
             [],
             (_, writer, _) => WriteCodes(codes.List(), writer)),
+    ];
+
+    private static StoreOperation[] RefreshTokenOperations(OAuth2RefreshTokenBook refreshTokens) =>
+    [
+        new(
+            "revoke_refresh_token",
+            StoreOperationKind.Seed,
+            "Revokes a refresh token by its id, so it can no longer be redeemed.",
+            [new StoreArgument("id", StoreArgumentType.Text, true, "The refresh token's id, as the store's events name it (refresh-1).")],
+            (values, _, cancellationToken) => RefuseOrRun(cancellationToken, () => RevokeRefreshToken(refreshTokens, values))),
     ];
 
     private static StoreOperation[] DeviceOperations(OAuth2DeviceCodeBook devices) =>
@@ -134,10 +145,7 @@ public static class OAuth2StoreRegistration
             devices.Changed += change => PublishChange(events, change);
         }
 
-        if (provider.RefreshTokens is { } refreshTokens)
-        {
-            refreshTokens.Changed += change => PublishChange(events, change);
-        }
+        PublishRefreshTokenChanges(provider, events);
 
         return new DelegateStoreAdapter(
             Name,
@@ -156,9 +164,10 @@ public static class OAuth2StoreRegistration
                 var clients = provider.Clients.Snapshot();
                 var tokens = provider.Tokens.Snapshot();
                 var codes = provider.Codes?.Snapshot();
+                var refreshes = provider.RefreshTokens?.Snapshot();
                 return Task.FromResult(new TakenSnapshot(
                     Name,
-                    CountBytes(clients, tokens, codes),
+                    CountBytes(clients, tokens, codes) + CountRefreshTokenBytes(refreshes),
                     _ =>
                     {
                         provider.Clients.Restore(clients);
@@ -167,6 +176,8 @@ public static class OAuth2StoreRegistration
                         {
                             provider.Codes!.Restore(codes);
                         }
+
+                        RestoreRefreshTokens(provider, refreshes);
 
                         events.Publish(new StoreChangedEvent(Name, StoreChange.Restored, string.Empty, null, null));
                         return Task.CompletedTask;
@@ -191,6 +202,25 @@ public static class OAuth2StoreRegistration
         clients.Clients.Sum(client => (long)client.Id.Length + client.SecretSha256.Length)
         + tokens.Tokens.Sum(token => (long)token.Id.Length + token.ValueSha256.Length + token.ClientId.Length + token.Subject.Length + (token.Scope?.Length ?? 0))
         + (codes?.Codes.Sum(code => (long)code.Id.Length + code.ValueSha256.Length + code.Issue.ClientId.Length + code.Issue.Subject.Length + (code.Issue.Scope?.Length ?? 0)) ?? 0);
+
+    private static long CountRefreshTokenBytes(OAuth2RefreshTokenBookSnapshot? refreshes) =>
+        refreshes?.RefreshTokens.Sum(token => (long)token.Id.Length + token.ValueSha256.Length + token.ClientId.Length + token.Subject.Length + (token.Scope?.Length ?? 0)) ?? 0;
+
+    private static void PublishRefreshTokenChanges(OpenIdProviderHost provider, SurlEventStream events)
+    {
+        if (provider.RefreshTokens is { } refreshTokens)
+        {
+            refreshTokens.Changed += change => PublishChange(events, change);
+        }
+    }
+
+    private static void RestoreRefreshTokens(OpenIdProviderHost provider, OAuth2RefreshTokenBookSnapshot? refreshes)
+    {
+        if (refreshes is not null)
+        {
+            provider.RefreshTokens!.Restore(refreshes);
+        }
+    }
 
     private static void AddClient(OpenIdProviderHost provider, StoreArgumentValues values)
     {
@@ -243,6 +273,15 @@ public static class OAuth2StoreRegistration
         if (!provider.Tokens.Revoke(id))
         {
             throw new ArgumentException($"There is no token with the id {id}.");
+        }
+    }
+
+    private static void RevokeRefreshToken(OAuth2RefreshTokenBook refreshTokens, StoreArgumentValues values)
+    {
+        var id = values.Text("id")!;
+        if (!refreshTokens.Revoke(id))
+        {
+            throw new ArgumentException($"There is no refresh token with the id {id}.");
         }
     }
 

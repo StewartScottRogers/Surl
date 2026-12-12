@@ -114,6 +114,65 @@ public sealed class OAuth2RefreshTokenBookTests
     }
 
     [TestMethod]
+    public void SnapshotAndRestore_ALiveRefreshToken_RedeemsOnceWithWhatRemainsOfItsLifetimeAndHoldsNoValue()
+    {
+        var clock = new ManualTimeProvider(Start);
+        var book = new OAuth2RefreshTokenBook(clock, new SequentialProviderRandom(), lifetimeSeconds: 100);
+        var issued = book.Issue("app", "alice", "read");
+        clock.Advance(TimeSpan.FromSeconds(30));
+
+        var snapshot = book.Snapshot();
+        book.Reset();
+        book.Restore(snapshot);
+
+        var record = snapshot.RefreshTokens.Single();
+        Assert.AreEqual(70, record.RemainingSeconds);
+        Assert.AreEqual("refresh-1", record.Id);
+        Assert.AreEqual("app", record.ClientId);
+        Assert.DoesNotContain(issued.Value, record.ValueSha256);
+        Assert.AreEqual(new OAuth2RefreshRedemption(OAuth2RefreshOutcome.Redeemed, "alice", "read"), book.Redeem(issued.Value, "app", null));
+        Assert.AreSame(OAuth2RefreshRedemption.Invalid, book.Redeem(issued.Value, "app", null));
+        Assert.AreEqual("refresh-2", book.Issue("app", "alice", null).Id);
+    }
+
+    [TestMethod]
+    public void SnapshotAndRestore_ASpentRevokedAndExpiredRefreshToken_StayRefused()
+    {
+        var clock = new ManualTimeProvider(Start);
+        var book = new OAuth2RefreshTokenBook(clock, new SequentialProviderRandom(), lifetimeSeconds: 100);
+        var spent = book.Issue("app", "alice", null);
+        var revoked = book.Issue("app", "alice", null);
+        var expired = book.Issue("app", "alice", null);
+        book.Redeem(spent.Value, "app", null);
+        book.Revoke(revoked.Id);
+        clock.Advance(TimeSpan.FromSeconds(200));
+
+        var snapshot = book.Snapshot();
+        book.Reset();
+        book.Restore(snapshot);
+
+        CollectionAssert.AreEqual(new[] { 0, 0, 0 }, snapshot.RefreshTokens.Select(record => record.RemainingSeconds).ToArray());
+        Assert.AreSame(OAuth2RefreshRedemption.Invalid, book.Redeem(spent.Value, "app", null));
+        Assert.AreSame(OAuth2RefreshRedemption.Invalid, book.Redeem(revoked.Value, "app", null));
+        Assert.AreSame(OAuth2RefreshRedemption.Invalid, book.Redeem(expired.Value, "app", null));
+    }
+
+    [TestMethod]
+    public void Snapshot_MoreThanNineRefreshTokens_ListsThemInIssueOrder()
+    {
+        var book = new OAuth2RefreshTokenBook(new ManualTimeProvider(Start), new SequentialProviderRandom());
+        for (var count = 0; count < 11; count++)
+        {
+            book.Issue("app", "alice", null);
+        }
+
+        var ids = book.Snapshot().RefreshTokens.Select(record => record.Id).ToArray();
+
+        Assert.AreEqual("refresh-9", ids[8]);
+        Assert.AreEqual("refresh-11", ids[10]);
+    }
+
+    [TestMethod]
     public void SeededRandom_TheRefreshTokenStream_IsRepeatableAndNotTheAccessTokenStream()
     {
         var first = new SeededProviderRandom(5).NextBytes(ProviderRandomKind.RefreshToken, 32);
