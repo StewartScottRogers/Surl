@@ -32,3 +32,4 @@ Source: ADR-0215 decision 4 (https gateway URLs refused until this task). `IOrig
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 (BL-2730) adds IOriginTlsConnector (BL-2805) in Surl.Protocol.Abstractions for the ODoH proxy https hop; use that seam here rather than a second one, and add BL-2805 to depends-on.
+- 2026-12-12: Backlog -> Doing.

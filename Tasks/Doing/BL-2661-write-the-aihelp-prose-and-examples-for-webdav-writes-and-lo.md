@@ -39,3 +39,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; prose goes in the http topic; depends also on BL-2786.
 - 2026-12-11: Depends also on BL-2821, BL-2855, BL-2858 and BL-2859, which hand MKCOL, DELETE, PUT under locks, LOCK, UNLOCK, PROPPATCH, COPY and MOVE to the HTTP server; the prose describes what the server answers once they land.
+- 2026-12-12: Backlog -> Doing.
