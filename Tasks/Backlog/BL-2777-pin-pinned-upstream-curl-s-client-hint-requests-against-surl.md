@@ -14,7 +14,7 @@ completed:
 
 ## Goal
 
-An `Integration` test class shows pinned upstream curl 8.21.0 against `surl --accept-ch --vary`:
+An `Integration` test class shows pinned upstream curl 8.21.0 against `surl --accept-ch --critical-ch --vary`:
 - a plain `GET` gets the fallback file and `Accept-CH`;
 - a `GET` with `-H "Sec-CH-UA-Mobile: ?1"` gets the mobile file and `Vary: Sec-CH-UA-Mobile`.
 
@@ -22,11 +22,12 @@ An `Integration` test class shows pinned upstream curl 8.21.0 against `surl --ac
 
 Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 22.
 
-Oracle: upstream curl and RFC 8942 (ADR-0226). The reference win-x64 build in `UpstreamCurlBuilds.json` (SHA-256 0E773709...8778; `--help all` read 2026-12-11) has no client-hint option and sends hints with `-H`. Record each request with `Record-CurlExchange.ps1` first. Never use the Curl port.
+Oracle: upstream curl and RFC 8942 (ADR-0226; `Critical-CH` is the expired draft `draft-davidben-http-client-hint-reliability-02`, not RFC 8942). The reference win-x64 build in `UpstreamCurlBuilds.json` (SHA-256 0E773709...8778; `--help all` read 2026-12-11) has no client-hint option and sends hints with `-H`. Record each request with `Record-CurlExchange.ps1` first. Never use the Curl port.
 
 ## Acceptance criteria
 
 - [ ] `UpstreamCurlSendsClientHintsToSurlTests` holds both cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
+- [ ] A third case with `--critical-ch` shows `Critical-CH` on the answer, and that curl neither retries nor changes its exit code.
 - [ ] Each case checks curl's exit code, the `Accept-CH` and `Vary` fields, and the body bytes.
 - [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
@@ -35,3 +36,4 @@ Oracle: upstream curl and RFC 8942 (ADR-0226). The reference win-x64 build in `U
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Amended by BL-2772 (ADR-0226): Critical-CH case added.

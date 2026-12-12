@@ -15,9 +15,9 @@ completed:
 ## Goal
 
 `surl --aihelp http` explains `--accept-ch` and `--vary`:
-- the rule grammar;
-- the fallback;
-- that `Vary` names every field read.
+- the three options and their grammar (`--accept-ch`, `--critical-ch`, `--vary`);
+- the fallback (the path's own file; first matching rule wins) and the missing-file `404`;
+- that `Vary` names every field a rule reads and merges into an existing one, and that `Accept-CH` is sent over `http` as well as `https`.
 
 ## Context
 
@@ -36,3 +36,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Amended by BL-2772 (ADR-0226): argument names and defaults are in decision 12.

@@ -30,16 +30,18 @@ Oracle: upstream curl and the specifications. RFC 8942 (HTTP Client Hints: `Acce
 
 ## Acceptance criteria
 
-- [ ] `ADR-0226-the-http-server-answers-by-client-hints.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0226-the-http-server-answers-by-client-hints.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the options' names and grammar;
   - how several rules on one path combine (first match, or a fallback file);
   - the answer when no rule matches (the path's own file);
   - `Critical-CH` in or out;
   - that `Vary` names every field a rule reads.
-- [ ] Stand-in: what the event stream shows (which rule chose the file), and that rules are configuration, not a store, unless the ADR decides otherwise with the reason.
-- [ ] The ADR names the `SurlServerOptions` members, `start_server`'s reach and the `http` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
+- [x] Stand-in: what the event stream shows (which rule chose the file), and that rules are configuration, not a store, unless the ADR decides otherwise with the reason.
+- [x] The ADR names the `SurlServerOptions` members, `start_server`'s reach and the `http` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
+
+ADR-0226 decided 2026-12-12: `--accept-ch`, `--critical-ch`, `--vary` (first match, the path's own file as fallback, `Vary` on every field read, `Critical-CH` in, from the expired draft since RFC 8942 has no such field), a `ClientHintRuleAppliedEvent`, rules as configuration not a store. Filed BL-2878; amended BL-2773 to BL-2777. FR-102 added.
 
 ## Log
 

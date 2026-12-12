@@ -4,7 +4,7 @@ title: Send Accept-CH and serve a file chosen by a request field with Vary
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2772, BL-2617]
+depends-on: [BL-2772, BL-2617, BL-2878]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
@@ -14,23 +14,25 @@ completed:
 
 ## Goal
 
-Given ADR-0226's rules, the HTTP server does the following:
-- adds `Accept-CH` (and `Critical-CH` if decided) to its answers;
-- for a path with field rules, serves the file whose rule matches the request's field value;
-- adds `Vary` naming each field read, whether a rule matched or not.
+Given ADR-0226's rules (decisions 3 to 8 and 10), the HTTP server does the following:
+- adds `Accept-CH` and `Critical-CH` to its answers, one merged line each, for the paths their patterns match (`ClientHintHeaderRules`, `ClientHintHandler`, beside `CookieHandler`, HTTP/1.x, HTTP/2 and HTTP/3);
+- for a path with `--vary` rules (`ClientHintVariantRules`), serves the content-store file of the first rule, in the order given, whose field matches by the `*` glob, else the path's own file; a chosen file that is missing answers `404`;
+- adds `Vary` on `200`, `206` and `304` answers to `GET` and `HEAD`, naming every field of every rule whose pattern matches the path (and each critical hint), merged into an existing `Vary`, `Vary: *` left alone, whether a rule matched or not;
+- publishes one `ClientHintRuleAppliedEvent` (BL-2878) per `GET` or `HEAD` to a path a `--vary` pattern matches.
 
 ## Context
 
 Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 22. ADR-0226 (BL-2772) is the design. BL-2617 adds response fields on the same answer path; build on it rather than beside it. The rules arrive as constructor data; BL-2774 adds the options.
 
-Oracle: RFC 8942 sections 3 and 4 and RFC 9110 section 12.5.5. BL-2777 pins pinned upstream curl 8.21.0's requests.
+Oracle: RFC 8942 sections 2.2, 3.1, 3.2 and 4.2, the `Critical-CH` draft (`draft-davidben-http-client-hint-reliability-02`, section 3; not in RFC 8942) and RFC 9110 section 12.5.5. BL-2777 pins pinned upstream curl 8.21.0's requests.
 
 ## Acceptance criteria
 
 - [ ] With `Accept-CH` configured, every answer from the configured scope carries it byte for byte (a test).
-- [ ] A request with `Sec-CH-UA-Mobile: ?1` to a ruled path gets that rule's file, and one with `?0` or no field gets the fallback ADR-0226 decides. Each carries `Vary: Sec-CH-UA-Mobile` (tests).
+- [ ] A request with `Sec-CH-UA-Mobile: ?1` to a ruled path gets that rule's file, and one with `?0` or no field gets the path's own file (ADR-0226 decision 7). Each carries `Vary: Sec-CH-UA-Mobile` (tests).
 - [ ] Conditional requests and ranges still work on the chosen file, and its `ETag` differs from the fallback's (a test).
-- [ ] The rule that chose the file is published on the event stream (a test).
+- [ ] The rule that chose the file (`RuleNumber`, `Field`, `Value`, `File`), or `0` when none did, is published as a `ClientHintRuleAppliedEvent` (a test), and a test shows a rule applying after the login and not to a route-answered request.
+- [ ] A rule whose file is missing answers `404`, several rules combine first match wins, and a `Vary` already present is merged into (tests).
 - [ ] Without rules, answers are unchanged (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
@@ -39,3 +41,4 @@ Oracle: RFC 8942 sections 3 and 4 and RFC 9110 section 12.5.5. BL-2777 pins pinn
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Amended by BL-2772 (ADR-0226): Critical-CH, the event, first-match and merge rules named; depends on BL-2878.

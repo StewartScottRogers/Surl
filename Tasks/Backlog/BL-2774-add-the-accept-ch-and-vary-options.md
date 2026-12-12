@@ -1,6 +1,6 @@
 ---
 id: BL-2774
-title: Add the --accept-ch and --vary options
+title: Add the --accept-ch, --critical-ch and --vary options
 priority: Low
 assignee: Claude
 pipeline: feature
@@ -10,11 +10,11 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2774 — Add the --accept-ch and --vary options
+# BL-2774 — Add the --accept-ch, --critical-ch and --vary options
 
 ## Goal
 
-`surl --directory site --accept-ch Sec-CH-UA-Mobile --vary /=Sec-CH-UA-Mobile:?1=mobile.html http://127.0.0.1:8080/` (in ADR-0226's final names and grammar) sends `Accept-CH` and serves `mobile.html` at `/` to a mobile client.
+`surl --directory site --accept-ch /=Sec-CH-UA-Mobile --vary /=Sec-CH-UA-Mobile:?1=mobile.html http://127.0.0.1:8080/` (ADR-0226 decisions 1, 3 and 6) sends `Accept-CH` and serves `mobile.html` at `/` to a mobile client.
 
 ## Context
 
@@ -22,7 +22,7 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] `ClientHintOptionTests` covers the valid forms, repeats, and each refusal (a malformed rule, a field name that is not a token, a file outside the served folder), with exit codes and texts.
+- [ ] `ClientHintOptionTests` covers the valid forms, repeats, and each refusal (a malformed item, a name that is not a token, a `--critical-ch` hint no `--accept-ch` names, `Authorization` and `Cookie` as a `--vary` field, a file with `..`, a backslash or CR/LF/NUL, the 64 and 32 limits), with exit codes and texts.
 - [ ] With the options, the composed HTTP servers answer by the rules. Without them, nothing changes, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
 - [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
@@ -32,3 +32,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Amended by BL-2772 (ADR-0226): three options, not two; refusals pinned in decision 6.
