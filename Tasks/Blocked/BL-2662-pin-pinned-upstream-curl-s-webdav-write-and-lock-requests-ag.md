@@ -4,7 +4,7 @@ title: Pin pinned upstream curl's WebDAV write and lock requests against surl --
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2656, BL-2658, BL-2659, BL-2660, BL-2786]
+depends-on: [BL-2656, BL-2658, BL-2659, BL-2660, BL-2786, BL-2821, BL-2855, BL-2858, BL-2859]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlWritesAWebDavFolderOnSurlTests.cs]
 requirement: none
 created: 2026-12-11
@@ -37,8 +37,11 @@ Oracle: the answers are judged by RFC 4918 (ADR-0210, ADR-0213). The requests ar
 
 ## Notes
 
+Found 2026-12-11 on origin/factory/phase-1 (87a98e788): `HttpRequestAnswerer.WebDav.cs` still answers MKCOL, DELETE, PROPPATCH, COPY, MOVE, LOCK and UNLOCK with 501 ("not built yet", `WebDavMethodsNotBuiltYet`), and OPTIONS still says `Allow: OPTIONS, GET, HEAD, PUT, PROPFIND`. The libraries (BL-2657..2660, BL-2856) are done but the HTTP dispatch is not wired: BL-2821 (MKCOL, DELETE), BL-2855 (locked PUT 423), BL-2858 (LOCK, UNLOCK, PROPPATCH) and BL-2859 (COPY, MOVE) are in Backlog. Pinned curl cannot be measured against `surl --webdav` for these requests until they land, so they are added to depends-on.
+
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; depends also on BL-2786.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Blocked. surl --webdav still answers MKCOL, DELETE, PROPPATCH, COPY, MOVE, LOCK, UNLOCK with 501: waiting on dispatch tasks BL-2821, BL-2855, BL-2858, BL-2859
