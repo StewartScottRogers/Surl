@@ -459,6 +459,8 @@ internal static class CommandLineOptions
         Flag("odoh-proxy-insecure", null, negatable: true, (c, on) => c with { OdohProxyInsecure = on },
             new(null, "Trust any Oblivious DoH cert (warns)", ["dns", "security", "testing"], IsInShortList: false, Default: "off",
                 OdohProxyInsecureExplanation)),
+        Flag("dpop-required", null, negatable: true, (c, on) => c with { DpopRequired = on },
+            new(null, "Take tokens only with a DPoP proof", ["auth", "http"], IsInShortList: false, Default: "off")),
         Flag("webdav", null, negatable: false, (c, _) => c with { WebDav = true },
             new(null, "Answer WebDAV PROPFIND (warns)", ["http", "security", "testing"], IsInShortList: false, Default: "off",
                 WebDavExplanation)),

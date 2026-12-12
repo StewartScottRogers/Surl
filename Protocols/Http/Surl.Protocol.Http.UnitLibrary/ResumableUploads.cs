@@ -59,7 +59,7 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
     /// <summary>Starts an upload that has no bytes yet.</summary>
     /// <param name="id">The new upload's id, not in use.</param>
     /// <param name="destinationPath">The request path the finished file is stored at.</param>
-    /// <param name="length">The declared length, 1 or more.</param>
+    /// <param name="length">The declared length, 1 or more for tus; any length or <see cref="ResumableUploadState.UnknownLength"/> for the draft.</param>
     /// <param name="metadata">The tus <c>Upload-Metadata</c> value as sent, or <see langword="null"/>.</param>
     /// <param name="now">The instant the upload is made.</param>
     /// <param name="protocol">Which protocol made the upload; <see cref="ResumableUploadState.TusProtocol"/> unless given.</param>
@@ -99,7 +99,7 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
         lock (gate)
         {
             return entries.TryGetValue(id, out var entry)
-                ? Math.Min(entry.Length - entry.Staged.Length, StagedByteLimit - StagedByteCount())
+                ? Math.Min(entry.RoomForLength(), StagedByteLimit - StagedByteCount())
                 : 0;
         }
     }
@@ -112,8 +112,9 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
     /// <param name="expectedOffset">The offset the client says the upload is at.</param>
     /// <param name="bytes">The bytes to append.</param>
     /// <param name="now">The instant of the append, from which the upload's expiry slides.</param>
+    /// <param name="completion">How the request says whether it finishes the upload; by length unless the IETF draft says otherwise.</param>
     /// <returns>How it went.</returns>
-    public ResumableAppendResult Append(string id, long expectedOffset, ReadOnlySpan<byte> bytes, DateTimeOffset now)
+    public ResumableAppendResult Append(string id, long expectedOffset, ReadOnlySpan<byte> bytes, DateTimeOffset now, ResumableCompletion completion = ResumableCompletion.ByLength)
     {
         lock (gate)
         {
@@ -128,7 +129,7 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
                 return new ResumableAppendResult(ResumableAppendOutcome.OffsetMismatch, state, null);
             }
 
-            if (bytes.Length > entry.Length - state.Offset)
+            if (bytes.Length > entry.RoomForLength())
             {
                 return new ResumableAppendResult(ResumableAppendOutcome.PastLength, state, null);
             }
@@ -138,9 +139,14 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
                 return new ResumableAppendResult(ResumableAppendOutcome.NoRoom, state, null);
             }
 
+            if (entry.ContradictsLength(bytes.Length, completion))
+            {
+                return new ResumableAppendResult(ResumableAppendOutcome.LengthMismatch, state, null);
+            }
+
             entry.Staged.Write(bytes);
             entry.ExpiresAt = now + Lifetime;
-            if (entry.Staged.Length < entry.Length)
+            if (!entry.IsFinished(completion))
             {
                 return new ResumableAppendResult(ResumableAppendOutcome.Appended, entry.State(), null);
             }
@@ -225,6 +231,19 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
         public MemoryStream Staged { get; } = new();
 
         public DateTimeOffset ExpiresAt { get; set; } = expiresAt;
+
+        public bool IsKnownLength => Length != ResumableUploadState.UnknownLength;
+
+        public long RoomForLength() => IsKnownLength ? Length - Staged.Length : long.MaxValue;
+
+        // A draft request that says "complete" must land on the declared length, and one that says "not complete" must not.
+        public bool ContradictsLength(int appendedByteCount, ResumableCompletion completion) =>
+            completion != ResumableCompletion.ByLength
+            && IsKnownLength
+            && (Staged.Length + appendedByteCount == Length) != (completion == ResumableCompletion.Complete);
+
+        public bool IsFinished(ResumableCompletion completion) =>
+            completion == ResumableCompletion.Complete || (completion == ResumableCompletion.ByLength && IsKnownLength && Staged.Length >= Length);
 
         public ResumableUploadState State() => new(Id, destinationPath, Length, Staged.Length, metadata, ExpiresAt, protocol);
     }

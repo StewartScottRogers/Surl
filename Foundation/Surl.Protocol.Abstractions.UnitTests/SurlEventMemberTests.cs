@@ -120,7 +120,7 @@ public sealed class SurlEventMemberTests
             new[]
             {
                 "client_hint_rule_applied", "consumer_group_changed", "cookie_received", "exchange_bytes", "exchange_ended", "exchange_started",
-                "fault_applied", "hook_failed", "login_judged", "masque_tunnel", "oblivious_dns", "oblivious_request", "store_changed", "tunnel_session",
+                "fault_applied", "hook_failed", "login_judged", "masque_tunnel", "oblivious_dns", "oblivious_request", "peer_refused", "store_changed", "tunnel_session",
             },
             names);
     }
@@ -228,6 +228,7 @@ public sealed class SurlEventMemberTests
         yield return (typeof(MasqueTunnelEvent), new MasqueTunnelEvent(1, MasqueTunnelEvent.ConnectUdp, "example.test:53", MasqueTunnelEvent.Opened, 2, 3, 4, 5));
         yield return (typeof(ObliviousDnsEvent), new ObliviousDnsEvent(1, ObliviousDnsEvent.Target, "a.test", "A", "NOERROR", "t.test", "/dns-query", 200));
         yield return (typeof(ObliviousRequestEvent), new ObliviousRequestEvent(1, "http", "https", "GET", "example.test", "/hello.txt", 200));
+        yield return (typeof(PeerRefusedEvent), new PeerRefusedEvent("vsock://x", "http", VmSocketPeer.ForVsock(3, 4), PeerRefusedEvent.WrongVirtualMachine));
         yield return (typeof(TunnelSessionEvent), new TunnelSessionEvent(1, "wireguard", "a2V5", TunnelSessionEvent.Established, 2, 3, 4, 5));
     }
 

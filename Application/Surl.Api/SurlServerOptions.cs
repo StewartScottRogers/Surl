@@ -31,6 +31,17 @@ public sealed class SurlServerOptions
     public string? NamedPipe { get; set; }
 
     /// <summary>
+    /// The Hyper-V socket or vsock the one listen URL listens on instead of a TCP port (<c>--vm-socket</c>, ADR-0218), written
+    /// as <c>surl</c> reads it: <c>hyperv:&lt;vm&gt;:&lt;service&gt;</c> or <c>vsock:&lt;cid&gt;:&lt;port&gt;</c>, with <c>*</c> as a vsock
+    /// port the system chooses, which a test then reads from <see cref="SurlServer.BoundVmSocket"/>. <see langword="null"/>, the
+    /// default, listens on TCP. The same refusals as the option hold (one listen URL, a stream scheme, not with
+    /// <c>--unix-socket</c> or <see cref="NamedPipe"/>), <c>hyperv:</c> off Windows and <c>vsock:</c> off Linux are refused as
+    /// <see cref="SurlServerStartException"/> (exit 45), and the <c>any</c> forms, which accept every partition, warn on <see cref="SurlServerOptions.Log"/>.
+    /// <c>surl</c> never reads or writes the registry: a Hyper-V service must be registered by the machine's owner first.
+    /// </summary>
+    public string? VmSocket { get; set; }
+
+    /// <summary>
     /// The test's own protocol servers (ADR-0124, decision 2), each served on every listen URL in
     /// <see cref="ListenUrls"/> that names its scheme, written <c>scheme://host:port</c> with the port (0 for an
     /// ephemeral one); none by default. Add only: a scheme an original or extended server claims, turned on or not,

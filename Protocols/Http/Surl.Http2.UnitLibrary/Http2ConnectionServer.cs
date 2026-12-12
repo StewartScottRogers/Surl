@@ -90,6 +90,7 @@ public sealed class Http2ConnectionServer
     public static readonly TimeSpan FarewellWriteDeadline = TimeSpan.FromSeconds(1);
 
     private readonly IHttp2StreamHandler handler;
+    private readonly Dictionary<string, IHttp2ExtendedConnectHandler> extendedConnectHandlers;
     private readonly ExchangeContext context;
     private readonly IConnection connection;
     private readonly Http2FrameReader reader;
@@ -119,12 +120,15 @@ public sealed class Http2ConnectionServer
     /// <param name="handler">Serves every request stream that passed validation.</param>
     /// <param name="context">The exchange: its clock, limits, log and cancellation.</param>
     /// <param name="connection">The connection, positioned just after the client preface.</param>
-    public Http2ConnectionServer(IHttp2StreamHandler handler, ExchangeContext context, IConnection connection)
+    /// <param name="extendedConnectHandlers">The handlers of extended <c>CONNECT</c> (RFC 8441), each for its own <c>:protocol</c>; with any, the server's <c>SETTINGS</c> carry <c>SETTINGS_ENABLE_CONNECT_PROTOCOL</c> 1, and without, a <c>:protocol</c> is malformed as before (ADR-0227).</param>
+    /// <exception cref="ArgumentException">Two handlers name one <c>:protocol</c>.</exception>
+    public Http2ConnectionServer(IHttp2StreamHandler handler, ExchangeContext context, IConnection connection, IReadOnlyCollection<IHttp2ExtendedConnectHandler>? extendedConnectHandlers = null)
     {
         ArgumentNullException.ThrowIfNull(handler);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(connection);
         this.handler = handler;
+        this.extendedConnectHandlers = (extendedConnectHandlers ?? []).ToDictionary(extended => extended.Protocol, StringComparer.Ordinal);
         this.context = context;
         this.connection = connection;
         connectionEnd = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
@@ -165,7 +169,7 @@ public sealed class Http2ConnectionServer
         ExceptionDispatchInfo? cancellation = null;
         try
         {
-            await frames.WriteAsync(ServerSettings(context.Limits), ConnectionToken);
+            await frames.WriteAsync(ServerSettings(), ConnectionToken);
             await EndAsync(await readFramesAsync());
         }
         catch (OperationCanceledException exception)
@@ -199,12 +203,19 @@ public sealed class Http2ConnectionServer
 
     private static long NoLimitAsMax(long limit) => limit == 0 ? long.MaxValue : limit;
 
-    private static Http2SettingsFrame ServerSettings(ExchangeLimits limits)
+    private Http2SettingsFrame ServerSettings()
     {
+        var limits = context.Limits;
         List<Http2Setting> settings = [new(Http2SettingIdentifier.MaxConcurrentStreams, MaxConcurrentStreams)];
         if (limits.MaxMessageBytes != 0)
         {
             settings.Add(new(Http2SettingIdentifier.MaxHeaderListSize, (uint)Math.Min(limits.MaxMessageBytes, uint.MaxValue)));
+        }
+
+        if (extendedConnectHandlers.Count > 0)
+        {
+            // RFC 8441 section 3: sent once, in the first SETTINGS, so it is never lowered.
+            settings.Add(new(Http2SettingIdentifier.EnableConnectProtocol, 1));
         }
 
         return new Http2SettingsFrame(false, settings);
@@ -508,7 +519,7 @@ public sealed class Http2ConnectionServer
 
     private async Task AcceptRequestAsync(Http2HeadersFrame start, IReadOnlyList<HpackHeaderField> fields)
     {
-        var (head, malformation) = Http2RequestHeadMapping.Map(fields);
+        var (head, malformation) = Http2RequestHeadMapping.Map(fields, allowsExtendedConnect: extendedConnectHandlers.Count > 0);
         if (start.Priority?.StreamDependency == start.StreamId)
         {
             await ResetStreamAsync(start.StreamId, Http2ErrorCode.ProtocolError, "its priority names the stream itself");
@@ -556,7 +567,7 @@ public sealed class Http2ConnectionServer
     {
         try
         {
-            await handler.ServeStreamAsync(requestStream, stream.Token);
+            await ServeRequestAsync(requestStream, stream.Token);
 
             // A cancelled exchange gets no such reset: only a farewell comes before the GOAWAY.
             // The exchange's token is asked, because a handler the cancellation woke may be done
@@ -587,6 +598,19 @@ public sealed class Http2ConnectionServer
             windows.CloseStream(stream.Id);
             stream.Dispose();
         }
+    }
+
+    // An extended CONNECT goes to the handler of its :protocol, and to a 501 when none names it (RFC 9220 section 3, ADR-0227 decision 2).
+    private Task ServeRequestAsync(Http2RequestStream requestStream, CancellationToken cancellationToken)
+    {
+        if (requestStream.Head.Protocol is not { } protocol)
+        {
+            return handler.ServeStreamAsync(requestStream, cancellationToken);
+        }
+
+        return extendedConnectHandlers.TryGetValue(protocol, out var extended)
+            ? extended.ServeSessionAsync(new Http2ExtendedConnectSession(requestStream), cancellationToken)
+            : requestStream.WriteHeadersAsync([new(":status", "501"), new("content-length", "0")], endStream: true);
     }
 
     // Whether a reset may still follow a failed handler: not once the stream was reset, by either

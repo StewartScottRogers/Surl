@@ -226,6 +226,41 @@ public sealed class StartServerSafetyCheckTests
         Assert.IsNull(allowed);
     }
 
+    // BL-2847 (ADR-0218 decision 7): only an endpoint that reaches this partition is local, whatever the listen URL's host.
+    [TestMethod]
+    [DataRow("vsock:local:5000", true)]
+    [DataRow("hyperv:loopback:2761", true)]
+    [DataRow("vsock:host:5000", false)]
+    [DataRow("vsock:any:*", false)]
+    [DataRow("vsock:7:5000", false)]
+    [DataRow("hyperv:children:2761", false)]
+    [DataRow("hyperv:parent:2761", false)]
+    [DataRow("hyperv:any:2761", false)]
+    [DataRow("hyperv:11111111-2222-3333-4444-555555555555:2761", false)]
+    public void FindRefusal_AVmSocket_IsAcceptedOnlyWhenItReachesThisPartitionUnlessTheHostAllowsIt(string endpoint, bool isLocal)
+    {
+        string[] words = ["http://localhost/", "--vm-socket", endpoint];
+
+        var refused = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null)).FindRefusal(words);
+        var allowed = new StartServerSafetyCheck(new SurlMcpHostSettings { AllowNonLoopback = true }, new PathConfinement(null)).FindRefusal(words);
+
+        Assert.AreEqual(isLocal, refused is null);
+        Assert.IsNull(allowed);
+        if (!isLocal)
+        {
+            StringAssert.EndsWith(refused, "reaches other partitions, not only this one; only whoever starts surl-mcp can allow it, with --allow-non-loopback");
+        }
+    }
+
+    [TestMethod]
+    public void IsLocal_AVmSocketListenUrlOnALoopbackHost_IsFalseUnlessItReachesOnlyThisPartition()
+    {
+        Assert.IsFalse(StartServerSafetyCheck.IsLocal(
+            new ListenUrl("http", "localhost", 80) { VmSocket = VmSocketAddress.ForVsock(VmSocketAddress.HostCid, 5) }));
+        Assert.IsTrue(StartServerSafetyCheck.IsLocal(
+            new ListenUrl("http", "example.com", 80) { VmSocket = VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, 5) }));
+    }
+
     [TestMethod]
     public void IsLocal_ANamedPipeListenUrlOnAnyHost_IsTrue() =>
         Assert.IsTrue(StartServerSafetyCheck.IsLocal(

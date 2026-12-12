@@ -34,14 +34,16 @@ public sealed class VmSocketConnectionListener : IConnectionListener
     private readonly ServerTlsHandshake? tlsHandshake;
     private readonly TimeProvider timeProvider;
     private readonly EndPoint localEndPoint;
+    private Action<EndPoint?, string>? reportRefusedPeer;
+    private Func<Socket, EndPoint?> readRemoteEndPoint = RemoteEndPointOf;
 
     private VmSocketConnectionListener(
         ListenUrl listenUrl, VmSocketAddress address, Socket listeningSocket, ServerTlsSettings? tlsSettings, TimeProvider timeProvider)
     {
-        ListenUrl = listenUrl;
         this.address = address;
         this.listeningSocket = listeningSocket;
         localEndPoint = Describe(listeningSocket.LocalEndPoint)!;
+        ListenUrl = listenUrl with { VmSocket = VmSocketBindRules.ResolveBound(address, localEndPoint) };
         tlsHandshake = ServerTlsHandshake.ForListener(tlsSettings, listenUrl);
         this.timeProvider = timeProvider;
         acceptRace = new AcceptRace<Socket>(1, AcceptFromSocketAsync, ReleaseSocket);
@@ -52,6 +54,17 @@ public sealed class VmSocketConnectionListener : IConnectionListener
 
     /// <inheritdoc/>
     public IReadOnlyList<EndPoint> BoundEndPoints => [localEndPoint];
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Each connection closed unanswered for the wrong VM (<see cref="PeerRefusedEvent.WrongVirtualMachine"/>) or an
+    /// unreadable peer (<see cref="PeerRefusedEvent.PeerUnreadable"/>) is reported; one admitted is not (ADR-0218, decision 6).
+    /// </remarks>
+    public void ReportRefusedPeersTo(Action<EndPoint?, string> report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        reportRefusedPeer = report;
+    }
 
     /// <summary>
     /// Binds the virtual machine socket <paramref name="listenUrl"/> names in <see cref="ListenUrl.VmSocket"/>
@@ -118,7 +131,7 @@ public sealed class VmSocketConnectionListener : IConnectionListener
         while (true)
         {
             var accepted = await acceptRace.AcceptNextAsync(cancellationToken);
-            var peer = Describe(RemoteEndPointOf(accepted));
+            var peer = Describe(readRemoteEndPoint(accepted));
 
             if (VmSocketBindRules.AdmitsPeer(address, peer))
             {
@@ -131,9 +144,14 @@ public sealed class VmSocketConnectionListener : IConnectionListener
                     timeProvider);
             }
 
+            reportRefusedPeer?.Invoke(peer, peer is null ? PeerRefusedEvent.PeerUnreadable : PeerRefusedEvent.WrongVirtualMachine);
             accepted.Dispose();
         }
     }
+
+    // The seam for how an accepted socket's peer is read, so the fast tests give it a virtual machine peer
+    // (a loopback socket only has an IP address) or one that cannot be read.
+    internal void ReadPeersWith(Func<Socket, EndPoint?> read) => readRemoteEndPoint = read;
 
     /// <summary>
     /// Stops listening and closes the listening socket. Connections already accepted are unaffected.

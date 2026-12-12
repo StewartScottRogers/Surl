@@ -30,6 +30,7 @@ internal static class ControlEventKinds
         NameOfType(typeof(ObliviousDnsEvent)),
         NameOfType(typeof(ObliviousRequestEvent)),
         NameOfType(typeof(ClientHintRuleAppliedEvent)),
+        NameOfType(typeof(PeerRefusedEvent)),
     };
 
     /// <summary>The kind a record type's events have, as <see cref="SurlEvent.KindName"/> spells it.</summary>

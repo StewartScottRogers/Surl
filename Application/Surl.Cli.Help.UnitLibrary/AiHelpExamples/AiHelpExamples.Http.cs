@@ -97,6 +97,13 @@ public static partial class AiHelpExamples
             [ListeningOnHttp],
             [],
             ["curl -N http://127.0.0.1:<port>/live"]),
+        Serving(
+            "http",
+            "Take a Bearer-token account only with a DPoP proof (RFC 9449)",
+            ["--user", ":t0ken", "--dpop-required", HttpListenUrl],
+            [ListeningOnHttp],
+            [],
+            ["curl -i -H \"Authorization: Bearer t0ken\" http://127.0.0.1:<port>/"]),
         Refused(
             "http",
             "HTTP/3 needs an https listen URL",

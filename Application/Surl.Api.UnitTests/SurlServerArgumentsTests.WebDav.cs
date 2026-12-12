@@ -36,6 +36,26 @@ public sealed partial class SurlServerArgumentsTests
         CollectionAssert.DoesNotContain(arguments.ToList(), "--named-pipe");
     }
 
+    // BL-2847: SurlServerOptions.VmSocket is --vm-socket (ADR-0218).
+    [TestMethod]
+    public void Parse_VmSocket_ComposesWhatTheOptionComposes()
+    {
+        var options = ApiTestSeams.Options("http://localhost/");
+        options.VmSocket = "vsock:local:*";
+
+        var actual = AssertComposesAsSurl(options, "http://localhost/", "--vm-socket", "vsock:local:*");
+
+        Assert.AreEqual(VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, VmSocketAddress.AnyPort), actual.VmSocket);
+    }
+
+    [TestMethod]
+    public void Compose_VmSocketNotGiven_AddsNoVmSocketWord()
+    {
+        var arguments = SurlServerArguments.Compose(ApiTestSeams.Options(HttpListenUrl));
+
+        CollectionAssert.DoesNotContain(arguments.ToList(), "--vm-socket");
+    }
+
     [TestMethod]
     public void Compose_WebDavOff_AddsNoWebDavWord()
     {

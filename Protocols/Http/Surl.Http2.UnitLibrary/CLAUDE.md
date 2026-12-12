@@ -44,6 +44,19 @@ Public, what a server uses:
   `RST_STREAM` `NO_ERROR` of a request still arriving included; given up on, it answers `false`
   and the whole connection ends with nothing more written, no `GOAWAY`, no completion of writes
   and no abort (ADR-0006 amendment 7; BL-2206). No other write has a deadline.
+- `IHttp2ExtendedConnectHandler` and `Http2ExtendedConnectSession` - extended `CONNECT` (RFC 8441;
+  ADR-0227 decision 1; BL-2779). `Http2ConnectionServer`'s optional fourth constructor argument is
+  the handlers, each naming one `:protocol` (two naming one throw `ArgumentException`). With any,
+  the server's first `SETTINGS` also carries `SETTINGS_ENABLE_CONNECT_PROTOCOL` (0x8) = 1, once,
+  never lowered; with none the server is byte for byte what it was and a `:protocol` is a stream
+  error `PROTOCOL_ERROR`. A `CONNECT` with `:protocol` needs `:scheme`, a `:path` and `:authority`
+  (else the same stream error, as is `:protocol` on another method or a `connection` or `upgrade`
+  field); `Http2RequestHead.Protocol` carries it and `Target` is the `:path`. A handler's
+  `ServeSessionAsync` gets the session (`Head` and `RequestStream`, whose `ReadBodyAsync`,
+  `WriteDataAsync` and `ResetAsync` are the tunnel under flow control: END_STREAM is an orderly
+  close, `RST_STREAM` `CANCEL` an abort); a `:protocol` no handler names is answered `501` with
+  `content-length: 0` and END_STREAM. The library knows nothing of WebSocket: the handler checks
+  `:scheme` against its listener and answers the handshake (BL-2780).
 - `Http2ConnectionRefusal` - refuses a connection past a connection limit (ADR-0081 decision 5's
   "Too many connections" row; BL-601): `WriteAsync(connection, fields, token)` reads the frames
   after the preface up to the client's first `HEADERS`, then writes an empty `SETTINGS`, the given

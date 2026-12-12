@@ -164,6 +164,7 @@ public sealed class RecordedEventWriterTests
         new ObliviousDnsEvent(8, ObliviousDnsEvent.Target, "a.test", "A", "NOERROR", null, null, 200),
         new ClientHintRuleAppliedEvent(8, "http", "/", 1, "f", "v", "/a"),
         new ObliviousRequestEvent(8, "http", "https", "GET", "a.test", "/x", 200),
+        new PeerRefusedEvent("vsock://x", "http", VmSocketPeer.ForVsock(3, 4), PeerRefusedEvent.WrongVirtualMachine),
         new LoginJudgedEvent(1, "smtp", "a", "PLAIN", true, false),
         new StoreChangedEvent(StoreKind.Content, StoreChange.Renamed, "b", 1, 1) { PreviousName = "a" },
     ];

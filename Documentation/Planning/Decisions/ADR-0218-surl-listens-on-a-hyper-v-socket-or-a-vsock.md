@@ -100,7 +100,7 @@ Linux `local` CID makes that possible with no VM at all.
    host's own VMs; `hyperv:parent` only the host of the VM `surl` runs in; `hyperv:loopback` and `vsock:local:<port>` only the same
    partition; `vsock:host:<port>` only connections addressed to the host (what a guest's connect to CID 2 reaches), and `vsock:<cid>:<port>` only
    that local address. Enforcement is the operating system's, and `surl` adds one check of its own after accept: when the endpoint
-   names a specific VM id GUID, a peer whose `VmId` differs is closed unanswered (counted as a refused connection in the event stream); this
+   names a specific VM id GUID, a peer whose `VmId` differs is closed unanswered (counted as a refused connection in the event stream, as a `PeerRefusedEvent`: Amendment 1); this
    makes the narrow form hold on a kernel that matches a wildcard. A per-peer allow list is not offered now; it would be a new option, off
    until asked, in an amendment (configuration only grows).
 7. **Local, for `StartServerSafetyCheck`.** An endpoint reaches only this partition when it is `hyperv:loopback:...` or `vsock:local:...`;
@@ -163,3 +163,21 @@ Linux `local` CID makes that possible with no VM at all.
 - **A random Hyper-V service GUID for port 0.** Rejected: an unregistered GUID cannot be used; vsock has `*` because a port needs no registration.
 - **Serving vsock on macOS.** Deferred, not refused for ever: decision 3 names the condition (a task and a test).
 - **A new extended server.** Rejected by ADR-0210 decision 3: it is a transport.
+
+## Amendment 1 - the event that carries a refused peer (BL-2865)
+
+Decided by Claude under Stewart's delegation (2026-12-12). Decision 6 said a wrong-VM peer is "counted as a refused connection in the
+event stream", but no event for it existed: the serving engine's connection-limit refusals are a log note outside any exchange (ADR-0028),
+not an event, and no other listener refuses a peer of its own. This names the event and the seam.
+
+1. **The event is `PeerRefusedEvent`** (`Surl.Protocol.Abstractions`; kind `peer_refused`, `SurlEventKind.PeerRefused`): `ListenUrl` (as the
+   instance reports it, bound port included), `Scheme`, `Client` (the peer's end point, a `VmSocketPeer`, or none when it could not be
+   read) and `Reason`, `wrong-virtual-machine` or `peer-unreadable`. It has no exchange ID, account or bytes. It is a new event
+   kind rather than a reuse of `FaultAppliedEvent`, which says a fault rule fired, or `ExchangeStartedEvent`, which would make a refused
+   peer count as an exchange. It reaches `Surl.Api`, `Surl.Mcp` and the control endpoint as every event kind does (control JSON member `reason`).
+2. **The seam is `IConnectionListener.ReportRefusedPeersTo(Action<EndPoint?, string>)`**, a default interface member that does nothing,
+   so every other listener and test double is unchanged. The serving engine calls it once for each connection listener it starts, before
+   accepting; the report publishes the event on the instance's event stream and writes a note outside any exchange.
+   `VmSocketConnectionListener` calls it for each connection it closes unanswered, and for none it admits (an endpoint that
+   names no VM, `any` included, publishes none).
+3. Connections past `--max-connections` stay a log note, as ADR-0028 has them; this event is only for a peer the listener itself refuses.

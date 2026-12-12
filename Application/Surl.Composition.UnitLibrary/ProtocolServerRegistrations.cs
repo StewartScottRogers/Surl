@@ -49,7 +49,7 @@ public static class ProtocolServerRegistrations
     /// <summary>Gets every original protocol server's entry, in registration order.</summary>
     public static IReadOnlyList<ProtocolServerRegistration> Original { get; } =
     [
-        new(["http"], services => new HttpProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("http"), services.AdvertisesHttp3, services.Cookies) { ScriptedResponses = services.RegisterScriptedResponses(), ResponseHeaders = services.ResponseHeaders, OpenIdProvider = services.OpenIdProvider, WebDav = services.WebDav, EventStreams = services.EventStreams, ResumableUploads = services.ResumableUploads }),
+        new(["http"], services => new HttpProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("http"), services.AdvertisesHttp3, services.Cookies) { ScriptedResponses = services.RegisterScriptedResponses(), ResponseHeaders = services.ResponseHeaders, OpenIdProvider = services.OpenIdProvider, WebDav = services.WebDav, Dpop = services.Dpop, EventStreams = services.EventStreams, ResumableUploads = services.ResumableUploads }),
         ProtocolServerRegistration.ImplicitTls("https", "http"),
         new(["dict"], services => new DictProtocolServer(services.GetStore<ContentStore>())) { MakesLogin = false },
         new(["ftp", "ftps"], services => new FtpProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("ftp"), services.IsTlsUpgradeAvailable)),

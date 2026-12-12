@@ -865,7 +865,8 @@ public static class CommandLineParser
         ?? TcpForwardingOptionReader.RefuseCombination(reading.CommandLine)
         ?? OAuth2OptionReader.RefuseCombination(reading.CommandLine, reading.GivenOptions, reading.ListenUrls)
         ?? WireGuardOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
-        ?? ObliviousDohOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls, reading.ExtendedSchemes);
+        ?? ObliviousDohOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls, reading.ExtendedSchemes)
+        ?? DpopOptionReader.RefuseCombination(reading.CommandLine);
 
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)

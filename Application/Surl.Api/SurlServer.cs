@@ -422,6 +422,14 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// </summary>
     public string? BoundNamedPipe { get; private init; }
 
+    /// <summary>
+    /// The Hyper-V socket or vsock the server listens on, in <see cref="SurlServerOptions.VmSocket"/>'s grammar with a vsock
+    /// port <c>*</c> replaced by the port the system chose and a Hyper-V service in GUID form (ADR-0218, decision 8), or
+    /// <see langword="null"/> when no listener is on one. A test connects to this endpoint; <see cref="BoundUrls"/> holds the
+    /// listen URL, as for a Unix socket and a named pipe.
+    /// </summary>
+    public string? BoundVmSocket { get; private init; }
+
     /// <summary>The first of <see cref="BoundUrls"/>.</summary>
     public Uri BoundUrl => BoundUrls[0];
 
@@ -575,6 +583,7 @@ public sealed partial class SurlServer : IAsyncDisposable
                 new ServerInstruments(record, custom, timeProvider, options.HookTimeLimit, log))
             {
                 BoundNamedPipe = bound.Task.Result.Select(url => url.NamedPipe?.PipePath).FirstOrDefault(pipe => pipe is not null),
+                BoundVmSocket = bound.Task.Result.Select(url => url.VmSocket?.VmSocketText).FirstOrDefault(vmSocket => vmSocket is not null),
             };
         }
 

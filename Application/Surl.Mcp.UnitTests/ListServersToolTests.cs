@@ -65,6 +65,24 @@ public sealed class ListServersToolTests
         Assert.IsFalse(servers[1].TryGetProperty("named_pipe", out _));
     }
 
+    // BL-2847: a server on a VM socket says which; one on TCP says nothing.
+    [TestMethod]
+    public async Task Handler_AServerOnAVsock_NamesTheEndpointAndOthersLeaveItOut()
+    {
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+        await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://localhost/"], "arguments": ["--vm-socket", "vsock:local:7"]}""",
+            TestContext.CancellationToken);
+        await McpTestHost.CallAsync(host.StartServer, """{"listen_urls": ["http://127.0.0.1:0"]}""", TestContext.CancellationToken);
+
+        var result = await McpTestHost.CallAsync(host.ListServers, "{}", TestContext.CancellationToken);
+
+        var servers = result.StructuredContent!.Value.GetProperty("servers").EnumerateArray().ToArray();
+        Assert.AreEqual("vsock:local:7", servers[0].GetProperty("vm_socket").GetString());
+        Assert.IsFalse(servers[1].TryGetProperty("vm_socket", out _));
+    }
+
     private static string[] Strings(JsonElement server, string name) =>
         [.. server.GetProperty(name).EnumerateArray().Select(item => item.GetString()!)];
 }

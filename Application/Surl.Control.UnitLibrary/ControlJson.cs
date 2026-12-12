@@ -120,6 +120,8 @@ internal sealed record ControlEventJson
 
     public string? Path { get; init; }
 
+    public string? Reason { get; init; }
+
     public long? Status { get; init; }
 
     public int? RuleNumber { get; init; }

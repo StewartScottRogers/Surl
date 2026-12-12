@@ -159,6 +159,85 @@ public sealed class VmSocketConnectionListenerTests
         Assert.AreEqual(0, received);
     }
 
+    // Accepts one connection over the loopback socket with the peer the test says, and returns what the listener
+    // reported as refused and what the client saw of the close.
+    private async Task<(List<(EndPoint? Peer, string Reason)> Refused, int ClientReceived)> RefuseOneAsync(ListenUrl listenUrl, EndPoint? peer)
+    {
+        await using var listener = await StartOverLoopbackAsync(listenUrl, TestContext.CancellationToken);
+        var refused = new List<(EndPoint? Peer, string Reason)>();
+        listener.ReportRefusedPeersTo((refusedPeer, reason) => refused.Add((refusedPeer, reason)));
+        listener.ReadPeersWith(_ => peer);
+        using var client = await ConnectAsync(listener, TestContext.CancellationToken);
+        using var stopAfter = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        stopAfter.CancelAfter(TimeSpan.FromSeconds(2));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await listener.AcceptAsync(stopAfter.Token));
+        var received = await client.ReceiveAsync(new byte[1], TestContext.CancellationToken);
+
+        return (refused, received);
+    }
+
+    [TestMethod]
+    public async Task AcceptAsync_PeerIsAnotherVm_ReportsOneRefusalNamingThePeerAndClosesItUnanswered()
+    {
+        var stranger = VmSocketPeer.ForHyperV(Guid.NewGuid(), Guid.NewGuid());
+
+        var (refused, received) = await RefuseOneAsync(HyperVUrl(Guid.NewGuid()), stranger);
+
+        Assert.HasCount(1, refused);
+        Assert.AreSame(stranger, refused[0].Peer);
+        Assert.AreEqual(PeerRefusedEvent.WrongVirtualMachine, refused[0].Reason);
+        Assert.AreEqual(0, received);
+    }
+
+    [TestMethod]
+    public async Task AcceptAsync_PeerCannotBeRead_ReportsOneRefusalWithNoPeerAndClosesItUnanswered()
+    {
+        var (refused, received) = await RefuseOneAsync(HyperVUrl(Guid.NewGuid()), null);
+
+        Assert.HasCount(1, refused);
+        Assert.IsNull(refused[0].Peer);
+        Assert.AreEqual(PeerRefusedEvent.PeerUnreadable, refused[0].Reason);
+        Assert.AreEqual(0, received);
+    }
+
+    [TestMethod]
+    public async Task AcceptAsync_EndpointAcceptsEveryPartition_ReportsNoRefusalForAnyVm()
+    {
+        await using var listener = await StartOverLoopbackAsync(HyperVUrl(VmSocketAddress.ChildrenVmId), TestContext.CancellationToken);
+        var refused = new List<EndPoint?>();
+        listener.ReportRefusedPeersTo((peer, _) => refused.Add(peer));
+        listener.ReadPeersWith(_ => VmSocketPeer.ForHyperV(Guid.NewGuid(), Guid.NewGuid()));
+        using var client = await ConnectAsync(listener, TestContext.CancellationToken);
+
+        await using var connection = await listener.AcceptAsync(TestContext.CancellationToken);
+
+        Assert.IsEmpty(refused);
+        Assert.IsInstanceOfType<VmSocketPeer>(connection.RemoteEndPoint);
+    }
+
+    [TestMethod]
+    public async Task ReportRefusedPeersTo_NoReport_IsRefused()
+    {
+        await using var listener = await StartOverLoopbackAsync(VsockUrl(), TestContext.CancellationToken);
+
+        Assert.Throws<ArgumentNullException>(() => listener.ReportRefusedPeersTo(null!));
+    }
+
+    [TestMethod]
+    public async Task AcceptAsync_PeerIsRefusedAndNobodyAskedForReports_StillClosesIt()
+    {
+        await using var listener = await StartOverLoopbackAsync(HyperVUrl(Guid.NewGuid()), TestContext.CancellationToken);
+        listener.ReadPeersWith(_ => null);
+        using var client = await ConnectAsync(listener, TestContext.CancellationToken);
+        using var stopAfter = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        stopAfter.CancelAfter(TimeSpan.FromSeconds(2));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await listener.AcceptAsync(stopAfter.Token));
+
+        Assert.AreEqual(0, await client.ReceiveAsync(new byte[1], TestContext.CancellationToken));
+    }
+
     [TestMethod]
     public async Task AcceptAsync_AfterDispose_IsObjectDisposed()
     {

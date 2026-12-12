@@ -88,6 +88,9 @@ tunnel per CONNECT-IP session, so a bound port is a queue (`BoundPort`) that eve
 session that ends resets its connections. A TCP packet to a proxy address that some listen URL serves goes to the session's endpoint (a SYN to a
 port nobody serves gets a RST); with no listen URL bound there, TCP is refused with ICMP code 13 as before. The endpoint's packets leave through one
 queue and one loop, so segments keep their order. Port 0 takes the lowest free port from 49152; TLS upgrades go through the optional
-`ITlsStreamUpgrader`; the MTU is 1280. TCP only: a datagram listen URL on the proxy address is refused (`AddressNotAvailable`), and UDP to the
-proxy address is answered with ICMP port unreachable as before. `MasqueProtocolServer` and `MasqueApplicationProtocol` take the optional
+`ITlsStreamUpgrader`; the MTU is 1280. Datagram listen URLs (BL-2882) bind UDP ports on the proxy address, a port space apart from TCP (port 0 also
+from 49152): `StartDatagramListenerAsync` gives an `IDatagramListener` (`MasqueTunnelDatagramListener`) over a `BoundDatagramPort`, a queue of
+flows every session's `TunnelEndpoint.ListenUdp` feeds, one flow per inner address and port, whose replies leave through the same ordered send
+loop as TCP segments. UDP to a proxy address some datagram listen URL serves goes to the session's endpoint, which answers an unbound port with
+ICMP or ICMPv6 port unreachable; with none bound the tunnel answers it as before. A session that ends ends its flows. `MasqueProtocolServer` and `MasqueApplicationProtocol` take the optional
 `MasqueIpSettings` and `MasqueTunnelListeners` (built from the same settings); the composition and the options that set them are BL-2797's.

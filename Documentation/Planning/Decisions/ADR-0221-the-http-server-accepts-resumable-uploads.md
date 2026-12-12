@@ -313,3 +313,38 @@ a new ADR when the Curl port or a test asks.
 - **A background expiry timer**: rejected: threads, and a result that depends on wall time rather than `TimeProvider`.
 - **Per-account ownership of an upload**: rejected: a stand-in's tests share a login, and the draft and tus do not ask for it.
 - **Let the Curl port's client be an `Integration` client**: rejected: ADR-0210 decision 2, kind A; the Curl port is never a client.
+
+## Amendment 1 (2026-12-12, BL-2725): what draft -05's text says, and what Surl does
+
+Decided by Claude under Stewart's delegation. Read on 2026-12-12 from
+https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-05.txt (through a fetch that paraphrases; sentences below
+quoted only where short). It settles the points the Oracle section marked unverified:
+
+- **Append success status (section 6).** "201 (Created)" is recommended for a complete upload and the section says an incomplete
+  one is also answered `201`; its words "Upload-Complete field value set to true" for the incomplete case contradict section 4
+  and the draft's own figure, which use false. Surl answers **`201` with `Upload-Offset` for every successful append**, with
+  `Upload-Complete: ?0` while incomplete and `?1` at completion (the draft only forbids `?0` on a complete one). This replaces
+  decision 6's `204` for an incomplete append.
+- **`Upload-Complete` in a response.** Required in the `HEAD` answer (section 5) and for an incomplete creation (`?0`, section 4);
+  otherwise only `?0` on a complete upload is forbidden. Surl sends it on every upload answer it makes.
+- **`Upload-Limit` (section 8.2)** is a Dictionary with `max-size`, `min-size`, `max-append-size`, `min-append-size` and
+  `expires` (integer seconds, the remaining lifetime). Surl sends `min-size=0`, `max-size` when `--max-filesize` applies and
+  `expires` (seconds left, rounded up) on creation, `HEAD`, the `104` and `OPTIONS`; the others are not sent.
+- **`Location` on a `?0` creation (section 4).** Required ("MUST return its URL in the Location header"); sent on the `201` and
+  on the `104`.
+- **The `104` (section 4, 4.1, 4.2, Appendix A).** "MAY send" one or more; the first sets `Location`, later ones must not, they
+  may carry `Upload-Offset`. Servers MUST NOT send it when `Upload-Draft-Interop-Version` is missing or mismatching and MUST
+  include that field in any they send. Surl sends one, `Location`, `Upload-Draft-Interop-Version: 6` and `Upload-Limit`, only
+  for a creation naming interop version 6. It is written with the final answer through `HttpAnswer.InterimResponses`
+  (BL-2816), so on HTTP/1.1 it reaches the client in the same write as the `201`, not before the body is read.
+- **`HEAD` (section 5)** is `204` or `200`; Surl sends `204`. A `HEAD` carrying `Upload-Offset`, `Upload-Complete` or
+  `Upload-Length` is `400`; `DELETE` carrying `Upload-Offset` or `Upload-Complete` is `400`.
+- **Append errors (section 6).** Offset mismatch `409` with `Upload-Offset` and the section 10.1 problem
+  (`mismatching-upload-offset`, `expected-offset`, `provided-offset`, `application/problem+json`); a body past the recorded
+  length `400`; an inactive upload `404`. Surl adds `400` when `Upload-Complete` disagrees with the recorded length (`?1` short of
+  it, `?0` reaching it), `415` for a media type other than `application/partial-upload`, `413` past `--max-filesize` and `507`
+  for staging limits.
+- **Creation by `?1`.** A `PUT` or `POST` saying `Upload-Complete: ?1` is a whole upload and is answered as before the draft
+  (a `PUT` is stored by ADR-0133); the optimistic recording of decision 6 is not built. A creation `?0` has the body, if any, staged as
+  the upload's first bytes, and `Upload-Length`, when given, is kept; without it the length is unknown
+  (`ResumableUploadState.UnknownLength`) and `Upload-Complete: ?1` alone finishes the upload. A creation path ending in `/` is `400`.

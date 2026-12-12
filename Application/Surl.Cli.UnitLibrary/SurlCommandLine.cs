@@ -528,6 +528,13 @@ public sealed record SurlCommandLine
     /// <c>--odoh-proxy-insecure</c>: the Oblivious DoH proxy accepts any target certificate (ADR-0222 decision 4). A loosening; off by default.
     /// </summary>
     public bool OdohProxyInsecure { get; init; }
+
+    /// <summary>
+    /// <c>--dpop-required</c>: the HTTP servers take every token (a configured <c>--user :&lt;token&gt;</c> or the provider's) only as
+    /// <c>Authorization: DPoP &lt;token&gt;</c> with one valid proof (ADR-0223 decision 2). It only tightens; off by default.
+    /// </summary>
+    public bool DpopRequired { get; init; }
+
     /// <summary>
     /// <c>--webdav</c>: lets the HTTP servers answer <c>OPTIONS</c> and <c>PROPFIND</c> on the served folder (ADR-0213
     /// decision 3). A loosening, since a <c>PROPFIND</c> lists folders whatever <c>--list-directories</c> says; off by default.

@@ -4,13 +4,16 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.Grpc;
 
 /// <summary>
-/// The server for <c>grpc</c> and <c>grpcs</c> (ADR-0116 decision 0): gRPC over one HTTP/2 connection
-/// whose first bytes are the HTTP/2 preface, serving <see cref="EchoService"/> and server reflection.
+/// The server for <c>grpc</c> and <c>grpcs</c> (ADR-0116 decision 0 and amendment 2): native gRPC over one HTTP/2
+/// connection whose first bytes are the HTTP/2 preface, and gRPC-Web over HTTP/2 or HTTP/1.1, serving
+/// <see cref="EchoService"/> and server reflection.
 /// </summary>
 /// <remarks>
 /// <c>grpc</c> is HTTP/2 with prior knowledge and <c>grpcs</c> is the same inside TLS from the first byte
-/// (the serving engine wraps it; ALPN offers <c>h2</c> only). Bytes that are not the preface are answered
-/// with <c>GOAWAY</c> <c>PROTOCOL_ERROR</c> (RFC 9113 section 3.4) and the connection is closed.
+/// (the serving engine wraps it; ALPN offers <c>h2</c> only until BL-2871). Native gRPC is HTTP/2 only; gRPC-Web is
+/// also answered on HTTP/1.1, which a first read that is an HTTP/1.x request line (not the preface) starts. Any
+/// other first bytes are answered with <c>GOAWAY</c> <c>PROTOCOL_ERROR</c> (RFC 9113 section 3.4) and the
+/// connection is closed.
 /// <para>
 /// The preface is read against the connection's first head clock (ADR-0006, Amendment 6): it has the time
 /// <see cref="ExchangeContext.GetFirstHeadTimeLeft"/> gives when <see cref="ServeAsync"/> starts. When

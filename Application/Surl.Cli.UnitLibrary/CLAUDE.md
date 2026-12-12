@@ -168,8 +168,8 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
 - Hyper-V socket and vsock (ADR-0218 decisions 1 and 2, BL-2846): `--vm-socket <endpoint>` (categories `surl` and `security`, `OptionArgumentReader.VmSocketEndpoint`,
   read by `VmSocketAddress.TryParse`, so its refusal reasons are the address's) sets `SurlCommandLine.VmSocket`, the last one winning, and is read and
   refused on every platform; `StreamEndpointCombination` also refuses it with `--unix-socket`, `--abstract-unix-socket` or `--named-pipe` (naming the
-  named pipe before the Unix socket). Binding is `Surl.Networking`'s; serving it, the 45 refusals and the `any` loosening warning are BL-2847's, so until
-  then `Surl.Composition` does not look at `ListenUrl.VmSocket`.
+  named pipe before the Unix socket). Binding is `Surl.Networking`'s; `Surl.Composition` words the 45 refusals and writes the `any` loosening warning
+  (`VmSocketComposition`, BL-2847).
 - TLS-SRP (ADR-0122 decision 6 and Amendments 2, 4 and 6, BL-567), category `tls` (and `auth` for all but
   `--tlsauthtype`): `--tlsauthtype <SRP>` (`OptionArgumentReader.TlsAuthenticationTypeWord`, any case,
   into `TlsAuthenticationType`), `--tlsuser <name>` (`SrpUserName` reading), `--tlspassword <password>`
@@ -290,3 +290,4 @@ with it.
 
 
 The Oblivious DoH options (ADR-0222 decision 6, BL-2734), read by `ObliviousDohOptionReader`: `--odoh-target` and `--odoh-proxy` (negatable flags, categories `dns` and `testing`), `--odoh-key <file>` (`OdohKeyFile`, `ArgumentHoldsSecret`, `dns` and `testing`; a path read at start by `Surl.Composition`, so `CommandLinePathMembers` classifies it), and the two loosenings with an `Explanation`, `--odoh-seed <n>` (`OdohSeed`) and `--odoh-proxy-insecure` (`dns`, `security` and `testing`). `RefuseCombination` runs once the line is read and refuses, in order: any of them when the `dns` scheme is not served (`SURL_EXTENSIONS=0`; `UnsupportedProtocol`, `(1) Protocol "dns" not supported`), any without a `dns` listen URL that serves `https` (`--dns-transport https`), `--odoh-key` or `--odoh-seed` without `--odoh-target`, then `--odoh-proxy-insecure` without `--odoh-proxy`; each `(2) <option>: ...` is a fixed text that holds no key and no path. `--odoh-key` and `--odoh-seed` given twice are refused as read (`option --odoh-key: was given twice`). The `-K` lines are the option names. The `dns` `--aihelp` prose and example and the manual's DNS OPTIONS section describe them.
+`--dpop-required` (negatable flag, categories `auth` and `http`, ADR-0223 decision 2, BL-2741): sets `SurlCommandLine.DpopRequired`; it only tightens, so it has no `Explanation`. `DpopOptionReader.RefuseCombination` (run once the line is read) refuses it, exit 2 `(2) --dpop-required: needs a token to take: ...`, when the line configures no token: no `--user` with an empty name, no `--user-file` (its content is read at start, so a file is taken as maybe holding one) and no `--oauth2-client` or `--oauth2-public-client`; the text holds no token. The other `--dpop-*` options of ADR-0223 are not built yet. `Surl.Composition`'s `DpopComposition` makes the requirement.

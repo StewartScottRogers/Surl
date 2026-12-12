@@ -609,8 +609,11 @@ public sealed partial class ServingEngine
         return StartedConnectionListener(listener, server);
     }
 
-    private StartedListener StartedConnectionListener(IConnectionListener listener, IConnectionProtocolServer server) =>
-        new(
+    private StartedListener StartedConnectionListener(IConnectionListener listener, IConnectionProtocolServer server)
+    {
+        listener.ReportRefusedPeersTo((peer, reason) => PublishPeerRefused(listener.ListenUrl, peer, reason));
+
+        return new(
             listener,
             state =>
             {
@@ -618,6 +621,16 @@ public sealed partial class ServingEngine
 
                 return AcceptUntilStoppedAsync(token => AcceptConnectionAsync(listener, route, token), state);
             });
+    }
+
+    // A listener closed a connection unanswered because its peer is not one it admits (ADR-0218, decision 6).
+    // It has no exchange, so it is an event with no exchange ID and a note outside any exchange (ADR-0028).
+    private void PublishPeerRefused(ListenUrl listenUrl, EndPoint? peer, string reason)
+    {
+        var reportedListenUrl = ReportedListenUrl.Format(listenUrl);
+        NoteOutsideExchange($"Refused a connection from {peer?.ToString() ?? "an unreadable peer"} on {reportedListenUrl}: {reason}.");
+        events.Publish(new PeerRefusedEvent(reportedListenUrl, listenUrl.Scheme, peer, reason));
+    }
 
     private async Task ServeUntilCancelledAsync(List<StartedListener> listeners, CancellationToken cancellationToken)
     {

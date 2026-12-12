@@ -26,7 +26,8 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
     (100 exchanges, 256 KiB each) and a `StartLogWriter` that copies the server's log to standard error and
     keeps the lines written during the start. Result `{server_id, listen_urls, bound_urls, log_lines}`, plus `named_pipe`
     (`SurlServer.BoundNamedPipe`, `\\.\pipe\<name>` with a `*` resolved) only when `--named-pipe` in `arguments` put the
-    server on a Windows pipe (ADR-0217 decision 7, BL-2840; `list_servers` adds it likewise). A
+    server on a Windows pipe (ADR-0217 decision 7, BL-2840; `list_servers` adds it likewise), and `vm_socket`
+    (`SurlServer.BoundVmSocket`) only when `--vm-socket` in `arguments` put it on a Hyper-V socket or vsock (ADR-0218 decision 8, BL-2847; `list_servers` likewise). A
     `SurlServerStartException` is `isError` with `{exit_code, exit_code_name, lines}` and the text each line
     after `surl: `; an `ArgumentException` from `Surl.Api` or bad `files` is `isError` with its message alone;
     a host rule broken is `isError` `refused: <rule>` with `{refused}`. Its description (and `put_file`'s) names
@@ -54,7 +55,7 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
     `stop_server`. Its description names the cut (65536 bytes of each exchange, 1 MiB in all) and the `is_cut`,
     `shown_bytes` and `recorded_bytes` members, building the numbers from `RecordedExchangeWriter`'s constants (BL-1550).
   - `GetEventsTool` (`get_events`): `server_id`, `after_sequence`, `kinds` (derived from the event records, `EventToolFilter.AllKinds`; today `exchange_started`,
-    `exchange_ended`, `login_judged`, `store_changed`, `fault_applied`, `hook_failed`, `consumer_group_changed`, `cookie_received`, `tunnel_session`, `masque_tunnel` (its `tunnel_kind` member is `connect-udp` or `connect-ip`), `oblivious_dns` (its `role` member is `target` or `proxy`), `oblivious_request` (an Oblivious HTTP gateway's inner request: `inner_scheme`, `method`, `authority`, `path`, `status`); `exchange_bytes` is in the enum too but is never kept, so it finds nothing and its description says so, BL-1551), `scheme`, `listen_url`,
+    `exchange_ended`, `login_judged`, `store_changed`, `fault_applied`, `hook_failed`, `consumer_group_changed`, `cookie_received`, `tunnel_session`, `masque_tunnel` (its `tunnel_kind` member is `connect-udp` or `connect-ip`), `oblivious_dns` (its `role` member is `target` or `proxy`), `oblivious_request` (an Oblivious HTTP gateway's inner request: `inner_scheme`, `method`, `authority`, `path`, `status`), `peer_refused` (a listener closed a peer unanswered: `client`, `reason`); `exchange_bytes` is in the enum too but is never kept, so it finds nothing and its description says so, BL-1551), `scheme`, `listen_url`,
     `account`, `store` (any valid store name the server holds, BL-2518: a string in the schema, not an enum; one no store holds is `isError` `the server holds no store named '<name>'`, a malformed one `store must be a lower-case name of letters, digits and single underscores`), `name` (a store change's name, exactly or as a
     segment prefix), `change` (a store change's name, BL-2497, ADR-0200 decision 6: any valid `StoreChangeName`, passed
     to `Surl.Api` as `SurlEventQuery.Change`, so only a `store_changed` event of that change matches; an invalid one is `isError`
@@ -152,7 +153,9 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
   `--proxy-allow-origin` (`*` or a range wider than loopback) refused as `the proxy origin <range> is not loopback; ...` unless `AllowNonLoopback`, so a
   proxy, SOCKS or MASQUE server an agent starts relays to loopback only (BL-2691, ADR-0216 decision 3); a `--named-pipe` is
   local (its pipe admits only the process token's owner, ADR-0217 amendment 1) but a fixed name must be `*` or start `surl-`
-  (any case) unless `AllowNonLoopback`, refused as `the pipe name <name> is not * or under surl-; ...` (BL-2840); and
+  (any case) unless `AllowNonLoopback`, refused as `the pipe name <name> is not * or under surl-; ...` (BL-2840); a `--vm-socket` is local
+  only as `hyperv:loopback:...` or `vsock:local:...` (ADR-0218 decision 7), whatever its listen URL's host says, and every other endpoint is refused as
+  `the VM socket <endpoint> reaches other partitions, not only this one; ...` unless `AllowNonLoopback` (BL-2847); and
   every local path inside the root.
 - `CommandLinePathMembers` - which `SurlCommandLine` members hold local paths, with the option a refusal
   names. `CommandLinePathMembersTests` enumerates `SurlCommandLine` by reflection and fails on a member the

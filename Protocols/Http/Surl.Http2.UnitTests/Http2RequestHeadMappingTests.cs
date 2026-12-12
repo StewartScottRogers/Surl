@@ -130,6 +130,43 @@ public sealed class Http2RequestHeadMappingTests
         Assert.IsNotNull(head);
     }
 
+    // RFC 8441 sections 4 and 5: :protocol with :scheme, :path and :authority; the target is the :path, not a tunnel destination.
+    [TestMethod]
+    public void Map_ExtendedConnectAllowed_GivesItsProtocolAndPathAsTarget()
+    {
+        var (head, malformation) = Http2RequestHeadMapping.Map(Fields(":method CONNECT", ":protocol websocket", ":scheme https", ":path /chat", ":authority server.example.com"), allowsExtendedConnect: true);
+
+        Assert.IsNull(malformation);
+        Assert.AreEqual("websocket", head!.Protocol);
+        Assert.AreEqual("/chat", head.Target);
+        Assert.AreEqual("https", head.Scheme);
+        Assert.AreEqual("server.example.com", head.Authority);
+    }
+
+    [TestMethod]
+    public void Map_ProtocolNotAllowed_IsMalformedAndAPlainRequestHasNoProtocol()
+    {
+        var (refused, malformation) = Http2RequestHeadMapping.Map(Fields(":method CONNECT", ":protocol websocket", ":scheme https", ":path /", ":authority a"));
+        var (plain, _) = Http2RequestHeadMapping.Map(Fields(":method GET", ":scheme http", ":path /"), allowsExtendedConnect: true);
+
+        Assert.IsNull(refused);
+        Assert.AreEqual("the pseudo-header field :protocol is not one a request may carry", malformation);
+        Assert.IsNull(plain!.Protocol);
+    }
+
+    [TestMethod]
+    [DataRow(":method GET|:protocol websocket|:scheme https|:path /|:authority a", "the :protocol pseudo-header field is for a CONNECT request only")]
+    [DataRow(":method CONNECT|:protocol websocket|:path /|:authority a", "an extended CONNECT request needs :scheme, a :path that is not empty and :authority")]
+    [DataRow(":method CONNECT|:protocol websocket|:scheme https|:authority a", "an extended CONNECT request needs :scheme, a :path that is not empty and :authority")]
+    [DataRow(":method CONNECT|:protocol websocket|:scheme https|:path /", "an extended CONNECT request needs :scheme, a :path that is not empty and :authority")]
+    public void Map_ExtendedConnectAllowedButIncomplete_IsMalformed(string lines, string expected)
+    {
+        var (head, malformation) = Http2RequestHeadMapping.Map(Fields(lines.Split('|')), allowsExtendedConnect: true);
+
+        Assert.IsNull(head);
+        Assert.AreEqual(expected, malformation);
+    }
+
     private static HpackHeaderField[] Fields(params string[] lines) =>
         lines.Select(line => line.Split(' ', 2)).Select(parts => new HpackHeaderField(parts[0], parts[1])).ToArray();
 }

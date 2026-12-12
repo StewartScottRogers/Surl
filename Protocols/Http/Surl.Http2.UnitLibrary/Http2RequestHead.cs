@@ -23,4 +23,10 @@ public sealed record Http2RequestHead(
     /// <see langword="null"/> for a <c>CONNECT</c>, which carries none (section 8.5).
     /// </summary>
     public string? Scheme { get; init; }
+
+    /// <summary>
+    /// Gets the <c>:protocol</c> of an extended <c>CONNECT</c> (RFC 8441 section 4), or <see langword="null"/> for any other request.
+    /// For one, <see cref="Target"/> is the <c>:path</c> and <see cref="Authority"/> an ordinary request authority.
+    /// </summary>
+    public string? Protocol { get; init; }
 }

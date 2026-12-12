@@ -1,7 +1,7 @@
 namespace Surl.Http2;
 
 /// <summary>
-/// The setting identifiers RFC 9113 section 6.5.2 defines. A <c>SETTINGS</c> entry with any other
+/// The setting identifiers RFC 9113 section 6.5.2 and RFC 8441 section 3 define. A <c>SETTINGS</c> entry with any other
 /// identifier is kept as its number and ignored by whoever applies the settings.
 /// </summary>
 public enum Http2SettingIdentifier : ushort
@@ -23,4 +23,7 @@ public enum Http2SettingIdentifier : ushort
 
     /// <summary><c>SETTINGS_MAX_HEADER_LIST_SIZE</c>: advisory, the largest field section the sender accepts.</summary>
     MaxHeaderListSize = 0x6,
+
+    /// <summary><c>SETTINGS_ENABLE_CONNECT_PROTOCOL</c>: 0 or 1, whether the sender takes extended <c>CONNECT</c> (RFC 8441 section 3); never lowered once 1.</summary>
+    EnableConnectProtocol = 0x8,
 }

@@ -47,4 +47,7 @@ public enum SurlEventKind
 
     /// <summary>A <see cref="ClientHintRuleAppliedEvent"/>: a <c>--vary</c> rule chose the file a request was answered with, or none did.</summary>
     ClientHintRuleApplied,
+
+    /// <summary>A <see cref="PeerRefusedEvent"/>: a listener closed a connection unanswered because its peer is not one it admits.</summary>
+    PeerRefused,
 }

@@ -88,6 +88,7 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.OdohProxy),
         nameof(SurlCommandLine.OdohSeed),
         nameof(SurlCommandLine.OdohProxyInsecure),
+        nameof(SurlCommandLine.DpopRequired),
         nameof(SurlCommandLine.DeliveredTo),
         nameof(SurlCommandLine.DnsTransports),
         nameof(SurlCommandLine.KafkaFetchCompression),

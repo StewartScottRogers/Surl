@@ -69,6 +69,33 @@ public sealed class ListenerStatusLineTests
     }
 
     [TestMethod]
+    public void Format_VsockListenUrl_NamesThePortAskedForAndTheEndpointAsBound()
+    {
+        var listenUrl = new ListenUrl("http", "localhost", 80) { VmSocket = VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, 40001) };
+
+        Assert.AreEqual("Listening on http://localhost:80/ over vsock://local:40001", ListenerStatusLine.Format(listenUrl));
+    }
+
+    [TestMethod]
+    public void Format_HyperVListenUrl_NamesTheVmAndTheService()
+    {
+        var service = VmSocketAddress.ServiceIdForPort(2761);
+        var listenUrl = new ListenUrl("http", "localhost", 80)
+        {
+            VmSocket = VmSocketAddress.ForHyperV(VmSocketAddress.LoopbackVmId, service),
+        };
+
+        Assert.AreEqual($"Listening on http://localhost:80/ over hyperv://loopback/{service:D}", ListenerStatusLine.Format(listenUrl));
+    }
+
+    [TestMethod]
+    public void FormatBoundListenUrl_VmSocketListenUrl_ReturnsTheUrlWithThePortAskedFor() =>
+        Assert.AreEqual(
+            "http://localhost:8080/",
+            ListenerStatusLine.FormatBoundListenUrl(
+                new ListenUrl("http", "localhost", 8080) { VmSocket = VmSocketAddress.ForVsock(VmSocketAddress.HostCid, 5) }));
+
+    [TestMethod]
     public void FormatBoundListenUrl_NamedPipeListenUrl_ReturnsTheUrlWithThePortAskedFor() =>
         Assert.AreEqual(
             "http://localhost:8080/",

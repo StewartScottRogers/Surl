@@ -23,7 +23,8 @@ and the listener status line. It references `Surl.Protocol.Abstractions.UnitLibr
 - `ListenerStatusLine` writes `Listening on <scheme>://<host>:<bound port>/` per listen URL;
   one on a Unix domain socket binds no port, so it writes the port asked for and
   ` over unix://<path>` (or `unix://@<name>`) after it (ADR-0094, decision 6); one on a Windows named pipe
-  the same with ` over npipe:////./pipe/<name>` (ADR-0217, decision 7).
+  the same with ` over npipe:////./pipe/<name>` (ADR-0217, decision 7); one on a Hyper-V socket or vsock the same with ` over hyperv://<vm>/<service>` or
+  ` over vsock://<cid>:<port>` (ADR-0218, decision 8).
 
 Not here:
 

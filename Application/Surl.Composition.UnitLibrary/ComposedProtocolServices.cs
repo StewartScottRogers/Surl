@@ -344,6 +344,12 @@ public sealed class ComposedProtocolServices(
     public Surl.WebDav.PropfindAnswerer? WebDav { get; init; }
 
     /// <summary>
+    /// Gets what <c>--dpop-required</c> asks for (ADR-0223), which the HTTP server and the HTTP/3 server share, one replay set
+    /// between them; <see langword="null"/>, the default, when it was not given, and then every answer is as it was.
+    /// </summary>
+    public Surl.Protocol.Http.DpopRequirement? Dpop { get; init; }
+
+    /// <summary>
     /// Gets the event streams (ADR-0220), read from the <c>--sse</c> files at start, which the HTTP server and the HTTP/3 server
     /// share; <see langword="null"/>, the default, when <c>--sse</c> was not given.
     /// </summary>

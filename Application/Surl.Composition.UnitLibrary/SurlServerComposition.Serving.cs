@@ -53,7 +53,8 @@ public static partial class SurlServerComposition
         OpenIdProviderHost? openIdProvider = null,
         Surl.WebDav.PropfindAnswerer? webDav = null,
         ServerSentEventStreams? eventStreams = null,
-        ResumableUploads? resumableUploads = null)
+        ResumableUploads? resumableUploads = null,
+        Surl.Protocol.Http.DpopRequirement? dpop = null)
     {
         ServerTlsComposition tls;
         try
@@ -82,7 +83,7 @@ public static partial class SurlServerComposition
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
-            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads)]
+            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop)]
             : servers;
         return new SurlServerStart(
             null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints));
@@ -102,7 +103,8 @@ public static partial class SurlServerComposition
         OpenIdProviderHost? openIdProvider,
         Surl.WebDav.PropfindAnswerer? webDav,
         ServerSentEventStreams? eventStreams,
-        ResumableUploads? resumableUploads = null) =>
+        ResumableUploads? resumableUploads = null,
+        Surl.Protocol.Http.DpopRequirement? dpop = null) =>
         new(
             contentStore,
             policy,
@@ -118,6 +120,7 @@ public static partial class SurlServerComposition
             WebDav = webDav,
             EventStreams = eventStreams,
             ResumableUploads = resumableUploads,
+            Dpop = dpop,
         };
 
     /// <summary>The HTTP servers' own form of every <c>--add-header</c>, in command-line order (ADR-0209).</summary>

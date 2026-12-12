@@ -70,6 +70,20 @@ internal static class ToolResults
         }
     }
 
+    /// <summary>
+    /// Writes <c>vm_socket</c>, the Hyper-V socket or vsock <paramref name="server"/> listens on (ADR-0218 decision 8), as a member of
+    /// the object being written; nothing when it listens on none.
+    /// </summary>
+    /// <param name="writer">The writer, inside an object.</param>
+    /// <param name="server">The running server.</param>
+    public static void WriteVmSocket(Utf8JsonWriter writer, Surl.Api.SurlServer server)
+    {
+        if (server.BoundVmSocket is { } vmSocket)
+        {
+            writer.WriteString("vm_socket", vmSocket);
+        }
+    }
+
     private static string WriteObject(Action<Utf8JsonWriter> writeMembers)
     {
         using var buffer = new MemoryStream();

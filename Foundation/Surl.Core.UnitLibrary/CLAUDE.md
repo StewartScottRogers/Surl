@@ -83,4 +83,6 @@ the watch reports only after the delay ran out is ignored, and the handshake or 
 (ADR-0141, amendment 5; BL-2269). An `IConnection` whose watch ignores its token would hold the exchange open,
 shutdown included.
 
+Each connection listener the engine starts is handed a report through `IConnectionListener.ReportRefusedPeersTo` (ADR-0218 amendment 1; BL-2865): a listener that closes a peer unanswered (the VM socket listener, for the wrong VM or an unreadable peer) calls it, and the engine publishes a `PeerRefusedEvent` and notes it outside any exchange. Connection-limit refusals stay a note only.
+
 Sent bytes are redacted too when the server's redactor is an `ISentBytesRedactor` (`RedactingExchangeLog.BytesSent`) or, for a stream's `Decrypted` bytes and `SentFramePayload` pieces, an `IStreamSentBytesRedactor` (`EventPublishingDecryptedBytesSink`, through the one stream redactor); events stay raw (ADR-0182, amendment 38; BL-2787).
