@@ -35,3 +35,4 @@ The pinned port client (commit 74f3f45c) has no MASQUE option: its --help all li
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Blocked. Pinned Curl port client has no MASQUE option (BL-2879, Stewart); test written, Inconclusive until then
