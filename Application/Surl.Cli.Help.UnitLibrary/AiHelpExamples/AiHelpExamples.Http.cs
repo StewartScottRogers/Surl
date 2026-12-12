@@ -97,6 +97,27 @@ public static partial class AiHelpExamples
             ["curl -X PROPFIND -H \"Depth: 1\" http://127.0.0.1:<port>/"]),
         Serving(
             "http",
+            "For a test: serve writable WebDAV, make a folder and move a file",
+            ["--webdav", "--allow-uploads", "--allow-anonymous", "--list-directories", HttpListenUrl],
+            [ListeningOnHttp],
+            ["surl: warning: --allow-anonymous: most requests and logins are accepted without checking credentials (see surl --help --allow-anonymous)"],
+            [
+                "curl -T a.txt http://127.0.0.1:<port>/a.txt",
+                "curl -X MKCOL http://127.0.0.1:<port>/dir/",
+                "curl -X MOVE -H \"Destination: http://127.0.0.1:<port>/dir/b.txt\" http://127.0.0.1:<port>/a.txt",
+            ]),
+        Serving(
+            "http",
+            "For a test: lock a file for 30 seconds with repeatable tokens",
+            ["--webdav", "--allow-uploads", "--allow-anonymous", "--list-directories", "--random-seed", "7", HttpListenUrl],
+            [ListeningOnHttp],
+            ["surl: warning: --allow-anonymous: most requests and logins are accepted without checking credentials (see surl --help --allow-anonymous)"],
+            [
+                "curl -X LOCK -H \"Timeout: Second-30\" --data-binary '<D:lockinfo xmlns:D=\"DAV:\"><D:lockscope><D:exclusive/></D:lockscope><D:locktype><D:write/></D:locktype></D:lockinfo>' http://127.0.0.1:<port>/a.txt",
+                "curl -T a.txt http://127.0.0.1:<port>/a.txt",
+            ]),
+        Serving(
+            "http",
             "For a test: serve a stream of two events and resume it",
             ["--seed", "sse:add_stream;path=/events;text=retry: 1000%0A%0Aid: 1%0Adata: one%0A%0Aid: 2%0Adata: two%0A%0A", HttpListenUrl],
             [ListeningOnHttp],

@@ -28,8 +28,10 @@ public sealed class SurlEventContractTests
                 nameof(ObliviousDnsEvent),
                 nameof(ObliviousRequestEvent),
                 nameof(PeerRefusedEvent),
+                nameof(PrivacyPassEvent),
                 nameof(StoreChangedEvent),
                 nameof(TunnelSessionEvent),
+                nameof(WebSocketSubprotocolEvent),
             },
             names);
     }

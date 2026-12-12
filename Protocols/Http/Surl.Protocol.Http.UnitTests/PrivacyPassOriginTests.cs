@@ -16,7 +16,7 @@ namespace Surl.Protocol.Http;
 /// challenge until a request carries a token for that challenge that verifies and is unspent; the same handler answers over HTTP/1.1, HTTP/2 and HTTP/3.
 /// </summary>
 [TestClass]
-public sealed class PrivacyPassOriginTests
+public sealed partial class PrivacyPassOriginTests
 {
     private const string Host = "origin.example";
 
@@ -87,7 +87,7 @@ public sealed class PrivacyPassOriginTests
         return new HttpRequest(method, path, authority, fields, body ?? new CompressionDictionaryRulesTests.NoBody());
     }
 
-    private (IHttpRequestHandler Handler, RecordingExchangeLog Log) HandlerOf(PrivacyPassOriginRequirement origin, ScriptedFaultPlan? plan = null, IAuthenticationPolicy? policy = null, ScriptedHttpResponses? routes = null)
+    private (IHttpRequestHandler Handler, RecordingExchangeLog Log) HandlerOf(PrivacyPassOriginRequirement origin, ScriptedFaultPlan? plan = null, IAuthenticationPolicy? policy = null, ScriptedHttpResponses? routes = null, RecordingSurlEventPublisher? events = null)
     {
         var log = new RecordingExchangeLog();
         var context = Context(log, new FixedTimeProvider(Now), Cancel);
@@ -96,14 +96,19 @@ public sealed class PrivacyPassOriginTests
             context = context with { Faults = plan, Events = new RecordingSurlEventPublisher() };
         }
 
+        if (events is not null)
+        {
+            context = context with { Events = events };
+        }
+
         var store = new ContentStore(Root, StandardFileSystem(), ContentExposureOptions.ServeEverythingInsideTheRoot);
         var answerer = new HttpRequestAnswerer(context, store, (policy ?? new AnonymousAuthenticationPolicy()).StartHttpConnection(null), scriptedResponses: routes);
 
         return (new PrivacyPassOriginHandler(answerer, answerer, origin), log);
     }
 
-    private async Task<HttpAnswer> AnswerAsync(HttpRequest request, PrivacyPassOriginRequirement? origin = null, ScriptedFaultPlan? plan = null, IAuthenticationPolicy? policy = null, ScriptedHttpResponses? routes = null) =>
-        await HandlerOf(origin ?? Origin(), plan, policy, routes).Handler.AnswerAsync(request, Cancel);
+    private async Task<HttpAnswer> AnswerAsync(HttpRequest request, PrivacyPassOriginRequirement? origin = null, ScriptedFaultPlan? plan = null, IAuthenticationPolicy? policy = null, ScriptedHttpResponses? routes = null, RecordingSurlEventPublisher? events = null) =>
+        await HandlerOf(origin ?? Origin(), plan, policy, routes, events).Handler.AnswerAsync(request, Cancel);
 
     private static string FieldOf(HttpAnswer answer, string name) => answer.Fields.Single(field => field.Key == name).Value;
 

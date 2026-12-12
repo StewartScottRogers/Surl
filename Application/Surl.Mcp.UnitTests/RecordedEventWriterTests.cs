@@ -165,6 +165,8 @@ public sealed class RecordedEventWriterTests
         new ClientHintRuleAppliedEvent(8, "http", "/", 1, "f", "v", "/a"),
         new ObliviousRequestEvent(8, "http", "https", "GET", "a.test", "/x", 200),
         new PeerRefusedEvent("vsock://x", "http", VmSocketPeer.ForVsock(3, 4), PeerRefusedEvent.WrongVirtualMachine),
+        new PrivacyPassEvent(8, PrivacyPassAction.IssuanceRefused, "/privacy-pass/token-request", "AB", "unknown-key-id"),
+        new WebSocketSubprotocolEvent(8, "ws", "alice", WebSocketSubprotocolPhase.Negotiated, "v12.stomp", ["v12.stomp", "v11.stomp"], "subscribe", "1", "{}"),
         new LoginJudgedEvent(1, "smtp", "a", "PLAIN", true, false),
         new StoreChangedEvent(StoreKind.Content, StoreChange.Renamed, "b", 1, 1) { PreviousName = "a" },
     ];

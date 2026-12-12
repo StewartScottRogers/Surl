@@ -134,7 +134,7 @@ the HTTP/1.1 answer. The second reply is the `SETTINGS` ACK and the `HEADERS` al
 
 ## HTTP/3 client Initial fixture (BL-383)
 
-`h3-client-initial/static-8.21.0-win.datagrams.bin` is a byte-for-byte copy of
+`h3-client-initial/static-8.21.0-win.datagrams.bin` now lives in `Surl.Http3.TestClient.UnitTests/Fixtures` (ADR-0228; its README repeats this). It is a byte-for-byte copy of
 `Surl.Quic.UnitTests/Fixtures/ClientInitial/static-8.21.0-win.datagrams.bin`: the four Initial
 datagrams the stunnel/static-curl 8.21.0 build for Windows (SHA-256
 `589C8E4D297B4831C82ADF0261FC1CA57CE59D663B91B4106D2EE7DFF3972648`) sent with `--http3-only`,

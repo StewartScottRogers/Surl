@@ -38,13 +38,18 @@ public sealed partial class HttpRequestAnswererTests
         return OtlpRequest("POST", target, body, [.. fields]);
     }
 
-    private HttpRequestAnswerer PrivacyPassAnswerer(PrivacyPassIssuerEndpoint? endpoint, ScriptedFaultPlan? plan = null, IAuthenticationPolicy? policy = null, ScriptedHttpResponses? routes = null, RecordingExchangeLog? log = null)
+    private HttpRequestAnswerer PrivacyPassAnswerer(PrivacyPassIssuerEndpoint? endpoint, ScriptedFaultPlan? plan = null, IAuthenticationPolicy? policy = null, ScriptedHttpResponses? routes = null, RecordingExchangeLog? log = null, RecordingSurlEventPublisher? events = null)
     {
         var contentStore = new ContentStore(Root, StandardFileSystem(), ContentExposureOptions.ServeEverythingInsideTheRoot);
         var context = Context(log ?? new RecordingExchangeLog(), new FixedTimeProvider(Now), TestContext.CancellationToken);
         if (plan is not null)
         {
             context = context with { Faults = plan, Events = new RecordingSurlEventPublisher() };
+        }
+
+        if (events is not null)
+        {
+            context = context with { Events = events };
         }
 
         return new HttpRequestAnswerer(

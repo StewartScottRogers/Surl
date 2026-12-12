@@ -83,6 +83,70 @@ public sealed class SurlServerOptions
     public bool OdohProxyInsecure { get; set; }
 
     /// <summary>
+    /// The MASQUE proxy's own address in a CONNECT-IP tunnel (<c>--masque-address</c>, ADR-0216 decision 7), an IPv4 address
+    /// such as <c>10.78.0.1</c>. <see langword="null"/>, the default, is <c>10.78.0.1</c>. A value that is no IPv4 address is an
+    /// <see cref="ArgumentException"/>; a loopback, unspecified, broadcast, multicast or link-local address, one equal to
+    /// <see cref="MasqueClientAddress"/> (given or default), or no <c>masque</c> listen URL refuses the start with <c>surl</c>'s text.
+    /// </summary>
+    public string? MasqueAddress { get; set; }
+
+    /// <summary>
+    /// The address a CONNECT-IP client is assigned (<c>--masque-client-address</c>, ADR-0216 decision 7), an IPv4 address.
+    /// <see langword="null"/>, the default, is <c>10.78.0.2</c>. Refused as <see cref="MasqueAddress"/> is.
+    /// </summary>
+    public string? MasqueClientAddress { get; set; }
+
+    /// <summary>
+    /// Whether the HTTP server hosts a Privacy Pass issuer (<c>--privacy-pass-issuer</c>, ADR-0224): it serves the issuer
+    /// directory and answers token requests at <see cref="PrivacyPassIssuerPath"/>. <see langword="false"/>, the default, hosts none.
+    /// A token request is an anonymous POST, so a test also sets <see cref="AllowAnonymous"/> when the instance has accounts.
+    /// </summary>
+    public bool PrivacyPassIssuer { get; set; }
+
+    /// <summary>
+    /// The absolute path token requests are posted to (<c>--privacy-pass-issuer-path</c>). <see langword="null"/>, the default, is
+    /// <c>/privacy-pass/token-request</c>. Needs <see cref="PrivacyPassIssuer"/>; a path <c>surl</c> would refuse refuses the start.
+    /// </summary>
+    public string? PrivacyPassIssuerPath { get; set; }
+
+    /// <summary>
+    /// The issuer name a challenge names (<c>--privacy-pass-issuer-name</c>). <see langword="null"/>, the default, is the request's
+    /// own host. Needs <see cref="PrivacyPassIssuer"/> or <see cref="RequirePrivateTokenPaths"/>.
+    /// </summary>
+    public string? PrivacyPassIssuerName { get; set; }
+
+    /// <summary>
+    /// The issuer's 2048-bit RSA private key as PEM text (<c>--privacy-pass-key</c>, a PKCS#8 <c>PRIVATE KEY</c> or a PKCS#1
+    /// <c>RSA PRIVATE KEY</c>), held in memory: Surl.Api writes no file and the key is never written to <see cref="Log"/>, an event or
+    /// any exception text. <see langword="null"/>, the default, makes a key at start, or from <see cref="PrivacyPassSeed"/> when that
+    /// is given. Needs <see cref="PrivacyPassIssuer"/>; an empty value is an <see cref="ArgumentException"/>, a key <c>surl</c> would
+    /// refuse refuses the start naming only the in-memory file.
+    /// </summary>
+    public string? PrivacyPassKey { get; set; }
+
+    /// <summary>
+    /// The token key an origin without an issuer trusts (<c>--privacy-pass-token-key</c>) as PEM or base64url text, held in memory as
+    /// <see cref="PrivacyPassKey"/> is; it is public. <see langword="null"/>, the default, trusts the issuer's own key. Needs
+    /// <see cref="RequirePrivateTokenPaths"/>; an empty value is an <see cref="ArgumentException"/>.
+    /// </summary>
+    public string? PrivacyPassTokenKey { get; set; }
+
+    /// <summary>
+    /// Makes the issuer key (unless <see cref="PrivacyPassKey"/> gives it) and <c>mint_token</c>'s nonces repeatable
+    /// (<c>--privacy-pass-seed</c>, ADR-0224 decision 8), from 0 to 2^63-1; a value <c>surl</c> would refuse refuses the start. A
+    /// seeded key is guessable, so this is a security loosening and warns on <see cref="Log"/>. Needs <see cref="PrivacyPassIssuer"/>.
+    /// </summary>
+    public long? PrivacyPassSeed { get; set; }
+
+    /// <summary>
+    /// The paths whose GET needs a Privacy Pass token (<c>--require-private-token</c>, once each; a path ending in <c>/</c> covers
+    /// everything beneath it), at most 64 counting any in <see cref="ConfigFiles"/> and <see cref="AdditionalArguments"/>; a request
+    /// without a valid token is answered 401 with a <c>PrivateToken</c> challenge, and a token spends once. None by default. May not
+    /// hold null.
+    /// </summary>
+    public IList<string> RequirePrivateTokenPaths { get; } = [];
+
+    /// <summary>
     /// The test's own protocol servers (ADR-0124, decision 2), each served on every listen URL in
     /// <see cref="ListenUrls"/> that names its scheme, written <c>scheme://host:port</c> with the port (0 for an
     /// ephemeral one); none by default. Add only: a scheme an original or extended server claims, turned on or not,

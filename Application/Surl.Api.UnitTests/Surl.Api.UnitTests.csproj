@@ -10,10 +10,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Surl.Api\Surl.Api.csproj" />
+    <ProjectReference Include="..\..\Protocols\Http\Surl.Http3.TestClient.UnitTests\Surl.Http3.TestClient.UnitTests.csproj" />
     <ProjectReference Include="..\..\Cryptography\Surl.Cryptography.Hpke.UnitLibrary\Surl.Cryptography.Hpke.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Cryptography\Surl.Cryptography.Srp.UnitLibrary\Surl.Cryptography.Srp.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Cryptography\Surl.TlsSrp.UnitLibrary\Surl.TlsSrp.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Foundation\Surl.Networking.UnitLibrary\Surl.Networking.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Protocols\Http\Surl.PrivacyPass.UnitLibrary\Surl.PrivacyPass.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

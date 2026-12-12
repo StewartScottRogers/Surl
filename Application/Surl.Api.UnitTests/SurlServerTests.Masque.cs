@@ -65,6 +65,47 @@ public sealed partial class SurlServerTests
         Assert.AreEqual(SurlExitCode.UnsupportedProtocol, exception.ExitCode);
     }
 
+    // BL-2797: the two address members are the --masque-* options, so a start takes them and surl's refusals hold.
+    [TestMethod]
+    public async Task StartAsync_MasqueWithBothAddresses_Starts()
+    {
+        var options = MasqueOptions();
+        options.MasqueAddress = "10.99.0.1";
+        options.MasqueClientAddress = "10.99.0.2";
+
+        await using var server = await SurlServer.StartAsync(options, new ApiTestSeams().Host, TestContext.CancellationToken);
+
+        Assert.AreEqual(new Uri($"masque://127.0.0.1:{FakeListenerFactory.BoundPort}/"), server.BoundUrl);
+    }
+
+    [TestMethod]
+    [DataRow("127.0.0.1", null)]
+    [DataRow("10.99.0.1", "10.99.0.1")]
+    public async Task StartAsync_MasqueWithAnUnusableOrEqualAddress_IsFailedInit(string address, string? client)
+    {
+        var options = MasqueOptions();
+        options.MasqueAddress = address;
+        options.MasqueClientAddress = client;
+
+        var exception = await Assert.ThrowsExactlyAsync<SurlServerStartException>(() => SurlServer.StartAsync(
+            options, new ApiTestSeams().Host, TestContext.CancellationToken));
+
+        Assert.AreEqual(SurlExitCode.FailedInit, exception.ExitCode);
+    }
+
+    [TestMethod]
+    public async Task StartAsync_AMasqueAddressWithoutAMasqueListenUrl_IsFailedInit()
+    {
+        var options = ApiTestSeams.Options("http://127.0.0.1:0/");
+        options.AreExtensionsTurnedOn = true;
+        options.MasqueAddress = "10.99.0.1";
+
+        var exception = await Assert.ThrowsExactlyAsync<SurlServerStartException>(() => SurlServer.StartAsync(
+            options, new ApiTestSeams().Host, TestContext.CancellationToken));
+
+        Assert.AreEqual(SurlExitCode.FailedInit, exception.ExitCode);
+    }
+
     private static SurlServerOptions MasqueOptions()
     {
         var options = ApiTestSeams.Options("masque://127.0.0.1:0/");

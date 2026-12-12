@@ -125,7 +125,7 @@ public sealed class AiHelpFactsTests
             .ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "allow-uploads", "list-directories", "follow-symlinks", "serve-dot-files", "allow-zone-transfer", "tlsv1.0", "tlsv1.1", "allow-weak-ssh-algorithms", "proxy-allow-origin", "allow-tcp-forwarding", "tcp-forwarding-destination", "oauth2-allow-http", "oauth2-allow-plain-pkce", "vm-socket" },
+            new[] { "allow-uploads", "list-directories", "follow-symlinks", "serve-dot-files", "allow-zone-transfer", "tlsv1.0", "tlsv1.1", "allow-weak-ssh-algorithms", "proxy-allow-origin", "masque-address", "masque-client-address", "allow-tcp-forwarding", "tcp-forwarding-destination", "oauth2-allow-http", "oauth2-allow-plain-pkce", "vm-socket" },
             widening);
     }
 

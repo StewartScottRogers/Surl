@@ -73,6 +73,39 @@ public sealed class PrivacyPassSpentTokens
         }
     }
 
+    /// <summary>Forgets one nonce, so its token can be spent again.</summary>
+    /// <param name="nonce">The nonce as hexadecimal, in either case.</param>
+    /// <returns><see langword="true"/> when it was remembered.</returns>
+    public bool Forget(string nonce)
+    {
+        ArgumentNullException.ThrowIfNull(nonce);
+        var key = nonce.ToUpperInvariant();
+        lock (_lock)
+        {
+            var wasRemembered = _remembered.Remove(key);
+            _inOrder.Remove(key);
+
+            return wasRemembered;
+        }
+    }
+
+    /// <summary>Makes the set hold exactly these nonces, in this order, as a restore does.</summary>
+    /// <param name="nonces">Nonces as <see cref="Nonces"/> wrote them, oldest first.</param>
+    public void Replace(IReadOnlyList<string> nonces)
+    {
+        ArgumentNullException.ThrowIfNull(nonces);
+        lock (_lock)
+        {
+            _remembered.Clear();
+            _inOrder.Clear();
+            foreach (var nonce in nonces)
+            {
+                _remembered.Add(nonce);
+                _inOrder.Add(nonce);
+            }
+        }
+    }
+
     /// <summary>Forgets every nonce, as a reset does.</summary>
     public void Clear()
     {

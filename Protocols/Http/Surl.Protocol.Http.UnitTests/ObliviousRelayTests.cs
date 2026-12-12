@@ -370,6 +370,70 @@ public sealed class ObliviousRelayTests
         Assert.IsEmpty(rig.Connector.Requests);
     }
 
+    private (ObliviousRelayHandler Handler, InMemoryOriginTlsConnector Connector, ObliviousRelayEndpoint Relay) NewHttpsRig(int port = 443, bool verifyCertificate = true)
+    {
+        var connector = new InMemoryOriginTlsConnector();
+        var relay = new ObliviousRelayEndpoint(RelayPath, GatewayHost, port, "/gateway", connector, verifyCertificate);
+        var context = Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), Token);
+        var store = new ContentStore(Root, StandardFileSystem(), ContentExposureOptions.ServeEverythingInsideTheRoot);
+        var answerer = new HttpRequestAnswerer(context, store, new AnonymousAuthenticationPolicy().StartHttpConnection(null));
+
+        return (new ObliviousRelayHandler(answerer, answerer, [relay]), connector, relay);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_HttpsGateway_ForwardsOverTlsVerifyingTheCertificateAndReturnsTheAnswerByteForByte()
+    {
+        var (handler, connector, relay) = NewHttpsRig();
+        var gateway = Gateway(OkReply);
+        connector.ScriptConnection(GatewayHost, 443, gateway);
+        byte[] sealedRequest = [1, 2, 3, 0, 255];
+
+        var answer = await handler.AnswerAsync(Post(sealedRequest), Token);
+
+        var expected = Encoding.ASCII.GetBytes($"POST /gateway HTTP/1.1\r\nHost: {GatewayHost}\r\nContent-Type: message/ohttp-req\r\nContent-Length: 5\r\nConnection: close\r\nAccept: message/ohttp-res\r\n\r\n").Concat(sealedRequest).ToArray();
+        CollectionAssert.AreEqual(expected, gateway.WrittenBytes);
+        CollectionAssert.AreEqual(new byte[] { 0xff, 0, (byte)'a', (byte)'b', (byte)'c' }, ((HttpAnswerBody.Bytes)answer.Body).Content.ToArray());
+        Assert.AreEqual("message/ohttp-res", FieldOf(answer, "Content-Type"));
+        var request = connector.Requests.Single();
+        Assert.AreEqual(GatewayHost, request.ServerName);
+        Assert.IsTrue(request.VerifyCertificate);
+        Assert.IsTrue(relay.IsGatewaySecure);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_HttpsGatewayOnAnotherPort_NamesThePortInHostAndCanSkipVerificationOnlyWhenAsked()
+    {
+        var (handler, connector, _) = NewHttpsRig(port: 8443, verifyCertificate: false);
+        var gateway = Gateway(OkReply);
+        connector.ScriptConnection(GatewayHost, 8443, gateway);
+
+        await handler.AnswerAsync(Post([1]), Token);
+
+        StringAssert.Contains(Encoding.Latin1.GetString(gateway.WrittenBytes), $"Host: {GatewayHost}:8443\r\n");
+        Assert.IsFalse(connector.Requests.Single().VerifyCertificate);
+    }
+
+    [TestMethod]
+    [DataRow(OriginConnectionFailure.TlsHandshakeFailed)]
+    [DataRow(OriginConnectionFailure.Refused)]
+    public async Task AnswerAsync_HttpsGatewayWhoseCertificateOrConnectionFails_Is502BadGateway(OriginConnectionFailure failure)
+    {
+        var (handler, connector, _) = NewHttpsRig();
+        connector.ScriptFailure(GatewayHost, 443, failure);
+
+        var answer = await handler.AnswerAsync(Post([1]), Token);
+
+        Assert.AreEqual(502, answer.Status.Code);
+        Assert.AreEqual("bad gateway", TextOf(answer));
+    }
+
+    [TestMethod]
+    public void Endpoint_PlainGateway_IsNotSecure()
+    {
+        Assert.IsFalse(new ObliviousRelayEndpoint("/r", "h", 1, "/g", new InMemoryOriginConnector()).IsGatewaySecure);
+    }
+
     [TestMethod]
     public void Endpoint_BadArguments_AreRefused()
     {
@@ -377,7 +441,8 @@ public sealed class ObliviousRelayTests
 
         Assert.Throws<ArgumentNullException>(() => new ObliviousRelayEndpoint(null!, "h", 1, "/g", connector));
         Assert.Throws<ArgumentNullException>(() => new ObliviousRelayEndpoint("/r", "h", 1, null!, connector));
-        Assert.Throws<ArgumentNullException>(() => new ObliviousRelayEndpoint("/r", "h", 1, "/g", null!));
+        Assert.Throws<ArgumentNullException>(() => new ObliviousRelayEndpoint("/r", "h", 1, "/g", (IOriginConnector)null!));
+        Assert.Throws<ArgumentNullException>(() => new ObliviousRelayEndpoint("/r", "h", 1, "/g", (IOriginTlsConnector)null!));
         Assert.Throws<ArgumentException>(() => new ObliviousRelayEndpoint("/r", string.Empty, 1, "/g", connector));
         Assert.Throws<ArgumentException>(() => new ObliviousRelayEndpoint("r", "h", 1, "/g", connector));
         Assert.Throws<ArgumentException>(() => new ObliviousRelayEndpoint("/r", "h", 1, "/g?x", connector));

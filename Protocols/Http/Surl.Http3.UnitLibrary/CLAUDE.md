@@ -124,11 +124,9 @@ integer is a session marker), `Http3RememberedStreams` (the bounded memory of on
 `Surl.Protocol.Http.UnitTests`, which drives the connection through the HTTP server, and to
 `Surl.Extended.Protocol.WebTransport.UnitTests`, which drives it through the WebTransport server.
 
-`Surl.Http3.UnitTests` owns the in-memory HTTP/3 test client (`Http3TestQuicClient`,
+`Surl.Http3.TestClient.UnitTests` (ADR-0228) owns the in-memory HTTP/3 test client (`Http3TestQuicClient`,
 `Http3TestResponse`, `UnitTestQuicClient`, `UnitTestTls13Client`), which starts from pinned
-upstream curl's recorded Initials (`Fixtures/h3-client-initial`, embedded from
-`Surl.Protocol.Http.UnitTests`) and which `Surl.Protocol.Http.UnitTests` and
-`Surl.Extended.Protocol.WebTransport.UnitTests` compile in by link. Its
+upstream curl's recorded Initials (`Fixtures/h3-client-initial`, embedded from the same project) and which `Surl.Http3.UnitTests`, `Surl.Protocol.Http.UnitTests`, `Surl.Extended.Protocol.WebTransport.UnitTests`, `Surl.Extended.Protocol.Masque.UnitTests`, `Surl.Api.UnitTests` and `Surl.Mcp.UnitTests` reference. Its
 own tests drive the connection with handlers of their own, never the Curl port (ADR-0003).
 
 Never construct a `Socket`, `TcpListener`, `UdpClient`, `SslStream` or `HttpListener` here: the

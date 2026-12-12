@@ -14,5 +14,18 @@ public static partial class AiHelpExamples
             ["Listening on https://127.0.0.1:<port>/", "Listening on masque://127.0.0.1:<port>/"],
             ["surl: warning: --self-signed: serving a throwaway certificate; clients must skip verification (curl -k)"],
             []),
+        Serving(
+            "masque",
+            "For a test: give the CONNECT-IP tunnel its own addresses, the proxy at 10.99.0.1 and the client at 10.99.0.2",
+            ["--self-signed", "--masque-address", "10.99.0.1", "--masque-client-address", "10.99.0.2", "masque://127.0.0.1:0/"],
+            ["Listening on masque://127.0.0.1:<port>/"],
+            ["surl: warning: --self-signed: serving a throwaway certificate; clients must skip verification (curl -k)"],
+            []),
+        Refused(
+            "masque",
+            "A MASQUE option needs a masque listen URL",
+            ["--masque-address", "10.99.0.1", HttpListenUrl],
+            ["surl: " + MasqueOptionReader.NeedsAListenUrl],
+            SurlExitCode.FailedInit),
     ];
 }

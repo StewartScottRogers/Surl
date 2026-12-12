@@ -870,6 +870,7 @@ public static class CommandLineParser
         ?? TcpForwardingOptionReader.RefuseCombination(reading.CommandLine)
         ?? OAuth2OptionReader.RefuseCombination(reading.CommandLine, reading.GivenOptions, reading.ListenUrls)
         ?? WireGuardOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
+        ?? MasqueOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
         ?? ObliviousDohOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls, reading.ExtendedSchemes)
         ?? DpopOptionReader.RefuseCombination(reading.CommandLine)
         ?? PrivacyPassOptionReader.RefuseCombination(reading.CommandLine);

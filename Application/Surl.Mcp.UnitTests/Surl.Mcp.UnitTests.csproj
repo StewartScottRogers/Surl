@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Surl.Mcp\Surl.Mcp.csproj" />
     <ProjectReference Include="..\Surl.Mcp.UnitLibrary\Surl.Mcp.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Protocols\Http\Surl.Http3.TestClient.UnitTests\Surl.Http3.TestClient.UnitTests.csproj" />
   </ItemGroup>
 
   <!--

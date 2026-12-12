@@ -46,6 +46,8 @@ internal static class SurlServerArguments
         ThrowIfAuthenticationMisused(options);
         ThrowIfOAuth2Misused(options);
         ObliviousDohArguments.ThrowIfMisused(options);
+        MasqueArguments.ThrowIfMisused(options);
+        PrivacyPassArguments.ThrowIfMisused(options);
         ThrowIfTlsVersionMisused(options.LowestTlsVersion, nameof(options.LowestTlsVersion));
         ThrowIfTlsVersionMisused(options.HighestTlsVersion, nameof(options.HighestTlsVersion));
         if (options.MaxRequestHeadBytes < 1)
@@ -120,6 +122,7 @@ internal static class SurlServerArguments
         options.Groups, options.MailDomains, options.Mailboxes, options.MailboxFiles, options.MailAliases,
         options.MailCatchAlls, options.SharedFolders, options.Shares, options.ShareAccess, options.Buckets,
         options.Topics, options.Queues, options.TopicMaps, options.TopicAccess, options.Cookies, options.ResponseHeaders, options.Seeds, options.ConfigFiles, options.TcpForwardingDestinations,
+        options.RequirePrivateTokenPaths,
     ];
 
     private static void ThrowIfRecordBoundNotPositive(SurlServerOptions options)
@@ -205,6 +208,8 @@ internal static class SurlServerArguments
         AddValue(arguments, options.NamedPipe, "--named-pipe");
         AddValue(arguments, options.VmSocket, "--vm-socket");
         ObliviousDohArguments.Add(arguments, options);
+        MasqueArguments.Add(arguments, options);
+        PrivacyPassArguments.Add(arguments, options);
         AddValue(arguments, options.ControlListenUrl, "--control");
         AddValue(arguments, options.ControlTokenFile, "--control-token-file");
         AddLimits(arguments, options);

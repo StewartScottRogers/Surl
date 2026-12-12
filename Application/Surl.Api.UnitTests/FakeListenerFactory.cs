@@ -65,6 +65,12 @@ internal sealed class FakeListenerFactory : IListenerFactory
         }
     }
 
+    /// <summary>
+    /// The flows every datagram listener accepts, in order, when set (a test writes the far side of an
+    /// <see cref="InMemoryDatagramFlow"/> into it); otherwise each accept waits until cancelled.
+    /// </summary>
+    public Channel<IDatagramFlow>? DatagramFlows { get; init; }
+
     /// <summary>Whether every start throws an address-in-use <see cref="ListenerBindException"/>.</summary>
     public bool BindFails { get; init; }
 
@@ -168,6 +174,11 @@ internal sealed class FakeListenerFactory : IListenerFactory
 
         public async ValueTask<IDatagramFlow> AcceptFlowAsync(CancellationToken cancellationToken)
         {
+            if (factory.DatagramFlows is { } flows)
+            {
+                return await flows.Reader.ReadAsync(cancellationToken);
+            }
+
             await WaitUntilCancelledAsync(cancellationToken);
             throw new UnreachableException();
         }

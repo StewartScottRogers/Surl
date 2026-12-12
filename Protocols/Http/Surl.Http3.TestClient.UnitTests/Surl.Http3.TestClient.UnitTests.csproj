@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The QUIC and HTTP/3 client the test projects share (BL-2894; ADR-0230). It holds no production
+    code and is named *.UnitTests so Directory.Build.props treats it as a test project: MSTest is
+    its only package, and it is exempt from the ahead-of-time analyzers as every test project is.
+  -->
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Surl.Http3.UnitLibrary\Surl.Http3.UnitLibrary.csproj" />
+  </ItemGroup>
+
+  <!--
+    The Initial datagrams pinned upstream curl sent (Fixtures/README.md says how they were recorded),
+    embedded here and, by path, in every test project that replays them.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Fixtures\h3-client-initial\static-8.21.0-win.datagrams.bin" LogicalName="Fixtures/h3-client-initial/static-8.21.0-win.datagrams.bin" />
+  </ItemGroup>
+
+</Project>

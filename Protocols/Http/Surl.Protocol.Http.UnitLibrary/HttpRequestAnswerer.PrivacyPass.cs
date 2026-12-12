@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Surl.HttpMessage;
 using Surl.HttpServing;
 using Surl.PrivacyPass;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Protocol.Http;
 
@@ -70,7 +71,7 @@ internal sealed partial class HttpRequestAnswerer
         }
 
         return captured.IsTruncated
-            ? RefuseTooLarge(request, challenges, $"the body went past the Privacy Pass request limit of {PrivacyPassIssuerEndpoint.MaxBodyBytes} bytes")
+            ? RefuseIssuanceTooLarge(request, challenges, $"the body went past the Privacy Pass request limit of {PrivacyPassIssuerEndpoint.MaxBodyBytes} bytes")
             : Issue(request, privacyPassIssuer.Issuer, captured.Content(), challenges);
     }
 
@@ -89,13 +90,33 @@ internal sealed partial class HttpRequestAnswerer
 
         if (!IsMediaType(FieldValue(request, "Content-Type"), PrivacyPassIssuerEndpoint.RequestMediaType) || !AcceptsPrivacyPassResponse(request))
         {
+            PublishIssuanceRefused(request, "unsupported-media-type");
+
             return Refuse(request, UnsupportedMediaTypeStatus, null, challenges, $"{request.Method} {request.Target}: the Privacy Pass issuer takes {PrivacyPassIssuerEndpoint.RequestMediaType} and answers {PrivacyPassIssuerEndpoint.ResponseMediaType}");
         }
 
         return request.Body.AnnouncedLength > PrivacyPassIssuerEndpoint.MaxBodyBytes
-            ? RefuseTooLarge(request, challenges, $"the {request.Body.AnnouncedLength}-byte body is past the Privacy Pass request limit of {PrivacyPassIssuerEndpoint.MaxBodyBytes} bytes")
+            ? RefuseIssuanceTooLarge(request, challenges, $"the {request.Body.AnnouncedLength}-byte body is past the Privacy Pass request limit of {PrivacyPassIssuerEndpoint.MaxBodyBytes} bytes")
             : null;
     }
+
+    private HttpAnswer RefuseIssuanceTooLarge(HttpRequest request, IReadOnlyList<string> challenges, string why)
+    {
+        PublishIssuanceRefused(request, "too-large");
+
+        return RefuseTooLarge(request, challenges, why);
+    }
+
+    private void PublishIssuanceRefused(HttpRequest request, string reason) =>
+        PublishPrivacyPass(request, PrivacyPassAction.IssuanceRefused, privacyPassIssuer!.Issuer.TokenKey, reason);
+
+    private static string IssuanceFaultName(IssuanceFault fault) => fault switch
+    {
+        IssuanceFault.TruncatedRequest => "truncated-request",
+        IssuanceFault.UnsupportedType => "unsupported-type",
+        IssuanceFault.UnknownKeyId => "unknown-key-id",
+        _ => "out-of-range",
+    };
 
     private HttpAnswer Issue(HttpRequest request, TokenIssuer issuer, byte[] requestBytes, IReadOnlyList<string> challenges)
     {
@@ -115,11 +136,13 @@ internal sealed partial class HttpRequestAnswerer
         if (fault != IssuanceFault.None)
         {
             context.Log.Note($"{request.Method} {request.Target}: 422, the token request was refused ({fault})");
+            PublishPrivacyPass(request, PrivacyPassAction.IssuanceRefused, issuer.TokenKey, IssuanceFaultName(fault));
 
             return ReadBodyErrorAnswer(request, UnprocessableContent, challenges);
         }
 
         context.Log.Note($"{request.Method} {request.Target}: 200, a token response was signed");
+        PublishPrivacyPass(request, PrivacyPassAction.TokenIssued, issuer.TokenKey, string.Empty);
         List<KeyValuePair<string, string>> fields =
         [
             new("Date", FormatHttpDate(Now())),

@@ -137,6 +137,28 @@ public sealed class CompressionDictionaryServingTests
         CollectionAssert.AreEqual(CompressionDictionaryCodingTests.Page, BrotliCompoundDictionaryDecoder.Decode(response.Body.ToArray().AsSpan(36), CompressionDictionaryCodingTests.Page.Length, CompressionDictionaryCodingTests.Dictionary).Output);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_ADictionaryAnswerAndAMiss_AreRecordedWithTheirPathsCodingsReasonsAndSizes()
+    {
+        var store = new ContentStore(Root, PagesFileSystem(), ContentExposureOptions.ServeEverythingInsideTheRoot);
+        var rules = PagesRules(store);
+        var server = new HttpProtocolServer(store, new AnonymousAuthenticationPolicy()) { CompressionDictionaries = rules };
+        var wrongHash = ":" + Convert.ToBase64String(new byte[32]) + ":";
+        var requests = $"GET /page.html HTTP/1.1\r\nHost: 127.0.0.1:18050\r\nAccept-Encoding: dcz\r\nAvailable-Dictionary: {DictionaryHash}\r\nDictionary-ID: \"v1\"\r\n\r\n"
+            + $"GET /page.html HTTP/1.1\r\nHost: 127.0.0.1:18050\r\nAccept-Encoding: dcz\r\nAvailable-Dictionary: {wrongHash}\r\nConnection: close\r\n\r\n"
+            + "GET /page.html HTTP/1.1\r\nHost: 127.0.0.1:18050\r\nAccept-Encoding: dcz\r\nConnection: close\r\n\r\n";
+        var connection = new InMemoryConnection(RecordedFixture.Whole(Ascii(requests)));
+
+        await server.ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var uses = rules.Uses;
+        Assert.HasCount(2, uses);
+        Assert.AreEqual(("/page.html", "/dict.bin", "dcz", null, "v1"), (uses[0].Path, uses[0].DictionaryPath, uses[0].Coding, uses[0].Reason, uses[0].DictionaryId));
+        Assert.AreEqual(CompressionDictionaryCodingTests.Page.Length, uses[0].OriginalBytes);
+        Assert.IsGreaterThan(0, uses[0].EncodedBytes);
+        Assert.AreEqual(("/page.html", null, "dcz", "hash-mismatch"), (uses[1].Path, uses[1].DictionaryPath, uses[1].Coding, uses[1].Reason));
+    }
+
     private static string DictionaryHash => ":" + Convert.ToBase64String(SHA256.HashData(CompressionDictionaryCodingTests.Dictionary)) + ":";
 
     private static UnitTestInMemoryContentFileSystem PagesFileSystem() => StandardFileSystem()

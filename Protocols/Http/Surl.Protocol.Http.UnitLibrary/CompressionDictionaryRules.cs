@@ -19,10 +19,15 @@ public sealed class CompressionDictionaryRules
 
     private const int HashLength = 32;
 
-    private readonly ContentStore contentStore;
-    private readonly IReadOnlyList<CompressionDictionaryRule> rules;
+    /// <summary>The most answers <see cref="Uses"/> keeps; the oldest are dropped past it.</summary>
+    public const int MaxUses = 1000;
 
-    /// <summary>Creates the rules over the store the dictionaries are files of.</summary>
+    private readonly object gate = new();
+    private readonly ContentStore contentStore;
+    private readonly List<(CompressionDictionaryRule Rule, bool KeepOnReset)> held = [];
+    private readonly List<CompressionDictionaryUse> uses = [];
+
+    /// <summary>Creates the rules over the store the dictionaries are files of; the rules given are configuration, kept by a reset.</summary>
     /// <param name="contentStore">The content store a dictionary's path is looked up in.</param>
     /// <param name="rules">The dictionaries, at most <see cref="MaxRules"/>.</param>
     public CompressionDictionaryRules(ContentStore contentStore, IReadOnlyList<CompressionDictionaryRule> rules)
@@ -31,20 +36,156 @@ public sealed class CompressionDictionaryRules
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(rules.Count, MaxRules);
         this.contentStore = contentStore;
-        this.rules = rules;
+        held.AddRange(rules.Select(rule => (rule, true)));
+    }
+
+    /// <summary>Raised, outside the lock, for each answer recorded by <see cref="RecordUse"/>.</summary>
+    public event Action<CompressionDictionaryUse>? UseRecorded;
+
+    /// <summary>The answers made with a dictionary or that missed one, oldest first, the newest <see cref="MaxUses"/>.</summary>
+    public IReadOnlyList<CompressionDictionaryUse> Uses
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. uses];
+            }
+        }
+    }
+
+    /// <summary>The rules held now, in the order added.</summary>
+    public IReadOnlyList<CompressionDictionaryRule> Rules => CurrentRules();
+
+    /// <summary>Adds a rule while the server runs.</summary>
+    /// <param name="rule">The rule.</param>
+    /// <param name="keepOnReset">Whether a reset keeps it.</param>
+    /// <exception cref="InvalidOperationException">The path is already a rule's, or <see cref="MaxRules"/> rules are held.</exception>
+    public void Add(CompressionDictionaryRule rule, bool keepOnReset)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        lock (gate)
+        {
+            if (held.Any(entry => entry.Rule.Path == rule.Path))
+            {
+                throw new InvalidOperationException("path: a dictionary is already held at that path.");
+            }
+
+            if (held.Count >= MaxRules)
+            {
+                throw new InvalidOperationException($"At most {MaxRules} dictionaries are held.");
+            }
+
+            held.Add((rule, keepOnReset));
+        }
+    }
+
+    /// <summary>Removes the rule at a dictionary path; the file stays in the content store.</summary>
+    /// <param name="path">The dictionary's path.</param>
+    /// <returns>Whether a rule was removed.</returns>
+    public bool Remove(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        lock (gate)
+        {
+            return held.RemoveAll(entry => entry.Rule.Path == path) > 0;
+        }
+    }
+
+    /// <summary>Records an answer and tells <see cref="UseRecorded"/>'s subscribers.</summary>
+    /// <param name="use">The answer.</param>
+    public void RecordUse(CompressionDictionaryUse use)
+    {
+        ArgumentNullException.ThrowIfNull(use);
+        lock (gate)
+        {
+            uses.Add(use);
+            if (uses.Count > MaxUses)
+            {
+                uses.RemoveAt(0);
+            }
+        }
+
+        UseRecorded?.Invoke(use);
+    }
+
+    /// <summary>Removes every rule added without keep-on-reset and forgets the recorded answers; configured rules stay.</summary>
+    public void Reset()
+    {
+        lock (gate)
+        {
+            held.RemoveAll(entry => !entry.KeepOnReset);
+            uses.Clear();
+        }
+    }
+
+    /// <summary>Takes every rule as it is now.</summary>
+    /// <returns>What puts the rules back and forgets the recorded answers, and the characters of the rules' text held.</returns>
+    public (Action Restore, long ByteCount) TakeSnapshot()
+    {
+        List<(CompressionDictionaryRule Rule, bool KeepOnReset)> taken;
+        lock (gate)
+        {
+            taken = [.. held];
+        }
+
+        return (
+            () =>
+            {
+                lock (gate)
+                {
+                    held.Clear();
+                    held.AddRange(taken);
+                    uses.Clear();
+                }
+            },
+            taken.Sum(entry => (long)(entry.Rule.Path.Length + entry.Rule.Pattern.Text.Length + entry.Rule.Id.Length)));
+    }
+
+    /// <summary>Lists each rule with the hash and size its file has in the content store now.</summary>
+    /// <param name="cancellationToken">Cancels reading the files.</param>
+    /// <returns>The rules in the order added.</returns>
+    public async Task<IReadOnlyList<CompressionDictionaryListing>> ListAsync(CancellationToken cancellationToken)
+    {
+        (CompressionDictionaryRule Rule, bool KeepOnReset)[] snapshot;
+        lock (gate)
+        {
+            snapshot = [.. held];
+        }
+
+        var listings = new List<CompressionDictionaryListing>();
+        foreach (var (rule, keepOnReset) in snapshot)
+        {
+            var loaded = await LoadAsync(rule, cancellationToken);
+            listings.Add(new CompressionDictionaryListing(
+                rule,
+                loaded.Hash is null ? null : Convert.ToHexStringLower(loaded.Hash),
+                loaded.State == DictionaryState.Missing ? null : loaded.Size,
+                keepOnReset));
+        }
+
+        return listings;
+    }
+
+    private CompressionDictionaryRule[] CurrentRules()
+    {
+        lock (gate)
+        {
+            return [.. held.Select(entry => entry.Rule)];
+        }
     }
 
     /// <summary>The rule whose dictionary file is at <paramref name="requestPath"/>, or <see langword="null"/>.</summary>
     /// <param name="requestPath">The request path, with no query or fragment.</param>
     /// <returns>The rule, or <see langword="null"/> for a path that is no dictionary's.</returns>
     public CompressionDictionaryRule? RuleForDictionaryAt(string requestPath) =>
-        rules.FirstOrDefault(rule => rule.Path == requestPath);
+        CurrentRules().FirstOrDefault(rule => rule.Path == requestPath);
 
     /// <summary>Whether <paramref name="requestPath"/> fits the <c>match</c> of any dictionary (ADR-0214 decision 5: such a path varies).</summary>
     /// <param name="requestPath">The request path, with no query or fragment.</param>
     /// <returns><see langword="true"/> when some rule's <c>match</c> matches it.</returns>
     public bool AnyMatches(string requestPath) =>
-        rules.Any(rule => rule.Pattern.Matches(requestPath));
+        CurrentRules().Any(rule => rule.Pattern.Matches(requestPath));
 
     /// <summary>
     /// Finds the dictionary a request's <c>Available-Dictionary</c> names. A missing, malformed or repeated field names none and
@@ -68,7 +209,7 @@ public sealed class CompressionDictionaryRules
         var requestPath = CookieHandler.PathOf(request.Target);
         var destination = FieldValue(request.Fields, "Sec-Fetch-Dest");
         var loaded = new List<LoadedDictionary>();
-        foreach (var rule in rules)
+        foreach (var rule in CurrentRules())
         {
             loaded.Add(await LoadAsync(rule, cancellationToken));
         }
@@ -139,19 +280,19 @@ public sealed class CompressionDictionaryRules
         var mapping = contentStore.MapRequestPath(rule.Path);
         if (!mapping.IsMapped || contentStore.GetFileStatus(mapping) is not { } status)
         {
-            return new LoadedDictionary(rule, DictionaryState.Missing, null, null);
+            return new LoadedDictionary(rule, DictionaryState.Missing, null, null, 0);
         }
 
         if (status.Length > MaxDictionaryBytes)
         {
-            return new LoadedDictionary(rule, DictionaryState.TooLarge, null, null);
+            return new LoadedDictionary(rule, DictionaryState.TooLarge, null, null, status.Length);
         }
 
         using var bytes = new MemoryStream();
         await contentStore.CopyFileBytesAsync(mapping, ContentByteRange.WholeFile(status.Length), bytes, cancellationToken);
         var content = bytes.ToArray();
 
-        return new LoadedDictionary(rule, DictionaryState.Present, content, SHA256.HashData(content));
+        return new LoadedDictionary(rule, DictionaryState.Present, content, SHA256.HashData(content), content.Length);
     }
 
     // One Available-Dictionary field holding one Byte Sequence of 32 bytes (RFC 9842 section 2.2, RFC 8941 section 3.3.5).
@@ -187,5 +328,5 @@ public sealed class CompressionDictionaryRules
         TooLarge,
     }
 
-    private sealed record LoadedDictionary(CompressionDictionaryRule Rule, DictionaryState State, byte[]? Bytes, byte[]? Hash);
+    private sealed record LoadedDictionary(CompressionDictionaryRule Rule, DictionaryState State, byte[]? Bytes, byte[]? Hash, long Size);
 }

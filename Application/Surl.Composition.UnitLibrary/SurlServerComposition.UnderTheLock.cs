@@ -91,6 +91,10 @@ public static partial class SurlServerComposition
         var allowedOrigins = ProxyComposition.ComposeAllowedOriginRule(commandLine, boundProxyEndPoints);
         var originConnector = CreateOriginConnector(seams, allowedOrigins);
         var privacyPass = PrivacyPassComposition.Compose(commandLine, authentication.PrivacyPassKeys);
+        Func<string, IIdentifierRandom> identifiersForServer = commandLine.RandomSeed is { } seed
+            ? new SeededIdentifierRandom(seed).ForServer
+            : _ => CryptographicIdentifierRandom.Instance;
+        var webDavState = WebDavComposition.ComposeState(commandLine, seams.TimeProvider, identifiersForServer);
         var services = new ComposedProtocolServices(
             contentStore,
             loaded.State,
@@ -113,7 +117,8 @@ public static partial class SurlServerComposition
             ResponseHeaders = ComposeResponseHeaders(commandLine),
             OpenIdProvider = OAuth2Composition.Compose(
                 commandLine, seams.TimeProvider, authentication.OAuth2SigningKey, authentication.Policy.Settings.Accounts),
-            WebDav = WebDavComposition.Compose(commandLine, contentStore),
+            WebDavState = webDavState,
+            WebDav = WebDavComposition.Compose(commandLine, contentStore, webDavState),
             Dpop = DpopComposition.Compose(commandLine, seams.TimeProvider),
             PrivacyPassIssuer = privacyPass.Issuer,
             PrivacyPassOrigin = privacyPass.Origin,
@@ -127,9 +132,7 @@ public static partial class SurlServerComposition
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,
             SocksGssApiLogin = ComposeSocksGssApiLogin(authentication.Policy.Settings.KerberosAcceptor),
             MailDomains = commandLine.MailDomains,
-            IdentifiersForServer = commandLine.RandomSeed is { } seed
-                ? new SeededIdentifierRandom(seed).ForServer
-                : _ => CryptographicIdentifierRandom.Instance,
+            IdentifiersForServer = identifiersForServer,
         };
         // The account book is held by every instance but is not loaded by the walk; registering it here lets an additional
         // store depend on `accounts` (ADR-0200 decision 4). The registry ComposedStores builds holds the store that resets and snapshots it.
@@ -169,7 +172,7 @@ public static partial class SurlServerComposition
             servers,
             tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
                 .SavingInto(fileSystem, served.DataDirectory),
-            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin);
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 

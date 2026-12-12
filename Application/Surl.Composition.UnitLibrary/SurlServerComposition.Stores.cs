@@ -64,7 +64,7 @@ public static partial class SurlServerComposition
                 (change, name) => instruments.Events.Publish(new StoreChangedEvent(StoreKind.TlsSrpAccounts, change, name, null, null))));
         }
 
-        List<ISurlStore> keyspaceAndTelemetry = [.. ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services), .. ControlledOtlp(services, instruments.Events), .. ControlledDpop(services, instruments.Events)];
+        List<ISurlStore> keyspaceAndTelemetry = [.. ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services), .. ControlledOtlp(services, instruments.Events), .. ControlledDpop(services, instruments.Events), .. ControlledPrivacyPass(services, served.PrivacyPassSeed, instruments.Events)];
         keyspaceAndTelemetry.ForEach(store => registry.AddBuiltIn(store));
         registry.AddBuiltIn(LdapDirectoryStoreRegistration.For(services.GetStore<LdapProtocolServer>()), ServesScheme(served, "ldap", "ldaps"));
         ControlledBrokerAndSessionStores(servers, services, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
@@ -108,6 +108,10 @@ public static partial class SurlServerComposition
     // The `dpop` store is held only by an instance with --dpop-required: a reset forgets the remembered proofs (ADR-0223 decision 7, BL-2889).
     internal static List<ISurlStore> ControlledDpop(ComposedProtocolServices services, ISurlEventPublisher events) =>
         services.Dpop is { } requirement ? [DpopComposition.ComposeStore(requirement, events)] : [];
+
+    // The `privacy_pass` store is held only by an instance that is a Privacy Pass issuer or origin: its spent set resets with the instance (ADR-0224 decision 6, BL-2810).
+    internal static List<ISurlStore> ControlledPrivacyPass(ComposedProtocolServices services, long? seed, ISurlEventPublisher events) =>
+        PrivacyPassComposition.ComposeStore(new PrivacyPassComposed(services.PrivacyPassIssuer, services.PrivacyPassOrigin), seed, events) is { } store ? [store] : [];
 
     private static List<ISurlStore> ControlledRedisKeyspace(IProtocolServer[] servers, bool isServed, ComposedProtocolServices services) =>
         isServed && servers.OfType<RedisServer>().Any() ? [RedisKeyspaceStoreRegistration.For(services.GetStore<RedisKeyspace>())] : [];

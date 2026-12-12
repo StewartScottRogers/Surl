@@ -211,6 +211,12 @@ measures it by name.
   refusal is `surl`'s. A test sets `AreExtensionsTurnedOn = true` and gives `--dns-transport https` in `AdditionalArguments` (the DoH listener is
   implicit TLS, so the fake connection is `new FakeConnection(bytes, carriesTls: true)`). Tests: `SurlServerTests.ObliviousDoh.cs` (a sealed
   query on the fake listener; two real instances for the proxy), `SurlServerArgumentsTests.ObliviousDoh.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
+- Privacy Pass (BL-2751, ADR-0224 decision 7; `PrivacyPassArguments`): `SurlServerOptions.PrivacyPassIssuer` (`--privacy-pass-issuer`), `PrivacyPassIssuerPath`, `PrivacyPassIssuerName`,
+  `PrivacyPassKey` (the issuer's PEM as a string) and `PrivacyPassTokenKey` (PEM or base64url, public) are composed after `--masque-*`; `PrivacyPassSeed` (`long?`, `--privacy-pass-seed`, warns) and
+  `RequirePrivateTokenPaths` (`IList<string>`, one `--require-private-token` each). The keys are given to the parser as `--privacy-pass-key surl-api-privacy-pass-key.pem` and
+  `--privacy-pass-token-key surl-api-privacy-pass-token-key.pem`, answered from memory by `ReadStartFileWithKeys`; no key is in any exception, event or log, and a bad key is `surl`'s `(37)` naming only that path.
+  An empty key or a null path is an `ArgumentException`; every other refusal is `surl`'s. The issuer's POST is anonymous, so a test sets `AllowAnonymous`. Tests: `SurlServerTests.PrivacyPass.cs`
+  (challenge, blind token request, redemption once, replay refused; `privacy_pass` `mint_token`, `list_spent`, `forget_spent`), `SurlServerArgumentsTests.PrivacyPass.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
 - Server-sent events (BL-2720, ADR-0220 decision 11): `SurlServerOptions.EventStreams` (`IReadOnlyList<SurlSseStream>`: `Path`, `Events`
   as event-stream text, `Open`, `RetryMilliseconds`, `KeepAliveMilliseconds`, `PaceMilliseconds`; named `SurlSseStream` because
   `Surl.Core` already has `SurlEventStream`) adds no word. `StartTimeSeeds` applies each, after the DNS zones, through
@@ -247,9 +253,9 @@ seams and bind real loopback sockets; they are fast tests, not `Integration`
 A test that needs an extended server (STOMP) sets `AreExtensionsTurnedOn = true` on its options, which overrides the seams' `SURL_EXTENSIONS=0`. The STOMP broker refuses a CONNECT without `login`/`passcode` when no policy loosens it, so such a test seeds an account (`StoreOptions`) and logs in as it; a queue exists for `Messages.EnqueueAsync` only after a client SENDs or SUBSCRIBEs to `/queue/<name>`.
 
 The MASQUE proxy (BL-2691, ADR-0216 decision 7) is the extended scheme `masque`: a listen URL `masque://127.0.0.1:0/` with
-`AreExtensionsTurnedOn = true` and `SelfSigned` (or `CertificateFile` and `KeyFile`; none is exit 58, `CertificateProblem`). It adds no
-`SurlServerOptions` member yet: its login (`-U`, `--proxy-user-file`) and its relay targets (`--proxy-allow-origin`, loopback only
-without it) go in `AdditionalArguments`, and `--masque-address` and `--masque-client-address` become `MasqueAddress` and
-`MasqueClientAddress` with BL-2797. `FakeListenerFactory`'s datagram listener never delivers a flow, so `SurlServerTests.Masque.cs`
+`AreExtensionsTurnedOn = true` and `SelfSigned` (or `CertificateFile` and `KeyFile`; none is exit 58, `CertificateProblem`). Its login (`-U`, `--proxy-user-file`) and its relay targets (`--proxy-allow-origin`, loopback only
+without it) go in `AdditionalArguments`; `--masque-address` and `--masque-client-address` are `SurlServerOptions.MasqueAddress` and
+`MasqueClientAddress` (BL-2797, `MasqueArguments`: `string?` IPv4 texts composed after the `--odoh-*` words; a value that is no IPv4 address
+is an `ArgumentException`, every other refusal is `surl`'s, exit 2; `start_server` takes both in `arguments`). `FakeListenerFactory`'s datagram listener never delivers a flow, so `SurlServerTests.Masque.cs`
 proves the start, the bound URL, the refusals and the stop, not a tunnel; a `MasqueTunnelEvent` needs a QUIC client (BL-2801, BL-2866).
 

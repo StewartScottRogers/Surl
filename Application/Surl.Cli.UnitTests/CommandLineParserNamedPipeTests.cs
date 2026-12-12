@@ -64,6 +64,16 @@ public sealed class CommandLineParserNamedPipeTests
         AssertRefused(["--named-pipe", new string('a', 257), Url], "option --named-pipe: the pipe name is longer than 256 characters");
 
     [TestMethod]
+    [DataRow("http")]
+    [DataRow("https")]
+    [DataRow("ftp")]
+    [DataRow("smtp")]
+    [DataRow("imap")]
+    [DataRow("ws")]
+    public void Parse_NamedPipeWithAStreamScheme_IsServedOnThatSchemesListenUrl(string scheme) =>
+        Assert.AreEqual(new NamedPipeAddress("p"), Served("--named-pipe", "p", $"{scheme}://localhost/").ListenUrls.Single().NamedPipe);
+
+    [TestMethod]
     public void Parse_NamedPipeWithTwoListenUrls_IsRefused() =>
         AssertRefused(["--named-pipe", "p", Url, "https://localhost/"], "option --named-pipe: serves one listen URL, and 2 were given");
 

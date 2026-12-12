@@ -39,6 +39,9 @@ public sealed class PrivacyPassOriginRequirement
         _checker = new PrivacyPassTokenChecker([tokenKey]);
     }
 
+    /// <summary>The name of the store the spent set is held in, <c>privacy_pass</c> (a store name has no hyphen), which changes of the set are published under.</summary>
+    public static Surl.Protocol.Abstractions.StoreName StoreName { get; } = new("privacy_pass");
+
     /// <summary>The trusted token key.</summary>
     public TokenKey TokenKey { get; }
 

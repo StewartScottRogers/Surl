@@ -38,6 +38,20 @@ public sealed partial class SurlServerTests
     }
 
     [TestMethod]
+    public async Task StartAsync_AVmSocketThatDoesNotParse_IsRefusedAsSurlRefusesIt()
+    {
+        var options = ApiTestSeams.Options("http://localhost/");
+        options.VmSocket = "vsock:0:5000";
+        var seams = new ApiTestSeams();
+
+        var refusal = await Assert.ThrowsExactlyAsync<SurlServerStartException>(
+            () => SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken));
+
+        Assert.AreEqual(SurlExitCode.FailedInit, refusal.ExitCode);
+        Assert.Contains("option --vm-socket: the context id cannot be 0, the hypervisor", refusal.Lines[0]);
+    }
+
+    [TestMethod]
     public async Task StartAsync_VmSocketWithANamedPipe_IsRefusedAsSurlRefusesIt()
     {
         var options = ApiTestSeams.Options("http://localhost/");

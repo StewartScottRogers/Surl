@@ -1,0 +1,10 @@
+LOCK /docs/a.txt HTTP/1.1
+Host: 127.0.0.1:18140
+User-Agent: curl/8.21.0
+Accept: */*
+Depth: 0
+Timeout: Second-600
+Content-Type: application/xml
+Content-Length: 155
+
+<?xml version="1.0" encoding="utf-8"?><lockinfo xmlns="DAV:"><lockscope><exclusive/></lockscope><locktype><write/></locktype><owner>curl</owner></lockinfo>

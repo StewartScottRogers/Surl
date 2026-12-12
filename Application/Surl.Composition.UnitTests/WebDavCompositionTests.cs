@@ -1,6 +1,8 @@
 using Surl.Cli;
 using Surl.Content;
+using Surl.Core;
 using Surl.Output;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Composition;
 
@@ -10,14 +12,14 @@ public sealed class WebDavCompositionTests
 {
     [TestMethod]
     public void Compose_WithoutWebDav_GivesNoAnswerer() =>
-        Assert.IsNull(WebDavComposition.Compose(new SurlCommandLine(), SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System)));
+        Assert.IsNull(WebDavComposition.Compose(new SurlCommandLine(), SurlServerComposition.ComposeContentStore(new SurlCommandLine(), TimeProvider.System), null));
 
     [TestMethod]
     public void Compose_WithWebDav_GivesAnAnswerer()
     {
         var commandLine = new SurlCommandLine { WebDav = true };
 
-        Assert.IsNotNull(WebDavComposition.Compose(commandLine, SurlServerComposition.ComposeContentStore(commandLine, TimeProvider.System)));
+        Assert.IsNotNull(WebDavComposition.Compose(commandLine, SurlServerComposition.ComposeContentStore(commandLine, TimeProvider.System), null));
     }
 
     [TestMethod]
