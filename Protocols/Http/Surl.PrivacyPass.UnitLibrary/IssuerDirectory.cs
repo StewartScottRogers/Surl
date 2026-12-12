@@ -25,10 +25,18 @@ public sealed record IssuerDirectory(string IssuerRequestUri, IReadOnlyList<Issu
     /// <param name="issuerRequestUri">The issuer request URL.</param>
     /// <param name="tokenKeys">The keys.</param>
     /// <returns>The JSON, UTF-8.</returns>
-    public static byte[] Write(string issuerRequestUri, IEnumerable<TokenKey> tokenKeys)
+    public static byte[] Write(string issuerRequestUri, IEnumerable<TokenKey> tokenKeys) => Write(issuerRequestUri, tokenKeys, []);
+
+    /// <summary>Writes a directory of type 2 keys then type 1 keys (<c>token-key</c> is base64url with padding).</summary>
+    /// <param name="issuerRequestUri">The issuer request URL.</param>
+    /// <param name="tokenKeys">The type 2 keys.</param>
+    /// <param name="voprfTokenKeys">The type 1 keys.</param>
+    /// <returns>The JSON, UTF-8.</returns>
+    public static byte[] Write(string issuerRequestUri, IEnumerable<TokenKey> tokenKeys, IEnumerable<VoprfTokenKey> voprfTokenKeys)
     {
         ArgumentNullException.ThrowIfNull(issuerRequestUri);
         ArgumentNullException.ThrowIfNull(tokenKeys);
+        ArgumentNullException.ThrowIfNull(voprfTokenKeys);
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
         {
@@ -37,10 +45,12 @@ public sealed record IssuerDirectory(string IssuerRequestUri, IReadOnlyList<Issu
             writer.WriteStartArray("token-keys");
             foreach (var key in tokenKeys)
             {
-                writer.WriteStartObject();
-                writer.WriteNumber("token-type", BlindRsaTokenFormat.TokenType);
-                writer.WriteString("token-key", key.EncodeBase64Url());
-                writer.WriteEndObject();
+                WriteKey(writer, BlindRsaTokenFormat.TokenType, key.EncodeBase64Url());
+            }
+
+            foreach (var key in voprfTokenKeys)
+            {
+                WriteKey(writer, VoprfTokenFormat.TokenType, key.EncodeBase64Url());
             }
 
             writer.WriteEndArray();
@@ -73,6 +83,14 @@ public sealed record IssuerDirectory(string IssuerRequestUri, IReadOnlyList<Issu
         }
 
         return directory is not null;
+    }
+
+    private static void WriteKey(Utf8JsonWriter writer, int tokenType, string tokenKey)
+    {
+        writer.WriteStartObject();
+        writer.WriteNumber("token-type", tokenType);
+        writer.WriteString("token-key", tokenKey);
+        writer.WriteEndObject();
     }
 
     private static IssuerDirectory? ReadRoot(JsonElement root)

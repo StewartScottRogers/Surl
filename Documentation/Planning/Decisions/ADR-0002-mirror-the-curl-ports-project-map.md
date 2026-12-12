@@ -111,7 +111,7 @@ Three questions followed:
    | `Surl.ObliviousHttp.UnitLibrary` (ADR-0215) | `Surl.Cryptography.Hpke.UnitLibrary` |
    | `Surl.OpenIdProvider.UnitLibrary` (ADR-0211) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.HttpMessage.UnitLibrary`, `Surl.HttpServing.UnitLibrary`, `Surl.Jose.UnitLibrary`, `Surl.Dpop.UnitLibrary` (ADR-0223) |
    | `Surl.Otlp.UnitLibrary` (ADR-0212) | `Surl.Protocol.Abstractions.UnitLibrary` |
-   | `Surl.PrivacyPass.UnitLibrary` (ADR-0224) | `Surl.Cryptography.BlindRsa.UnitLibrary` |
+   | `Surl.PrivacyPass.UnitLibrary` (ADR-0224, BL-2812) | `Surl.Cryptography.BlindRsa.UnitLibrary`, `Surl.Cryptography.Voprf.UnitLibrary` |
    | `Surl.WebDav.UnitLibrary` (ADR-0213) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Content.UnitLibrary` |
    | `Surl.Qpack.UnitLibrary` (ADR-0082) | `Surl.Hpack.UnitLibrary` |
    | `Surl.Quic.UnitLibrary` (ADR-0082, ADR-0086) | `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Tls13.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` |

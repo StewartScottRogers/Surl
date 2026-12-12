@@ -93,7 +93,7 @@ public sealed class PrivateTokenHeadersTests
         Assert.ThrowsExactly<ArgumentNullException>(() => PrivateTokenHeaders.FormatChallenge(null!, key));
         Assert.ThrowsExactly<ArgumentNullException>(() => PrivateTokenHeaders.FormatChallenge(challenge!, null!));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => PrivateTokenHeaders.FormatChallenge(challenge!, key, -1));
-        Assert.ThrowsExactly<ArgumentNullException>(() => PrivateTokenHeaders.FormatAuthorization(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => PrivateTokenHeaders.FormatAuthorization((Token)null!));
         Assert.StartsWith("PrivateToken challenge=\"", PrivateTokenHeaders.FormatChallenge(challenge!, key));
     }
 }

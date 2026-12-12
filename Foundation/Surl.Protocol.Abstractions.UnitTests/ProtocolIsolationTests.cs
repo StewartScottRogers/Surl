@@ -123,7 +123,7 @@ public sealed class ProtocolIsolationTests
         [ObliviousHttp] = [Hpke],
         [OpenIdProvider] = [Abstractions, Dpop, HttpMessage, HttpServing, Jose],
         [Otlp] = [Abstractions],
-        [PrivacyPass] = [BlindRsa],
+        [PrivacyPass] = [BlindRsa, Voprf],
         [Qpack] = [Hpack],
         [Quic] = [Abstractions, Tls13, ChaCha20, Poly1305],
         [Tls13] = [ChaCha20, Curve25519, Curve448, MlKem, Poly1305, Sm2],
@@ -414,6 +414,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(OpenIdProvider, Jose)]
     [DataRow(Otlp, Abstractions)]
     [DataRow(PrivacyPass, BlindRsa)]
+    [DataRow(PrivacyPass, Voprf)]
     [DataRow(TunnelIp, Abstractions)]
     [DataRow(WebDav, Abstractions)]
     [DataRow(WebDav, Content)]

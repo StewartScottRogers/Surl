@@ -18,7 +18,17 @@ public static class TokenChallengeBuilder
     /// <param name="host">The request's authority, for <c>origin_info</c>; lower-cased, kept with its port as RFC 9577 section 2.1.1.1 names an origin; empty gives an empty <c>origin_info</c>.</param>
     /// <param name="challenge">The challenge, or null when a name is not a server name.</param>
     /// <returns>True when both names are valid server names (no userinfo, no path, ASCII, bounded).</returns>
-    public static bool TryBuild(string issuerName, string path, string host, out TokenChallenge? challenge)
+    public static bool TryBuild(string issuerName, string path, string host, out TokenChallenge? challenge) =>
+        TryBuild(BlindRsaTokenFormat.TokenType, issuerName, path, host, out challenge);
+
+    /// <summary>Builds the challenge of a token type for a path.</summary>
+    /// <param name="tokenType">The <c>token_type</c> the challenge asks for.</param>
+    /// <param name="issuerName">The issuer's authority (host and optional port), for <c>issuer_name</c>; lower-cased.</param>
+    /// <param name="path">The request path; its SHA-256 is the <c>redemption_context</c>.</param>
+    /// <param name="host">The request's authority, for <c>origin_info</c>.</param>
+    /// <param name="challenge">The challenge, or null when a name is not a server name.</param>
+    /// <returns>True when both names are valid server names.</returns>
+    public static bool TryBuild(ushort tokenType, string issuerName, string path, string host, out TokenChallenge? challenge)
     {
         ArgumentNullException.ThrowIfNull(issuerName);
         ArgumentNullException.ThrowIfNull(path);
@@ -32,7 +42,7 @@ public static class TokenChallengeBuilder
         }
 
         var redemptionContext = SHA256.HashData(Encoding.UTF8.GetBytes(path));
-        challenge = new TokenChallenge(BlindRsaTokenFormat.TokenType, issuer, redemptionContext, origin);
+        challenge = new TokenChallenge(tokenType, issuer, redemptionContext, origin);
         return true;
     }
 
