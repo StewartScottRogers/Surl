@@ -1,5 +1,5 @@
 ---
-id: BL-2844
+id: BL-2852
 title: Quote paths with spaces in Measure-CodeQuality.ps1 and prove it with a scripted check
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2844 — Quote paths with spaces in Measure-CodeQuality.ps1 and prove it with a scripted check
+# BL-2852 — Quote paths with spaces in Measure-CodeQuality.ps1 and prove it with a scripted check
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-2846
+id: BL-2854
 title: Settle the ODoH key_id input, response salt and Q_plain against RFC 9230's text, amend ADR-0222 and fix the code
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2846 — Settle the ODoH key_id input, response salt and Q_plain against RFC 9230's text, amend ADR-0222 and fix the code
+# BL-2854 — Settle the ODoH key_id input, response salt and Q_plain against RFC 9230's text, amend ADR-0222 and fix the code
 
 ## Goal
 

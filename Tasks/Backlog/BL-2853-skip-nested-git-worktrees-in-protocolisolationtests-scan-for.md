@@ -1,5 +1,5 @@
 ---
-id: BL-2845
+id: BL-2853
 title: Skip nested git worktrees in ProtocolIsolationTests' scan for project files
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2845 — Skip nested git worktrees in ProtocolIsolationTests' scan for project files
+# BL-2853 — Skip nested git worktrees in ProtocolIsolationTests' scan for project files
 
 ## Goal
 

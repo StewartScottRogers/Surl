@@ -1,5 +1,5 @@
 ---
-id: BL-2847
+id: BL-2855
 title: Refuse a PUT to a WebDAV-locked resource through WebDavLockGuard in the HTTP server
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2847 — Refuse a PUT to a WebDAV-locked resource through WebDavLockGuard in the HTTP server
+# BL-2855 — Refuse a PUT to a WebDAV-locked resource through WebDavLockGuard in the HTTP server
 
 ## Goal
 

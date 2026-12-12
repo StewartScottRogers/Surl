@@ -1,5 +1,5 @@
 ---
-id: BL-2848
+id: BL-2856
 title: Answer a lock conflict on a descendant with RFC 4918's 207 multistatus instead of a plain 423
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2848 — Answer a lock conflict on a descendant with RFC 4918's 207 multistatus instead of a plain 423
+# BL-2856 — Answer a lock conflict on a descendant with RFC 4918's 207 multistatus instead of a plain 423
 
 ## Goal
 
