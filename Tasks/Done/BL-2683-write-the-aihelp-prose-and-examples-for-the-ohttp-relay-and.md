@@ -8,7 +8,7 @@ depends-on: [BL-2681]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Http.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2683 — Write the --aihelp prose and examples for the OHTTP relay and gateway
 
@@ -24,9 +24,9 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The prose names both options, the key configuration path, the media types and the relay's stripping rule.
-- [ ] One example runs a gateway and a relay and shows the key configuration fetch.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The prose names both options, the key configuration path, the media types and the relay's stripping rule.
+- [x] One example runs a gateway and a relay and shows the key configuration fetch.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
@@ -35,3 +35,5 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decision 7: no new topic; the prose goes in the http topic and the seed in testing; the example shows curl -o keys.bin on the gateway path.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Prose in the http topic (gateway, relay, key, seed, insecure); 3 examples (gateway+relay with the curl -o keys.bin fetch, seeded gateway, refused key). Surl.Cli.Help.UnitLibrary measured line 100, branch 100.
+- 2026-12-12: Doing -> Done. OHTTP gateway and relay prose and 3 examples in the http topic; Cli.Help line 100 branch 100
