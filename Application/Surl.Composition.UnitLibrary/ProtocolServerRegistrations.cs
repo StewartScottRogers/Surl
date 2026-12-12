@@ -74,7 +74,12 @@ public static class ProtocolServerRegistrations
         new(["socks4", "socks4a", "socks5", "socks5h"], services => new SocksProtocolServer(services.OriginConnector!, services.ProxyAuthenticationPolicy, services.SocksGssApiLogin)),
         new(["telnet"], services => new TelnetProtocolServer(services.RegisterTelnetScript())) { MakesLogin = false },
         new(["tftp"], services => new TftpProtocolServer(services.GetStore<ContentStore>())) { MakesLogin = false },
-        new(["ws"], services => new WsProtocolServer(services.GetStore<ContentStore>(), services.AuthenticationPolicyFor("ws"), services.EchoesWebSocketMessages)),
+        new(["ws"], services => new WsProtocolServer(
+            services.GetStore<ContentStore>(),
+            services.AuthenticationPolicyFor("ws"),
+            services.EchoesWebSocketMessages,
+            WebSocketSubprotocolComposition.Compose(services.WebSocketSubprotocols, services.GetStore<MessageBus.MessageBus>(), services.IdentifiersForServer("ws")),
+            services.RequiresWebSocketSubprotocol)),
         ProtocolServerRegistration.ImplicitTls("wss", "ws"),
     ];
 

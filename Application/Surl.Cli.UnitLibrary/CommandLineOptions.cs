@@ -550,6 +550,11 @@ internal static class CommandLineOptions
             new("<names>", "Offer only these SSH MACs", ["ssh"], IsInShortList: false, Default: "every MAC offered")),
         Flag("ws-echo", null, negatable: true, (c, on) => c with { WsEcho = on },
             new(null, "Echo client messages, not the path", ["websocket"], IsInShortList: false, Default: "off")),
+        WithArgument<string>("ws-subprotocol", null, WebSocketSubprotocolOptionReader.Name,
+            (c, v) => c with { WsSubprotocols = c.WsSubprotocols.Contains(v) ? c.WsSubprotocols : [.. c.WsSubprotocols, v] },
+            new("<name>", "Speak a WebSocket subprotocol (repeatable)", ["websocket"], IsInShortList: false, Default: "none")),
+        Flag("ws-subprotocol-required", null, negatable: true, (c, on) => c with { WsSubprotocolRequired = on },
+            new(null, "Refuse offers naming none served", ["websocket"], IsInShortList: false, Default: "off")),
         Flag("http3", null, negatable: true, (c, on) => c with { Http3 = on },
             new(null, "Also serve HTTP/3 over QUIC on https", ["http"], IsInShortList: false, Default: "off")),
     ];

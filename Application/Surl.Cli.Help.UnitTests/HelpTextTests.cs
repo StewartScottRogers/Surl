@@ -560,7 +560,9 @@ public sealed class HelpTextTests
             Row(38, "    --wireguard-private-key <file>", "WireGuard peer's private key file"),
             Row(38, "    --wireguard-seed <n>", "Repeatable WireGuard keys (warns)"),
             Row(38, "-w, --write-out <format>", "Print <format> after each exchange"),
-            Row(38, "    --ws-echo", "Echo client messages, not the path"));
+            Row(38, "    --ws-echo", "Echo client messages, not the path"),
+            Row(38, "    --ws-subprotocol <name>", "Speak a WebSocket subprotocol (repeatable)"),
+            Row(38, "    --ws-subprotocol-required", "Refuse offers naming none served"));
     }
 
     [TestMethod]

@@ -348,6 +348,12 @@ public sealed class ComposedProtocolServices(
     /// <summary>Gets a value indicating whether <c>--ws-echo</c> is given.</summary>
     public bool EchoesWebSocketMessages { get; } = echoesWebSocketMessages;
 
+    /// <summary>Gets the <c>--ws-subprotocol</c> names given, each once (ADR-0225 decision 3); none serves no subprotocol.</summary>
+    public IReadOnlyList<string> WebSocketSubprotocols { get; init; } = [];
+
+    /// <summary>Gets a value indicating whether <c>--ws-subprotocol-required</c> is given.</summary>
+    public bool RequiresWebSocketSubprotocol { get; init; }
+
     /// <summary>Gets a value indicating whether <c>--http3</c> is given, so the HTTP server adds <c>Alt-Svc</c> on https.</summary>
     public bool AdvertisesHttp3 { get; } = advertisesHttp3;
 

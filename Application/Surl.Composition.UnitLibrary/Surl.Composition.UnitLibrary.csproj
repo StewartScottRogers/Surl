@@ -65,6 +65,9 @@
     <ProjectReference Include="..\..\Protocols\Terminal\Surl.Protocol.Telnet.UnitLibrary\Surl.Protocol.Telnet.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\FileTransfer\Surl.Protocol.Tftp.UnitLibrary\Surl.Protocol.Tftp.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Http\Surl.Protocol.Ws.UnitLibrary\Surl.Protocol.Ws.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Protocols\Http\Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary\Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Protocols\Http\Surl.WebSocketSubprotocol.Stomp.UnitLibrary\Surl.WebSocketSubprotocol.Stomp.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Protocols\Http\Surl.WebSocketSubprotocol.Wamp.UnitLibrary\Surl.WebSocketSubprotocol.Wamp.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

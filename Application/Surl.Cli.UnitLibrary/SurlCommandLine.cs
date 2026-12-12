@@ -801,6 +801,18 @@ public sealed record SurlCommandLine
     public bool WsEcho { get; init; }
 
     /// <summary>
+    /// Every <c>--ws-subprotocol</c> name, in command-line order and each once (ADR-0225 decision 3): the subprotocols the WebSocket
+    /// server speaks. None by default. Needs a <c>ws</c> or <c>wss</c> listen URL.
+    /// </summary>
+    public IReadOnlyList<string> WsSubprotocols { get; init; } = [];
+
+    /// <summary>
+    /// <c>--ws-subprotocol-required</c>: an upgrade whose offer names no served subprotocol is refused <c>400</c> (ADR-0225 decision 2).
+    /// Needs a <see cref="WsSubprotocols"/> name. Off by default.
+    /// </summary>
+    public bool WsSubprotocolRequired { get; init; }
+
+    /// <summary>
     /// <c>--http3</c>: every <c>https</c> listen URL also serves HTTP/3 over QUIC on UDP at the
     /// same address and port, and its HTTP/1.x and HTTP/2 answers carry <c>Alt-Svc</c> (ADR-0082
     /// decision 6). Off by default.

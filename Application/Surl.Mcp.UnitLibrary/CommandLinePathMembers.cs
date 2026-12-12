@@ -168,6 +168,8 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.SshCiphers),
         nameof(SurlCommandLine.SshMacs),
         nameof(SurlCommandLine.WsEcho),
+        nameof(SurlCommandLine.WsSubprotocols),
+        nameof(SurlCommandLine.WsSubprotocolRequired),
         nameof(SurlCommandLine.Http3),
     ], StringComparer.Ordinal);
 

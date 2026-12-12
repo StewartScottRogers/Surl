@@ -111,6 +111,8 @@ public static partial class SurlServerComposition
         {
             Events = instruments.Events,
             Faults = instruments.Faults,
+            WebSocketSubprotocols = commandLine.WsSubprotocols,
+            RequiresWebSocketSubprotocol = commandLine.WsSubprotocolRequired,
             AuthenticationPolicyForScheme = authentication.SchemePolicies.For,
             IdleTimeout = ComposeConnectionLimits(commandLine).IdleTimeout,
             AllowsZoneTransfer = commandLine.AllowZoneTransfer,
