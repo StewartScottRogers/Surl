@@ -8,7 +8,7 @@ depends-on: [BL-2740, BL-2626]
 touches: [Protocols/Http/Surl.OpenIdProvider.UnitLibrary, Protocols/Http/Surl.OpenIdProvider.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2822 — Issue DPoP-bound tokens at the OAuth 2.0 token endpoint (RFC 9449 section 5)
 
@@ -34,3 +34,4 @@ ADR-0223 decision 5. ADR-0211 (the provider, token endpoint, token book), BL-274
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The token endpoint issues token_type DPoP bound to the proof key (cnf.jkt, public client refresh tokens), refuses invalid_dpop_proof and use_dpop_nonce, and issue_token takes jkt
