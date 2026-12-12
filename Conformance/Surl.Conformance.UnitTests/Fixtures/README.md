@@ -119,7 +119,7 @@ Every case used `-sS --http1.1 -D - -o NUL`. Upstream curl has no dictionary opt
 ## OTLP/HTTP export request fixtures (BL-2649)
 
 Recorded with `Record-CurlExchange.ps1 -Port 18170` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
-Every case used `-sS --http1.1 -o NUL` and a URL under `http://127.0.0.1:18170/`. Upstream curl has no telemetry option; it can only carry bytes a test made. `UpstreamCurlExportsTelemetryToSurlTests` checks curl sends these heads again (host and content length replaced, the body being the test's own export) and replays them over a socket. The recorded bodies are hand-written exports and only their heads are pinned; the tests' bodies are written from the OTLP specification and `opentelemetry-proto`.
+Every case used `-sS --http1.1 -o NUL` and a URL under `http://127.0.0.1:18170/`. Upstream curl has no telemetry option; it can only carry bytes a test made. `UpstreamCurlExportsTelemetryToSurlTests` checks curl sends these requests again (only the port replaced, body included) and replays the recorded bytes whole over a socket. The JSON bodies are exports written from the OTLP JSON mapping and `opentelemetry-proto` (they were re-recorded on 2026-12-12, BL-2903, after the first recording held a double-brace typo; the truncated protobuf was re-recorded too, as it was cut 5 bytes short, not 6); each decodes as an OTLP export request, and the gzip body inflates to the trace JSON.
 
 | Folder | Extra `-CurlArgs` | What curl sent |
 | --- | --- | --- |

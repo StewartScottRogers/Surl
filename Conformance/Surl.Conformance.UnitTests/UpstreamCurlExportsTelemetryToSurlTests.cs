@@ -23,7 +23,7 @@ namespace Surl.Conformance;
 /// for JSON), <c>415</c> for another media type, and <c>400</c> with a <c>google.rpc.Status</c> (<c>code</c> 3) for a body it
 /// cannot decode; a gzip <c>Content-Encoding</c> is accepted. Each case reads what arrived back through the <c>otlp</c> store.
 /// Every request curl sends is checked against the bytes recorded with <c>Record-CurlExchange.ps1</c> on 2026-12-12
-/// (Fixtures/README.md), with the host and the content length replaced, and the same recorded bytes are replayed over a
+/// (Fixtures/README.md), with only the recorder's port replaced, and the same recorded bytes, body included, are replayed over a
 /// socket. Inconclusive where no pinned build is installed.
 /// </summary>
 [TestClass]
@@ -78,7 +78,7 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
         var posted = await PostWithCurlAsync(server, "v1/traces", TraceJson, "--json");
 
         AssertAccepted(posted, "application/json", "{}"u8.ToArray());
-        AssertCurlSentTheRecordedRequest(server, "otlp-json-trace-post", TraceJson);
+        AssertCurlSentTheRecordedRequest(server, "otlp-json-trace-post");
         var span = await ReadSingleRecordAsync(server, "read_spans", "spans");
         AssertTheSpanThatWasSent(span, "json");
     }
@@ -91,7 +91,7 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
         var posted = await PostWithCurlAsync(server, "v1/traces", TraceProtobuf, "-H", "Content-Type: application/x-protobuf", "--data-binary");
 
         AssertAccepted(posted, "application/x-protobuf", []);
-        AssertCurlSentTheRecordedRequest(server, "otlp-protobuf-trace-post", TraceProtobuf);
+        AssertCurlSentTheRecordedRequest(server, "otlp-protobuf-trace-post");
         var span = await ReadSingleRecordAsync(server, "read_spans", "spans");
         AssertTheSpanThatWasSent(span, "protobuf");
     }
@@ -104,7 +104,7 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
         var posted = await PostWithCurlAsync(server, "v1/metrics", MetricsJson, "--json");
 
         AssertAccepted(posted, "application/json", "{}"u8.ToArray());
-        AssertCurlSentTheRecordedRequest(server, "otlp-json-metrics-post", MetricsJson, "/v1/metrics");
+        AssertCurlSentTheRecordedRequest(server, "otlp-json-metrics-post", "/v1/metrics");
         var metric = await ReadSingleRecordAsync(server, "read_metrics", "metrics");
         Assert.AreEqual("curl.transfers", metric.GetProperty("name").GetString());
         Assert.AreEqual("sum", metric.GetProperty("type").GetString());
@@ -124,7 +124,7 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
         var posted = await PostWithCurlAsync(server, "v1/logs", LogsJson, "--json");
 
         AssertAccepted(posted, "application/json", "{}"u8.ToArray());
-        AssertCurlSentTheRecordedRequest(server, "otlp-json-logs-post", LogsJson, "/v1/logs");
+        AssertCurlSentTheRecordedRequest(server, "otlp-json-logs-post", "/v1/logs");
         var log = await ReadSingleRecordAsync(server, "read_logs", "logs");
         Assert.AreEqual("transfer finished", log.GetProperty("body").GetString());
         Assert.AreEqual(9, log.GetProperty("severity_number").GetInt32());
@@ -138,13 +138,13 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
     public async Task GzipJsonTraceExport_ExitsZeroWith200AndTheStoreKeepsTheSpan()
     {
         await using var server = await StartAsync();
-        var gzipped = Gzip(TraceJson);
+        var gzipped = ReadFixtureBody("otlp-gzip-post");
 
         var posted = await PostWithCurlAsync(
             server, "v1/traces", gzipped, "-H", "Content-Type: application/json", "-H", "Content-Encoding: gzip", "--data-binary");
 
         AssertAccepted(posted, "application/json", "{}"u8.ToArray());
-        AssertCurlSentTheRecordedRequest(server, "otlp-gzip-post", gzipped);
+        AssertCurlSentTheRecordedRequest(server, "otlp-gzip-post");
         AssertTheSpanThatWasSent(await ReadSingleRecordAsync(server, "read_spans", "spans"), "json");
     }
 
@@ -159,7 +159,7 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
         Assert.AreEqual(0, posted.ExitCode, posted.StandardError);
         Assert.AreEqual("415", posted.Status);
         Assert.AreEqual("415 Unsupported Media Type\n", Encoding.ASCII.GetString(posted.Body));
-        AssertCurlSentTheRecordedRequest(server, "otlp-text-plain-post", body);
+        AssertCurlSentTheRecordedRequest(server, "otlp-text-plain-post");
         await AssertTheStoreKeptNothingAsync(server);
     }
 
@@ -190,20 +190,19 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
         Assert.AreEqual("400", posted.Status);
         Assert.AreEqual("application/x-protobuf", posted.ContentType);
         AssertIsAGoogleRpcStatusOfCodeThree(posted.Body);
-        AssertCurlSentTheRecordedRequest(server, "otlp-protobuf-truncated-post", truncated);
+        AssertCurlSentTheRecordedRequest(server, "otlp-protobuf-truncated-post");
         await AssertTheStoreKeptNothingAsync(server);
     }
 
     [TestMethod]
-    [DataRow("otlp-json-trace-post", "v1/traces", "json-trace")]
-    [DataRow("otlp-json-metrics-post", "v1/metrics", "json-metrics")]
-    [DataRow("otlp-json-logs-post", "v1/logs", "json-logs")]
-    public async Task RecordedJsonPost_IsAnsweredWith200AndAnEmptyJsonObject(string fixture, string path, string which)
+    [DataRow("otlp-json-trace-post", "v1/traces")]
+    [DataRow("otlp-json-metrics-post", "v1/metrics")]
+    [DataRow("otlp-json-logs-post", "v1/logs")]
+    public async Task RecordedJsonPost_IsAnsweredWith200AndAnEmptyJsonObject(string fixture, string path)
     {
         await using var server = await StartAsync();
-        var body = which switch { "json-trace" => TraceJson, "json-metrics" => MetricsJson, _ => LogsJson };
 
-        var answer = await ReplayAsync(server, ReadFixtureRequest(fixture, server, body));
+        var answer = await ReplayAsync(server, ReadFixtureRequest(fixture, server));
 
         Assert.AreEqual(200, answer.Status, answer.Text);
         StringAssert.Contains(answer.Text, "Content-Type: application/json");
@@ -212,11 +211,29 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
     }
 
     [TestMethod]
+    [DataRow("otlp-json-trace-post", "resourceSpans")]
+    [DataRow("otlp-json-metrics-post", "resourceMetrics")]
+    [DataRow("otlp-json-logs-post", "resourceLogs")]
+    public void RecordedJsonBody_DecodesAsAnOtlpExportRequest(string fixture, string resourceList)
+    {
+        using var document = JsonDocument.Parse(ReadFixtureBody(fixture));
+
+        Assert.AreEqual(1, document.RootElement.GetProperty(resourceList).GetArrayLength());
+        Assert.AreEqual(JsonValueKind.Object, document.RootElement.GetProperty(resourceList)[0].GetProperty("resource").ValueKind);
+    }
+
+    [TestMethod]
+    public void RecordedGzipBody_InflatesToTheTraceJson()
+    {
+        CollectionAssert.AreEqual(TraceJson, Gunzip(ReadFixtureBody("otlp-gzip-post")));
+    }
+
+    [TestMethod]
     public async Task RecordedProtobufPost_IsAnsweredWith200AndZeroBytes()
     {
         await using var server = await StartAsync();
 
-        var answer = await ReplayAsync(server, ReadFixtureRequest("otlp-protobuf-trace-post", server, TraceProtobuf));
+        var answer = await ReplayAsync(server, ReadFixtureRequest("otlp-protobuf-trace-post", server));
 
         Assert.AreEqual(200, answer.Status, answer.Text);
         StringAssert.Contains(answer.Text, "Content-Type: application/x-protobuf");
@@ -229,7 +246,7 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
     {
         await using var server = await StartAsync();
 
-        var answer = await ReplayAsync(server, ReadFixtureRequest("otlp-gzip-post", server, Gzip(TraceJson)));
+        var answer = await ReplayAsync(server, ReadFixtureRequest("otlp-gzip-post", server));
 
         Assert.AreEqual(200, answer.Status, answer.Text);
         CollectionAssert.AreEqual("{}"u8.ToArray(), answer.Body);
@@ -241,7 +258,7 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
     {
         await using var server = await StartAsync();
 
-        var answer = await ReplayAsync(server, ReadFixtureRequest("otlp-text-plain-post", server, "not telemetry"u8.ToArray()));
+        var answer = await ReplayAsync(server, ReadFixtureRequest("otlp-text-plain-post", server));
 
         Assert.AreEqual(415, answer.Status, answer.Text);
         Assert.AreEqual("415 Unsupported Media Type\n", Encoding.ASCII.GetString(answer.Body));
@@ -253,7 +270,7 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
     {
         await using var server = await StartAsync();
 
-        var answer = await ReplayAsync(server, ReadFixtureRequest("otlp-protobuf-truncated-post", server, TraceProtobuf[..^6]));
+        var answer = await ReplayAsync(server, ReadFixtureRequest("otlp-protobuf-truncated-post", server));
 
         Assert.AreEqual(400, answer.Status, answer.Text);
         StringAssert.Contains(answer.Text, "Content-Type: application/x-protobuf");
@@ -298,44 +315,59 @@ public sealed class UpstreamCurlExportsTelemetryToSurlTests
         Assert.IsGreaterThan(0, Encoding.UTF8.GetString(body[4..]).Length);
     }
 
-    private static byte[] Gzip(byte[] bytes)
+    private static byte[] Gunzip(byte[] bytes)
     {
-        using var buffer = new MemoryStream();
-        using (var gzip = new GZipStream(buffer, CompressionMode.Compress, leaveOpen: true))
+        using var inflated = new MemoryStream();
+        using (var gzip = new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress))
         {
-            gzip.Write(bytes);
+            gzip.CopyTo(inflated);
         }
 
-        return buffer.ToArray();
+        return inflated.ToArray();
     }
 
-    // What curl sent must be the recorded request, with the recorder's host and the content length replaced, and the body it was given.
-    private static void AssertCurlSentTheRecordedRequest(SurlServer server, string fixture, byte[] expectedBody, string? path = null)
+    // What curl sent must be the recorded request whole, with only the recorder's port replaced.
+    private static void AssertCurlSentTheRecordedRequest(SurlServer server, string fixture, string? path = null)
     {
-        var expected = Encoding.Latin1.GetString(ReadFixtureRequest(fixture, server, expectedBody));
+        var expected = Encoding.Latin1.GetString(ReadFixtureRequest(fixture, server));
         var received = server.Exchanges.Select(exchange => Encoding.Latin1.GetString(exchange.Received)).ToList();
         CollectionAssert.Contains(received, expected, $"curl's request for {fixture} differs from the recorded one.");
         Assert.IsTrue(path is null || expected.StartsWith("POST " + path + " ", StringComparison.Ordinal), expected);
     }
 
-    private static byte[] ReadFixtureRequest(string fixture, SurlServer server, byte[] body)
+    // The recorded request whole, body included; only the recorder's port is replaced by the server's own.
+    private static byte[] ReadFixtureRequest(string fixture, SurlServer server)
+    {
+        var recorded = Encoding.Latin1.GetString(ReadFixtureBytes(fixture));
+        var replayed = Regex.Replace(recorded, @"Host: 127\.0\.0\.1:\d+", $"Host: 127.0.0.1:{server.BoundUrl.Port}", RegexOptions.None, TimeSpan.FromSeconds(5));
+
+        return Encoding.Latin1.GetBytes(replayed);
+    }
+
+    // The body curl was given, exactly as recorded.
+    private static byte[] ReadFixtureBody(string fixture)
+    {
+        var recorded = ReadFixtureBytes(fixture);
+        var bodyStart = Encoding.Latin1.GetString(recorded).IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4;
+
+        return recorded[bodyStart..];
+    }
+
+    private static byte[] ReadFixtureBytes(string fixture)
     {
         using var stream = typeof(UpstreamCurlExportsTelemetryToSurlTests).Assembly
             .GetManifestResourceStream($"Fixtures/{fixture}/request.bin")
             ?? throw new InvalidOperationException($"Fixture {fixture} is not embedded.");
-        using var reader = new StreamReader(stream, Encoding.Latin1);
-        var recorded = reader.ReadToEnd();
-        var head = recorded[..(recorded.IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4)];
-        head = Regex.Replace(head, @"Host: 127\.0\.0\.1:\d+", $"Host: 127.0.0.1:{server.BoundUrl.Port}");
-        head = Regex.Replace(head, @"Content-Length: \d+", $"Content-Length: {body.Length}");
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
 
-        return [.. Encoding.Latin1.GetBytes(head), .. body];
+        return memory.ToArray();
     }
 
     // The protobuf of ExportTraceServiceRequest the JSON trace carries, hand-encoded from trace.proto, common.proto and resource.proto.
     private static byte[] BuildTraceProtobuf()
     {
-        var resource = Field(1, Field(1, [.. Text(1, "service.name"), .. Field(2, Text(1, "surl-curl-test"))]));
+        var resource = Field(1, [.. Text(1, "service.name"), .. Field(2, Text(1, "surl-curl-test"))]);
         var scope = (byte[])[.. Text(1, "curl-exporter"), .. Text(2, "1.0")];
         var attribute = Field(9, [.. Text(1, "http.method"), .. Field(2, Text(1, "GET"))]);
         byte[] span =
