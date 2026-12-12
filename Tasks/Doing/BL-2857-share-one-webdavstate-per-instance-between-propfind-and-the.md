@@ -37,3 +37,4 @@ With `--webdav`, each Surl instance has exactly one `WebDavState`: the one the `
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.

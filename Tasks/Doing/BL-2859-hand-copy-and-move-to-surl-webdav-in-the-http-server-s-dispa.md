@@ -47,3 +47,4 @@ With `--webdav`, `COPY` and `MOVE` over HTTP/1.1, HTTP/2 and HTTP/3 reach the an
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.

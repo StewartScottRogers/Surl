@@ -34,3 +34,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0224 (BL-2745): the members are `PrivacyPassIssuer`, `PrivacyPassIssuerPath`, `PrivacyPassIssuerName`, `PrivacyPassKey`, `PrivacyPassTokenKey`, `PrivacyPassSeed` and `RequirePrivateTokenPaths`; the test reads the key with the `privacy-pass` store's `read_key` and mints a token with `mint_token` (BL-2810), so this task now depends on BL-2810.
+- 2026-12-12: Backlog -> Doing.
