@@ -22,9 +22,9 @@ BL-2649 (2026-12-12) recorded seven OTLP fixtures with `Record-CurlExchange.ps1`
 
 ## Acceptance criteria
 
-- [ ] Each OTLP JSON fixture's recorded body decodes as an OTLP export request, and the README no longer says the bodies are undecodable.
-- [ ] `UpstreamCurlExportsTelemetryToSurlTests`' replay cases send each fixture's recorded request bytes whole, body included, and still pass with the same answers.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the class's Integration tests pass against pinned curl.
+- [x] Each OTLP JSON fixture's recorded body decodes as an OTLP export request, and the README no longer says the bodies are undecodable.
+- [x] `UpstreamCurlExportsTelemetryToSurlTests`' replay cases send each fixture's recorded request bytes whole, body included, and still pass with the same answers.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the class's Integration tests pass against pinned curl.
 
 ## Notes
 
