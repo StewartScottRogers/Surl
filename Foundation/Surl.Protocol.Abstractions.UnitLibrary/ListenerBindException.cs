@@ -47,6 +47,7 @@ public sealed class ListenerBindException : Exception
         {
             { UnixSocket: { } unixSocket } => $" over {unixSocket.UnixUrl}",
             { NamedPipe: { } namedPipe } => $" over {namedPipe.NamedPipeUrl}",
+            { VmSocket: { } vmSocket } => $" over {vmSocket.VmSocketUrl}",
             _ => string.Empty,
         };
 

@@ -36,7 +36,12 @@ The specification, fetched 2026-12-11:
   `VMADDR_CID_HYPERVISOR` = 0, `VMADDR_CID_LOCAL` = 1 (loopback; works in a guest and, since Linux 5.6, on a host), `VMADDR_CID_HOST`
   = 2, `VMADDR_PORT_ANY` = -1U; ports under 1024 need `CAP_NET_BIND_SERVICE`; transports VMCI (3.9), virtio (4.8), Hyper-V (4.14).
 
-Not verified, and pinned by tests where it can be: the numeric `AF_VSOCK` (40 on Linux) and `AF_HYPERV` (34 on Windows) and
+Verified 2026-12-11 in BL-2844 against both pages as published: every constant, GUID and layout above is as the pages state (the
+`sockaddr_vm` zero padding fills the structure to 16 bytes; `HV_GUID_BROADCAST`, all `F`, also exists and is not offered; a Linux guest
+uses protocol `0`, as decision 4's `ProtocolType.Unspecified`; `VMADDR_CID_LOCAL` works in a guest and on a host since Linux 5.6, earlier
+only in a guest with the VMCI and virtio transports). No amendment was needed.
+
+Not verified, and pinned by tests where it can be (neither page states the numbers, re-checked in BL-2844): the numeric `AF_VSOCK` (40 on Linux) and `AF_HYPERV` (34 on Windows) and
 `HV_PROTOCOL_RAW` (1), which neither page states and which come from the platform headers as remembered; whether a registered-service
 bind needs an administrator; the exact Winsock error for an unregistered service (decision 5 maps every bind failure, so no code depends
 on it); whether the BCL `Socket` accepts these raw families on every runtime (the Linux integration test of decision 10 proves it, and

@@ -54,4 +54,26 @@ public enum ListenerBindFailure
     /// or holding a backslash, slash or control character (ADR-0217, decision 1).
     /// </summary>
     NamedPipeNameInvalid,
+
+    /// <summary>
+    /// A Hyper-V socket was asked for off Windows, or a vsock off Linux (ADR-0218, decision 3).
+    /// </summary>
+    VmSocketUnsupported,
+
+    /// <summary>
+    /// The platform could host the socket family but this machine has none: no vsock kernel modules,
+    /// or Hyper-V not enabled (ADR-0218, decision 3).
+    /// </summary>
+    VmSocketFamilyUnavailable,
+
+    /// <summary>
+    /// A Hyper-V service id is not registered under <c>GuestCommunicationServices</c>, or the caller
+    /// may not use it; <c>surl</c> never writes the registry (ADR-0218, decision 5).
+    /// </summary>
+    VmSocketServiceNotRegistered,
+
+    /// <summary>
+    /// A virtual machine socket endpoint is not one the grammar of ADR-0218 decision 1 takes.
+    /// </summary>
+    VmSocketEndpointInvalid,
 }
