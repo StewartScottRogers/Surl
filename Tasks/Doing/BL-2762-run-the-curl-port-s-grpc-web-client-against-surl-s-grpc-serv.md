@@ -24,11 +24,13 @@ Oracle: ADR-0083's exception. The gRPC server is extended, so the Curl port's cl
 
 ## Acceptance criteria
 
-- [ ] `CurlPortClientCallsGrpcWebMethodsOnSurlTests` holds the two cases, `[TestCategory("Integration")]`, and passes with the pinned Curl port build present (Inconclusive when absent, as its model class is).
-- [ ] The assertions are on `surl`'s event stream, never on text the Curl port prints.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `CurlPortClientCallsGrpcWebMethodsOnSurlTests` holds the two cases, `[TestCategory("Integration")]`, and passes with the pinned Curl port build present (Inconclusive when absent, as its model class is).
+- [x] The assertions are on `surl`'s event stream, never on text the Curl port prints.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
+
+The pinned port (commit 74f3f45c) accepts `--grpc-web` but its `--help all` does not list it, so the test probes it by running it. On `grpc://` the port speaks plain gRPC over HTTP/2 regardless of `--grpc-web` and `--http1.1`; on `http://` it sends `application/grpc-web+proto` and frames the `--data-binary` bytes itself, so the test uses `http://` and a protobuf file. Assertions: surl `-v` log note `gRPC-Web call /surl.test.Echo/Echo (binary, HTTP/2 or HTTP/1.1)` and exit code 0. Run 2026-12-12: both cases passed.
 
 ## Log
 
