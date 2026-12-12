@@ -31,3 +31,4 @@ Found by BL-2743. `DpopReplaySet.Clear()` exists ("a test's reset") but nothing 
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
