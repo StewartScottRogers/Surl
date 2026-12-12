@@ -22,11 +22,11 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] `Surl.PrivacyPass` reads and writes the type 1 `TokenRequest`, `TokenResponse`, `Token` and directory entry, and references `Surl.Cryptography.Voprf` (ADR-0002 row amended in the same diff).
-- [ ] A full type 1 issuance done in the test yields a token the origin accepts once, and refuses with the same named reasons as type 2 (tests).
-- [ ] `--privacy-pass-type`, its key option and refusals, the `SurlServerOptions` members and `start_server` arguments exist; the `auth` `--aihelp` topic covers type 1 (tests).
-- [ ] A conformance `Integration` case pins pinned upstream curl 8.21.0 posting a type 1 request and redeeming (recorded with `Record-CurlExchange.ps1`; never the Curl port).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] `Surl.PrivacyPass` reads and writes the type 1 `TokenRequest`, `TokenResponse`, `Token` and directory entry, and references `Surl.Cryptography.Voprf` (ADR-0002 row amended in the same diff).
+- [x] A full type 1 issuance done in the test yields a token the origin accepts once, and refuses with the same named reasons as type 2 (tests).
+- [x] `--privacy-pass-type`, its key option and refusals, the `SurlServerOptions` members and `start_server` arguments exist; the `auth` `--aihelp` topic covers type 1 (tests).
+- [x] A conformance `Integration` case pins pinned upstream curl 8.21.0 posting a type 1 request and redeeming (recorded with `Record-CurlExchange.ps1`; never the Curl port).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
 
