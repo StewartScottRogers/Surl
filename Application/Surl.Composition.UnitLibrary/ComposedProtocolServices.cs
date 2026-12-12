@@ -177,6 +177,19 @@ public sealed class ComposedProtocolServices(
     }
 
     /// <summary>
+    /// The instance's one WebDAV state (ADR-0213 decision 6), made on first use over <see cref="TimeProvider"/> and the
+    /// <c>webdav</c> identifier source (so <c>--random-seed</c> repeats lock tokens) and registered in <see cref="Stores"/>. Call it
+    /// once, when the <c>webdav</c> store is composed; anything later finds the state with <c>GetStore&lt;WebDavState&gt;()</c>.
+    /// </summary>
+    /// <returns>The state.</returns>
+    internal Surl.WebDav.WebDavState RegisterWebDavState()
+    {
+        var state = new Surl.WebDav.WebDavState(TimeProvider, IdentifiersForServer("webdav"));
+        Stores.AddBuiltIn(new LoadedServiceStore<Surl.WebDav.WebDavState>(WebDavStoreRegistration.Name, [], state));
+        return state;
+    }
+
+    /// <summary>
     /// Gets the instance's one Redis keyspace, which the <c>redis</c> and <c>rediss</c> server keeps its keys in and
     /// <see cref="ComposedStores"/> seeds, resets, snapshots and restores (ADR-0158): the one registered in
     /// <see cref="Stores"/>, made over <see cref="TimeProvider"/> and <see cref="Events"/> by the first call, so set

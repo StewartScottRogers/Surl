@@ -32,6 +32,13 @@ public sealed class WebDavLockTable
         this.random = random;
     }
 
+    /// <summary>
+    /// Raised after a lock is made or refreshed (<see cref="WebDavChangeKind.Written"/>) and after one is released, expires or is
+    /// dropped (<see cref="WebDavChangeKind.Deleted"/>), naming the resource only: never a token. It is raised while the table's
+    /// lock is held, so a handler must neither block nor wait for another thread.
+    /// </summary>
+    public event Action<WebDavStateChange>? Changed;
+
     /// <summary>The instant of the injected clock.</summary>
     public DateTimeOffset Now => timeProvider.GetUtcNow();
 
@@ -67,6 +74,7 @@ public sealed class WebDavLockTable
 
             granted = new WebDavLock(NewToken(), key, exclusive, deep, ownerXml, account, Now.AddSeconds(seconds));
             locks.Add(granted);
+            Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Written, key));
             return WebDavLockGrant.Granted;
         }
     }
@@ -93,6 +101,7 @@ public sealed class WebDavLockTable
             }
 
             locks[at] = locks[at] with { Expires = Now.AddSeconds(seconds) };
+            Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Written, locks[at].Key));
             return locks[at];
         }
     }
@@ -123,8 +132,32 @@ public sealed class WebDavLockTable
                 return WebDavUnlock.NotYours;
             }
 
-            locks.RemoveAt(at);
+            Remove(locks[at]);
             return WebDavUnlock.Released;
+        }
+    }
+
+    /// <summary>
+    /// Releases the lock a token names wherever it is, whoever made it: how a test frees a lock that is stuck without waiting
+    /// for its timeout.
+    /// </summary>
+    /// <param name="token">The token.</param>
+    /// <returns>Whether a live lock had that token.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="token"/> is null.</exception>
+    public bool ReleaseByToken(string token)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+        lock (gate)
+        {
+            DropExpired();
+            WebDavLock? held = locks.Find(candidate => candidate.Token == token);
+            if (held is null)
+            {
+                return false;
+            }
+
+            Remove(held);
+            return true;
         }
     }
 
@@ -191,7 +224,10 @@ public sealed class WebDavLockTable
         ArgumentNullException.ThrowIfNull(key);
         lock (gate)
         {
-            locks.RemoveAll(held => held.Key == key || IsUnder(held.Key, key));
+            foreach (WebDavLock held in locks.Where(held => held.Key == key || IsUnder(held.Key, key)).ToList())
+            {
+                Remove(held);
+            }
         }
     }
 
@@ -238,7 +274,16 @@ public sealed class WebDavLockTable
     private void DropExpired()
     {
         DateTimeOffset now = Now;
-        locks.RemoveAll(held => held.Expires <= now);
+        foreach (WebDavLock held in locks.Where(held => held.Expires <= now).ToList())
+        {
+            Remove(held);
+        }
+    }
+
+    private void Remove(WebDavLock held)
+    {
+        locks.Remove(held);
+        Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Deleted, held.Key));
     }
 
     private string NewToken()

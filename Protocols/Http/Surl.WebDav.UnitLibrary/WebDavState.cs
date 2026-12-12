@@ -36,6 +36,27 @@ public sealed class WebDavState
     public WebDavState(TimeProvider? timeProvider = null, IIdentifierRandom? random = null)
     {
         Locks = new WebDavLockTable(timeProvider ?? TimeProvider.System, random ?? new SystemIdentifierRandom());
+        Locks.Changed += change => Changed?.Invoke(change);
+    }
+
+    /// <summary>
+    /// Raised after a dead property or a lock is set, moved, copied, removed or expires (ADR-0213 decision 6), naming the
+    /// resource only: never a lock token and never a property value. <see cref="Reset"/> and <see cref="Restore"/> raise
+    /// nothing for the properties. It is raised while the state's lock is held, so a handler must neither block nor wait for
+    /// another thread.
+    /// </summary>
+    public event Action<WebDavStateChange>? Changed;
+
+    /// <summary>
+    /// The key of a resource, given its path decoded: each segment percent-encoded and no trailing slash, <c>/</c> for the root.
+    /// </summary>
+    /// <param name="decodedPath">The path as a person writes it, such as <c>/a b.txt</c>.</param>
+    /// <returns>The key.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="decodedPath"/> is null.</exception>
+    public static string KeyOfPath(string decodedPath)
+    {
+        ArgumentNullException.ThrowIfNull(decodedPath);
+        return WebDavHref.KeyOf(WebDavHref.Of(decodedPath, isCollection: false));
     }
 
     /// <summary>The write locks (ADR-0213 decision 7); reset, snapshotted, restored and dropped with the rest of the state.</summary>
@@ -62,10 +83,12 @@ public sealed class WebDavState
     /// </summary>
     /// <param name="path">The resource key.</param>
     /// <param name="instructions">The instructions.</param>
+    /// <param name="seeded">Whether a store operation that seeds applies them, so the change is <see cref="WebDavChangeKind.Seeded"/>
+    /// and not <see cref="WebDavChangeKind.Written"/>.</param>
     /// <returns>-1 when all were applied; otherwise the index of the first <c>set</c> that a limit refuses, and nothing
     /// was changed.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public int Apply(string path, IReadOnlyList<DeadPropertyInstruction> instructions)
+    public int Apply(string path, IReadOnlyList<DeadPropertyInstruction> instructions, bool seeded = false)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(instructions);
@@ -82,6 +105,7 @@ public sealed class WebDavState
             }
 
             Commit(path, working, running);
+            Changed?.Invoke(new WebDavStateChange(seeded ? WebDavChangeKind.Seeded : WebDavChangeKind.Written, path));
             return -1;
         }
     }
@@ -102,6 +126,7 @@ public sealed class WebDavState
             {
                 total -= deadProperties[key].Count;
                 deadProperties.Remove(key);
+                Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Deleted, key));
             }
         }
     }
@@ -133,6 +158,7 @@ public sealed class WebDavState
 
             deadProperties[to] = [.. held.Select(property => new XElement(property))];
             total += held.Count - replaced;
+            Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Written, to));
             return true;
         }
     }
@@ -155,7 +181,10 @@ public sealed class WebDavState
             {
                 List<XElement> moved = deadProperties[key];
                 deadProperties.Remove(key);
-                deadProperties[to.TrimEnd('/') + key[from.TrimEnd('/').Length..]] = moved;
+                string movedTo = to.TrimEnd('/') + key[from.TrimEnd('/').Length..];
+                deadProperties[movedTo] = moved;
+                Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Deleted, key));
+                Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Written, movedTo));
             }
         }
     }
