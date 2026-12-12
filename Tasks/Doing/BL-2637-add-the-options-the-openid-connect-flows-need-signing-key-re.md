@@ -47,3 +47,4 @@ Oracle: specification (ADR-0210).
 - 2026-12-11: BL-2634 (f2fedb6e3) built the authorize endpoint over a new `IOAuth2UserDirectory` with no production implementation. Composition must supply one over the account book and `--oauth2-user`, wire `OAuth2AuthorizationEndpoint` and the `OAuth2CodeBook` into the composed provider, and pass `--oauth2-allow-plain-pkce` as its `allowPlainChallenge`. Criterion added: a composition-level test gets a code from `/oauth2/authorize` with a `--oauth2-user` login and redeems it at the token endpoint.
 
 - 2026-12-11: task-planner: touches gains `Application/Surl.Composition.UnitLibrary/OAuth2Composition.cs`, where BL-2627 composes the provider and where the authorize endpoint is wired. Composing the device endpoint (`device:` and `devices:`) is BL-2830, which waits for this task.
+- 2026-12-11: Backlog -> Doing.

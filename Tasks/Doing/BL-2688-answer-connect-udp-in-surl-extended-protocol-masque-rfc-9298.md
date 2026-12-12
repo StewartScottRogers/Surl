@@ -49,3 +49,4 @@ Test bytes are written from those sections.
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: judgement order, `Proxy-Status`, `404` for a path outside the templates (not `400`), the datagram-or-capsule reply, idle timeout, events and the isolation allowance; depends on BL-2795 as well.
+- 2026-12-11: Backlog -> Doing.

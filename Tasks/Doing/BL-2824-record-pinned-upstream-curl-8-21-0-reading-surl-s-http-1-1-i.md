@@ -43,3 +43,4 @@ Stand-in: no store, event or fault changes here. The fixture-checking test runs 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

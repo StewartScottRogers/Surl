@@ -44,3 +44,4 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 sections 4.1 (configs), 6 (
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 decided: suite fixed to X25519/HKDF-SHA256/AES-128-GCM, own IObliviousDohRandom, ComputePublicKey added to Hpke, 468-octet padding; criteria extended.
+- 2026-12-11: Backlog -> Doing.
