@@ -8,7 +8,7 @@ depends-on: [BL-2659, BL-2660]
 touches: [Application/Surl.Composition.Stores.UnitLibrary/WebDavStoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/WebDavStoreRegistrationTests.cs, Protocols/Http/Surl.WebDav.UnitLibrary, Protocols/Http/Surl.WebDav.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2786 — Register the webdav store with its operations, reset, snapshot and event subscription (ADR-0213)
 
@@ -37,3 +37,4 @@ Measured 2026-12-11 with Measure-CodeQuality.ps1: Surl.WebDav, Surl.Composition.
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. The webdav store is registered with --webdav: set_property, list_properties, list_locks, release_lock and clear, reset, snapshot, restore, content delete/rename following, token-free events.
