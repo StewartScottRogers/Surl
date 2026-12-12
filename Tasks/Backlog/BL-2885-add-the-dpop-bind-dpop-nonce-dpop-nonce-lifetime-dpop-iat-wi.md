@@ -26,6 +26,8 @@ completed:
 
 ## Notes
 
+BL-2889 handed over: also test `use_dpop_nonce` end to end (first request asked for a nonce, the retry served, a stale nonce asked again) through the new option, and update the `auth` and `http` `--aihelp` prose, whose `auth` paragraph still says "this option sets no nonce, so surl sends none".
+
 ## Log
 
 - 2026-12-12: Created.

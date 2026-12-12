@@ -29,6 +29,8 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Notes
 
+From BL-2889: `PrivacyPassSpentTokens` is not cleared by any reset today; the `privacy-pass` store's reset must call `Clear()` (follow `DpopComposition.ComposeStore`, joined through a `ControlledPrivacyPass` helper so `ComposeStores` stays under complexity 10).
+
 ## Log
 
 - 2026-12-11: Created.
