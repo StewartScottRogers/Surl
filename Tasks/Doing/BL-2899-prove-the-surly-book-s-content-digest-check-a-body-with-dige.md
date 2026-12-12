@@ -22,12 +22,14 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\2026-12-11T1520-Surl-bug-repor
 
 ## Acceptance criteria
 
-- [ ] `Application/Surl.Api.UnitTests/SurlyRecipeContentDigestTests.cs` starts a server through `Surl.Api` on port 0 with only `SurlServerOptions`, serves a file the test seeds, adds a correct `Content-Digest` and `Repr-Digest` on one path and a wrong one on another, and asserts both answers' fields and bodies as the recipe reads them.
-- [ ] The test checks the correct digest against the body itself (RFC 9530 section 2 and 3) and shows the wrong one does not match.
-- [ ] If the recipe also needs a digest surl computes itself rather than one the test supplies, that is filed as its own task and named in Notes; no criterion here is weakened to fit.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `Application/Surl.Api.UnitTests/SurlyRecipeContentDigestTests.cs` starts a server through `Surl.Api` on port 0 with only `SurlServerOptions`, serves a file the test seeds, adds a correct `Content-Digest` and `Repr-Digest` on one path and a wrong one on another, and asserts both answers' fields and bodies as the recipe reads them.
+- [x] The test checks the correct digest against the body itself (RFC 9530 section 2 and 3) and shows the wrong one does not match.
+- [x] If the recipe also needs a digest surl computes itself rather than one the test supplies, that is filed as its own task and named in Notes; no criterion here is weakened to fit.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+Test: `StartAsync_DigestFieldsChosenPerPath_ServeOneRightAndOneWrongForTheSameBody`, a partial of `SurlServerTests` in `SurlyRecipeContentDigestTests.cs` (the folder's partial-class pattern). Recipe writer uses: `var o = new SurlServerOptions { ListenUrls = { "http://127.0.0.1:0" } }; o.Files["report.json"] = bytes; o.Files["report-changed.json"] = bytes; o.ResponseHeaders.Add($"/report.json=Content-Digest: sha-256=:{b64}:"); o.ResponseHeaders.Add($"/report.json=Repr-Digest: sha-256=:{b64}:");` and the same two items with a wrong digest on `/report-changed.json` (md5, sha-512 and garbled values are just other item values). The recipe only needs digests the test supplies (its report is fixed), so no surl-computed digest task was filed. The POST half of the recipe (digests the API receives) is the Curl port client, not Surl.
 
 ## Log
 
