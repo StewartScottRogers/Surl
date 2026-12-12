@@ -8,7 +8,7 @@ depends-on: []
 touches: [Measure-CodeQuality.ps1, Test-MeasureCodeQualityWithSpacedPaths.ps1]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2852 — Quote paths with spaces in Measure-CodeQuality.ps1 and prove it with a scripted check
 
@@ -62,3 +62,4 @@ completed:
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Measure-CodeQuality.ps1 refuses split paths, splits -Library comma lists; spaced-path check added
