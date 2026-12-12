@@ -8,7 +8,7 @@ depends-on: [BL-2759]
 touches: [Application/Surl.Composition.UnitLibrary/ImplicitTlsSchemeServer.cs, Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2871 — Offer http/1.1 beside h2 in the grpcs listener's ALPN
 
@@ -24,7 +24,7 @@ ADR-0116 amendment 2, decision 13 ("`grpcs`"): decision 0 offered `h2` alone. `E
 
 - [x] A TLS test offering only `http/1.1` completes the handshake and gets a gRPC-Web reply; one offering `h2` still gets HTTP/2 (tests in `Surl.Composition.UnitTests`).
 - [x] A client offering neither `h2` nor `http/1.1` is answered as the platform's TLS answers (a test).
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
@@ -34,3 +34,4 @@ The listener's ALPN list is `TlsApplicationProtocols` in `Surl.Networking` (the 
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. grpcs offers ALPN h2 then http/1.1; http/1.1 clients reach gRPC-Web, h2 clients HTTP/2, native gRPC over http/1.1 is 415
