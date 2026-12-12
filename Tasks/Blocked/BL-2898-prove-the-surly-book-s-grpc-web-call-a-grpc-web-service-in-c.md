@@ -4,7 +4,7 @@ title: Prove the Surly book's grpc-web-call-a-grpc-web-service-in-csharp exchang
 priority: Normal
 assignee: Claude
 pipeline: direct
-depends-on: []
+depends-on: [BL-2902]
 touches: [Application/Surl.Api.UnitTests/SurlyRecipeGrpcWebCallTests.cs]
 requirement: none
 created: 2026-12-12
@@ -23,13 +23,16 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\2026-12-11T1520-Surl-bug-repor
 ## Acceptance criteria
 
 - [ ] `Application/Surl.Api.UnitTests/SurlyRecipeGrpcWebCallTests.cs` starts a server through `Surl.Api` on port 0 with only `SurlServerOptions`, makes the recipe's call with `HttpClient`, and asserts the status, the message frame the test configured and the trailers frame carrying `grpc-status`.
-- [ ] It uses the same HTTP version and content type the recipe's `program.cs` uses, and says which in the test name or a comment.
-- [ ] Anything the recipe needs that `SurlServerOptions` cannot express is filed as its own task and named in Notes; no criterion here is weakened to fit.
+- [x] It uses the same HTTP version and content type the recipe's `program.cs` uses, and says which in the test name or a comment.
+- [x] Anything the recipe needs that `SurlServerOptions` cannot express is filed as its own task and named in Notes; no criterion here is weakened to fit.
 - [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+Two tests start `grpc://127.0.0.1:0` through `SurlServer.StartAsync` with `AreExtensionsTurnedOn` and `AllowAnonymous` and call it with `HttpClient` over HTTP/1.1 with `application/grpc-web+proto` (the recipe's version and content type): message frame plus `0x80` trailers frame `grpc-status: 0`, and an unknown method as trailers-only `grpc-status: 12`. Criterion 1 is left unticked: the recipe's service `greet.v1.Greeter/SayHello` and its answer message cannot be configured (only the built-in `surl.test.Echo` answers, with the request message back), so the frame is the echoed one, not one the test configured. Filed as BL-2902; this task depends on it.
 
 ## Log
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Blocked. Criterion 1 needs BL-2902 (configurable gRPC services/answers in SurlServerOptions); two tests landed
