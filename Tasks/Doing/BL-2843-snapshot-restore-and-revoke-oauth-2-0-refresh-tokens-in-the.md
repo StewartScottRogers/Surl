@@ -22,10 +22,10 @@ BL-2636 built `OAuth2RefreshTokenBook` and BL-2637 composed it and made the `oau
 
 ## Acceptance criteria
 
-- [ ] `OAuth2RefreshTokenBook` has `Snapshot` and `Restore`, tested in `OAuth2RefreshTokenBookTests`: a restored token redeems once, a spent or expired one stays so, and no value is held.
-- [ ] The `oauth2` store's snapshot and restore carry the refresh tokens (`OAuth2StoreOperationsTests`).
-- [ ] A `revoke_refresh_token` seed operation revokes one by id, refusing an unknown id, and publishes `Deleted`.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] `OAuth2RefreshTokenBook` has `Snapshot` and `Restore`, tested in `OAuth2RefreshTokenBookTests`: a restored token redeems once, a spent or expired one stays so, and no value is held.
+- [x] The `oauth2` store's snapshot and restore carry the refresh tokens (`OAuth2StoreOperationsTests`).
+- [x] A `revoke_refresh_token` seed operation revokes one by id, refusing an unknown id, and publishes `Deleted`.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
 
