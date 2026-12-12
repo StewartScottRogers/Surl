@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2849 — Find and fix the intermittently failing Surl.Extended.Protocol.WebTransport unit tests
 
@@ -36,7 +36,7 @@ completed:
 - [x] If the server was at fault, a unit test fails deterministically before the fix and passes after it. If only tests were at fault, no production file changes.
 - [x] After the fix, 50 consecutive runs of the project and 20 runs under parallel load all pass. `## Notes` gives the loop used and the counts.
 - [x] No test in the project calls `Thread.Sleep`, and no test waits on wall-clock time where an injected `TimeProvider` can be advanced instead (`grep` result in `## Notes`).
-- [ ] `dotnet build Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests -warnaserror` is clean, the fast tests pass, and if production code changed, `Surl.Extended.Protocol.WebTransport.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `dotnet build Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests -warnaserror` is clean, the fast tests pass, and if production code changed, `Surl.Extended.Protocol.WebTransport.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -56,3 +56,4 @@ completed:
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. WebTransport directory test no longer sleeps 100 ms; probes until the ended session refuses a stream
