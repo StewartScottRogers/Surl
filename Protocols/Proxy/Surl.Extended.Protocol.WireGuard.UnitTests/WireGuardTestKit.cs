@@ -47,14 +47,15 @@ internal static class WireGuardTestKit
         RecordingExchangeLog log,
         RecordingSurlEventPublisher events,
         IFaultPlan? faults = null,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        DateTimeOffset? now = null) =>
         new(
             1,
             new ListenUrl("wireguard", "127.0.0.1", 51820).WithBoundPort(51820),
             new IPEndPoint(IPAddress.Loopback, 51820),
             new IPEndPoint(IPAddress.Loopback, 40000),
             log,
-            new FixedTimeProvider(Epoch),
+            new FixedTimeProvider(now ?? Epoch),
             cancellationToken)
         {
             Events = events,

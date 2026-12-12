@@ -29,4 +29,7 @@ public enum WireGuardInitiationOutcome
 
     /// <summary>The timestamp is not newer than the last one the peer accepted from that client.</summary>
     ReplayedTimestamp,
+
+    /// <summary>The peer is under load and the initiation had no right <c>mac2</c>: a type 3 cookie reply was sent, and the client retries with the cookie.</summary>
+    CookieReplied,
 }
