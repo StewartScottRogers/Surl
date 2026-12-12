@@ -42,4 +42,16 @@ public enum ListenerBindFailure
     /// that has them (ADR-0094, decision 3).
     /// </summary>
     AbstractUnixSocketUnsupported,
+
+    /// <summary>
+    /// A Windows named pipe was asked for on a platform other than Windows, where .NET's pipe is
+    /// a Unix socket file only .NET clients find (ADR-0217, decision 4).
+    /// </summary>
+    NamedPipeUnsupported,
+
+    /// <summary>
+    /// A named pipe's name is not one the pipe namespace takes: empty, longer than 256 characters,
+    /// or holding a backslash, slash or control character (ADR-0217, decision 1).
+    /// </summary>
+    NamedPipeNameInvalid,
 }

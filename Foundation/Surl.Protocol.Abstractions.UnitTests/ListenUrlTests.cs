@@ -53,6 +53,25 @@ public sealed class ListenUrlTests
     }
 
     [TestMethod]
+    public void NamedPipe_NewListenUrl_IsNull()
+    {
+        Assert.IsNull(new ListenUrl("http", "localhost", 80).NamedPipe);
+    }
+
+    [TestMethod]
+    public void NamedPipe_Set_KeepsHostAndPortAndTakesPartInEquality()
+    {
+        var address = new NamedPipeAddress("surl-test");
+
+        var listenUrl = new ListenUrl("http", "localhost", 80) { NamedPipe = address };
+
+        Assert.AreSame(address, listenUrl.NamedPipe);
+        Assert.AreEqual("localhost", listenUrl.Host);
+        Assert.IsNull(listenUrl.BoundPort);
+        Assert.AreNotEqual(new ListenUrl("http", "localhost", 80), listenUrl);
+    }
+
+    [TestMethod]
     public void BoundPort_NewListenUrl_IsNull()
     {
         var listenUrl = new ListenUrl("http", "localhost", 0);

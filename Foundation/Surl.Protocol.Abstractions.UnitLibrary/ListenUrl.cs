@@ -28,6 +28,14 @@ public sealed record ListenUrl(string Scheme, string Host, int Port)
     public UnixSocketAddress? UnixSocket { get; init; }
 
     /// <summary>
+    /// The Windows named pipe to listen on instead of a TCP port, or <see langword="null"/> to
+    /// listen on <see cref="Host"/> and <see cref="Port"/> (ADR-0217, decisions 3 and 10). As with
+    /// <see cref="UnixSocket"/>, <see cref="Host"/> and <see cref="Port"/> are only what the server
+    /// expects in the requests it reads, nothing is bound on them, and <see cref="BoundPort"/> stays unset.
+    /// </summary>
+    public NamedPipeAddress? NamedPipe { get; init; }
+
+    /// <summary>
     /// Whether this listen URL was named by <c>--proxy</c>, so its listener serves a proxy curl
     /// reaches with <c>-x</c> rather than an origin (ADR-0088, decisions 6 and 7). An
     /// <c>https</c> proxy listener offers the ALPN protocol IDs <c>h2</c> then <c>http/1.1</c>, as an

@@ -50,6 +50,18 @@ public sealed class ListenerBindExceptionTests
     }
 
     [TestMethod]
+    public void Message_NamedPipe_NamesThePipeInCurlsWords()
+    {
+        var listenUrl = new ListenUrl("http", "localhost", 80) { NamedPipe = new NamedPipeAddress("surl-test") };
+
+        var exception = new ListenerBindException(listenUrl, null, ListenerBindFailure.NamedPipeUnsupported, null);
+
+        Assert.AreEqual(
+            "Could not listen on http://localhost:80 over npipe:////./pipe/surl-test: NamedPipeUnsupported.",
+            exception.Message);
+    }
+
+    [TestMethod]
     public void Constructor_NullListenUrl_Throws()
     {
         Assert.ThrowsExactly<ArgumentNullException>(

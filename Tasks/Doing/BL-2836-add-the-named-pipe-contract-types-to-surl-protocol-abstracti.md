@@ -22,7 +22,7 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 ## Acceptance criteria
 
-- [ ] NamedPipeAddress validates the name (1-256 chars, no backslash after an optional \\.\pipe\ prefix, no slash, no control character; * allowed as the chosen-name request); NamedPipePeer.ToString() is npipe:<name>; the types are covered 100% by fast tests on every platform.
+- [x] NamedPipeAddress validates the name (1-256 chars, no backslash after an optional \\.\pipe\ prefix, no slash, no control character; * allowed as the chosen-name request); NamedPipePeer.ToString() is npipe:<name>; the types are covered 100% by fast tests on every platform.
 
 ## Notes
 
