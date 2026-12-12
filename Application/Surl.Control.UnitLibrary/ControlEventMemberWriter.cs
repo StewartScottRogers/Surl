@@ -27,6 +27,10 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         ["Value"] = (json, value) => json with { Value = value },
         ["PeerPublicKey"] = (json, value) => json with { PeerPublicKey = value },
         ["State"] = (json, value) => json with { State = value },
+        ["RecordType"] = (json, value) => json with { RecordType = value },
+        ["ResponseCode"] = (json, value) => json with { ResponseCode = value },
+        ["TargetHost"] = (json, value) => json with { TargetHost = value },
+        ["TargetPath"] = (json, value) => json with { TargetPath = value },
     };
 
     private static readonly Dictionary<string, Func<ControlEventJson, IReadOnlyList<string>?, ControlEventJson>> TextListMembers = new(StringComparer.Ordinal)
@@ -50,6 +54,7 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         ["DatagramsToClient"] = (json, value) => json with { DatagramsToClient = value },
         ["BytesFromClient"] = (json, value) => json with { BytesFromClient = value },
         ["BytesToClient"] = (json, value) => json with { BytesToClient = value },
+        ["Status"] = (json, value) => json with { Status = value },
     };
 
     private static readonly Dictionary<string, Func<ControlEventJson, bool, ControlEventJson>> FlagMembers = new(StringComparer.Ordinal)
@@ -69,6 +74,7 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         ["Stage"] = (json, value) => json with { Stage = value },
         ["Failure"] = (json, value) => json with { Failure = value },
         ["Close"] = (json, value) => json with { Close = value },
+        ["Role"] = (json, value) => json with { Role = value },
     };
 
     private ControlEventJson written = head;

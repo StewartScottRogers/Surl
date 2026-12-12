@@ -175,8 +175,10 @@ What it holds:
   `$group/<group id, % and / percent-encoded>/<canonical topic>`, ADR-0145 decision 10),
   `FaultAppliedEvent` (its init-only `Close`, written last and only when set, is set only on the engine's
   `Accept`-stage drop: `FaultClose.Reset` or `Graceful`, a datagram flow's drop `Reset` except the graceful cut below; BL-1794),
-  `HookFailedEvent` (with `HookFailure`) and `ConsumerGroupChangedEvent` (with
-  `ConsumerGroupChange`, ADR-0145 decision 10; BL-946); no event carries a password,
+  `HookFailedEvent` (with `HookFailure`), `ConsumerGroupChangedEvent` (with
+  `ConsumerGroupChange`, ADR-0145 decision 10; BL-946) and `ObliviousDnsEvent` (an Oblivious DoH query answered or refused:
+  `Role` `target` or `proxy`, the name, type and code a target opened, the host and path a proxy relayed to, and the
+  outer `Status`; ADR-0222 decision 5; BL-2732); no event carries a password,
   key or token. The fault plan: `IFaultPlan.FindAsync(FaultPoint, CancellationToken)` returning
   `ValueTask<FaultRule?>`, with `FaultPoint`, `FaultRule`, `FaultKind` and `FaultStage`. Both reach
   a server through `ExchangeContext.Events` and `ExchangeContext.Faults`, whose defaults

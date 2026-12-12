@@ -23,6 +23,7 @@ public sealed class SurlEventFactsTests
         [new CookieReceivedEvent(8, "http", "sid", "abc"), SurlEventKind.CookieReceived, 8L],
         [new TunnelSessionEvent(5, "wireguard", "a2V5", TunnelSessionEvent.Established, 1, 2, 3, 4), SurlEventKind.TunnelSession, 5L],
         [new MasqueTunnelEvent(6, MasqueTunnelEvent.ConnectUdp, "example.test:53", MasqueTunnelEvent.Opened, 1, 2, 3, 4), SurlEventKind.MasqueTunnel, 6L],
+        [new ObliviousDnsEvent(7, ObliviousDnsEvent.Target, "a.test", "A", "NOERROR", null, null, 200), SurlEventKind.ObliviousDns, 7L],
         [new UnknownEvent(), null, null],
     ];
 

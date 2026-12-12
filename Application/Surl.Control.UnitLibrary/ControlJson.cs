@@ -101,6 +101,18 @@ internal sealed record ControlEventJson
     public long? BytesFromClient { get; init; }
 
     public long? BytesToClient { get; init; }
+
+    public string? Role { get; init; }
+
+    public string? RecordType { get; init; }
+
+    public string? ResponseCode { get; init; }
+
+    public string? TargetHost { get; init; }
+
+    public string? TargetPath { get; init; }
+
+    public long? Status { get; init; }
 }
 
 /// <summary>The answer to <c>GET /v1/events</c>.</summary>
