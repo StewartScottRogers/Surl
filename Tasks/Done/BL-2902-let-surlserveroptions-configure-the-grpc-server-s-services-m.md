@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitLibrary/GrpcProtocolServer.cs, Application/Surl.Api/SurlServerOptions.cs, Protocols/Http/Surl.Extended.Protocol.Grpc.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Api.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2902 — Let SurlServerOptions configure the gRPC server's services, methods and answer messages (the Surly greet.v1.Greeter/SayHello recipe)
 
@@ -35,3 +35,4 @@ Decided in ADR-0116 amendment 3: a `grpc` store (`add_method` seed with `service
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A test scripts greet.v1.Greeter/SayHello (answer or chosen grpc-status/message) through the grpc store seeds; ADR-0116 amendment 3
