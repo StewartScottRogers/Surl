@@ -31,9 +31,9 @@ Oracle: the answers are judged by RFC 4918 (ADR-0210, ADR-0213). The requests ar
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlWritesAWebDavFolderOnSurlTests` holds one `[TestCategory("Integration")]` case per request above, each passing with the pinned build present.
-- [ ] Each case checks curl's exit code and the status, and that the content store holds what the sequence should leave, read back with the store's read operation.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `UpstreamCurlWritesAWebDavFolderOnSurlTests` holds one `[TestCategory("Integration")]` case per request above, each passing with the pinned build present.
+- [x] Each case checks curl's exit code and the status, and that the content store holds what the sequence should leave, read back with the store's read operation.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
