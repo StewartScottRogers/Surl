@@ -8,7 +8,7 @@ depends-on: [BL-2642]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2644 — Answer OTLP exports on the HTTP server with an empty Export*ServiceResponse
 
@@ -52,3 +52,4 @@ Stand-in: the sink is an interface the composition fills with the `otlp` store (
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: the order is login, fault and limit, routes, receiver, content store; the `400` and `413` bodies are a Status message in the request's encoding (the specification overrides ADR-0186 there), `415` and `405` keep ADR-0186's text; gzip and identity only, 16 MiB bound.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. The HTTP server answers OTLP exports on the three paths with 200 and the empty Export*ServiceResponse, 400/413 with a Status body, 415 and 405 with ADR-0186 text, over HTTP/1.1, HTTP/2 and HTTP/3, handing decoded exports to an IOtlpExportSink
