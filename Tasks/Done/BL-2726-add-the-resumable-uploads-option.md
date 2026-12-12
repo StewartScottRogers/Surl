@@ -8,7 +8,7 @@ depends-on: [BL-2725, BL-2814]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/ResumableUploadsOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2726 — Add the --resumable-uploads option
 
@@ -35,3 +35,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 decided: separate opt-in needing --allow-uploads, plus a lifetime option; criteria and depends-on (BL-2814) adjusted.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Options --resumable-uploads and --resumable-upload-lifetime added; Cli and Composition 100/100
