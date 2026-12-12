@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary/MasqueTunnelComposition.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2895 — Derive the MASQUE tunnel's allowed ranges from --proxy-allow-origin instead of the loopback default
 
@@ -32,3 +32,4 @@ BL-2883 (2026-12-12) wired `MasqueTunnelListeners` into `Surl.Composition` (`Mas
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. MASQUE CONNECT-IP and CONNECT-UDP follow --proxy-allow-origin (loopback only without it); startup warning names the widened ranges
