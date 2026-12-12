@@ -43,3 +43,4 @@ ADR-0227 decision 1: the handler seam is `IHttp2ExtendedConnectHandler` (a `Prot
 
 - 2026-12-11: Created.
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
+- 2026-12-12: Backlog -> Doing.

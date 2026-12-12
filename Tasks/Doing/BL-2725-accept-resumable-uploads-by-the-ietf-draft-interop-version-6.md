@@ -43,3 +43,4 @@ Oracle: specification (ADR-0210, ADR-0221): the draft revision ADR-0221 names (`
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 decided: draft -05 is interop 6; depends on BL-2816 for the 104; a creation PUT with Upload-Complete is an upload only with --resumable-uploads (a PUT without it is stored as before); added a criterion to verify the unverified points.
+- 2026-12-12: Backlog -> Doing.
