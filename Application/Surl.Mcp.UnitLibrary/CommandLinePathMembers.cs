@@ -37,6 +37,7 @@ internal static class CommandLinePathMembers
         new(nameof(SurlCommandLine.Shares), "--share", commandLine => commandLine.Shares.Select(share => share.Path)),
         new(nameof(SurlCommandLine.ControlTokenFile), "--control-token-file", commandLine => OneOrNone(commandLine.ControlTokenFile)),
         new(nameof(SurlCommandLine.ConfigFiles), "--config", commandLine => commandLine.ConfigFiles),
+        new(nameof(SurlCommandLine.OAuth2SigningKeyFile), "--oauth2-signing-key", commandLine => OneOrNone(commandLine.OAuth2SigningKeyFile)),
     ];
 
     /// <summary>
@@ -63,6 +64,14 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.OAuth2TokenPath),
         nameof(SurlCommandLine.OAuth2TokenLifetimeSeconds),
         nameof(SurlCommandLine.OAuth2AllowHttp),
+        nameof(SurlCommandLine.OAuth2PublicClients),
+        nameof(SurlCommandLine.OAuth2RedirectUris),
+        nameof(SurlCommandLine.OAuth2Users),
+        nameof(SurlCommandLine.OAuth2Issuer),
+        nameof(SurlCommandLine.OAuth2TokenFormat),
+        nameof(SurlCommandLine.OAuth2RefreshLifetimeSeconds),
+        nameof(SurlCommandLine.OAuth2AllowPlainPkce),
+        nameof(SurlCommandLine.OAuth2Seed),
         nameof(SurlCommandLine.WebDav),
         nameof(SurlCommandLine.DeliveredTo),
         nameof(SurlCommandLine.DnsTransports),

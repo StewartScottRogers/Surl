@@ -287,6 +287,28 @@ public sealed class OAuth2StoreOperationsTests
         Assert.IsEmpty(provider.Devices.List());
     }
 
+    [TestMethod]
+    public async Task ResetAsync_AProviderWithRefreshTokens_PublishesTheirChangesAndSpendsEveryOne()
+    {
+        var clock = new ManualTimeProvider();
+        var clients = new OAuth2ClientBook();
+        clients.Add("start", "start-secret");
+        var tokens = new OAuth2TokenBook(clock, new CryptographicProviderRandom());
+        var refreshTokens = new OAuth2RefreshTokenBook(clock, new CryptographicProviderRandom());
+        var made = new OpenIdProviderHost(new ClientCredentialsTokenEndpoint(clients, tokens, 3600, refreshTokens: refreshTokens), tokens);
+        await using var instance = TestStoreInstance.Create(additionalStoresOverEvents: [events => OAuth2StoreRegistration.For(made, events)]);
+        await using var subscription = instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        var issued = refreshTokens.Issue("start", "alice", null);
+        var written = Drain(subscription).Single();
+        await instance.Stores.ResetAsync(OAuth2, TestContext.CancellationToken);
+
+        Assert.AreEqual(StoreChange.Written, written.Change);
+        StringAssert.StartsWith(written.Name, "client/start/refresh/");
+        Assert.DoesNotContain(issued.Value, written.Name);
+        Assert.AreEqual(OAuth2RefreshOutcome.Invalid, refreshTokens.Redeem(issued.Value, "start", null).Outcome);
+    }
+
     private TestStoreInstance CreateWithDevices(out OpenIdProviderHost provider, out ManualTimeProvider clock)
     {
         clock = new ManualTimeProvider();

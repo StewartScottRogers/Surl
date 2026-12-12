@@ -32,4 +32,7 @@ internal sealed record ComposedAuthentication(
 
     /// <summary>The control endpoint's bearer token (ADR-0124 decision 7); <see langword="null"/> without <c>--control</c>.</summary>
     public Surl.Control.ControlToken? ControlToken { get; init; }
+
+    /// <summary>The key <c>--oauth2-signing-key</c> names, read before the lock (ADR-0211 decision 4); <see langword="null"/> without it.</summary>
+    public Surl.OpenIdProvider.OAuth2SigningKey? OAuth2SigningKey { get; init; }
 }

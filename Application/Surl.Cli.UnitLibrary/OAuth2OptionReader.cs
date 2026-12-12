@@ -125,26 +125,9 @@ internal static class OAuth2OptionReader
     }
 
     /// <summary>
-    /// Refuses the client just added when its id repeats an earlier one, then one past <see cref="MaxClients"/>.
-    /// </summary>
-    /// <param name="clients">Every client read so far, the newest last.</param>
-    /// <returns>The refusal reason, or <see langword="null"/>.</returns>
-    public static string? RefuseLatest(IReadOnlyList<OAuth2ClientCredential> clients)
-    {
-        if (clients.Count > MaxClients)
-        {
-            return TooManyClients;
-        }
-
-        var latest = clients[^1];
-        return clients.Take(clients.Count - 1).Any(client => string.Equals(client.Id, latest.Id, StringComparison.Ordinal))
-            ? DuplicateId
-            : null;
-    }
-
-    /// <summary>
-    /// Refuses a provider option given without a client, then a client on a plain <c>http</c> listen URL without
-    /// <c>--oauth2-allow-http</c>.
+    /// Refuses a provider option given without a client (<c>--oauth2-client</c> or <c>--oauth2-public-client</c>), then a
+    /// client on a plain <c>http</c> listen URL without <c>--oauth2-allow-http</c>, then the OpenID Connect options that cannot
+    /// work together (<see cref="OAuth2OpenIdOptionReader.RefuseCombination"/>).
     /// </summary>
     /// <param name="commandLine">The command line once it is read.</param>
     /// <param name="givenOptions">The long names of every option given.</param>
@@ -153,16 +136,16 @@ internal static class OAuth2OptionReader
     public static CommandLineFailure? RefuseCombination(
         SurlCommandLine commandLine, IReadOnlySet<string> givenOptions, IReadOnlyList<ListenUrl> listenUrls)
     {
-        if (commandLine.OAuth2Clients.Count == 0)
+        if (commandLine.OAuth2Clients.Count == 0 && commandLine.OAuth2PublicClients.Count == 0)
         {
-            return commandLine.OAuth2AllowHttp || givenOptions.Overlaps(["oauth2-token-path", "oauth2-token-lifetime"])
+            return commandLine.OAuth2AllowHttp || commandLine.OAuth2AllowPlainPkce || givenOptions.Overlaps(OAuth2OpenIdOptionReader.OptionsThatNeedAClient)
                 ? new CommandLineFailure(SurlExitCode.FailedInit, NeedsAClient)
                 : null;
         }
 
         return !commandLine.OAuth2AllowHttp && listenUrls.Any(listenUrl => listenUrl.Scheme == "http")
             ? new CommandLineFailure(SurlExitCode.FailedInit, NeedsSecureListener)
-            : null;
+            : OAuth2OpenIdOptionReader.RefuseCombination(commandLine);
     }
 
     private static bool IsPrintable(string text, int maxLength) =>

@@ -103,7 +103,8 @@ public static partial class SurlServerComposition
             Mqtt5DisconnectsAfterRetained = commandLine.Mqtt5DisconnectAfterRetained,
             Cookies = commandLine.Cookies,
             ResponseHeaders = ComposeResponseHeaders(commandLine),
-            OpenIdProvider = OAuth2Composition.Compose(commandLine, seams.TimeProvider),
+            OpenIdProvider = OAuth2Composition.Compose(
+                commandLine, seams.TimeProvider, authentication.OAuth2SigningKey, authentication.Policy.Settings.Accounts),
             WebDav = WebDavComposition.Compose(commandLine, contentStore),
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,

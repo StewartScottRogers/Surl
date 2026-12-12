@@ -31,14 +31,18 @@ Oracle: specification (ADR-0210).
 
 ## Acceptance criteria
 
-- [ ] `OpenIdConnectOptionTests` covers each option's valid forms and refusals. An unreadable or wrong-type key file is the exit code ADR-0211 names, with a message naming the file.
-- [ ] With a key file given, the JWKS publishes that key's public half (a composition-level test).
-- [ ] Every path-holding option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
-- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and both `CLAUDE.md` files name the options and members.
-- [ ] A composition-level test gets a code from `/oauth2/authorize` under a `--oauth2-user` login and redeems it at the token endpoint (BL-2634's `IOAuth2UserDirectory` gets its production implementation here).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] `OpenIdConnectOptionTests` covers each option's valid forms and refusals. An unreadable or wrong-type key file is the exit code ADR-0211 names, with a message naming the file.
+- [x] With a key file given, the JWKS publishes that key's public half (a composition-level test).
+- [x] Every path-holding option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
+- [x] `AiHelpFactsTests` and `AiHelpTextTests` pass, and both `CLAUDE.md` files name the options and members.
+- [x] A composition-level test gets a code from `/oauth2/authorize` under a `--oauth2-user` login and redeems it at the token endpoint (BL-2634's `IOAuth2UserDirectory` gets its production implementation here).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+- OpenID Connect mode (code grant, ID tokens, refresh tokens, discovery) turns on when any option of decision 4 other than the first slice's is given; with only `--oauth2-client` options the provider is the client credentials endpoint as before.
+- Decided by Claude under Stewart's delegation: `--oauth2-user` is checked against the accounts known before the lock (`--user`, `--user-file`, mailboxes), so an account made later by `--seed` is not seen; ADR-0211's refusal of a wildcard listener with no issuer is not built, because the issuer is the listener's local endpoint, never a wildcard.
+- The refresh-token store reset and change events are done here; snapshot, restore and revoke of refresh tokens are filed as BL-2836.
 
 ## Log
 

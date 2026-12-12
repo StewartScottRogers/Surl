@@ -115,6 +115,11 @@ public static class OAuth2StoreRegistration
             devices.Changed += change => PublishChange(events, change);
         }
 
+        if (provider.RefreshTokens is { } refreshTokens)
+        {
+            refreshTokens.Changed += change => PublishChange(events, change);
+        }
+
         return new DelegateStoreAdapter(
             Name,
             _ =>
@@ -122,6 +127,7 @@ public static class OAuth2StoreRegistration
                 provider.Clients.Reset();
                 provider.Tokens.Reset();
                 provider.Devices?.Reset();
+                provider.RefreshTokens?.Reset();
                 events.Publish(new StoreChangedEvent(Name, StoreChange.Reset, string.Empty, null, null));
                 return Task.CompletedTask;
             },

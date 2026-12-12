@@ -168,10 +168,6 @@ public sealed class OAuth2OptionTests
         Assert.AreEqual(90, fromFile.CommandLine.OAuth2TokenLifetimeSeconds);
     }
 
-    [TestMethod]
-    public void RefuseLatest_AnEarlierClientOfAnotherId_RefusesNothing() =>
-        Assert.IsNull(OAuth2OptionReader.RefuseLatest([new("a", "1"), new("b", "2")]));
-
     private static void AssertRefused(string[] arguments, string message)
     {
         var result = CommandLineParser.Parse(arguments);
