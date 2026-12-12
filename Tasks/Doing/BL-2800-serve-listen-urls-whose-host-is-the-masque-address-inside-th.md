@@ -22,12 +22,16 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 ## Acceptance criteria
 
-- [ ] `surl masque://0.0.0.0:4433/ http://10.78.0.1:80/` serves the HTTP server inside a CONNECT-IP tunnel and an `http` listen URL on loopback beside it (a test with the in-memory seam and a hand-written client).
-- [ ] A SYN to an inner port nobody serves is answered RST (a test).
-- [ ] The two kinds of listen URL share the instance's stores (a test: a file written over loopback is read inside the tunnel).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] `surl masque://0.0.0.0:4433/ http://10.78.0.1:80/` serves the HTTP server inside a CONNECT-IP tunnel and an `http` listen URL on loopback beside it (a test with the in-memory seam and a hand-written client).
+- [x] A SYN to an inner port nobody serves is answered RST (a test).
+- [x] The two kinds of listen URL share the instance's stores (a test: a file written over loopback is read inside the tunnel).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+- BL-2711's `TunnelListenerFactory` is tied to one tunnel, and a CONNECT-IP tunnel exists per session, so it was not generalised in `Surl.TunnelIp`; `MasqueTunnelListeners` (Masque library, no WireGuard reference) keeps a queue per bound port that every open session's `MasqueTunnelSession` (one `TunnelEndpoint` per proxy address) feeds. Nothing in `Surl.TunnelIp` changed.
+- Criteria 1 and 3 are proved at the library seam (`MasqueTunnelListenersTests`: hand-written TCP client over the in-memory tunnel stream; one store server serving a loopback `InMemoryConnection` and a tunnel connection). The command line `surl masque://... http://10.78.0.1:80/` and the instance's real stores need the composition: filed as BL-2880 (depends on BL-2797). UDP listen URLs inside the tunnel: BL-2879.
+- `MasqueProtocolServer` and `MasqueApplicationProtocol` gained optional `MasqueIpSettings` and `MasqueTunnelListeners` parameters (defaults keep today's behaviour). Measured: `Surl.Extended.Protocol.Masque.UnitLibrary` line 100, branch 100, worst CRAP 9.
 
 ## Log
 

@@ -30,6 +30,8 @@ public sealed class MasqueProtocolServer : IGracefulCutDatagramProtocolServer, I
     private readonly Func<MasqueServerCertificate?> certificateSource;
     private readonly IUdpOriginConnector connector;
     private readonly TimeSpan idleTimeout;
+    private readonly MasqueIpSettings? ipSettings;
+    private readonly MasqueTunnelListeners? tunnelListeners;
 
     /// <summary>Creates the server.</summary>
     /// <param name="authenticationPolicy">The policy every request's <c>Proxy-Authorization</c> is judged by.</param>
@@ -39,9 +41,18 @@ public sealed class MasqueProtocolServer : IGracefulCutDatagramProtocolServer, I
     /// </param>
     /// <param name="connector">Opens the outbound UDP flows; the allowed-target rule is its own.</param>
     /// <param name="idleTimeout">QUIC's <c>max_idle_timeout</c>; zero for none.</param>
+    /// <param name="ipSettings">The addresses and routes of a <c>connect-ip</c> tunnel; <see cref="MasqueIpSettings.Default"/> when <see langword="null"/>.</param>
+    /// <param name="tunnelListeners">The factory that serves listen URLs on the proxy address inside the tunnels (BL-2800), built from the same <paramref name="ipSettings"/>; null serves none.</param>
     public MasqueProtocolServer(
-        IAuthenticationPolicy authenticationPolicy, Func<MasqueServerCertificate?> certificateSource, IUdpOriginConnector connector, TimeSpan idleTimeout)
+        IAuthenticationPolicy authenticationPolicy,
+        Func<MasqueServerCertificate?> certificateSource,
+        IUdpOriginConnector connector,
+        TimeSpan idleTimeout,
+        MasqueIpSettings? ipSettings = null,
+        MasqueTunnelListeners? tunnelListeners = null)
     {
+        this.ipSettings = ipSettings;
+        this.tunnelListeners = tunnelListeners;
         ArgumentNullException.ThrowIfNull(authenticationPolicy);
         ArgumentNullException.ThrowIfNull(certificateSource);
         ArgumentNullException.ThrowIfNull(connector);
@@ -91,7 +102,7 @@ public sealed class MasqueProtocolServer : IGracefulCutDatagramProtocolServer, I
         };
         using var random = RandomNumberGenerator.Create();
         var pathPrefix = context.ListenUrl.Path ?? string.Empty;
-        var application = new StartedApplication(new MasqueApplicationProtocol(pathPrefix, authenticationPolicy, connector, context));
+        var application = new StartedApplication(new MasqueApplicationProtocol(pathPrefix, authenticationPolicy, connector, context, ipSettings, tunnelListeners));
 
         // Once the connection is served, cancelling the exchange is the HTTP/3 server's to answer; before then nothing is
         // served, and the flow loop is stopped at once.

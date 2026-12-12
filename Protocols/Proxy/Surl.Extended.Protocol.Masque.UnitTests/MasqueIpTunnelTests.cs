@@ -509,14 +509,15 @@ public sealed class MasqueIpTunnelTests
             IUdpOriginConnector? connector = null,
             TimeProvider? clock = null,
             CancellationToken connectionToken = default,
-            MasqueIpSettings? ipSettings = null)
+            MasqueIpSettings? ipSettings = null,
+            MasqueTunnelListeners? listeners = null)
         {
             var stop = CancellationTokenSource.CreateLinkedTokenSource(token, connectionToken);
             var run = new RunningTunnel(token, stop);
             var settings = ipSettings ?? MasqueIpSettings.Default;
             var scope = MasqueIpScope.TryCreate(target, ipProtocol, settings, out _)!;
             var provider = clock ?? new ManualTimeProvider(new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero));
-            run.Tunnel = new MasqueIpTunnel(run.Stream, connector ?? run.Origin, settings, scope, TimeSpan.FromSeconds(30), provider, run.Log);
+            run.Tunnel = new MasqueIpTunnel(run.Stream, connector ?? run.Origin, settings, scope, TimeSpan.FromSeconds(30), provider, run.Log, listeners);
             run.Running = run.Tunnel.RunAsync(stop.Token);
             return run;
         }
