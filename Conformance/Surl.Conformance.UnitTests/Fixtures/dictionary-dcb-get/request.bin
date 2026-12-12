@@ -1,0 +1,7 @@
+GET /pages/a.html HTTP/1.1
+Host: 127.0.0.1:18160
+User-Agent: curl/8.21.0
+Accept: */*
+Available-Dictionary: :AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=:
+Accept-Encoding: dcb
+

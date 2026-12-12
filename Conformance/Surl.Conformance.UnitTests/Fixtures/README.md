@@ -105,3 +105,14 @@ Every case used `-sS --http1.1 -o NUL`. Upstream curl has no Oblivious HTTP clie
 | `ohttp-keys-get` | `http://127.0.0.1:18150/gateway` | `GET /gateway`, `Host`, `User-Agent: curl/8.21.0`, `Accept: */*`, no body |
 | `ohttp-keys-well-known-get` | `http://127.0.0.1:18150/.well-known/ohttp-gateway` | the same head for the well-known path |
 | `ohttp-relay-post` | `-H "Content-Type: message/ohttp-req" --data-binary @request.bin http://127.0.0.1:18150/relay` | `POST /relay`, the same three fields, `Content-Type: message/ohttp-req`, `Content-Length: 100`, no `Expect`, the body unchanged |
+
+## Compression dictionary request fixtures (BL-2674)
+
+Recorded with `Record-CurlExchange.ps1 -Port 18160` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
+Every case used `-sS --http1.1 -D - -o NUL`. Upstream curl has no dictionary option and does not decode `dcb` or `dcz`; it can only fetch the dictionary, send `Available-Dictionary` and `Accept-Encoding` with `-H`, and write the encoded body as it came. `UpstreamCurlFetchesDictionaryCompressedAnswersFromSurlTests` checks curl sends these requests again (host and the hash replaced; the recorded hash is the 32 bytes `01` to `20`) and replays them over a socket.
+
+| Folder | Extra `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `dictionary-get` | `http://127.0.0.1:18160/site.dict` | `GET /site.dict`, `Host`, `User-Agent: curl/8.21.0`, `Accept: */*` |
+| `dictionary-dcb-get` | `-H "Available-Dictionary: :<base64>:" -H "Accept-Encoding: dcb" http://127.0.0.1:18160/pages/a.html` | `GET /pages/a.html`, the same three fields, then `Available-Dictionary` and `Accept-Encoding: dcb` as given, in that order |
+| `dictionary-dcz-get` | the same with `Accept-Encoding: dcz` | as `dictionary-dcb-get` with `dcz` |

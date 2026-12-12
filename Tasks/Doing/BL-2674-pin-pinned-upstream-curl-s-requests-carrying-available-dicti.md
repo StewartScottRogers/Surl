@@ -26,9 +26,9 @@ Oracle: the codings are judged by RFC 9842 (ADR-0210, ADR-0214). The requests ar
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlFetchesDictionaryCompressedAnswersFromSurlTests` holds the dictionary, `dcb` and `dcz` cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
-- [ ] Each case checks curl's exit code (0), `Content-Encoding`, `Vary`, and the decoded body.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `UpstreamCurlFetchesDictionaryCompressedAnswersFromSurlTests` holds the dictionary, `dcb` and `dcz` cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
+- [x] Each case checks curl's exit code (0), `Content-Encoding`, `Vary`, and the decoded body.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
