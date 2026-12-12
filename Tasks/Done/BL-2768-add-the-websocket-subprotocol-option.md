@@ -8,7 +8,7 @@ depends-on: [BL-2765, BL-2766, BL-2767]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/WsSubprotocolOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2768 — Add the WebSocket subprotocol option
 
@@ -36,3 +36,4 @@ ADR-0225 decision 3: `--ws-subprotocol <name>` (repeatable; `graphql-transport-w
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Built the option: `--ws-subprotocol <name>` (repeatable) and `--ws-subprotocol-required`, `WebSocketSubprotocolOptionReader` (Cli) and `WebSocketSubprotocolComposition` (Composition). Refusals exit 2: unknown name (names the three), `--ws-subprotocol` without a ws/wss listen URL, required without a subprotocol. The composition test sees a message published on the shared bus (the same bus `stomp://` uses, through `SeedPublishAsync`) arrive at a `v12.stomp` WebSocket subscriber, not through a second `stomp://` listener. Cli and Composition measured at 100% line and branch.
+- 2026-12-12: Doing -> Done. surl --ws-subprotocol <name> (repeatable) and --ws-subprotocol-required compose graphql-transport-ws, wamp.2.json and v12.stomp over the shared bus into the ws server
