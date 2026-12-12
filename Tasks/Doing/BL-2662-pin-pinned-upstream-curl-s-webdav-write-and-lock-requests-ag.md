@@ -45,3 +45,4 @@ Found 2026-12-11 on origin/factory/phase-1 (87a98e788): `HttpRequestAnswerer.Web
 - 2026-12-11: ADR-0213 (BL-2650) decided; depends also on BL-2786.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Doing -> Blocked. surl --webdav still answers MKCOL, DELETE, PROPPATCH, COPY, MOVE, LOCK, UNLOCK with 501: waiting on dispatch tasks BL-2821, BL-2855, BL-2858, BL-2859
+- 2026-12-12: Blocked -> Doing. BL-2821, BL-2855, BL-2857, BL-2858 and BL-2859 landed: surl --webdav now serves every write and lock method
