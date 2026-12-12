@@ -27,9 +27,11 @@ namespace Surl.Extended.Protocol.DnsQuery;
 /// <see cref="DnsOverHttpsCacheLifetime"/>. The DNS ID is echoed as sent.</item>
 /// <item>An HTTP/2 request whose <c>DATA</c> does not add up to its <c>content-length</c> is reset
 /// with <c>PROTOCOL_ERROR</c> (RFC 9113 section 8.1.1).</item>
+/// <item>Given an <see cref="ObliviousDohTarget"/>, it also serves <see cref="ObliviousConfigsPath"/> and answers a
+/// <c>POST</c> of <see cref="ObliviousMediaType"/> as an Oblivious DoH target (ADR-0222 decision 3).</item>
 /// </list>
 /// </remarks>
-public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandler
+public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandler
 {
     /// <summary>The one path answered (RFC 8484 section 4.1.1's).</summary>
     public const string Path = "/dns-query";
@@ -46,6 +48,7 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
     private readonly TimeProvider timeProvider;
     private readonly ExchangeContext? exchange;
     private readonly IHttpAuthenticationSession? authentication;
+    private readonly ObliviousDohTarget? obliviousTarget;
 
     /// <summary>
     /// Creates a DNS over HTTPS handler that answers from <paramref name="zones"/>, dating its
@@ -67,12 +70,16 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
     /// is answered <c>200</c> in place of the zones' answer. Given an <paramref name="authentication"/>
     /// session, it judges every request to <see cref="Path"/> by it before the method is looked at
     /// (<c>401</c> with the session's challenges, or <c>403</c>); <see langword="null"/> asks no login.
+    /// Given an <paramref name="obliviousTarget"/> it is also an Oblivious DoH target (ADR-0222; see
+    /// <see cref="ObliviousConfigsPath"/> and <see cref="ObliviousMediaType"/>); <see langword="null"/> serves none, and
+    /// the configs path is <c>404</c>.
     /// </summary>
-    public DnsOverHttpsHandler(DnsZoneSet zones, ExchangeContext exchange, bool allowZoneTransfer = false, IHttpAuthenticationSession? authentication = null)
+    public DnsOverHttpsHandler(DnsZoneSet zones, ExchangeContext exchange, bool allowZoneTransfer = false, IHttpAuthenticationSession? authentication = null, ObliviousDohTarget? obliviousTarget = null)
         : this(zones, (exchange ?? throw new ArgumentNullException(nameof(exchange))).TimeProvider, allowZoneTransfer)
     {
         this.exchange = exchange;
         this.authentication = authentication;
+        this.obliviousTarget = obliviousTarget;
     }
 
     /// <summary>Decides the answer to one DNS over HTTPS request, as the remarks say.</summary>
@@ -84,7 +91,8 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
         ArgumentNullException.ThrowIfNull(request);
 
         var target = request.Target.Split('?', 2);
-        if (target[0] != Path)
+        var isConfigsPath = obliviousTarget is not null && target[0] == ObliviousConfigsPath;
+        if (target[0] != Path && !isConfigsPath)
         {
             return Empty(request, HttpStatus.NotFound);
         }
@@ -96,6 +104,11 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
         if (authentication is not null && await authentication.JudgeAsync(new HttpAuthenticationRequest(request.Method, request.Target, IsWrite: false, request.Fields), cancellationToken) is { Outcome: not HttpAuthenticationOutcome.Proceed } verdict)
         {
             return Unauthenticated(request, verdict);
+        }
+
+        if (isConfigsPath)
+        {
+            return AnswerConfigs(request);
         }
 
         return await (request.Method switch
@@ -172,24 +185,31 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
 
     private async Task<HttpAnswer> AnswerPostAsync(HttpRequest request, CancellationToken cancellationToken)
     {
-        if (!IsDnsMessage(Field(request, "Content-Type")))
+        var contentType = Field(request, "Content-Type");
+        var isOblivious = obliviousTarget is not null && IsMediaType(contentType, ObliviousMediaType);
+        if (!isOblivious && !IsMediaType(contentType, MediaType))
         {
             return Empty(request, UnsupportedMediaType);
         }
 
-        if (request.Body.AnnouncedLength > MaxQueryLength)
+        var limit = isOblivious ? MaxObliviousMessageLength : MaxQueryLength;
+        if (request.Body.AnnouncedLength > limit)
         {
             return QueryTooLong();
         }
 
+        Func<HttpRequest, byte[], Task<HttpAnswer>> answerBody = isOblivious
+            ? (answered, body) => AnswerObliviousAsync(answered, body)
+            : (answered, body) => AnswerQueryAsync(answered, body);
+
         return request.Body.IsReadable
-            ? await ReadAndAnswerAsync(request, cancellationToken)
+            ? await ReadAndAnswerAsync(request, limit, answerBody, cancellationToken)
             : Refusal(HttpStatus.BadRequest);
     }
 
-    private async Task<HttpAnswer> ReadAndAnswerAsync(HttpRequest request, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> ReadAndAnswerAsync(HttpRequest request, int limit, Func<HttpRequest, byte[], Task<HttpAnswer>> answerBody, CancellationToken cancellationToken)
     {
-        using var buffer = new DnsOverHttpsQueryBuffer(MaxQueryLength);
+        using var buffer = new DnsOverHttpsQueryBuffer(limit);
         var outcome = request.Body.IsAnnounced
             ? await request.Body.CopyToAsync(buffer, cancellationToken)
             : HttpRequestBodyDiscardOutcome.Discarded;
@@ -200,7 +220,7 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
         }
 
         return outcome == HttpRequestBodyDiscardOutcome.Discarded
-            ? await AnswerQueryAsync(request, buffer.ToArray())
+            ? await answerBody(request, buffer.ToArray())
             : Refusal(HttpStatus.BadRequest);
     }
 
@@ -218,7 +238,7 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
         var (isDropped, answered) = await AnswerOverHttpAsync(query);
         if (isDropped)
         {
-            return new HttpAnswer(new HttpStatus(500, string.Empty), [], HttpAnswerBody.None, IsRefusal: true, LeavesRequestBodyUnread: false, DropsExchange: true);
+            return DroppedExchange();
         }
 
         if (answered is not { } response)
@@ -242,6 +262,9 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
             LeavesRequestBodyUnread: request.Body.IsAnnounced);
     }
 
+    private static HttpAnswer DroppedExchange() =>
+        new(new HttpStatus(500, string.Empty), [], HttpAnswerBody.None, IsRefusal: true, LeavesRequestBodyUnread: false, DropsExchange: true);
+
     private HttpAnswer Empty(HttpRequest request, HttpStatus status, IReadOnlyList<KeyValuePair<string, string>>? fields = null) =>
         new(status, [.. CommonFields(), .. fields ?? [], ContentLengthZero], HttpAnswerBody.None, IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);
 
@@ -261,8 +284,8 @@ public sealed class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2StreamHandl
     private static readonly KeyValuePair<string, string> ContentLengthZero = new("Content-Length", "0");
 
     // The media type before any parameter, compared without case (RFC 9110 section 8.3.1).
-    private static bool IsDnsMessage(string? contentType) =>
-        contentType is not null && string.Equals(contentType.Split(';')[0].Trim(), MediaType, StringComparison.OrdinalIgnoreCase);
+    private static bool IsMediaType(string? contentType, string mediaType) =>
+        contentType is not null && string.Equals(contentType.Split(';')[0].Trim(), mediaType, StringComparison.OrdinalIgnoreCase);
 
     private static string? Field(HttpRequest request, string name) =>
         request.Fields.FirstOrDefault(field => string.Equals(field.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
