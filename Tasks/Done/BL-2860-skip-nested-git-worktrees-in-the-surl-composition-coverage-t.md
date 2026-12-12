@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitTests/PeerDisclosureCoverageTests.cs, Application/Surl.Composition.UnitTests/LimitRefusalWriteDeadlineCoverageTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2860 — Skip nested git worktrees in the Surl.Composition coverage tests' repository scans
 
@@ -44,3 +44,4 @@ completed:
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Both coverage scans skip nested git worktrees; reproduced and fixed
