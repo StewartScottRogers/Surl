@@ -6,14 +6,16 @@ namespace Surl.Conformance.CurlPort;
 /// The command line of a libcurl WebSocket driver - <c>Run-LibcurlWebSocketScript.cs</c> (ADR-0071
 /// decision 10) and its Curl port twin <c>Run-CurlPortLibcurlWebSocketScript.cs</c> (ADR-0089 decision
 /// 1 (c)) - kept here so both drivers take the same arguments and the parsing is unit tested:
-/// <c>[--library &lt;path&gt;] [--recv-timeout &lt;ms&gt;] &lt;ws:// or wss:// URL&gt; &lt;step&gt; ...</c>, each step
+/// <c>[--library &lt;path&gt;] [--recv-timeout &lt;ms&gt;] [--header &lt;"Name: value"&gt;]... &lt;ws:// or wss:// URL&gt; &lt;step&gt; ...</c>, each step
 /// <c>recv</c>, <c>send:&lt;FLAGS&gt;:&lt;payload&gt;</c> or <c>send*&lt;count&gt;:&lt;FLAGS&gt;:&lt;payload&gt;</c>.
 /// </summary>
 /// <param name="LibraryPath">The library <c>--library</c> names, or <see langword="null"/> for the platform's pin.</param>
 /// <param name="ReceiveTimeout">How long a send or receive waits out <c>CURLE_AGAIN</c> (<c>--recv-timeout</c>, default 5000 ms).</param>
 /// <param name="Url">The WebSocket URL.</param>
 /// <param name="Steps">The steps, in order.</param>
-public sealed record LibcurlWebSocketScript(string? LibraryPath, TimeSpan ReceiveTimeout, string Url, IReadOnlyList<LibcurlWebSocketStep> Steps)
+/// <param name="Headers">The request headers <c>--header</c> gave, each <c>Name: value</c>, in order (CURLOPT_HTTPHEADER).</param>
+public sealed record LibcurlWebSocketScript(
+    string? LibraryPath, TimeSpan ReceiveTimeout, string Url, IReadOnlyList<LibcurlWebSocketStep> Steps, IReadOnlyList<string> Headers)
 {
     private const string RepeatedSend = "send*";
 
@@ -31,12 +33,16 @@ public sealed record LibcurlWebSocketScript(string? LibraryPath, TimeSpan Receiv
         var timeoutMilliseconds = 5000;
         string? url = null;
         var steps = new List<LibcurlWebSocketStep>();
+        var headers = new List<string>();
         for (var index = 0; index < args.Count; index++)
         {
             switch (args[index])
             {
                 case "--library":
                     libraryPath = ValueAfter(args, ref index);
+                    break;
+                case "--header":
+                    headers.Add(ValueAfter(args, ref index));
                     break;
                 case "--recv-timeout":
                     timeoutMilliseconds = PositiveNumber(ValueAfter(args, ref index), "--recv-timeout takes a positive number of milliseconds.");
@@ -57,7 +63,7 @@ public sealed record LibcurlWebSocketScript(string? LibraryPath, TimeSpan Receiv
 
         return url is null
             ? throw new FormatException("a ws:// or wss:// URL is required, followed by the steps.")
-            : new LibcurlWebSocketScript(libraryPath, TimeSpan.FromMilliseconds(timeoutMilliseconds), url, steps);
+            : new LibcurlWebSocketScript(libraryPath, TimeSpan.FromMilliseconds(timeoutMilliseconds), url, steps, headers);
     }
 
     /// <summary>

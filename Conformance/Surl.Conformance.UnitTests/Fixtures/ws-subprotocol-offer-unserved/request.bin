@@ -1,0 +1,10 @@
+GET / HTTP/1.1
+Host: 127.0.0.1:18773
+User-Agent: curl/8.21.0
+Accept: */*
+Upgrade: websocket
+Sec-WebSocket-Version: 13
+Sec-WebSocket-Key: y68QW38Y++b5mxDdPZBjbg==
+Sec-WebSocket-Protocol: mqtt
+Connection: Upgrade
+

@@ -154,3 +154,14 @@ Every case used `-sS --http1.1 -o NUL` and a URL under `http://127.0.0.1:18180/`
 | `upload-draft-patch-complete` | `-X PATCH -H "Upload-Draft-Interop-Version: 6" -H "Content-Type: application/partial-upload" -H "Upload-Offset: 4" -H "Upload-Complete: ?1" --data-binary @rest.bin <upload URL>` | the headers as given, `Content-Length: 6`, `456789` |
 
 Measured against a live `surl --allow-uploads --resumable-uploads` (not part of the recordings): curl exits 56 on the `PATCH` the `drop;after-received-bytes=4;command=PATCH` fault cuts.
+
+## WebSocket subprotocol upgrade request fixtures (BL-2771)
+
+Recorded with `Record-CurlExchange.ps1 -Port 18770` to `18773 -Raw` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt`, and the canned answer was a `101` (naming `v12.stomp` for the two that offered it; with `Sec-WebSocket-Accept` computed by the recorder) then a CLOSE frame. `request.bin` is `GET / HTTP/1.1` with `Host`, `User-Agent: curl/8.21.0`, `Accept: */*`, `Upgrade: websocket`, `Sec-WebSocket-Version: 13`, `Sec-WebSocket-Key`, [`Sec-WebSocket-Protocol`,] `Connection: Upgrade`. curl adds `Sec-WebSocket-Protocol` only when given `-H`. `UpstreamCurlNegotiatesAWebSocketSubprotocolWithSurlTests` checks curl sends these requests again (only the port and `Sec-WebSocket-Key` replaced) and replays them whole over a socket against `surl --ws-subprotocol`.
+
+| Fixture | curl arguments | `Sec-WebSocket-Protocol` in the request |
+|---|---|---|
+| `ws-subprotocol-offer-one` | `-sS -H "Sec-WebSocket-Protocol: v12.stomp" ws://...` | `v12.stomp` |
+| `ws-subprotocol-offer-two` | `-sS -H "Sec-WebSocket-Protocol: mqtt, v12.stomp" ws://...` | `mqtt, v12.stomp` |
+| `ws-subprotocol-offer-none` | `-sS ws://...` | none |
+| `ws-subprotocol-offer-unserved` | `-sS -H "Sec-WebSocket-Protocol: mqtt" ws://...` | `mqtt` |
