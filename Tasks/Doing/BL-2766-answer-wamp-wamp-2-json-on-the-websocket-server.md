@@ -24,12 +24,19 @@ Oracle: specification: the WAMP Basic Profile (wamp-proto.org): `HELLO` [1], `WE
 
 ## Acceptance criteria
 
-- [ ] `HELLO` gets `WELCOME` with a session id from the seeded source; `SUBSCRIBE` gets `SUBSCRIBED` and then each event ADR-0225 names as `EVENT` (tests).
-- [ ] A message before `HELLO`, and malformed JSON, each get `ABORT` or the close the profile prescribes, and `GOODBYE` is answered with `GOODBYE` (tests).
-- [ ] Each message received and sent is published on the event stream as ADR-0225 names it (a test).
+- [x] `HELLO` gets `WELCOME` with a session id from the seeded source; `SUBSCRIBE` gets `SUBSCRIBED` and then each event ADR-0225 names as `EVENT` (tests).
+- [x] A message before `HELLO`, and malformed JSON, each get `ABORT` or the close the profile prescribes, and `GOODBYE` is answered with `GOODBYE` (tests).
+- [x] Each message received and sent is published on the event stream as ADR-0225 names it (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Built `Surl.WebSocketSubprotocol.Wamp.UnitLibrary` (+ `.UnitTests`, 127 tests) from the WAMP Basic Profile text (wamp-proto.org
+`rfc/text/basic`). Where it differs from ADR-0225's first text is in that ADR's Log (BL-2766 entry): `REGISTER` is
+`not_authorized` and `UNREGISTER` `no_such_registration` (only `CALL` is `no_such_procedure`), protocol errors are `ABORT` then close
+1002 (1003 for binary), request ids are not forced sequential, ids come from `[1, 2^53]` via the seeded `IIdentifierRandom` passed to
+`WampSubprotocol`'s constructor (the seam's context is unchanged). Coverage measured with Measure-CodeQuality.ps1: 100% line, 100%
+branch, 0 failing members. ADR-0002 row and `ProtocolIsolationTests` entries added. Composition and the option are BL-2768.
 
 ## Log
 

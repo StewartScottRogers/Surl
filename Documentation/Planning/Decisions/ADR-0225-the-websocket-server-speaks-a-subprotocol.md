@@ -178,6 +178,34 @@ over `v12.stomp` and consume over `stomp://` or MQTT, or the reverse; `reset`, `
 
 ## Log
 
+- 2026-12-12 (BL-2766): built `wamp.2.json` (`Surl.WebSocketSubprotocol.Wamp.UnitLibrary`) after reading the WAMP specification's Basic Profile
+  (github.com/wamp-proto/wamp-proto, `rfc/text/basic`: Messages, Sessions, Publish and Subscribe, Building Blocks, URI reference, fetched
+  on this date). It differs from decision 4 in these places, and the library follows the text: (1) **`CALL` and `REGISTER` are not both
+  `no_such_procedure`**: that error is the dealer's answer to a `CALL` with nothing registered, so `CALL` gets it; `REGISTER` is
+  `wamp.error.not_authorized` (a register that is not allowed, which the text names), and `UNREGISTER` is
+  `wamp.error.no_such_registration` (no registration is ever active); a procedure that is not a URI is `wamp.error.invalid_uri` for all
+  three. (2) **Protocol errors** ("Protocol Errors") are `ABORT` with `wamp.error.protocol_violation` and then the transport is
+  dropped: the close is `1002`, and `1003` for a binary frame (decision 4's `1003`; "all WebSocket messages MUST BE of type text"),
+  never an `ERROR`. A client `ABORT` is not answered and closes `1000`. After `GOODBYE` is echoed (`wamp.close.goodbye_and_out`) the
+  connection closes `1000`: the session and the transport share a lifetime here. (3) **Session ids and publication ids are drawn from
+  `[1, 2^53]`** ("IDs", global scope) from the seeded `IIdentifierRandom`, which `WampSubprotocol` takes in its constructor rather than
+  from `WebSocketSubprotocolContext` (so no record the other subprotocols build changes); subscription ids come from the same
+  source, and a second `SUBSCRIBE` to a topic answers the existing id ("SUBSCRIBED" note). (4) **Request ids are not required to be
+  sequential** though "Protocol Errors" lists it: the text's own `SUBSCRIBE` example uses `713845233` as a first id, and a stand-in
+  that aborted on a test client's ids would be useless; an id must still be in `[1, 2^53]`. (5) **A publisher never receives its own
+  event** (`EVENT`) because subscriptions are made with the bus's no-local option. (6) **Bus refusals** map to the text's URIs:
+  access denied `wamp.error.not_authorized`, a bad topic `wamp.error.invalid_uri`, too large `wamp.error.payload_size_exceeded`, any
+  other (a full store, a subscription limit; the text names no URI) `wamp.error.authorization_failed`; an unacknowledged `PUBLISH` is
+  answered with nothing, as "PUBLISH" says. (7) **Topics** are loose URIs (no empty component, no `#`, no whitespace); each maps with
+  `AmqpTopicExchangeNames.ToCanonicalTopic`, so one holding `/` or `+` is `invalid_uri`; there are no wildcards (pattern subscription
+  is the Advanced Profile) and no retained replay (the Basic Profile sends only future events). (8) **Payloads**: a `PUBLISH`'s
+  `Arguments` list is the bus payload as written, its `ArgumentsKw` and the publication id travel as the headers `wamp-arguments-kw`
+  and `wamp-publication`, and a message another protocol published reaches a WAMP subscriber as the JSON array it already is, else as
+  one string argument, else (bytes that are not UTF-8) in WAMP's `\u0000`-and-Base64 binary convention. (9) **Redaction**: the Basic
+  Profile has no credential message; an `AUTHENTICATE` (Advanced Profile), answered `ABORT`, has its signature written as `"****"`.
+  `HELLO.Details.roles` is not required (a stand-in need not be strict about what a client announces). The fault session decision 5
+  mentions is still not in the seam's context; nothing in this library uses a fault rule.
+
 - 2026-12-12 (BL-2765): built `graphql-transport-ws` (`Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary`) after reading graphql-ws's
   `PROTOCOL.md` (fetched raw from `github.com/enisdenjo/graphql-ws`, master, on this date). It differs from decision 4 in these places,
   and the library follows the text: (1) **`PROTOCOL.md` has a single-result operation** (`query` and `mutation`: at most one `next`, then
