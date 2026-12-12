@@ -8,7 +8,7 @@ depends-on: [BL-2745]
 touches: [Cryptography/Surl.Cryptography.Voprf.UnitLibrary, Cryptography/Surl.Cryptography.Voprf.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2811 — Build VOPRF on P-384 in Surl.Cryptography.Voprf (RFC 9497, RFC 9380)
 
@@ -37,3 +37,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. VOPRF P384-SHA384 built and RFC 9497 A.4.2 / RFC 9380 J.2.1 vectors replayed; 100% line and branch
