@@ -8,7 +8,7 @@ depends-on: [BL-2800]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2882 — Serve datagram listen URLs on the MASQUE address inside the CONNECT-IP tunnel (UDP ports)
 
@@ -31,3 +31,4 @@ BL-2800 serves TCP only (MasqueTunnelListeners.StartDatagramListenerAsync refuse
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Datagram listen URLs on the MASQUE address are served inside CONNECT-IP tunnels as UDP ports (IPv4 and IPv6); Masque library 100% line and branch
