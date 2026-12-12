@@ -76,6 +76,9 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
     /// <summary>The OpenID provider <see cref="Http3ProtocolServer"/> is given; null gives it none.</summary>
     public OpenIdProviderHost? OpenIdProvider { get; set; }
 
+    /// <summary>The DPoP requirement the server is started with (ADR-0223); <see langword="null"/> for none.</summary>
+    public DpopRequirement? Dpop { get; set; }
+
     /// <summary>The WebDAV answerer <see cref="Http3ProtocolServer"/> is given; null gives it none.</summary>
     public Surl.WebDav.PropfindAnswerer? WebDav { get; set; }
 
@@ -124,7 +127,7 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
         if (ProtocolServerPolicy is { } policy)
         {
             Clock = Time;
-            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, WebDav = WebDav, EventStreams = EventStreams, OtlpReceiver = OtlpReceiver }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
+            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, Dpop = Dpop, WebDav = WebDav, EventStreams = EventStreams, OtlpReceiver = OtlpReceiver }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
             return Serving;
         }
 

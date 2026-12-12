@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\..\Foundation\Surl.Compression.UnitLibrary\Surl.Compression.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Foundation\Surl.Content.UnitLibrary\Surl.Content.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Foundation\Surl.Cookies.UnitLibrary\Surl.Cookies.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Dpop.UnitLibrary\Surl.Dpop.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Hpack.UnitLibrary\Surl.Hpack.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Http2.UnitLibrary\Surl.Http2.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Http3.UnitLibrary\Surl.Http3.UnitLibrary.csproj" />

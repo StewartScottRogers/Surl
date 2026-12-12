@@ -28,12 +28,12 @@ Oracle: specification (ADR-0210): RFC 9449 sections 7.1, 8, 9 and 12. BL-2744 pi
 
 ## Acceptance criteria
 
-- [ ] A request with `Authorization: DPoP <token>` and a valid proof is served `200` (a test).
-- [ ] A Bearer token, a missing proof, and a bad proof each get `401` with the `WWW-Authenticate` value ADR-0223 gives, checked byte for byte (tests).
-- [ ] With nonces on, the first request gets `use_dpop_nonce` and a `DPoP-Nonce`, and a retry with that nonce is served (a test).
-- [ ] A replayed proof is refused (a test).
-- [ ] Without the opt-in, Bearer works as before (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A request with `Authorization: DPoP <token>` and a valid proof is served `200` (a test).
+- [x] A Bearer token, a missing proof, and a bad proof each get `401` with the `WWW-Authenticate` value ADR-0223 gives, checked byte for byte (tests).
+- [x] With nonces on, the first request gets `use_dpop_nonce` and a `DPoP-Nonce`, and a retry with that nonce is served (a test).
+- [x] A replayed proof is refused (a test).
+- [x] Without the opt-in, Bearer works as before (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -41,3 +41,4 @@ Oracle: specification (ADR-0210): RFC 9449 sections 7.1, 8, 9 and 12. BL-2744 pi
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Built in Surl.Protocol.Http.UnitLibrary (DpopRequirement, DpopAuthenticationSession, HttpAuthenticationVerdict.ResponseFields); 24 tests in DpopServingTests; library measured 100% line, 100% branch, worst CRAP 10. Decisions in ADR-0223's Log.

@@ -285,6 +285,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public OpenIdProviderHost? OpenIdProvider { get; init; }
 
     /// <summary>
+    /// The DPoP requirement (ADR-0223): a token is taken only as <c>Authorization: DPoP</c> with a valid proof, and a Bearer token is
+    /// answered <c>401</c> <c>invalid_token</c>; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public DpopRequirement? Dpop { get; init; }
+
+    /// <summary>
     /// The WebDAV answerer (ADR-0213), asked after the routes and before the content store; <see langword="null"/> when
     /// <c>--webdav</c> is off, which leaves every answer unchanged.
     /// </summary>
@@ -305,7 +311,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     /// <param name="context">The exchange the redactor is for.</param>
     /// <returns>A redactor for that exchange alone.</returns>
     public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) =>
-        new HttpConnectionBytesRedactor(OpenIdProvider is null ? null : ClaimsTarget);
+        new HttpConnectionBytesRedactor(OpenIdProvider is null ? null : ClaimsTarget, Dpop is null ? null : DpopRequirement.WithheldFieldNames);
 
     private bool ClaimsTarget(string target) => OpenIdProvider!.Claims(HttpRequestAnswerer.RequestPath(target));
 
@@ -322,7 +328,8 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         ArgumentNullException.ThrowIfNull(context);
 
         var policySession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
-        var authenticationSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
+        var providerSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
+        var authenticationSession = Dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, Dpop, context);
         var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver), connection, context);
         if (connection.TlsSession is { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
         {

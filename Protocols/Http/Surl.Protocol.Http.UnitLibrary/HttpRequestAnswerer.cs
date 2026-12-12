@@ -92,7 +92,10 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
 
         if (verdict.Outcome != HttpAuthenticationOutcome.Proceed)
         {
-            return Task.FromResult(RefuseLogin(request, verdict.Outcome, verdict.WwwAuthenticateValues));
+            var refusal = RefuseLogin(request, verdict.Outcome, verdict.WwwAuthenticateValues);
+
+            // The session's own fields (DPoP-Nonce, ADR-0223) follow the WWW-Authenticate fields.
+            return Task.FromResult(verdict.ResponseFields is null ? refusal : refusal with { Fields = [.. refusal.Fields, .. verdict.ResponseFields] });
         }
 
         return verdict.BodyCheck is null

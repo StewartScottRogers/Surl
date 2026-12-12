@@ -44,6 +44,10 @@ namespace Surl.Protocol.Abstractions;
 /// header the request does not carry, a target with no path, a matching signature a fault refused)
 /// and a refused chunk signature, which <see cref="ChunkSignatures"/> answers.
 /// </param>
+/// <param name="ResponseFields">
+/// On a challenged or refused verdict, response fields the HTTP server adds after the <c>WWW-Authenticate</c> fields, such as
+/// DPoP's <c>DPoP-Nonce</c> (RFC 9449 section 9; ADR-0223 decision 6); <see langword="null"/> for none, which leaves the answer as it was.
+/// </param>
 public sealed record HttpAuthenticationVerdict(
     HttpAuthenticationOutcome Outcome,
     IReadOnlyList<string> WwwAuthenticateValues,
@@ -52,4 +56,5 @@ public sealed record HttpAuthenticationVerdict(
     IHttpRequestBodyCheck? BodyCheck = null,
     HttpAuthenticationRefusal? Refusal = null,
     IHttpChunkSignatureChain? ChunkSignatures = null,
-    AwsSigV4SignatureMismatch? SignatureMismatch = null);
+    AwsSigV4SignatureMismatch? SignatureMismatch = null,
+    IReadOnlyList<KeyValuePair<string, string>>? ResponseFields = null);
