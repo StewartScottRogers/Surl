@@ -101,6 +101,8 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.OhttpRelayInsecure),
         nameof(SurlCommandLine.OtlpReceiver),
         nameof(SurlCommandLine.OtlpPathPrefix),
+        nameof(SurlCommandLine.ResumableUploads),
+        nameof(SurlCommandLine.ResumableUploadLifetimeSeconds),
         nameof(SurlCommandLine.PrivacyPassIssuer),
         nameof(SurlCommandLine.PrivacyPassIssuerPath),
         nameof(SurlCommandLine.PrivacyPassIssuerName),

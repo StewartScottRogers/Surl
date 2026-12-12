@@ -131,6 +131,7 @@ public static partial class SurlServerComposition
             CompressionDictionaries = compressionDictionaries,
             Otlp = otlpTelemetry,
             OtlpReceiver = otlpReceiver,
+            ResumableUploads = ResumableUploadsComposition.Compose(commandLine),
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
             ObliviousDohTarget = ObliviousDohComposition.ComposeTarget(commandLine, authentication.ObliviousDohPrivateKey),

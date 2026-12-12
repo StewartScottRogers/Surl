@@ -22,11 +22,11 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] `ResumableUploadsOptionTests` covers both options, the `-K` lines and the refusals `option resumable-uploads: needs --allow-uploads` and `option resumable-upload-lifetime: needs --resumable-uploads`, with exit codes and texts.
-- [ ] The `uploads` store is registered when the option is on (BL-2814).
-- [ ] With the option, the composed HTTP servers accept resumable uploads. Without it, nothing changes, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
-- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+- [x] `ResumableUploadsOptionTests` covers both options, the `-K` lines and the refusals `option resumable-uploads: needs --allow-uploads` and `option resumable-upload-lifetime: needs --resumable-uploads`, with exit codes and texts.
+- [x] The `uploads` store is registered when the option is on (BL-2814).
+- [x] With the option, the composed HTTP servers accept resumable uploads. Without it, nothing changes, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
+- [x] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
 
 ## Notes
 

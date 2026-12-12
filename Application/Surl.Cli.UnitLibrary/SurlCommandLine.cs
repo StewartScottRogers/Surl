@@ -595,6 +595,18 @@ public sealed record SurlCommandLine
     /// </summary>
     public string? OtlpPathPrefix { get; init; }
 
+    /// <summary>
+    /// <c>--resumable-uploads</c>: the HTTP servers accept tus and IETF draft resumable uploads (ADR-0221 decision 2). Needs
+    /// <see cref="AllowUploads"/>. Off by default.
+    /// </summary>
+    public bool ResumableUploads { get; init; }
+
+    /// <summary>
+    /// <c>--resumable-upload-lifetime</c>: seconds an upload may lie untouched before it expires, 1 to 604800 (ADR-0221 decision 2);
+    /// <see langword="null"/> means the default of 3600. Needs <see cref="ResumableUploads"/>.
+    /// </summary>
+    public int? ResumableUploadLifetimeSeconds { get; init; }
+
     /// <summary>The paths of every <c>--require-private-token</c>, in command-line order, at most 64 (ADR-0224 decision 2). None by default.</summary>
     public IReadOnlyList<string> RequirePrivateTokenPaths { get; init; } = [];
 
