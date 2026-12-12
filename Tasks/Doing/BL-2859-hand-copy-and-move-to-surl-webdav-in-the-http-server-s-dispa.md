@@ -30,19 +30,21 @@ With `--webdav`, `COPY` and `MOVE` over HTTP/1.1, HTTP/2 and HTTP/3 reach the an
 
 ## Acceptance criteria
 
-- [ ] `HttpRequestAnswererTests.WebDav.cs`, over HTTP/1.1:
+- [x] `HttpRequestAnswererTests.WebDav.cs`, over HTTP/1.1:
   - a `COPY` of a file to a new `Destination` is `201`, and the copy is readable by `GET`;
   - `MOVE` removes the source;
   - `Overwrite: F` over an existing destination is `412`;
   - a cross-authority `Destination` is `502`;
   - and one `MOVE` test each over HTTP/2 and HTTP/3 shows the same dispatch serves them.
-- [ ] Without `--allow-uploads`, or without a login unless `--allow-anonymous`, both are refused as `PUT` is (tests).
-- [ ] A `MOVE` of a file locked in the shared `WebDavState`, without its token in `If`, is `423`, and the file stays (a test).
-- [ ] Each write publishes the content store's `StoreChangedEvent` with the exchange's ID (a test).
-- [ ] The WebDAV paragraph of `Protocols/Http/Surl.Protocol.Http.UnitLibrary/CLAUDE.md` names `COPY` and `MOVE` among the methods the server answers.
-- [ ] `dotnet build Protocols/Http/Surl.Protocol.Http.UnitTests -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [x] Without `--allow-uploads`, or without a login unless `--allow-anonymous`, both are refused as `PUT` is (tests).
+- [x] A `MOVE` of a file locked in the shared `WebDavState`, without its token in `If`, is `423`, and the file stays (a test).
+- [x] Each write publishes the content store's `StoreChangedEvent` with the exchange's ID (a test).
+- [x] The WebDAV paragraph of `Protocols/Http/Surl.Protocol.Http.UnitLibrary/CLAUDE.md` names `COPY` and `MOVE` among the methods the server answers.
+- [x] `dotnet build Protocols/Http/Surl.Protocol.Http.UnitTests -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
+
+COPY and MOVE go to Surl.WebDav CopyMoveAnswerer through the MKCOL/DELETE write path; Host field (else authority) is HostField; WebDavState optional. Allow order kept as the code had it (PUT, MKCOL, DELETE, COPY, MOVE, PROPFIND), which differs from ADR-0213 decision 2 text (DELETE before MKCOL). Coverage measured: Surl.Protocol.Http.UnitLibrary 100% line, 100% branch.
 
 ## Log
 
