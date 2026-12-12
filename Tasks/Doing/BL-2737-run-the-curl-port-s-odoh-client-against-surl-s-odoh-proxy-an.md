@@ -35,3 +35,4 @@ Oracle: ADR-0083's exception. DnsQuery is an extended server, so the Curl port's
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 decided the listener, options and event this test uses; criteria extended.
+- 2026-12-12: Backlog -> Doing.
