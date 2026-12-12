@@ -31,3 +31,4 @@ BL-2758 serves gRPC-Web over HTTP/2. At shutdown `Http2RequestStream` cuts every
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
