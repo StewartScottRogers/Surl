@@ -35,6 +35,8 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         ["Method"] = (json, value) => json with { Method = value },
         ["Authority"] = (json, value) => json with { Authority = value },
         ["Path"] = (json, value) => json with { Path = value },
+        ["Field"] = (json, value) => json with { Field = value },
+        ["File"] = (json, value) => json with { File = value },
     };
 
     private static readonly Dictionary<string, Func<ControlEventJson, IReadOnlyList<string>?, ControlEventJson>> TextListMembers = new(StringComparer.Ordinal)
@@ -59,6 +61,7 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         ["BytesFromClient"] = (json, value) => json with { BytesFromClient = value },
         ["BytesToClient"] = (json, value) => json with { BytesToClient = value },
         ["Status"] = (json, value) => json with { Status = value },
+        ["RuleNumber"] = (json, value) => json with { RuleNumber = (int?)value },
     };
 
     private static readonly Dictionary<string, Func<ControlEventJson, bool, ControlEventJson>> FlagMembers = new(StringComparer.Ordinal)

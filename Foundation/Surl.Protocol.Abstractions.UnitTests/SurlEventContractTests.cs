@@ -15,6 +15,7 @@ public sealed class SurlEventContractTests
         CollectionAssert.AreEqual(
             new[]
             {
+                nameof(ClientHintRuleAppliedEvent),
                 nameof(ConsumerGroupChangedEvent),
                 nameof(CookieReceivedEvent),
                 nameof(ExchangeBytesEvent),

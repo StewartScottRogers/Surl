@@ -26,6 +26,7 @@ public sealed class ControlEventMemberWriterTests
         new TunnelSessionEvent(8, "wireguard", "a2V5", TunnelSessionEvent.Established, 1, 2, 3, 4),
         new MasqueTunnelEvent(8, MasqueTunnelEvent.ConnectIp, "10.0.0.1 any", MasqueTunnelEvent.Closed, 1, 2, 3, 4),
         new ObliviousDnsEvent(8, ObliviousDnsEvent.Target, "a.test", "A", "NOERROR", "t.test", "/dns-query", 200),
+        new ClientHintRuleAppliedEvent(8, "http", "/", 1, "f", "v", "/a"),
         new ObliviousRequestEvent(8, "http", "https", "GET", "a.test", "/x", 200),
     ];
 
@@ -95,6 +96,18 @@ public sealed class ControlEventMemberWriterTests
         Assert.AreEqual("sent", json.Direction);
         Assert.AreEqual(2, json.ByteCount);
         Assert.IsFalse(json.IsCut);
+    }
+
+    [TestMethod]
+    public void Number_RuleNumberWithAValueOrNull_WritesItOrLeavesItNull()
+    {
+        var writer = new ControlEventMemberWriter(new ControlEventJson { Sequence = 1, At = "t", Kind = "k" });
+
+        writer.Number("RuleNumber", 2);
+        Assert.AreEqual(2, writer.Written.RuleNumber);
+
+        writer.Number("RuleNumber", null);
+        Assert.IsNull(writer.Written.RuleNumber);
     }
 
     [TestMethod]
