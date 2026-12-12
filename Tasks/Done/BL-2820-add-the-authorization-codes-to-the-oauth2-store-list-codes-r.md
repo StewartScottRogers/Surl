@@ -8,7 +8,7 @@ depends-on: [BL-2634]
 touches: [Application/Surl.Composition.Stores.UnitLibrary/OAuth2StoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/OAuth2StoreOperationsTests.cs, Protocols/Http/Surl.OpenIdProvider.UnitLibrary/OAuth2CodeBook.cs, Protocols/Http/Surl.OpenIdProvider.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2820 — Add the authorization codes to the oauth2 store: list_codes, reset and snapshot
 
@@ -38,3 +38,4 @@ Code book gained Changed, Snapshot and Restore; the store gained list_codes and 
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. oauth2 store lists authorization codes (list_codes); reset drops them, snapshot and restore carry hash and remaining lifetime, events never carry a value
