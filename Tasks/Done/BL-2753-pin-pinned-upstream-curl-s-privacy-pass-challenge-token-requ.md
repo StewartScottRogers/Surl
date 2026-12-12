@@ -8,7 +8,7 @@ depends-on: [BL-2750]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlRedeemsAPrivateTokenAtSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2753 — Pin pinned upstream curl's Privacy Pass challenge, token request and redemption against surl
 
@@ -41,3 +41,4 @@ Pinned curl 8.21.0 (win-x64 reference, SHA-256 0E773709...8778) has no Privacy P
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0224 (BL-2745): confirmed with no change to the criteria: the three requests are `curl -i`, `--data-binary @request.bin` with `Content-Type: application/private-token-request`, and `-H "Authorization: PrivateToken token=..."`; the key comes from `--privacy-pass-seed` so the test's signer matches the directory.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Pinned curl 8.21.0 runs the Privacy Pass challenge, directory, token request and redemption (200, then 401 replay) against surl; 7 Integration tests
