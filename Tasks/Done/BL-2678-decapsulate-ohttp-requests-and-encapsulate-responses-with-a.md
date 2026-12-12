@@ -8,7 +8,7 @@ depends-on: [BL-2676, BL-2677]
 touches: [Protocols/Http/Surl.ObliviousHttp.UnitLibrary, Protocols/Http/Surl.ObliviousHttp.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2678 — Decapsulate OHTTP requests and encapsulate responses with a key configuration (RFC 9458 sections 3 and 4)
 
@@ -44,3 +44,4 @@ Oracle: specification (ADR-0210). The test vector is RFC 9458 Appendix A's compl
 - 2026-12-11: ADR-0215 decisions 2, 5, 8 and 9: the key configuration has key id 1, KEM 0x0020 and both AEADs (0x0001, 0x0003), as Appendix A; named results UnknownKeyId, UnsupportedSuite, TruncatedMessage, OpenFailed, MalformedBinaryHttp and TooLarge; adds IOhttpRandom (cryptographic, and HMAC-SHA256 counter-mode seeded by --ohttp-seed, one stream per label) for the key and response nonces.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Done: RFC 9458 Appendix A key configuration, request open and response seal match byte for byte. Measured Surl.ObliviousHttp.UnitLibrary 100% line, 100% branch, worst CRAP 10. HpkeAeadCipher made public (response AEAD); BinaryHttpReader now accepts a known-length request ending after its control data (Appendix A's request).
+- 2026-12-12: Doing -> Done. RFC 9458 Appendix A key configuration, request and response replay byte for byte; library measured 100% line and branch
