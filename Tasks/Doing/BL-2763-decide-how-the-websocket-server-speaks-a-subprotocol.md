@@ -40,13 +40,13 @@ Oracle:
 
 ## Acceptance criteria
 
-- [ ] `ADR-0225-the-websocket-server-speaks-a-subprotocol.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0225-the-websocket-server-speaks-a-subprotocol.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the seam and where each subprotocol lives;
   - the option's name and grammar (which subprotocols are offered; none by default);
   - what is answered when the client offers none the server serves (no `Sec-WebSocket-Protocol` in the `101`, per RFC 6455).
-- [ ] For each subprotocol, the ADR decides what the server answers and where the events it sends come from: a file, the message bus, or a store the test seeds.
-- [ ] Stand-in: what the event stream shows (subprotocol chosen, each message), the shared store for STOMP, reset, and the faults that apply.
-- [ ] The ADR names the `SurlServerOptions` members (WebSocket echo and subprotocols), `start_server`'s reach, and the `websocket` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
+- [x] For each subprotocol, the ADR decides what the server answers and where the events it sends come from: a file, the message bus, or a store the test seeds.
+- [x] Stand-in: what the event stream shows (subprotocol chosen, each message), the shared store for STOMP, reset, and the faults that apply.
+- [x] The ADR names the `SurlServerOptions` members (WebSocket echo and subprotocols), `start_server`'s reach, and the `websocket` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
 
