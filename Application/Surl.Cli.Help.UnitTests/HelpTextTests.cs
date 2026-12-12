@@ -415,6 +415,7 @@ public sealed class HelpTextTests
             Row(38, "-m, --max-time <seconds>", "Longest time one exchange may take"),
             Row(38, "    --mqtt-hold-subscription <count>", "Hold a subscribe open for live publishes"),
             Row(38, "    --mqtt5-disconnect-after-retained", "End a subscribe after retained messages"),
+            Row(38, "    --named-pipe <name>", "Listen on a Windows named pipe"),
             Row(38, "    --oauth2-allow-http", "Serve OAuth 2.0 on plain http (warns)"),
             Row(38, "    --oauth2-allow-plain-pkce", "Accept the plain PKCE method (warns)"),
             Row(38, "    --oauth2-client <id:secret>", "Add an OAuth 2.0 client (repeatable)"),
@@ -1103,6 +1104,7 @@ public sealed class HelpTextTests
             Row(37, "-K, --config <file>", "Read options from a file (repeatable)"),
             Row(37, "-h, --help <subject>", "Get help for commands"),
             Row(37, "-M, --manual", "Display the full manual"),
+            Row(37, "    --named-pipe <name>", "Listen on a Windows named pipe"),
             Row(37, "    --unix-socket <path>", "Listen on a Unix domain socket file"),
             Row(37, "    --url <listen URL>", "Add a listen URL (repeatable)"),
             Row(37, "-V, --version", "Show version number and quit"));

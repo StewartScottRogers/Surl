@@ -22,5 +22,11 @@ public static partial class AiHelpExamples
             ["Listening on http://localhost:80/ over unix://surl.sock"],
             [],
             ["curl --unix-socket surl.sock http://localhost/"]),
+        Refused(
+            "surl",
+            "A named pipe and a Unix socket together",
+            ["--named-pipe", "surl-test", "--unix-socket", "surl.sock", "http://localhost/"],
+            ["surl: option --named-pipe: cannot be used with --unix-socket", "surl: " + CommandLineFailure.TryHelpLine],
+            SurlExitCode.FailedInit),
     ];
 }

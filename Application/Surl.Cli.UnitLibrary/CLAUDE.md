@@ -156,11 +156,15 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   (a `ControlProtocolServer` over a `ComposedControlTarget`).
 - Unix domain sockets (ADR-0094 decisions 1 and 2, BL-548): `--unix-socket <path>` and
   `--abstract-unix-socket <name>` (category `surl`) set `SurlCommandLine.UnixSocket`, the last
-  one winning. Once the whole line is read `UnixSocketCombination` refuses, in order, a
-  `-x`/`--proxy` listen URL (`RefuseProxy`), then (`Refuse`) a second listen URL, a UDP scheme (`tftp`,
+  one winning. Once the whole line is read `StreamEndpointCombination` (shared with `--named-pipe`) refuses, in order, a
+  Unix socket and a named pipe together, a `-x`/`--proxy` listen URL, a second listen URL, a UDP scheme (`tftp`,
   `coap`, `coaps`, `dns`) and `--http3`, each `option --<name>: <reason>` with exit 2 and the try-help
-  line; `Apply` then sets the socket on the one listen URL's `ListenUrl.UnixSocket`. Binding it, and the
+  line; `Apply` then sets the endpoint on the one listen URL's `ListenUrl.UnixSocket` or `ListenUrl.NamedPipe`. Binding it, and the
   45 refusals, are `Surl.Networking`'s.
+- Windows named pipe (ADR-0217 decisions 1 and 3, BL-2838): `--named-pipe <name>` (category `surl`, `OptionArgumentReader.NamedPipeName`,
+  read by `NamedPipeAddress.TryCreate`, so its refusal reasons are the address's) sets `SurlCommandLine.NamedPipe`, the last one winning,
+  and is read and refused on every platform. Only the binding is Windows-only. Serving it is composed by BL-2839; until then `Surl.Composition`
+  does not look at `ListenUrl.NamedPipe`.
 - TLS-SRP (ADR-0122 decision 6 and Amendments 2, 4 and 6, BL-567), category `tls` (and `auth` for all but
   `--tlsauthtype`): `--tlsauthtype <SRP>` (`OptionArgumentReader.TlsAuthenticationTypeWord`, any case,
   into `TlsAuthenticationType`), `--tlsuser <name>` (`SrpUserName` reading), `--tlspassword <password>`

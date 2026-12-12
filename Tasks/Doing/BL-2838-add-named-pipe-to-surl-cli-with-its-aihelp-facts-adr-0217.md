@@ -22,9 +22,14 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 ## Acceptance criteria
 
-- [ ] The completeness tests of --aihelp pass; the refusals pass on every platform.
+- [x] The completeness tests of --aihelp pass; the refusals pass on every platform.
 
 ## Notes
+
+- `StreamEndpointCombination` replaces `UnixSocketCombination` (one check for `--unix-socket`, `--abstract-unix-socket` and `--named-pipe`); `NamedPipeAddress.TryCreate` supplies the refusal reasons.
+- Help category `surl`, as `--unix-socket` (the ADR also names `security`; recorded in BL-2839's Notes). `Surl.Mcp` `MembersWithoutPaths` gained `NamedPipe` (a name is not a path); `start_server`'s reach is BL-2840.
+- Not done here, filed into BL-2839's Notes: the exit-45 and `*` examples, and the start wiring. The prose says plainly that the start does not yet bind the pipe.
+- Added one example (a pipe with a Unix socket, exit 2) because every other one needs the status line.
 
 ## Log
 

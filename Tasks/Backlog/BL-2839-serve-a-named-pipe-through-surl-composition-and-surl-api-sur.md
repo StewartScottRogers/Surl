@@ -26,6 +26,12 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 ## Notes
 
+Left for this task by BL-2838 (they are true only once the start is wired):
+- Until this task lands, `--named-pipe` is read and checked but `Surl.Composition` and the listener factory ignore `ListenUrl.NamedPipe`, so a command line with it listens on TCP. Make the start refuse or serve it.
+- Remove the sentence in `AiHelpProse.ListenUrls` ("Starting a listener on the pipe is not yet wired ...") and the "composed by BL-2839" lines in `Surl.Cli.UnitLibrary/CLAUDE.md`.
+- Add the `AiHelpExamples` entries ADR-0217 decision 10 asks for: one refused off Windows with exit 45, one showing the `*` name (they need the status line and the bind refusal, so they could not be written truthfully in BL-2838).
+- BL-2838 gave `--named-pipe` the help category `surl` only, as `--unix-socket` has (ADR-0217 decision 1 also says `security`; `--unix-socket` is not in it); add `security` for both or neither if wanted.
+
 ## Log
 
 - 2026-12-11: Created.

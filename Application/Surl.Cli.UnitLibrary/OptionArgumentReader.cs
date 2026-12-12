@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Authentication;
 using Surl.Output;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Cli;
 
@@ -153,6 +154,15 @@ internal static class OptionArgumentReader
     /// </summary>
     public static readonly OptionArgumentReading<string> AbstractSocketName =
         new(ReadPath, new("abstract socket name", "any non-empty text, without the leading NUL"));
+
+    /// <summary>
+    /// <c>--named-pipe</c>'s argument (ADR-0217, decision 1): a pipe name, bare or with its <c>\\.\pipe\</c> prefix,
+    /// or <c>*</c> for a name <c>surl</c> chooses, read as <see cref="NamedPipeAddress.TryCreate"/> reads it.
+    /// </summary>
+    public static readonly OptionArgumentReading<NamedPipeAddress> NamedPipeName =
+        new(ReadNamedPipeName, new("pipe name", "1 to 256 characters, no backslash, slash or control character, bare or after \\\\.\\pipe\\; * for a name surl chooses"));
+
+    private static readonly NamedPipeAddress ChosenNamedPipe = new(NamedPipeAddress.ChosenName);
 
     /// <summary><see cref="ReadText"/> and its argument type (ADR-0046 decision 5).</summary>
     public static readonly OptionArgumentReading<string> Text =
@@ -314,6 +324,17 @@ internal static class OptionArgumentReader
     {
         value = argument;
         return argument.Length == 0 ? Blank : null;
+    }
+
+    /// <summary>Reads <c>&lt;name&gt;</c> of <c>--named-pipe</c> (ADR-0217, decision 1).</summary>
+    /// <param name="argument">The argument as given.</param>
+    /// <param name="value">The pipe's address; <see cref="ChosenNamedPipe"/> when refused.</param>
+    /// <returns>The refusal reason, or <see langword="null"/>.</returns>
+    public static string? ReadNamedPipeName(string argument, out NamedPipeAddress value)
+    {
+        NamedPipeAddress.TryCreate(argument, out var address, out var refusalReason);
+        value = address ?? ChosenNamedPipe;
+        return refusalReason;
     }
 
     /// <summary>Reads <c>&lt;version&gt;</c>: exactly <c>1.0</c>, <c>1.1</c>, <c>1.2</c> or <c>1.3</c>.</summary>
