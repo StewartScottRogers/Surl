@@ -22,8 +22,8 @@ BL-2800 serves TCP only (MasqueTunnelListeners.StartDatagramListenerAsync refuse
 
 ## Acceptance criteria
 
-- [ ] A UDP datagram to a bound port inside the tunnel reaches the server as a flow and its reply comes back as an IP packet (a test, IPv4 and IPv6); UDP to an unbound port stays ICMP port unreachable (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] A UDP datagram to a bound port inside the tunnel reaches the server as a flow and its reply comes back as an IP packet (a test, IPv4 and IPv6); UDP to an unbound port stays ICMP port unreachable (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
 

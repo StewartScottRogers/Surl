@@ -233,17 +233,6 @@ public sealed class MasqueTunnelListenersTests
     }
 
     [TestMethod]
-    public async Task StartDatagramListener_OnTheProxyAddress_IsRefused()
-    {
-        var listeners = Create();
-
-        var failure = await Assert.ThrowsExactlyAsync<ListenerBindException>(
-            async () => await listeners.StartDatagramListenerAsync(new ListenUrl("tftp", "10.78.0.1", 69), CancellationToken.None));
-
-        Assert.AreEqual(ListenerBindFailure.AddressNotAvailable, failure.Failure);
-    }
-
-    [TestMethod]
     public async Task Members_NullArguments_Throw()
     {
         var listeners = Create();

@@ -12,8 +12,8 @@ namespace Surl.Extended.Protocol.Masque;
 /// applies that rule by address and starts every other listen URL through the socket factory. Unlike the WireGuard peer, which is one tunnel,
 /// the instance has a tunnel for each CONNECT-IP session, so a bound port is a queue that every open session's endpoint feeds
 /// (<see cref="MasqueTunnelSession"/>) and a session that opens later listens on every port already bound. Port 0 takes the lowest free
-/// port from <see cref="FirstEphemeralPort"/> up. TCP only: a datagram listen URL on the proxy address is refused, and UDP to the proxy
-/// address is answered as before (BL-2800 files its datagram listeners separately).
+/// port from <see cref="FirstEphemeralPort"/> up. A datagram listen URL on the proxy address (BL-2882) binds a UDP port, a port space of its own, in the same way: a queue of
+/// flows, one for each inner address and port that sends to it, which every open session feeds.
 /// </summary>
 public sealed class MasqueTunnelListeners : IListenerFactory
 {
@@ -29,6 +29,7 @@ public sealed class MasqueTunnelListeners : IListenerFactory
     private readonly ITlsStreamUpgrader? tlsUpgrader;
     private readonly Lock gate = new();
     private readonly Dictionary<(IPAddress Address, ushort Port), BoundPort> bound = [];
+    private readonly Dictionary<(IPAddress Address, ushort Port), BoundDatagramPort> boundDatagram = [];
     private readonly List<MasqueTunnelSession> sessions = [];
 
     /// <summary>Creates the factory of an instance.</summary>
@@ -64,11 +65,7 @@ public sealed class MasqueTunnelListeners : IListenerFactory
         var address = addresses.Single(candidate => candidate.Equals(IPAddress.Parse(listenUrl.Host)));
         lock (gate)
         {
-            var port = listenUrl.Port != 0 ? (ushort)listenUrl.Port : NextFreePort(listenUrl, address);
-            if (bound.ContainsKey((address, port)))
-            {
-                throw new ListenerBindException(listenUrl, new IPEndPoint(address, port), ListenerBindFailure.AddressInUse, null);
-            }
+            var port = ClaimPort(listenUrl, address, bound.ContainsKey);
 
             var boundUrl = listenUrl.WithBoundPort(port);
             var entry = new BoundPort(boundUrl);
@@ -84,11 +81,29 @@ public sealed class MasqueTunnelListeners : IListenerFactory
     }
 
     /// <inheritdoc />
-    /// <exception cref="ListenerBindException">Always: a datagram listen URL on the proxy address is not served, and a host that is not the proxy address is not this factory's.</exception>
     public ValueTask<IDatagramListener> StartDatagramListenerAsync(ListenUrl listenUrl, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(listenUrl);
-        throw new ListenerBindException(listenUrl, null, ListenerBindFailure.AddressNotAvailable, null);
+        if (!IsTunnelHost(listenUrl.Host))
+        {
+            throw new ListenerBindException(listenUrl, null, ListenerBindFailure.AddressNotAvailable, null);
+        }
+
+        var address = addresses.Single(candidate => candidate.Equals(IPAddress.Parse(listenUrl.Host)));
+        lock (gate)
+        {
+            var port = ClaimPort(listenUrl, address, boundDatagram.ContainsKey);
+            var boundUrl = listenUrl.WithBoundPort(port);
+            var entry = new BoundDatagramPort();
+            boundDatagram[(address, port)] = entry;
+            foreach (var session in sessions)
+            {
+                session.ListenDatagrams(address, port, entry);
+            }
+
+            return ValueTask.FromResult<IDatagramListener>(
+                new MasqueTunnelDatagramListener(boundUrl, new IPEndPoint(address, port), entry, () => UnbindDatagramsAsync(address, port)));
+        }
     }
 
     /// <summary>Whether a TCP port is bound on <paramref name="address"/>: until one is, TCP to the proxy address is refused as it was before BL-2800.</summary>
@@ -99,6 +114,17 @@ public sealed class MasqueTunnelListeners : IListenerFactory
         lock (gate)
         {
             return bound.Keys.Any(key => key.Address.Equals(address));
+        }
+    }
+
+    /// <summary>Whether a UDP port is bound on <paramref name="address"/>: until one is, the tunnel answers UDP to the proxy address with ICMP port unreachable itself.</summary>
+    /// <param name="address">A proxy address.</param>
+    /// <returns><see langword="true"/> when some datagram listen URL serves a port of it.</returns>
+    internal bool IsServingDatagramsOn(IPAddress address)
+    {
+        lock (gate)
+        {
+            return boundDatagram.Keys.Any(key => key.Address.Equals(address));
         }
     }
 
@@ -113,6 +139,11 @@ public sealed class MasqueTunnelListeners : IListenerFactory
             foreach (var ((address, port), entry) in bound)
             {
                 session.Listen(address, port, entry, tlsUpgrader);
+            }
+
+            foreach (var ((address, port), entry) in boundDatagram)
+            {
+                session.ListenDatagrams(address, port, entry);
             }
 
             sessions.Add(session);
@@ -134,11 +165,20 @@ public sealed class MasqueTunnelListeners : IListenerFactory
         await session.DisposeAsync();
     }
 
-    private ushort NextFreePort(ListenUrl listenUrl, IPAddress address)
+    // A named port must be free; port 0 takes the lowest free one from FirstEphemeralPort. TCP and UDP ports are separate spaces.
+    private static ushort ClaimPort(ListenUrl listenUrl, IPAddress address, Func<(IPAddress, ushort), bool> isTaken)
     {
+        if (listenUrl.Port != 0)
+        {
+            var named = (ushort)listenUrl.Port;
+            return isTaken((address, named))
+                ? throw new ListenerBindException(listenUrl, new IPEndPoint(address, named), ListenerBindFailure.AddressInUse, null)
+                : named;
+        }
+
         for (var port = (int)FirstEphemeralPort; port <= ushort.MaxValue; port++)
         {
-            if (!bound.ContainsKey((address, (ushort)port)))
+            if (!isTaken((address, (ushort)port)))
             {
                 return (ushort)port;
             }
@@ -165,6 +205,33 @@ public sealed class MasqueTunnelListeners : IListenerFactory
         {
             waiting.Abort();
         }
+    }
+
+    // Every session stops feeding the port before its queue is completed, so no flow arrives after the drain.
+    private async ValueTask UnbindDatagramsAsync(IPAddress address, ushort port)
+    {
+        BoundDatagramPort entry;
+        List<Task> stops;
+        lock (gate)
+        {
+            entry = boundDatagram[(address, port)];
+            boundDatagram.Remove((address, port));
+            stops = [.. sessions.Select(session => session.StopListeningDatagramsAsync(address, port))];
+        }
+
+        await Task.WhenAll(stops);
+        entry.Flows.Writer.TryComplete();
+        while (entry.Flows.Reader.TryRead(out var waiting))
+        {
+            await waiting.DisposeAsync();
+        }
+    }
+
+    /// <summary>A datagram listen URL's port on a proxy address: the queue of the flows every session's endpoint opened for it.</summary>
+    internal sealed class BoundDatagramPort
+    {
+        /// <summary>The opened flows not yet taken by the server.</summary>
+        public Channel<IDatagramFlow> Flows { get; } = Channel.CreateUnbounded<IDatagramFlow>();
     }
 
     /// <summary>A listen URL's port on a proxy address: the queue of the connections every session's endpoint accepted for it.</summary>

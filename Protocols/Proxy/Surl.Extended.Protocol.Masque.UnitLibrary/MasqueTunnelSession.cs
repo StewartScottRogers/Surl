@@ -5,14 +5,15 @@ using Surl.TunnelIp;
 namespace Surl.Extended.Protocol.Masque;
 
 /// <summary>
-/// The user-space TCP endpoints of one CONNECT-IP session (BL-2800): one <see cref="TunnelEndpoint"/> for each proxy address the tunnel
-/// carries, listening on every port <see cref="MasqueTunnelListeners"/> has bound and handing each connection a client opens to the
+/// The user-space TCP and UDP endpoints of one CONNECT-IP session (BL-2800, BL-2882): one <see cref="TunnelEndpoint"/> for each proxy address the tunnel
+/// carries, listening on every port <see cref="MasqueTunnelListeners"/> has bound and handing each connection (TCP) or flow (UDP) a client opens to the
 /// queue of that port. Its packets go to the sink the tunnel gave; it is ended by <see cref="MasqueTunnelListeners.CloseSessionAsync"/>.
 /// </summary>
 internal sealed class MasqueTunnelSession : IAsyncDisposable
 {
     private readonly Dictionary<IPAddress, TunnelEndpoint> endpoints = [];
     private readonly Dictionary<(IPAddress Address, ushort Port), Feed> feeds = [];
+    private readonly Dictionary<(IPAddress Address, ushort Port), Feed> datagramFeeds = [];
     private readonly Lock gate = new();
 
     /// <summary>Creates the endpoints.</summary>
@@ -49,6 +50,37 @@ internal sealed class MasqueTunnelSession : IAsyncDisposable
         }
     }
 
+    /// <summary>Starts serving UDP datagrams to a port and queueing the flows they open on <paramref name="port"/>.</summary>
+    /// <param name="address">A proxy address.</param>
+    /// <param name="portNumber">The port.</param>
+    /// <param name="port">The queue the opened flows go to.</param>
+    public void ListenDatagrams(IPAddress address, ushort portNumber, MasqueTunnelListeners.BoundDatagramPort port)
+    {
+        var listener = endpoints[address].ListenUdp(portNumber);
+        var stop = new CancellationTokenSource();
+        var feed = new Feed(listener, stop, FeedDatagramsAsync(listener, port, stop.Token));
+        lock (gate)
+        {
+            datagramFeeds[(address, portNumber)] = feed;
+        }
+    }
+
+    /// <summary>Stops serving a UDP port and waits for the feed to end.</summary>
+    /// <param name="address">A proxy address.</param>
+    /// <param name="portNumber">The port.</param>
+    /// <returns>A task that completes when no flow can arrive from this session for the port.</returns>
+    public Task StopListeningDatagramsAsync(IPAddress address, ushort portNumber)
+    {
+        Feed feed;
+        lock (gate)
+        {
+            feed = datagramFeeds[(address, portNumber)];
+            datagramFeeds.Remove((address, portNumber));
+        }
+
+        return feed.StopAsync();
+    }
+
     /// <summary>Stops listening on a port and waits for the feed to end.</summary>
     /// <param name="address">A proxy address.</param>
     /// <param name="portNumber">The port.</param>
@@ -65,20 +97,22 @@ internal sealed class MasqueTunnelSession : IAsyncDisposable
         return feed.StopAsync();
     }
 
-    /// <summary>Resets every connection, so each client is told with a RST, and stops every feed.</summary>
+    /// <summary>Resets every connection, so each client is told with a RST, ends every datagram flow and stops every feed.</summary>
     /// <returns>A task that completes when every feed has ended.</returns>
     public async ValueTask DisposeAsync()
     {
         foreach (var endpoint in endpoints.Values)
         {
             endpoint.AbortConnections();
+            endpoint.EndDatagramFlows();
         }
 
         List<Feed> stopping;
         lock (gate)
         {
-            stopping = [.. feeds.Values];
+            stopping = [.. feeds.Values, .. datagramFeeds.Values];
             feeds.Clear();
+            datagramFeeds.Clear();
         }
 
         await Task.WhenAll(stopping.Select(feed => feed.StopAsync()));
@@ -100,7 +134,22 @@ internal sealed class MasqueTunnelSession : IAsyncDisposable
         }
     }
 
-    private sealed class Feed(TunnelTcpListener listener, CancellationTokenSource stop, Task running)
+    private static async Task FeedDatagramsAsync(TunnelUdpListener listener, MasqueTunnelListeners.BoundDatagramPort port, CancellationToken stopped)
+    {
+        try
+        {
+            while (true)
+            {
+                port.Flows.Writer.TryWrite(await listener.AcceptFlowAsync(stopped));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The port was unbound or the session ended while a flow was awaited.
+        }
+    }
+
+    private sealed class Feed(IAsyncDisposable listener, CancellationTokenSource stop, Task running)
     {
         public async Task StopAsync()
         {

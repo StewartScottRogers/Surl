@@ -265,7 +265,7 @@ internal sealed class MasqueIpTunnel(
             return;
         }
 
-        if (IsServedTcp(packet.NextHeader == Ipv6NextHeaders.Tcp, packet.Destination))
+        if (IsServedByAnEndpoint(packet.NextHeader == Ipv6NextHeaders.Tcp, packet.NextHeader == Ipv6NextHeaders.Udp, packet.Destination))
         {
             endpoints!.Receive(packet.Destination, original.Span);
             return;
@@ -287,8 +287,9 @@ internal sealed class MasqueIpTunnel(
         _ => SendIpv6IcmpAsync(Icmpv6Messages.WriteUnrecognizedNextHeader(Ipv6NextHeaderOffset, original.Span, ClientV6, ProxyV6), token),
     };
 
-    // TCP to a proxy address a listen URL serves belongs to this session's endpoints, which answer an unserved port with a RST.
-    private bool IsServedTcp(bool isTcp, IPAddress destination) => isTcp && endpoints is not null && listeners!.IsListeningOn(destination);
+    // TCP or UDP to a proxy address a listen URL serves belongs to this session's endpoints, which answer an unserved port with a RST or ICMP port unreachable.
+    private bool IsServedByAnEndpoint(bool isTcp, bool isUdp, IPAddress destination) =>
+        endpoints is not null && (isTcp && listeners!.IsListeningOn(destination) || isUdp && listeners!.IsServingDatagramsOn(destination));
 
     private async Task SendEndpointPacketsAsync(CancellationToken token)
     {
@@ -345,7 +346,7 @@ internal sealed class MasqueIpTunnel(
             return;
         }
 
-        if (IsServedTcp(packet.Protocol == Ipv4Protocols.Tcp, packet.Destination))
+        if (IsServedByAnEndpoint(packet.Protocol == Ipv4Protocols.Tcp, packet.Protocol == Ipv4Protocols.Udp, packet.Destination))
         {
             endpoints!.Receive(packet.Destination, original.Span);
             return;
