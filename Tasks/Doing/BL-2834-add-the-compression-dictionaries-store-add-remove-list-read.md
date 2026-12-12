@@ -36,3 +36,4 @@ ADR-0214 decision 8 fixes the operations (`add_dictionary`, `remove_dictionary`,
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
