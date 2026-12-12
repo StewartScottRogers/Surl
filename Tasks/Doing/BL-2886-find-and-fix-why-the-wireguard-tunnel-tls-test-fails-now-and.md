@@ -32,3 +32,4 @@ BL-2792 (504967a9a) added TLS inside the WireGuard tunnel: `TcpConnection.Upgrad
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.

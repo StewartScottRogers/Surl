@@ -38,3 +38,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 names the options, paths and limits; criterion adjusted.
+- 2026-12-12: Backlog -> Doing.

@@ -30,3 +30,4 @@ Found in BL-2699. `new Socket((AddressFamily)40, SocketType.Stream, ProtocolType
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.

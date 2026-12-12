@@ -36,3 +36,4 @@ Oracle: the server is judged by RFC 9449 (ADR-0210, ADR-0223). The requests are 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
