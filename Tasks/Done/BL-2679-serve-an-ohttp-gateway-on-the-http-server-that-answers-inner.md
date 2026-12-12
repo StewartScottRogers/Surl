@@ -8,7 +8,7 @@ depends-on: [BL-2678]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2679 — Serve an OHTTP gateway on the HTTP server that answers inner requests from the same instance
 
@@ -38,10 +38,11 @@ Oracle: specification (ADR-0210): RFC 9458 sections 5 and 6 (the gateway's answe
 
 ## Notes
 
-Built: `ObliviousGatewayEndpoint` + `ObliviousGatewayHandler` (outermost handler, so the outer POST is anonymous and the inner request meets the whole chain) + `HttpRequestAnswerer.Oblivious.cs` + `ObliviousInnerExchange`; carried by `HttpProtocolServer.ObliviousGateway` and `Http3ProtocolServer.ObliviousGateway` (no option turns it on yet: BL-2681). `ObliviousRequestEvent` is in Surl.Protocol.Abstractions with its reach (ADR-0171). Deviations are in ADR-0215 Amendment 1 (`InnerScheme`; RFC 9540's well-known path read and confirmed; inner `Expect: 100-continue` is an encapsulated 417). Malformed Binary HTTP is a plain 400 as ADR-0215 says, though RFC 9458 section 5.2 wants it sealed: filed BL-2869. Coverage measured: Surl.Protocol.Http.UnitLibrary 100/100, Surl.Protocol.Abstractions.UnitLibrary, Surl.Control.UnitLibrary, Surl.Mcp.UnitLibrary and Surl.Api 100/100, CA1502 and CRAP within limits. Also fixed the Privacy Pass flaky test (own commit).
+Built: `ObliviousGatewayEndpoint` + `ObliviousGatewayHandler` (outermost handler, so the outer POST is anonymous and the inner request meets the whole chain) + `HttpRequestAnswerer.Oblivious.cs` + `ObliviousInnerExchange`; carried by `HttpProtocolServer.ObliviousGateway` and `Http3ProtocolServer.ObliviousGateway` (no option turns it on yet: BL-2681). `ObliviousRequestEvent` is in Surl.Protocol.Abstractions with its reach (ADR-0171). Deviations are in ADR-0215 Amendment 1 (`InnerScheme`; RFC 9540's well-known path read and confirmed; inner `Expect: 100-continue` is an encapsulated 417). Malformed Binary HTTP is a plain 400 as ADR-0215 says, though RFC 9458 section 5.2 wants it sealed: filed BL-2874. Coverage measured: Surl.Protocol.Http.UnitLibrary 100/100, Surl.Protocol.Abstractions.UnitLibrary, Surl.Control.UnitLibrary, Surl.Mcp.UnitLibrary and Surl.Api 100/100, CA1502 and CRAP within limits. Also fixed the Privacy Pass flaky test (own commit).
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decisions 2, 3 and 6: key configuration on GET of the gateway path and GET /.well-known/ohttp-gateway (RFC 9540's text is read first and the path corrected here if it differs); statuses 415, 422, 400, 413 outside the seal, never echoing key material; the inner authority and scheme are not checked; adds ObliviousRequestEvent(ExchangeId, Scheme, Method, Authority, Path, Status) to Surl.Protocol.Abstractions with ADR-0171's reach, published after the inner answer; no store.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The HTTP server serves an OHTTP gateway (key configuration, sealed requests answered by the same instance, ObliviousRequestEvent) over HTTP/1.1, HTTP/2 and HTTP/3; no option turns it on yet (BL-2681)

@@ -1,5 +1,5 @@
 ---
-id: BL-2869
+id: BL-2874
 title: Seal an inner 400 when an opened request holds malformed Binary HTTP (RFC 9458 section 5.2)
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2869 — Seal an inner 400 when an opened request holds malformed Binary HTTP (RFC 9458 section 5.2)
+# BL-2874 — Seal an inner 400 when an opened request holds malformed Binary HTTP (RFC 9458 section 5.2)
 
 ## Goal
 
