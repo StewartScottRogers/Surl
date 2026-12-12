@@ -8,7 +8,7 @@ depends-on: [BL-2759]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Grpc.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Grpc.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2761 — Write gRPC-Web's --aihelp prose and examples in the grpc topic
 
@@ -34,3 +34,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. grpc topic now describes gRPC-Web (content types, HTTP/2 and HTTP/1.1, trailers frame) with a runnable example
