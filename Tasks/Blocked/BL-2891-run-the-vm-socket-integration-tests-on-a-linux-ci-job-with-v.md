@@ -32,3 +32,4 @@ BL-2848 wrote two Linux-only tests in `Application/Surl.Api.UnitTests/SurlServer
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Blocked. Waiting for run:48982779961
