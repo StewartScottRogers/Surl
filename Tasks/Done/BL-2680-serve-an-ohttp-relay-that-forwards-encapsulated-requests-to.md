@@ -8,7 +8,7 @@ depends-on: [BL-2679]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2680 — Serve an OHTTP relay that forwards encapsulated requests to a gateway
 
@@ -40,3 +40,4 @@ Built in Surl.Protocol.Http.UnitLibrary: ObliviousRelayEndpoint, ObliviousRelayH
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decision 4: forwarded fields are exactly Host, Content-Type, Content-Length, Connection: close and Accept: message/ohttp-res; no Via or Forwarded added; unreachable gateway 502 (text bad gateway), timeout 504 (text gateway timeout), body over 1 MiB 413; http gateway URLs only (https is a filed follow-on task); a relay path equal to the gateway path is refused at start.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The HTTP server relays sealed Oblivious HTTP requests to a gateway through IOriginConnector, forwarding only the ADR-0215 fields; 502, 504, 413 and 415 answered
