@@ -31,12 +31,12 @@ completed:
 
 ## Acceptance criteria
 
-- [ ] `MasqueProtocolServerTests`: a QUIC client driven over an in-memory datagram flow completes the handshake with the server's certificate and agrees `h3`. Its CONNECT-UDP to `/.well-known/masque/udp/192.0.2.1/53/` gets `200` with `capsule-protocol: ?1`, and a datagram payload reaches the in-memory UDP connector and its reply comes back.
-- [ ] With a listen URL path `/p/`, the template is served under `/p/` and the bare `/.well-known/…` path is `404`. A certificate source that gives `null` answers no flow (tests).
-- [ ] The QUIC transport parameters the server sends hold `max_datagram_frame_size` 65535, and an idle flow is closed after the idle timeout on the manual clock (tests).
-- [ ] `WriteRefusalAsync` sends one Initial packet holding `CONNECTION_CLOSE` `CONNECTION_REFUSED` for a version 1 Initial, and nothing for any other first datagram. `CreateRedactor` withholds a `Proxy-Authorization` value from the decrypted-bytes notes (tests).
-- [ ] The library's `CLAUDE.md` lists `MasqueProtocolServer` and `MasqueServerCertificate`, and says registration is BL-2690.
-- [ ] `dotnet build Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests -warnaserror` is clean, the fast tests pass, no test needs `TestCategory=Integration`, and `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Masque.UnitLibrary` reports 100% line and branch coverage.
+- [x] `MasqueProtocolServerTests`: a QUIC client driven over an in-memory datagram flow completes the handshake with the server's certificate and agrees `h3`. Its CONNECT-UDP to `/.well-known/masque/udp/192.0.2.1/53/` gets `200` with `capsule-protocol: ?1`, and a datagram payload reaches the in-memory UDP connector and its reply comes back.
+- [x] With a listen URL path `/p/`, the template is served under `/p/` and the bare `/.well-known/…` path is `404`. A certificate source that gives `null` answers no flow (tests).
+- [x] The QUIC transport parameters the server sends hold `max_datagram_frame_size` 65535, and an idle flow is closed after the idle timeout on the manual clock (tests).
+- [x] `WriteRefusalAsync` sends one Initial packet holding `CONNECTION_CLOSE` `CONNECTION_REFUSED` for a version 1 Initial, and nothing for any other first datagram. `CreateRedactor` withholds a `Proxy-Authorization` value from the decrypted-bytes notes (tests).
+- [x] The library's `CLAUDE.md` lists `MasqueProtocolServer` and `MasqueServerCertificate`, and says registration is BL-2690.
+- [x] `dotnet build Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests -warnaserror` is clean, the fast tests pass, no test needs `TestCategory=Integration`, and `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Masque.UnitLibrary` reports 100% line and branch coverage.
 
 ## Notes
 
