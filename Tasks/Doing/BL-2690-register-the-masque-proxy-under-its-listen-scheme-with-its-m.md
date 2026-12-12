@@ -43,3 +43,4 @@ Follow the last extended server added, `Surl.Extended.Protocol.WebTransport`, st
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: scheme `masque`, default port 443, `--cert` and `--key` required, `--proxy-allow-origin` accepted with a `masque://` listen URL (BL-2797 adds `--masque-address` and `--masque-client-address`, and their topic text); the topic is `masque`.
 - 2026-12-11: Depends on BL-2850, which builds MasqueProtocolServer and MasqueServerCertificate (the protocol server wrapper and certificate source BL-2688's Notes left to this task); this task registers that server in ExtendedProtocolServers.cs with services.QuicCertificate as WebTransport does.
+- 2026-12-11: Backlog -> Doing.

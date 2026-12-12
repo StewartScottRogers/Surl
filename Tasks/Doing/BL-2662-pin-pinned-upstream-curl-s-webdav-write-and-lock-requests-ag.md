@@ -41,3 +41,4 @@ Oracle: the answers are judged by RFC 4918 (ADR-0210, ADR-0213). The requests ar
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; depends also on BL-2786.
+- 2026-12-11: Backlog -> Doing.

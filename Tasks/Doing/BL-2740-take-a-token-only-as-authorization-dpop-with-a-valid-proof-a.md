@@ -40,3 +40,4 @@ Oracle: specification (ADR-0210): RFC 9449 sections 7.1, 8, 9 and 12. BL-2744 pi
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

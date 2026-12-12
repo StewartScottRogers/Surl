@@ -36,3 +36,4 @@ Oracle: specification (ADR-0210, ADR-0218): Microsoft's Hyper-V socket documenta
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

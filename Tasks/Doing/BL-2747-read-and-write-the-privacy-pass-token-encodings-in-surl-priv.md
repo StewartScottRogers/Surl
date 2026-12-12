@@ -48,3 +48,4 @@ Test values are written from those sections. Where an RFC gives a test vector fo
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0224 (BL-2745): also builds the client side for tests (`PrivacyPassTokenRequester`), `IPrivacyPassRandom` with cryptographic and seeded (HMAC-SHA256 counter mode over seed and label) implementations, and the 354-byte `Token` checks with ADR-0224 decision 4 reasons `Malformed`, `WrongType`, `UnknownKey`, `WrongChallenge`, `BadSignature`. The challenge a path gets is `issuer_name` + 32-byte `redemption_context` (SHA-256 of the path) + `origin_info`, built by a function of (issuer name, path, host). The library references `Surl.Cryptography.BlindRsa` only. Criteria added; BL-2747 also verifies the RFC 9577/9578 field details ADR-0224 marks (directory fields, `issuer_name` and `origin_info` forms, error statuses) and corrects the ADR's Log if any differs.
+- 2026-12-11: Backlog -> Doing.

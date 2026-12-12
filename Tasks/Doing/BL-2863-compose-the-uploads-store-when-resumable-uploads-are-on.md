@@ -31,3 +31,4 @@ ADR-0221 decision 8. BL-2814 built `ResumableUploadStoreRegistration.For(book, t
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

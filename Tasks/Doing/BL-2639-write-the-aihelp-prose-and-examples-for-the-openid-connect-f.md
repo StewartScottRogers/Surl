@@ -41,3 +41,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: a device flow is approved at the command line through the control endpoint, not `--seed` (a seed runs before any code exists); the example uses the control endpoint. The prose names the `oauth2` operations of decision 6.
 - 2026-12-11: task-planner: depends on BL-2830, which composes the device authorization endpoint this task's device flow needs.
+- 2026-12-11: Backlog -> Doing.
