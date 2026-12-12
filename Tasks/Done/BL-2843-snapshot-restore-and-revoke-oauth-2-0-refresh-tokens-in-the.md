@@ -8,7 +8,7 @@ depends-on: [BL-2637]
 touches: [Application/Surl.Composition.Stores.UnitLibrary/OAuth2StoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/OAuth2StoreOperationsTests.cs, Protocols/Http/Surl.OpenIdProvider.UnitLibrary/OAuth2RefreshTokenBook.cs, Protocols/Http/Surl.OpenIdProvider.UnitTests/OAuth2RefreshTokenBookTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2843 — Snapshot, restore and revoke OAuth 2.0 refresh tokens in the oauth2 store
 
@@ -33,3 +33,4 @@ BL-2636 built `OAuth2RefreshTokenBook` and BL-2637 composed it and made the `oau
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. oauth2 store snapshots, restores and revokes refresh tokens (revoke_refresh_token)
