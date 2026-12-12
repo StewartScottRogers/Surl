@@ -8,7 +8,7 @@ depends-on: [BL-2836]
 touches: [Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.UnitTests, Application/Surl.Cli.Help.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2838 — Add --named-pipe to Surl.Cli with its --aihelp facts (ADR-0217)
 
@@ -35,3 +35,4 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. --named-pipe is read and refused as ADR-0217 decisions 1 and 3 say, on every platform, with its --aihelp facts, prose and an example; the start is wired by BL-2839
