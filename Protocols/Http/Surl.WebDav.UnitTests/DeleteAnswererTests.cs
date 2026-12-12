@@ -292,4 +292,67 @@ public sealed class DeleteAnswererTests
         CollectionAssert.AreEqual(new[] { StoreChangeName.Deleted, StoreChangeName.Deleted }, changes.Select(change => change.Change).ToArray());
         CollectionAssert.AreEqual(new[] { 9L, 9L }, changes.Select(change => change.ExchangeId!.Value).ToArray());
     }
-}
+
+    private static WebDavAnswer AnswerWithLocks(ContentStore store, WebDavState state, string path, string? ifField = null) =>
+        new DeleteAnswerer(store, state).Answer(new WebDavRequest(path, null, [], WebDavTestContent.Caller, ifField), CancellationToken.None);
+
+    [TestMethod]
+    public void Answer_AFolderWhoseMemberIsLocked_Is207NamingTheMemberWith423AndDeletesNothing()
+    {
+        ContentStore store = WebDavTestContent.Store(Uploads, fileSystem => WebDavTestContent.AddFile(fileSystem, Inside("docs", "other.txt"), "o"));
+        WebDavState state = LockTestKit.NewState().State;
+        state.Locks.TryGrant("/docs/note.md", true, false, null, "bob", 60, out WebDavLock? held);
+
+        WebDavAnswer answer = AnswerWithLocks(store, state, "/docs");
+
+        Assert.AreEqual(207, answer.StatusCode);
+        CollectionAssert.AreEqual(new[] { "/docs/note.md" }, WebDavTestContent.Hrefs(answer));
+        StringAssert.Contains(System.Text.Encoding.UTF8.GetString(answer.Body), "HTTP/1.1 423 Locked");
+        Assert.IsTrue(Exists(store, "/docs/note.md"));
+        Assert.IsTrue(Exists(store, "/docs/other.txt"));
+        Assert.IsTrue(Exists(store, "/docs"));
+        Assert.AreEqual(1, state.Locks.All().Count);
+        Assert.IsNotNull(held);
+    }
+
+    [TestMethod]
+    public void Answer_AFolderWhoseMemberIsLockedWithTheMembersTokenInIf_Is204AndTheFolderIsGone()
+    {
+        ContentStore store = WebDavTestContent.Store(Uploads);
+        WebDavState state = LockTestKit.NewState().State;
+        state.Locks.TryGrant("/docs/note.md", true, false, null, "bob", 60, out WebDavLock? held);
+
+        WebDavAnswer answer = AnswerWithLocks(store, state, "/docs", "(<" + held!.Token + ">)");
+
+        Assert.AreEqual(204, answer.StatusCode);
+        Assert.IsFalse(Exists(store, "/docs"));
+    }
+
+    [TestMethod]
+    public void Answer_AFolderWithTwoLockedMembersOneSubmitted_NamesOnlyTheOtherOne()
+    {
+        ContentStore store = WebDavTestContent.Store(Uploads, fileSystem => WebDavTestContent.AddFile(fileSystem, Inside("docs", "other.txt"), "o"));
+        WebDavState state = LockTestKit.NewState().State;
+        state.Locks.TryGrant("/docs/note.md", true, false, null, "bob", 60, out WebDavLock? first);
+        state.Locks.TryGrant("/docs/other.txt", true, false, null, "bob", 60, out _);
+
+        WebDavAnswer answer = AnswerWithLocks(store, state, "/docs", "(<" + first!.Token + ">)");
+
+        Assert.AreEqual(207, answer.StatusCode);
+        CollectionAssert.AreEqual(new[] { "/docs/other.txt" }, WebDavTestContent.Hrefs(answer));
+    }
+
+    [TestMethod]
+    public void Answer_AFolderWhoseMemberAndWhoseOwnLockAreInTheWay_StaysAPlain423NamingTheFolder()
+    {
+        ContentStore store = WebDavTestContent.Store(Uploads);
+        WebDavState state = LockTestKit.NewState().State;
+        state.Locks.TryGrant("/docs/note.md", true, false, null, "bob", 60, out _);
+        state.Locks.TryGrant("/docs", true, false, null, "bob", 60, out _);
+
+        WebDavAnswer answer = AnswerWithLocks(store, state, "/docs");
+
+        Assert.AreEqual(423, answer.StatusCode);
+        StringAssert.Contains(System.Text.Encoding.UTF8.GetString(answer.Body), "lock-token-submitted");
+        Assert.IsTrue(Exists(store, "/docs/note.md"));
+    }}

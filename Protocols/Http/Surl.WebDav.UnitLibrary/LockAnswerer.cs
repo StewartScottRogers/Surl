@@ -12,7 +12,7 @@ namespace Surl.WebDav;
 /// <see cref="LockInfoReader.MaxOwnerBytes"/> bytes) makes a lock: <c>200</c> for a resource that exists, <c>201</c> when the path
 /// maps to nothing and an empty file is made for it (section 9.10.4); both carry the <c>prop</c> body with the
 /// <c>lockdiscovery</c> of the new lock and a <c>Lock-Token</c> field. <c>Depth</c> is <c>0</c> or <c>infinity</c> (also when
-/// absent; on a file it makes no difference); another value is <c>400</c>. A lock that conflicts with one held is <c>423</c>, a
+/// absent; on a file it makes no difference); another value is <c>400</c>. A lock that conflicts with one held on the resource or above it is <c>423</c>, one that conflicts only with locks below the folder is <c>207</c> naming each with <c>423</c> and the folder with <c>424</c> (section 9.10.3), a
 /// file made inside a locked folder without its token too. The timeout is the first <c>Second-N</c> of the <c>Timeout</c> field up
 /// to <see cref="WebDavLockTable.MaxSeconds"/>, else <see cref="WebDavLockTable.DefaultSeconds"/>.
 /// </para>
@@ -118,13 +118,31 @@ public sealed class LockAnswerer(ContentStore store, WebDavState state)
             info.OwnerXml,
             request.Caller.AccountName,
             WebDavTimeoutField.Read(request.TimeoutField),
-            out granted);
+            out granted,
+            out IReadOnlyList<WebDavLock> conflicting);
         return result switch
         {
             WebDavLockGrant.Granted => Answered(successStatus, granted!, withToken: true),
-            WebDavLockGrant.Conflict => WebDavWriteTarget.Locked(key),
+            WebDavLockGrant.Conflict => ConflictAnswer(request, key, conflicting),
             _ => WebDavWriteTarget.Plain(507),
         };
+    }
+
+    // RFC 4918 section 9.10.3: when only locks below the Request-URI are in the way, a 207 names each of them with 423 and the
+    // Request-URI with 424. A lock on the resource itself or above it is a plain 423 naming the resource, as before.
+    private static WebDavAnswer ConflictAnswer(WebDavRequest request, string key, IReadOnlyList<WebDavLock> conflicting)
+    {
+        if (!conflicting.All(held => WebDavLockTable.IsUnder(held.Key, key)))
+        {
+            return WebDavWriteTarget.Locked(key);
+        }
+
+        return WebDavWriteTarget.MultistatusOf(
+            conflicting
+                .Select(held => held.Key)
+                .Distinct(StringComparer.Ordinal)
+                .Select(lockedKey => new KeyValuePair<string, string>(lockedKey, "HTTP/1.1 423 Locked"))
+                .Append(new KeyValuePair<string, string>(WebDavHref.Of(request.RequestPath, true), "HTTP/1.1 424 Failed Dependency")));
     }
 
     private bool ParentIsMissing(WebDavRequest request)

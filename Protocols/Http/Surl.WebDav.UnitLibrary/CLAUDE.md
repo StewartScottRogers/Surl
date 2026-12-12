@@ -50,8 +50,13 @@ the Curl port is never a client.
   tags): `423` with `lock-token-submitted`, `412` when no list for the resource holds, `400` for a malformed `If`;
   `DeleteAnswerer`, `MkcolAnswerer` (both with the optional state) and `ProppatchAnswerer` use it, and the HTTP server calls
   it for `PUT` (BL-2786 and the dispatch task wire it). `PROPFIND` lists `supportedlock` and `lockdiscovery` when given the
-  state. `WebDavRequest` gained the optional `IfField`, `LockTokenField` and `TimeoutField`. A write that needs a `207`
-  naming the locked descendants (section 9.10.6) is answered a plain `423` instead.
+  state. `WebDavRequest` gained the optional `IfField`, `LockTokenField` and `TimeoutField`. A lock in the way that is on a
+  descendant, and only such locks, is answered `207` (BL-2856): a `LOCK` with `Depth: infinity` names each locked descendant
+  with `HTTP/1.1 423 Locked` and the Request-URI (with a trailing slash) with `424 Failed Dependency` (RFC 4918 section 9.10.3,
+  example 9.10.9); a `DELETE` of a folder names each locked member not submitted in `If` with `423` and nothing else, no `424`
+  (section 9.6.1), and deletes nothing. A lock on the resource itself or above it stays the plain `423` with
+  `lock-token-submitted`. `WebDavLockTable.TryGrant` has an overload that returns the conflicting locks; `WebDavLockGuard.RefusalOf`
+  takes `descendantLocksAsMultistatus` (only `DELETE` sets it; `MOVE`/`COPY` still answer a plain `423`, BL-2658 may use it).
 - `CopyMoveAnswerer` (BL-2658) - public: `AnswerCopyAsync` and `AnswerMoveAsync` take a `WebDavRequest` with the new optional
   `DestinationField`, `OverwriteField` and `HostField`. `Destination` is required (`400`), an absolute path or an `http(s)` URI whose
   authority equals `HostField` (else `502`); `Overwrite` `T` (default) or `F` (`412` over an existing destination, else `400` for

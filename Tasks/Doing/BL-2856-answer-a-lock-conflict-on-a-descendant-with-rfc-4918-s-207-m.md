@@ -37,15 +37,25 @@ When the lock in the way is on a descendant of the Request-URI, the request is a
 
 ## Acceptance criteria
 
-- [ ] `LockAnswererTests`: an exclusive `Depth: infinity` `LOCK` on a folder whose member holds an exclusive lock answers `207`. Its body names the member's href with `HTTP/1.1 423 Locked` and the folder's href with `HTTP/1.1 424 Failed Dependency`, and no new lock is granted.
-- [ ] `LockAnswererTests`: a conflicting lock on the folder itself, or on its parent, still answers the plain `423` with `lock-token-submitted`.
-- [ ] `DeleteAnswererTests`: a `DELETE` of a folder whose member is locked, without the member's token, answers `207` naming the member with `423`. Every file under the folder still exists. With the token in `If`, the folder is deleted (`204`).
-- [ ] `## Notes` quotes the RFC 4918 sentences relied on, from sections 9.6.1, 9.10.3 and 9.10.9.
-- [ ] The library's `CLAUDE.md` "Locks" paragraph states the new answers and no longer cites section 9.10.6 for them.
-- [ ] `dotnet build Protocols/Http/Surl.WebDav.UnitTests -warnaserror` is clean, the fast tests pass, and `Measure-CodeQuality.ps1 -Library Surl.WebDav.UnitLibrary` reports 100% line and branch coverage.
+- [x] `LockAnswererTests`: an exclusive `Depth: infinity` `LOCK` on a folder whose member holds an exclusive lock answers `207`. Its body names the member's href with `HTTP/1.1 423 Locked` and the folder's href with `HTTP/1.1 424 Failed Dependency`, and no new lock is granted.
+- [x] `LockAnswererTests`: a conflicting lock on the folder itself, or on its parent, still answers the plain `423` with `lock-token-submitted`.
+- [x] `DeleteAnswererTests`: a `DELETE` of a folder whose member is locked, without the member's token, answers `207` naming the member with `423`. Every file under the folder still exists. With the token in `If`, the folder is deleted (`204`).
+- [x] `## Notes` quotes the RFC 4918 sentences relied on, from sections 9.6.1, 9.10.3 and 9.10.9.
+- [x] The library's `CLAUDE.md` "Locks" paragraph states the new answers and no longer cites section 9.10.6 for them.
+- [x] `dotnet build Protocols/Http/Surl.WebDav.UnitTests -warnaserror` is clean, the fast tests pass, and `Measure-CodeQuality.ps1 -Library Surl.WebDav.UnitLibrary` reports 100% line and branch coverage.
 
 ## Notes
 
+RFC 4918, read verbatim from https://www.rfc-editor.org/rfc/rfc4918.txt on 2026-12-11:
+
+- Section 9.10.3: "If the lock cannot be granted to all resources, the server MUST return a Multi-Status response with a 'response' element for at least one resource that prevented the lock from being granted, along with a suitable status code for that failure (e.g., 403 (Forbidden) or 423 (Locked)). Additionally, if the resource causing the failure was not the resource requested, then the server SHOULD include a 'response' element for the Request-URI as well, with a 'status' element containing 424 Failed Dependency."
+- Section 9.10.9 (example): `207 Multi-Status` with `<D:href>http://example.com/webdav/secret</D:href>` `HTTP/1.1 403 Forbidden`, then `<D:href>http://example.com/webdav/</D:href>` `HTTP/1.1 424 Failed Dependency`; "Note also that the a 'response' element for the Request-URI itself has been included as required."
+- Section 9.6.1: "If any resource identified by a member URL cannot be deleted, then all of the member's ancestors MUST NOT be deleted"; "the response can be a 207 (Multi-Status) ... For example, the Multi-Status body could include a response with status 423 (Locked) if an internal resource was locked."; "424 (Failed Dependency) status codes SHOULD NOT be in the 207 (Multi-Status) response for DELETE."
+- The RFC puts no `D:error` in the 207 body for either method, so the 207 bodies carry only `href` and `status` per response. The `lock-token-submitted` precondition stays in the plain 423 (sections 7.5, 9.6, 16).
+
+Design: `WebDavLockTable.TryGrant` has an overload with `out IReadOnlyList<WebDavLock> conflicting` (the old signature delegates to it). `LockAnswerer` answers 207 only when every conflicting lock is below the Request-URI; a lock on the resource or above it is the plain 423 as before. `WebDavLockGuard.RefusalOf` gained `descendantLocksAsMultistatus` (default false, so MOVE, COPY, MKCOL, PROPPATCH are unchanged); `DeleteAnswerer` sets it. It names each locked member whose token `If` did not submit, once each, and not the folder itself. `WebDavWriteTarget.MultistatusOf` builds the body.
+
+MOVE/COPY (BL-2658): the guard flag suits a `MOVE` source (section 9.9.4 also allows a 207 naming locked descendants); it is not turned on there, to keep this task to LOCK and DELETE. The hrefs of locked descendants are lock keys (no trailing slash), whether the member is a file or a folder.
 ## Log
 
 - 2026-12-11: Created.

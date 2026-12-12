@@ -46,6 +46,19 @@ internal static class WebDavWriteTarget
     public static WebDavAnswer Locked(string lockedKey) =>
         Xml(423, MultistatusWriter.WriteError(new System.Xml.Linq.XElement(WebDavNames.LockTokenSubmitted, new System.Xml.Linq.XElement(WebDavNames.Href, lockedKey))));
 
+    /// <summary>
+    /// <c>207 Multi-Status</c> naming resources that stood in the way, each with its status line (RFC 4918, sections 9.6.1 and 9.10.3).
+    /// </summary>
+    /// <param name="statusLineByHref">Each resource's href and the status line it is named with, in order.</param>
+    /// <returns>The answer.</returns>
+    public static WebDavAnswer MultistatusOf(IEnumerable<KeyValuePair<string, string>> statusLineByHref) =>
+        Xml(
+            207,
+            MultistatusWriter.Write(statusLineByHref.Select(named => new System.Xml.Linq.XElement(
+                WebDavNames.Response,
+                new System.Xml.Linq.XElement(WebDavNames.Href, named.Key),
+                new System.Xml.Linq.XElement(WebDavNames.Status, named.Value)))));
+
     /// <summary>The strong entity tag <c>GET</c> answers for a file.</summary>
     /// <param name="status">What the store says of the resource.</param>
     /// <returns>The tag with its quotes; <see langword="null"/> for a folder.</returns>

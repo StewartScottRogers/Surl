@@ -55,14 +55,32 @@ public sealed class WebDavLockTable
     /// <param name="granted">The new lock when the answer is <see cref="WebDavLockGrant.Granted"/>.</param>
     /// <returns>Whether it was made.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="key"/> is null.</exception>
-    public WebDavLockGrant TryGrant(string key, bool exclusive, bool deep, string? ownerXml, string? account, int seconds, out WebDavLock? granted)
+    public WebDavLockGrant TryGrant(string key, bool exclusive, bool deep, string? ownerXml, string? account, int seconds, out WebDavLock? granted) =>
+        TryGrant(key, exclusive, deep, ownerXml, account, seconds, out granted, out _);
+
+    /// <summary>
+    /// Makes a lock as <see cref="TryGrant(string, bool, bool, string?, string?, int, out WebDavLock?)"/> does and, when it
+    /// conflicts, names every lock held that it conflicts with.
+    /// </summary>
+    /// <param name="key">The resource key.</param>
+    /// <param name="exclusive">Whether the lock is exclusive.</param>
+    /// <param name="deep">Whether it reaches everything under a collection.</param>
+    /// <param name="ownerXml">The serialized <c>owner</c> element or <see langword="null"/>.</param>
+    /// <param name="account">The account that asks, or <see langword="null"/>.</param>
+    /// <param name="seconds">The timeout granted.</param>
+    /// <param name="granted">The new lock when the answer is <see cref="WebDavLockGrant.Granted"/>.</param>
+    /// <param name="conflicting">The locks in the way, oldest first, when the answer is <see cref="WebDavLockGrant.Conflict"/>; otherwise empty.</param>
+    /// <returns>Whether it was made.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="key"/> is null.</exception>
+    public WebDavLockGrant TryGrant(string key, bool exclusive, bool deep, string? ownerXml, string? account, int seconds, out WebDavLock? granted, out IReadOnlyList<WebDavLock> conflicting)
     {
         ArgumentNullException.ThrowIfNull(key);
         lock (gate)
         {
             DropExpired();
             granted = null;
-            if (locks.Any(held => Conflicts(held, key, exclusive, deep)))
+            conflicting = [.. locks.Where(held => Conflicts(held, key, exclusive, deep))];
+            if (conflicting.Count > 0)
             {
                 return WebDavLockGrant.Conflict;
             }
@@ -263,7 +281,7 @@ public sealed class WebDavLockTable
         (held.IsExclusive || exclusive)
         && (Covers(held, key) || (deep && IsUnder(held.Key, key)));
 
-    private static bool IsUnder(string key, string ancestor) => key.StartsWith(ancestor.TrimEnd('/') + "/", StringComparison.Ordinal) && key != ancestor;
+    internal static bool IsUnder(string key, string ancestor) => key.StartsWith(ancestor.TrimEnd('/') + "/", StringComparison.Ordinal) && key != ancestor;
 
     private static string? ParentOf(string key)
     {

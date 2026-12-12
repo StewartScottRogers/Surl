@@ -160,7 +160,7 @@ public sealed class WebDavLockGuardTests
     }
 
     [TestMethod]
-    public void Delete_OfAFolderHoldingALockedMember_Is423UntilTheTokenIsSubmitted()
+    public void Delete_OfAFolderHoldingALockedMember_Is207UntilTheTokenIsSubmitted()
     {
         WebDavState state = LockTestKit.NewState().State;
         ContentStore store = LockTestKit.Uploads();
@@ -170,7 +170,7 @@ public sealed class WebDavLockGuardTests
         WebDavAnswer without = answerer.Answer(LockTestKit.Request("/docs"), CancellationToken.None);
         WebDavAnswer with = answerer.Answer(LockTestKit.Request("/docs", ifField: Submit(token)), CancellationToken.None);
 
-        Assert.AreEqual(423, without.StatusCode);
+        Assert.AreEqual(207, without.StatusCode);
         Assert.AreEqual(204, with.StatusCode);
         Assert.IsNull(store.GetEntryStatus(store.MapRequestPathForCaller("/docs", LockTestKit.Alice)));
     }
