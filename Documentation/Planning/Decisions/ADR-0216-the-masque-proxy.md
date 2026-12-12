@@ -200,7 +200,7 @@ in everything else:
 4. **Faults** (BL-2796), per listener, account or path as ADR-0124 has it, with `scheme=masque`; a rule's `path` matches the `CONNECT`'s path, so one target is faulted alone:
    - `error` answers the `CONNECT` with the rule's status, opening no flow, and `refuse-login` answers `407`;
    - `delay` delays each datagram (a UDP payload or an IP packet) by the given time on the injected clock, in either direction, and `drop` drops each datagram it matches (`times=`, `every=`), which is how a test proves a client handles loss;
-   - with `mode=connect`, `delay` holds the `CONNECT`'s answer and `drop` resets the request stream `H3_REQUEST_REJECTED`;
+   - with `mode=connect` (written `command=CONNECT`, as BL-2796 built it; a datagram rule is `command=receive` or `command=send`, and `every=` is not a fault key), `delay` holds the `CONNECT`'s answer and `drop` resets the request stream `H3_REQUEST_REJECTED`;
    - `out-of-space` does not apply and is refused as a rule for `masque`. No new fault kind.
    The plan is asked once per `CONNECT`, after the login and before the seam, and once per datagram where it is received and where it is sent.
 5. **Time and randomness.** Flow idle timeouts, the fault delays and every `HTTP/3` timer read the injected `TimeProvider`. The proxy draws no

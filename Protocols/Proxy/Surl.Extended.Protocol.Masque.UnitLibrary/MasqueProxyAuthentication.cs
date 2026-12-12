@@ -23,8 +23,8 @@ internal sealed class MasqueProxyAuthentication(IHttpAuthenticationSession authe
     /// <summary>Judges the login of <paramref name="head"/>.</summary>
     /// <param name="head">The request's head.</param>
     /// <param name="cancellationToken">Cancelled when the connection ends.</param>
-    /// <returns>The refusal's fields, or <see langword="null"/> when the request proceeds.</returns>
-    public async Task<QpackFieldLine[]?> JudgeAsync(Http3RequestHead head, CancellationToken cancellationToken)
+    /// <returns>The refusal's fields, or none when the request proceeds, and the account that logged in.</returns>
+    public async Task<MasqueLoginVerdict> JudgeAsync(Http3RequestHead head, CancellationToken cancellationToken)
     {
         var credentials = head.Fields.Where(field => field.Key == ProxyAuthorizationField).Select(field => field.Value).ToList();
         var isConnectionBound = credentials.Any(IsConnectionBoundScheme);
@@ -36,15 +36,15 @@ internal sealed class MasqueProxyAuthentication(IHttpAuthenticationSession authe
         var verdict = await authentication.JudgeAsync(new HttpAuthenticationRequest("CONNECT", head.Authority ?? string.Empty, IsWrite: true, fields), cancellationToken);
         if (!isConnectionBound && verdict.Outcome == HttpAuthenticationOutcome.Proceed)
         {
-            return null;
+            return new MasqueLoginVerdict(null, verdict.AccountName);
         }
 
         if (!isConnectionBound && verdict.Outcome == HttpAuthenticationOutcome.Forbidden)
         {
-            return MasqueProxyStatus.Plain(MasqueStatuses.Forbidden);
+            return new MasqueLoginVerdict(MasqueProxyStatus.Plain(MasqueStatuses.Forbidden), null);
         }
 
-        return [.. MasqueProxyStatus.Plain(MasqueStatuses.ProxyAuthenticationRequired), .. verdict.WwwAuthenticateValues.Where(value => !IsConnectionBoundScheme(value)).Select(value => new QpackFieldLine("proxy-authenticate", value))];
+        return new MasqueLoginVerdict([.. MasqueProxyStatus.Plain(MasqueStatuses.ProxyAuthenticationRequired), .. verdict.WwwAuthenticateValues.Where(value => !IsConnectionBoundScheme(value)).Select(value => new QpackFieldLine("proxy-authenticate", value))], null);
     }
 
     // Whether a credentials or challenge value's auth-scheme (RFC 9110 section 11.1) is NTLM or Negotiate.

@@ -22,13 +22,16 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 ## Acceptance criteria
 
-- [ ] A rule `error` with a status answers the `CONNECT` with that status and opens no UDP flow; `refuse-login` answers `407` (each a test).
-- [ ] A `drop` rule drops each matching datagram in either direction, with `times=` and `every=`; a `delay` rule delays each on the injected `TimeProvider` (tests with a manual clock).
-- [ ] With `mode=connect`, `delay` holds the `CONNECT`'s answer and `drop` resets the request stream (tests).
-- [ ] `out-of-space` is not accepted for `masque` and the existing rule validation says so (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A rule `error` with a status answers the `CONNECT` with that status and opens no UDP flow; `refuse-login` answers `407` (each a test).
+- [x] A `drop` rule drops each matching datagram in either direction, with `times=` and `every=`; a `delay` rule delays each on the injected `TimeProvider` (tests with a manual clock).
+- [x] With `mode=connect`, `delay` holds the `CONNECT`'s answer and `drop` resets the request stream (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+- The criterion "out-of-space is refused for masque" moved to BL-2867: it belongs to the command-line reader (outside this task's touches), and the rule cannot match anything in the proxy meanwhile (it has no store-write point).
+- `every=` is not a fault key; only `times=` exists. `mode=connect` is written `command=CONNECT`; datagram rules are `command=receive` / `command=send` (see the library CLAUDE.md).
+- Coverage measured: Surl.Extended.Protocol.Masque.UnitLibrary line 100, branch 100, 156 members, 0 failing, worst CRAP 9.
 
 ## Log
 

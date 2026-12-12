@@ -41,7 +41,7 @@ What is here (BL-2688, CONNECT-UDP):
   `403` for a refusal, NTLM and Negotiate never judged or offered); (3) `404` for a path outside both templates, `400` for a
   malformed variable (or the `ip` template on `connect-udp`), `405` with `allow: CONNECT` for another method. Then the handler
   asks the seam: `403`, `502` or `504` by `OriginConnectionFailure`. Steps 3 and 5 carry `proxy-status: surl; error=<type>`
-  (`MasqueProxyStatus`); no refusal has a body. Step 4, the fault plan, is BL-2796's.
+  (`MasqueProxyStatus`); no refusal has a body. Step 4, the fault plan, is `MasqueConnectFaults` and `MasqueFaultingTunnelStream` (BL-2796).
 - `MasqueUriTemplates` - RFC 9298 section 2's template under the listen path, variables percent-decoded once.
 - `MasqueConnectUdpHandler` - answers `200` with `capsule-protocol: ?1`, relays with a `MasqueUdpTunnel`, ends the stream with
   FIN, and publishes `MasqueTunnelEvent` `refused` (no flow opened), `opened` (after the `200`) and `closed` (with the counters).
@@ -54,3 +54,14 @@ What is here (BL-2688, CONNECT-UDP):
 `Surl.Extended.Protocol.Masque.UnitTests` drives the server over `Surl.Http3.UnitTests`' in-memory HTTP/3 test client, compiled in
 by link, with `UnitTestMasque` writing the client's side. Its QUIC runs on the system clock and the server's `ExchangeContext` on a
 `ManualTimeProvider`, so moving the clock by 120 s never touches QUIC's own timers.
+
+Faults (BL-2796, ADR-0216 decision 6 item 4), scheme `masque`, both tunnels. `MasqueConnectFaults` asks the plan once per
+`CONNECT` after the login and path checks and before the seam: a `refuse-login` rule at the login point (account scoped) answers
+`407`; at the command point (`stage=command`, command `CONNECT`, path the request's path) `error` answers its status 400-599 and
+optional text (a body only when text is given), `delay` holds the answer on the injected clock, `drop` resets the request stream
+`H3_REQUEST_REJECTED`; any other kind or an unusable reply is noted and the request is served as usual. A refused CONNECT is a
+`MasqueTunnelEvent` `refused`. `MasqueFaultingTunnelStream` wraps the session's stream and asks the plan at each HTTP Datagram
+(also a `DATAGRAM` capsule) with command `receive` (from the client) or `send` (to the client): `delay` holds it, `drop`
+discards it, each publishing `FaultAppliedEvent`. So ADR-0216's `mode=connect` is `command=CONNECT` and a datagram rule is
+`command=receive` or `command=send`; `every=` is not a fault key, only `times=` is. Rules need `stage=command` (the default
+stage of delay and drop, `accept`, is the engine's).
