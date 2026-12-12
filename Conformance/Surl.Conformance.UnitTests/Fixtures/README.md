@@ -54,3 +54,13 @@ Recorded the same way on 2026-12-12 from the same pinned build (SHA-256 `0E77370
 | `oidc-device-authorization` | `-sS -d client_id=pub -d scope=openid <url>/oauth2/device` | `POST /oauth2/device`, body `client_id=pub&scope=openid` |
 | `oidc-device-poll` | `-sS -d grant_type=urn:ietf:params:oauth:grant-type:device_code -d client_id=pub -d device_code=...` | `POST /oauth2/token`; curl does not encode the colons of the grant type |
 | `oidc-refresh` | `-sS -d grant_type=refresh_token -d client_id=pub -d refresh_token=...` | `POST /oauth2/token`, three fields |
+
+## Oblivious DoH request fixtures (BL-2806)
+
+Recorded the same way on 2026-12-12 from the same pinned build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`); both cases exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
+Upstream curl has no Oblivious DoH option; it can only fetch the configs and post bytes a test made. `UpstreamCurlFetchesSurlObliviousDohConfigsTests` checks that curl sends these heads again, with the host and the content length replaced.
+
+| Folder | `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `odoh-configs-get` | `-sS -o NUL http://127.0.0.1:<port>/.well-known/odohconfigs` | `GET /.well-known/odohconfigs`, `Host`, `User-Agent: curl/8.21.0`, `Accept: */*`, no body |
+| `odoh-query-post` | `-sS -o NUL -H "Content-Type: application/oblivious-dns-message" --data-binary @query.bin http://127.0.0.1:<port>/dns-query` | `POST /dns-query`, the same three fields, `Content-Type: application/oblivious-dns-message`, `Content-Length: 64`, the 64 bytes `00` to `3F` of `query.bin` unchanged |

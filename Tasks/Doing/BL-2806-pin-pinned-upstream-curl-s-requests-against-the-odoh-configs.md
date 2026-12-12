@@ -22,9 +22,9 @@ Source: ADR-0222 (oracle paragraph). Upstream curl has no `--odoh-*` and cannot 
 
 ## Acceptance criteria
 
-- [ ] The request bytes of both upstream curl calls are recorded with `Record-CurlExchange.ps1` and pinned in the test.
-- [ ] `UpstreamCurlFetchesSurlObliviousDohConfigsTests` is `[TestCategory("Integration")]`, Inconclusive when the pinned build is absent, and shows curl exiting 0 with the configs' bytes equal to the served `ObliviousDoHConfigs`, and the posted sealed query answered `200` with a response the test client opens.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The request bytes of both upstream curl calls are recorded with `Record-CurlExchange.ps1` and pinned in the test.
+- [x] `UpstreamCurlFetchesSurlObliviousDohConfigsTests` is `[TestCategory("Integration")]`, Inconclusive when the pinned build is absent, and shows curl exiting 0 with the configs' bytes equal to the served `ObliviousDoHConfigs`, and the posted sealed query answered `200` with a response the test client opens.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
