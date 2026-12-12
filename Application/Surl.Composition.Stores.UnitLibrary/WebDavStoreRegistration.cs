@@ -117,10 +117,11 @@ public static class WebDavStoreRegistration
             _ => StoreChange.Deleted,
         };
 
-    // What the snapshot keeps alive, counted as the characters of each path, property element, token, owner and account it holds.
+    // What the snapshot keeps alive, counted as the characters of each path, property element, token and lock path it holds
+    // (WebDavState.Snapshot always sets the locks).
     private static long CountBytes(WebDavStateSnapshot snapshot) =>
         snapshot.DeadProperties.Sum(entry => (long)entry.Path.Length + entry.Element.Length)
-        + (snapshot.Locks ?? []).Sum(held => (long)held.Token.Length + held.Key.Length + (held.OwnerXml?.Length ?? 0) + (held.Account?.Length ?? 0));
+        + snapshot.Locks!.Sum(held => (long)held.Token.Length + held.Key.Length);
 
     private static void SetProperty(WebDavState state, StoreArgumentValues values)
     {

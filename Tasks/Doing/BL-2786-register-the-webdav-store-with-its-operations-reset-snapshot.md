@@ -22,14 +22,16 @@ Source: Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 ## Acceptance criteria
 
-- [ ] WebDavStoreRegistration registers the store only when --webdav is given (a test with and without), in the dependency order ADR-0200 gives (after content).
-- [ ] Reset empties properties and locks; a snapshot holds both with locks' absolute expiry, and a restore returns them and drops a lock already expired on the injected clock (tests).
-- [ ] The operations set_property, list_properties, list_locks, elease_lock and clear are described as data and run through RunStoreOperationAsync; --seed webdav:set_property;... seeds a property (tests).
-- [ ] A content Deleted or Renamed event from another protocol drops or moves the path's properties and drops its locks, idempotently with WebDAV's own update (a test).
-- [ ] Each change publishes a StoreChangedEvent of store webdav with no token and no property value in it (a test).
-- [ ] dotnet build -warnaserror is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] WebDavStoreRegistration registers the store only when --webdav is given (a test with and without), in the dependency order ADR-0200 gives (after content).
+- [x] Reset empties properties and locks; a snapshot holds both with locks' absolute expiry, and a restore returns them and drops a lock already expired on the injected clock (tests).
+- [x] The operations set_property, list_properties, list_locks, elease_lock and clear are described as data and run through RunStoreOperationAsync; --seed webdav:set_property;... seeds a property (tests).
+- [x] A content Deleted or Renamed event from another protocol drops or moves the path's properties and drops its locks, idempotently with WebDAV's own update (a test).
+- [x] Each change publishes a StoreChangedEvent of store webdav with no token and no property value in it (a test).
+- [x] dotnet build -warnaserror is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Measured 2026-12-11 with Measure-CodeQuality.ps1: Surl.WebDav, Surl.Composition.Stores and Surl.Composition all 100% line, 100% branch, 0 failing members. WebDavContentFollower.Drain() applies queued content deletes and renames (no background task); BL-2857 and BL-2858 must call it before reading the state for a request. --aihelp prose for the webdav store's operations stays with BL-2655 and BL-2661 (the testing topic).
 
 ## Log
 

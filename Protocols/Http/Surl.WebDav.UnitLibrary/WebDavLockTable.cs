@@ -37,7 +37,7 @@ public sealed class WebDavLockTable
     /// dropped (<see cref="WebDavChangeKind.Deleted"/>), naming the resource only: never a token. It is raised while the table's
     /// lock is held, so a handler must neither block nor wait for another thread.
     /// </summary>
-    public event Action<WebDavStateChange>? Changed;
+    public event Action<WebDavStateChange> Changed = delegate { };
 
     /// <summary>The instant of the injected clock.</summary>
     public DateTimeOffset Now => timeProvider.GetUtcNow();
@@ -74,7 +74,7 @@ public sealed class WebDavLockTable
 
             granted = new WebDavLock(NewToken(), key, exclusive, deep, ownerXml, account, Now.AddSeconds(seconds));
             locks.Add(granted);
-            Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Written, key));
+            Changed(new WebDavStateChange(WebDavChangeKind.Written, key));
             return WebDavLockGrant.Granted;
         }
     }
@@ -101,7 +101,7 @@ public sealed class WebDavLockTable
             }
 
             locks[at] = locks[at] with { Expires = Now.AddSeconds(seconds) };
-            Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Written, locks[at].Key));
+            Changed(new WebDavStateChange(WebDavChangeKind.Written, locks[at].Key));
             return locks[at];
         }
     }
@@ -283,7 +283,7 @@ public sealed class WebDavLockTable
     private void Remove(WebDavLock held)
     {
         locks.Remove(held);
-        Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Deleted, held.Key));
+        Changed(new WebDavStateChange(WebDavChangeKind.Deleted, held.Key));
     }
 
     private string NewToken()

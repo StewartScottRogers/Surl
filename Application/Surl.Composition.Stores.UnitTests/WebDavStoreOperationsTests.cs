@@ -268,6 +268,19 @@ public sealed class WebDavStoreOperationsTests
     }
 
     [TestMethod]
+    public async Task DisposeAsync_AFollower_StopsFollowingContentChanges()
+    {
+        await using var run = Create();
+        await RunAsync(run, "set_property", ("path", "/d"), ("namespace", "urn:t"), ("name", "tag"));
+
+        await run.Follower.DisposeAsync();
+        run.Instance.Events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.Deleted, "/d", null, null));
+        run.Follower.Drain();
+
+        Assert.HasCount(1, run.State.PropertiesOf("/d"));
+    }
+
+    [TestMethod]
     public async Task RunOperationAsync_ACancelledToken_Throws()
     {
         await using var run = Create();
