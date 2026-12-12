@@ -36,3 +36,4 @@ Two tests start `grpc://127.0.0.1:0` through `SurlServer.StartAsync` with `AreEx
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Doing -> Blocked. Criterion 1 needs BL-2902 (configurable gRPC services/answers in SurlServerOptions); two tests landed
+- 2026-12-12: Blocked -> Doing. BL-2902 landed (f40292b9d): grpc store add_method seeds greet.v1.Greeter/SayHello answers and failures; SurlyRecipeGrpcWebCallTests covers them

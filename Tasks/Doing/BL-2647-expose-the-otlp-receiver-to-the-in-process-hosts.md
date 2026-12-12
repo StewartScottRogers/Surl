@@ -35,3 +35,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: the members are `OtlpReceiver` (bool) and `OtlpPathPrefix` (string?), `start_server` takes `--otlp-receiver` and `--otlp-path-prefix` through `arguments` with no new tool, and the store is read with the generic store tools.
+- 2026-12-12: Backlog -> Doing.
