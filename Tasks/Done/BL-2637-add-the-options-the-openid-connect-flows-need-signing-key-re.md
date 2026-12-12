@@ -8,7 +8,7 @@ depends-on: [BL-2634, BL-2635, BL-2636]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/OpenIdConnectOptionTests.cs, Application/Surl.Composition.UnitLibrary/OAuth2Composition.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2637 — Add the options the OpenID Connect flows need: signing key, redirect URIs and users
 
@@ -42,7 +42,7 @@ Oracle: specification (ADR-0210).
 
 - OpenID Connect mode (code grant, ID tokens, refresh tokens, discovery) turns on when any option of decision 4 other than the first slice's is given; with only `--oauth2-client` options the provider is the client credentials endpoint as before.
 - Decided by Claude under Stewart's delegation: `--oauth2-user` is checked against the accounts known before the lock (`--user`, `--user-file`, mailboxes), so an account made later by `--seed` is not seen; ADR-0211's refusal of a wildcard listener with no issuer is not built, because the issuer is the listener's local endpoint, never a wildcard.
-- The refresh-token store reset and change events are done here; snapshot, restore and revoke of refresh tokens are filed as BL-2836.
+- The refresh-token store reset and change events are done here; snapshot, restore and revoke of refresh tokens are filed as BL-2843.
 
 ## Log
 
@@ -52,3 +52,4 @@ Oracle: specification (ADR-0210).
 
 - 2026-12-11: task-planner: touches gains `Application/Surl.Composition.UnitLibrary/OAuth2Composition.cs`, where BL-2627 composes the provider and where the authorize endpoint is wired. Composing the device endpoint (`device:` and `devices:`) is BL-2830, which waits for this task.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. OpenID Connect options added: signing key, public clients, redirect URIs, users, issuer, token format, refresh lifetime, plain PKCE, seed; 100% line and branch measured

@@ -1,5 +1,5 @@
 ---
-id: BL-2836
+id: BL-2843
 title: Snapshot, restore and revoke OAuth 2.0 refresh tokens in the oauth2 store
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2836 — Snapshot, restore and revoke OAuth 2.0 refresh tokens in the oauth2 store
+# BL-2843 — Snapshot, restore and revoke OAuth 2.0 refresh tokens in the oauth2 store
 
 ## Goal
 
