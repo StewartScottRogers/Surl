@@ -25,7 +25,8 @@ namespace Surl.Extended.Protocol.Grpc;
 /// </para>
 /// </remarks>
 /// <param name="authenticationPolicy">Judges each call's <c>authorization</c> through one session per connection.</param>
-public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolicy) : IConnectionProtocolServer, IExchangeBytesRedactingServer
+/// <param name="scriptedMethods">The methods a test scripted, answered before the built-in services (ADR-0116 amendment 3); none when null.</param>
+public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolicy, GrpcScriptedMethods? scriptedMethods = null) : IConnectionProtocolServer, IExchangeBytesRedactingServer
 {
     /// <summary>The scheme served in plain text.</summary>
     public const string PlainScheme = "grpc";
@@ -78,7 +79,7 @@ public sealed class GrpcProtocolServer(IAuthenticationPolicy authenticationPolic
         }
 
         var session = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
-        var handler = new GrpcStreamHandler(ServedServices, session, context);
+        var handler = new GrpcStreamHandler(ServedServices, session, context, scriptedMethods);
         // ADR-0116 decision 13: a connection that agreed h2 is HTTP/2 only; any other, http/1.1, no ALPN and
         // TLS-SRP (which never agrees h2) included, is told apart by its first bytes.
         var negotiated = connection.TlsSession?.ApplicationProtocol;

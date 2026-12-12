@@ -86,6 +86,9 @@ public static partial class SurlServerComposition
             XmppAccountStoreRegistration.For(services.RegisterXmppAccountBook(), instruments.Events),
             ServesScheme(served, "xmpp", "xmpps"));
         registry.AddBuiltIn(
+            GrpcScriptedMethodStoreRegistration.For(services.RegisterGrpcScriptedMethods(), instruments.Events),
+            ServesScheme(served, "grpc", "grpcs"));
+        registry.AddBuiltIn(
             TelnetScriptStoreRegistration.For(services.RegisterTelnetScript(), instruments.Events),
             ServesScheme(served, "telnet"));
         if (served.WebDav)

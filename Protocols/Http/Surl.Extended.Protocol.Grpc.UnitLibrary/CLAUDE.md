@@ -130,3 +130,5 @@ that names a served method (`command` the method name, `path` the full `:path`).
 resets the stream with no response, an `error` rule with a reply of status 1 to 16 and an optional message
 ends the call Trailers-Only with it. The point also names the logged-in account (`account`, from the
 authentication verdict's `AccountName`; null when none), so a rule scoped with `account=` fires only for it (BL-1241).
+
+Scripted methods (BL-2902, ADR-0116 amendment 3): `GrpcScriptedMethods` holds the unary methods a test scripted (`Add`: service, method, reply bytes or none, status 0 to 16, message, keep on reset; at most 1000, reply 1 MiB, message 1024 characters) and gives `GrpcStreamHandler` a `GrpcMethod` per call through `Find` (asked before the built-in services; `HasService` makes a missing method of a scripted service `unknown method`). A method with no reply and a failing status is Trailers-Only; with status 0 and no reply it replies one empty message. `GrpcProtocolServer` and `GrpcStreamHandler` take it as an optional last argument; the `grpc` store over it is `Surl.Composition.Stores`' `GrpcScriptedMethodStoreRegistration`. Tests: `GrpcScriptedMethodsTests`.

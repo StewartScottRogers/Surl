@@ -142,7 +142,7 @@ public static class ExtendedProtocolServers
         // The gRPC server (ADR-0116, BL-445): stateless echo and reflection over HTTP/2 prior knowledge; grpcs is TLS from the
         // first byte through TlsSchemes (ALPN h2 then http/1.1), so the one registration claims both schemes.
         new([GrpcProtocolServer.PlainScheme, GrpcProtocolServer.TlsScheme], services => new GrpcProtocolServer(
-            services.AuthenticationPolicyFor(GrpcProtocolServer.PlainScheme))),
+            services.AuthenticationPolicyFor(GrpcProtocolServer.PlainScheme), services.RegisterGrpcScriptedMethods())),
         new(["kafka", "kafkas"], ComposeKafkaBroker),
         // The MASQUE proxy (ADR-0216, BL-2690) over QUIC and HTTP/3 on UDP, judging Proxy-Authorization by the proxy's policy (-U and
         // --proxy-user-file) and opening its outbound UDP flows through the one seam, whose allowed-target rule is the HTTP proxy's
