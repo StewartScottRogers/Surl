@@ -32,6 +32,8 @@ A key-file option is read through `ReadStartFile` and classified in `CommandLine
 
 ## Notes
 
+- BL-2680 (ef7a94c76) built the relay as `ObliviousRelayEndpoint` on `HttpProtocolServer.ObliviousRelays`. Refuse at start a relay path equal to the gateway path on the same instance; the relay would forward to itself.
+
 ## Log
 
 - 2026-12-11: Created.
