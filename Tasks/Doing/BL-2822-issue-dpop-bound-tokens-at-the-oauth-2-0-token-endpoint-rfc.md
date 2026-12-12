@@ -22,11 +22,11 @@ ADR-0223 decision 5. ADR-0211 (the provider, token endpoint, token book), BL-274
 
 ## Acceptance criteria
 
-- [ ] A token request with one valid `DPoP` proof (method `POST`, the endpoint URL as `htu`, no `ath`) gets `"token_type":"DPoP"` and the token book records the key thumbprint as `jkt`; a JWT access token carries `"cnf":{"jkt":"..."}` (tests).
-- [ ] An invalid proof is `400` `{"error":"invalid_dpop_proof"}`; with nonces on and no valid nonce it is `400` `{"error":"use_dpop_nonce"}` with `DPoP-Nonce` from the `as` stream (tests).
-- [ ] A request with no `DPoP` header gets an unbound Bearer token; without `--dpop-required` the header is ignored (tests).
-- [ ] A public client's refresh token is bound to the key and the refresh proof must be by that key; a confidential client's is not (tests).
-- [ ] The `oauth2` store's `mint_token` takes an optional `jkt`, and `Surl.OpenIdProvider.UnitLibrary` references `Surl.Dpop.UnitLibrary` with its isolation-test row.
+- [x] A token request with one valid `DPoP` proof (method `POST`, the endpoint URL as `htu`, no `ath`) gets `"token_type":"DPoP"` and the token book records the key thumbprint as `jkt`; a JWT access token carries `"cnf":{"jkt":"..."}` (tests).
+- [x] An invalid proof is `400` `{"error":"invalid_dpop_proof"}`; with nonces on and no valid nonce it is `400` `{"error":"use_dpop_nonce"}` with `DPoP-Nonce` from the `as` stream (tests).
+- [x] A request with no `DPoP` header gets an unbound Bearer token; without `--dpop-required` the header is ignored (tests).
+- [x] A public client's refresh token is bound to the key and the refresh proof must be by that key; a confidential client's is not (tests).
+- [x] The `oauth2` store's `mint_token` takes an optional `jkt`, and `Surl.OpenIdProvider.UnitLibrary` references `Surl.Dpop.UnitLibrary` with its isolation-test row.
 
 ## Notes
 
