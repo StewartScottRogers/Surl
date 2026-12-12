@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json;
 using Surl.Api;
+using Surl.ObliviousHttp;
+using Surl.Protocol.Http;
 using Surl.McpServing;
 using Surl.Output;
 
@@ -134,6 +136,42 @@ public sealed class StartServerToolTests
         StringAssert.StartsWith(sent, "HTTP/1.1 401");
         StringAssert.Contains(sent, "WWW-Authenticate: DPoP");
     }
+    // BL-2682 (ADR-0215 decision 7): the --ohttp-* options travel in start_server's arguments (a seed is not a path so it is not refused),
+    // and get_exchanges shows the message/ohttp-res answer to a sealed request. A relay to a non-loopback gateway needs no second check
+    // (Amendment 4): the start is accepted and the origin connector's loopback-only rule refuses the connection when a request comes.
+    [TestMethod]
+    public async Task StartServer_OhttpGatewayAndRelayInArguments_GetExchangesShowsTheSealedAnswer()
+    {
+        var gatewayKey = OhttpGatewayKey.Create(1, new SeededOhttpRandom(1));
+        var sealedRequest = new ObliviousGatewayTestClient(gatewayKey).Seal(ObliviousGatewayTestClient.Get("/hello.txt"));
+        var connection = new FakeConnection([
+            .. Encoding.ASCII.GetBytes(
+                $"POST /gateway HTTP/1.1\r\nHost: x\r\nContent-Type: message/ohttp-req\r\nContent-Length: {sealedRequest.Message.Length}\r\nConnection: close\r\n\r\n"),
+            .. sealedRequest.Message]);
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            files = new { hello_txt = "hello" },
+            arguments = new[]
+            {
+                "--allow-anonymous", "--ohttp-gateway", "/gateway", "--ohttp-seed", "1", "--ohttp-relay", "/relay=http://203.0.113.5:80/gateway",
+            },
+        }).Replace("hello_txt", "hello.txt", StringComparison.Ordinal);
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.StartsWith(sent, "HTTP/1.1 200");
+        StringAssert.Contains(sent, "message/ohttp-res");
+    }
+
     // BL-2619 (ADR-0209 decision 7): --add-header travels in start_server's arguments.
     [TestMethod]
     public async Task StartServer_AddHeaderInArguments_PutsTheFieldInTheAnswerGetExchangesShows()

@@ -48,6 +48,7 @@ internal static class SurlServerArguments
         ObliviousDohArguments.ThrowIfMisused(options);
         MasqueArguments.ThrowIfMisused(options);
         PrivacyPassArguments.ThrowIfMisused(options);
+        ObliviousHttpArguments.ThrowIfMisused(options);
         ThrowIfTlsVersionMisused(options.LowestTlsVersion, nameof(options.LowestTlsVersion));
         ThrowIfTlsVersionMisused(options.HighestTlsVersion, nameof(options.HighestTlsVersion));
         if (options.MaxRequestHeadBytes < 1)
@@ -210,6 +211,7 @@ internal static class SurlServerArguments
         ObliviousDohArguments.Add(arguments, options);
         MasqueArguments.Add(arguments, options);
         PrivacyPassArguments.Add(arguments, options);
+        ObliviousHttpArguments.Add(arguments, options);
         AddValue(arguments, options.ControlListenUrl, "--control");
         AddValue(arguments, options.ControlTokenFile, "--control-token-file");
         AddLimits(arguments, options);

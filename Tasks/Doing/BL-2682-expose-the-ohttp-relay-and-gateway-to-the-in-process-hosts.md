@@ -22,11 +22,11 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The members `OhttpGatewayPath`, `OhttpRelays`, `OhttpKey` and `OhttpSeed` exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.ObliviousHttp.cs` starts a gateway instance with a file, reads its key configuration, seals a `GET` with a test client built from `Surl.ObliviousHttp`, and opens the sealed `200` holding the file.
-- [ ] A test in `StartServerToolTests.cs` starts a gateway through `start_server`, and `get_exchanges` shows the `message/ohttp-res` answer.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the members.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] The members `OhttpGatewayPath`, `OhttpRelays`, `OhttpKey` and `OhttpSeed` exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.ObliviousHttp.cs` starts a gateway instance with a file, reads its key configuration, seals a `GET` with a test client built from `Surl.ObliviousHttp`, and opens the sealed `200` holding the file.
+- [x] A test in `StartServerToolTests.cs` starts a gateway through `start_server`, and `get_exchanges` shows the `message/ohttp-res` answer.
+- [x] `Application/Surl.Api/CLAUDE.md` names the members.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -35,3 +35,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decision 7: the members are OhttpGatewayPath, OhttpRelays (path and gateway URL pairs), OhttpKey (hex digits as a string) and OhttpSeed; start_server takes the option names through arguments; get_exchanges shows the outer exchange and the ObliviousRequestEvent.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Built OhttpGatewayPath, OhttpRelays (SurlObliviousRelay), OhttpKey, OhttpSeed and OhttpRelayInsecure; ADR-0215 Amendment 4 decides no StartServerSafetyCheck rule for --ohttp-relay. Surl.Api measured 100% line, 100% branch.

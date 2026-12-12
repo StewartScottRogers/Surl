@@ -12,6 +12,12 @@
     <ProjectReference Include="..\Surl.Mcp\Surl.Mcp.csproj" />
     <ProjectReference Include="..\Surl.Mcp.UnitLibrary\Surl.Mcp.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Http\Surl.Http3.TestClient.UnitTests\Surl.Http3.TestClient.UnitTests.csproj" />
+    <ProjectReference Include="..\..\Protocols\Http\Surl.ObliviousHttp.UnitLibrary\Surl.ObliviousHttp.UnitLibrary.csproj" />
+  </ItemGroup>
+
+  <!-- The encapsulating client written from RFC 9458, shared with the HTTP server tests. -->
+  <ItemGroup>
+    <Compile Include="..\..\Protocols\Http\Surl.Protocol.Http.UnitTests\ObliviousGatewayTestClient.cs" Link="ObliviousGatewayTestClient.cs" />
   </ItemGroup>
 
   <!--
