@@ -34,3 +34,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0220 decided: member EventStreams and start_server field event_streams (max 16), applied in process without the seed length limit; criteria adjusted.
+- 2026-12-12: Backlog -> Doing.
