@@ -36,3 +36,4 @@ The option row carries its `OptionHelp` and argument type. The rules go to the H
 
 - 2026-12-11: Created.
 - 2026-12-11: Amended by ADR-0214 (BL-2668): see the criteria and Context; the ADR is the design.
+- 2026-12-12: Backlog -> Doing.

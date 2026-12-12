@@ -34,3 +34,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decision 7: no new topic; the prose goes in the http topic and the seed in testing; the example shows curl -o keys.bin on the gateway path.
+- 2026-12-12: Backlog -> Doing.

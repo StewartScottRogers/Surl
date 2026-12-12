@@ -32,3 +32,4 @@ Source: ADR-0215 decisions 2, 4 and 9 (Surly book item 5). Oracle: ADR-0003 and 
 
 - 2026-12-11: Created.
 - 2026-12-12: Coordinator added BL-2681 to depends-on: the gateway and relay are only reachable through `surl` once BL-2681 adds --ohttp-gateway and --ohttp-relay.
+- 2026-12-12: Backlog -> Doing.
