@@ -71,6 +71,15 @@ internal static class ConfiguredFaultReader
         ["refuse-login"] = new(FaultKind.RefuseLogin, [], null),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The kinds a scheme never applies, so a rule for it is refused rather than silently never matching. One row per
+    /// scheme; a new scheme adds a row here, nothing else. <c>masque</c> has no store to fill (ADR-0216 decision 6).
+    /// </summary>
+    private static readonly FrozenDictionary<string, FaultKind[]> KindsRefusedByScheme = new Dictionary<string, FaultKind[]>(StringComparer.Ordinal)
+    {
+        ["masque"] = [FaultKind.OutOfSpace],
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
     /// <summary>The <c>--fault</c> item: a kind, then any of the thirteen keys, each with one value.</summary>
     public static readonly ConfigurationItemShape Shape = new(
         "<kind>[;<key>=<value>]",
@@ -144,8 +153,20 @@ internal static class ConfiguredFaultReader
 
         var values = item.Values;
         value = new(kind.Kind);
-        return RefuseKeys(word, kind, values) ?? ReadFault(values, ref value);
+        return RefuseKeys(word, kind, values) ?? ReadFault(values, ref value) ?? RefuseKindForScheme(word, value);
     }
+
+    /// <summary>A kind the rule's scheme (or its listener's) never applies, so the rule could never match (BL-2868).</summary>
+    /// <param name="kind">The kind's word.</param>
+    /// <param name="scheme">The scheme, lower-cased.</param>
+    /// <returns><c>kind &lt;kind&gt; does not apply to scheme &lt;scheme&gt;</c>.</returns>
+    public static string KindDoesNotApplyToScheme(string kind, string scheme) => $"kind {kind} does not apply to scheme {scheme}";
+
+    /// <summary>Refuses a kind the scheme never applies, by <see cref="KindsRefusedByScheme"/>.</summary>
+    private static string? RefuseKindForScheme(string word, ConfiguredFault fault) =>
+        ReplySchemeOf(fault) is string scheme && KindsRefusedByScheme.TryGetValue(scheme, out var refused) && refused.Contains(fault.Kind)
+            ? KindDoesNotApplyToScheme(word, scheme)
+            : null;
 
     /// <summary>Refuses the first key the kind does not take, then its required key missing.</summary>
     private static string? RefuseKeys(string word, KindRule kind, IReadOnlyDictionary<string, string> values)

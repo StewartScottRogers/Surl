@@ -47,6 +47,15 @@ public sealed class CommandLineParserFaultTests
     }
 
     [TestMethod]
+    [DataRow("out-of-space;scheme=smtp", FaultKind.OutOfSpace)]
+    [DataRow("out-of-space;scheme=sftp", FaultKind.OutOfSpace)]
+    [DataRow("refuse-login;scheme=masque", FaultKind.RefuseLogin)]
+    [DataRow("delay;ms=5;scheme=masque", FaultKind.Delay)]
+    [DataRow("drop;scheme=masque", FaultKind.Drop)]
+    public void Parse_AKindTheSchemeApplies_IsAccepted(string fault, FaultKind kind) =>
+        Assert.AreEqual(kind, Served("--fault", fault, Url).Faults.Single().Kind);
+
+    [TestMethod]
     public void Parse_TheAdrsExamples_AreEachRead()
     {
         var faults = Served(
@@ -318,6 +327,8 @@ public sealed class CommandLineParserFaultTests
     [DataRow("error;scheme=webtransport;reply=200", "option --fault: key reply does not fit the webtransport error shape", DisplayName = "WebTransport success status")]
     [DataRow("error;scheme=webtransport;reply=boom", "option --fault: key reply does not fit the webtransport error shape", DisplayName = "WebTransport not a status")]
     [DataRow("error;scheme=masque;reply=200", "option --fault: key reply does not fit the masque error shape", DisplayName = "MASQUE success status")]
+    [DataRow("out-of-space;scheme=masque", "option --fault: kind out-of-space does not apply to scheme masque", DisplayName = "Out-of-space for MASQUE")]
+    [DataRow("out-of-space;listener=masque://127.0.0.1:0", "option --fault: kind out-of-space does not apply to scheme masque", DisplayName = "Out-of-space on a MASQUE listener")]
     [DataRow("delay;ms=1;ms=2", "option --fault: key ms is given twice", DisplayName = "A key twice")]
     [DataRow(";ms=1", "option --fault: the name is empty", DisplayName = "No kind")]
     [DataRow("delay;ms=", "option --fault: key ms needs a value", DisplayName = "Empty value")]
