@@ -22,7 +22,7 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 ## Acceptance criteria
 
-- [ ] Every grammar form and every refusal of ADR-0218 decision 1 is a fast test passing on all platforms; VmSocketPeer.ToString() is vsock:<cid>:<port> or hyperv:<vm id>:<service id>; coverage and complexity gates hold.
+- [x] Every grammar form and every refusal of ADR-0218 decision 1 is a fast test passing on all platforms; VmSocketPeer.ToString() is vsock:<cid>:<port> or hyperv:<vm id>:<service id>; coverage and complexity gates hold.
 
 ## Notes
 
