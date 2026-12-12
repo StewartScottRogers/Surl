@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/Fixtures, Conformance/Surl.Conformance.UnitTests/UpstreamCurlExportsTelemetryToSurlTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2903 — Re-record the OTLP JSON fixtures with valid export bodies so their recorded bytes replay whole
 
@@ -32,3 +32,4 @@ BL-2649 (2026-12-12) recorded seven OTLP fixtures with `Record-CurlExchange.ps1`
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. OTLP JSON, gzip and truncated protobuf fixtures re-recorded from pinned curl 8.21.0 with valid bodies; replays send recorded bytes whole
