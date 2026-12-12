@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a-hyper-v-socket-or-a-vsock.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2697 — Decide how surl listens on a Hyper-V socket or a vsock
 
@@ -44,3 +44,4 @@ Oracle: specification (ADR-0210). Pinned upstream curl 8.21.0's `--help all` (re
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0210 decision 3: Hyper-V socket and vsock are Surl.Networking transport options, not extended servers; SURL_EXTENSIONS does not affect them and the Curl port is never their client.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ADR-0218 decided (--vm-socket hyperv: and vsock:), README row and FR-099 added, BL-2844 to BL-2848 filed
