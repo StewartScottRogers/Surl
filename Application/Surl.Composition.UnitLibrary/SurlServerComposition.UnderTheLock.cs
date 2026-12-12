@@ -79,18 +79,10 @@ public static partial class SurlServerComposition
             return RefuseLoad(loaded.FailureMessage!);
         }
 
-        var (eventStreams, eventStreamExitCode, eventStreamFailure) = ServerSentEventComposition.Compose(
-            commandLine, seams.ReadStartFile);
-        if (eventStreamFailure is not null)
+        var (eventStreams, compressionDictionaries, httpExitCode, httpFailure) = ComposeHttpServerState(commandLine, seams, contentStore);
+        if (httpFailure is not null)
         {
-            return Refuse(eventStreamExitCode, eventStreamFailure);
-        }
-
-        var (compressionDictionaries, dictionaryExitCode, dictionaryFailure) = CompressionDictionaryComposition.Compose(
-            commandLine, contentStore, ServesScheme(commandLine, "http", "https"));
-        if (dictionaryFailure is not null)
-        {
-            return Refuse(dictionaryExitCode, dictionaryFailure);
+            return Refuse(httpExitCode, httpFailure);
         }
 
         var boundProxyEndPoints = new BoundProxyEndPoints();
@@ -229,4 +221,20 @@ public static partial class SurlServerComposition
 
         return Refuse(SurlExitCode.FailedInit, refusal);
     }
-}
+
+    // What the HTTP servers read from the command line beside their content: the --sse streams (ADR-0220) and the --compression-dictionary
+    // rules (ADR-0214), or the refusal of either.
+    private static (ServerSentEventStreams? EventStreams, Surl.Protocol.Http.CompressionDictionaryRules? CompressionDictionaries, SurlExitCode ExitCode, string? Failure) ComposeHttpServerState(
+        SurlCommandLine commandLine, SurlServerCompositionSeams seams, ContentStore contentStore)
+    {
+        var (eventStreams, eventStreamExitCode, eventStreamFailure) = ServerSentEventComposition.Compose(commandLine, seams.ReadStartFile);
+        if (eventStreamFailure is not null)
+        {
+            return (null, null, eventStreamExitCode, eventStreamFailure);
+        }
+
+        var (rules, dictionaryExitCode, dictionaryFailure) = CompressionDictionaryComposition.Compose(
+            commandLine, contentStore, ServesScheme(commandLine, "http", "https"));
+
+        return (eventStreams, rules, dictionaryExitCode, dictionaryFailure);
+    }}
