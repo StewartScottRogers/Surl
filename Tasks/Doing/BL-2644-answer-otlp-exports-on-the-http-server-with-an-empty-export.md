@@ -47,3 +47,4 @@ Stand-in: the sink is an interface the composition fills with the `otlp` store (
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: the order is login, fault and limit, routes, receiver, content store; the `400` and `413` bodies are a Status message in the request's encoding (the specification overrides ADR-0186 there), `415` and `405` keep ADR-0186's text; gzip and identity only, 16 MiB bound.
+- 2026-12-11: Backlog -> Doing.

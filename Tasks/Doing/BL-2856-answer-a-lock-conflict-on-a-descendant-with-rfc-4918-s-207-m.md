@@ -49,3 +49,4 @@ When the lock in the way is on a descendant of the Request-URI, the request is a
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

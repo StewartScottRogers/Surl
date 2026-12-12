@@ -43,3 +43,4 @@ The registration that consumes the options is BL-2713. Until it lands, the optio
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: the option table is decision 3 (seven options, two loosenings that warn); two criteria added.
+- 2026-12-11: Backlog -> Doing.

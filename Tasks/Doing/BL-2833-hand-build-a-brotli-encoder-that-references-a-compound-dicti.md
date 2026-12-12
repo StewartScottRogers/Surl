@@ -35,3 +35,4 @@ ADR-0214 decision 4: the first build writes `dcb` bodies that do not reference t
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

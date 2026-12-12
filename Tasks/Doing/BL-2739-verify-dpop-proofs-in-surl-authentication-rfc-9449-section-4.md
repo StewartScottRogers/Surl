@@ -46,3 +46,4 @@ Oracle: specification (ADR-0210): RFC 9449 sections 4.2, 4.3 and 11.1 (replay). 
 
 - 2026-12-11: ADR-0223 (BL-2738) moved the checker from `Surl.Authentication` to a new `Surl.Dpop.UnitLibrary` (a protocol server may not reference Authentication); criteria and touches adjusted; added the nonce source, `IDpopRandom`, the algorithm list, key size and replay cap.
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
