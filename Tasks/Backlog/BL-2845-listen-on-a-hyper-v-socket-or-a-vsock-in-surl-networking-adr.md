@@ -26,6 +26,8 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 ## Notes
 
+- 2026-12-11 (coordinator): BL-2698 (d419cc030) built all three files this task names, for Hyper-V and vsock together. What is left is to check each criterion above against that code and close the gaps, not to build it again. Known from BL-2698's report: the refusal is `ListenerBindFailure.VmSocketUnsupported`, so check that the command line turns it into exit 45 with decision 3's text; AF_VSOCK 40 is still unverified (no Linux here) and AF_HYPERV 34 / HV_PROTOCOL_RAW 1 are confirmed only by Windows accepting them and third-party header copies, so check the constants name their source. The event for a refused wrong-VM peer is BL-2865, not this task. If every criterion already holds, tick them with the evidence and move this task to Done.
+
 ## Log
 
 - 2026-12-11: Created.
