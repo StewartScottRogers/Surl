@@ -8,7 +8,7 @@ depends-on: [BL-2827, BL-2824]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlReadsSurlInterimResponsesTests.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http2StreamAnswerWriter.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3StreamAnswerWriter.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/Http2StreamAnswerWriterTests.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/Http3StreamAnswerWriterTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2829 — Measure pinned upstream curl 8.21.0 completing exchanges against surl's interim responses over HTTP/1.1, HTTP/2 and HTTP/3
 
@@ -55,3 +55,4 @@ Stand-in: this is the cross-check that a test which seeds interim responses over
 - 2026-12-11: Created.
 - 2026-12-12: BL-2825's ADR-0201 amendment fixes the design: argument `interim` (Text; status line then Name: value lines, blank line between responses; 100-199 except 101; at most 8 responses, 16 fields, 8192 characters; connection and framing fields refused; none to HTTP/1.0). Read it before starting.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Pinned upstream curl 8.21.0 completes interim-response exchanges over HTTP/1.1, HTTP/2 and HTTP/3; no writer defect
