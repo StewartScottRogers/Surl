@@ -1,5 +1,5 @@
 ---
-id: BL-2885
+id: BL-2886
 title: Find and fix why the WireGuard tunnel TLS test fails now and then
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2885 — Find and fix why the WireGuard tunnel TLS test fails now and then
+# BL-2886 — Find and fix why the WireGuard tunnel TLS test fails now and then
 
 ## Goal
 
