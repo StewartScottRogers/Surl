@@ -48,7 +48,7 @@ public sealed partial class HttpRequestAnswererTests
         Assert.AreEqual("HEAD, PATCH, DELETE, OPTIONS", FieldOf(upload, "Allow"));
         Assert.IsNull(FieldOf(upload, "Tus-Max-Size"));
         Assert.AreEqual("1", FieldOf(upload, "DAV"));
-        Assert.AreEqual("OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, PROPFIND, POST", FieldOf(served, "Allow"));
+        Assert.AreEqual("OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, COPY, MOVE, PROPFIND, POST", FieldOf(served, "Allow"));
     }
 
     [TestMethod]

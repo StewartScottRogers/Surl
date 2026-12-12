@@ -24,7 +24,7 @@ internal sealed partial class HttpRequestAnswerer
     // The methods built so far, in ADR-0213 decision 2's order.
     private const string WebDavAllowedMethods = "OPTIONS, GET, HEAD, PROPFIND";
 
-    private const string WebDavAllowedMethodsWithUploads = "OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, PROPFIND";
+    private const string WebDavAllowedMethodsWithUploads = "OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, COPY, MOVE, PROPFIND";
 
     // Appended, in ADR-0213 decision 2's order, when a WebDavState is given.
     private const string WebDavAllowedMethodsWithLocks = ", PROPPATCH, LOCK, UNLOCK";
@@ -40,9 +40,6 @@ internal sealed partial class HttpRequestAnswerer
     // The 200 of a LOCK and the 201 of a LOCK that made a file carry a body, so they are not ErrorReasonPhrases' business.
     private static readonly Dictionary<int, HttpStatus> WebDavSuccessStatuses = new() { [200] = HttpStatus.Ok, [201] = Created };
 
-    // RFC 4918's methods that are not built yet: each is 501 until its task builds it and removes it here.
-    private static readonly string[] WebDavMethodsNotBuiltYet = ["COPY", "MOVE"];
-
     // The Allow field of an OPTIONS answer and of every 405 while WebDAV is on.
     private string WebDavAllow => contentStore.ExposureOptions.AllowUploads
         ? WebDavAllowedMethodsWithUploads + (webDavState is null ? string.Empty : WebDavAllowedMethodsWithLocks)
@@ -51,7 +48,11 @@ internal sealed partial class HttpRequestAnswerer
     private string DavComplianceClasses => contentStore.ExposureOptions.AllowUploads && webDavState is not null ? DavComplianceClassesWithLocks : DavComplianceClassesWithoutLocks;
 
     // PROPPATCH, LOCK and UNLOCK need the locks and properties of a WebDavState; without one they stay 501 and are not advertised.
-    private bool IsServedWebDavWrite(string method) => method is "MKCOL" or "DELETE" || (webDavState is not null && method is "PROPPATCH" or "LOCK" or "UNLOCK");
+    // COPY and MOVE (RFC 4918 sections 9.8 and 9.9) need no state: with one, the locks of section 7 are honoured as well.
+    private bool IsServedWebDavWrite(string method) => method is "MKCOL" or "DELETE" or "COPY" or "MOVE" || (webDavState is not null && method is "PROPPATCH" or "LOCK" or "UNLOCK");
+
+    // A DELETE, COPY or MOVE body means nothing here (section 9.8.2's propertybehavior is not read), so it is discarded and never handed over.
+    private static bool IgnoresRequestBody(string method) => method is "DELETE" or "COPY" or "MOVE";
 
     // Null when WebDAV is off or the method is not one it owns, so the content store answers as it always did.
     private async Task<HttpAnswer?> AnswerWebDavAsync(HttpRequest request, string? accountName, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
@@ -76,8 +77,8 @@ internal sealed partial class HttpRequestAnswerer
             return await AnswerWebDavWriteAsync(request, ContentCallerOf(accountName), challenges, cancellationToken);
         }
 
-        return WebDavMethodsNotBuiltYet.Contains(request.Method, StringComparer.Ordinal)
-            ? Refuse(request, HttpStatus.NotImplemented, null, challenges, $"{request.Method} {request.Target}: the WebDAV method is not built yet")
+        return request.Method is "PROPPATCH" or "LOCK" or "UNLOCK"
+            ? Refuse(request, HttpStatus.NotImplemented, null, challenges, $"{request.Method} {request.Target}: the method needs the WebDAV locks, which this server was not given")
             : null;
     }
 
@@ -152,11 +153,14 @@ internal sealed partial class HttpRequestAnswerer
         var webDavRequest = new WebDavRequest(
             RequestPath(request.Target),
             FieldValue(request, "Depth"),
-            request.Method == "DELETE" ? [] : capture.Content(),
+            IgnoresRequestBody(request.Method) ? [] : capture.Content(),
             caller,
             IfField: FieldValue(request, "If"),
             LockTokenField: FieldValue(request, "Lock-Token"),
-            TimeoutField: FieldValue(request, "Timeout"));
+            TimeoutField: FieldValue(request, "Timeout"),
+            DestinationField: FieldValue(request, "Destination"),
+            OverwriteField: FieldValue(request, "Overwrite"),
+            HostField: FieldValue(request, "Host") ?? request.Authority);
         var answer = await WebDavWriteAnswerOfAsync(request.Method, webDavRequest, cancellationToken);
         context.Log.Note($"{request.Method} {request.Target}: {answer.StatusCode}");
 
@@ -168,6 +172,8 @@ internal sealed partial class HttpRequestAnswerer
     {
         "MKCOL" => new MkcolAnswerer(contentStore, webDavState).Answer(webDavRequest),
         "DELETE" => new DeleteAnswerer(contentStore, webDavState).Answer(webDavRequest, cancellationToken),
+        "COPY" => await new CopyMoveAnswerer(contentStore, webDavState).AnswerCopyAsync(webDavRequest, cancellationToken),
+        "MOVE" => await new CopyMoveAnswerer(contentStore, webDavState).AnswerMoveAsync(webDavRequest, cancellationToken),
         "PROPPATCH" => new ProppatchAnswerer(contentStore, webDavState!).Answer(webDavRequest),
         "LOCK" => await new LockAnswerer(contentStore, webDavState!).AnswerAsync(webDavRequest, cancellationToken),
         _ => new UnlockAnswerer(contentStore, webDavState!).Answer(webDavRequest),

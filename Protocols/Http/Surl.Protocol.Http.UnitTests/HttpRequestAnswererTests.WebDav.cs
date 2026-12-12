@@ -148,7 +148,7 @@ public sealed partial class HttpRequestAnswererTests
     {
         var answer = await WebDavAnswerer(uploads: true).AnswerAsync(Request("OPTIONS", "*"), TestContext.CancellationToken);
 
-        Assert.AreEqual("OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, PROPFIND", answer.Fields.Single(field => field.Key == "Allow").Value);
+        Assert.AreEqual("OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, COPY, MOVE, PROPFIND", answer.Fields.Single(field => field.Key == "Allow").Value);
     }
 
     [TestMethod]
@@ -170,11 +170,9 @@ public sealed partial class HttpRequestAnswererTests
 
     [TestMethod]
     [DataRow("PROPPATCH")]
-    [DataRow("COPY")]
-    [DataRow("MOVE")]
     [DataRow("LOCK")]
     [DataRow("UNLOCK")]
-    public async Task AnswerAsync_AWebDavMethodNotBuiltYet_Is501WithNoAllow(string method)
+    public async Task AnswerAsync_AWebDavLockMethodWithNoLockState_Is501WithNoAllow(string method)
     {
         var answer = await WebDavAnswerer(uploads: true).AnswerAsync(Request(method, "/file.txt"), TestContext.CancellationToken);
 
@@ -268,7 +266,7 @@ public sealed partial class HttpRequestAnswererTests
 
         var answer = await answerer.AnswerAsync(Request("OPTIONS", "*"), TestContext.CancellationToken);
 
-        Assert.AreEqual("OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, PROPFIND, PROPPATCH, LOCK, UNLOCK", answer.Fields.Single(field => field.Key == "Allow").Value);
+        Assert.AreEqual("OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, COPY, MOVE, PROPFIND, PROPPATCH, LOCK, UNLOCK", answer.Fields.Single(field => field.Key == "Allow").Value);
         Assert.AreEqual("1, 2", answer.Fields.Single(field => field.Key == "DAV").Value);
     }
 
@@ -279,18 +277,6 @@ public sealed partial class HttpRequestAnswererTests
 
         Assert.AreEqual("1", answer.Fields.Single(field => field.Key == "DAV").Value);
         Assert.DoesNotContain("LOCK", answer.Fields.Single(field => field.Key == "Allow").Value);
-    }
-
-    [TestMethod]
-    [DataRow("COPY")]
-    [DataRow("MOVE")]
-    public async Task AnswerAsync_CopyAndMoveWithLocksOn_AreStill501(string method)
-    {
-        var answerer = WebDavAnswerer(uploads: true, state: new WebDavState(new FixedTimeProvider(Now)));
-
-        var answer = await WebDavWriteAsync(answerer, method, "/file.txt");
-
-        Assert.AreEqual(501, answer.Status.Code);
     }
 
     [TestMethod]

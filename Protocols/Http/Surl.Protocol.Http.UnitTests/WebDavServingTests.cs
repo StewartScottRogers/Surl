@@ -129,6 +129,53 @@ public sealed class WebDavServingTests
         StringAssert.Contains(response.BodyText, "lockdiscovery");
     }
 
+    [TestMethod]
+    public async Task ServeAsync_Http2Move_Is201WithNoBodyAndTheSourceIsGone()
+    {
+        var store = Store(allowUploads: true);
+        var server = new HttpProtocolServer(store, new AnonymousAuthenticationPolicy()) { WebDav = new PropfindAnswerer(store) };
+        var client = new Http2TestClient();
+        var request = Concat(Start(), client.Headers(1, RequestFields("MOVE", "/file.txt", ("destination", "/moved.txt")), endStream: true));
+        var connection = new InMemoryConnection([request]);
+
+        await server.ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var response = Responses(connection.WrittenBytes)[1];
+        Assert.AreEqual("201", response.Status);
+        Assert.AreEqual(string.Empty, response.BodyText);
+        var reader = new Http2TestClient();
+        var afterwards = new InMemoryConnection([Concat(Start(), reader.Headers(1, RequestFields("GET", "/file.txt"), endStream: true), reader.Headers(3, RequestFields("GET", "/moved.txt"), endStream: true))]);
+        await server.ServeAsync(afterwards, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+        var reads = Responses(afterwards.WrittenBytes);
+        Assert.AreEqual("404", reads[1].Status);
+        Assert.AreEqual("200", reads[3].Status);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http3Move_Is201AndTheSourceIsGone()
+    {
+        using var client = new Http3TestClient { ProtocolServerPolicy = new AnonymousAuthenticationPolicy(), WebDav = new PropfindAnswerer(Store()) };
+        var fileSystem = new InMemoryContentFileSystem(new FixedTimeProvider(Now));
+        fileSystem.CreateDirectory(Root);
+        using (var stream = fileSystem.CreateFileForAsyncWrite(Path.Join(Root, "file.txt")))
+        {
+            stream.Write("x"u8);
+        }
+
+        await client.StartAsync(TestContext.CancellationToken, fileSystem: fileSystem, allowUploads: true);
+
+        client.Send(0, client.Request("MOVE", "/file.txt", ("destination", "/moved.txt")), fin: true);
+        await client.UntilAsync(() => client.HasEnded(0), TestContext.CancellationToken);
+
+
+        var response = client.Response(0);
+        Assert.AreEqual("201", response.Status);
+        Assert.AreEqual(string.Empty, response.BodyText);
+        client.Send(4, client.Request("GET", "/file.txt"), fin: true);
+        await client.UntilAsync(() => client.HasEnded(4), TestContext.CancellationToken);
+        Assert.AreEqual("404", client.Response(4).Status);
+    }
+
     private static HttpProtocolServer LockingServer()
     {
         var store = Store(allowUploads: true);
