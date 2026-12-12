@@ -11,7 +11,7 @@ internal static class StartTimeSeeds
 {
     /// <summary>
     /// Seeds <see cref="SurlServerOptions.RedisKeys"/>, then <see cref="SurlServerOptions.DirectoryLdif"/>, then
-    /// <see cref="SurlServerOptions.DnsZones"/>, each as what a reset returns to (where the server does not refuse
+    /// <see cref="SurlServerOptions.DnsZones"/>, then <see cref="SurlServerOptions.EventStreams"/>, each as what a reset returns to (where the server does not refuse
     /// one: <see cref="SurlServer.ResetAsync(CancellationToken)"/>), publishing what a seed made while serving
     /// publishes. The first refusal stops it.
     /// </summary>
@@ -37,5 +37,7 @@ internal static class StartTimeSeeds
         {
             await SurlServerZones.SeedAsync(stores, zone.Apex, zone.ZoneFileText, keepOnReset: true, cancellationToken);
         }
+
+        await SurlServerEventStreams.AddAsync(stores, options.EventStreams, cancellationToken);
     }
 }
