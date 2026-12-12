@@ -104,6 +104,39 @@ public sealed class StartServerToolTests
         StringAssert.Contains(sent, "Cache-Status: surl; hit");
     }
 
+    // BL-2760: a gRPC-Web call to a grpc:// server started through start_server is answered with gRPC-Web frames (the built-in
+    // surl.test.Echo, over HTTP/1.1), and get_exchanges shows the message frame and the 0x80 trailers frame, not grpc-status 12.
+    [TestMethod]
+    public async Task StartServer_GrpcWebUnaryCall_GetExchangesShowsTheMessageFrameAndTheGrpcStatusZeroTrailersFrame()
+    {
+        byte[] frame = [0x00, 0x00, 0x00, 0x00, 0x04, 0x0A, 0x02, 0x68, 0x69];
+        var head = Encoding.ASCII.GetBytes(
+            "POST /surl.test.Echo/Echo HTTP/1.1\r\nHost: x\r\nContent-Type: application/grpc-web+proto\r\n"
+            + $"Content-Length: {frame.Length}\r\n\r\n");
+        var connection = new FakeConnection([.. head, .. frame]);
+        await using var host = new McpTestHost(
+            listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection }, areExtensionsTurnedOn: true);
+
+        var started = await McpTestHost.CallAsync(
+            host.StartServer, """{"listen_urls": ["grpc://127.0.0.1:0"], "arguments": ["--allow-anonymous"]}""", TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .SelectMany(chunk => chunk.GetProperty("encoding").GetString() == "base64"
+                ? Convert.FromBase64String(chunk.GetProperty("data").GetString()!)
+                : Encoding.Latin1.GetBytes(chunk.GetProperty("data").GetString()!))
+            .ToArray();
+        var text = Encoding.Latin1.GetString(sent);
+        StringAssert.StartsWith(text, "HTTP/1.1 200 OK\r\ncontent-type: application/grpc-web+proto\r\n");
+        Assert.DoesNotContain("grpc-status: 12", text);
+        StringAssert.Contains(text, "\0\0\0\0\u0004\n\u0002hi");
+        StringAssert.Contains(text, "\u0080\0\0\0\u0010grpc-status: 0\r\n");
+    }
+
     // BL-2720 (ADR-0220 decision 11): --sse travels in start_server's arguments, its event file confined to the root, and
     // the stream is read back through get_exchanges and run_store_operation.
     [TestMethod]

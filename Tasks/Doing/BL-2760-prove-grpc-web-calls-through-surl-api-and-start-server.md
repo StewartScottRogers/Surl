@@ -24,11 +24,13 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] A test in `SurlServerTests.GrpcWeb.cs` sends a gRPC-Web unary call through the fake listener with `AreExtensionsTurnedOn = true` and reads the message and the `grpc-status:0` trailers frame.
-- [ ] A test in `StartServerToolTests.cs` starts a `grpc://` server, makes the call, and `get_exchanges` shows the gRPC-Web reply.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] A test in `SurlServerTests.GrpcWeb.cs` sends a gRPC-Web unary call through the fake listener with `AreExtensionsTurnedOn = true` and reads the message and the `grpc-status:0` trailers frame.
+- [x] A test in `StartServerToolTests.cs` starts a `grpc://` server, makes the call, and `get_exchanges` shows the gRPC-Web reply.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
+
+Test-only, no host change. Both tests call over HTTP/1.1 (fake connection), built from PROTOCOL-WEB: surl.test.Echo answers; no method seeded. The Api test stands for the HTTP/2 path too, since the frames are the same (BL-2758 pins HTTP/2 in GrpcWebStreamHandlerTests).
 
 ## Log
 
