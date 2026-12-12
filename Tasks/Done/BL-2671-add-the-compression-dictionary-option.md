@@ -8,7 +8,7 @@ depends-on: [BL-2670]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/CompressionDictionaryOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2671 — Add the --compression-dictionary option
 
@@ -39,3 +39,4 @@ The option row carries its `OptionHelp` and argument type. The rules go to the H
 - 2026-12-11: Created.
 - 2026-12-11: Amended by ADR-0214 (BL-2668): see the criteria and Context; the ADR is the design.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. --compression-dictionary reads path;match;match-dest;id (16 max, compression/http/testing, -K line) and composes the HTTP and HTTP/3 servers' dictionary rules
