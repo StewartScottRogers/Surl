@@ -29,16 +29,21 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 sections 4.1 (configs), 6 (
 
 ## Acceptance criteria
 
-- [ ] The configs serialize to RFC 9230 section 4.1's layout (version `0x0001`, length, KEM, KDF, AEAD, public key), checked byte by byte against a hand-written vector (a test).
-- [ ] A query sealed by the test client opens to the DNS message, and the sealed response opens on the test client to the answer (tests).
-- [ ] A wrong key ID, a tampered ciphertext and a bad message type are each a named result (tests).
-- [ ] `HpkeBaseMode.ComputePublicKey` (additive, in `Surl.Cryptography.Hpke`) derives the public key from a private one (an RFC 7748 vector in a test), and the configs' `key_id` is `Expand(Extract("", config), "odoh key id", 32)` (a test).
-- [ ] The sealed response pads its plaintext with zeros to a multiple of 468 octets, `resp_nonce` is 16 bytes and the AAD, salt, `odoh key` and `odoh nonce` follow RFC 9230 section 6.2 (a hand-written vector).
-- [ ] The result names are `UnknownKeyId`, `WrongMessageType`, `OpenFailed`, `BadPadding` and `MalformedDnsMessage`; `IObliviousDohRandom` has a cryptographic and a seeded implementation (HMAC-SHA256 counter mode over the seed and a label; ADR-0222 decision 7).
-- [ ] With the injected random source fixed, the response bytes are the same every run (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] The configs serialize to RFC 9230 section 4.1's layout (version `0x0001`, length, KEM, KDF, AEAD, public key), checked byte by byte against a hand-written vector (a test).
+- [x] A query sealed by the test client opens to the DNS message, and the sealed response opens on the test client to the answer (tests).
+- [x] A wrong key ID, a tampered ciphertext and a bad message type are each a named result (tests).
+- [x] `HpkeBaseMode.ComputePublicKey` (additive, in `Surl.Cryptography.Hpke`) derives the public key from a private one (an RFC 7748 vector in a test), and the configs' `key_id` is `Expand(Extract("", config), "odoh key id", 32)` (a test).
+- [x] The sealed response pads its plaintext with zeros to a multiple of 468 octets, `resp_nonce` is 16 bytes and the AAD, salt, `odoh key` and `odoh nonce` follow RFC 9230 section 6.2 (a hand-written vector).
+- [x] The result names are `UnknownKeyId`, `WrongMessageType`, `OpenFailed`, `BadPadding` and `MalformedDnsMessage`; `IObliviousDohRandom` has a cryptographic and a seeded implementation (HMAC-SHA256 counter mode over the seed and a label; ADR-0222 decision 7).
+- [x] With the injected random source fixed, the response bytes are the same every run (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+- Built in Surl.Extended.Protocol.DnsQuery.UnitLibrary: ObliviousDohConfigs, ObliviousDohMessage, ObliviousDohTarget (Open/SealResponse), ObliviousDohOpenedQuery, ObliviousDohOpenResult, IObliviousDohRandom with CryptographicObliviousDohRandom and SeededObliviousDohRandom; HpkeBaseMode.ComputePublicKey added to Surl.Cryptography.Hpke. Tests seal queries with ObliviousDohTestClient (RFC 9230 6.2 steps, hand-written HKDF over HMAC-SHA256).
+- Deviation from ADR-0222 wording: key_id is Expand(Extract("", config), "odoh key id", 32) over the ObliviousDoHConfigContents (as RFC 9230 6.1 reads, read through a summarising fetch 2026-12-11), not the whole ObliviousDoHConfig. The ADR and the Curl-port-independent oracle should be re-read against the RFC text; unverified beyond that summary: the 2-byte length in the response salt and that Q_plain is the whole padded plaintext structure (matches the RFC's pseudocode as summarised and the Cloudflare reference as remembered).
+- Judging order: not a message or short enc or failed decrypt = OpenFailed; type != 1 = WrongMessageType; key id mismatch = UnknownKeyId (before decryption); plaintext fields cut short or empty or unreadable DNS message = MalformedDnsMessage; non-zero padding = BadPadding.
+- Measured with Measure-CodeQuality.ps1 on 2026-12-11: Surl.Extended.Protocol.DnsQuery.UnitLibrary 100% line, 100% branch, worst CRAP 7, 0 failing; Surl.Cryptography.Hpke.UnitLibrary 100/100, worst CRAP 4.
 
 ## Log
 

@@ -10,6 +10,8 @@ ephemeral private key from the caller so a test is deterministic. Both return an
 with `Seal`, `TryOpen` and `Export`. A context refuses to use a sequence number at or past
 2^96 - 1 (`InvalidOperationException`); a failed `TryOpen` does not advance the sequence.
 
+`HpkeBaseMode.ComputePublicKey` derives the public key of a private key (BL-2731; RFC 7748 section 6.1 vectors).
+
 References the hand-built Curve25519, ChaCha20 and Poly1305 libraries only; HKDF and AES-GCM
 are the base class library's. Bytes in, bytes out: no socket, no file, no clock, no random
 source of its own.

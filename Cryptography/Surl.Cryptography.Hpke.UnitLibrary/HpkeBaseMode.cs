@@ -21,6 +21,17 @@ public static class HpkeBaseMode
 
     private static readonly byte[] Version = Encoding.ASCII.GetBytes("HPKE-v1");
 
+    /// <summary>Derives the X25519 public key of <paramref name="privateKey" /> (RFC 7748 section 6.1), the key a receiver publishes.</summary>
+    /// <param name="privateKey">An X25519 private key, 32 bytes.</param>
+    /// <returns>The public key, 32 bytes.</returns>
+    /// <exception cref="ArgumentException">The key is not 32 bytes.</exception>
+    public static byte[] ComputePublicKey(ReadOnlySpan<byte> privateKey)
+    {
+        byte[] publicKey = new byte[KeySize];
+        X25519Function.ComputePublicKey(privateKey, publicKey);
+        return publicKey;
+    }
+
     /// <summary>The receiver's SetupBaseR (RFC 9180 section 5.1.1): decapsulates <paramref name="enc" /> and runs the key schedule.</summary>
     /// <param name="enc">The sender's encapsulated key, 32 bytes.</param>
     /// <param name="receiverPrivateKey">The receiver's X25519 private key, 32 bytes.</param>

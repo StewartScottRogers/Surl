@@ -58,6 +58,7 @@ public sealed class ProtocolIsolationTests
     private const string WebSocket = "Surl.WebSocket.UnitLibrary";
     private const string WebDav = "Surl.WebDav.UnitLibrary";
     private const string ExtendedRedis = "Surl.Extended.Protocol.Redis.UnitLibrary";
+    private const string ExtendedDnsQuery = "Surl.Extended.Protocol.DnsQuery.UnitLibrary";
     private const string ExtendedServerPrefix = "Surl.Extended.Protocol.";
     private const string Composition = "Surl.Composition.UnitLibrary";
     private const string CompositionStores = "Surl.Composition.Stores.UnitLibrary";
@@ -199,6 +200,20 @@ public sealed class ProtocolIsolationTests
         var socks = ProtocolServers().Single(path => ProjectName(path) == Socks);
 
         Assert.IsEmpty(ForbiddenProtocolReferences(ProjectReferences(socks)));
+    }
+
+    /// <summary>
+    /// The extended DNS server (ADR-0222, amending ADR-0002 decision 3) references the HPKE library for Oblivious DoH, and
+    /// that is within the horizontal libraries a protocol server may reference.
+    /// </summary>
+    [TestMethod]
+    public void ProtocolServers_IncludeTheExtendedDnsServerReferencingHpke()
+    {
+        var dns = ProtocolServers().Single(path => ProjectName(path) == ExtendedDnsQuery);
+        var references = ProjectReferences(dns);
+
+        CollectionAssert.Contains(references.ToList(), Hpke);
+        Assert.IsEmpty(ForbiddenProtocolReferences(references));
     }
 
     [TestMethod]
