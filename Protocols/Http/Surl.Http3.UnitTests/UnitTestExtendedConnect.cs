@@ -19,12 +19,20 @@ internal sealed class UnitTestExtendedConnectHandler(string protocol, Func<Http3
 
     public TaskCompletionSource<Http3SessionStream> StreamWithoutSession { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <summary>Whether <see cref="ServeStreamWithoutSessionAsync"/> throws after recording the stream.</summary>
+    public bool ThrowsOnStreamWithoutSession { get; init; }
+
     public Task ServeSessionAsync(Http3ExtendedConnectSession session, CancellationToken cancellationToken) => serve(session, cancellationToken);
 
-    public Task ServeStreamWithoutSessionAsync(Http3SessionStream stream, CancellationToken cancellationToken)
+    public async Task ServeStreamWithoutSessionAsync(Http3SessionStream stream, CancellationToken cancellationToken)
     {
+        // Yields first, as a real refusal that writes a reset does, so the caller's wait is not always already complete.
+        await Task.Yield();
         StreamWithoutSession.TrySetResult(stream);
-        return Task.CompletedTask;
+        if (ThrowsOnStreamWithoutSession)
+        {
+            throw new InvalidOperationException("the refusal failed");
+        }
     }
 }
 

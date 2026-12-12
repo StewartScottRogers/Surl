@@ -27,7 +27,7 @@
   checks), 6.1 (`cnf.jkt`), 7.1 (the `DPoP` scheme and `WWW-Authenticate`), 7.2 (a bound token as Bearer is rejected), 8 and 9
   (nonces; `use_dpop_nonce`; the resource server's is `401`), 11.1 (replay). Unverified: 5 and 5.2 (the token request and the
   refresh token's binding), 8.2 (a fresh nonce on a success), 4.3's exact order and the wording of the `algs` parameter.
-  Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuilds.json`, SHA-256 0E773709...8778, read
+  **Update (BL-2739, 2026-12-11): every "unverified" item above was read from the RFC text itself; the Log says what it settled and what it corrected.** Pinned upstream curl 8.21.0's `--help all` (reference build in `UpstreamCurlBuilds.json`, SHA-256 0E773709...8778, read
   2026-12-11) has `--oauth2-bearer` and no `--dpop`; decision 8 says how a test pins what it can still send.
 
 ## Context
@@ -166,7 +166,7 @@ sorted ordinally and joined by single spaces (`ES256 PS256 RS256` by default; on
 
 No `error_description` (as ADR-0211 and RFC 6750 allow). No `realm`. The exact field-value text and parameter order
 (`error` before `algs`) are Surl's: RFC 9449 shows `error` and an `algs` parameter in its examples but does not fix an order
-(unverified, BL-2740 checks the RFC's figures and the byte-for-byte tests follow them). A proof for a status other than the
+(read verbatim by BL-2739: the figures put `error` before `error_description` before `algs`, so Surl's order matches them; BL-2740 pins the bytes). A proof for a status other than the
 login's is never needed: a success is `200` as the content store answers, with no `DPoP-Nonce` unless decision 6 says.
 When a connection has more than one `Authorization` field the first is judged, as for Bearer today.
 
@@ -177,13 +177,13 @@ In, not later, but built after the resource side, because the resource side alon
 - A token request to the provider's token endpoint that carries one `DPoP` header is checked by the same checker (method `POST`,
   the endpoint's URL as `htu`, no `ath`). A valid proof makes the answer `"token_type":"DPoP"`, and the token book records the
   proof key's thumbprint as the token's `jkt`; a JWT access token (BL-2633) carries `"cnf":{"jkt":"..."}` (RFC 6.1, read). An
-  invalid proof is `400` with `{"error":"invalid_dpop_proof"}` (RFC 5, unverified). With nonces on and no valid nonce the answer
+  invalid proof is `400` with `{"error":"invalid_dpop_proof"}` (RFC 9449 section 5 and RFC 6749 section 5.2, read verbatim by BL-2739). With nonces on and no valid nonce the answer
   is `400` `{"error":"use_dpop_nonce"}` with a `DPoP-Nonce` field (RFC 8, read; the authorization server's is `400`, the resource
   server's `401`).
 - **Two nonce streams.** The authorization server's and the resource server's nonces are different values and are not
   interchangeable (RFC 9, read): `DpopNonceSource` has one stream per label, `as` and `rs`.
 - A token request with no `DPoP` header gets a Bearer token, unbound. Under `--dpop-required` it is then taken only with a proof
-  of any key (decision 2). A refresh token of a public client is bound to the key too (RFC 5.2, unverified); the refresh grant's
+  of any key (decision 2). A refresh token of a public client is bound to the key too (RFC 9449 section 5, read verbatim: the sentence is in section 5 itself; its 5.2 is client registration metadata, see the Log); the refresh grant's
   proof must be by that key. A confidential client's refresh token is not bound.
 - `--dpop-required` is what turns this on: with it the provider honours a `DPoP` header on the token request. Without it the
   header is ignored as an unknown field and nothing changes.
@@ -196,7 +196,7 @@ In, not later, but built after the resource side, because the resource side alon
   current nonce is accepted. A nonce is not tied to a client, so any proof carrying it passes check 7, and the replay set still
   refuses a reused `jti` (RFC 11.1, read).
 - `DPoP-Nonce` is sent on the `use_dpop_nonce` answer and nowhere else; there is no fresh nonce on a success (RFC 8.2 allows
-  it, unverified; leaving it out keeps a repeatable test simple). The `dpop` store's `rotate_nonce` (decision 7) ends the
+  it, read verbatim by BL-2739; leaving it out keeps a repeatable test simple). The `dpop` store's `rotate_nonce` (decision 7) ends the
   current nonce at once, so a test provokes a second `use_dpop_nonce`.
 - A response carrying `DPoP-Nonce` is not cacheable by anything between; `surl` sends `Cache-Control: no-store` on it.
 
@@ -296,8 +296,7 @@ Costs and caveats:
 - The checker is not in `Surl.Authentication`, which the planning named: a protocol server cannot reference it.
 - The replay set is bounded: at 10000 live proofs a new one is refused. That is a deliberate trade for never evicting a `jti`.
 - `htu` follows the `Host` the client addressed; a proxy that rewrites `Host` breaks a proof, as it should.
-- Several section details are unverified (the header), and the byte order of `error` and `algs` is Surl's choice until BL-2740
-  reads the RFC's figures.
+- The RFC text was read verbatim by BL-2739 (see the Log); only the byte-for-byte `WWW-Authenticate` text is left to BL-2740.
 
 ## Alternatives considered
 
@@ -313,3 +312,27 @@ Costs and caveats:
 ## Log
 
 - 2026-12-11: Decided in BL-2738. The RFC text was fetched through a summarising web tool; unverified items are marked above.
+- 2026-12-11 (BL-2739): RFC 9449 and RFC 7638 were downloaded as text from rfc-editor.org and every point marked unverified was read. Settled:
+  - Section 4.3 lists 12 checks and ends "These checks may be performed in any order", so decision 3's order is Surl's. Check 12's second bullet (the token's key
+    equals the proof's) is the one the HTTP server does with the thumbprint. Check 11 allows a server-managed timestamp in the nonce in place of `iat`; Surl uses `iat`.
+  - Section 5 holds the token request text: an invalid proof is an RFC 6749 section 5.2 error with `invalid_dpop_proof` (so `400`), `token_type` `DPoP` is required on a bound
+    token, and the refresh-token binding for public clients and its absence for confidential clients are paragraphs of section 5. **Correction:** the ADR cited "RFC 5.2" for the
+    refresh binding. RFC 9449's section 5.2 is "Client Registration Metadata": `dpop_bound_access_tokens`, a boolean, and when true the authorization server MUST reject token
+    requests without a `DPoP` header. BL-2822 may offer it per client; it is not decided here. Section 5.1 is the `dpop_signing_alg_values_supported` metadata.
+  - Section 8.2: a `DPoP-Nonce` on a `200` is a MAY ("a more efficient manner"), and responses carrying it "should be uncacheable". Decision 6 stands. Section 11.3 says a
+    server MUST NOT accept a proof without `nonce` once a nonce was provided; decision 3 check 7 does that.
+  - Section 7.1 figures 15 and 16: `WWW-Authenticate: DPoP algs="ES256 PS256"` and `DPoP error="invalid_token", error_description="...", algs="ES256"`; `algs` is a
+    space-delimited list in quotes, `error_description` MAY be left out. Decision 4's table is consistent. Section 9: the resource server's `use_dpop_nonce` is `401` with
+    `DPoP-Nonce` (figure 24). Section 7.2 figures 17 to 19 show Bearer and DPoP challenges together; only BL-2740 needs them.
+  - Section 12 is IANA only: it registers `DPoP` the token type and scheme, `invalid_dpop_proof`, `use_dpop_nonce`, the `dpop_jkt` parameter, `DPoP` and `DPoP-Nonce` header
+    fields, the `dpop+jwt` media type, the `jkt` confirmation method and the `nonce` claim. Nothing in decisions 1 to 10 changes.
+  - Section 4.2: `typ` must be `dpop+jwt`; the JWK must not hold a private key; `jti` should carry 96 bits and section 11.1 says to reject unnecessarily large `jti` values or
+    store a hash (decision 3 does both: 1 to 256 characters, the SHA-256 kept). Section 4.1's `DPoP` value is `token68`; the figure 2 proof (`iat` 1562262616) and figure 13
+    proof (`ath` of `Kz~8mXK1EalYznwH-LC-1fBAo.4Ljp~zsPE_NeO.gxU`, `iat` 1562262618) are replayed byte for byte by `DpopProofCheckerTests`, with the thumbprint
+    `0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I` of figure 8. RFC 7638 section 3.1's thumbprint (`NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs`) is replayed in
+    `Surl.Jose.UnitTests`, which computes thumbprints.
+  - Built by BL-2739 beyond decision 3's list: the reason `jwk-wrong-kind` (an `alg` whose key kind differs from the `jwk`'s), a `crit` header is `proof-malformed`, a
+    non-string `ath` or `nonce` claim is `claim-malformed` even with nonces off, `htu` is compared after RFC 3986 normalization and the request side takes the request
+    target with its query and fragment cut, `iat` must be an integer, and the policy window is 1 to 3600 seconds.
+
+

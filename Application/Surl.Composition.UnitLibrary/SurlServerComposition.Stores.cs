@@ -82,6 +82,12 @@ public static partial class SurlServerComposition
         registry.AddBuiltIn(
             TelnetScriptStoreRegistration.For(services.RegisterTelnetScript(), instruments.Events),
             ServesScheme(served, "telnet"));
+        if (served.WebDav)
+        {
+            var webDavState = services.RegisterWebDavState();
+            registry.AddBuiltIn(WebDavStoreRegistration.For(webDavState, instruments.Events, new WebDavContentFollower(webDavState, instruments.Events, contentStore)));
+        }
+
         ControlledUploads(servers, contentStore, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
         additionalStores.ToList().ForEach(store => registry.AddBuiltIn(store));
         return new ComposedStores(registry);

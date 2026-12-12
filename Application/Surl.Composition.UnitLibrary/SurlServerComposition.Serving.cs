@@ -47,7 +47,8 @@ public static partial class SurlServerComposition
         BoundProxyEndPoints boundProxyEndPoints,
         ScriptedHttpResponses? scriptedResponses = null,
         OpenIdProviderHost? openIdProvider = null,
-        Surl.WebDav.PropfindAnswerer? webDav = null)
+        Surl.WebDav.PropfindAnswerer? webDav = null,
+        ServerSentEventStreams? eventStreams = null)
     {
         ServerTlsComposition tls;
         try
@@ -76,7 +77,7 @@ public static partial class SurlServerComposition
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
-            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav)]
+            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams)]
             : servers;
         return new SurlServerStart(
             null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints));
@@ -94,7 +95,8 @@ public static partial class SurlServerComposition
         TimeProvider timeProvider,
         ScriptedHttpResponses? scriptedResponses,
         OpenIdProviderHost? openIdProvider,
-        Surl.WebDav.PropfindAnswerer? webDav) =>
+        Surl.WebDav.PropfindAnswerer? webDav,
+        ServerSentEventStreams? eventStreams) =>
         new(
             contentStore,
             policy,
@@ -108,6 +110,7 @@ public static partial class SurlServerComposition
             ResponseHeaders = ComposeResponseHeaders(commandLine),
             OpenIdProvider = openIdProvider,
             WebDav = webDav,
+            EventStreams = eventStreams,
         };
 
     /// <summary>The HTTP servers' own form of every <c>--add-header</c>, in command-line order (ADR-0209).</summary>

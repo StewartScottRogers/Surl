@@ -5,6 +5,7 @@ using Surl.Cookies;
 using Surl.Hpack;
 using Surl.HttpMessage;
 using Surl.HttpServing;
+using Surl.Otlp;
 using Surl.Protocol.Abstractions;
 using Surl.WebDav;
 using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
@@ -260,10 +261,22 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public ResumableUploads? ResumableUploads { get; init; }
 
     /// <summary>
+    /// The OTLP/HTTP receiver (ADR-0212), asked after the login, faults, the upload limit and the routes and before the event
+    /// streams, WebDAV and the content store; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public OtlpReceiver? OtlpReceiver { get; init; }
+
+    /// <summary>
     /// The extra response fields (ADR-0209), each added to every answer whose request path its pattern matches, after the
     /// answer's own fields and its cookies; <see langword="null"/> for none, which leaves every answer unchanged.
     /// </summary>
     public IReadOnlyList<ResponseHeaderDefinition>? ResponseHeaders { get; init; }
+
+    /// <summary>
+    /// The compression dictionaries (ADR-0214): the <c>200</c> answer to a <c>GET</c> or <c>HEAD</c> of a dictionary's path
+    /// gains <c>Use-As-Dictionary</c>; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public CompressionDictionaryRules? CompressionDictionaries { get; init; }
 
     /// <summary>
     /// The OpenID provider (ADR-0211): it answers every path it claims before the login and the content store, and its live
@@ -310,7 +323,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
 
         var policySession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
         var authenticationSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
-        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads), connection, context);
+        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver), connection, context);
         if (connection.TlsSession is { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
         {
             await new Http1ConnectionServer(answerer, context).ServeAsync(connection);
@@ -319,7 +332,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         }
 
         // HTTP/2 streams share the connection, so their answerer holds none (ADR-0141 amendment 2).
-        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads), connection, context);
+        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver), connection, context);
         var preface = new Http2ConnectionPreface();
         if (!await ReadPrefaceWithinFirstHeadTimeLeftAsync(preface, connection, context))
         {
@@ -346,6 +359,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     private ResponseHeaderHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context)
     {
         IHttpRequestHandler inner = OpenIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, OpenIdProvider, context);
+        inner = CompressionDictionaries is null ? inner : new CompressionDictionaryHandler(inner, CompressionDictionaries);
 
         return new(
             new CookieHandler(

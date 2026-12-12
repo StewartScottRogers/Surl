@@ -126,6 +126,53 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
         }
     }
 
+    /// <summary>
+    /// Takes the book as it stands, each refresh token with what remains of its lifetime and never a value.
+    /// </summary>
+    /// <returns>The snapshot.</returns>
+    public OAuth2RefreshTokenBookSnapshot Snapshot()
+    {
+        lock (gate)
+        {
+            var now = timeProvider.GetUtcNow();
+            var records = entriesByValueHash
+                .Select(pair => new OAuth2RefreshTokenRecord(
+                    pair.Value.Id,
+                    pair.Key,
+                    pair.Value.ClientId,
+                    pair.Value.Subject,
+                    pair.Value.Scope,
+                    (int)Math.Max(0, Math.Ceiling((pair.Value.ExpiresAt - now).TotalSeconds)),
+                    pair.Value.IsSpentOrRevoked))
+                .OrderBy(record => IdNumber(record.Id))
+                .ToList();
+
+            return new OAuth2RefreshTokenBookSnapshot(issuedCount, records);
+        }
+    }
+
+    /// <summary>
+    /// Replaces the book's refresh tokens with a snapshot's, each lifetime counted from the injected clock now.
+    /// </summary>
+    /// <param name="snapshot">The snapshot to restore.</param>
+    public void Restore(OAuth2RefreshTokenBookSnapshot snapshot)
+    {
+        lock (gate)
+        {
+            var now = timeProvider.GetUtcNow();
+            entriesByValueHash.Clear();
+            foreach (var record in snapshot.RefreshTokens)
+            {
+                entriesByValueHash[record.ValueSha256] = new RefreshEntry(
+                    record.Id, record.ClientId, record.Subject, record.Scope, now.AddSeconds(record.RemainingSeconds), record.IsSpentOrRevoked);
+            }
+
+            issuedCount = snapshot.IssuedCount;
+        }
+    }
+
+    private static long IdNumber(string id) => long.Parse(id["refresh-".Length..], System.Globalization.CultureInfo.InvariantCulture);
+
     private static string NameOf(string clientId, string refreshTokenId) => "client/" + clientId + "/refresh/" + refreshTokenId;
 
     private static bool IsWithin(string requestedScope, string? grantedScope) =>

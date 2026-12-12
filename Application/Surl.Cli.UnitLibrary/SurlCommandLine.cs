@@ -383,6 +383,12 @@ public sealed record SurlCommandLine
     public IReadOnlyList<ConfiguredResponseHeader> ResponseHeaders { get; init; } = [];
 
     /// <summary>
+    /// The streams from every <c>--sse</c>, in command-line order, at most 64 (ADR-0220 decision 11). None by default.
+    /// <c>Surl.Composition</c> reads each file at start and hands the streams to the HTTP and HTTP/3 servers.
+    /// </summary>
+    public IReadOnlyList<ConfiguredEventStream> EventStreams { get; init; } = [];
+
+    /// <summary>
     /// The clients from every <c>--oauth2-client</c>, in command-line order, at most 64 (ADR-0211 decision 3). Giving one
     /// turns the OAuth 2.0 provider on; none by default, and then there is no provider.
     /// </summary>
@@ -441,6 +447,43 @@ public sealed record SurlCommandLine
     /// </summary>
     public long? OAuth2Seed { get; init; }
 
+    /// <summary>
+    /// <c>--wireguard-private-key</c>: the file holding the WireGuard peer's private key as base64, as given; none by default,
+    /// and then a key is made at start (ADR-0219 decision 3). Read at start, never while parsing, and never echoed.
+    /// </summary>
+    public string? WireGuardPrivateKeyFile { get; init; }
+
+    /// <summary>
+    /// The clients from every <c>--wireguard-peer</c>, in command-line order, at most 64 (ADR-0219 decision 3). None by default.
+    /// </summary>
+    public IReadOnlyList<ConfiguredWireGuardPeer> WireGuardPeers { get; init; } = [];
+
+    /// <summary>
+    /// The preshared key files from every <c>--wireguard-preshared-key</c>, in command-line order, one per listed client.
+    /// </summary>
+    public IReadOnlyList<ConfiguredWireGuardPresharedKey> WireGuardPresharedKeys { get; init; } = [];
+
+    /// <summary>
+    /// <c>--wireguard-address</c>: the WireGuard peer's own tunnel address; <see langword="null"/> means 10.77.0.1.
+    /// </summary>
+    public System.Net.IPAddress? WireGuardAddress { get; init; }
+
+    /// <summary>
+    /// <c>--wireguard-mtu</c>: the tunnel MTU, 576 to 1500; <see langword="null"/> means 1420.
+    /// </summary>
+    public int? WireGuardMtu { get; init; }
+
+    /// <summary>
+    /// <c>--wireguard-accept-any-peer</c>: any client key is accepted and its inner addresses are unchecked (ADR-0219
+    /// decision 3). A loosening; off by default.
+    /// </summary>
+    public bool WireGuardAcceptAnyPeer { get; init; }
+
+    /// <summary>
+    /// <c>--wireguard-seed</c>: makes the peer's generated key, ephemeral keys, indexes and cookie secrets repeatable (ADR-0219
+    /// decision 8); <see langword="null"/> means they are random. A loosening: a seeded key can be guessed.
+    /// </summary>
+    public long? WireGuardSeed { get; init; }
     /// <summary>
     /// <c>--webdav</c>: lets the HTTP servers answer <c>OPTIONS</c> and <c>PROPFIND</c> on the served folder (ADR-0213
     /// decision 3). A loosening, since a <c>PROPFIND</c> lists folders whatever <c>--list-directories</c> says; off by default.

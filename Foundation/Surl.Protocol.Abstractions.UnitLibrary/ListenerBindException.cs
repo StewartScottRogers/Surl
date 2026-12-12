@@ -43,7 +43,13 @@ public sealed class ListenerBindException : Exception
     {
         ArgumentNullException.ThrowIfNull(listenUrl);
 
-        var over = listenUrl.UnixSocket is { } unixSocket ? $" over {unixSocket.UnixUrl}" : string.Empty;
+        var over = listenUrl switch
+        {
+            { UnixSocket: { } unixSocket } => $" over {unixSocket.UnixUrl}",
+            { NamedPipe: { } namedPipe } => $" over {namedPipe.NamedPipeUrl}",
+            { VmSocket: { } vmSocket } => $" over {vmSocket.VmSocketUrl}",
+            _ => string.Empty,
+        };
 
         return $"Could not listen on {listenUrl.Scheme}://{listenUrl.Host}:{listenUrl.Port}{over}: {failure}.";
     }

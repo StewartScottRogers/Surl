@@ -12,6 +12,9 @@ internal enum MasquePathKind
     /// <summary>The path fits the <c>connect-udp</c> template and names a target.</summary>
     UdpTarget,
 
-    /// <summary>The path fits the <c>connect-ip</c> template (RFC 9484 section 3), which another handler serves.</summary>
+    /// <summary>The path fits the <c>connect-ip</c> template (RFC 9484 section 3) but one of its variables does not parse.</summary>
+    MalformedIpVariable,
+
+    /// <summary>The path fits the <c>connect-ip</c> template and names a target and an IP protocol.</summary>
     IpTemplate,
 }

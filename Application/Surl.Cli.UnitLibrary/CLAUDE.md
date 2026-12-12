@@ -227,6 +227,17 @@ refusing in ADR-0209 decision 5's words (`option --add-header: ...`, exit 2, nev
 is refused (`MaxHeaders`, counted across `-K` files). `Surl.Composition` turns the list into `ResponseHeaderDefinition`s
 for the HTTP and HTTP/3 servers.
 
+`--sse <path>=<file>` (categories `http` and `testing`, argument `<path>=<file>`, ADR-0220 decision 11, BL-2718): `ConfiguredEventStreamReader`
+reads each, split at the first `=`, into a `ConfiguredEventStream` in `SurlCommandLine.EventStreams`, refusing `option --sse: ...`
+(exit 2: no `=` or no file, a path not starting with `/` or holding `*`, `?`, `#`, a space or a control character, a path given twice,
+the 65th). The file is a local path read at start by `Surl.Composition` (so `CommandLinePathMembers` classifies it); the `-K` line is `sse`.
+
+The WireGuard peer's options (ADR-0219 decision 3, BL-2712), read by `WireGuardOptionReader`; every refusal is exit 2 with a fixed text that holds no key and no key path:
+`--wireguard-private-key <file>` (`WireGuardPrivateKeyFile`, `ArgumentHoldsSecret`), `--wireguard-peer <public key>[,<client address>]` (`WireGuardPeers`, `ConfiguredWireGuardPeer`; the key is base64 of 32 bytes and kept in canonical spelling, the address IPv4 or IPv6),
+`--wireguard-preshared-key <public key>=<file>` (`WireGuardPresharedKeys`; the 44-character key is cut by length because base64 pads with `=`; `ArgumentHoldsSecret`), `--wireguard-address <address>` (`WireGuardAddress`, default 10.77.0.1; loopback, unspecified, broadcast, multicast and link-local refused),
+`--wireguard-mtu <n>` (`WireGuardMtu`, 576 to 1500, default 1420), and the two loosenings with an `Explanation`, `--wireguard-accept-any-peer` (negatable) and `--wireguard-seed <n>` (categories `security` and `testing`). The other five are in `testing` only until BL-2713 adds the `wireguard` category.
+`RefuseCombination` (run once the line is read) refuses, in order: any of them without a `wireguard` listen URL, a 65th client, a client twice, a preshared key for a client no option lists or given twice, no client and no `--wireguard-accept-any-peer`, and a tunnel address a client uses. The key files are read at start by `Surl.Composition` (BL-2713), which also writes the loosenings' warnings; `CommandLinePathMembers` classifies the two file options. The `-K` lines are the option names.
+
 `--allow-tcp-forwarding` and `--tcp-forwarding-destination <dest>` (categories `ssh` and `security`, ADR-0051 Amendment 3,
 BL-2665): the switch sets `SurlCommandLine.AllowTcpForwarding` (negatable); each destination, kept as written, is added to
 `TcpForwardingDestinations`. This library therefore references `Surl.Protocol.Ssh.UnitLibrary`: `TcpForwardingOptionReader.RefuseCombination`,

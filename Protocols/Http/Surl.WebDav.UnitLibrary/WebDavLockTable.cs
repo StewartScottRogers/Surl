@@ -32,6 +32,13 @@ public sealed class WebDavLockTable
         this.random = random;
     }
 
+    /// <summary>
+    /// Raised after a lock is made or refreshed (<see cref="WebDavChangeKind.Written"/>) and after one is released, expires or is
+    /// dropped (<see cref="WebDavChangeKind.Deleted"/>), naming the resource only: never a token. It is raised while the table's
+    /// lock is held, so a handler must neither block nor wait for another thread.
+    /// </summary>
+    public event Action<WebDavStateChange> Changed = delegate { };
+
     /// <summary>The instant of the injected clock.</summary>
     public DateTimeOffset Now => timeProvider.GetUtcNow();
 
@@ -48,14 +55,32 @@ public sealed class WebDavLockTable
     /// <param name="granted">The new lock when the answer is <see cref="WebDavLockGrant.Granted"/>.</param>
     /// <returns>Whether it was made.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="key"/> is null.</exception>
-    public WebDavLockGrant TryGrant(string key, bool exclusive, bool deep, string? ownerXml, string? account, int seconds, out WebDavLock? granted)
+    public WebDavLockGrant TryGrant(string key, bool exclusive, bool deep, string? ownerXml, string? account, int seconds, out WebDavLock? granted) =>
+        TryGrant(key, exclusive, deep, ownerXml, account, seconds, out granted, out _);
+
+    /// <summary>
+    /// Makes a lock as <see cref="TryGrant(string, bool, bool, string?, string?, int, out WebDavLock?)"/> does and, when it
+    /// conflicts, names every lock held that it conflicts with.
+    /// </summary>
+    /// <param name="key">The resource key.</param>
+    /// <param name="exclusive">Whether the lock is exclusive.</param>
+    /// <param name="deep">Whether it reaches everything under a collection.</param>
+    /// <param name="ownerXml">The serialized <c>owner</c> element or <see langword="null"/>.</param>
+    /// <param name="account">The account that asks, or <see langword="null"/>.</param>
+    /// <param name="seconds">The timeout granted.</param>
+    /// <param name="granted">The new lock when the answer is <see cref="WebDavLockGrant.Granted"/>.</param>
+    /// <param name="conflicting">The locks in the way, oldest first, when the answer is <see cref="WebDavLockGrant.Conflict"/>; otherwise empty.</param>
+    /// <returns>Whether it was made.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="key"/> is null.</exception>
+    public WebDavLockGrant TryGrant(string key, bool exclusive, bool deep, string? ownerXml, string? account, int seconds, out WebDavLock? granted, out IReadOnlyList<WebDavLock> conflicting)
     {
         ArgumentNullException.ThrowIfNull(key);
         lock (gate)
         {
             DropExpired();
             granted = null;
-            if (locks.Any(held => Conflicts(held, key, exclusive, deep)))
+            conflicting = [.. locks.Where(held => Conflicts(held, key, exclusive, deep))];
+            if (conflicting.Count > 0)
             {
                 return WebDavLockGrant.Conflict;
             }
@@ -67,6 +92,7 @@ public sealed class WebDavLockTable
 
             granted = new WebDavLock(NewToken(), key, exclusive, deep, ownerXml, account, Now.AddSeconds(seconds));
             locks.Add(granted);
+            Changed(new WebDavStateChange(WebDavChangeKind.Written, key));
             return WebDavLockGrant.Granted;
         }
     }
@@ -93,6 +119,7 @@ public sealed class WebDavLockTable
             }
 
             locks[at] = locks[at] with { Expires = Now.AddSeconds(seconds) };
+            Changed(new WebDavStateChange(WebDavChangeKind.Written, locks[at].Key));
             return locks[at];
         }
     }
@@ -123,8 +150,32 @@ public sealed class WebDavLockTable
                 return WebDavUnlock.NotYours;
             }
 
-            locks.RemoveAt(at);
+            Remove(locks[at]);
             return WebDavUnlock.Released;
+        }
+    }
+
+    /// <summary>
+    /// Releases the lock a token names wherever it is, whoever made it: how a test frees a lock that is stuck without waiting
+    /// for its timeout.
+    /// </summary>
+    /// <param name="token">The token.</param>
+    /// <returns>Whether a live lock had that token.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="token"/> is null.</exception>
+    public bool ReleaseByToken(string token)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+        lock (gate)
+        {
+            DropExpired();
+            WebDavLock? held = locks.Find(candidate => candidate.Token == token);
+            if (held is null)
+            {
+                return false;
+            }
+
+            Remove(held);
+            return true;
         }
     }
 
@@ -191,7 +242,10 @@ public sealed class WebDavLockTable
         ArgumentNullException.ThrowIfNull(key);
         lock (gate)
         {
-            locks.RemoveAll(held => held.Key == key || IsUnder(held.Key, key));
+            foreach (WebDavLock held in locks.Where(held => held.Key == key || IsUnder(held.Key, key)).ToList())
+            {
+                Remove(held);
+            }
         }
     }
 
@@ -227,7 +281,7 @@ public sealed class WebDavLockTable
         (held.IsExclusive || exclusive)
         && (Covers(held, key) || (deep && IsUnder(held.Key, key)));
 
-    private static bool IsUnder(string key, string ancestor) => key.StartsWith(ancestor.TrimEnd('/') + "/", StringComparison.Ordinal) && key != ancestor;
+    internal static bool IsUnder(string key, string ancestor) => key.StartsWith(ancestor.TrimEnd('/') + "/", StringComparison.Ordinal) && key != ancestor;
 
     private static string? ParentOf(string key)
     {
@@ -238,7 +292,16 @@ public sealed class WebDavLockTable
     private void DropExpired()
     {
         DateTimeOffset now = Now;
-        locks.RemoveAll(held => held.Expires <= now);
+        foreach (WebDavLock held in locks.Where(held => held.Expires <= now).ToList())
+        {
+            Remove(held);
+        }
+    }
+
+    private void Remove(WebDavLock held)
+    {
+        locks.Remove(held);
+        Changed(new WebDavStateChange(WebDavChangeKind.Deleted, held.Key));
     }
 
     private string NewToken()

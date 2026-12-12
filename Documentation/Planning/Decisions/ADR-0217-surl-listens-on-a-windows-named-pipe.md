@@ -132,3 +132,15 @@ what the client sent from the event stream.
   `--unix-socket`'s option form already says "this protocol, on that endpoint".
 - **Everyone-readable by default, for convenience.** Rejected: secure by default (decision 6).
 - **A per-pipe instance limit of its own.** Rejected: one limit, `--max-connections`, as for every listener.
+
+## Amendment 1 (2026-12-11): whom `CurrentUserOnly` admits
+
+Decided by Claude under Stewart's delegation. Decision 6 says `PipeOptions.CurrentUserOnly` grants "the current user's SID alone".
+That is true only for a process that is not elevated. .NET grants the process token's owner, and an elevated administrator's token
+is owned by `BUILTIN\Administrators` (S-1-5-32-544), so an elevated `surl` admits any elevated administrator of the machine. CI
+showed it: the Windows runner is elevated, and BL-2693's test read back S-1-5-32-544 where it expected the user's SID.
+
+Decision 6 stands, read as "the process token's owner alone": no `Everyone`, no `Anonymous`, no remote clients, and nothing wider than
+what the account running `surl` already holds. Narrowing an elevated pipe to the user's own SID would need an explicit
+`PipeSecurity`; it is not offered now, and anyone who needs it files a task. The Windows test asserts the token's owner, and
+`Surl.Networking`'s `CLAUDE.md` and `NamedPipeConnectionListener`'s remarks say the same.

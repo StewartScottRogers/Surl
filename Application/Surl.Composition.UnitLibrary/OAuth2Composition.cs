@@ -163,8 +163,9 @@ internal static class OAuth2Composition
         var codes = new OAuth2CodeBook(timeProvider, random);
         var refreshTokens = new OAuth2RefreshTokenBook(
             timeProvider, random, commandLine.OAuth2RefreshLifetimeSeconds ?? OAuth2RefreshTokenBook.DefaultLifetimeSeconds);
+        var devices = new OAuth2DeviceCodeBook(timeProvider, random);
         var endpoint = new ClientCredentialsTokenEndpoint(
-            clients, tokens, commandLine.OAuth2TokenLifetimeSeconds, accessTokenIssuer, codes, jwtIssuer, refreshTokens: refreshTokens);
+            clients, tokens, commandLine.OAuth2TokenLifetimeSeconds, accessTokenIssuer, codes, jwtIssuer, devices, refreshTokens);
         var authorization = new OAuth2AuthorizationEndpoint(
             clients,
             codes,
@@ -173,6 +174,13 @@ internal static class OAuth2Composition
             commandLine.OAuth2AllowPlainPkce);
 
         return new OpenIdProviderHost(
-            endpoint, tokens, commandLine.OAuth2TokenPath, random, commandLine.OAuth2Issuer, accessTokenIssuer, authorization);
+            endpoint,
+            tokens,
+            commandLine.OAuth2TokenPath,
+            random,
+            commandLine.OAuth2Issuer,
+            accessTokenIssuer,
+            authorization,
+            new OAuth2DeviceAuthorizationEndpoint(clients, devices));
     }
 }

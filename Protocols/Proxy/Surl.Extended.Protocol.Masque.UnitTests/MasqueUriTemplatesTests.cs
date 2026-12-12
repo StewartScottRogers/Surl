@@ -59,13 +59,42 @@ public sealed class MasqueUriTemplatesTests
     }
 
     [TestMethod]
-    [DataRow("/.well-known/masque/ip/*/*/")]
-    [DataRow("/.well-known/masque/ip/192.0.2.0%2F24/17/")]
-    public void Classify_IpPathOfTheTemplate_IsTheIpTemplate(string path)
+    [DataRow("/.well-known/masque/ip/*/*/", "*", MasquePathClass.AnyIpProtocol, "* any", DisplayName = "Both wildcards")]
+    [DataRow("/.well-known/masque/ip/192.0.2.0%2F24/17/", "192.0.2.0/24", 17, "192.0.2.0/24 17", DisplayName = "An IPv4 prefix and UDP")]
+    [DataRow("/.well-known/masque/ip/192.0.2.6/0/", "192.0.2.6", 0, "192.0.2.6 0", DisplayName = "An address and protocol 0")]
+    [DataRow("/.well-known/masque/ip/2001%3Adb8%3A%3A%2F32/255/", "2001:db8::/32", 255, "2001:db8::/32 255", DisplayName = "An IPv6 prefix and protocol 255")]
+    [DataRow("/.well-known/masque/ip/target.example.com/6/", "target.example.com", 6, "target.example.com 6", DisplayName = "A DNS name")]
+    [DataRow("/.well-known/masque/ip/192.0.2.0%2F32/*/", "192.0.2.0/32", MasquePathClass.AnyIpProtocol, "192.0.2.0/32 any", DisplayName = "The longest IPv4 prefix")]
+    [DataRow("/.well-known/masque/ip/0.0.0.0%2F0/*/", "0.0.0.0/0", MasquePathClass.AnyIpProtocol, "0.0.0.0/0 any", DisplayName = "The shortest prefix")]
+    public void Classify_IpPathOfTheTemplate_NamesTheTargetAndProtocol(string path, string target, int ipProtocol, string text)
     {
         var classified = MasqueUriTemplates.Classify(path, string.Empty);
 
         Assert.AreEqual(MasquePathKind.IpTemplate, classified.Kind);
+        Assert.AreEqual(target, classified.Host);
+        Assert.AreEqual(ipProtocol, classified.Port);
+        Assert.AreEqual(text, classified.TargetText);
+    }
+
+    [TestMethod]
+    [DataRow("/.well-known/masque/ip/*/256/", DisplayName = "Protocol past 255")]
+    [DataRow("/.well-known/masque/ip/*/-1/", DisplayName = "Signed protocol")]
+    [DataRow("/.well-known/masque/ip/*/tcp/", DisplayName = "Protocol not a number")]
+    [DataRow("/.well-known/masque/ip/*/4%3/", DisplayName = "Protocol escape cut short")]
+    [DataRow("/.well-known/masque/ip//17/", DisplayName = "Empty target")]
+    [DataRow("/.well-known/masque/ip/%FF/17/", DisplayName = "Target not UTF-8")]
+    [DataRow("/.well-known/masque/ip/192.0.2.1%2F24/17/", DisplayName = "Prefix with bits set past its length")]
+    [DataRow("/.well-known/masque/ip/192.0.2.0%2F33/17/", DisplayName = "IPv4 prefix length past 32")]
+    [DataRow("/.well-known/masque/ip/2001%3Adb8%3A%3A%2F129/17/", DisplayName = "IPv6 prefix length past 128")]
+    [DataRow("/.well-known/masque/ip/192.0.2.0%2Fx/17/", DisplayName = "Prefix length not a number")]
+    [DataRow("/.well-known/masque/ip/a%2F24/17/", DisplayName = "Prefix of a name")]
+    [DataRow("/.well-known/masque/ip/1.2%2F16/17/", DisplayName = "Prefix of a short-form address")]
+    [DataRow("/.well-known/masque/ip/fe80%3A%3A1%25eth0%2F64/17/", DisplayName = "Prefix with a zone")]
+    [DataRow("/.well-known/masque/ip/*%2F8/17/", DisplayName = "Wildcard with a length")]
+    public void Classify_IpPathWithAVariableThatDoesNotParse_IsMalformed(string path)
+    {
+        Assert.AreEqual(MasquePathKind.MalformedIpVariable, MasqueUriTemplates.Classify(path, string.Empty).Kind);
+        Assert.AreEqual(string.Empty, MasqueUriTemplates.Classify(path, string.Empty).TargetText);
     }
 
     [TestMethod]

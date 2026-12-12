@@ -22,7 +22,9 @@ namespace Surl.Http3;
 /// arrive in that time wait here, whether or not the handler has answered yet, after the datagrams
 /// the connection held for the session before its <c>CONNECT</c> arrived. After it, datagrams
 /// for the session are dropped (RFC 9297 section 2.1) and streams naming it go to
-/// <see cref="IHttp3ExtendedConnectHandler.ServeStreamWithoutSessionAsync"/>.
+/// <see cref="IHttp3ExtendedConnectHandler.ServeStreamWithoutSessionAsync"/>, which refuses them
+/// (WebTransport: <c>WT_SESSION_GONE</c>, draft-ietf-webtrans-http3-16 section 6). That includes a
+/// stream queued in the session but not accepted when the handler returned (BL-2861).
 /// </para>
 /// </remarks>
 public sealed class Http3ExtendedConnectSession
@@ -302,11 +304,22 @@ public sealed class Http3ExtendedConnectSession
     /// <param name="stream">The stream.</param>
     internal void Deliver(Http3SessionStream stream) => streams.Writer.TryWrite(stream);
 
-    /// <summary>Ends the session: what waits can still be taken, then the waits return <see langword="null"/>.</summary>
-    internal void End()
+    /// <summary>
+    /// Ends the session: datagrams that wait can still be taken, then the waits return <see langword="null"/>.
+    /// Streams that wait are taken off the queue instead, for the caller to refuse: nobody will read them.
+    /// </summary>
+    /// <returns>The streams that were queued and not accepted.</returns>
+    internal IReadOnlyList<Http3SessionStream> End()
     {
         datagrams.Writer.TryComplete();
         streams.Writer.TryComplete();
+        var unread = new List<Http3SessionStream>();
+        while (streams.Reader.TryRead(out var stream))
+        {
+            unread.Add(stream);
+        }
+
+        return unread;
     }
 
     // Whether one DATAGRAM frame may carry these bytes: the client enabled H3_DATAGRAM and takes a frame this long.

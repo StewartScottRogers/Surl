@@ -79,8 +79,8 @@ repro `surl` serves no `/.well-known/odohconfigs`, so the Curl port's client exi
   requires and no more. One `ObliviousDoHConfig` per instance, version `0x0001`, so `ObliviousDoHConfigs` is the two-byte list
   length, then `0001 <len> 0020 0001 0001 0020 <32-byte public key>`; a test checks it byte by byte against a hand-written
   vector (BL-2731). A client that seals to another suite cannot, since the configuration lists none.
-- `key_id = Expand(Extract("", config), "odoh key id", 32)` over the serialized `ObliviousDoHConfig` (6.1), with HKDF-SHA256
-  from the BCL.
+- `key_id = Expand(Extract("", config), "odoh key id", 32)` over the serialized `ObliviousDoHConfig` (6.1; amended by Amendment 1: `config` is the `ObliviousDoHConfigContents`), with
+  HKDF-SHA256 from the BCL.
 - Served on `GET` (and `HEAD`, without a body) at `/.well-known/odohconfigs` as `200` with `Content-Type: application/octet-stream`
   and no cache field: the configuration changes only with a restart or a new key, and a test is never served a stale one. Any
   other method on the path is `405` with `Allow: GET, HEAD`.
@@ -104,7 +104,8 @@ repro `surl` serves no `/.well-known/odohconfigs`, so the Curl port's client exi
   the zones, their seeding through `dns_zones` and `add_dns_zone` (ADR-0158), the response codes (`NXDOMAIN`, `REFUSED`,
   `SERVFAIL` are `200`: RFC 9230 4.3) and the DNS faults already defined apply unchanged.
 - **Response** (RFC 9230 6.2): `resp_nonce` is 16 random octets (`max(Nn=12, Nk=16)`); the secret is
-  `context.Export("odoh response", 16)`; salt is `Q_plain || len(resp_nonce) || resp_nonce` with a two-byte length; the key is
+  `context.Export("odoh response", 16)`; salt is `Q_plain || len(resp_nonce) || resp_nonce` with a two-byte length (confirmed by Amendment 1, where `Q_plain` is the whole
+  decrypted `ObliviousDoHMessagePlaintext`); the key is
   `Expand(prk, "odoh key", 16)` and the nonce `Expand(prk, "odoh nonce", 12)`; the AAD is `0x02 || len(resp_nonce) || resp_nonce`.
   The plaintext's padding is zeros to the next multiple of 468 octets (RFC 8467's response block length), so a test can show
   that two answers of different size are the same length. `200`, `Content-Type: application/oblivious-dns-message`, `Cache-Control:
@@ -247,3 +248,26 @@ Costs and caveats:
   that works.
 - **Several suites.** Rejected: the RFC's mandatory suite is enough for every client of the pinned port.
 - **The Curl port's client as proof.** Rejected: ADR-0083 and ADR-0210 decision 2 allow it as a live `Integration` client only.
+
+## Amendment 1 (BL-2854, 2026-12-11): the three points settled against RFC 9230's verbatim text
+
+Decided by Claude under Stewart's delegation. Read from https://www.rfc-editor.org/rfc/rfc9230.txt (the only erratum, 7142, is
+rejected and editorial, about the Acknowledgements). ODoH is an extended server (ADR-0083): the RFC is the oracle.
+
+1. **`key_id` input: the `ObliviousDoHConfigContents`, not the whole config.** Section 6.1: "This is computed as
+   Expand(Extract("", config), "odoh key id", Nh), where config is the ObliviousDoHConfigContents structure and Extract,
+   Expand, and Nh are as specified by the HPKE cipher suite KDF corresponding to config.kdf_id." Decision 2's wording
+   ("the serialized `ObliviousDoHConfig`") is superseded. The code already did this.
+2. **Response salt: a two-byte length.** Section 6.2: "salt = Q_plain || len(resp_nonce) || resp_nonce". The RFC defines the
+   width of `len` only in section 7 ("len(key_id) outputs the length of key_id as a two-byte unsigned integer"); the same notation
+   `len(x)` in the AAD lines (`0x01 || len(key_id) || key_id`, `0x02 || len(resp_nonce) || resp_nonce`) is read the same way,
+   so `len(resp_nonce)` is two bytes (`0x0010`). Decision 3 stands. The code already did this.
+3. **`Q_plain`: the whole decrypted `ObliviousDoHMessagePlaintext`, padding included.** Section 6.2: `Q_plain, error =
+   context.Open(aad, ct)` in `decrypt_query_body`, and section 7 step 1: "Creates an ObliviousDoHQuery structure, carrying the
+   message M and padding, to produce Q_plain." Section 6.1 defines that structure as `dns_message<1..2^16-1>` then
+   `padding<0..2^16-1>`, each with a two-byte length. So `Q_plain` is the opened bytes, length prefixes and padding included, and
+   `derive_secrets` takes the opened plaintext, not `dns_message` alone. The code already did this
+   (`ObliviousDohOpenedQuery.Plaintext`).
+
+The RFC has no test vectors, so the tests pin hand-worked values: the `key_id` of the RFC 7748 section 6.1 key as a constant
+computed separately from the code, and a sealed response frozen for fixed keys, query and seed. No production file changed.

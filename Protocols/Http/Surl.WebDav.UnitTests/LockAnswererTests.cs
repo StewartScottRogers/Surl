@@ -251,4 +251,71 @@ public sealed class LockAnswererTests
         Assert.AreEqual(413, (await LockAsync(store, state, big)).StatusCode);
         Assert.IsEmpty(state.Locks.All());
     }
-}
+
+    private static string[] StatusLinesOf(WebDavAnswer answer) =>
+        [.. WebDavTestContent.Parse(answer).Root!.Elements(Dav + "response").Select(response => response.Element(Dav + "href")!.Value + " " + response.Element(Dav + "status")!.Value)];
+
+    [TestMethod]
+    public async Task Answer_ADeepLockOnAFolderWhoseMemberIsLocked_Is207NamingTheMemberWith423AndTheFolderWith424()
+    {
+        (WebDavState state, _) = LockTestKit.NewState();
+        ContentStore store = LockTestKit.Uploads();
+        state.Locks.TryGrant("/docs/note.md", true, false, null, "bob", 60, out _);
+
+        WebDavAnswer answer = await LockAsync(store, state, LockTestKit.Request("/docs", LockTestKit.ExclusiveBody, depth: "infinity"));
+
+        Assert.AreEqual(207, answer.StatusCode);
+        Assert.AreEqual("application/xml; charset=utf-8", WebDavTestContent.FieldOf(answer, "Content-Type"));
+        Assert.AreEqual(answer.Body.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), WebDavTestContent.FieldOf(answer, "Content-Length"));
+        CollectionAssert.AreEqual(
+            new[] { "/docs/note.md HTTP/1.1 423 Locked", "/docs/ HTTP/1.1 424 Failed Dependency" },
+            StatusLinesOf(answer));
+        Assert.AreEqual(1, state.Locks.All().Count);
+    }
+
+    [TestMethod]
+    public async Task Answer_ADeepLockWhoseTwoMembersAreLocked_NamesEachOnceWith423()
+    {
+        (WebDavState state, _) = LockTestKit.NewState();
+        ContentStore store = LockTestKit.Uploads();
+        state.Locks.TryGrant("/docs/a", false, false, null, "bob", 60, out _);
+        state.Locks.TryGrant("/docs/a", false, false, null, "carol", 60, out _);
+        state.Locks.TryGrant("/docs/b", true, false, null, "bob", 60, out _);
+
+        WebDavAnswer answer = await LockAsync(store, state, LockTestKit.Request("/docs", LockTestKit.ExclusiveBody));
+
+        CollectionAssert.AreEqual(
+            new[] { "/docs/a HTTP/1.1 423 Locked", "/docs/b HTTP/1.1 423 Locked", "/docs/ HTTP/1.1 424 Failed Dependency" },
+            StatusLinesOf(answer));
+        Assert.AreEqual(3, state.Locks.All().Count);
+    }
+
+    [TestMethod]
+    public async Task Answer_ADeepLockWhenTheFolderItselfOrItsParentIsLockedAsWell_StaysAPlain423()
+    {
+        (WebDavState state, _) = LockTestKit.NewState();
+        ContentStore store = LockTestKit.Uploads();
+        state.Locks.TryGrant("/docs/note.md", true, false, null, "bob", 60, out _);
+        state.Locks.TryGrant("/docs", false, false, null, "bob", 60, out _);
+
+        WebDavAnswer onFolder = await LockAsync(store, state, LockTestKit.Request("/docs", LockTestKit.ExclusiveBody));
+        (WebDavState parentState, _) = LockTestKit.NewState();
+        parentState.Locks.TryGrant("/", true, true, null, "bob", 60, out _);
+        WebDavAnswer underParent = await LockAsync(store, parentState, LockTestKit.Request("/docs", LockTestKit.ExclusiveBody));
+
+        Assert.AreEqual(423, onFolder.StatusCode);
+        Assert.AreEqual("/docs", WebDavTestContent.Parse(onFolder).Root!.Element(Dav + "lock-token-submitted")!.Element(Dav + "href")!.Value);
+        Assert.AreEqual(423, underParent.StatusCode);
+        Assert.AreEqual("/docs", WebDavTestContent.Parse(underParent).Root!.Element(Dav + "lock-token-submitted")!.Element(Dav + "href")!.Value);
+    }
+
+    [TestMethod]
+    public async Task Answer_AShallowLockOnAFolderWhoseMemberIsLocked_IsGranted()
+    {
+        (WebDavState state, _) = LockTestKit.NewState();
+        state.Locks.TryGrant("/docs/note.md", true, false, null, "bob", 60, out _);
+
+        WebDavAnswer answer = await LockAsync(LockTestKit.Uploads(), state, LockTestKit.Request("/docs", LockTestKit.ExclusiveBody, depth: "0"));
+
+        Assert.AreEqual(200, answer.StatusCode);
+    }}

@@ -288,6 +288,59 @@ public sealed class OAuth2StoreOperationsTests
     }
 
     [TestMethod]
+    public async Task RevokeRefreshToken_ByIdOrUnknownId_RefusesTheTokenPublishesDeletedAndRefusesTheUnknown()
+    {
+        await using var instance = CreateWithRefreshTokens(out var refreshTokens, out _);
+        var issued = refreshTokens.Issue("start", "alice", null);
+        await using var subscription = instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        await RunAsync(instance, "revoke_refresh_token", ("id", issued.Id));
+        var refusal = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
+            () => RunAsync(instance, "revoke_refresh_token", ("id", "refresh-9")));
+
+        var deleted = Drain(subscription).Single();
+        Assert.AreEqual(StoreChange.Deleted, deleted.Change);
+        Assert.AreEqual("client/start/refresh/refresh-1", deleted.Name);
+        Assert.AreEqual("There is no refresh token with the id refresh-9.", refusal.Message);
+        Assert.AreEqual(OAuth2RefreshOutcome.Invalid, refreshTokens.Redeem(issued.Value, "start", null).Outcome);
+    }
+
+    [TestMethod]
+    public async Task SnapshotAndRestore_AProviderWithRefreshTokens_GiveBackALiveOneThatRedeemsOnceAndHoldNoValue()
+    {
+        await using var instance = CreateWithRefreshTokens(out var refreshTokens, out var clock);
+        var live = refreshTokens.Issue("start", "alice", "read");
+        var noScope = refreshTokens.Issue("start", "bob", null);
+        var spent = refreshTokens.Issue("start", "carol", null);
+        refreshTokens.Redeem(spent.Value, "start", null);
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var snapshot = await instance.Stores.TakeSnapshotAsync(OAuth2, TestContext.CancellationToken);
+        await instance.Stores.ResetAsync(OAuth2, TestContext.CancellationToken);
+
+        await instance.Stores.RestoreAsync(snapshot, TestContext.CancellationToken);
+
+        Assert.IsGreaterThan(0, snapshot.ByteCount);
+        var held = refreshTokens.Snapshot().RefreshTokens;
+        Assert.AreEqual(86390, held[0].RemainingSeconds);
+        Assert.DoesNotContain(live.Value, string.Join(' ', held.Select(token => token.ValueSha256)));
+        Assert.AreEqual(OAuth2RefreshOutcome.Redeemed, refreshTokens.Redeem(live.Value, "start", null).Outcome);
+        Assert.AreEqual(OAuth2RefreshOutcome.Invalid, refreshTokens.Redeem(live.Value, "start", null).Outcome);
+        Assert.AreEqual(OAuth2RefreshOutcome.Invalid, refreshTokens.Redeem(spent.Value, "start", null).Outcome);
+        Assert.AreEqual(OAuth2RefreshOutcome.Redeemed, refreshTokens.Redeem(noScope.Value, "start", null).Outcome);
+    }
+
+    private TestStoreInstance CreateWithRefreshTokens(out OAuth2RefreshTokenBook refreshTokens, out ManualTimeProvider clock)
+    {
+        clock = new ManualTimeProvider();
+        var clients = new OAuth2ClientBook();
+        clients.Add("start", "start-secret");
+        var tokens = new OAuth2TokenBook(clock, new CryptographicProviderRandom());
+        refreshTokens = new OAuth2RefreshTokenBook(clock, new CryptographicProviderRandom());
+        var made = new OpenIdProviderHost(new ClientCredentialsTokenEndpoint(clients, tokens, 3600, refreshTokens: refreshTokens), tokens);
+        return TestStoreInstance.Create(additionalStoresOverEvents: [events => OAuth2StoreRegistration.For(made, events)]);
+    }
+
+    [TestMethod]
     public async Task ResetAsync_AProviderWithRefreshTokens_PublishesTheirChangesAndSpendsEveryOne()
     {
         var clock = new ManualTimeProvider();

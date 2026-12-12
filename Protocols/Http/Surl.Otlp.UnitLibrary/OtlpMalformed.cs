@@ -50,4 +50,10 @@ public enum OtlpMalformed
 
     /// <summary>A value nested past 64 levels.</summary>
     NestingTooDeep,
+
+    /// <summary>A body announced as gzip that is not valid gzip.</summary>
+    InvalidGzip,
+
+    /// <summary>A body, or its decompressed form, past 16 MiB.</summary>
+    ExportTooLarge,
 }

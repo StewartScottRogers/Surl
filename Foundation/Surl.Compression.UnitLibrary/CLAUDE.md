@@ -17,6 +17,34 @@ library to ADR-0002 decision 3's table). It references nothing.
   offsets), `ZstdHuffmanTable`, `ZstdFiniteStateEntropyTable` and `ZstdBackwardBitReader`. A match
   never reaches into an earlier frame, only the prefix; the window size is not enforced, the output bound is.
 - `XxHash64`: XXH64 with seed 0; a zstd content checksum is its lowest 32 bits.
+- `BrotliCompoundDictionaryDecoder` (BL-2832): Brotli (RFC 7932) with an optional raw LZ77 dictionary
+  (RFC 9841, section 3.2), to check `dcb` bodies (ADR-0214). It reads every meta-block kind, prefix codes,
+  context maps, block types, the built-in static dictionary with its 121 transforms, and windows of 10 to
+  24 bits. With a dictionary, a distance past the window and no further than window plus dictionary length
+  copies from it (and on from the output's first byte if it runs off the dictionary's end); beyond that it is a
+  static word, whose word ID is counted from after the dictionary. Not read: the large-window header,
+  custom static dictionaries and the framing format (all RFC 9841); bytes after the stream are refused. Its
+  parts are internal: `BrotliBitReader`, `BrotliPrefixCode` and `BrotliPrefixCodeReader` (with
+  `BrotliCodeLengthAccumulator`), `BrotliBlockCategory`, `BrotliContextMap`, `BrotliContextLookup` (the RFC's
+  Lut0 to Lut2), `BrotliLengthCodes`, `BrotliDistanceRing`, `BrotliCompressedMetaBlock` (the header),
+  `BrotliCommandDecoder`, `BrotliStaticDictionary` (the 122,784 bytes of RFC 7932 appendix A, parsed from
+  the RFC's hexadecimal text into the embedded `BrotliStaticDictionary.bin`; `.gitattributes` marks it
+  `-text` because it holds CR and LF bytes) and `BrotliWordTransforms` (appendix B). The tests pin the
+  dictionary and each table to the length and CRC-32 the RFC prints. Unverified: whether a distance that
+  reaches into the dictionary is pushed onto the last-distance ring (decided yes, as RFC 9841 calls it a
+  regular LZ77 copy), and where "the beginning" is once the output has passed the window; no
+  compound-dictionary-capable decoder was available to cross-check either.
+- `BrotliCompoundDictionaryEncoder` (BL-2833): `Encode(input, dictionary)` writes one compressed meta-block (one block
+  type per category, NPOSTFIX 0, NDIRECT 0, context mode 0, Huffman-coded literals, commands and distances) whose
+  copies may reach into a raw dictionary (RFC 9841, section 3.2). It never refers to the static dictionary, because
+  every distance is at most the output so far plus the dictionary's length and the window holds the whole input
+  (the smallest of 10 to 24 bits for dictionary plus input, at most 2^24 - 16 bytes, else `ArgumentException`).
+  A copy from the dictionary stops at its end. Same bytes on every run; without a dictionary it is plain Brotli.
+  Its parts are internal: `BrotliMatchPlanner` (greedy hash matcher over dictionary plus input), `BrotliBitWriter`,
+  `BrotliHuffmanLengths`, `BrotliPrefixCodeWriter` (simple code for one symbol, else the complex form with zero
+  runs as symbol 17), and `EncodeInsertAndCopy` / `EncodeExplicit` beside the decoder's tables in `BrotliLengthCodes`
+  and `BrotliDistanceRing`. The tests decode every stream with `BrotliCompoundDictionaryDecoder` given the
+  dictionary, and with the BCL `BrotliDecoder` when there is none. Memory: the sum plus 12 bytes per command.
 
 Rules:
 

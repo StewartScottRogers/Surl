@@ -45,6 +45,17 @@ public sealed class ObliviousDohConfigsTests
     }
 
     [TestMethod]
+    public void ComputeKeyId_TheContentsOfTheFixedKey_IsTheHandWorkedHexConstant()
+    {
+        // Worked by hand from RFC 9230 section 6.1 with RFC 5869 over HMAC-SHA256 (a separate PowerShell computation, not this code):
+        // Expand(Extract("", ObliviousDoHConfigContents), "odoh key id", 32). The same steps over the whole ObliviousDoHConfig give
+        // a41827a0...2183, which is not what the RFC text says.
+        Assert.AreEqual(
+            "7a677e2d06295a7c0b8c0e985e6ad325b910a73c0200c73d7a93e60cd1eac77e",
+            Convert.ToHexStringLower(ObliviousDohConfigs.ComputeKeyId(Convert.FromHexString(ExpectedContents))));
+    }
+
+    [TestMethod]
     public void Constructor_TheTargetKey_PublishesTheConfigsAndKeyIdOfItsPublicKey()
     {
         ObliviousDohTarget target = new(ObliviousDohTestClient.TargetPrivateKey, new CryptographicObliviousDohRandom());

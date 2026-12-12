@@ -27,14 +27,22 @@ public sealed class MasqueApplicationProtocol : IQuicApplicationProtocol
     private readonly IAuthenticationPolicy authenticationPolicy;
     private readonly IUdpOriginConnector connector;
     private readonly ExchangeContext context;
+    private readonly MasqueIpSettings ipSettings;
 
     /// <summary>Creates the server.</summary>
     /// <param name="pathPrefix">The listen URL's path, under which the URI templates are served; empty or <c>/</c> for the root.</param>
     /// <param name="authenticationPolicy">The policy every request's <c>Proxy-Authorization</c> is judged by: <c>--proxy-user</c> and <c>--proxy-user-file</c>.</param>
     /// <param name="connector">Opens the outbound UDP flows; the allowed-target rule is its own.</param>
     /// <param name="context">The exchange: its clock, limits, log, events and cancellation.</param>
-    public MasqueApplicationProtocol(string pathPrefix, IAuthenticationPolicy authenticationPolicy, IUdpOriginConnector connector, ExchangeContext context)
+    /// <param name="ipSettings">The addresses and routes of a <c>connect-ip</c> tunnel; <see cref="MasqueIpSettings.Default"/> when <see langword="null"/>.</param>
+    public MasqueApplicationProtocol(
+        string pathPrefix,
+        IAuthenticationPolicy authenticationPolicy,
+        IUdpOriginConnector connector,
+        ExchangeContext context,
+        MasqueIpSettings? ipSettings = null)
     {
+        this.ipSettings = ipSettings ?? MasqueIpSettings.Default;
         this.pathPrefix = pathPrefix ?? throw new ArgumentNullException(nameof(pathPrefix));
         this.authenticationPolicy = authenticationPolicy ?? throw new ArgumentNullException(nameof(authenticationPolicy));
         this.connector = connector ?? throw new ArgumentNullException(nameof(connector));
@@ -51,7 +59,7 @@ public sealed class MasqueApplicationProtocol : IQuicApplicationProtocol
             SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, ClientCertificate: null);
         var authentication = new MasqueProxyAuthentication(authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context)));
         var judge = new MasqueRequestJudge(authentication, pathPrefix);
-        var options = new Http3ServerOptions { ExtendedConnectHandlers = [new MasqueConnectUdpHandler(judge, connector, context)] };
+        var options = new Http3ServerOptions { ExtendedConnectHandlers = [new MasqueConnectUdpHandler(judge, connector, context), new MasqueConnectIpHandler(judge, connector, ipSettings, context)] };
         return new Http3ConnectionServer(new MasqueRequestStreamHandler(judge), options, context).ServeAsync(connection, cancellationToken);
     }
 }

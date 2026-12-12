@@ -23,6 +23,7 @@ internal static class MasqueUriTemplates
     private static readonly SearchValues<char> HostCharacters =
         SearchValues.Create("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._:");
 
+    private const string Any = "*";
     private const int VariableCount = 2;
     private const int PercentEscapeLength = 3;
     private const int HexDigitCount = 2;
@@ -43,7 +44,7 @@ internal static class MasqueUriTemplates
             return ParseUdpVariables(udpVariables);
         }
 
-        return VariablesAfter(path, root + IpPrefix) is null ? MasquePathClass.Outside : MasquePathClass.Ip;
+        return VariablesAfter(path, root + IpPrefix) is { } ipVariables ? ParseIpVariables(ipVariables) : MasquePathClass.Outside;
     }
 
     // The two variables between the prefix and the closing slash, or null when the path is not of that shape.
@@ -65,6 +66,54 @@ internal static class MasqueUriTemplates
         return host is not null && port is not null && IsHost(host) && TryParsePort(port, out var number)
             ? new MasquePathClass(MasquePathKind.UdpTarget, host, number)
             : MasquePathClass.MalformedUdp;
+    }
+
+    // RFC 9484 section 3: target is "*", an IP literal or a DNS name; ipproto is "*" or a number 0 to 255.
+    private static MasquePathClass ParseIpVariables(string[] variables)
+    {
+        var target = PercentDecode(variables[0]);
+        var ipProtocol = PercentDecode(variables[1]);
+        if (target is null || ipProtocol is null || !IsIpTarget(target) || !TryParseIpProtocol(ipProtocol, out var number))
+        {
+            return MasquePathClass.MalformedIp;
+        }
+
+        return new MasquePathClass(MasquePathKind.IpTemplate, target, number);
+    }
+
+    // "*", a DNS name, an IP literal, or an IP prefix "address/length" whose bits past the length are zero (RFC 9484 section 4.6, Figure 6).
+    private static bool IsIpTarget(string target)
+    {
+        var slash = target.IndexOf('/', StringComparison.Ordinal);
+        if (slash < 0)
+        {
+            return target == Any || IsHost(target);
+        }
+
+        var addressText = target[..slash];
+        if (!IPAddress.TryParse(addressText, out var address)
+            || !IsDottedQuadOrColonForm(address, addressText)
+            || !int.TryParse(target.AsSpan(slash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var length))
+        {
+            return false;
+        }
+
+        var bytes = address.GetAddressBytes();
+        return length <= bytes.Length * 8 && Enumerable.Range(length, (bytes.Length * 8) - length).All(bit => (bytes[bit / 8] & (0x80 >> (bit % 8))) == 0);
+    }
+
+    private static bool IsDottedQuadOrColonForm(IPAddress address, string text) =>
+        address.AddressFamily == AddressFamily.InterNetworkV6 ? !text.Contains('%', StringComparison.Ordinal) : text == address.ToString();
+
+    private static bool TryParseIpProtocol(string text, out int ipProtocol)
+    {
+        if (text == Any)
+        {
+            ipProtocol = MasquePathClass.AnyIpProtocol;
+            return true;
+        }
+
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out ipProtocol) && ipProtocol <= byte.MaxValue;
     }
 
     // RFC 9298 section 2: variables are percent-encoded; an IPv6 literal's colons arrive as %3A. Decoded once; null for a bad escape or non-UTF-8 bytes.

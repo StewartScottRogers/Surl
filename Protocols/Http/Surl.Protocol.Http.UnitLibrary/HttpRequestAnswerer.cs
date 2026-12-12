@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Surl.Content;
 using Surl.HttpMessage;
 using Surl.HttpServing;
+using Surl.Otlp;
 using Surl.Protocol.Abstractions;
 using Surl.WebDav;
 
@@ -41,6 +42,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     private readonly PropfindAnswerer? webDav;
     private readonly ServerSentEventStreams? eventStreams;
     private readonly ResumableUploads? resumableUploads;
+    private readonly OtlpReceiver? otlpReceiver;
 
     /// <summary>
     /// Creates an answerer for one connection.
@@ -52,9 +54,11 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     /// <param name="webDav">The WebDAV answerer (ADR-0213), asked after the routes and before the content store; null when <c>--webdav</c> is off.</param>
     /// <param name="eventStreams">The event streams (ADR-0220), asked after the routes and before WebDAV and the content store; null for none.</param>
     /// <param name="resumableUploads">The resumable uploads in progress (ADR-0221), served only under <c>--allow-uploads</c>; null when they are off.</param>
+    /// <param name="otlpReceiver">The OTLP/HTTP receiver (ADR-0212), asked after the routes and before the event streams, WebDAV and the content store; null when <c>--otlp-receiver</c> is off.</param>
     /// <param name="holdConnection">The connection a command-stage delay watches for the client leaving (ADR-0141 amendment 2): the HTTP/1.x connection one request owns at a time; <see langword="null"/> for HTTP/2 and HTTP/3 streams, which share theirs.</param>
-    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null)
+    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, OtlpReceiver? otlpReceiver = null)
     {
+        this.otlpReceiver = otlpReceiver;
         this.resumableUploads = resumableUploads;
         this.eventStreams = eventStreams;
         this.scriptedResponses = scriptedResponses;
@@ -152,6 +156,11 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         if (await AnswerScriptedAsync(request, challenges, cancellationToken) is { } scripted)
         {
             return scripted;
+        }
+
+        if (await AnswerOtlpAsync(request, challenges, cancellationToken) is { } otlp)
+        {
+            return otlp;
         }
 
         if (await AnswerEventStreamAsync(request, chosen.Cut, challenges, cancellationToken) is { } eventStream)

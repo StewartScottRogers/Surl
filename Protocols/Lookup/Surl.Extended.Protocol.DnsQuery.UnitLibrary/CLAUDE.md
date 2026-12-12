@@ -163,13 +163,29 @@ by `ObliviousDohTarget.Open`, answered by the same `DnsQueryAnswerer`, fault pla
 bad padding, failed decryption, or a query the answerer drops is `400`; an unknown key id is `401` (before decryption); each a
 fixed text. A drop fault drops the exchange as for plain DoH. Each opened, refused or answered query publishes an
 `ObliviousDnsEvent` (role `target`; name, type and code only when the query opened; never key, nonce or ciphertext). The code is in
-`DnsOverHttpsHandler.Oblivious.cs`; tests are `DnsOverHttpsHandlerObliviousTests`. The proxy is BL-2733.
+`DnsOverHttpsHandler.Oblivious.cs`; tests are `DnsOverHttpsHandlerObliviousTests`.
+
+Oblivious DoH proxy (BL-2733; ADR-0222 decision 4; RFC 9230 sections 4.1, 4.3, 4.5): a handler made with an `ObliviousDohProxy`
+(the exchange constructor's `obliviousProxy`; the option that makes one is BL-2734's, nothing composes it yet) serves `/odoh-proxy`
+(`ObliviousDohProxy.Path`), behind the same login. Judged in order: not `POST` `405` with `Allow: POST`; not
+`application/oblivious-dns-message` `415` (neither carries `Proxy-Status`); `targethost`/`targetpath` missing, repeated, empty or
+malformed (`ObliviousDohProxyTarget.TryRead`), an empty body, `400`, a body past `MaxObliviousMessageLength` `413`, each with
+`Proxy-Status: surl; error=http_request_error`. `ObliviousDohProxy.RelayAsync` connects through `IOriginTlsConnector` (certificate
+verified unless `trustAnyCertificate`; the connector's `AllowedOriginRule` decides reach, `NotAllowed` is `403
+http_request_denied`), sends exactly `POST <path>` with `Host`, `Content-Type`, `Accept`, `Content-Length`, `Connection: close` and the
+unchanged body, reads the answer (`ObliviousDohTargetReply`: `Content-Length` or close-delimited; chunked, interim or cut-short answers
+are unreadable) and returns its status, `Content-Type` and body with `Proxy-Status: surl; received-status=<n>`. Unreachable targets are
+`502` (`destination_not_found`, `connection_refused`, `destination_ip_unroutable`, `tls_protocol_error`, `http_response_incomplete`),
+a timeout (the connector's, or the injected clock's over the whole relay, 30 s by default) `504 connection_timeout`; bodies are fixed
+texts. Each answer past the media-type check publishes an `ObliviousDnsEvent` (role `proxy`; host and path when named; never a name).
+Tests: `DnsOverHttpsHandlerObliviousProxyTests`, `ObliviousDohProxyTests`, `ObliviousDohProxyTargetTests`, `ObliviousDohTargetReplyTests`.
 
 Oblivious DoH cryptography (BL-2731; ADR-0222; RFC 9230 sections 5, 6 and 8):
 
 - `ObliviousDohConfigs` writes the one configuration the server offers (`Write`: list length, version `0x0001`, length, KEM `0x0020`,
   KDF `0x0001`, AEAD `0x0001`, public key), and `ComputeKeyId` is `Expand(Extract("", contents), "odoh key id", 32)` over the
-  `ObliviousDoHConfigContents` (the RFC text's wording; ADR-0222 said the whole config, a deviation recorded in BL-2731).
+  `ObliviousDoHConfigContents`, as RFC 9230 section 6.1 says (ADR-0222 Amendment 1). The response salt is `Q_plain` (the whole
+  decrypted plaintext structure, padding included) `|| 0x0010 ||` the 16-byte `resp_nonce`.
 - `ObliviousDohMessage` reads (`TryRead`) and writes an `ObliviousDoHMessage`. `ObliviousDohTarget.Open` judges a body in order: no
   message, a short or undecryptable one `OpenFailed`; type not 1 `WrongMessageType`; key id `UnknownKeyId` (before decryption); then
   `BadPadding` and `MalformedDnsMessage`. Named results, never exceptions. `SealResponse` pads the plaintext with zeros to a multiple

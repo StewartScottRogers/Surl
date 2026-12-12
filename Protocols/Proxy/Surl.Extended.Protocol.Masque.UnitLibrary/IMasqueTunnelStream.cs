@@ -14,6 +14,12 @@ internal interface IMasqueTunnelStream
     /// <returns>The capsule, or <see langword="null"/> once the stream has ended or been reset.</returns>
     Task<Http3Capsule?> ReadCapsuleAsync(CancellationToken cancellationToken);
 
+    /// <summary>Writes one capsule on the request stream.</summary>
+    /// <param name="capsule">The capsule.</param>
+    /// <param name="cancellationToken">Cuts the write off.</param>
+    /// <returns>A task that completes when the capsule is written.</returns>
+    Task WriteCapsuleAsync(Http3Capsule capsule, CancellationToken cancellationToken);
+
     /// <summary>Waits for the payload of the next HTTP Datagram of the session.</summary>
     /// <param name="cancellationToken">Cuts the wait off.</param>
     /// <returns>The payload, context ID first, or <see langword="null"/> once the session has ended and none is left.</returns>

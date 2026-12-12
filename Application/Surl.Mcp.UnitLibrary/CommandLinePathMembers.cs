@@ -38,6 +38,9 @@ internal static class CommandLinePathMembers
         new(nameof(SurlCommandLine.ControlTokenFile), "--control-token-file", commandLine => OneOrNone(commandLine.ControlTokenFile)),
         new(nameof(SurlCommandLine.ConfigFiles), "--config", commandLine => commandLine.ConfigFiles),
         new(nameof(SurlCommandLine.OAuth2SigningKeyFile), "--oauth2-signing-key", commandLine => OneOrNone(commandLine.OAuth2SigningKeyFile)),
+        new(nameof(SurlCommandLine.EventStreams), "--sse", commandLine => commandLine.EventStreams.Select(stream => stream.File)),
+        new(nameof(SurlCommandLine.WireGuardPrivateKeyFile), "--wireguard-private-key", commandLine => OneOrNone(commandLine.WireGuardPrivateKeyFile)),
+        new(nameof(SurlCommandLine.WireGuardPresharedKeys), "--wireguard-preshared-key", commandLine => commandLine.WireGuardPresharedKeys.Select(key => key.File)),
     ];
 
     /// <summary>
@@ -73,6 +76,11 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.OAuth2AllowPlainPkce),
         nameof(SurlCommandLine.OAuth2Seed),
         nameof(SurlCommandLine.WebDav),
+        nameof(SurlCommandLine.WireGuardPeers),
+        nameof(SurlCommandLine.WireGuardAddress),
+        nameof(SurlCommandLine.WireGuardMtu),
+        nameof(SurlCommandLine.WireGuardAcceptAnyPeer),
+        nameof(SurlCommandLine.WireGuardSeed),
         nameof(SurlCommandLine.DeliveredTo),
         nameof(SurlCommandLine.DnsTransports),
         nameof(SurlCommandLine.KafkaFetchCompression),

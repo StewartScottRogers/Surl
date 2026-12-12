@@ -7,10 +7,11 @@
   <!--
     Surl.Http3 carries the extended CONNECT sessions and the HTTP datagrams (ADR-0086, BL-2687), and Surl.Quic's
     public QuicVariableLengthInteger is the RFC 9000 section 16 codec the context IDs need (ADR-0216 decision 1).
-    Surl.TunnelIp joins them when CONNECT-IP arrives (BL-2689); this library needs no packet codec yet.
+    Surl.TunnelIp holds the IPv4, UDP and ICMP packet codecs CONNECT-IP uses (BL-2689).
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\Foundation\Surl.Protocol.Abstractions.UnitLibrary\Surl.Protocol.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.TunnelIp.UnitLibrary\Surl.TunnelIp.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Http\Surl.Http3.UnitLibrary\Surl.Http3.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Http\Surl.Quic.UnitLibrary\Surl.Quic.UnitLibrary.csproj" />
   </ItemGroup>

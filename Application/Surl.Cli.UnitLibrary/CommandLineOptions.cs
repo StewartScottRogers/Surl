@@ -153,6 +153,16 @@ internal static class CommandLineOptions
         + "starts twice with the same seed gets the same claims and the same JWKS. It is not --random-seed, which never seeds a secret. "
         + "A seeded provider's tokens can be guessed by anyone who knows the seed, so a start writes a warning.";
 
+    private const string WireGuardAcceptAnyPeerExplanation =
+        "Lets any client key open a tunnel to the WireGuard peer and leaves the inner addresses a client may use unchecked, so a test "
+        + "needs no --wireguard-peer for each client it starts. It is not the default because anyone who can reach the UDP port and "
+        + "knows the peer's public key can then open a tunnel and reach every server served inside it. "
+        + "surl warns on every start while it is on, from the info log level up.";
+
+    private const string WireGuardSeedExplanation =
+        "Makes the WireGuard peer's generated private key, ephemeral keys, sender indexes and cookie secrets come from the seed, so a "
+        + "test that starts twice with the same seed gets the same public key line. It is not --random-seed, which never seeds a secret. "
+        + "A seeded key can be guessed by anyone who knows the seed, so a start writes a warning.";
     private const string ControlExplanation =
         "Asks for the test control endpoint on an http listen URL on loopback (localhost, 127.0.0.0/8 or ::1; port 0 "
         + "allowed), through which a test suite not written in .NET will query events, set faults and seed, reset, "
@@ -372,6 +382,8 @@ internal static class CommandLineOptions
             new("<cookie>", "Set a cookie on HTTP replies (repeatable)", ["http"], IsInShortList: false, Default: "no cookies set")),
         WithArgument<ConfiguredResponseHeader>("add-header", null, ConfiguredResponseHeaderReader.Reading, (c, v) => c with { ResponseHeaders = [.. c.ResponseHeaders, v] },
             new("<field>", "Add a response field (repeatable)", ["http"], IsInShortList: false, Default: "no fields added")),
+        WithArgument<ConfiguredEventStream>("sse", null, ConfiguredEventStreamReader.Reading, (c, v) => c with { EventStreams = [.. c.EventStreams, v] },
+            new("<path>=<file>", "Serve a file as events (repeatable)", ["http", "testing"], IsInShortList: false, Default: "no streams")),
         WithArgument<OAuth2ClientCredential>("oauth2-client", null, OAuth2OptionReader.Client, (c, v) => c with { OAuth2Clients = [.. c.OAuth2Clients, v] },
             new("<id:secret>", "Add an OAuth 2.0 client (repeatable)", ["auth", "http"], IsInShortList: false, Default: "no provider"))
             with { ArgumentHoldsSecret = true },
@@ -400,7 +412,24 @@ internal static class CommandLineOptions
         WithArgument<long>("oauth2-seed", null, OAuth2OpenIdOptionReader.Seed, (c, v) => c with { OAuth2Seed = v },
             new("<n>", "Repeatable OAuth 2.0 tokens (warns)", ["auth", "security", "testing"], IsInShortList: false, Default: "random",
                 OAuth2SeedExplanation)),
-        Flag("webdav", null, negatable: false, (c, _) => c with { WebDav = true },
+        WithArgument<string>("wireguard-private-key", null, OptionArgumentReader.Path, (c, v) => c with { WireGuardPrivateKeyFile = v },
+            new("<file>", "WireGuard peer's private key file", ["testing"], IsInShortList: false, Default: "a key made at start"))
+            with { ArgumentHoldsSecret = true },
+        WithArgument<ConfiguredWireGuardPeer>("wireguard-peer", null, WireGuardOptionReader.Peer, (c, v) => c with { WireGuardPeers = [.. c.WireGuardPeers, v] },
+            new("<key>[,<address>]", "Allow a WireGuard client (repeatable)", ["testing"], IsInShortList: false, Default: "none")),
+        WithArgument<ConfiguredWireGuardPresharedKey>("wireguard-preshared-key", null, WireGuardOptionReader.PresharedKey, (c, v) => c with { WireGuardPresharedKeys = [.. c.WireGuardPresharedKeys, v] },
+            new("<key>=<file>", "Preshared key file (repeatable)", ["testing"], IsInShortList: false, Default: "32 zero bytes"))
+            with { ArgumentHoldsSecret = true },
+        WithArgument<System.Net.IPAddress>("wireguard-address", null, WireGuardOptionReader.Address, (c, v) => c with { WireGuardAddress = v },
+            new("<address>", "WireGuard peer's own tunnel address", ["testing"], IsInShortList: false, Default: "10.77.0.1")),
+        WithArgument<int>("wireguard-mtu", null, WireGuardOptionReader.Mtu, (c, v) => c with { WireGuardMtu = v },
+            new("<n>", "WireGuard tunnel MTU", ["testing"], IsInShortList: false, Default: "1420")),
+        Flag("wireguard-accept-any-peer", null, negatable: true, (c, on) => c with { WireGuardAcceptAnyPeer = on },
+            new(null, "Accept any WireGuard client (warns)", ["security", "testing"], IsInShortList: false, Default: "off",
+                WireGuardAcceptAnyPeerExplanation)),
+        WithArgument<long>("wireguard-seed", null, OptionArgumentReader.Seed, (c, v) => c with { WireGuardSeed = v },
+            new("<n>", "Repeatable WireGuard keys (warns)", ["security", "testing"], IsInShortList: false, Default: "random",
+                WireGuardSeedExplanation)),        Flag("webdav", null, negatable: false, (c, _) => c with { WebDav = true },
             new(null, "Answer WebDAV PROPFIND (warns)", ["http", "security", "testing"], IsInShortList: false, Default: "off",
                 WebDavExplanation)),
         WithArgument<string>("control", null, OptionArgumentReader.ControlListenUrlText, (c, _) => c,

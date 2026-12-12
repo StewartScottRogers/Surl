@@ -94,20 +94,20 @@ public sealed class AiHelpFactsTests
             .Where(option => option.Help.Categories.Contains("testing") && !option.Help.Categories.Contains("security"))
             .ToArray();
 
-        CollectionAssert.AreEqual(new[] { "seed", "random-seed" }, loosensNothing.Select(option => option.LongName).ToArray());
+        CollectionAssert.AreEqual(new[] { "seed", "sse", "wireguard-private-key", "wireguard-peer", "wireguard-preshared-key", "wireguard-address", "wireguard-mtu", "random-seed" }, loosensNothing.Select(option => option.LongName).ToArray());
         Assert.IsTrue(loosensNothing.All(option => option.Help.Explanation is null));
         StringAssert.Contains(AiHelpText.Answer("testing").Output, "| no | testing |");
     }
 
     [TestMethod]
-    public void LoosensSecurityForTestsOnly_IsExactlyTheFourteenTestingOptions()
+    public void LoosensSecurityForTestsOnly_IsExactlyTheSixteenTestingOptions()
     {
         var testing = CommandLineOptions.All
             .Where(option => option.Help.Categories.Contains("testing") && option.Help.Categories.Contains("security"))
             .ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "allow-anonymous", "allow-plaintext-auth", "auth", "az-plaintext", "control", "control-token-file", "fault", "gs-plaintext", "oci-plaintext", "oauth2-seed", "s3-plaintext", "self-signed", "throwaway-hostkey", "webdav" },
+            new[] { "allow-anonymous", "allow-plaintext-auth", "auth", "az-plaintext", "control", "control-token-file", "fault", "gs-plaintext", "oci-plaintext", "oauth2-seed", "s3-plaintext", "self-signed", "throwaway-hostkey", "webdav", "wireguard-accept-any-peer", "wireguard-seed" },
             testing.Select(option => option.LongName).ToArray());
         foreach (var option in testing)
         {

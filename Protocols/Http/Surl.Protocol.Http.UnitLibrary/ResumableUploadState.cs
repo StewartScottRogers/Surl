@@ -7,10 +7,17 @@ namespace Surl.Protocol.Http;
 /// <param name="Offset">The bytes staged so far.</param>
 /// <param name="Metadata">The tus <c>Upload-Metadata</c> value as sent, or <see langword="null"/>.</param>
 /// <param name="ExpiresAt">The instant the upload expires if nothing touches it.</param>
-public sealed record ResumableUploadState(string Id, string DestinationPath, long Length, long Offset, string? Metadata, DateTimeOffset ExpiresAt)
+/// <param name="Protocol">Which protocol made the upload: <see cref="ResumableUploadState.TusProtocol"/> or <see cref="ResumableUploadState.DraftProtocol"/>.</param>
+public sealed record ResumableUploadState(string Id, string DestinationPath, long Length, long Offset, string? Metadata, DateTimeOffset ExpiresAt, string Protocol = ResumableUploadState.TusProtocol)
 {
     /// <summary>The path of the segment every upload url starts with.</summary>
     public const string UrlPrefix = "/.surl-uploads/";
+
+    /// <summary>The protocol name of a tus 1.0 upload.</summary>
+    public const string TusProtocol = "tus";
+
+    /// <summary>The protocol name of an upload of the IETF resumable-upload draft.</summary>
+    public const string DraftProtocol = "draft";
 
     /// <summary>The upload's url, an origin-relative path.</summary>
     public string Url => UrlPrefix + Id;

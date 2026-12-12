@@ -87,9 +87,26 @@ protocol server.
   `UnnamedUnixSocketPeer.Instance`. No `NoDelay` (it does not exist on `AF_UNIX`). The members
   touching the socket or file are covered by
   `UnixSocketConnectionListenerTests`, fast tests on a socket file under `Path.GetTempPath()`; only `MakeOwnerOnly`, `RemoteEndPointOf` and `AcceptOrDropClient` stay excluded, each with the reason no fast test on Windows reaches it.
+- Windows named pipes (ADR-0217, decisions 4 to 6 and 8; BL-2693). `NamedPipeConnectionListener`
+  (public) - `StartAsync(ListenUrl, ServerTlsSettings?, CancellationToken, TimeProvider?, Random?)`
+  listens on the listen URL's `NamedPipe`. `NamedPipeBindRules` (fast-tested on every platform) decides
+  that every platform but Windows is refused `NamedPipeUnsupported` before any pipe is made (an
+  internal overload takes `isWindows`, so the arm is tested everywhere), names `*` as `surl-` and 32
+  hex digits from the instance's `Random` (retried up to 5 times when the name is taken), and maps a
+  refused first instance to `AddressInUse` (`UnauthorizedAccessException` or `IOException`, which is what
+  `FILE_FLAG_FIRST_PIPE_INSTANCE` yields) or `NamedPipeNameInvalid` (`ArgumentException`). Every instance is
+  `PipeOptions.Asynchronous | CurrentUserOnly` (first also `FirstPipeInstance`; `CurrentUserOnly` grants the
+  process token's owner, which is `BUILTIN\Administrators` rather than the user when the process is elevated), `MaxAllowedServerInstances`,
+  64 KiB buffers (with none a write waits for the other end to read). One instance waits; the next
+  is created before an accepted one is handed out, and when the system refuses one the next
+  `AcceptAsync` retries every 50 ms on the `TimeProvider`. `ListenUrl` carries the resolved name and
+  `BoundEndPoints` and each connection's remote and local end point are a `NamedPipePeer`. A pipe has no
+  half-close, so `NamedPipeTransportControl.ShutdownSend` does nothing and the client sees the end of the
+  stream when the connection is disposed (after the lingering read, at most 2 s). `NamedPipeConnectionListenerTests`:
+  the refusals are fast tests everywhere, the real-pipe tests are `[OSCondition(OperatingSystems.Windows)]`.
 - `SocketListenerFactory` (public) - implements `IListenerFactory` by delegating
   to `TcpConnectionListener.StartAsync` (or `UnixSocketConnectionListener.StartAsync` when the
-  listen URL's `UnixSocket` is set) and `UdpDatagramListener.StartAsync`; it is what the
+  listen URL's `UnixSocket` is set, `NamedPipeConnectionListener.StartAsync` when its `NamedPipe` is) and `UdpDatagramListener.StartAsync`; it is what the
   composition root hands the serving engine. It holds only the optional `ServerTlsSettings`
   it passes to every connection listener and a `TimeProvider`. Its members are
   covered by `SocketListenerFactoryTests`, fast tests on loopback. Its `StartSharedPortListenersAsync`

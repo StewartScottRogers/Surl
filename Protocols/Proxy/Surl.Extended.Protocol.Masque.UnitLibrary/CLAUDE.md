@@ -9,7 +9,28 @@ It references `Surl.Protocol.Abstractions`, `Surl.Http3` and `Surl.Quic`, and no
 `ProtocolIsolationTests` allows it those three and `Surl.TunnelIp` (for CONNECT-IP, BL-2689). It constructs no socket:
 the outbound UDP flow comes from `IUdpOriginConnector` (BL-2685), which also applies the allowed-target rule.
 
-What is here (BL-2688, CONNECT-UDP only):
+CONNECT-IP (BL-2689, RFC 9484, ADR-0216 decision 5) is `MasqueConnectIpHandler` and `MasqueIpTunnel`, beside the CONNECT-UDP
+files below: after `200` the tunnel writes `ADDRESS_ASSIGN` (`MasqueIpSettings.ClientAddress`, default `10.78.0.2`, prefix 32)
+and `ROUTE_ADVERTISEMENT` (`MasqueIpScope`: the allowed ranges narrowed to the request's `target` prefix or address and
+`ipproto`; IPv6 targets and names are refused, `502`, until BL-2799 and a resolver). An `ADDRESS_REQUEST` is answered per
+request ID (the first IPv4 request for no address or the assigned one is granted, every other gets `0.0.0.0/32` or `::/128`,
+RFC 9484 section 4.7.2); a malformed one, or one with no address, resets the stream `H3_MESSAGE_ERROR`. IPv4 packets (context ID
+0): UDP is relayed through `IUdpOriginConnector`, one flow per (source port, destination, destination port), at most 64, idle
+120 s; echo to `MasqueIpSettings.ProxyAddress` (`10.78.0.1`) is answered; ICMP elsewhere, malformed packets, fragments and a
+wrong source are dropped; the rest get ICMP destination unreachable (13 outside the scope, a refused destination, a 65th flow or
+TCP; 2 for another protocol; 3 for UDP to the proxy; 1 for an unreachable one) or time exceeded (TTL 0 or 1). The packet codecs
+are `Surl.TunnelIp`'s; the ICMP error messages are `MasqueIcmpErrors`'. The routes are `MasqueIpSettings.AllowedRanges` until
+BL-2797 and the composition derive them from the allowed-target rule.
+
+The server a composition registers (BL-2850, ADR-0216 decision 1) is `MasqueProtocolServer` (scheme `masque`) with its
+certificate record `MasqueServerCertificate`, as `WebTransportProtocolServer` and its certificate are for WebTransport. It
+takes the authentication policy, a `Func<MasqueServerCertificate?>` (`null` serves no flow), the `IUdpOriginConnector` and
+QUIC's idle timeout; `ServeAsync` runs one `QuicDatagramFlowServer` per flow with `MaxDatagramFrameSize` 65535 and the
+head timeout as the handshake limit, serving the templates under the listen URL's path. It refuses a flow past a limit
+(`WriteRefusalAsync`), closes a cut flow gracefully and withholds `Proxy-Authorization` and the other
+`HttpWithheldHeaderNames` from the decrypted-bytes notes. Registering it in `Surl.Composition`, its default port, the
+`--aihelp` topic and `SURL_EXTENSIONS=0` are BL-2690's.
+What is here (BL-2688, CONNECT-UDP):
 
 - `MasqueApplicationProtocol` - the public `IQuicApplicationProtocol` for one QUIC connection: an `Http3ConnectionServer`
   with the `connect-udp` handler and `MasqueRequestStreamHandler` for every other request. The composing server (BL-2690)

@@ -10,7 +10,14 @@ What it holds:
   and `UnixSocket`, a `UnixSocketAddress` (a path, or a Linux abstract name, with its
   `unix://` form) to listen on instead of a TCP port (ADR-0094, decision 6). A connection from
   a Unix socket client that bound no name has `UnnamedUnixSocketPeer.Instance` (`unix peer`)
-  as its remote endpoint. `OnlyTransport` (a `ListenTransport?`: `Connections`, `Datagrams`,
+  as its remote endpoint. `NamedPipe`, a `NamedPipeAddress` (a validated pipe name, or `*` for
+  a chosen one; `PipePath`, `NamedPipeUrl`), is the Windows named pipe to listen on instead
+  (ADR-0217); a client's remote endpoint is then a `NamedPipePeer` (`npipe:<name>`), and the bind
+  failures are `ListenerBindFailure.NamedPipeUnsupported` and `NamedPipeNameInvalid`. `VmSocket`, a `VmSocketAddress` (`hyperv:<vm>:<service>` or
+  `vsock:<cid>:<port>`, validated, with the template-GUID arithmetic), is the Hyper-V socket or vsock to
+  listen on instead (ADR-0218); a client's remote endpoint is then a `VmSocketPeer` (`vsock:<cid>:<port>`
+  or `hyperv:<vm id>:<service id>`), and the bind failures are `ListenerBindFailure.VmSocketUnsupported`,
+  `VmSocketFamilyUnavailable`, `VmSocketServiceNotRegistered` and `VmSocketEndpointInvalid`. `OnlyTransport` (a `ListenTransport?`: `Connections`, `Datagrams`,
   or `null` for every listener its scheme's servers take) names the one listener a listen URL
   binds, so one `dns` listen URL serves UDP alone beside another serving TCP (ADR-0092,
   Amendment 1; BL-1036).

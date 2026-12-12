@@ -1,0 +1,168 @@
+using System.Security.Cryptography;
+using System.Text;
+using Surl.Compression;
+using Surl.Content;
+using Surl.Protocol.Abstractions;
+using static Surl.Protocol.Http.HttpServerHarness;
+
+namespace Surl.Protocol.Http;
+
+/// <summary>
+/// <c>Use-As-Dictionary</c> on the answer to a dictionary's path over HTTP/1.1, HTTP/2 and HTTP/3 (ADR-0214 decision 3), with
+/// <c>file.txt</c> of the standard store as the dictionary, and every answer as before when no dictionary is configured.
+/// </summary>
+[TestClass]
+public sealed class CompressionDictionaryServingTests
+{
+    private const string Marked = "match=\"/*\"";
+
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    public async Task ServeAsync_Http1_MarksTheDictionarysAnswerAndKeepsItsBody()
+    {
+        var connection = new InMemoryConnection(RecordedFixture.Whole(Ascii("GET /file.txt HTTP/1.1\r\nHost: 127.0.0.1:18050\r\n\r\n")));
+
+        await Server(withDictionary: true).ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var written = Encoding.Latin1.GetString(connection.WrittenBytes);
+        StringAssert.Contains(written, "Use-As-Dictionary: " + Marked + "\r\n", StringComparison.Ordinal);
+        StringAssert.EndsWith(written, "\r\n\r\n" + FileBody, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http1WithNoDictionary_AnswersAsBefore()
+    {
+        var request = Ascii("GET /file.txt HTTP/1.1\r\nHost: 127.0.0.1:18050\r\n\r\n");
+        var plain = new InMemoryConnection(RecordedFixture.Whole(request));
+
+        await Server(withDictionary: false).ServeAsync(plain, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        Assert.DoesNotContain("Use-As-Dictionary", Encoding.Latin1.GetString(plain.WrittenBytes), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http2_MarksTheDictionarysAnswerLowerCased()
+    {
+        var connection = new InMemoryConnection(RecordedFixture.Whole(RecordedFixture.ReadRequestBytes("h2-prior-knowledge-get-file")));
+
+        await Server(withDictionary: true).ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var response = Http2TestClient.Responses(connection.WrittenBytes)[1];
+        Assert.AreEqual("200", response.Status);
+        Assert.AreEqual(Marked, response.Fields.Single(field => field.Name == "use-as-dictionary").Value);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http3_MarksTheDictionarysAnswerLowerCased()
+    {
+        using var client = new Http3TestClient
+        {
+            ProtocolServerPolicy = new AnonymousAuthenticationPolicy(),
+            CompressionDictionaries = store => Rules(store),
+        };
+        await client.StartAsync(TestContext.CancellationToken);
+
+        client.Send(0, client.Request("GET", "/file.txt"), fin: true);
+        await client.UntilAsync(() => client.HasEnded(0), TestContext.CancellationToken);
+
+        var response = client.Response(0);
+        Assert.AreEqual("200", response.Status);
+        Assert.IsTrue(response.RegularFields.Contains("use-as-dictionary: " + Marked));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http3WithNoDictionary_AnswersAsBefore()
+    {
+        using var client = new Http3TestClient { ProtocolServerPolicy = new AnonymousAuthenticationPolicy() };
+        await client.StartAsync(TestContext.CancellationToken);
+
+        client.Send(0, client.Request("GET", "/file.txt"), fin: true);
+        await client.UntilAsync(() => client.HasEnded(0), TestContext.CancellationToken);
+
+        Assert.DoesNotContain("use-as-dictionary: " + Marked, client.Response(0).RegularFields);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http1DczOffered_AnswersTheEncodedFileWithItsContentLength()
+    {
+        var request = $"GET /page.html HTTP/1.1\r\nHost: 127.0.0.1:18050\r\nAccept-Encoding: dcz\r\nAvailable-Dictionary: {DictionaryHash}\r\n\r\n";
+        var connection = new InMemoryConnection(RecordedFixture.Whole(Ascii(request)));
+
+        await PagesServer().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var written = connection.WrittenBytes;
+        var headEnd = Encoding.Latin1.GetString(written).IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4;
+        var head = Encoding.Latin1.GetString(written, 0, headEnd);
+        var body = written[headEnd..];
+        StringAssert.Contains(head, "Content-Encoding: dcz\r\n", StringComparison.Ordinal);
+        StringAssert.Contains(head, "Vary: Accept-Encoding, Available-Dictionary\r\n", StringComparison.Ordinal);
+        StringAssert.Contains(head, $"Content-Length: {body.Length}\r\n", StringComparison.Ordinal);
+        CollectionAssert.AreEqual(CompressionDictionaryCodingTests.Page, ZstdFrameDecoder.Decode(body.AsSpan(40), CompressionDictionaryCodingTests.Page.Length, CompressionDictionaryCodingTests.Dictionary).Output);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http2DczOffered_CarriesTheSameBody()
+    {
+        var client = new Http2TestClient();
+        var request = Http2TestClient.Concat(
+            Http2TestClient.Start(),
+            client.Get(1, "/page.html", true, ("accept-encoding", "dcz"), ("available-dictionary", DictionaryHash)));
+        var connection = new InMemoryConnection(RecordedFixture.Whole(request));
+
+        await PagesServer().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var response = Http2TestClient.Responses(connection.WrittenBytes)[1];
+        Assert.AreEqual("dcz", response.Fields.Single(field => field.Name == "content-encoding").Value);
+        Assert.AreEqual(response.Body.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), response.Fields.Single(field => field.Name == "content-length").Value);
+        CollectionAssert.AreEqual(CompressionDictionaryCodingTests.Page, ZstdFrameDecoder.Decode(response.Body.ToArray().AsSpan(40), CompressionDictionaryCodingTests.Page.Length, CompressionDictionaryCodingTests.Dictionary).Output);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http3DcbOffered_CarriesTheSameBody()
+    {
+        using var client = new Http3TestClient
+        {
+            ProtocolServerPolicy = new AnonymousAuthenticationPolicy(),
+            CompressionDictionaries = store => PagesRules(store),
+        };
+        await client.StartAsync(TestContext.CancellationToken, fileSystem: PagesFileSystem());
+
+        client.Send(0, client.Request("GET", "/page.html", ("accept-encoding", "dcb"), ("available-dictionary", DictionaryHash)), fin: true);
+        await client.UntilAsync(() => client.HasEnded(0), TestContext.CancellationToken);
+
+        var response = client.Response(0);
+        Assert.IsTrue(response.RegularFields.Contains("content-encoding: dcb"));
+        Assert.IsTrue(response.RegularFields.Contains($"content-length: {response.Body.Count}"));
+        CollectionAssert.AreEqual(CompressionDictionaryCodingTests.Page, BrotliCompoundDictionaryDecoder.Decode(response.Body.ToArray().AsSpan(36), CompressionDictionaryCodingTests.Page.Length, CompressionDictionaryCodingTests.Dictionary).Output);
+    }
+
+    private static string DictionaryHash => ":" + Convert.ToBase64String(SHA256.HashData(CompressionDictionaryCodingTests.Dictionary)) + ":";
+
+    private static UnitTestInMemoryContentFileSystem PagesFileSystem() => StandardFileSystem()
+        .AddFile(Path.Join(Root, "dict.bin"), CompressionDictionaryCodingTests.Dictionary, FileTime)
+        .AddFile(Path.Join(Root, "page.html"), CompressionDictionaryCodingTests.Page, FileTime);
+
+    private static HttpProtocolServer PagesServer()
+    {
+        var store = new ContentStore(Root, PagesFileSystem(), ContentExposureOptions.ServeEverythingInsideTheRoot);
+
+        return new HttpProtocolServer(store, new AnonymousAuthenticationPolicy()) { CompressionDictionaries = PagesRules(store) };
+    }
+
+    private static CompressionDictionaryRules PagesRules(ContentStore store) =>
+        new(store, [CompressionDictionaryRuleTests.Rule("/dict.bin", null, null, null)]);
+
+    private static HttpProtocolServer Server(bool withDictionary)
+    {
+        var store = new ContentStore(Root, StandardFileSystem(), ContentExposureOptions.ServeEverythingInsideTheRoot);
+
+        return new HttpProtocolServer(store, new AnonymousAuthenticationPolicy())
+        {
+            CompressionDictionaries = withDictionary ? Rules(store) : null,
+        };
+    }
+
+    private static CompressionDictionaryRules Rules(ContentStore store) =>
+        new(store, [CompressionDictionaryRuleTests.Rule("/file.txt", null, null, null)]);
+}

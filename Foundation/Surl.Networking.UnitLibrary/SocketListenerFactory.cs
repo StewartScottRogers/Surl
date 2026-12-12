@@ -46,12 +46,16 @@ public sealed class SocketListenerFactory : IListenerFactory
     /// <inheritdoc/>
     /// <remarks>
     /// A listen URL with <see cref="ListenUrl.UnixSocket"/> set listens on that socket through
-    /// <see cref="UnixSocketConnectionListener"/> (ADR-0094, decision 6); any other on TCP.
+    /// <see cref="UnixSocketConnectionListener"/> (ADR-0094, decision 6), and one with <see cref="ListenUrl.NamedPipe"/> set on that pipe
+    /// through <see cref="NamedPipeConnectionListener"/> (ADR-0217); any other on TCP.
     /// </remarks>
     public async ValueTask<IConnectionListener> StartConnectionListenerAsync(ListenUrl listenUrl, CancellationToken cancellationToken) =>
-        listenUrl.UnixSocket is null
-            ? await TcpConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider)
-            : await UnixSocketConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider);
+        listenUrl switch
+        {
+            { UnixSocket: not null } => await UnixSocketConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider),
+            { NamedPipe: not null } => await NamedPipeConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider),
+            _ => await TcpConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider),
+        };
 
     /// <inheritdoc/>
     public async ValueTask<IDatagramListener> StartDatagramListenerAsync(ListenUrl listenUrl, CancellationToken cancellationToken) =>

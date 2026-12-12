@@ -10,6 +10,9 @@ internal sealed class Http3MasqueTunnelStream(Http3ExtendedConnectSession sessio
     public Task<Http3Capsule?> ReadCapsuleAsync(CancellationToken cancellationToken) => session.ReadCapsuleAsync(cancellationToken);
 
     /// <inheritdoc />
+    public Task WriteCapsuleAsync(Http3Capsule capsule, CancellationToken cancellationToken) => session.WriteCapsuleAsync(capsule, cancellationToken);
+
+    /// <inheritdoc />
     public ValueTask<byte[]?> ReceiveDatagramAsync(CancellationToken cancellationToken) => session.ReceiveDatagramAsync(cancellationToken);
 
     /// <inheritdoc />
