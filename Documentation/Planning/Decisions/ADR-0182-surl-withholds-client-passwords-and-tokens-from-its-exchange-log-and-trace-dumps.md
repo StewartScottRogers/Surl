@@ -1259,3 +1259,58 @@ Accepted limits:
   stream's note and logged as received in its own. It is the client's payload, not a credential.
 - A unidirectional stream chunk is still judged as amendments 21 and 35 say, so one that is not a remembered session
   stream's and reads as a `HEADERS` frame can be withheld. That loses log detail only.
+
+## Amendment 38 (BL-2787, decided by Claude under Stewart's delegation)
+
+ADR-0211 decision 2 withholds the request and response bodies of the paths the OpenID provider claims, because a token
+request carries `client_secret`, `code`, `code_verifier`, `refresh_token` or `device_code` and a token response carries
+`access_token` and `id_token`. The byte-level redactors did not know the request path, and nothing redacted sent bytes.
+
+1. **A path is claimed by a predicate, not by a list.** `HttpProtocolServer` and `Http3ProtocolServer` hand their
+   redactors a `Func<string, bool>` that answers whether a request target (HTTP/1.x) or `:path` value (HTTP/2, HTTP/3)
+   is one the provider claims, by the provider's own `Claims` on the target without its query. With no provider the
+   predicate is `null` and every redactor behaves as before. A future endpoint, or a server other than the OpenID
+   provider, withholds its bodies by passing its own predicate; nothing else changes.
+2. **What is withheld.** The body of a request to a claimed path, and the body of the response to it, are each written
+   as the fixed marker `****` (once per body; once per chunk of a chunked body, with the chunk framing as sent; once per
+   `DATA` frame on HTTP/2 and HTTP/3, with the frame header as sent). Heads, header blocks and the rest of the exchange
+   are logged as before, so a log still shows that a token was asked for and issued.
+3. **The seam for sent bytes.** `Surl.Protocol.Abstractions` gains `ISentBytesRedactor` (`RedactSent`), which
+   `RedactingExchangeLog` calls after `ObserveSent` for a connection, and `IStreamSentBytesRedactor`
+   (`RedactSentStream`, `RedactSentFramePayload`), which `EventPublishingDecryptedBytesSink` calls for sent
+   `Decrypted` bytes of a stream, through the one stream redactor it keeps for received bytes so both directions share
+   what is known of each stream. `IDecryptedBytesSink` gains `SentFramePayload` (default: `Sent`), which
+   `Http3RequestStream.WriteDataAsync` uses for the `DATA` payload it writes, as `ReceivedFramePayload` is used for a
+   payload read; `IStreamlessAndFramePayloadReceivedBytesRedactor.RedactFramePayload` gains the stream ID. A redactor
+   that implements none of these is logged as before.
+4. **HTTP/1.x.** `HttpRequestHeadBytesRedactor` reads the request line, asks the predicate, and withholds the body its
+   framing declares; the response is followed by `HttpResponseBodyWithholder`, which pairs responses with requests in
+   order, frames them by `Content-Length`, chunking or the end of the connection (RFC 9112 section 6.3), skips `1xx`
+   (but `101`), `204`, `304` and the answer to `HEAD`, and withholds the body of a response whose request was claimed.
+5. **HTTP/2.** `Http2RequestBytesRedactor` remembers a stream whose decoded `:path` is claimed with the streams it
+   already remembers for `CONNECT` (at most 4,096; past that, and once the decoder is lost, every `DATA` payload is
+   withheld), and withholds the `DATA` payloads of those streams in both directions. `HttpConnectionBytesRedactor`
+   sends the bytes after the `101` of an `Upgrade: h2c` answer to it.
+6. **HTTP/3.** `Http3RequestBytesRedactor` marks a stream claimed when a `HEADERS` payload whole in its chunk decodes
+   to a claimed `:path`, and, failing closed when a path is claimed at all, when a `HEADERS` payload cannot be read.
+   Such a stream is remembered like a stream part-way through a frame, so past 4,096 streams the oldest is forgotten
+   and its payloads are withheld (amendment 35's rule). `DATA` payloads of a claimed stream are withheld in the stream's
+   bytes and as `ReceivedFramePayload` and `SentFramePayload` pieces; the sent frames of a stream are followed by
+   `Http3SentStreamFrames` across chunks.
+7. **The event stream is unchanged.** Decision 4 stands: `ExchangeBytesEvent` and `RecordingExchangeLog` carry the bytes
+   raw, so a test that seeded a client secret and asserts what the client sent, or that reads the issued token to use it,
+   still can, and `Surl.Mcp`'s `get_exchanges` and the control endpoint's events, which are that event stream, carry the
+   bodies as they always carried passwords. What this amendment keeps out is the level's log: `-v`, `--trace`,
+   `--trace-ascii`, `--log-file` and `Surl.Api`'s `Log` writer.
+
+Evidence: read from the code and reproduced by unit tests over HTTP/1.1, HTTP/2 and HTTP/3 with a planted request secret
+and the token the provider issued; not recorded on the wire, since no byte on the wire changes.
+
+Accepted limits:
+
+- An HTTP/2 `DATA` frame sent in the same write as the `101` of an `Upgrade: h2c` answer is logged as sent, and the
+  upgraded request itself (stream 1) is an HTTP/1.x request whose response body is not withheld on HTTP/2.
+- A response with no framing is withheld to the end of the connection, and a response to a claimed request that is
+  not paired (a client that pipelines past an interim answer it never sent) can shift the pairing; both lose log detail
+  or show a body of a later request, never of another connection.
+- A frame header's length is logged as sent, as amendment 3 accepts for HTTP/2, so a body's length is visible.

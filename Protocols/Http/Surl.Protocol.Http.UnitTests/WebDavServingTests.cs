@@ -1,0 +1,103 @@
+using System.Text;
+using Surl.Content;
+using Surl.Protocol.Abstractions;
+using Surl.WebDav;
+using static Surl.Http2.Http2TestClient;
+using static Surl.Protocol.Http.HttpServerHarness;
+
+namespace Surl.Protocol.Http;
+
+/// <summary>
+/// <c>PROPFIND</c> and <c>OPTIONS</c> under <c>--webdav</c> (ADR-0213) as <see cref="HttpProtocolServer"/> and
+/// <see cref="Http3ProtocolServer"/> write them over HTTP/1.1, HTTP/2 and HTTP/3.
+/// </summary>
+[TestClass]
+public sealed class WebDavServingTests
+{
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    public async Task ServeAsync_Http1Propfind_Is207WithTheMultistatusBody()
+    {
+        var connection = new InMemoryConnection(RecordedFixture.Whole(Ascii("PROPFIND / HTTP/1.1\r\nHost: 127.0.0.1:18050\r\nDepth: 1\r\n\r\n")));
+
+        await Server().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var written = Encoding.Latin1.GetString(connection.WrittenBytes);
+        StringAssert.StartsWith(written, "HTTP/1.1 207 Multi-Status\r\n");
+        StringAssert.Contains(written, "Content-Type: application/xml; charset=utf-8\r\n");
+        StringAssert.Contains(written, "<D:href>/file.txt</D:href>");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http1PropfindWithoutDepth_Is403()
+    {
+        var connection = new InMemoryConnection(RecordedFixture.Whole(Ascii("PROPFIND / HTTP/1.1\r\nHost: 127.0.0.1:18050\r\n\r\n")));
+
+        await Server().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var written = Encoding.Latin1.GetString(connection.WrittenBytes);
+        StringAssert.StartsWith(written, "HTTP/1.1 403 Forbidden\r\n");
+        StringAssert.Contains(written, "<D:propfind-finite-depth />");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http1Options_AnswersDavAndAllow()
+    {
+        var connection = new InMemoryConnection(RecordedFixture.Whole(Ascii("OPTIONS / HTTP/1.1\r\nHost: 127.0.0.1:18050\r\n\r\n")));
+
+        await Server().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var written = Encoding.Latin1.GetString(connection.WrittenBytes);
+        StringAssert.StartsWith(written, "HTTP/1.1 200 OK\r\n");
+        StringAssert.Contains(written, "Allow: OPTIONS, GET, HEAD, PROPFIND\r\nDAV: 1\r\nContent-Length: 0\r\n");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http2Propfind_Is207WithTheMultistatusBody()
+    {
+        var client = new Http2TestClient();
+        var request = Concat(Start(), client.Headers(1, RequestFields("PROPFIND", "/", ("depth", "1")), endStream: true));
+        var connection = new InMemoryConnection([request]);
+
+        await Server().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var response = Responses(connection.WrittenBytes)[1];
+        Assert.AreEqual("207", response.Status);
+        Assert.IsTrue(response.Fields.Any(field => field is { Name: "content-type", Value: "application/xml; charset=utf-8" }));
+        StringAssert.Contains(response.BodyText, "<D:href>/file.txt</D:href>");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http3Propfind_Is207WithTheMultistatusBody()
+    {
+        using var client = new Http3TestClient { ProtocolServerPolicy = new AnonymousAuthenticationPolicy(), WebDav = new PropfindAnswerer(Store()) };
+        await client.StartAsync(TestContext.CancellationToken);
+
+        client.Send(0, client.Request("PROPFIND", "/", ("depth", "1")), fin: true);
+        await client.UntilAsync(() => client.HasEnded(0), TestContext.CancellationToken);
+
+        var response = client.Response(0);
+        Assert.AreEqual("207", response.Status);
+        Assert.Contains("content-type: application/xml; charset=utf-8", response.RegularFields);
+        StringAssert.Contains(response.BodyText, "<D:href>/file.txt</D:href>");
+    }
+
+    private static ContentStore Store()
+    {
+        var fileSystem = new InMemoryContentFileSystem(new FixedTimeProvider(Now));
+        using (var stream = fileSystem.CreateFileForAsyncWrite(Path.Join(InMemoryContentFileSystem.RootPath, "file.txt")))
+        {
+            stream.Write("x"u8);
+        }
+
+        return new ContentStore(InMemoryContentFileSystem.RootPath, fileSystem, ContentExposureOptions.ServeEverythingInsideTheRoot);
+    }
+
+    private static HttpProtocolServer Server()
+    {
+        var store = Store();
+
+        return new HttpProtocolServer(store, new AnonymousAuthenticationPolicy()) { WebDav = new PropfindAnswerer(store) };
+    }
+}

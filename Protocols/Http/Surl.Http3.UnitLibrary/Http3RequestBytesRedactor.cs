@@ -48,7 +48,7 @@ namespace Surl.Http3;
 /// section is self-contained and a fresh decoder reads it.
 /// </remarks>
 public sealed class Http3RequestBytesRedactor :
-    IStreamReceivedBytesRedactor, IDecodedTextReceivedBytesRedactor, IStreamlessAndFramePayloadReceivedBytesRedactor
+    IStreamSentBytesRedactor, IDecodedTextReceivedBytesRedactor, IStreamlessAndFramePayloadReceivedBytesRedactor
 {
     /// <summary>
     /// The most streams of one direction <see cref="RedactStream"/> remembers before it forgets the lowest
@@ -71,8 +71,12 @@ public sealed class Http3RequestBytesRedactor :
     private readonly Http3RememberedStreams<Http3StreamOpening> unidirectionalStreams =
         new(MaxRememberedStreamsPerDirection);
 
+    private readonly Http3RememberedStreams<Http3SentStreamFrames> sentStreams =
+        new(MaxRememberedStreamsPerDirection);
+
     private readonly ulong? bidirectionalStreamSignal;
     private readonly ulong? unidirectionalStreamType;
+    private readonly Func<string, bool>? claimsTarget;
 
     /// <summary>
     /// Creates a redactor that withholds the values of
@@ -114,13 +118,21 @@ public sealed class Http3RequestBytesRedactor :
     /// The stream type of a unidirectional session stream, WebTransport's <c>0x54</c>;
     /// <see langword="null"/> when every unidirectional stream chunk is judged alone.
     /// </param>
+    /// <param name="claimsTarget">
+    /// Says whether a <c>:path</c> value is of a path whose request and response <c>DATA</c> payloads are withheld, as
+    /// the OpenID provider's token path is (ADR-0182, amendment 38); <see langword="null"/> for none.
+    /// </param>
     public Http3RequestBytesRedactor(
-        IEnumerable<string> additionalSecretFieldNames, ulong? bidirectionalStreamSignal, ulong? unidirectionalStreamType)
+        IEnumerable<string> additionalSecretFieldNames,
+        ulong? bidirectionalStreamSignal,
+        ulong? unidirectionalStreamType,
+        Func<string, bool>? claimsTarget = null)
     {
         ArgumentNullException.ThrowIfNull(additionalSecretFieldNames);
         secretFieldNames.UnionWith(additionalSecretFieldNames);
         this.bidirectionalStreamSignal = bidirectionalStreamSignal;
         this.unidirectionalStreamType = unidirectionalStreamType;
+        this.claimsTarget = claimsTarget;
     }
 
     /// <inheritdoc />
@@ -171,10 +183,66 @@ public sealed class Http3RequestBytesRedactor :
     }
 
     /// <inheritdoc />
-    public void RedactFramePayload(ReadOnlySpan<byte> payload, ArrayBufferWriter<byte> output)
+    public void RedactFramePayload(long streamId, ReadOnlySpan<byte> payload, ArrayBufferWriter<byte> output)
     {
         ArgumentNullException.ThrowIfNull(output);
-        output.Write(payload);
+        if (WithholdsData(streamId) && payload.Length > 0)
+        {
+            output.Write(Withheld);
+        }
+        else
+        {
+            output.Write(payload);
+        }
+    }
+
+    /// <inheritdoc />
+    public void RedactSentStream(long streamId, ReadOnlySpan<byte> sent, ArrayBufferWriter<byte> output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        if (claimsTarget is null || (streamId & UnidirectionalStreamBit) != 0)
+        {
+            output.Write(sent);
+
+            return;
+        }
+
+        if (!sentStreams.TryTake(streamId, out var frames))
+        {
+            if (sentStreams.MayHaveForgotten(streamId))
+            {
+                output.Write(Withheld);
+
+                return;
+            }
+
+            frames = new Http3SentStreamFrames();
+        }
+
+        frames.Redact(sent, WithholdsData(streamId), output);
+        if (!frames.IsAtFrameBoundary)
+        {
+            sentStreams.Remember(streamId, frames);
+        }
+    }
+
+    /// <inheritdoc />
+    public void RedactSentFramePayload(long streamId, ReadOnlySpan<byte> payload, ArrayBufferWriter<byte> output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        RedactFramePayload(streamId, payload, output);
+    }
+
+    // Whether the DATA of a client bidirectional stream is withheld: its request was of a claimed path, or may have been,
+    // because the stream is no longer remembered and might have been when it was forgotten.
+    private bool WithholdsData(long streamId)
+    {
+        if (claimsTarget is null || (streamId & UnidirectionalStreamBit) != 0)
+        {
+            return false;
+        }
+
+        return bidirectionalStreams.TryPeek(streamId, out var frames) ? frames.IsClaimed : bidirectionalStreams.MayHaveForgotten(streamId);
     }
 
     /// <inheritdoc />
@@ -202,7 +270,7 @@ public sealed class Http3RequestBytesRedactor :
         }
 
         frames.Redact(received, output);
-        if (bidirectionalStreamSignal is not null || !frames.IsAtFrameBoundary)
+        if (bidirectionalStreamSignal is not null || !frames.IsAtFrameBoundary || frames.IsClaimed)
         {
             bidirectionalStreams.Remember(streamId, frames);
         }
@@ -240,13 +308,21 @@ public sealed class Http3RequestBytesRedactor :
     private static Http3StreamOpening? NewOpening(ulong? sessionMarker) =>
         sessionMarker is { } marker ? new Http3StreamOpening(marker) : null;
 
-    private Http3StreamFrameRedaction NewFrameRedaction(Http3StreamOpening? opening = null) => new(CarriesSecret, opening);
+    private Http3StreamFrameRedaction NewFrameRedaction(Http3StreamOpening? opening = null) => new(JudgeFieldSection, claimsTarget is not null, opening);
 
-    private bool CarriesSecret(ReadOnlySpan<byte> section)
+    // Withheld when it carries a secret field or cannot be read; claimed when its :path is, or (failing closed) when
+    // it cannot be read and a path is claimed at all.
+    private (bool Withhold, bool Claimed) JudgeFieldSection(ReadOnlySpan<byte> section)
     {
         var decoded = new QpackDecoder(0, int.MaxValue).DecodeFieldSection(0, section);
+        if (!decoded.IsDecoded)
+        {
+            return (true, claimsTarget is not null);
+        }
 
-        return !decoded.IsDecoded || decoded.FieldLines.Any(line => secretFieldNames.Contains(line.Name));
+        return (
+            decoded.FieldLines.Any(line => secretFieldNames.Contains(line.Name)),
+            claimsTarget is not null && decoded.FieldLines.Any(line => line.Name == ":path" && claimsTarget(line.Value)));
     }
 
     // A pseudo-header's name starts with ':', so the name ends at the first colon after it; a line with

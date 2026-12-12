@@ -60,6 +60,8 @@ internal sealed record ControlEventJson
 
     public string? FaultKind { get; init; }
 
+    public string? TunnelKind { get; init; }
+
     public string? Stage { get; init; }
 
     public string? Target { get; init; }
@@ -91,6 +93,14 @@ internal sealed record ControlEventJson
     public long? BytesReceived { get; init; }
 
     public long? BytesSent { get; init; }
+
+    public long? DatagramsFromClient { get; init; }
+
+    public long? DatagramsToClient { get; init; }
+
+    public long? BytesFromClient { get; init; }
+
+    public long? BytesToClient { get; init; }
 }
 
 /// <summary>The answer to <c>GET /v1/events</c>.</summary>

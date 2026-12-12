@@ -19,6 +19,7 @@ public sealed class ProtocolIsolationTests
     private const string Cookies = "Surl.Cookies.UnitLibrary";
     private const string Cryptography = "Surl.Cryptography.UnitLibrary";
     private const string BcryptPbkdf = "Surl.Cryptography.BcryptPbkdf.UnitLibrary";
+    private const string Blake2s = "Surl.Cryptography.Blake2s.UnitLibrary";
     private const string Blowfish = "Surl.Cryptography.Blowfish.UnitLibrary";
     private const string Cast128 = "Surl.Cryptography.Cast128.UnitLibrary";
     private const string ChaCha20 = "Surl.Cryptography.ChaCha20.UnitLibrary";
@@ -26,6 +27,7 @@ public sealed class ProtocolIsolationTests
     private const string Curve448 = "Surl.Cryptography.Curve448.UnitLibrary";
     private const string Ed25519 = "Surl.Cryptography.Ed25519.UnitLibrary";
     private const string Hpke = "Surl.Cryptography.Hpke.UnitLibrary";
+    private const string Noise = "Surl.Cryptography.Noise.UnitLibrary";
     private const string Poly1305 = "Surl.Cryptography.Poly1305.UnitLibrary";
     private const string Rc4 = "Surl.Cryptography.Rc4.UnitLibrary";
     private const string Ripemd160 = "Surl.Cryptography.Ripemd160.UnitLibrary";
@@ -52,6 +54,7 @@ public sealed class ProtocolIsolationTests
     private const string Socks = "Surl.Protocol.Socks.UnitLibrary";
     private const string Tls13 = "Surl.Tls13.UnitLibrary";
     private const string TlsSrp = "Surl.TlsSrp.UnitLibrary";
+    private const string TunnelIp = "Surl.TunnelIp.UnitLibrary";
     private const string WebSocket = "Surl.WebSocket.UnitLibrary";
     private const string WebDav = "Surl.WebDav.UnitLibrary";
     private const string ExtendedRedis = "Surl.Extended.Protocol.Redis.UnitLibrary";
@@ -79,6 +82,7 @@ public sealed class ProtocolIsolationTests
         [Cookies] = [Abstractions],
         [Cryptography] = [],
         [BcryptPbkdf] = [Blowfish],
+        [Blake2s] = [],
         [Blowfish] = [],
         [Cast128] = [],
         [ChaCha20] = [],
@@ -87,6 +91,7 @@ public sealed class ProtocolIsolationTests
         [Ed25519] = [Curve25519],
         [Hpke] = [ChaCha20, Curve25519, Poly1305],
         [MlKem] = [],
+        [Noise] = [Blake2s, ChaCha20, Curve25519, Poly1305],
         [Poly1305] = [],
         [Rc4] = [],
         [Ripemd160] = [],
@@ -110,6 +115,7 @@ public sealed class ProtocolIsolationTests
         [Quic] = [Abstractions, Tls13, ChaCha20, Poly1305],
         [Tls13] = [ChaCha20, Curve25519, Curve448, MlKem, Poly1305, Sm2],
         [TlsSrp] = [Srp],
+        [TunnelIp] = [Abstractions],
         [WebDav] = [Abstractions, Content],
         [WebSocket] = [Abstractions, HttpMessage],
     };
@@ -242,6 +248,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Cookies)]
     [DataRow(Cryptography)]
     [DataRow(BcryptPbkdf)]
+    [DataRow(Blake2s)]
     [DataRow(Blowfish)]
     [DataRow(Cast128)]
     [DataRow(ChaCha20)]
@@ -250,6 +257,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Ed25519)]
     [DataRow(Hpke)]
     [DataRow(MlKem)]
+    [DataRow(Noise)]
     [DataRow(Poly1305)]
     [DataRow(Rc4)]
     [DataRow(Ripemd160)]
@@ -272,6 +280,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Quic)]
     [DataRow(Tls13)]
     [DataRow(TlsSrp)]
+    [DataRow(TunnelIp)]
     [DataRow(WebDav)]
     [DataRow(WebSocket)]
     public void ForbiddenProtocolReferences_AllowedLibrary_IsNotForbidden(string referenced)
@@ -308,6 +317,10 @@ public sealed class ProtocolIsolationTests
     [DataRow(Hpke, ChaCha20)]
     [DataRow(Hpke, Curve25519)]
     [DataRow(Hpke, Poly1305)]
+    [DataRow(Noise, Blake2s)]
+    [DataRow(Noise, ChaCha20)]
+    [DataRow(Noise, Curve25519)]
+    [DataRow(Noise, Poly1305)]
     [DataRow(Http2, Hpack)]
     [DataRow(Http3, Abstractions)]
     [DataRow(Http3, Quic)]
@@ -322,6 +335,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(OpenIdProvider, HttpServing)]
     [DataRow(OpenIdProvider, Jose)]
     [DataRow(Otlp, Abstractions)]
+    [DataRow(TunnelIp, Abstractions)]
     [DataRow(WebDav, Abstractions)]
     [DataRow(WebDav, Content)]
     [DataRow(Qpack, Hpack)]
@@ -355,6 +369,10 @@ public sealed class ProtocolIsolationTests
     [DataRow(ChaCha20, Poly1305)]
     [DataRow(Poly1305, ChaCha20)]
     [DataRow(Blowfish, BcryptPbkdf)]
+    [DataRow(Blake2s, Blowfish)]
+    [DataRow(Blake2s, Poly1305)]
+    [DataRow(Noise, Abstractions)]
+    [DataRow(Noise, Hpke)]
     [DataRow(Cast128, Blowfish)]
     [DataRow(Kerberos, Cryptography)]
     [DataRow(Kerberos, Abstractions)]
@@ -383,6 +401,9 @@ public sealed class ProtocolIsolationTests
     [DataRow(Otlp, Content)]
     [DataRow(Otlp, "Surl.Protocol.Http.UnitLibrary")]
     [DataRow(Otlp, "Surl.Networking.UnitLibrary")]
+    [DataRow(TunnelIp, Content)]
+    [DataRow(TunnelIp, "Surl.Protocol.Http.UnitLibrary")]
+    [DataRow(TunnelIp, "Surl.Networking.UnitLibrary")]
     [DataRow(WebDav, "Surl.Protocol.Http.UnitLibrary")]
     [DataRow(WebDav, "Surl.Networking.UnitLibrary")]
     [DataRow(Qpack, Abstractions)]

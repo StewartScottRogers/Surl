@@ -1,4 +1,5 @@
 using System.Globalization;
+using Surl.HttpMessage;
 using Surl.HttpServing;
 using Surl.Protocol.Abstractions;
 using Surl.Qpack;
@@ -70,6 +71,12 @@ internal sealed class Http3StreamAnswerWriter(IHttpRequestHandler answerer, Exch
 
     private async Task WriteAnswerAsync(Http3RequestStream stream, HttpAnswer answer, CancellationToken cancellationToken)
     {
+        // RFC 9114 section 4.1: each interim response is a HEADERS frame ahead of the final one.
+        foreach (var interim in answer.InterimResponses ?? [])
+        {
+            await stream.WriteHeadersAsync(FieldLines(interim.Status, interim.Fields), endStream: false, cancellationToken);
+        }
+
         switch (answer.Body)
         {
             case HttpAnswerBody.Bytes { Content.IsEmpty: false } bytes:
@@ -84,16 +91,61 @@ internal sealed class Http3StreamAnswerWriter(IHttpRequestHandler answerer, Exch
                 await stream.WriteHeadersAsync(FieldLines(answer), endStream: false, cancellationToken);
                 await CopyFileAsync(stream, parts, cancellationToken);
                 break;
+            case HttpAnswerBody.Streamed streamed:
+                await WriteStreamedAsync(stream, streamed, answer, cancellationToken);
+                break;
             default:
                 await stream.WriteHeadersAsync(FieldLines(answer), endStream: true, cancellationToken);
                 break;
         }
     }
 
-    private static IEnumerable<QpackFieldLine> FieldLines(HttpAnswer answer) =>
-        answer.Fields
+    // RFC 9114 section 4.1: HEADERS with no content-length, one DATA frame per piece as it is handed over, then
+    // the stream's FIN. A producer that throws, or is cancelled, resets the response and never claims a clean
+    // end; a failed write is the stream's, and goes on up.
+    private async Task WriteStreamedAsync(Http3RequestStream stream, HttpAnswerBody.Streamed streamed, HttpAnswer answer, CancellationToken cancellationToken)
+    {
+        await stream.WriteHeadersAsync(FieldLines(answer), endStream: false, cancellationToken);
+        var hasFailedWrite = false;
+        try
+        {
+            await streamed.WriteAsync(
+                async (piece, pieceToken) =>
+                {
+                    if (piece.IsEmpty)
+                    {
+                        return;
+                    }
+
+                    try
+                    {
+                        await stream.WriteDataAsync(piece, endStream: false, pieceToken);
+                    }
+                    catch
+                    {
+                        hasFailedWrite = true;
+                        throw;
+                    }
+                },
+                cancellationToken);
+        }
+        catch (Exception producerFailure) when (!hasFailedWrite)
+        {
+            context.Log.Note($"Stream {stream.Id}: the streamed body's producer failed ({producerFailure.GetType().Name}: {producerFailure.Message}); the response was reset with H3_INTERNAL_ERROR.");
+            await stream.ResetResponseAsync(Http3ErrorCode.InternalError, cancellationToken);
+
+            return;
+        }
+
+        await stream.WriteDataAsync(ReadOnlyMemory<byte>.Empty, endStream: true, cancellationToken);
+    }
+
+    private static IEnumerable<QpackFieldLine> FieldLines(HttpAnswer answer) => FieldLines(answer.Status, answer.Fields);
+
+    private static IEnumerable<QpackFieldLine> FieldLines(HttpStatus status, IReadOnlyList<KeyValuePair<string, string>> fields) =>
+        fields
             .Select(field => new QpackFieldLine(field.Key.ToLowerInvariant(), field.Value))
-            .Prepend(new QpackFieldLine(":status", answer.Status.Code.ToString(CultureInfo.InvariantCulture)));
+            .Prepend(new QpackFieldLine(":status", status.Code.ToString(CultureInfo.InvariantCulture)));
 
     private async Task CopyFileAsync(Http3RequestStream stream, HttpAnswerBody.ContentFileParts file, CancellationToken cancellationToken)
     {

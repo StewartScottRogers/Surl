@@ -1,0 +1,8 @@
+POST /oauth2/token HTTP/1.1
+Host: 127.0.0.1:18632
+User-Agent: curl/8.21.0
+Accept: */*
+Content-Length: 64
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=app&client_secret=s3cret

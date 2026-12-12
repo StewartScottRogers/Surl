@@ -46,6 +46,7 @@
     <ProjectReference Include="..\..\Protocols\Http\Surl.Protocol.Http.UnitLibrary\Surl.Protocol.Http.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Http\Surl.OpenIdProvider.UnitLibrary\Surl.OpenIdProvider.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Http\Surl.Protocol.HttpProxy.UnitLibrary\Surl.Protocol.HttpProxy.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Protocols\Http\Surl.WebDav.UnitLibrary\Surl.WebDav.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Mail\Surl.Protocol.Imap.UnitLibrary\Surl.Protocol.Imap.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Messaging\Surl.MessageBus.UnitLibrary\Surl.MessageBus.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Messaging\Surl.Protocol.Ldap.UnitLibrary\Surl.Protocol.Ldap.UnitLibrary.csproj" />

@@ -63,6 +63,7 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.OAuth2TokenPath),
         nameof(SurlCommandLine.OAuth2TokenLifetimeSeconds),
         nameof(SurlCommandLine.OAuth2AllowHttp),
+        nameof(SurlCommandLine.WebDav),
         nameof(SurlCommandLine.DeliveredTo),
         nameof(SurlCommandLine.DnsTransports),
         nameof(SurlCommandLine.KafkaFetchCompression),

@@ -4,7 +4,7 @@ title: Pin pinned upstream curl's tus and draft upload requests, resumed after a
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2726]
+depends-on: [BL-2726, BL-2813]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlResumesAnUploadToSurlTests.cs]
 requirement: none
 created: 2026-12-11
@@ -17,7 +17,7 @@ completed:
 An `Integration` test class shows pinned upstream curl 8.21.0 completing each of these against `surl --resumable-uploads`, sending every request by hand:
 - a tus upload (`OPTIONS`, `POST`, `HEAD`, `PATCH`);
 - a draft interop-6 upload;
-- a tus upload whose first `PATCH` a `drop;after-bytes` fault cuts, resumed from the `HEAD` offset.
+- a tus upload whose first `PATCH` a `drop;after-received-bytes` fault cuts, resumed from the `HEAD` offset.
 
 ## Context
 
@@ -36,3 +36,4 @@ Oracle: the server is judged by tus 1.0 and the draft revision ADR-0221 names (A
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0221 decided: the cutting fault is after-received-bytes (BL-2813); curl 8.21.0 exits 56 expected for a cut request, to be measured here.

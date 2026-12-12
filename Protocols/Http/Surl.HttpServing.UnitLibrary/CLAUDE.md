@@ -54,6 +54,9 @@ Public, because a server uses them:
   BL-2259). Written by then, the bytes and keep-alive behaviour are unchanged; otherwise (an instant
   already reached included, when none of the end is written) an exchange-log note says so and the
   connection is closed, never aborted, and not drained. It bounds that answer alone.
+- `HttpAnswer.InterimResponses` (default none; BL-2816) - `HttpInterimResponse` (status and fields) heads written
+  before the final one: by `Http1AnswerWriter` to HTTP/1.1 requests only, and as `HEADERS` without
+  `END_STREAM` by the HTTP server's HTTP/2 and HTTP/3 writers. A refusal, takeover or dropped exchange writes none.
 - `IHttpConnectionTakeover` - an `HttpAnswer.Takeover` is awaited after its `101` head is
   written, with the connection and its reader; nothing is drained or written after it.
 

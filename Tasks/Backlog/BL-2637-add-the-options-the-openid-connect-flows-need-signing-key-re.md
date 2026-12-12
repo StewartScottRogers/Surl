@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2634, BL-2635, BL-2636]
-touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/OpenIdConnectOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs]
+touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/OpenIdConnectOptionTests.cs, Application/Surl.Composition.UnitLibrary/OAuth2Composition.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs]
 requirement: none
 created: 2026-12-11
 completed:
@@ -35,6 +35,7 @@ Oracle: specification (ADR-0210).
 - [ ] With a key file given, the JWKS publishes that key's public half (a composition-level test).
 - [ ] Every path-holding option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
 - [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and both `CLAUDE.md` files name the options and members.
+- [ ] A composition-level test gets a code from `/oauth2/authorize` under a `--oauth2-user` login and redeems it at the token endpoint (BL-2634's `IOAuth2UserDirectory` gets its production implementation here).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
@@ -43,3 +44,6 @@ Oracle: specification (ADR-0210).
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: owns every option of ADR-0211 decision 4 and `--oauth2-seed` (decision 8): `--oauth2-public-client`, `--oauth2-redirect-uri`, `--oauth2-user`, `--oauth2-signing-key` (unreadable file `CouldNotReadFile` 37, wrong type or weak key `CertificateProblem` 58), `--oauth2-issuer`, `--oauth2-token-format`, `--oauth2-refresh-lifetime`, `--oauth2-allow-plain-pkce`, `--oauth2-seed`. Loosenings that warn: `--oauth2-allow-plain-pkce`, `--oauth2-seed`. Criteria added: the warnings are written at start (tests); `--oauth2-user` refuses an unknown account or claim.
+- 2026-12-11: BL-2634 (f2fedb6e3) built the authorize endpoint over a new `IOAuth2UserDirectory` with no production implementation. Composition must supply one over the account book and `--oauth2-user`, wire `OAuth2AuthorizationEndpoint` and the `OAuth2CodeBook` into the composed provider, and pass `--oauth2-allow-plain-pkce` as its `allowPlainChallenge`. Criterion added: a composition-level test gets a code from `/oauth2/authorize` with a `--oauth2-user` login and redeems it at the token endpoint.
+
+- 2026-12-11: task-planner: touches gains `Application/Surl.Composition.UnitLibrary/OAuth2Composition.cs`, where BL-2627 composes the provider and where the authorize endpoint is wired. Composing the device endpoint (`device:` and `devices:`) is BL-2830, which waits for this task.

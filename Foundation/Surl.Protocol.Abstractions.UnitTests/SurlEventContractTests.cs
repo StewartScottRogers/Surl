@@ -23,6 +23,7 @@ public sealed class SurlEventContractTests
                 nameof(FaultAppliedEvent),
                 nameof(HookFailedEvent),
                 nameof(LoginJudgedEvent),
+                nameof(MasqueTunnelEvent),
                 nameof(StoreChangedEvent),
                 nameof(TunnelSessionEvent),
             },

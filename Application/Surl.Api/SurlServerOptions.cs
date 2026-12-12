@@ -60,6 +60,13 @@ public sealed class SurlServerOptions
     /// <summary>Answers directory listings (<c>--list-directories</c>); off by default.</summary>
     public bool ListDirectories { get; set; }
 
+    /// <summary>
+    /// Lets the HTTP servers answer the WebDAV methods <c>OPTIONS</c> and <c>PROPFIND</c> (<c>--webdav</c>, ADR-0213; off by
+    /// default). A loosening: a <c>PROPFIND</c> of <c>Depth: 1</c> lists a folder whatever <see cref="ListDirectories"/> says, so
+    /// a start without <see cref="ListDirectories"/> warns in <see cref="Log"/>. Writes use <see cref="AllowUploads"/>.
+    /// </summary>
+    public bool WebDav { get; set; }
+
     /// <summary>Follows links that stay in the served root (<c>--follow-symlinks</c>); off by default.</summary>
     public bool FollowSymlinks { get; set; }
 
@@ -283,6 +290,37 @@ public sealed class SurlServerOptions
     /// with its text. May not hold null.
     /// </summary>
     public IList<string> ResponseHeaders { get; } = [];
+
+    /// <summary>
+    /// The OAuth 2.0 clients that may ask the HTTP server's token endpoint for a client credentials token
+    /// (<c>--oauth2-client id:secret</c>, once each, in order; ADR-0211). None by default; giving one turns the provider on.
+    /// A secret is never written to <see cref="Log"/> or to any exception text, and <see cref="SurlOAuth2Client.ToString"/>
+    /// omits it. A client <c>surl</c> would refuse (an empty or over-long id or secret, a duplicate id, a 65th) refuses the
+    /// start with its text. A null item, a null id or secret, or an id with <c>:</c> is an <see cref="ArgumentException"/>.
+    /// </summary>
+    public IList<SurlOAuth2Client> OAuth2Clients { get; } = [];
+
+    /// <summary>
+    /// The path of the token endpoint (<c>--oauth2-token-path</c>), or <see langword="null"/>, the default, for
+    /// <c>/oauth2/token</c>. A path <c>surl</c> would refuse, or any path with no <see cref="OAuth2Clients"/>, refuses the start
+    /// with its text.
+    /// </summary>
+    public string? OAuth2TokenPath { get; set; }
+
+    /// <summary>
+    /// How long a token lives (<c>--oauth2-token-lifetime</c>), counted on <see cref="TimeProvider"/>, or
+    /// <see langword="null"/>, the default, for one hour. A whole number of seconds is needed (a fraction of a second is an
+    /// <see cref="ArgumentException"/>); one outside 1 second to 365 days, or any with no <see cref="OAuth2Clients"/>, refuses
+    /// the start with <c>surl</c>'s text.
+    /// </summary>
+    public TimeSpan? OAuth2TokenLifetime { get; set; }
+
+    /// <summary>
+    /// Lets the provider answer on a plain <c>http</c> listen URL (<c>--oauth2-allow-http</c>, warns on start): a peer on the
+    /// network can then read every secret and token. Off by default, so an <see cref="OAuth2Clients"/> entry on a plain
+    /// <c>http</c> listen URL refuses the start. A test on loopback sets it.
+    /// </summary>
+    public bool OAuth2AllowPlainHttp { get; set; }
 
     /// <summary>
     /// The store seeds applied when the instance starts (<c>--seed</c>, once each, in order; ADR-0201), each item as

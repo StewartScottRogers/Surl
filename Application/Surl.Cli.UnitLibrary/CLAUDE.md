@@ -243,6 +243,12 @@ lifetime (default 3600, 1 to 31536000) are checked by their readers. `RefuseComb
 `--oauth2-allow-http` without a client, and a client on a plain `http` listen URL without `--oauth2-allow-http` (exit 2). The
 other `--oauth2-*` options are BL-2637's. `Surl.Composition` makes the provider.
 
+`--webdav` (categories `http`, `security` and `testing`, ADR-0213 decision 3, BL-2653): a flag that sets `SurlCommandLine.WebDav`;
+not negatable, and given twice is the same as once. It is a loosening (a `PROPFIND` of `Depth: 1` lists folders whatever
+`--list-directories` says), so its row has an `Explanation` and is in `AiHelpFactsTests`' testing-and-security list. It is accepted
+on any listen URL and takes effect on `http` and `https` ones. `Surl.Composition`'s `WebDavComposition` makes the answerer and
+writes the warning when `--list-directories` is absent.
+
 `--set-cookie <name=value[;Attribute...]>` (category `http`, ADR-0189 decision 1, BL-1661): `ConfiguredCookieReader`
 reads each by `Surl.Cookies.CookieDefinitionReader` into `SurlCommandLine.Cookies`, refusing in its words (`option
 --set-cookie: ...`, exit 2); the 65th is refused (`MaxCookies`, counted across `-K` files like `--fault`).

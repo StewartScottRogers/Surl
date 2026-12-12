@@ -1,0 +1,160 @@
+using System.Globalization;
+using System.Xml.Linq;
+using Surl.Content;
+
+namespace Surl.WebDav;
+
+/// <summary>
+/// Answers a <c>DELETE</c> by removing a file, or a folder with everything in it, from the content store (RFC 4918
+/// section 9.6, ADR-0213 decision 5).
+/// </summary>
+/// <remarks>
+/// <para>
+/// <c>204</c> when everything went. A missing path is <c>404</c>; the served root is <c>403</c> before anything is
+/// removed. A folder is emptied member by member and removed last, by a loop here: the content store has no recursive
+/// delete, so FTP's <c>RMD</c> keeps refusing a full folder. When a member cannot be removed (a read-only file, a folder
+/// holding an entry the listing hides, a share the caller may not write) the answer is <c>207</c> naming each such member
+/// with <c>403</c>; every folder above a failed member is kept and left out of the list, as section 9.6.1
+/// says, and the rest of the tree is still removed. A <c>Depth</c> other than <c>infinity</c> on a folder is <c>400</c>;
+/// on a file it is ignored.
+/// </para>
+/// <para>
+/// The walk is bounded: a folder nested <see cref="MaxFolderDepth"/> deep or more is kept and named as a failure, and the
+/// <c>207</c> names at most <see cref="MaxFailuresNamed"/> members. A request body is never read. The content store
+/// publishes one <c>Deleted</c> change per removed entry.
+/// </para>
+/// </remarks>
+/// <param name="store">The content store the entries are removed from.</param>
+public sealed class DeleteAnswerer(ContentStore store)
+{
+    /// <summary>The deepest folder a <c>DELETE</c> removes, counted from the request's own folder as 0.</summary>
+    public const int MaxFolderDepth = 64;
+
+    /// <summary>The most failed members one <c>207</c> names.</summary>
+    public const int MaxFailuresNamed = 10_000;
+
+    private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
+
+    /// <summary>
+    /// Answers a <c>DELETE</c>.
+    /// </summary>
+    /// <param name="request">The path, <c>Depth</c> field and caller; the body is not read.</param>
+    /// <param name="cancellationToken">Checked while a folder is listed.</param>
+    /// <returns>The answer.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="request"/> is null.</exception>
+    public WebDavAnswer Answer(WebDavRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (WebDavWriteTarget.RefusalOf(store, request, out ContentPathMapping mapping) is { } refusal)
+        {
+            return refusal;
+        }
+
+        ContentEntryStatus? status = store.GetEntryStatus(mapping);
+        if (status is null)
+        {
+            return WebDavWriteTarget.Plain(404);
+        }
+
+        if (status.Kind == ContentEntryKind.File)
+        {
+            return WebDavWriteTarget.Plain(store.DeleteFile(mapping) == ContentChangeResult.Done ? 204 : 403);
+        }
+
+        if (WebDavHref.LastSegmentOf(request.RequestPath).Length == 0)
+        {
+            return WebDavWriteTarget.Plain(403);
+        }
+
+        return WebDavDepthField.Read(request.DepthField) == WebDavDepth.Infinity
+            ? AnswerForFolder(request, mapping, cancellationToken)
+            : WebDavWriteTarget.Plain(400);
+    }
+
+    private WebDavAnswer AnswerForFolder(WebDavRequest request, ContentPathMapping mapping, CancellationToken cancellationToken)
+    {
+        List<string> failures = [];
+        var walk = new Walk(request.Caller, failures, cancellationToken);
+        return RemoveFolder(walk, request.RequestPath, mapping, 0) ? WebDavWriteTarget.Plain(204) : MultistatusOf(failures);
+    }
+
+    // True when the folder and everything in it is gone. Every false return has named a failure (up to the cap).
+    private bool RemoveFolder(Walk walk, string requestPath, ContentPathMapping mapping, int depth)
+    {
+        if (depth >= MaxFolderDepth)
+        {
+            walk.Fail(requestPath, true);
+            return false;
+        }
+
+        bool contentsGone = true;
+        foreach (ContentDirectoryEntry member in store.ListDirectoryWhateverTheListingSwitchSays(mapping, walk.CancellationToken).Entries)
+        {
+            string memberPath = requestPath.TrimEnd('/') + "/" + Uri.EscapeDataString(member.Name);
+            contentsGone &= RemoveMember(walk, memberPath, member, depth + 1);
+        }
+
+        if (!contentsGone)
+        {
+            return false;
+        }
+
+        bool removed = store.RemoveEmptyDirectory(mapping) == ContentChangeResult.Done;
+        if (!removed)
+        {
+            walk.Fail(requestPath, true);
+        }
+
+        return removed;
+    }
+
+    private bool RemoveMember(Walk walk, string memberPath, ContentDirectoryEntry member, int depth)
+    {
+        bool isFolder = member.Kind == ContentEntryKind.Directory;
+        ContentPathMapping mapping = store.MapRequestPathForCaller(memberPath, walk.Caller);
+
+        // A listed member always maps: the listing applies the same segment checks the mapping does.
+        if (isFolder)
+        {
+            return RemoveFolder(walk, memberPath, mapping, depth);
+        }
+
+        bool removed = store.DeleteFile(mapping) == ContentChangeResult.Done;
+        if (!removed)
+        {
+            walk.Fail(memberPath, false);
+        }
+
+        return removed;
+    }
+
+    private static WebDavAnswer MultistatusOf(List<string> failures)
+    {
+        byte[] body = MultistatusWriter.Write(failures.Select(href => new XElement(
+            WebDavNames.Response,
+            new XElement(WebDavNames.Href, href),
+            new XElement(WebDavNames.Status, "HTTP/1.1 403 Forbidden"))));
+        return new WebDavAnswer(
+            207,
+            [
+                new("Content-Type", "application/xml; charset=utf-8"),
+                new("Content-Length", body.Length.ToString(CultureInfo.InvariantCulture)),
+            ],
+            body);
+    }
+
+    private sealed class Walk(ContentCaller caller, List<string> failures, CancellationToken cancellationToken)
+    {
+        public ContentCaller Caller { get; } = caller;
+
+        public CancellationToken CancellationToken { get; } = cancellationToken;
+
+        public void Fail(string requestPath, bool isFolder)
+        {
+            if (failures.Count < MaxFailuresNamed)
+            {
+                failures.Add(WebDavHref.Of(requestPath, isFolder));
+            }
+        }
+    }
+}

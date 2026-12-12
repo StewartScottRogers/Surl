@@ -83,6 +83,12 @@ public sealed class RecordedEventWriterTests
             """{"sequence":9,"at":"2026-11-05T10:00:00.0000000+00:00","kind":"fault_applied","rule_id":"f1","fault_kind":"drop","stage":"accept","exchange_id":4,"target":"http://127.0.0.1:49731/","close":"graceful"}""");
 
     [TestMethod]
+    public void WriteEvent_MasqueTunnel_WritesTheTunnelKindAsTunnelKind() =>
+        AssertWritten(
+            new MasqueTunnelEvent(8, MasqueTunnelEvent.ConnectUdp, "example.test:53", MasqueTunnelEvent.Opened, 1, 2, 3, 4),
+            """{"sequence":9,"at":"2026-11-05T10:00:00.0000000+00:00","kind":"masque_tunnel","exchange_id":8,"scheme":"masque","tunnel_kind":"connect-udp","target":"example.test:53","state":"opened","datagrams_from_client":1,"datagrams_to_client":2,"bytes_from_client":3,"bytes_to_client":4}""");
+
+    [TestMethod]
     public void WriteEvent_HookFailed_WritesTheHookFailureAndMessage() =>
         AssertWritten(
             new HookFailedEvent("h1", HookFailure.TimedOut, "took too long"),
@@ -154,6 +160,7 @@ public sealed class RecordedEventWriterTests
         new HookFailedEvent("h", HookFailure.TimedOut, "m"),
         new CookieReceivedEvent(8, "http", "sid", "abc123"),
         new TunnelSessionEvent(8, "wireguard", "a2V5", TunnelSessionEvent.Established, 1, 2, 3, 4),
+        new MasqueTunnelEvent(8, MasqueTunnelEvent.ConnectUdp, "example.test:53", MasqueTunnelEvent.Opened, 1, 2, 3, 4),
         new LoginJudgedEvent(1, "smtp", "a", "PLAIN", true, false),
         new StoreChangedEvent(StoreKind.Content, StoreChange.Renamed, "b", 1, 1) { PreviousName = "a" },
     ];

@@ -26,7 +26,8 @@ public interface IStreamlessAndFramePayloadReceivedBytesRedactor : IReceivedByte
     /// <see cref="IDecryptedBytesSink.ReceivedFramePayload"/>, and writes at once what may be logged:
     /// nothing is held back for a later call or for <see cref="IReceivedBytesRedactor.Flush"/>.
     /// </summary>
+    /// <param name="streamId">The stream the payload arrived on (ADR-0182, amendment 38).</param>
     /// <param name="payload">The piece of the payload.</param>
     /// <param name="output">Where the loggable bytes are appended.</param>
-    void RedactFramePayload(ReadOnlySpan<byte> payload, ArrayBufferWriter<byte> output);
+    void RedactFramePayload(long streamId, ReadOnlySpan<byte> payload, ArrayBufferWriter<byte> output);
 }

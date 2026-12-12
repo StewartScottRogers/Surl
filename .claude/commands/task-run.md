@@ -82,9 +82,12 @@ B. Queue, then acquire the lock (first come, first served; ADR-0202 Amendment 2)
       It prints YES (yours is the oldest) or NO <n> of <m>; on NO run Start-Sleep 20 on its own and ask
       again (each ask is your heartbeat; a ticket silent for 300 s is removed as stale, and "GONE"
       means take a new ticket). Do not touch the lock until it says YES.
-   3. On YES acquire the lock, on its own, in the foreground:
-      New-Item -ItemType Directory Z:\repos\Surl.lanes\integrate.lock   (NO -Force)
-      Success means you own it: remove your ticket at once (integrate-queue.ps1 remove -Ticket $ticket).
+   3. On YES acquire the lock, as a command of its own, in the foreground:
+      New-Item -ItemType Directory Z:\repos\Surl.lanes\integrate.lock -ErrorAction Stop   (NO -Force)
+      Never put anything after it in the same command: PowerShell carries on past a failed New-Item
+      unless -ErrorAction Stop ends it, and a ticket removed on a failed acquire puts you at the
+      back of the queue. Only after it succeeded, in a separate command, remove your ticket
+      (integrate-queue.ps1 remove -Ticket $ticket, passing $ticket exactly as take printed it).
       "already exists" means the previous holder is still finishing: Start-Sleep 20, retry this
       step (keep your ticket). Leave no timers running. Note the time you got the lock.
    Remove your ticket too when you give up or abort before getting the lock.

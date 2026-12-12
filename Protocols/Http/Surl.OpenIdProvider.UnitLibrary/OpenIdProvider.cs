@@ -13,16 +13,49 @@ namespace Surl.OpenIdProvider;
 /// <param name="tokenPath">The token endpoint's path.</param>
 /// <param name="random">Where the made signing key's private scalar is drawn from; the cryptographic source when <see langword="null"/>.</param>
 /// <param name="issuer">The issuer to publish; when <see langword="null"/> the origin of the first request's listener is fixed as the issuer.</param>
+/// <param name="jwtIssuer">
+/// The signer of JWT access tokens, which the JWK Set then publishes the key of and which a Bearer login must verify against; give
+/// the same one to <paramref name="tokenEndpoint"/>. When <see langword="null"/>, the ID token signer of <paramref name="tokenEndpoint"/>
+/// is the key, and without one <paramref name="random"/> makes a key for the JWK Set alone.
+/// </param>
+/// <param name="authorization">The authorization endpoint of the code grant; when <see langword="null"/> its path is not claimed and discovery does not name it.</param>
+/// <param name="device">
+/// The device authorization endpoint of the device grant; when <see langword="null"/> its path is not claimed and discovery does not name it.
+/// Give <paramref name="tokenEndpoint"/> the same book of device codes.
+/// </param>
 public sealed class OpenIdProvider(
     ClientCredentialsTokenEndpoint tokenEndpoint,
     OAuth2TokenBook tokens,
     string tokenPath = OpenIdProvider.DefaultTokenPath,
     IProviderRandom? random = null,
-    string? issuer = null)
+    string? issuer = null,
+    OAuth2JwtIssuer? jwtIssuer = null,
+    OAuth2AuthorizationEndpoint? authorization = null,
+    OAuth2DeviceAuthorizationEndpoint? device = null)
 {
-    private readonly OpenIdDocumentEndpoint documents = new(tokenPath, random ?? new CryptographicProviderRandom());
+    private readonly OpenIdDocumentEndpoint documents = new(
+        tokenPath,
+        jwtIssuer?.SigningKey ?? tokenEndpoint.IdTokenIssuer?.SigningKey ?? new OAuth2SigningKey(random ?? new CryptographicProviderRandom()),
+        authorization,
+        device is not null);
     private readonly object issuerGate = new();
     private string? fixedIssuer = issuer;
+
+    /// <summary>
+    /// Gets the clients the provider authenticates, which the <c>oauth2</c> store reaches.
+    /// </summary>
+    public OAuth2ClientBook Clients => tokenEndpoint.Clients;
+
+    /// <summary>
+    /// Gets the tokens the provider has issued, which the <c>oauth2</c> store reaches.
+    /// </summary>
+    public OAuth2TokenBook Tokens => tokens;
+
+    /// <summary>
+    /// Gets the device codes issued, which the <c>oauth2</c> store lists, approves and denies; <see langword="null"/> when the
+    /// provider has no device authorization endpoint.
+    /// </summary>
+    public OAuth2DeviceCodeBook? Devices => device?.Devices;
 
     /// <summary>
     /// The token endpoint's path unless another is given (ADR-0211, decision 3).
@@ -34,7 +67,11 @@ public sealed class OpenIdProvider(
     /// </summary>
     /// <param name="path">The request path, without its query.</param>
     /// <returns><see langword="true"/> for a path the provider claims, which shadows any file or route of that path.</returns>
-    public bool Claims(string path) => string.Equals(path, tokenPath, StringComparison.Ordinal) || OpenIdDocumentEndpoint.Claims(path);
+    public bool Claims(string path) =>
+        string.Equals(path, tokenPath, StringComparison.Ordinal)
+        || OpenIdDocumentEndpoint.Claims(path)
+        || (authorization is not null && path == OAuth2AuthorizationEndpoint.AuthorizePath)
+        || (device is not null && path == OAuth2DeviceAuthorizationEndpoint.DevicePath);
 
     /// <summary>
     /// Answers a request made to a claimed path.
@@ -49,10 +86,22 @@ public sealed class OpenIdProvider(
     public Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? listenerOrigin = null)
     {
         var path = PathOf(request.Target);
+        var knownIssuer = FixIssuer(listenerOrigin);
 
-        return string.Equals(path, tokenPath, StringComparison.Ordinal)
-            ? tokenEndpoint.AnswerAsync(request, cancellationToken)
-            : Task.FromResult(documents.Answer(request, path, FixIssuer(listenerOrigin)));
+        if (string.Equals(path, tokenPath, StringComparison.Ordinal))
+        {
+            return tokenEndpoint.AnswerAsync(request, cancellationToken, knownIssuer);
+        }
+
+        if (device is not null && path == OAuth2DeviceAuthorizationEndpoint.DevicePath)
+        {
+            return device.AnswerAsync(request, cancellationToken, knownIssuer);
+        }
+
+        return Task.FromResult(
+            authorization is not null && path == OAuth2AuthorizationEndpoint.AuthorizePath
+                ? authorization.Answer(request)
+                : documents.Answer(request, path, knownIssuer));
     }
 
     /// <summary>
@@ -60,11 +109,16 @@ public sealed class OpenIdProvider(
     /// </summary>
     /// <param name="token">The token as the client sent it, one byte per character.</param>
     /// <param name="principal">Who the token stands for when accepted; otherwise <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> while the book holds the token unrevoked and unexpired on the injected clock.</returns>
+    /// <returns>
+    /// <see langword="true"/> while the book holds the token unrevoked and unexpired on the injected clock; a JWT must also carry
+    /// the provider's signature, <c>typ</c> <c>at+jwt</c> and an <c>exp</c> that has not passed.
+    /// </returns>
     public bool TryAcceptToken(ReadOnlySpan<byte> token, out OAuth2Principal? principal)
     {
-        var lookup = tokens.Lookup(Encoding.Latin1.GetString(token));
-        principal = lookup.State == OAuth2TokenState.Live ? lookup.Principal : null;
+        var text = Encoding.Latin1.GetString(token);
+        var lookup = tokens.Lookup(text);
+        var isHonoured = lookup.State == OAuth2TokenState.Live && (jwtIssuer is null || !IsJwtShaped(text) || jwtIssuer.IsLiveAccessToken(text));
+        principal = isHonoured ? lookup.Principal : null;
 
         return principal is not null;
     }
@@ -76,6 +130,8 @@ public sealed class OpenIdProvider(
     /// <returns><see langword="true"/> for an expired or revoked token, <see langword="false"/> for a live or an unknown one.</returns>
     public bool IsExpiredOrRevoked(ReadOnlySpan<byte> token) =>
         tokens.Check(Encoding.Latin1.GetString(token)) is OAuth2TokenState.Expired or OAuth2TokenState.Revoked;
+
+    private static bool IsJwtShaped(string token) => token.Count(character => character == '.') == 2;
 
     private string? FixIssuer(string? listenerOrigin)
     {

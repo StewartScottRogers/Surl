@@ -36,14 +36,14 @@ internal sealed class CompositionHttp3QuicClient : IDisposable
     private UnitTestQuicClient Quic { get; }
 
     /// <summary>Completes the handshake, opens the control stream and the two QPACK streams, then sends a <c>GET</c> of <paramref name="path"/> on stream 0.</summary>
-    public async Task GetAsync(string path, CancellationToken cancellationToken)
+    public async Task GetAsync(string path, CancellationToken cancellationToken, string method = "GET")
     {
         await UntilAsync(() => Quic.ClientFinished is not null, cancellationToken);
         Flow.DeliverFromClient(Quic.FinishedDatagram());
         Send(ControlStreamId, [0x00, .. Frame(SettingsFrameType, [])]);
         Send(EncoderStreamId, [0x02]);
         Send(DecoderStreamId, [0x03]);
-        var fields = new[] { (":method", "GET"), (":scheme", "https"), (":authority", "127.0.0.1"), (":path", path) };
+        var fields = new[] { (":method", method), (":scheme", "https"), (":authority", "127.0.0.1"), (":path", path) };
         Send(0, Frame(HeadersFrameType, encoder.EncodeFieldSection(fields.Select(field => new QpackFieldLine(field.Item1, field.Item2)))), fin: true);
     }
 

@@ -12,10 +12,15 @@ namespace Surl.OpenIdProvider;
 /// <c>application/json</c> and <c>Cache-Control: no-store</c>, so a test that changes a key never meets a stale copy.
 /// </summary>
 /// <param name="tokenPath">The token endpoint's path, which the document names as <c>token_endpoint</c>.</param>
-/// <param name="random">Where the signing key's private scalar is drawn from, once, when a document is first answered.</param>
-internal sealed class OpenIdDocumentEndpoint(string tokenPath, IProviderRandom random)
+/// <param name="key">The signing key, whose public half the JWK Set publishes.</param>
+/// <param name="authorization">The authorization endpoint, which the document then names; <see langword="null"/> when the code grant is not served.</param>
+/// <param name="servesDeviceGrant">Whether the device grant is served, so the document names the device authorization endpoint.</param>
+internal sealed class OpenIdDocumentEndpoint(
+    string tokenPath,
+    OAuth2SigningKey key,
+    OAuth2AuthorizationEndpoint? authorization = null,
+    bool servesDeviceGrant = false)
 {
-    private readonly Lazy<JsonWebKey> signingKey = new(() => OAuth2SigningKey.CreatePublicKey(random));
 
     /// <summary>The path of the OpenID Connect discovery document (OpenID Connect Discovery 1.0 section 4).</summary>
     public const string OpenIdConfigurationPath = "/.well-known/openid-configuration";
@@ -54,7 +59,7 @@ internal sealed class OpenIdDocumentEndpoint(string tokenPath, IProviderRandom r
         }
 
         return path == JwksPath
-            ? Json(request, $$"""{"keys":[{{signingKey.Value.ToJson()}}]}""")
+            ? Json(request, $$"""{"keys":[{{key.PublicKey.ToJson()}}]}""")
             : Json(request, DiscoveryDocument(issuer));
     }
 
@@ -65,17 +70,51 @@ internal sealed class OpenIdDocumentEndpoint(string tokenPath, IProviderRandom r
         {
             writer.WriteStartObject();
             writer.WriteString("issuer", issuer);
+            if (authorization is not null)
+            {
+                writer.WriteString("authorization_endpoint", issuer + OAuth2AuthorizationEndpoint.AuthorizePath);
+            }
+
             writer.WriteString("token_endpoint", issuer + tokenPath);
             writer.WriteString("jwks_uri", issuer + JwksPath);
             WriteStrings(writer, "response_types_supported", ["code"]);
-            WriteStrings(writer, "grant_types_supported", ["client_credentials"]);
+            if (servesDeviceGrant)
+            {
+                writer.WriteString("device_authorization_endpoint", issuer + OAuth2DeviceAuthorizationEndpoint.DevicePath);
+            }
+
+            WriteStrings(writer, "grant_types_supported", GrantTypes());
             WriteStrings(writer, "subject_types_supported", ["public"]);
-            WriteStrings(writer, "id_token_signing_alg_values_supported", [signingKey.Value.Algorithm!]);
-            WriteStrings(writer, "token_endpoint_auth_methods_supported", ["client_secret_basic", "client_secret_post"]);
+            WriteStrings(writer, "id_token_signing_alg_values_supported", [key.PublicKey.Algorithm!]);
+            WriteStrings(
+                writer,
+                "token_endpoint_auth_methods_supported",
+                authorization is null && !servesDeviceGrant ? ["client_secret_basic", "client_secret_post"] : ["client_secret_basic", "client_secret_post", "none"]);
+            if (authorization is not null)
+            {
+                WriteStrings(writer, "code_challenge_methods_supported", authorization.AllowsPlainChallenge ? ["S256", "plain"] : ["S256"]);
+            }
+
             writer.WriteEndObject();
         }
 
         return System.Text.Encoding.UTF8.GetString(json.WrittenSpan);
+    }
+
+    private string[] GrantTypes()
+    {
+        List<string> grants = ["client_credentials"];
+        if (authorization is not null)
+        {
+            grants.Add("authorization_code");
+        }
+
+        if (servesDeviceGrant)
+        {
+            grants.Add(ClientCredentialsTokenEndpoint.DeviceCodeGrantType);
+        }
+
+        return [.. grants];
     }
 
     private static void WriteStrings(Utf8JsonWriter writer, string name, string[] values)
@@ -89,15 +128,23 @@ internal sealed class OpenIdDocumentEndpoint(string tokenPath, IProviderRandom r
         writer.WriteEndArray();
     }
 
-    private static HttpAnswer Json(HttpRequest request, string json) =>
-        Answer(
+    private static HttpAnswer Json(HttpRequest request, string json)
+    {
+        var body = System.Text.Encoding.UTF8.GetBytes(json);
+
+        return Answer(
             request,
             HttpStatus.Ok,
-            [new("Content-Type", "application/json"), new("Cache-Control", "no-store")],
-            new HttpAnswerBody.Bytes(System.Text.Encoding.UTF8.GetBytes(json)));
+            [
+                new("Content-Type", "application/json"),
+                new("Cache-Control", "no-store"),
+                new("Content-Length", body.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ],
+            new HttpAnswerBody.Bytes(body));
+    }
 
     private static HttpAnswer Plain(HttpRequest request, HttpStatus status, List<KeyValuePair<string, string>> fields) =>
-        Answer(request, status, [.. fields, new("Cache-Control", "no-store")], HttpAnswerBody.None);
+        Answer(request, status, [.. fields, new("Cache-Control", "no-store"), new("Content-Length", "0")], HttpAnswerBody.None);
 
     private static HttpAnswer Answer(HttpRequest request, HttpStatus status, List<KeyValuePair<string, string>> fields, HttpAnswerBody body) =>
         new(status, fields, body, IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);

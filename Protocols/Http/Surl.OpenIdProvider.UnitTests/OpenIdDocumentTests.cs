@@ -111,6 +111,16 @@ public sealed class OpenIdDocumentTests
     }
 
     [TestMethod]
+    public async Task Documents_EveryAnswer_StatesItsContentLength()
+    {
+        var document = await AnswerAsync(Make(), "GET", "/oauth2/jwks", Origin);
+        var refusal = await AnswerAsync(Make(), "POST", "/oauth2/jwks", Origin);
+
+        Assert.AreEqual(((HttpAnswerBody.Bytes)document.Body).Content.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), Field(document, "Content-Length"));
+        Assert.AreEqual("0", Field(refusal, "Content-Length"));
+    }
+
+    [TestMethod]
     public async Task Documents_AQueryOnTheTarget_IsIgnored()
     {
         var answer = await AnswerAsync(Make(), "GET", "/oauth2/jwks?x=1", Origin);

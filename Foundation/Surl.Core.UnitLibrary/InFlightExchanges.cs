@@ -29,7 +29,8 @@ internal sealed class InFlightExchanges
     /// for the rest to end.
     /// </summary>
     /// <param name="gracePeriod">How long to wait before giving up on the exchanges.</param>
-    /// <param name="timeProvider">The clock the grace period is measured on.</param>
+    /// <param name="timeProvider">The clock the grace period is measured on; the system clock measures it too, so the
+    /// grace period ends by the first of the two.</param>
     /// <param name="giveUp">Cancelled to give up on the exchanges still running.</param>
     /// <returns>A task that completes once every exchange has ended.</returns>
     public async Task WaitForAllAsync(TimeSpan gracePeriod, TimeProvider timeProvider, CancellationTokenSource giveUp)
@@ -38,7 +39,9 @@ internal sealed class InFlightExchanges
 
         try
         {
-            await allEnded.Task.WaitAsync(gracePeriod, timeProvider);
+            // The grace period is over when either clock has run it out: a test's manual clock that never advances
+            // (BL-2808) must not keep a stopping server waiting on an exchange parked on that same clock.
+            await allEnded.Task.WaitAsync(gracePeriod, timeProvider).WaitAsync(gracePeriod, TimeProvider.System);
         }
         catch (TimeoutException)
         {

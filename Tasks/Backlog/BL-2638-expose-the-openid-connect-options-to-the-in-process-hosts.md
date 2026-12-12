@@ -4,7 +4,7 @@ title: Expose the OpenID Connect options to the in-process hosts
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2637, BL-2629]
+depends-on: [BL-2637, BL-2830, BL-2629]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.OpenIdConnect.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
@@ -40,3 +40,4 @@ A key given in memory is read through `ApiTestSeams.StartFiles`, as `--key` is.
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0211: members `OAuth2RedirectUris`, `OAuth2Users`, `OAuth2SigningKey` (a PEM string), `OAuth2Issuer`, `OAuth2TokenFormat`, `OAuth2RefreshLifetime`, `OAuth2AllowPlainPkce`, `OAuth2Seed`, as decision 7 lists.
+- 2026-12-11: task-planner: depends on BL-2830, which composes the device authorization endpoint this task's device flow needs.

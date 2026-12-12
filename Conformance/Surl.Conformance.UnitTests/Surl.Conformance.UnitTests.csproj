@@ -22,4 +22,9 @@
     <ProjectReference Include="..\..\Cryptography\Surl.TlsSrp.UnitLibrary\Surl.TlsSrp.UnitLibrary.csproj" />
   </ItemGroup>
 
+  <!-- Bytes recorded from pinned upstream curl (Fixtures/README.md), named Fixtures/<case>/<file>. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Fixtures\*\*" LogicalName="Fixtures/$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(FullPath)'))))/%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

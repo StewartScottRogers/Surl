@@ -307,3 +307,5 @@ Costs and caveats:
   principal beyond a name; the provider is asked first and the policy keeps its own meaning.
 - **Hand-write RSA key generation to make an RSA key from a seed.** Rejected: an EC P-256 key is enough for the book, and an
   RSA key a test needs is given as a file.
+
+**Amendment 2026-12-11 (BL-2628, decided by Claude under Stewart's delegation).** The store change for a token is named client/<client id>/token/<token id> (and a client client/<id>), so an event names the client as well as the token; changes are Written or Deleted from the books' own events, so a seed through an operation is Written too. The operations list_codes, list_device_codes, pprove_device and deny_device join with the books they need (BL-2634, BL-2635).

@@ -4,7 +4,7 @@ title: Write --resumable-uploads' --aihelp prose and examples
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2726, BL-2721]
+depends-on: [BL-2726, BL-2721, BL-2813]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Http.cs]
 requirement: none
 created: 2026-12-11
@@ -18,7 +18,7 @@ completed:
 - the opt-in and the two protocols;
 - where an incomplete upload lives;
 - the `409` and `412` rules;
-- how a test breaks an append with a `PATCH` fault.
+- how a test breaks an append with `--fault "drop;after-received-bytes=<n>;command=PATCH"` (not `after-bytes`, which counts bytes sent).
 
 ## Context
 
@@ -37,3 +37,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0221 decided: the fault spelling is after-received-bytes; the prose also names --resumable-upload-lifetime and the uploads store; depends on BL-2813.

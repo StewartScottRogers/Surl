@@ -142,6 +142,12 @@ internal static class CommandLineOptions
         + "A test uses it to check how its client copes with a slow, failing or full server. It is not the default because "
         + "a server that misbehaves on purpose looks broken to every other client.";
 
+    private const string WebDavExplanation =
+        "Lets the http and https servers answer the WebDAV methods built so far (RFC 4918): OPTIONS, with the DAV and Allow "
+        + "fields, and PROPFIND of Depth 0 or 1 on the served folder, answered 207 Multi-Status. A test uses it to list a folder "
+        + "a client treats as a WebDAV collection. It is not the default because a PROPFIND of Depth 1 lists a folder's members "
+        + "whatever --list-directories says, so a start without --list-directories writes a warning.";
+
     private const string ControlExplanation =
         "Asks for the test control endpoint on an http listen URL on loopback (localhost, 127.0.0.0/8 or ::1; port 0 "
         + "allowed), through which a test suite not written in .NET will query events, set faults and seed, reset, "
@@ -370,6 +376,9 @@ internal static class CommandLineOptions
             new("<n>", "Seconds an OAuth 2.0 token lives", ["auth", "http"], IsInShortList: false, Default: "3600")),
         Flag("oauth2-allow-http", null, negatable: true, (c, on) => c with { OAuth2AllowHttp = on },
             new(null, "Serve OAuth 2.0 on plain http (warns)", ["auth", "security"], IsInShortList: false, Default: "off")),
+        Flag("webdav", null, negatable: false, (c, _) => c with { WebDav = true },
+            new(null, "Answer WebDAV PROPFIND (warns)", ["http", "security", "testing"], IsInShortList: false, Default: "off",
+                WebDavExplanation)),
         WithArgument<string>("control", null, OptionArgumentReader.ControlListenUrlText, (c, _) => c,
             new("<listen URL>", "Serve the test control endpoint", ["security", "testing"], IsInShortList: false, Default: "off",
                 ControlExplanation)),

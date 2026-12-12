@@ -68,6 +68,16 @@ public sealed class DecryptedBytesContractTests
     }
 
     [TestMethod]
+    public void SentFramePayload_ASinkThatDoesNotImplementIt_TakesTheBytesAsSent()
+    {
+        var sink = new RecordingSink();
+
+        ((IDecryptedBytesSink)sink).SentFramePayload(ExchangeBytesLayer.Decrypted, 4, new byte[3]);
+
+        Assert.AreEqual("S Decrypted 4 3", sink.Calls.Single());
+    }
+
+    [TestMethod]
     public void ExchangeContext_DecryptedBytes_DefaultsToDiscardingAndCarriesAGivenSink()
     {
         var context = new ExchangeContext(

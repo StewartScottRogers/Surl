@@ -53,7 +53,7 @@ namespace Surl.Http2;
 /// logged as received.
 /// </para>
 /// </remarks>
-public sealed class Http2RequestBytesRedactor : IReceivedBytesRedactor
+public sealed class Http2RequestBytesRedactor : ISentBytesRedactor
 {
     private const int FrameHeaderLength = 9;
     private const int HeldFramesLimit = 64 * 1024;
@@ -94,6 +94,11 @@ public sealed class Http2RequestBytesRedactor : IReceivedBytesRedactor
     private int heldPayloadRead;
     private int heldFramesLength;
     private bool decoderLost;
+    private readonly Func<string, bool>? claimsTarget;
+    private readonly byte[] sentFrameHeader = new byte[FrameHeaderLength];
+    private int sentFrameHeaderRead;
+    private int sentPayloadRemaining;
+    private bool sentPayloadWithheld;
 
     /// <summary>
     /// Creates a redactor that withholds the header blocks carrying one of
@@ -113,9 +118,21 @@ public sealed class Http2RequestBytesRedactor : IReceivedBytesRedactor
     /// matched without regard to case.
     /// </param>
     public Http2RequestBytesRedactor(IEnumerable<string> additionalSecretFieldNames)
+        : this(additionalSecretFieldNames, null)
+    {
+    }
+
+    /// <summary>
+    /// Creates a redactor that withholds, as well, the body of every request to a path <paramref name="claimsTarget"/> claims
+    /// and of its response (ADR-0182, amendment 38).
+    /// </summary>
+    /// <param name="additionalSecretFieldNames">Further fields whose value is a secret, matched without regard to case.</param>
+    /// <param name="claimsTarget">Says whether a <c>:path</c> value is of a claimed path; <see langword="null"/> for none.</param>
+    public Http2RequestBytesRedactor(IEnumerable<string> additionalSecretFieldNames, Func<string, bool>? claimsTarget)
     {
         ArgumentNullException.ThrowIfNull(additionalSecretFieldNames);
         secretFieldNames.UnionWith(additionalSecretFieldNames);
+        this.claimsTarget = claimsTarget;
     }
 
     /// <inheritdoc />
@@ -135,6 +152,61 @@ public sealed class Http2RequestBytesRedactor : IReceivedBytesRedactor
     /// <inheritdoc />
     public void ObserveSent(ReadOnlySpan<byte> sent)
     {
+    }
+
+    /// <summary>
+    /// Takes the frames the server sent. With no claimed path to withhold every byte is written as sent; with one,
+    /// each frame header is written as sent and the payload of every <c>DATA</c> frame on a stream the request side
+    /// withholds is written as <c>****</c> (ADR-0182, amendment 38).
+    /// </summary>
+    /// <param name="sent">The bytes sent.</param>
+    /// <param name="output">Where the loggable bytes are appended.</param>
+    public void RedactSent(ReadOnlySpan<byte> sent, ArrayBufferWriter<byte> output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        if (claimsTarget is null)
+        {
+            output.Write(sent);
+
+            return;
+        }
+
+        var index = 0;
+        while (index < sent.Length)
+        {
+            index += sentPayloadRemaining > 0 ? ReadSentPayload(sent[index..], output) : ReadSentFrameHeaderByte(sent[index], output);
+        }
+    }
+
+    private int ReadSentFrameHeaderByte(byte next, ArrayBufferWriter<byte> output)
+    {
+        sentFrameHeader[sentFrameHeaderRead++] = next;
+        output.Write([next]);
+        if (sentFrameHeaderRead == FrameHeaderLength)
+        {
+            sentFrameHeaderRead = 0;
+            sentPayloadRemaining = (sentFrameHeader[0] << 16) | (sentFrameHeader[1] << 8) | sentFrameHeader[2];
+            sentPayloadWithheld = sentFrameHeader[3] == DataType && MustWithholdData(StreamIdOf(sentFrameHeader));
+            if (sentPayloadWithheld && sentPayloadRemaining > 0)
+            {
+                output.Write(Withheld);
+            }
+        }
+
+        return 1;
+    }
+
+    private int ReadSentPayload(ReadOnlySpan<byte> bytes, ArrayBufferWriter<byte> output)
+    {
+        var take = Math.Min(sentPayloadRemaining, bytes.Length);
+        if (!sentPayloadWithheld)
+        {
+            output.Write(bytes[..take]);
+        }
+
+        sentPayloadRemaining -= take;
+
+        return take;
     }
 
     /// <inheritdoc />
@@ -304,7 +376,7 @@ public sealed class Http2RequestBytesRedactor : IReceivedBytesRedactor
     private void CompleteBlock(ArrayBufferWriter<byte> output)
     {
         var decoded = TryDecodeBlock(out var fields);
-        if (fields.Any(IsConnectMethod))
+        if (fields.Any(field => IsConnectMethod(field) || IsClaimedPath(field)))
         {
             RememberConnectStream(StreamIdOf(heldFrames[0].Header));
         }
@@ -360,6 +432,9 @@ public sealed class Http2RequestBytesRedactor : IReceivedBytesRedactor
 
         return true;
     }
+
+    private bool IsClaimedPath(HpackHeaderField field) =>
+        claimsTarget is not null && field.Name == ":path" && claimsTarget(field.Value);
 
     private static bool IsConnectMethod(HpackHeaderField field) =>
         field is { Name: ":method", Value: "CONNECT" };

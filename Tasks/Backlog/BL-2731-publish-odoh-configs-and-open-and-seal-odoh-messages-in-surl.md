@@ -32,6 +32,9 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 sections 4.1 (configs), 6 (
 - [ ] The configs serialize to RFC 9230 section 4.1's layout (version `0x0001`, length, KEM, KDF, AEAD, public key), checked byte by byte against a hand-written vector (a test).
 - [ ] A query sealed by the test client opens to the DNS message, and the sealed response opens on the test client to the answer (tests).
 - [ ] A wrong key ID, a tampered ciphertext and a bad message type are each a named result (tests).
+- [ ] `HpkeBaseMode.ComputePublicKey` (additive, in `Surl.Cryptography.Hpke`) derives the public key from a private one (an RFC 7748 vector in a test), and the configs' `key_id` is `Expand(Extract("", config), "odoh key id", 32)` (a test).
+- [ ] The sealed response pads its plaintext with zeros to a multiple of 468 octets, `resp_nonce` is 16 bytes and the AAD, salt, `odoh key` and `odoh nonce` follow RFC 9230 section 6.2 (a hand-written vector).
+- [ ] The result names are `UnknownKeyId`, `WrongMessageType`, `OpenFailed`, `BadPadding` and `MalformedDnsMessage`; `IObliviousDohRandom` has a cryptographic and a seeded implementation (HMAC-SHA256 counter mode over the seed and a label; ADR-0222 decision 7).
 - [ ] With the injected random source fixed, the response bytes are the same every run (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
@@ -40,3 +43,4 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 sections 4.1 (configs), 6 (
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0222 decided: suite fixed to X25519/HKDF-SHA256/AES-128-GCM, own IObliviousDohRandom, ComputePublicKey added to Hpke, 468-octet padding; criteria extended.

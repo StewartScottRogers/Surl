@@ -76,3 +76,5 @@ Curl port (ADR-0003).
 
 Never construct a `Socket`, `TcpListener`, `UdpClient`, `SslStream` or `HttpListener` here: the
 connection arrives through the listener seam in `Surl.Protocol.Abstractions`.
+
+`Http2RequestBytesRedactor` takes an optional `claimsTarget` predicate for `:path` (ADR-0182, amendment 38; BL-2787): the `DATA` payloads of a stream whose request it claims are withheld in both directions (`RedactSent` follows the server's frames), sharing the remembered-stream set and cap of `CONNECT` streams.

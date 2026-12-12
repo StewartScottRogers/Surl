@@ -35,4 +35,7 @@ public enum SurlEventKind
 
     /// <summary>A <see cref="TunnelSessionEvent"/>: a tunnel session was established, rekeyed or ended.</summary>
     TunnelSession,
+
+    /// <summary>A <see cref="MasqueTunnelEvent"/>: a MASQUE tunnel was opened, refused or closed.</summary>
+    MasqueTunnel,
 }

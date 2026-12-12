@@ -36,6 +36,18 @@ public sealed class ClientCredentialsTokenEndpointTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_EveryAnswer_StatesItsContentLengthSoAnHttp11ClientKnowsWhereTheBodyEnds()
+    {
+        var (endpoint, _) = Make();
+
+        var success = await endpoint.AnswerAsync(Request(Rfc6749ExampleAuthorization, "grant_type=client_credentials"), CancellationToken.None);
+        var refusal = await endpoint.AnswerAsync(Request(null, "grant_type=client_credentials"), CancellationToken.None);
+
+        Assert.AreEqual(BodyText(success).Length.ToString(System.Globalization.CultureInfo.InvariantCulture), Field(success, "Content-Length"));
+        Assert.AreEqual(BodyText(refusal).Length.ToString(System.Globalization.CultureInfo.InvariantCulture), Field(refusal, "Content-Length"));
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_ClientIdAndSecretInTheBody_AnswersSection51TokenResponse()
     {
         var (endpoint, _) = Make();

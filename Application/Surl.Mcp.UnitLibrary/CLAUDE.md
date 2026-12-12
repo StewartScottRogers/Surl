@@ -52,7 +52,7 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
     `stop_server`. Its description names the cut (65536 bytes of each exchange, 1 MiB in all) and the `is_cut`,
     `shown_bytes` and `recorded_bytes` members, building the numbers from `RecordedExchangeWriter`'s constants (BL-1550).
   - `GetEventsTool` (`get_events`): `server_id`, `after_sequence`, `kinds` (derived from the event records, `EventToolFilter.AllKinds`; today `exchange_started`,
-    `exchange_ended`, `login_judged`, `store_changed`, `fault_applied`, `hook_failed`, `consumer_group_changed`, `cookie_received`, `tunnel_session`; `exchange_bytes` is in the enum too but is never kept, so it finds nothing and its description says so, BL-1551), `scheme`, `listen_url`,
+    `exchange_ended`, `login_judged`, `store_changed`, `fault_applied`, `hook_failed`, `consumer_group_changed`, `cookie_received`, `tunnel_session`, `masque_tunnel` (its `tunnel_kind` member is `connect-udp` or `connect-ip`); `exchange_bytes` is in the enum too but is never kept, so it finds nothing and its description says so, BL-1551), `scheme`, `listen_url`,
     `account`, `store` (any valid store name the server holds, BL-2518: a string in the schema, not an enum; one no store holds is `isError` `the server holds no store named '<name>'`, a malformed one `store must be a lower-case name of letters, digits and single underscores`), `name` (a store change's name, exactly or as a
     segment prefix), `change` (a store change's name, BL-2497, ADR-0200 decision 6: any valid `StoreChangeName`, passed
     to `Surl.Api` as `SurlEventQuery.Change`, so only a `store_changed` event of that change matches; an invalid one is `isError`

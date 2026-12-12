@@ -136,6 +136,10 @@ internal static class NumberText
 {
     public static string Of(ulong value) => value.ToString(CultureInfo.InvariantCulture);
 
+    public static string OfDoubleBits(ulong bits) => BitConverter.UInt64BitsToDouble(bits).ToString("R", CultureInfo.InvariantCulture);
+
+    public static string OfSignedBits(ulong bits) => ((long)bits).ToString(CultureInfo.InvariantCulture);
+
     public static uint ToUInt32(ulong value) =>
         value <= uint.MaxValue ? (uint)value : throw new OtlpMalformedException(OtlpMalformed.NumberOutOfRange);
 }

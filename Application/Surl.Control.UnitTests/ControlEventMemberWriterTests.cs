@@ -24,6 +24,7 @@ public sealed class ControlEventMemberWriterTests
         new ConsumerGroupChangedEvent(7, "kafka", "orders", ConsumerGroupChange.MemberJoined, "c-1", 1, "alice"),
         new CookieReceivedEvent(8, "http", "sid", "abc123"),
         new TunnelSessionEvent(8, "wireguard", "a2V5", TunnelSessionEvent.Established, 1, 2, 3, 4),
+        new MasqueTunnelEvent(8, MasqueTunnelEvent.ConnectIp, "10.0.0.1 any", MasqueTunnelEvent.Closed, 1, 2, 3, 4),
     ];
 
     private static IEnumerable<Type> ExportedEventTypes() =>
@@ -68,6 +69,18 @@ public sealed class ControlEventMemberWriterTests
                 Assert.Contains(jsonName, written, $"{surlEvent.GetType().Name}.{name} is missing from its control JSON");
             }
         }
+    }
+
+    [TestMethod]
+    public void ToJson_MasqueTunnel_WritesTunnelKindAndNoFaultKind()
+    {
+        var json = ControlEventWriter.ToJson(new MasqueTunnelEvent(8, MasqueTunnelEvent.ConnectIp, "10.0.0.1 any", MasqueTunnelEvent.Closed, 1, 2, 3, 4));
+        var text = JsonSerializer.Serialize(json, ControlJsonContext.Default.ControlEventJson);
+
+        Assert.AreEqual("connect-ip", json.TunnelKind);
+        Assert.IsNull(json.FaultKind);
+        Assert.Contains("\"tunnel_kind\":\"connect-ip\"", text);
+        Assert.DoesNotContain("fault_kind", text);
     }
 
     [TestMethod]

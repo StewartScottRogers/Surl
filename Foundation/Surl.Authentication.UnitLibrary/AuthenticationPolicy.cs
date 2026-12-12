@@ -283,7 +283,7 @@ public sealed class AuthenticationPolicy : IAuthenticationPolicy, IMailAuthentic
             var remaining = RefusalDelay - (timeProvider.GetUtcNow() - judgementStartedAt);
             if (remaining > TimeSpan.Zero)
             {
-                await Task.Delay(remaining, timeProvider, cancellationToken).ConfigureAwait(false);
+                await DelayRefusalAsync(remaining, cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -825,7 +825,21 @@ public sealed class AuthenticationPolicy : IAuthenticationPolicy, IMailAuthentic
     {
         var remaining = checkStartedAt is { } started ? RefusalDelay - (timeProvider.GetUtcNow() - started) : RefusalDelay;
 
-        return remaining > TimeSpan.Zero ? Task.Delay(remaining, timeProvider, cancellationToken) : Task.CompletedTask;
+        return remaining > TimeSpan.Zero ? DelayRefusalAsync(remaining, cancellationToken) : Task.CompletedTask;
+    }
+
+    // The delay ends early, not failed, when the server stops (BL-2818): the refusal is then answered at once.
+    private async Task DelayRefusalAsync(TimeSpan remaining, CancellationToken cancellationToken)
+    {
+        using var stoppedOrCancelled = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken, settings.RefusalDelayStop.Token);
+        try
+        {
+            await Task.Delay(remaining, timeProvider, stoppedOrCancelled.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+        }
     }
 
     internal bool OffersPlaintextSecrets(bool isEncrypted) => isEncrypted || settings.AllowPlaintextAuthentication;

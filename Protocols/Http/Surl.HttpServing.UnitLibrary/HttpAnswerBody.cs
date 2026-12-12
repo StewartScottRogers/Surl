@@ -36,8 +36,10 @@ public abstract record HttpAnswerBody
     /// <c>Transfer-Encoding: chunked</c>, each piece one chunk and the last chunk after <see cref="WriteAsync"/>
     /// completes (RFC 9112 section 7.1); over HTTP/1.0 it is sent as it is and the connection closes to end it
     /// (RFC 9112 section 6.3). The answer's fields carry no <c>Content-Length</c> and no
-    /// <c>Transfer-Encoding</c>: the writer adds the framing. Only the HTTP/1.x writer
-    /// (<see cref="Http1ConnectionServer"/>) sends one.
+    /// <c>Transfer-Encoding</c>: the writer adds the framing. Over HTTP/2 and HTTP/3 the HTTP server's
+    /// writers send each non-empty piece as one flushed <c>DATA</c> frame and end the stream when
+    /// <see cref="WriteAsync"/> completes (RFC 9113 section 8.1; RFC 9114 section 4.1); a producer that
+    /// throws resets the stream there, and neither writes a write deadline.
     /// </summary>
     /// <param name="WriteAsync">
     /// Produces the body, handing each piece to the writer it is given. The token is the exchange's;

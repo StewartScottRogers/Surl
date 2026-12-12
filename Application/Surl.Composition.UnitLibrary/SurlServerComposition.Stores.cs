@@ -71,6 +71,11 @@ public static partial class SurlServerComposition
         registry.AddBuiltIn(
             ScriptedResponseStoreRegistration.For(services.RegisterScriptedResponses(), instruments.Events),
             ServesScheme(served, "http", "https"));
+        if (services.OpenIdProvider is { } provider && ServesScheme(served, "http", "https"))
+        {
+            registry.AddBuiltIn(OAuth2StoreRegistration.For(provider, instruments.Events));
+        }
+
         registry.AddBuiltIn(
             XmppAccountStoreRegistration.For(services.RegisterXmppAccountBook(), instruments.Events),
             ServesScheme(served, "xmpp", "xmpps"));

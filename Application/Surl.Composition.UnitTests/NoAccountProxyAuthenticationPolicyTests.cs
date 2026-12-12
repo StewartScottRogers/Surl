@@ -1,3 +1,4 @@
+using Surl.Authentication;
 using Surl.Cli;
 using Surl.Core;
 using Surl.Protocol.Abstractions;
@@ -145,7 +146,7 @@ public sealed class NoAccountProxyAuthenticationPolicyTests
         ISurlEventPublisher events, IFaultPlan faults, TimeProvider? timeProvider = null)
     {
         var (policy, exitCode, failureMessage) = AuthenticationComposition.ComposeProxyPolicy(
-            KeytabOnly, _ => throw new AssertFailedException("No proxy user file is read."), timeProvider ?? TimeProvider.System, events, faults);
+            KeytabOnly, _ => throw new AssertFailedException("No proxy user file is read."), timeProvider ?? TimeProvider.System, events, faults, new RefusalDelayStop());
         Assert.AreEqual(SurlExitCode.Ok, exitCode);
         Assert.IsNull(failureMessage);
         return policy!;

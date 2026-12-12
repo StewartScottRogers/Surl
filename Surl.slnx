@@ -88,6 +88,8 @@
   <Folder Name="/Cryptography/">
     <Project Path="Cryptography/Surl.Cryptography.BcryptPbkdf.UnitLibrary/Surl.Cryptography.BcryptPbkdf.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.BcryptPbkdf.UnitTests/Surl.Cryptography.BcryptPbkdf.UnitTests.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Blake2s.UnitLibrary/Surl.Cryptography.Blake2s.UnitLibrary.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Blake2s.UnitTests/Surl.Cryptography.Blake2s.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Blowfish.UnitLibrary/Surl.Cryptography.Blowfish.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Blowfish.UnitTests/Surl.Cryptography.Blowfish.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Cast128.UnitLibrary/Surl.Cryptography.Cast128.UnitLibrary.csproj" />
@@ -104,6 +106,8 @@
     <Project Path="Cryptography/Surl.Cryptography.Hpke.UnitTests/Surl.Cryptography.Hpke.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.MlKem.UnitLibrary/Surl.Cryptography.MlKem.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.MlKem.UnitTests/Surl.Cryptography.MlKem.UnitTests.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Noise.UnitLibrary/Surl.Cryptography.Noise.UnitLibrary.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Noise.UnitTests/Surl.Cryptography.Noise.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Poly1305.UnitLibrary/Surl.Cryptography.Poly1305.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Poly1305.UnitTests/Surl.Cryptography.Poly1305.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Rc4.UnitLibrary/Surl.Cryptography.Rc4.UnitLibrary.csproj" />
@@ -268,8 +272,12 @@
   </Folder>
 
   <Folder Name="/Protocols/Proxy/">
+    <Project Path="Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary/Surl.Extended.Protocol.WireGuard.UnitLibrary.csproj" />
+    <Project Path="Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests/Surl.Extended.Protocol.WireGuard.UnitTests.csproj" />
     <Project Path="Protocols/Proxy/Surl.Protocol.Socks.UnitLibrary/Surl.Protocol.Socks.UnitLibrary.csproj" />
     <Project Path="Protocols/Proxy/Surl.Protocol.Socks.UnitTests/Surl.Protocol.Socks.UnitTests.csproj" />
+    <Project Path="Protocols/Proxy/Surl.TunnelIp.UnitLibrary/Surl.TunnelIp.UnitLibrary.csproj" />
+    <Project Path="Protocols/Proxy/Surl.TunnelIp.UnitTests/Surl.TunnelIp.UnitTests.csproj" />
   </Folder>
 
   <Folder Name="/Protocols/Terminal/">

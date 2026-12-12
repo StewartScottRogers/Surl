@@ -707,7 +707,7 @@ public sealed class Http3RequestBytesRedactorTests
         var payload = Frame(Http3FrameType.Headers, Section(HpackStringCoding.Raw, ("authorization", "Bearer tok-data")));
         var output = new ArrayBufferWriter<byte>();
 
-        new Http3RequestBytesRedactor().RedactFramePayload(payload, output);
+        new Http3RequestBytesRedactor().RedactFramePayload(0, payload, output);
 
         CollectionAssert.AreEqual(payload, output.WrittenSpan.ToArray());
     }
@@ -718,7 +718,7 @@ public sealed class Http3RequestBytesRedactorTests
         var redactor = new Http3RequestBytesRedactor();
 
         Assert.ThrowsExactly<ArgumentNullException>(() => redactor.RedactStreamlessBytes([], null!));
-        Assert.ThrowsExactly<ArgumentNullException>(() => redactor.RedactFramePayload([], null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => redactor.RedactFramePayload(0, [], null!));
     }
 
     [TestMethod]

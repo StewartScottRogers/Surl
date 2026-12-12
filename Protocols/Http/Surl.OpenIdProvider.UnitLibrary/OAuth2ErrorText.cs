@@ -16,6 +16,12 @@ public static class OAuth2ErrorText
         OAuth2Error.InvalidRequest => "invalid_request",
         OAuth2Error.InvalidClient => "invalid_client",
         OAuth2Error.UnsupportedGrantType => "unsupported_grant_type",
+        OAuth2Error.InvalidGrant => "invalid_grant",
+        OAuth2Error.AccessDenied => "access_denied",
+        OAuth2Error.UnsupportedResponseType => "unsupported_response_type",
+        OAuth2Error.AuthorizationPending => "authorization_pending",
+        OAuth2Error.SlowDown => "slow_down",
+        OAuth2Error.ExpiredToken => "expired_token",
         _ => "invalid_scope",
     };
 
@@ -29,6 +35,12 @@ public static class OAuth2ErrorText
         OAuth2Error.InvalidRequest => "The request is missing a parameter, repeats one, or is otherwise malformed.",
         OAuth2Error.InvalidClient => "Client authentication failed.",
         OAuth2Error.UnsupportedGrantType => "The grant type is not supported by this server.",
+        OAuth2Error.InvalidGrant => "The authorization grant is invalid, expired, revoked or does not match the request.",
+        OAuth2Error.AccessDenied => "The resource owner denied the request.",
+        OAuth2Error.UnsupportedResponseType => "The response type is not supported by this server.",
+        OAuth2Error.AuthorizationPending => "The user has not yet approved or denied the request.",
+        OAuth2Error.SlowDown => "The client polled faster than the interval; wait longer between polls.",
+        OAuth2Error.ExpiredToken => "The device code has expired.",
         _ => "The requested scope is malformed.",
     };
 }

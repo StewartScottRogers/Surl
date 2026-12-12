@@ -13,12 +13,14 @@ namespace Surl.Http3;
 /// that completes its first integer, every chunk is written as received (amendment 35). The bytes of that
 /// integer in earlier chunks are written as the start of a frame header, so as received too.
 /// </summary>
-/// <param name="carriesSecret">Whether a whole <c>HEADERS</c> payload must be withheld.</param>
+/// <param name="judgeFieldSection">Says whether a whole <c>HEADERS</c> payload must be withheld and whether it is of a claimed path.</param>
+/// <param name="unreadableSectionIsClaimed">Whether a <c>HEADERS</c> payload that cannot be read is taken to be of a claimed path, so the stream's <c>DATA</c> is withheld (amendment 38).</param>
 /// <param name="opening">
 /// The stream's opening, given the stream from its first byte; <see langword="null"/> when these bytes are
 /// not to be read as a session stream.
 /// </param>
-internal sealed class Http3StreamFrameRedaction(Func<ReadOnlySpan<byte>, bool> carriesSecret, Http3StreamOpening? opening = null)
+internal sealed class Http3StreamFrameRedaction(
+    Func<ReadOnlySpan<byte>, (bool Withhold, bool Claimed)> judgeFieldSection, bool unreadableSectionIsClaimed, Http3StreamOpening? opening = null)
 {
     // A frame header is two variable-length integers of at most 8 bytes each (RFC 9114 section 7.1).
     private const int LongestFrameHeader = 16;
@@ -28,6 +30,9 @@ internal sealed class Http3StreamFrameRedaction(Func<ReadOnlySpan<byte>, bool> c
     private byte[] partialHeader = [];
     private ulong payloadRemaining;
     private bool isWithholdingPayload;
+
+    /// <summary>Whether a <c>HEADERS</c> frame of the stream was of a claimed path, so its <c>DATA</c> payloads are withheld (amendment 38).</summary>
+    public bool IsClaimed { get; private set; }
 
     /// <summary>
     /// Whether the stream's next byte starts a frame, so a redactor without a session marker needs to
@@ -85,7 +90,9 @@ internal sealed class Http3StreamFrameRedaction(Func<ReadOnlySpan<byte>, bool> c
         var taken = typeLength + lengthLength - before;
         output.Write(received[..taken]);
         payloadRemaining = length;
-        isWithholdingPayload = type == Http3FrameType.Headers && !IsLoggableHeadersPayload(received[taken..], length);
+        isWithholdingPayload = type == Http3FrameType.Headers
+            ? !IsLoggableHeadersPayload(received[taken..], length)
+            : type == Http3FrameType.Data && IsClaimed && length > 0;
         if (isWithholdingPayload)
         {
             output.Write(Withheld);
@@ -94,7 +101,13 @@ internal sealed class Http3StreamFrameRedaction(Func<ReadOnlySpan<byte>, bool> c
         return taken;
     }
 
-    // Only a HEADERS payload that is whole in the rest of the chunk can be read, and so be shown to carry no secret.
-    private bool IsLoggableHeadersPayload(ReadOnlySpan<byte> rest, ulong length) =>
-        length <= (ulong)rest.Length && !carriesSecret(rest[..(int)length]);
+    // Only a HEADERS payload that is whole in the rest of the chunk can be read, and so be shown to carry no secret
+    // and to be of no claimed path; one that cannot be read is withheld, and claimed when the redactor says to fail closed.
+    private bool IsLoggableHeadersPayload(ReadOnlySpan<byte> rest, ulong length)
+    {
+        var (withhold, claimed) = length <= (ulong)rest.Length ? judgeFieldSection(rest[..(int)length]) : (true, unreadableSectionIsClaimed);
+        IsClaimed |= claimed;
+
+        return !withhold;
+    }
 }

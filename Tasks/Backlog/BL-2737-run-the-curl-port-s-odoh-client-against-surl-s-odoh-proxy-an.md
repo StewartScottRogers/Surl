@@ -25,6 +25,7 @@ Oracle: ADR-0083's exception. DnsQuery is an extended server, so the Curl port's
 ## Acceptance criteria
 
 - [ ] `CurlPortClientResolvesThroughSurlObliviousDohTests` holds the case, `[TestCategory("Integration")]`, and passes with the pinned Curl port build present (Inconclusive when absent, as the other Curl port classes do).
+- [ ] The listener is `--dns-transport https --self-signed` with `--odoh-target --odoh-proxy --odoh-proxy-insecure`; the assertions include `ObliviousDnsEvent` (target: the name asked; proxy: the target host).
 - [ ] The assertions are on `surl`'s event stream and the served file's bytes, never on text the Curl port prints.
 - [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
@@ -33,3 +34,4 @@ Oracle: ADR-0083's exception. DnsQuery is an extended server, so the Curl port's
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0222 decided the listener, options and event this test uses; criteria extended.

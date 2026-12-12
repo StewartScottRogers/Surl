@@ -28,7 +28,8 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 sections 4.2 (target paths 
 
 - [ ] `GET /.well-known/odohconfigs` answers the configs when opted in, and `404` as before when not (tests).
 - [ ] A sealed query for a name in the zone gets `200` with `application/oblivious-dns-message`, and the test client opens it to the zone's answer (a test over HTTP/1.1 and one over HTTP/2).
-- [ ] A malformed message and an unknown key ID get the RFC's status codes (tests).
+- [ ] A malformed message, wrong message type, bad padding or failed decryption is `400`, an unknown key ID `401` (checked before decryption), a body over 65,535 plus header `413` (tests), and the configs path answers `405` with `Allow: GET, HEAD` to other methods and answers `HEAD` without a body.
+- [ ] `ObliviousDnsEvent` (record, role `target`: name, type, response code, status) is added to `Surl.Protocol.Abstractions` and reaches the hosts as ADR-0171 says; a test sees it.
 - [ ] The event stream shows the name asked and the answer, as ADR-0222 names them (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
@@ -37,3 +38,4 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 sections 4.2 (target paths 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: ADR-0222 decided: the target is on the DoH listener (dns:// with --dns-transport https), POST /dns-query of the oblivious media type; statuses and ObliviousDnsEvent as ADR-0222 decisions 3 and 5. Criteria adjusted. Context: the listener is TLS-only, so tests use the fake listener.

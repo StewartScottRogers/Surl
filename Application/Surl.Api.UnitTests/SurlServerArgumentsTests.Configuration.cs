@@ -381,6 +381,7 @@ public sealed partial class SurlServerArgumentsTests
         CollectionAssert.AreEqual(expected.Accounts.ToArray(), actual.Accounts.ToArray());
         CollectionAssert.AreEqual(expected.HostKeyFiles.ToArray(), actual.HostKeyFiles.ToArray());
         CollectionAssert.AreEqual(expected.TcpForwardingDestinations.ToArray(), actual.TcpForwardingDestinations.ToArray());
+        CollectionAssert.AreEqual(expected.OAuth2Clients.ToArray(), actual.OAuth2Clients.ToArray());
         CollectionAssert.AreEqual(expected.GivenAuthenticationMethods?.ToArray(), actual.GivenAuthenticationMethods?.ToArray());
         Assert.AreEqual(
             expected with
@@ -389,6 +390,7 @@ public sealed partial class SurlServerArgumentsTests
                 Accounts = actual.Accounts,
                 HostKeyFiles = actual.HostKeyFiles,
                 TcpForwardingDestinations = actual.TcpForwardingDestinations,
+                OAuth2Clients = actual.OAuth2Clients,
                 GivenAuthenticationMethods = actual.GivenAuthenticationMethods,
             },
             actual);

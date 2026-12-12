@@ -269,3 +269,52 @@ Status body), and a gzip body (`--data-binary @file.gz -H "Content-Encoding: gzi
   simple; a malformed export is `400`, as the specification says.
 - **An `error` fault field for `Retry-After`.** Routes already carry headers and a `times` count; adding a second way is not
   needed.
+
+## Amendment 2026-12-11 (BL-2643): JSON reads through `JsonDocument`, an `AnyValue` can be `none`, and what metrics and logs keep
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"). This records two changes BL-2642 made that the
+decisions above do not say, and what BL-2643 decided for metrics and logs. The oracle is unchanged: the OTLP specification and
+`opentelemetry-proto` (`metrics.proto`, `logs.proto`, `common.proto` and the JSON mapping).
+
+1. **Decision 1 says `Utf8JsonReader` only; the library uses `JsonDocument`.** `JsonDocument.Parse` with `MaxDepth` 512 turns bad
+   JSON and nesting past the limit into one named failure (`InvalidJson`), reads each member of a message from a table of
+   camelCase names, and is no less native AOT-safe than `Utf8JsonReader`: it uses no reflection serializer. The request bodies
+   are bounded (decision 3: 16 MiB), so the document's memory is bounded too. `OtlpJsonDocuments.Parse` is the one place a
+   body is parsed, for all three signals.
+2. **An `AnyValue` with nothing set is type `none`.** Decision 5 lists seven attribute types; an `AnyValue` with no member set
+   is valid protobuf and valid JSON (`{}`), and is kept as `none` (empty text) rather than refused or turned into an empty
+   string. A log record whose body is `none` has `BodyType` `none` and an empty `Body`.
+3. **Metrics: `Type` is `none` when a metric names no data.** A `Metric` whose `oneof data` is unset is kept (name, description,
+   unit, no points) as type `none`, not refused. When two members of the `oneof` arrive, the last one sent wins and replaces the
+   earlier whole, as protobuf's rule for a `oneof` says (the JSON mapping is read the same way).
+4. **Metrics: what a data point holds, and when a member is empty.** `OtlpDataPoint` has attributes, start time and time (decimal
+   text, `0` when not sent); `ValueType` (`int`, `double`, or `none`) and `Value` for a gauge or sum (`int` is the `sfixed64`
+   read as signed, `-5` stays `-5`; the last of `as_int` and `as_double` sent wins); `Count` (decimal text), `Sum`, `Minimum`,
+   `Maximum`, `BucketCounts` and `ExplicitBounds` for the histogram types. A member that does not apply to the type is empty text
+   or an empty list. `Count` of a histogram, exponential histogram or summary is `0` when not sent (proto3's default); `Sum` is
+   empty when a histogram or exponential histogram did not send the optional `sum`, and `0` for a summary (its `sum` is not
+   optional); `Minimum` and `Maximum` are empty when not sent, and an exponential histogram's are dropped with its other
+   members (decision 5 keeps its count and sum only). Doubles are written as their shortest round-trip text, with `NaN`,
+   `Infinity` and `-Infinity` as such (the JSON mapping spells them as those strings). Bucket counts and bounds arrive packed or
+   unpacked and are read either way.
+5. **Metrics: `AggregationTemporality` and `IsMonotonic`.** Decision 5 names them for a sum. The histogram and exponential
+   histogram messages carry the same enum, so it is kept for those three types (`unspecified`, `delta` or `cumulative`, the
+   proto's default `unspecified` when not sent) and is empty for a gauge, a summary and a metric with no data. `IsMonotonic` is
+   false for every type but a sum. The field only deepens decision 5; nothing it fixes is removed.
+6. **Dropped members are still checked.** Exemplars, `flags`, an exponential histogram's `scale`, `zero_count`,
+   `zero_threshold`, `positive` and `negative` buckets, and a summary's quantile values are read for their wire type or JSON
+   kind, range, and (for exemplars) their span id (8 bytes) and trace id (16 bytes, either may be empty), and then discarded.
+   A bad one makes the export malformed, so a protobuf export and a JSON export of the same bad data fail alike. Their
+   `sint32` fields are checked as varints and as JSON integers; their value is not decoded.
+7. **Enums stay strict.** `aggregation_temporality` above 2 and a `severity_number` above 24 are `NumberOutOfRange`; a JSON enum
+   given as a name is `EnumNotInteger`. No new `OtlpMalformed` member is needed, so `OtlpStatusWriter` has nothing to add.
+8. **Logs.** A log record keeps time and observed time (decimal text, `0` when not sent), `SeverityNumber` (0 to 24),
+   `SeverityText`, the body, attributes, the dropped-attribute count, `Flags`, trace id and span id (lowercase hex, empty when
+   not sent: unlike a span's, a log record's ids may be absent), and `EventName`. The body is a string body as itself, no body
+   as empty text, and any other `AnyValue` as its OTLP JSON mapping text (`{"intValue":"7"}`, `{"doubleValue":0.5}`,
+   `{"arrayValue":{"values":[...]}}`: 64-bit integers as strings, bytes as base64, no extra whitespace), written with
+   `Utf8JsonWriter`; `BodyType` also carries the body's type name so a test can tell a string body from a JSON-looking one.
+9. **Result shapes.** `OtlpMetricDecoder` and `OtlpLogDecoder` have `DecodeProtobuf` and `DecodeJson` like the trace decoder and
+   return `OtlpMetricDecodeResult` and `OtlpLogDecodeResult` (the records, or the named `OtlpMalformed`; no exception leaves a
+   public method). The three signals share the protobuf reader, the JSON readers, the resource and scope builders and the
+   response and status writers; they differ only in their field tables.
