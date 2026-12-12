@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Api.UnitTests/SurlyRecipeJsonRpcCallTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2897 — Prove the Surly book's jsonrpc-call-a-method-in-csharp exchange through Surl.Api with no HttpListener
 
@@ -44,3 +44,4 @@ Limit: a route matches by method and path only, so each distinct reply needs its
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Surly JSON-RPC call-a-method exchange proven through Surl.Api with seeded routes, no HttpListener
