@@ -33,3 +33,4 @@ BL-2868 (2026-12-12, 00e99dfee) added `ConfiguredFaultReader.KindsRefusedBySchem
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
