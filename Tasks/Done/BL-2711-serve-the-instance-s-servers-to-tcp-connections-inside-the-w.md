@@ -8,7 +8,7 @@ depends-on: [BL-2707, BL-2710]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2711 — Serve the instance's servers to TCP connections inside the WireGuard tunnel
 
@@ -32,11 +32,12 @@ The registration with the composition is BL-2713's. Here the listener is tested 
 
 ## Notes
 
-Built: `WireGuardTunnel` (server + `TunnelEndpoint`, cryptokey routing both ways), `TunnelListenerFactory` / `TunnelConnectionListener`, `WireGuardPeer.ClientAddress`, `drop` and `delay` faults on transport data (`stage=command`, command `receive`/`send`), `EndSessions`, and `TunnelEndpoint.AbortConnections` in Surl.TunnelIp. Measured with Measure-CodeQuality.ps1: WireGuard 100% line, 100% branch, worst CRAP 7; TunnelIp 100%/100%, worst CRAP 9. MTU clamping needs nothing (the endpoint's MSS is the MTU less 40). The passive keepalive is filed as BL-2836. Limit: two clients that both may use any address share replies (the first configured gets them).
+Built: `WireGuardTunnel` (server + `TunnelEndpoint`, cryptokey routing both ways), `TunnelListenerFactory` / `TunnelConnectionListener`, `WireGuardPeer.ClientAddress`, `drop` and `delay` faults on transport data (`stage=command`, command `receive`/`send`), `EndSessions`, and `TunnelEndpoint.AbortConnections` in Surl.TunnelIp. Measured with Measure-CodeQuality.ps1: WireGuard 100% line, 100% branch, worst CRAP 7; TunnelIp 100%/100%, worst CRAP 9. MTU clamping needs nothing (the endpoint's MSS is the MTU less 40). The passive keepalive is filed as BL-2842. Limit: two clients that both may use any address share replies (the first configured gets them).
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: this task builds TunnelListenerFactory and the by-address rule, the cryptokey check and the drop and delay faults; three criteria added. Datagram listeners, IPv6 and TLS are BL-2790, BL-2791 and BL-2792.
 - 2026-12-11: Backlog -> Doing.
-- 2026-12-11: Tunnel, listener factory, faults and stop built; passive keepalive filed as BL-2836.
+- 2026-12-11: Tunnel, listener factory, faults and stop built; passive keepalive filed as BL-2842.
+- 2026-12-11: Doing -> Done. WireGuard tunnel serves TCP listeners inside the tunnel: cryptokey-routed endpoint, TunnelListenerFactory, drop/delay faults, stop ends connections and sessions

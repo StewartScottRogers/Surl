@@ -1,5 +1,5 @@
 ---
-id: BL-2836
+id: BL-2842
 title: Send the WireGuard passive keepalive 10 seconds after data with nothing to send
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2836 — Send the WireGuard passive keepalive 10 seconds after data with nothing to send
+# BL-2842 — Send the WireGuard passive keepalive 10 seconds after data with nothing to send
 
 ## Goal
 
