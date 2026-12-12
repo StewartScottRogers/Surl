@@ -25,7 +25,7 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 - [ ] The test is an `Integration` test that starts `surl` with the proxy and an HTTP/3 server and runs the pinned Curl port client through the proxy (a test).
 - [ ] It asserts a `MasqueTunnelEvent` `opened` of kind `connect-udp` and a `closed` with `DatagramsFromClient` above 0, and nothing the port prints (a test).
 - [x] It is Inconclusive, not failed, when the pinned port build is absent or the port has no MASQUE option (a test).
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
