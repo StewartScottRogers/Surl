@@ -510,7 +510,7 @@ connect in an `Integration` test (BL-2762) and is never proof.
   last chunk unwritten when a reply was cut off mid-write.
 - **`grpcs`.** ALPN offers `h2` and `http/1.1` (decision 0 offered `h2` alone). A client that offers
   none, or whose list holds only `http/1.1`, is served by the first-bytes sniff above; one that offers
-  neither gets the platform's `no_application_protocol` as before. BL-2871 changes the offer.
+  neither gets the platform's `no_application_protocol` as before. BL-2871 made the offer (`TlsApplicationProtocols`, `Surl.Networking`). A client that agreed `h2` is served as HTTP/2 only; one that agreed `http/1.1` or nothing is told apart by its first bytes, so under TLS-SRP, which never agrees `h2`, a client that agrees `http/1.1` and sends the preface is still served HTTP/2. Native gRPC over `http/1.1` is the `415` above.
 - **CORS is out.** A browser's preflight `OPTIONS` is `405` with `allow: POST`, and no
   `access-control-*` field is sent: it widens who may call the server, so it is off until a later
   decision adds it as an option (secure by default, root `CLAUDE.md`). The stand-in use that matters,

@@ -71,7 +71,7 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
 
     // The http/2 gateway half (ADR-0154 decision 4) needs two schemes of its own: "http" and "https" are
     // taken. The plaintext one is no TLS scheme; the TLS one is "grpcs", the scheme whose listener is
-    // implicit TLS offering exactly ALPN h2, which is what %HTTP2TLSPORT serves.
+    // implicit TLS offering ALPN h2 first (and, since BL-2871, http/1.1), which is what %HTTP2TLSPORT serves.
     private const string Http2PlaintextScheme = "h2c";
     private const string Http2TlsScheme = "grpcs";
     // The http/3 gateway half (ADR-0154 decision 4) is a datagram server on UDP, so its scheme is its own too.

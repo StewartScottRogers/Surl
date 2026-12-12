@@ -63,7 +63,7 @@ request in 4-character groups as it arrives (padding anywhere; anything malforme
 the encoded body is bounded at 4 * ceil(`--max-filesize` / 3) characters, `call larger than the limit`). A web call open at shutdown after its Response-Headers ends with its `UNAVAILABLE` trailers frame as one last `DATA` frame with `END_STREAM`, then the `GOAWAY` (BL-2877: `Http2RequestStream.TryWriteFarewellDataAsync`); `RST_STREAM` `CANCEL` when the windows cannot hold it.
 
 gRPC-Web over HTTP/1.1 (BL-2759, ADR-0116 decision 13 and its BL-2759 implementation notes), read with `Surl.HttpMessage`:
-`GrpcProtocolServer` still reads the HTTP/2 preface first; bytes that are not it but start with a method token go to
+`GrpcProtocolServer` still reads the HTTP/2 preface first (`grpcs` offers ALPN `h2` then `http/1.1`, BL-2871; a connection that agreed `h2` is never served HTTP/1.x); bytes that are not it but start with a method token go to
 `GrpcHttp1Connection`, which reads each head with `HttpConnectionReader`, answers `405`/`415`/`400`/`431`/`408`/`505` with
 `Connection: close`, reads the whole body (`GrpcHttp1RequestBody`: `Content-Length` or chunked, held to `--max-filesize`) and
 serves the call through `GrpcStreamHandler.ServeCallAsync`, the same path as HTTP/2. `GrpcExchangeStream` is what the handler,

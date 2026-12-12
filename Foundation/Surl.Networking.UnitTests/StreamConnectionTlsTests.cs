@@ -277,6 +277,38 @@ public sealed class StreamConnectionTlsTests
     }
 
     [TestMethod]
+    public async Task UpgradeToTlsAsync_GrpcsAndClientOffersOnlyHttp11_AgreesOnHttp11()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        await using var pair = ConnectionPair.Create(settings, "grpcs");
+        var options = ClientOptions();
+        options.ApplicationProtocols = [SslApplicationProtocol.Http11];
+
+        var (session, client) = await pair.HandshakeAsync(options, TestContext.CancellationToken);
+        await using (client)
+        {
+            Assert.AreEqual("http/1.1", session.ApplicationProtocol);
+        }
+    }
+
+    [TestMethod]
+    public async Task UpgradeToTlsAsync_GrpcsAndClientOffersH2ThenHttp11_AgreesOnH2()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        await using var pair = ConnectionPair.Create(settings, "grpcs");
+        var options = ClientOptions();
+        options.ApplicationProtocols = [SslApplicationProtocol.Http11, SslApplicationProtocol.Http2];
+
+        var (session, client) = await pair.HandshakeAsync(options, TestContext.CancellationToken);
+        await using (client)
+        {
+            Assert.AreEqual("h2", session.ApplicationProtocol);
+        }
+    }
+
+    [TestMethod]
     public async Task UpgradeToTlsAsync_NonHttpSchemeAndClientOffersHttp11_AgreesOnNothing()
     {
         using var certificate = TestCertificates.CreateEcdsaServerCertificate();
