@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests, Protocols/Http/Surl.Http3.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2873 — Find why MasqueConnectUdpTests.Reply_TooLargeForTheClientsQuicDatagram_GoesAsADatagramCapsule sometimes throws ArgumentOutOfRangeException in Http3TestQuicClient.ReadFrames, and fix it
 
@@ -38,3 +38,4 @@ Fix: `ReadFrames` returns only whole frames and leaves an incomplete header or b
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Repeat runs after the fix: the single test 200 of 200, the whole Masque project 18 of 20 (two other tests, `MasqueFaultTests.Connect_DropRule_ResetsTheRequestStreamRejectedAndAnswersNothing` and `ConnectIp_ErrorRule_AnswersTheChosenStatusAndRefusesTheTunnel`, asserted on server events published after the client saw the reply; their waits now include the events), then 25 of 25. Not reproduced before the fix by looping; the cause is by inspection and the split tests.
+- 2026-12-12: Doing -> Done. ReadFrames in the Http3 test client now leaves out frames not yet fully arrived; Masque fault tests wait for their events
