@@ -487,8 +487,8 @@ connect in an `Integration` test (BL-2762) and is never proof.
   share, with the same limits (ADR-0006) and the head timeout. It is a horizontal library already in
   ADR-0002 decision 3's table (referencing only `Surl.Protocol.Abstractions.UnitLibrary`), so no table
   row is added and no cycle is possible; ADR-0002's header gets a one-line "Amended" note, as the HTTP
-  proxy's did, and the isolation test lists the gRPC server among the servers that may reference
-  `Surl.HttpMessage` (BL-2870). A hand-written minimal reader is rejected: it would be a second
+  proxy's did (BL-2870). `ProtocolIsolationTests` needs no per-server entry: it allows every protocol
+  server to reference `Surl.HttpMessage`. A hand-written minimal reader is rejected: it would be a second
   parser to keep as strict as the first. `Surl.HttpServing` is not referenced: this server serves no
   files and needs no content library.
 - **Serving a call.** Authentication is decision 7's, through the same `IHttpAuthenticationSession`

@@ -1,8 +1,9 @@
 # Surl.Extended.Protocol.Grpc.UnitLibrary
 
 An extended server (ADR-0083): it answers the `grpc` and `grpcs` schemes (served from `surl` by BL-445) the Curl port adds, which
-upstream curl does not have. ADR-0116 decides how. It is judged by its specifications - grpc/grpc's
-PROTOCOL-HTTP2.md, statuscodes.md and compression.md, and the protobuf encoding guide - never by the Curl
+upstream curl does not have. ADR-0116 decides how. A native gRPC call is HTTP/2 only; gRPC-Web is answered over HTTP/2 and over
+HTTP/1.1 (ADR-0116 amendment 2). It is judged by its specifications - grpc/grpc's
+PROTOCOL-HTTP2.md, PROTOCOL-WEB.md, statuscodes.md and compression.md, and the protobuf encoding guide - never by the Curl
 port's output, and its unit tests replay bytes written by hand from those documents.
 
 The first head clock (ADR-0006, Amendment 6; BL-2250): `GrpcProtocolServer` reads the HTTP/2 preface

@@ -22,9 +22,9 @@ ADR-0116 amendment 2 (BL-2757), decisions 10 to 14, and FR-100. Add one "Amended
 
 ## Acceptance criteria
 
-- [ ] Grpc.md has a row per decision 10 to 14 requirement, each with its test name.
-- [ ] ADR-0002 carries the Amended note naming the reference and its task.
-- [ ] No name or document says the gRPC server is HTTP/2 only without the gRPC-Web exception (the project's CLAUDE.md and GrpcProtocolServer's summary included).
+- [x] Grpc.md has a row per decision 10 to 14 requirement, each with its test name.
+- [x] ADR-0002 carries the Amended note naming the reference and its task.
+- [x] No name or document says the gRPC server is HTTP/2 only without the gRPC-Web exception (the project's CLAUDE.md and GrpcProtocolServer's summary included).
 
 ## Notes
 
