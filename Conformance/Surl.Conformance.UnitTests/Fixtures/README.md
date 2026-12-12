@@ -77,6 +77,12 @@ Upstream curl has no Privacy Pass option; it can only fetch the challenge and th
 | `privacy-pass-token-request` | `-sS --http1.1 -i -H "Content-Type: application/private-token-request" --data-binary @request.bin <url>/privacy-pass/token-request` | `POST`, the media type as given, `Content-Length: 259`, no `Expect` |
 | `privacy-pass-redeem` | `-sS --http1.1 -i -H "Authorization: PrivateToken token=TOKENVALUE" <url>/secret` | `GET /secret` with the `Authorization` field as given, last |
 
+Token type 1 (BL-2812) adds one: the challenge, directory and redemption requests are the same bytes as above, so `UpstreamCurlRedeemsAType1TokenAtSurlTests` pins only the token request. Recorded with `Record-CurlExchange.ps1 -Port 18754` on 2026-12-12 from the same build (exit 0, empty `stderr.txt`, empty `200`); the body is 52 bytes, `0x0001` then `A`s.
+
+| Folder | `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `privacy-pass-token-request-type1` | `-sS --http1.1 -i -H "Content-Type: application/private-token-request" --data-binary @request.bin <url>/privacy-pass/token-request` | the same `POST` head as `privacy-pass-token-request` with `Content-Length: 52` |
+
 ## WebDAV write and lock request fixtures (BL-2662)
 
 Recorded with `Record-CurlExchange.ps1 -Port 18140` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
