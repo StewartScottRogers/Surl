@@ -8,7 +8,7 @@ depends-on: [BL-2763]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests, Application/Surl.Api, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests, Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2876 — Add WebSocketSubprotocolEvent to the event stream
 
@@ -36,3 +36,4 @@ The record names its step `Phase` (not `Kind`): the control JSON's `Choice("Kind
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. WebSocketSubprotocolEvent (kind web_socket_subprotocol) reaches Surl.Api, Surl.Mcp and the control endpoint
