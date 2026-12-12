@@ -8,7 +8,7 @@ depends-on: [BL-2688]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/MasqueProtocolServer.cs, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/MasqueServerCertificate.cs, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/CLAUDE.md, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests/MasqueProtocolServerTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2850 — Serve the MASQUE proxy on datagram flows with MasqueProtocolServer and its certificate source
 
@@ -44,3 +44,4 @@ completed:
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. MasqueProtocolServer and MasqueServerCertificate serve MASQUE on datagram flows; Masque library 100% line and branch measured
