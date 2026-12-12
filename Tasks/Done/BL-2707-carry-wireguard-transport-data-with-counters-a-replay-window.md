@@ -8,7 +8,7 @@ depends-on: [BL-2706]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests, Cryptography/Surl.Cryptography.ChaCha20.UnitLibrary, Cryptography/Surl.Cryptography.ChaCha20.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2707 — Carry WireGuard transport data with counters, a replay window and cookie replies
 
@@ -49,3 +49,4 @@ Left for later tasks: the passive keepalive timer (needs the IP endpoint to know
 - 2026-12-11: ADR-0219 decided: touches adds Surl.Cryptography.ChaCha20 (HChaCha20); under-load rule, cookie rotation, three sessions and rekeyed/ended events; three criteria added.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Transport data, replay window, padding, keepalive, cookie replies, expiry and three-session rule built; HChaCha20 added.
+- 2026-12-11: Doing -> Done. WireGuard peer carries transport data: counters, 2^13 replay window, padding, keepalive, cookie replies under load, REJECT_AFTER_TIME expiry, three-session rule; HChaCha20 added
