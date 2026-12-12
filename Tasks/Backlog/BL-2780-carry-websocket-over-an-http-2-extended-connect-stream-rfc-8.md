@@ -4,8 +4,8 @@ title: Carry WebSocket over an HTTP/2 extended CONNECT stream (RFC 8441)
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2779, BL-2764]
-touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
+depends-on: [BL-2779, BL-2764, BL-2880]
+touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs, Protocols/Http/Surl.Protocol.Ws.UnitTests/Surl.Protocol.Ws.UnitTests.csproj]
 requirement: none
 created: 2026-12-11
 completed:
@@ -30,9 +30,15 @@ Oracle: specification (ADR-0210): RFC 8441 section 5 and RFC 6455 section 5 (fra
 - [ ] A missing or wrong `sec-websocket-version` gets the answer ADR-0227 names (a test).
 - [ ] The event stream shows the WebSocket opened over HTTP/2 (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [ ] A request that fails a row of ADR-0227 decision 2's table gets exactly that row's answer (one test per row), and a `sec-websocket-key` is ignored with no `sec-websocket-accept` in the `200` (tests).
+- [ ] An HTTP/1.1 `Upgrade` on the same `ws` listener still gets `101` after the preface check (a test).
+- [ ] A client `RST_STREAM` `CANCEL` ends the session with no `CLOSE`, and the server's orderly close ends the stream with END_STREAM (tests).
 
 ## Notes
+
+ADR-0227 decisions 1, 2 and 4: `Surl.Protocol.Ws` gains references to `Surl.Http2` and `Surl.Http3` (the `ProtocolIsolationTests` allowance for both is added here). Reaching HTTP/2: on `ws` the client preface (`Http2ConnectionPreface`) means prior knowledge and goes to `Http2ConnectionServer`, and `Upgrade: h2c` is not served; on `wss` the agreed ALPN `h2` (`TlsSession.ApplicationProtocol`) does. Composition's offer of `h2` and the option are BL-2879 and BL-2782, so this task takes the choice as a constructor flag. The session body (echo, served entries, ADR-0225 subprotocols) becomes one piece of code over a duplex stream that HTTP/1.1 also uses. The refusal table is ADR-0227 decision 2. Closing: END_STREAM is orderly, `RST_STREAM` `CANCEL` abortive. The HTTP/1.1 path publishes `WebSocketOpenedEvent` (BL-2880) with `HttpVersion` `1.1`, and this one with `2`.
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Amended by ADR-0227 (BL-2778).

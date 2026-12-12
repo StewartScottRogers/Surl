@@ -4,7 +4,7 @@ title: Write WebSocket over HTTP/2 and HTTP/3's --aihelp prose and examples
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2782, BL-2770]
+depends-on: [BL-2782, BL-2770, BL-2879]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Websocket.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Websocket.cs]
 requirement: none
 created: 2026-12-11
@@ -30,6 +30,9 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Notes
 
+ADR-0227 decision 5: the prose names `--ws-extended-connect <h2|h3>` (off by default; `h2` needs a `ws`/`wss` listener, `h3` also an `https --http3` listener), says upstream curl 8.21.0 sends the HTTP/1.1 `Upgrade` even with `--http2` and `--http2-prior-knowledge` (measured 2026-12-12), and names `WebSocketOpenedEvent`.
+
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Amended by ADR-0227 (BL-2778).

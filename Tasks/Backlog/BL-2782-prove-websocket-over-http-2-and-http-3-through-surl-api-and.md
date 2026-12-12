@@ -4,7 +4,7 @@ title: Prove WebSocket over HTTP/2 and HTTP/3 through Surl.Api and start_server
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2781, BL-2769]
+depends-on: [BL-2781, BL-2769, BL-2879]
 touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerTests.WebSocketExtendedConnect.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
@@ -27,9 +27,13 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - [ ] HTTP/1.1 `Upgrade` still works on the same listen URL (a test).
 - [ ] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` describes the routing.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [ ] With `--ws-extended-connect h3` and an `https --http3` listener, a test opens a WebSocket over HTTP/3 and `get_events` shows `WebSocketOpenedEvent` with `HttpVersion` `3` (a test).
 
 ## Notes
+
+ADR-0227 decisions 1 and 3: the option is BL-2879's. With `--ws-extended-connect h2` a `wss` listener offers ALPN `h2` then `http/1.1` and a `ws` listener detects the preface; without it nothing changes. With `h3`, composition registers `WebSocketHttp3ExtendedConnectHandler` in the `--http3` `https` listener's options and gives it the content store, accounts and WebSocket settings the `ws` listener uses.
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Amended by ADR-0227 (BL-2778).

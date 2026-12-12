@@ -42,16 +42,18 @@ Pinned upstream curl 8.21.0 (reference build in `UpstreamCurlBuilds.json`, SHA-2
 
 ## Acceptance criteria
 
-- [ ] `ADR-0227-surl-serves-websocket-over-http2-and-http3-extended-connect.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0227-surl-serves-websocket-over-http2-and-http3-extended-connect.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the references (with ADR-0002 rows);
   - how each listen URL reaches the HTTP/2 and HTTP/3 paths;
   - the opt-in, if any;
   - the answers to a malformed extended CONNECT (RFC 8441 section 4's stream errors).
-- [ ] The ADR states what the event stream shows (the HTTP version a WebSocket was opened on), and that echo, subprotocols and faults behave the same over each version.
-- [ ] The ADR states that no upstream curl run is possible today and why, and that the tests are RFC-byte unit tests.
-- [ ] The ADR names the `SurlServerOptions` and `start_server` reach and the `websocket` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
+- [x] The ADR states what the event stream shows (the HTTP version a WebSocket was opened on), and that echo, subprotocols and faults behave the same over each version.
+- [x] The ADR states that no upstream curl run is possible today and why, and that the tests are RFC-byte unit tests.
+- [x] The ADR names the `SurlServerOptions` and `start_server` reach and the `websocket` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
+
+ADR-0227 written. Upstream curl measured with the pinned static 8.21.0 build (HTTP2, HTTP3) and Record-CurlExchange.ps1 on 2026-12-12: `--http2` and `--http2-prior-knowledge` against `ws://` both send the HTTP/1.1 `GET` with `Upgrade: websocket`; no extended CONNECT. Tasks filed: BL-2879 (the option), BL-2880 (WebSocketOpenedEvent); BL-2779 to BL-2783 amended.
 
 ## Log
 
