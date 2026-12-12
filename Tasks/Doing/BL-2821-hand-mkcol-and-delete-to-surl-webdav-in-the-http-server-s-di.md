@@ -32,3 +32,4 @@ BL-2657 built `Surl.WebDav`'s `MkcolAnswerer` and `DeleteAnswerer` (ADR-0213 dec
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
