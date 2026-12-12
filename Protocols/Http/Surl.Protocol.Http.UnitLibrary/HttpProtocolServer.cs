@@ -273,6 +273,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; init; }
 
     /// <summary>
+    /// The Oblivious HTTP gateway (ADR-0215): outside every other handler, it answers its paths without a login and answers the request sealed in a POST through them all;
+    /// <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public ObliviousGatewayEndpoint? ObliviousGateway { get; init; }
+
+    /// <summary>
     /// The extra response fields (ADR-0209), each added to every answer whose request path its pattern matches, after the
     /// answer's own fields and its cookies; <see langword="null"/> for none, which leaves every answer unchanged.
     /// </summary>
@@ -369,13 +375,14 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     // Cookies (ADR-0189) are added outside it, so they reach every answer.
     // The response header fields (ADR-0209) are added outside both, after the cookies.
     // The OpenID provider's claimed paths (ADR-0211) are answered innermost, so the fields above reach them too.
-    private ResponseHeaderHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context)
+    // The Oblivious HTTP gateway (ADR-0215) is outermost: its own answers are anonymous, and the request sealed in them meets everything above.
+    private IHttpRequestHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context)
     {
         IHttpRequestHandler inner = OpenIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, OpenIdProvider, context);
         inner = PrivacyPassIssuer is null ? inner : new PrivacyPassDirectoryHandler(inner, answerer, PrivacyPassIssuer);
         inner = CompressionDictionaries is null ? inner : new CompressionDictionaryHandler(inner, CompressionDictionaries);
 
-        return new(
+        var decorated = new ResponseHeaderHandler(
             new CookieHandler(
                 advertisesHttp3 && connection is { TlsSession: not null, LocalEndPoint: IPEndPoint local }
                     ? new AltSvcAdvertisingHandler(inner, local.Port)
@@ -383,6 +390,8 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
                 cookies,
                 context),
             ResponseHeaders ?? []);
+
+        return ObliviousGateway is null ? decorated : new ObliviousGatewayHandler(decorated, answerer, ObliviousGateway);
     }
 
     // The preface has what is left of the first head clock (ADR-0006, amendment 6), as the

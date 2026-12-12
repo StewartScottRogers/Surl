@@ -34,8 +34,9 @@ namespace Surl.Protocol.Http;
 /// <param name="otlpReceiver">The OTLP/HTTP receiver (ADR-0212); null for none.</param>
 /// <param name="dpop">The DPoP requirement (ADR-0223); null for none.</param>
 /// <param name="privacyPassIssuer">The Privacy Pass issuer (ADR-0224); null for none.</param>
+/// <param name="obliviousGateway">The Oblivious HTTP gateway (ADR-0215); null for none.</param>
 internal sealed class Http3ApplicationProtocol(
-    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, CompressionDictionaryRules? compressionDictionaries = null, OtlpReceiver? otlpReceiver = null, DpopRequirement? dpop = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null)
+    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, CompressionDictionaryRules? compressionDictionaries = null, OtlpReceiver? otlpReceiver = null, DpopRequirement? dpop = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null, ObliviousGatewayEndpoint? obliviousGateway = null)
     : IQuicApplicationProtocol
 {
     private volatile bool hasStarted;
@@ -65,7 +66,9 @@ internal sealed class Http3ApplicationProtocol(
         handler = privacyPassIssuer is null ? handler : new PrivacyPassDirectoryHandler(handler, answerer, privacyPassIssuer);
         handler = compressionDictionaries is null ? handler : new CompressionDictionaryHandler(handler, compressionDictionaries);
         var options = new Http3ServerOptions { ServerFieldValue = HttpResponseHead.ServerName };
-        var streamAnswers = new Http3StreamAnswerWriter(new ResponseHeaderHandler(new CookieHandler(handler, cookies, context), responseHeaders ?? []), context);
+        IHttpRequestHandler decorated = new ResponseHeaderHandler(new CookieHandler(handler, cookies, context), responseHeaders ?? []);
+        decorated = obliviousGateway is null ? decorated : new ObliviousGatewayHandler(decorated, answerer, obliviousGateway);
+        var streamAnswers = new Http3StreamAnswerWriter(decorated, context);
         await new Http3ConnectionServer(streamAnswers, options, context).ServeAsync(connection, cancellationToken);
     }
 }

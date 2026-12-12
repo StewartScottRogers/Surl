@@ -29,14 +29,16 @@ Oracle: specification (ADR-0210): RFC 9458 sections 5 and 6 (the gateway's answe
 
 ## Acceptance criteria
 
-- [ ] `GET` of the key configuration answers `application/ohttp-keys` with the gateway's configuration (a test).
-- [ ] An encapsulated `GET /hello.txt`, sealed with a test client built from `Surl.ObliviousHttp`, is answered with an encapsulated `200` holding the file (a test).
-- [ ] An encapsulated request for a path a route scripts gets the route's answer, and one needing a login without one gets `401`, inside the encapsulation (tests).
-- [ ] The inner request's method, authority, path and status appear as one `ObliviousRequestEvent` carrying the outer exchange's id, and no key, nonce or field value is in any event (tests); the event reaches `Surl.Api`, `Surl.Mcp` and the control endpoint as ADR-0171 requires.
-- [ ] A request that does not open is answered as RFC 9458 section 5.2 says, and its text never echoes key material (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `GET` of the key configuration answers `application/ohttp-keys` with the gateway's configuration (a test).
+- [x] An encapsulated `GET /hello.txt`, sealed with a test client built from `Surl.ObliviousHttp`, is answered with an encapsulated `200` holding the file (a test).
+- [x] An encapsulated request for a path a route scripts gets the route's answer, and one needing a login without one gets `401`, inside the encapsulation (tests).
+- [x] The inner request's method, authority, path and status appear as one `ObliviousRequestEvent` carrying the outer exchange's id, and no key, nonce or field value is in any event (tests); the event reaches `Surl.Api`, `Surl.Mcp` and the control endpoint as ADR-0171 requires.
+- [x] A request that does not open is answered as RFC 9458 section 5.2 says, and its text never echoes key material (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
+
+Built: `ObliviousGatewayEndpoint` + `ObliviousGatewayHandler` (outermost handler, so the outer POST is anonymous and the inner request meets the whole chain) + `HttpRequestAnswerer.Oblivious.cs` + `ObliviousInnerExchange`; carried by `HttpProtocolServer.ObliviousGateway` and `Http3ProtocolServer.ObliviousGateway` (no option turns it on yet: BL-2681). `ObliviousRequestEvent` is in Surl.Protocol.Abstractions with its reach (ADR-0171). Deviations are in ADR-0215 Amendment 1 (`InnerScheme`; RFC 9540's well-known path read and confirmed; inner `Expect: 100-continue` is an encapsulated 417). Malformed Binary HTTP is a plain 400 as ADR-0215 says, though RFC 9458 section 5.2 wants it sealed: filed BL-2869. Coverage measured: Surl.Protocol.Http.UnitLibrary 100/100, Surl.Protocol.Abstractions.UnitLibrary, Surl.Control.UnitLibrary, Surl.Mcp.UnitLibrary and Surl.Api 100/100, CA1502 and CRAP within limits. Also fixed the Privacy Pass flaky test (own commit).
 
 ## Log
 

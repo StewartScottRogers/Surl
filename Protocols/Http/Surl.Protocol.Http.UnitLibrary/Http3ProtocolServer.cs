@@ -93,6 +93,9 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     /// <summary>The Privacy Pass issuer (ADR-0224); <see langword="null"/> for none, which leaves every answer unchanged.</summary>
     public PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; init; }
 
+    /// <summary>The Oblivious HTTP gateway (ADR-0215), outside every other handler; <see langword="null"/> for none, which leaves every answer unchanged.</summary>
+    public ObliviousGatewayEndpoint? ObliviousGateway { get; init; }
+
     /// <summary>
     /// The extra response fields (ADR-0209), each added to every answer whose request path its pattern matches, after the
     /// answer's own fields and its cookies; <see langword="null"/> for none, which leaves every answer unchanged.
@@ -163,7 +166,7 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
             DecryptedBytes = context.DecryptedBytes,
         };
         using var random = RandomNumberGenerator.Create();
-        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries, OtlpReceiver, Dpop, PrivacyPassIssuer);
+        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries, OtlpReceiver, Dpop, PrivacyPassIssuer, ObliviousGateway);
 
         // Once HTTP/3 is served, cancelling the exchange is the HTTP/3 server's to answer, with
         // GOAWAY and CONNECTION_CLOSE H3_NO_ERROR, and the flow loop ends after it (ADR-0082
