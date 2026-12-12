@@ -33,3 +33,4 @@ ADR-0223 decision 7 (stand-in contract) and decision 10. ADR-0200 (a store keyed
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
