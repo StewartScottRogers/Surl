@@ -8,7 +8,7 @@ depends-on: [BL-2741]
 touches: [Application/Surl.Composition.UnitLibrary/DpopComposition.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Stores.cs, Application/Surl.Composition.UnitTests/DpopStoreCompositionTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.DpopReset.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/DpopRequirement.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Auth.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2889 — Clear the DPoP replay set on reset and enable server nonces for --dpop-required
 
@@ -34,3 +34,4 @@ Reset reaches the replay set through the store registry, as every other in-memor
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A reset forgets remembered DPoP jti values through a dpop store; nonce option moved to BL-2885; help prose updated
