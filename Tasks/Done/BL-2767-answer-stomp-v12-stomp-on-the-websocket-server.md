@@ -8,7 +8,7 @@ depends-on: [BL-2764]
 touches: [Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2767 — Answer STOMP v12.stomp on the WebSocket server
 
@@ -37,3 +37,4 @@ Built in Surl.WebSocketSubprotocol.Stomp.UnitLibrary (topic destinations; /queue
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. v12.stomp answers CONNECT, SUBSCRIBE, SEND, ACK/NACK, transactions, DISCONNECT and receipts on the shared bus, with heart-beats, as STOMP 1.2 says (Surl.WebSocketSubprotocol.Stomp.UnitLibrary, 100% line and branch)
