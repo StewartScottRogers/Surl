@@ -38,3 +38,4 @@ Oracle: the stream is judged by WHATWG HTML section 9.2 (ADR-0210, ADR-0220). Th
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0220 decided: request bytes for -N and -H "Last-Event-ID: 2" were measured 2026-12-11 and are in the ADR; the case checks them.
+- 2026-12-12: Backlog -> Doing.

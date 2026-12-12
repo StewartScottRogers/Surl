@@ -42,3 +42,4 @@ Oracle: specification (ADR-0210): RFC 9458 sections 5 and 6 (the gateway's answe
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decisions 2, 3 and 6: key configuration on GET of the gateway path and GET /.well-known/ohttp-gateway (RFC 9540's text is read first and the path corrected here if it differs); statuses 415, 422, 400, 413 outside the seal, never echoing key material; the inner authority and scheme are not checked; adds ObliviousRequestEvent(ExchangeId, Scheme, Method, Authority, Path, Status) to Surl.Protocol.Abstractions with ADR-0171's reach, published after the inner answer; no store.
+- 2026-12-12: Backlog -> Doing.

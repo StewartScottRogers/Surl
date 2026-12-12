@@ -29,3 +29,4 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
