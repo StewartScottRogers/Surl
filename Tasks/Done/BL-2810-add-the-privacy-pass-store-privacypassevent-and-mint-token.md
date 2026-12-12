@@ -8,7 +8,7 @@ depends-on: [BL-2749]
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2810 — Add the privacy-pass store, PrivacyPassEvent and mint_token
 
@@ -25,7 +25,7 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - [x] `PrivacyPassEvent` (`ChallengeSent`, `TokenIssued`, `IssuanceRefused`, `TokenAccepted`, `TokenRefused` with ADR-0224's reasons) is published once per case, with the exchange id, the path and the key ID, and holds no nonce, token, signature or private key (tests).
 - [x] The `privacy-pass` store's five operations work as ADR-0224 decision 6 says: `mint_token` returns an `Authorization` value the origin accepts once; `forget_spent` lets it be spent again; reset empties the spent set, snapshot and restore keep it, none touches the key (tests).
 - [x] The event reaches `Surl.Api`, `Surl.Mcp` and the control endpoint as ADR-0171 requires (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
 
@@ -35,3 +35,4 @@ From BL-2889: `PrivacyPassSpentTokens` is not cleared by any reset today; the `p
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. privacy_pass store and PrivacyPassEvent built; coverage 100/100 on all touched libraries
