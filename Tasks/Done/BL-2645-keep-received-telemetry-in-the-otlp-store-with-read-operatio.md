@@ -8,7 +8,7 @@ depends-on: [BL-2644]
 touches: [Application/Surl.Composition.Stores.UnitLibrary/OtlpStoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/OtlpStoreOperationsTests.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2645 — Keep received telemetry in the otlp store with read operations and events
 
@@ -40,3 +40,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - 2026-12-11: ADR-0212 (BL-2641) decided: the store's event is `Written` with `Name` `<signal>/<sequence>/<record count>` (for example `traces/12/3`) and `ByteCount` the body size, so the count is read from the name; bounds are 10,000 per signal; operations are as listed.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Done. OtlpTelemetryStore (the IOtlpExportSink) and OtlpStoreRegistration in Surl.Composition.Stores; ComposedProtocolServices.Otlp holds it (null without a receiver; BL-2646 sets it). Measured: Surl.Composition.Stores.UnitLibrary 100% line, 100% branch; Surl.Otlp.UnitLibrary 100% line, 100% branch; CA1502 and CRAP within limits.
+- 2026-12-12: Doing -> Done. otlp store with six operations, events, bounds, reset/snapshot/restore; 100% line and branch on both libraries
