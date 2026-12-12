@@ -36,3 +36,4 @@ Lane finding 2026-12-12: no criterion can be met yet. Surl.Quic has only a serve
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Doing -> Blocked. Waiting for BL-2894 (a shared test-only QUIC/HTTP/3 client the Api and Mcp test projects can use); no Api or Mcp test can speak QUIC today
+- 2026-12-12: Blocked -> Doing. BL-2894 landed: Surl.Http3.TestClient.UnitTests gives Api and Mcp tests a QUIC/HTTP/3 client with nested CONNECT-UDP
