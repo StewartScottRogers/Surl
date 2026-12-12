@@ -31,3 +31,4 @@ ADR-0116 amendment 2 (BL-2757), decisions 10 to 14, and FR-100. Add one "Amended
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
