@@ -43,6 +43,12 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   answer WebDAV methods with the option and none do without it (`501` for `PROPFIND`, as before). `WebDavComposition.WriteLooseningWarning`
   writes `surl: warning: --webdav lists folders to PROPFIND although --list-directories is not given` from info up when
   `--list-directories` is absent. Tests: `WebDavCompositionTests`, `SurlServerCompositionTests.WebDav.cs`.
+- `--sse` (ADR-0220 decision 11, BL-2718): `ServerSentEventComposition.Compose` runs in `ComposeUnderTheLockAsync`, reads each file
+  through `ReadStartFile` (unreadable `(37) Could not read event stream file <file>`; a file `ServerSentEventFile.Parse` refuses
+  `(2) option --sse: <file>: <reason>`) and adds a finite stream to one `ServerSentEventStreams`, set on
+  `ComposedProtocolServices.EventStreams`, which the `http` registration (so `https` too) hands to `HttpProtocolServer.EventStreams`
+  and `ComposeHttp3ProtocolServer` to `Http3ProtocolServer.EventStreams`. Without `--sse` it is `null`: nothing changes and every
+  answer is as before (the `sse` store is BL-2719's). Tests: `SurlServerCompositionTests.EventStreams.cs`.
 - `--mqtt-hold-subscription` (ADR-0014 Amendment 1, BL-1721): the start sets
   `ComposedProtocolServices.MqttHoldSubscriptionCount` to `SurlCommandLine.MqttHoldSubscriptionCount`, which the
   one `MqttProtocolServer` for `mqtt` and `mqtts` is built with; `null`, the default, holds no subscription. Tests:

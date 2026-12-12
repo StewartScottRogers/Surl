@@ -227,6 +227,11 @@ refusing in ADR-0209 decision 5's words (`option --add-header: ...`, exit 2, nev
 is refused (`MaxHeaders`, counted across `-K` files). `Surl.Composition` turns the list into `ResponseHeaderDefinition`s
 for the HTTP and HTTP/3 servers.
 
+`--sse <path>=<file>` (categories `http` and `testing`, argument `<path>=<file>`, ADR-0220 decision 11, BL-2718): `ConfiguredEventStreamReader`
+reads each, split at the first `=`, into a `ConfiguredEventStream` in `SurlCommandLine.EventStreams`, refusing `option --sse: ...`
+(exit 2: no `=` or no file, a path not starting with `/` or holding `*`, `?`, `#`, a space or a control character, a path given twice,
+the 65th). The file is a local path read at start by `Surl.Composition` (so `CommandLinePathMembers` classifies it); the `-K` line is `sse`.
+
 `--allow-tcp-forwarding` and `--tcp-forwarding-destination <dest>` (categories `ssh` and `security`, ADR-0051 Amendment 3,
 BL-2665): the switch sets `SurlCommandLine.AllowTcpForwarding` (negatable); each destination, kept as written, is added to
 `TcpForwardingDestinations`. This library therefore references `Surl.Protocol.Ssh.UnitLibrary`: `TcpForwardingOptionReader.RefuseCombination`,

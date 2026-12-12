@@ -38,6 +38,7 @@ internal static class CommandLinePathMembers
         new(nameof(SurlCommandLine.ControlTokenFile), "--control-token-file", commandLine => OneOrNone(commandLine.ControlTokenFile)),
         new(nameof(SurlCommandLine.ConfigFiles), "--config", commandLine => commandLine.ConfigFiles),
         new(nameof(SurlCommandLine.OAuth2SigningKeyFile), "--oauth2-signing-key", commandLine => OneOrNone(commandLine.OAuth2SigningKeyFile)),
+        new(nameof(SurlCommandLine.EventStreams), "--sse", commandLine => commandLine.EventStreams.Select(stream => stream.File)),
     ];
 
     /// <summary>

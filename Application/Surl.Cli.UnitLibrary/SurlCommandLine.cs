@@ -383,6 +383,12 @@ public sealed record SurlCommandLine
     public IReadOnlyList<ConfiguredResponseHeader> ResponseHeaders { get; init; } = [];
 
     /// <summary>
+    /// The streams from every <c>--sse</c>, in command-line order, at most 64 (ADR-0220 decision 11). None by default.
+    /// <c>Surl.Composition</c> reads each file at start and hands the streams to the HTTP and HTTP/3 servers.
+    /// </summary>
+    public IReadOnlyList<ConfiguredEventStream> EventStreams { get; init; } = [];
+
+    /// <summary>
     /// The clients from every <c>--oauth2-client</c>, in command-line order, at most 64 (ADR-0211 decision 3). Giving one
     /// turns the OAuth 2.0 provider on; none by default, and then there is no provider.
     /// </summary>

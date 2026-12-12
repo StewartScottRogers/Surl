@@ -429,6 +429,7 @@ public sealed class HelpTextTests
             Row(38, "-s, --silent", "Silent mode"),
             Row(38, "    --srp-groups <file>", "TLS-SRP groups, GnuTLS tpasswd.conf"),
             Row(38, "    --srp-verifiers <file>", "TLS-SRP accounts, GnuTLS tpasswd file"),
+            Row(38, "    --sse <path>=<file>", "Serve a file as events (repeatable)"),
             Row(38, "    --ssh-ciphers <names>", "Offer only these SSH ciphers"),
             Row(38, "    --ssh-macs <names>", "Offer only these SSH MACs"),
             Row(38, "    --tcp-forwarding-destination <dest>", "Widen SSH forwarding destinations"),
@@ -536,6 +537,7 @@ public sealed class HelpTextTests
                 Row(38, "    --s3-plaintext", "Serve s3 as plain HTTP (warns)"),
                 Row(38, "    --seed <store>:<op>[;...]", "Seed a store before serving (repeatable)"),
                 Row(38, "    --self-signed", "Throwaway certificate (warns)"),
+                Row(38, "    --sse <path>=<file>", "Serve a file as events (repeatable)"),
                 Row(38, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
                 Row(38, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
                 "",
@@ -647,6 +649,7 @@ public sealed class HelpTextTests
             Row(39, "    --oauth2-user <account;claim=v>", "Make an account an OpenID user"),
             Row(39, "    --serve-dot-files", "Serve names that start with a dot"),
             Row(39, "    --set-cookie <cookie>", "Set a cookie on HTTP replies (repeatable)"),
+            Row(39, "    --sse <path>=<file>", "Serve a file as events (repeatable)"),
             Row(39, "-u, --user <user:password>", "Add an account (repeatable)"),
             Row(39, "    --user-file <file>", "Read accounts from a file"),
             Row(39, "    --webdav", "Answer WebDAV PROPFIND (warns)"));

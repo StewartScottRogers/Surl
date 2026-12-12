@@ -320,6 +320,12 @@ public sealed class ComposedProtocolServices(
     public Surl.WebDav.PropfindAnswerer? WebDav { get; init; }
 
     /// <summary>
+    /// Gets the event streams (ADR-0220), read from the <c>--sse</c> files at start, which the HTTP server and the HTTP/3 server
+    /// share; <see langword="null"/>, the default, when <c>--sse</c> was not given.
+    /// </summary>
+    public Surl.Protocol.Http.ServerSentEventStreams? EventStreams { get; init; }
+
+    /// <summary>
     /// Finds the server an earlier entry of a composition over these services built for
     /// <paramref name="scheme"/>, so a second registration (an implicit-TLS scheme) shares it.
     /// </summary>

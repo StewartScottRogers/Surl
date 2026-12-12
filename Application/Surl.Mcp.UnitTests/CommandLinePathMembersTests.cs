@@ -51,6 +51,7 @@ public sealed class CommandLinePathMembersTests
             MailboxFiles = ["mailboxes.csv"],
             Shares = [new ConfiguredShare("team", "shares/team", IsReadOnly: false, Protocols: null)],
             ControlTokenFile = "control.token",
+            EventStreams = [new ConfiguredEventStream("/events", "events.txt")],
         };
 
         var paths = CommandLinePathMembers.PathsOf(commandLine).ToArray();
@@ -79,6 +80,7 @@ public sealed class CommandLinePathMembersTests
                 ("--mailbox-file", "mailboxes.csv"),
                 ("--share", "shares/team"),
                 ("--control-token-file", "control.token"),
+                ("--sse", "events.txt"),
             },
             paths);
     }

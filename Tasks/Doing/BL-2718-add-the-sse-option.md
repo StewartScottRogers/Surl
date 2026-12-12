@@ -24,11 +24,11 @@ ADR-0220 decides: the file is read once at start through `ReadStartFile`, its te
 
 ## Acceptance criteria
 
-- [ ] `SseOptionTests` covers the valid forms and each refusal (no `=`, a path not starting with `/` or holding `*`, `?`, `#`, a space or a control character, a duplicate stream path, more than 64 options, an unreadable file, and each file refusal of ADR-0220 decision 2), with exit codes and texts.
-- [ ] With the option, the composed HTTP servers serve the stream. Without it, nothing changes, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
-- [ ] A local path option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
-- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+- [x] `SseOptionTests` covers the valid forms and each refusal (no `=`, a path not starting with `/` or holding `*`, `?`, `#`, a space or a control character, a duplicate stream path, more than 64 options, an unreadable file, and each file refusal of ADR-0220 decision 2), with exit codes and texts.
+- [x] With the option, the composed HTTP servers serve the stream. Without it, nothing changes, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
+- [x] A local path option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
+- [x] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the option.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
 
 ## Notes
 

@@ -79,6 +79,13 @@ public static partial class SurlServerComposition
             return RefuseLoad(loaded.FailureMessage!);
         }
 
+        var (eventStreams, eventStreamExitCode, eventStreamFailure) = ServerSentEventComposition.Compose(
+            commandLine, seams.ReadStartFile);
+        if (eventStreamFailure is not null)
+        {
+            return Refuse(eventStreamExitCode, eventStreamFailure);
+        }
+
         var boundProxyEndPoints = new BoundProxyEndPoints();
         // The one rule --proxy-allow-origin and the proxy listen URLs make (ADR-0088 decision 2), which the TCP and UDP origin connectors share (ADR-0216).
         var allowedOrigins = ProxyComposition.ComposeAllowedOriginRule(commandLine, boundProxyEndPoints);
@@ -106,6 +113,7 @@ public static partial class SurlServerComposition
             OpenIdProvider = OAuth2Composition.Compose(
                 commandLine, seams.TimeProvider, authentication.OAuth2SigningKey, authentication.Policy.Settings.Accounts),
             WebDav = WebDavComposition.Compose(commandLine, contentStore),
+            EventStreams = eventStreams,
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
             UdpOriginConnector = new SocketUdpOriginConnector(allowedOrigins, seams.TimeProvider),
@@ -155,7 +163,7 @@ public static partial class SurlServerComposition
             servers,
             tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
                 .SavingInto(fileSystem, served.DataDirectory),
-            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav);
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 
