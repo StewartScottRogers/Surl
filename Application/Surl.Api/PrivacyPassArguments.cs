@@ -17,6 +17,9 @@ internal static class PrivacyPassArguments
     /// <summary>The path <c>--privacy-pass-token-key</c> is given when <see cref="SurlServerOptions.PrivacyPassTokenKey"/> holds the key, and the other path <see cref="ReadStartFileWithKeys"/> answers from memory.</summary>
     public const string TokenKeyPath = "surl-api-privacy-pass-token-key.pem";
 
+    /// <summary>The path <c>--privacy-pass-voprf-key</c> is given when <see cref="SurlServerOptions.PrivacyPassVoprfKey"/> holds the key, and the third path <see cref="ReadStartFileWithKeys"/> answers from memory.</summary>
+    public const string VoprfKeyPath = "surl-api-privacy-pass-voprf-key.txt";
+
     /// <summary>Appends each Privacy Pass option the options' members differ from the default for.</summary>
     /// <param name="arguments">The words so far.</param>
     /// <param name="options">The options.</param>
@@ -31,7 +34,12 @@ internal static class PrivacyPassArguments
         AddValue(arguments, options.PrivacyPassIssuerName, "--privacy-pass-issuer-name");
         AddValue(arguments, options.PrivacyPassKey is null ? null : KeyPath, "--privacy-pass-key");
         AddValue(arguments, options.PrivacyPassTokenKey is null ? null : TokenKeyPath, "--privacy-pass-token-key");
+        AddValue(arguments, options.PrivacyPassVoprfKey is null ? null : VoprfKeyPath, "--privacy-pass-voprf-key");
         AddValue(arguments, options.PrivacyPassSeed?.ToString(CultureInfo.InvariantCulture), "--privacy-pass-seed");
+        foreach (var type in options.PrivacyPassTypes)
+        {
+            arguments.AddRange(["--privacy-pass-type", type.ToString(CultureInfo.InvariantCulture)]);
+        }
         foreach (var path in options.RequirePrivateTokenPaths)
         {
             arguments.AddRange(["--require-private-token", path]);
@@ -45,6 +53,7 @@ internal static class PrivacyPassArguments
     {
         ThrowIfBlank(options.PrivacyPassKey, nameof(options.PrivacyPassKey));
         ThrowIfBlank(options.PrivacyPassTokenKey, nameof(options.PrivacyPassTokenKey));
+        ThrowIfBlank(options.PrivacyPassVoprfKey, nameof(options.PrivacyPassVoprfKey));
     }
 
     /// <summary>
@@ -56,18 +65,20 @@ internal static class PrivacyPassArguments
     /// <returns>The reader a start reads its files through.</returns>
     public static Func<string, byte[]>? ReadStartFileWithKeys(SurlServerOptions options, Func<string, byte[]>? readFile)
     {
-        if (options.PrivacyPassKey is null && options.PrivacyPassTokenKey is null)
+        if (options.PrivacyPassKey is null && options.PrivacyPassTokenKey is null && options.PrivacyPassVoprfKey is null)
         {
             return readFile;
         }
 
         var keyBytes = options.PrivacyPassKey is { } key ? Encoding.UTF8.GetBytes(key) : null;
         var tokenKeyBytes = options.PrivacyPassTokenKey is { } tokenKey ? Encoding.UTF8.GetBytes(tokenKey) : null;
+        var voprfKeyBytes = options.PrivacyPassVoprfKey is { } voprfKey ? Encoding.UTF8.GetBytes(voprfKey) : null;
 
         return path => path switch
         {
             KeyPath when keyBytes is not null => keyBytes,
             TokenKeyPath when tokenKeyBytes is not null => tokenKeyBytes,
+            VoprfKeyPath when voprfKeyBytes is not null => voprfKeyBytes,
             _ => (readFile ?? File.ReadAllBytes)(path),
         };
     }

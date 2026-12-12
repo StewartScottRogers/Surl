@@ -139,6 +139,21 @@ public sealed class SurlServerOptions
     public long? PrivacyPassSeed { get; set; }
 
     /// <summary>
+    /// The token types the issuer serves (<c>--privacy-pass-type</c>, once each): 2, blind RSA (RFC 9578 section 6), and 1, private
+    /// verification (section 5, RFC 9497's VOPRF). None, the default, serves type 2 only, as before. Type 1 needs
+    /// <see cref="PrivacyPassIssuer"/>; a value <c>surl</c> would refuse refuses the start.
+    /// </summary>
+    public IList<int> PrivacyPassTypes { get; } = [];
+
+    /// <summary>
+    /// The type 1 issuer's secret key (<c>--privacy-pass-voprf-key</c>) as 96 hexadecimal digits, held in memory as
+    /// <see cref="PrivacyPassKey"/> is and never in any exception text. <see langword="null"/>, the default, makes a key at start, or
+    /// from <see cref="PrivacyPassSeed"/> when that is given. Needs type 1 in <see cref="PrivacyPassTypes"/>; an empty value is an
+    /// <see cref="ArgumentException"/>, a key <c>surl</c> would refuse refuses the start.
+    /// </summary>
+    public string? PrivacyPassVoprfKey { get; set; }
+
+    /// <summary>
     /// The paths whose GET needs a Privacy Pass token (<c>--require-private-token</c>, once each; a path ending in <c>/</c> covers
     /// everything beneath it), at most 64 counting any in <see cref="ConfigFiles"/> and <see cref="AdditionalArguments"/>; a request
     /// without a valid token is answered 401 with a <c>PrivateToken</c> challenge, and a token spends once. None by default. May not
