@@ -39,3 +39,4 @@ Oracle: the HTTP exchange is upstream curl's. The reference win-x64 build in `Up
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: three failure cases (415, 400 Status body, gzip) are added to the four success cases, per decision 11.
+- 2026-12-12: Backlog -> Doing.
