@@ -8,7 +8,7 @@ depends-on: [BL-2845, BL-2846]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServer.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.BindFailures.cs, Foundation/Surl.Output.UnitLibrary/ListenerStatusLine.cs, Application/Surl.Mcp.UnitLibrary/StartServerSafetyCheck.cs, Application/Surl.Mcp.UnitLibrary/StartServerTool.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2847 — Serve a VM socket through Surl.Composition, Surl.Api and start_server: SurlServerOptions.VmSocket and BoundVmSocket (ADR-0218)
 
@@ -33,3 +33,4 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Implemented. Measure-CodeQuality (Networking, Output, Composition, Api, Mcp.UnitLibrary, Cli.Help): 100% line, 100% branch, 0 failing members, worst CRAP 10.
+- 2026-12-12: Doing -> Done. surl, Surl.Api and start_server serve a VM socket (SurlServerOptions.VmSocket, BoundVmSocket, status line, any warning, local-only reach); 100% coverage measured
