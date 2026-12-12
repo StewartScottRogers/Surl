@@ -8,7 +8,7 @@ depends-on: [BL-2741, BL-2823]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.Dpop.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2742 — Expose --dpop-required to the in-process hosts
 
@@ -36,3 +36,4 @@ Only --dpop-required exists on the command line (BL-2741), so DpopRequired is th
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. DpopRequired exposed to Surl.Api and surl-mcp; Surl.Api 100/100
