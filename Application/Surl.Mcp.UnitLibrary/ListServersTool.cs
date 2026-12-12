@@ -39,6 +39,7 @@ public static class ListServersTool
                 ToolResults.WriteStrings(writer, "listen_urls", running.ListenUrls);
                 ToolResults.WriteStrings(writer, "bound_urls", running.Server.BoundUrls.Select(boundUrl => boundUrl.ToString()));
                 ToolResults.WriteNamedPipe(writer, running.Server);
+                ToolResults.WriteVmSocket(writer, running.Server);
                 writer.WriteString("started_at", running.StartedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture));
                 writer.WriteNumber("exchange_count", running.Server.Exchanges.Count);
                 writer.WriteNumber("dropped_exchange_count", running.Server.DroppedExchangeCount);

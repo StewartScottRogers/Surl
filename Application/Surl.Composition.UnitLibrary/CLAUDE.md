@@ -43,6 +43,9 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   answer WebDAV methods with the option and none do without it (`501` for `PROPFIND`, as before). `WebDavComposition.WriteLooseningWarning`
   writes `surl: warning: --webdav lists folders to PROPFIND although --list-directories is not given` from info up when
   `--list-directories` is absent. Tests: `WebDavCompositionTests`, `SurlServerCompositionTests.WebDav.cs`.
+- `--vm-socket` (ADR-0218 decisions 3, 5, 6 and 8, BL-2847): the listener factory binds `ListenUrl.VmSocket` (`Surl.Networking`), `FormatBindFailure` words its
+  45 refusals (`.BindFailures.cs`), and `VmSocketComposition.WriteLooseningWarning` writes `surl: warning: --vm-socket <endpoint> accepts connections from every partition`
+  from info up for the `any` forms, after the WebDAV one. The composition never touches the registry (`VmSocketNeverTouchesTheRegistryTests`). Tests: `VmSocketCompositionTests`, `VmSocketBindFailureTests`.
 - `--sse` (ADR-0220 decision 11, BL-2718): `ServerSentEventComposition.Compose` runs in `ComposeUnderTheLockAsync`, reads each file
   through `ReadStartFile` (unreadable `(37) Could not read event stream file <file>`; a file `ServerSentEventFile.Parse` refuses
   `(2) option --sse: <file>: <reason>`) and adds a finite stream to one `ServerSentEventStreams`, set on

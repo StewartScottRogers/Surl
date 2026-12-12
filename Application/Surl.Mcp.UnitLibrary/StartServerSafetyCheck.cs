@@ -131,9 +131,15 @@ internal sealed class StartServerSafetyCheck(SurlMcpHostSettings settings, PathC
     internal string? FindListenHostRefusal(SurlCommandLine commandLine)
     {
         var nonLoopback = commandLine.ListenUrls.Concat(commandLine.ProxyListenUrls).FirstOrDefault(listenUrl => !IsLocal(listenUrl));
-        return nonLoopback is null || settings.AllowNonLoopback
-            ? null
-            : $"the listen host {nonLoopback.Host} is not loopback; only whoever starts surl-mcp can allow it, with --allow-non-loopback";
+        if (nonLoopback is null || settings.AllowNonLoopback)
+        {
+            return null;
+        }
+
+        var reaches = nonLoopback.VmSocket is { } vmSocket
+            ? $"the VM socket {vmSocket.VmSocketText} reaches other partitions, not only this one"
+            : $"the listen host {nonLoopback.Host} is not loopback";
+        return $"{reaches}; only whoever starts surl-mcp can allow it, with --allow-non-loopback";
     }
 
     /// <summary>
@@ -188,9 +194,15 @@ internal sealed class StartServerSafetyCheck(SurlMcpHostSettings settings, PathC
             .Select(named => confinement.FindRefusal(named.OptionName, named.Path))
             .FirstOrDefault(refusal => refusal is not null);
 
-    /// <summary>Whether <paramref name="listenUrl"/> listens only locally: on a Unix domain socket, on a named pipe (ADR-0217 decision 10), or on a loopback host.</summary>
+    /// <summary>
+    /// Whether <paramref name="listenUrl"/> listens only locally: on a Unix domain socket, on a named pipe (ADR-0217 decision 10), on a
+    /// VM socket that reaches only this partition (<c>hyperv:loopback:...</c>, <c>vsock:local:...</c>; ADR-0218 decision 7: every
+    /// other endpoint reaches a VM, the host or every partition, whatever its listen URL's host says), or on a loopback host.
+    /// </summary>
     /// <param name="listenUrl">The parsed listen URL.</param>
     /// <returns><see langword="true"/> when it is local.</returns>
     internal static bool IsLocal(ListenUrl listenUrl) =>
-        listenUrl.UnixSocket is not null || listenUrl.NamedPipe is not null || IsLoopback(listenUrl.Host);
+        listenUrl.VmSocket is { } vmSocket
+            ? vmSocket.ReachesOnlyThisPartition
+            : listenUrl.UnixSocket is not null || listenUrl.NamedPipe is not null || IsLoopback(listenUrl.Host);
 }

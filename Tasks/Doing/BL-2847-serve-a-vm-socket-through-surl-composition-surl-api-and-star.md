@@ -22,7 +22,7 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 ## Acceptance criteria
 
-- [ ] Status line, BoundVmSocket with a * port resolved, refusal together with UnixSocket or NamedPipe, and StartServerSafetyCheck's treatment of every endpoint kind are fast tests; surl never touches the registry (a test over the source tree names no Registry type); coverage and complexity gates hold.
+- [x] Status line, BoundVmSocket with a * port resolved, refusal together with UnixSocket or NamedPipe, and StartServerSafetyCheck's treatment of every endpoint kind are fast tests; surl never touches the registry (a test over the source tree names no Registry type); coverage and complexity gates hold.
 
 ## Notes
 
@@ -32,3 +32,4 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Implemented. Measure-CodeQuality (Networking, Output, Composition, Api, Mcp.UnitLibrary, Cli.Help): 100% line, 100% branch, 0 failing members, worst CRAP 10.

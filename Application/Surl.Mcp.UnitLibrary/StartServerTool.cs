@@ -31,6 +31,10 @@ public static class StartServerTool
         + "On Windows, `--named-pipe` in arguments (with one listen URL, e.g. http://localhost/) serves it on a named pipe only the "
         + "account running surl-mcp can open; give `*` for a name surl chooses, or a name starting `surl-`; the result's "
         + "`named_pipe` member (also in list_servers) is the pipe to connect to. Elsewhere that start fails with exit code 45. "
+        + "`--vm-socket` in arguments (`hyperv:<vm>:<service>` or `vsock:<cid>:<port>`, one listen URL) serves it on a Hyper-V socket "
+        + "or vsock (`hyperv:` only on Windows, `vsock:` only on Linux, else exit code 45); only `hyperv:loopback:...` and "
+        + "`vsock:local:...` reach no other partition, so any other endpoint is refused unless surl-mcp was started with "
+        + "--allow-non-loopback; the result's `vm_socket` member (also in list_servers) is the endpoint to connect to. "
         + "Script answers with seeds, one --seed item each (for example a routes:add_route seed that answers a POST); "
         + "list_store_operations lists what a store takes. "
         + "Seed Redis keys with redis_keys, LDAP entries with directory_ldif and DNS zones with dns_zones; they are "
@@ -173,6 +177,7 @@ public static class StartServerTool
             ToolResults.WriteStrings(writer, "listen_urls", running.ListenUrls);
             ToolResults.WriteStrings(writer, "bound_urls", running.Server.BoundUrls.Select(boundUrl => boundUrl.ToString()));
             ToolResults.WriteNamedPipe(writer, running.Server);
+            ToolResults.WriteVmSocket(writer, running.Server);
             ToolResults.WriteStrings(writer, "log_lines", logLines);
         });
 

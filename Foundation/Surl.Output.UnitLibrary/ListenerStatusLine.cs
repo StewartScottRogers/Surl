@@ -33,7 +33,8 @@ public sealed class ListenerStatusLine(TextWriter writer)
     public static string FormatBoundListenUrl(ListenUrl listenUrl)
     {
         ArgumentNullException.ThrowIfNull(listenUrl);
-        var boundPort = listenUrl.UnixSocket is null && listenUrl.NamedPipe is null ? listenUrl.BoundPort : listenUrl.Port;
+        var bindsNoTcpPort = listenUrl.UnixSocket is not null || listenUrl.NamedPipe is not null || listenUrl.VmSocket is not null;
+        var boundPort = bindsNoTcpPort ? listenUrl.Port : listenUrl.BoundPort;
         if (boundPort is null)
         {
             throw new ArgumentException("The listen URL has not been bound yet.", nameof(listenUrl));
@@ -54,7 +55,8 @@ public sealed class ListenerStatusLine(TextWriter writer)
     /// <c>Listening on </c> and <see cref="FormatBoundListenUrl"/>'s text, and for a listen URL on a
     /// Unix domain socket <c> over </c> and the socket in curl's own words
     /// (<c>Listening on http://localhost:80/ over unix:///tmp/surl.sock</c>, ADR-0094, decision 6), and for one on
-    /// a Windows named pipe <c> over npipe:////./pipe/&lt;name&gt;</c> (ADR-0217, decision 7).
+    /// a Windows named pipe <c> over npipe:////./pipe/&lt;name&gt;</c> (ADR-0217, decision 7), and for one on a
+    /// Hyper-V socket or vsock <c> over hyperv://&lt;vm&gt;/&lt;service&gt;</c> or <c> over vsock://&lt;cid&gt;:&lt;port&gt;</c> (ADR-0218, decision 8).
     /// </returns>
     /// <exception cref="ArgumentException"><paramref name="listenUrl"/> is on TCP and has no bound port yet.</exception>
     public static string Format(ListenUrl listenUrl)
@@ -65,7 +67,12 @@ public sealed class ListenerStatusLine(TextWriter writer)
             return line + " over " + unixSocket.UnixUrl;
         }
 
-        return listenUrl.NamedPipe is { } namedPipe ? line + " over " + namedPipe.NamedPipeUrl : line;
+        if (listenUrl.NamedPipe is { } namedPipe)
+        {
+            return line + " over " + namedPipe.NamedPipeUrl;
+        }
+
+        return listenUrl.VmSocket is { } vmSocket ? line + " over " + vmSocket.VmSocketUrl : line;
     }
 
     /// <summary>

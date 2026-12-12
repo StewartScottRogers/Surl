@@ -798,6 +798,55 @@ public sealed class StartServerToolTests
         StringAssert.StartsWith(Assert.ContainsSingle(result.TextContent), "refused: the pipe name docker_engine is not * or under surl-");
     }
 
+    // BL-2847 (ADR-0218 decisions 7 and 8): --vm-socket travels in arguments and the result names the endpoint.
+    [TestMethod]
+    public async Task StartServer_LocalVsockInArguments_ReportsTheEndpointAndKeepsTheListenUrlAsTheBoundUrl()
+    {
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://localhost/"], "arguments": ["--vm-socket", "vsock:local:5000"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsFalse(result.IsError, result.TextContent.FirstOrDefault());
+        Assert.AreEqual("vsock:local:5000", result.StructuredContent!.Value.GetProperty("vm_socket").GetString());
+    }
+
+    [TestMethod]
+    public async Task StartServer_NoVmSocket_LeavesVmSocketOut()
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(host.StartServer, """{"listen_urls": ["http://127.0.0.1:0"]}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(result.StructuredContent!.Value.TryGetProperty("vm_socket", out _));
+    }
+
+    [TestMethod]
+    [DataRow("vsock:host:5000")]
+    [DataRow("vsock:any:5000")]
+    [DataRow("hyperv:children:2761")]
+    public async Task StartServer_AVmSocketReachingAnotherPartition_IsRefusedWithoutAllowNonLoopback(string endpoint)
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            $$"""{"listen_urls": ["http://localhost/"], "arguments": ["--vm-socket", "{{endpoint}}"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsTrue(result.IsError);
+        StringAssert.StartsWith(Assert.ContainsSingle(result.TextContent), "refused: the VM socket " + endpoint[..endpoint.LastIndexOf(':')]);
+    }
+
+    [TestMethod]
+    public void Description_NamesTheVmSocketOptionAndTheVmSocketResult()
+    {
+        StringAssert.Contains(StartServerTool.Description, "`--vm-socket`");
+        StringAssert.Contains(StartServerTool.Description, "`vm_socket`");
+    }
+
     [TestMethod]
     public void Description_NamesTheNamedPipeOptionAndTheNamedPipeResult()
     {

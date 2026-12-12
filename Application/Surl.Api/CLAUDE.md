@@ -198,6 +198,11 @@ measures it by name.
   `(45) Windows named pipes exist only on Windows`, 45 for a pipe that exists). `BoundUrls` keeps the listen URL (`http://localhost/`) and
   `SurlServer.BoundNamedPipe` is `\\.\pipe\<name>` with a `*` resolved (null with no pipe), taken from the bound listen URLs. Tests:
   `SurlServerTests.NamedPipe.cs` (the real pipe is `[OSCondition(OperatingSystems.Windows)]`, the off-Windows refusal its excluded twin).
+- VM socket (BL-2847, ADR-0218 decisions 6 to 8): `SurlServerOptions.VmSocket` (`string?`, composed as `--vm-socket` after `--named-pipe`) puts the one
+  listen URL on a Hyper-V socket or vsock; every refusal is `surl`'s (exit 2 for the grammar and the combination with `UnixSocket` or `NamedPipe`, 45 for
+  `hyperv:` off Windows and `vsock:` off Linux, a missing family or an unregistered Hyper-V service), and the `any` forms warn on `Log`. `BoundUrls` keeps
+  the listen URL and `SurlServer.BoundVmSocket` is `VmSocketAddress.VmSocketText` of the bound listen URL (a vsock `*` resolved; null with none). Nothing
+  here reads or writes the registry. Tests: `SurlServerTests.VmSocket.cs`, `SurlServerArgumentsTests.WebDav.cs` (the real sockets are Integration, BL-2848).
 - Server-sent events (BL-2720, ADR-0220 decision 11): `SurlServerOptions.EventStreams` (`IReadOnlyList<SurlSseStream>`: `Path`, `Events`
   as event-stream text, `Open`, `RetryMilliseconds`, `KeepAliveMilliseconds`, `PaceMilliseconds`; named `SurlSseStream` because
   `Surl.Core` already has `SurlEventStream`) adds no word. `StartTimeSeeds` applies each, after the DNS zones, through

@@ -105,6 +105,22 @@ public static class VmSocketBindRules
     }
 
     /// <summary>
+    /// The endpoint as bound (ADR-0218, decision 8): a vsock asked to bind port <c>*</c> takes the port the system
+    /// chose, read from <paramref name="local"/>; every other endpoint is as asked, since nothing else is chosen by the system.
+    /// </summary>
+    /// <param name="requested">The endpoint the listen URL asked for.</param>
+    /// <param name="local">The listening socket's local endpoint, <see langword="null"/> when none was reported.</param>
+    /// <returns>The endpoint with its port resolved.</returns>
+    public static VmSocketAddress ResolveBound(VmSocketAddress requested, EndPoint? local)
+    {
+        ArgumentNullException.ThrowIfNull(requested);
+
+        return requested.AsksForAnyPort && local is VmSocketPeer { Family: VmSocketFamily.Vsock } chosen
+            ? VmSocketAddress.ForVsock(requested.Cid, chosen.Port)
+            : requested;
+    }
+
+    /// <summary>
     /// Whether a connection from <paramref name="peer"/> is kept (ADR-0218, decision 6). When the endpoint
     /// names one VM, only that VM's connections are, and a peer that cannot be read is closed; otherwise
     /// the operating system's own matching has decided and every connection that can be read is kept.

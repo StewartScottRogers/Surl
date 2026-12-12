@@ -352,6 +352,7 @@ public sealed class ComposedServing : IAsyncDisposable
         OAuth2Composition.WriteLooseningWarnings(commandLine, log);
         ObliviousDohComposition.WriteLooseningWarnings(commandLine, log);
         WebDavComposition.WriteLooseningWarning(commandLine, log);
+        VmSocketComposition.WriteLooseningWarning(commandLine, log);
 
         // The --fault warning, once, with the other loosening warnings (ADR-0124, decision 4).
         FaultPlanComposition.WriteWarning(commandLine, log);

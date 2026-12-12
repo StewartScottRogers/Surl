@@ -168,8 +168,8 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
 - Hyper-V socket and vsock (ADR-0218 decisions 1 and 2, BL-2846): `--vm-socket <endpoint>` (categories `surl` and `security`, `OptionArgumentReader.VmSocketEndpoint`,
   read by `VmSocketAddress.TryParse`, so its refusal reasons are the address's) sets `SurlCommandLine.VmSocket`, the last one winning, and is read and
   refused on every platform; `StreamEndpointCombination` also refuses it with `--unix-socket`, `--abstract-unix-socket` or `--named-pipe` (naming the
-  named pipe before the Unix socket). Binding is `Surl.Networking`'s; serving it, the 45 refusals and the `any` loosening warning are BL-2847's, so until
-  then `Surl.Composition` does not look at `ListenUrl.VmSocket`.
+  named pipe before the Unix socket). Binding is `Surl.Networking`'s; `Surl.Composition` words the 45 refusals and writes the `any` loosening warning
+  (`VmSocketComposition`, BL-2847).
 - TLS-SRP (ADR-0122 decision 6 and Amendments 2, 4 and 6, BL-567), category `tls` (and `auth` for all but
   `--tlsauthtype`): `--tlsauthtype <SRP>` (`OptionArgumentReader.TlsAuthenticationTypeWord`, any case,
   into `TlsAuthenticationType`), `--tlsuser <name>` (`SrpUserName` reading), `--tlspassword <password>`

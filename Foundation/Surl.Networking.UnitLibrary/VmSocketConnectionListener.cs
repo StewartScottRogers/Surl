@@ -40,10 +40,10 @@ public sealed class VmSocketConnectionListener : IConnectionListener
     private VmSocketConnectionListener(
         ListenUrl listenUrl, VmSocketAddress address, Socket listeningSocket, ServerTlsSettings? tlsSettings, TimeProvider timeProvider)
     {
-        ListenUrl = listenUrl;
         this.address = address;
         this.listeningSocket = listeningSocket;
         localEndPoint = Describe(listeningSocket.LocalEndPoint)!;
+        ListenUrl = listenUrl with { VmSocket = VmSocketBindRules.ResolveBound(address, localEndPoint) };
         tlsHandshake = ServerTlsHandshake.ForListener(tlsSettings, listenUrl);
         this.timeProvider = timeProvider;
         acceptRace = new AcceptRace<Socket>(1, AcceptFromSocketAsync, ReleaseSocket);

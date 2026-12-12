@@ -92,4 +92,26 @@ public sealed class VmSocketBindRulesTests
         Assert.IsFalse(VmSocketBindRules.AdmitsPeer(Vsock, null));
         Assert.ThrowsExactly<ArgumentNullException>(() => VmSocketBindRules.AdmitsPeer(null!, null));
     }
+
+    [TestMethod]
+    public void ResolveBound_AnyPortWithTheChosenPort_KeepsTheContextIdAndTakesThePort()
+    {
+        var requested = VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, VmSocketAddress.AnyPort);
+
+        var bound = VmSocketBindRules.ResolveBound(requested, VmSocketPeer.ForVsock(1, 40001));
+
+        Assert.AreEqual(VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, 40001), bound);
+    }
+
+    [TestMethod]
+    public void ResolveBound_AnythingElse_IsAsAsked()
+    {
+        var anyPort = VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, VmSocketAddress.AnyPort);
+
+        Assert.AreSame(anyPort, VmSocketBindRules.ResolveBound(anyPort, null));
+        Assert.AreSame(anyPort, VmSocketBindRules.ResolveBound(anyPort, VmSocketPeer.ForHyperV(Guid.NewGuid(), Guid.NewGuid())));
+        Assert.AreSame(Vsock, VmSocketBindRules.ResolveBound(Vsock, VmSocketPeer.ForVsock(1, 9)));
+        Assert.AreSame(HyperV, VmSocketBindRules.ResolveBound(HyperV, null));
+        Assert.ThrowsExactly<ArgumentNullException>(() => VmSocketBindRules.ResolveBound(null!, null));
+    }
 }
