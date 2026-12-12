@@ -8,7 +8,7 @@ depends-on: [BL-2637]
 touches: [Application/Surl.Composition.UnitLibrary/OAuth2Composition.cs, Application/Surl.Composition.UnitTests/OAuth2CompositionTests.cs, Application/Surl.Composition.UnitTests/OAuth2StoreCompositionTests.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2830 — Compose the device authorization endpoint into the instance's OpenID provider
 
@@ -56,3 +56,4 @@ Stand-in:
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. The OpenID level composes the device authorization endpoint: /oauth2/device, the device code grant and the oauth2 store's device operations.
