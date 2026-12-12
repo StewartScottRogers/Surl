@@ -67,6 +67,7 @@ internal static partial class AiHelpProse
     {
         ["amqp1"] = Amqp1About,
         ["auth"] = AuthAbout,
+        ["compression"] = CompressionAbout,
         ["content"] = ContentAbout,
         ["control"] = ControlAbout,
         ["amqp"] = AmqpAbout,

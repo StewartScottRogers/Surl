@@ -414,6 +414,8 @@ internal static class CommandLineOptions
             new("<field>", "Add a response field (repeatable)", ["http"], IsInShortList: false, Default: "no fields added")),
         WithArgument<ConfiguredEventStream>("sse", null, ConfiguredEventStreamReader.Reading, (c, v) => c with { EventStreams = [.. c.EventStreams, v] },
             new("<path>=<file>", "Serve a file as events (repeatable)", ["http", "testing"], IsInShortList: false, Default: "no streams")),
+        WithArgument<ConfiguredCompressionDictionary>("compression-dictionary", null, ConfiguredCompressionDictionaryReader.Reading, (c, v) => c with { CompressionDictionaries = [.. c.CompressionDictionaries, v] },
+            new("<path>", "Serve a dictionary (repeatable)", ["compression", "http", "testing"], IsInShortList: false, Default: "no dictionaries")),
         WithArgument<OAuth2ClientCredential>("oauth2-client", null, OAuth2OptionReader.Client, (c, v) => c with { OAuth2Clients = [.. c.OAuth2Clients, v] },
             new("<id:secret>", "Add an OAuth 2.0 client (repeatable)", ["auth", "http"], IsInShortList: false, Default: "no provider"))
             with { ArgumentHoldsSecret = true },

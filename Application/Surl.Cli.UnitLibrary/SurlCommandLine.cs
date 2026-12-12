@@ -402,6 +402,9 @@ public sealed record SurlCommandLine
     /// </summary>
     public IReadOnlyList<ConfiguredEventStream> EventStreams { get; init; } = [];
 
+    /// <summary>Every <c>--compression-dictionary</c>, in command-line order, at most 16 (ADR-0214 decision 2). None by default.</summary>
+    public IReadOnlyList<ConfiguredCompressionDictionary> CompressionDictionaries { get; init; } = [];
+
     /// <summary>
     /// The clients from every <c>--oauth2-client</c>, in command-line order, at most 64 (ADR-0211 decision 3). Giving one
     /// turns the OAuth 2.0 provider on; none by default, and then there is no provider.

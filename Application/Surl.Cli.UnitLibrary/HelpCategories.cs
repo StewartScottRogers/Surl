@@ -12,6 +12,7 @@ internal static class HelpCategories
         new("auth", "Accounts and authentication methods", []),
         new("azure-storage", "Azure Blob and Data Lake Storage protocol (extended)", ["az", "abfs", "abfss"]),
         new("coap", "CoAP and CoAPS protocol (extended)", ["coap", "coaps"]),
+        new("compression", "Compression of served answers", []),
         new("content", "Served files and the data directory", []),
         new("dict", "DICT protocol", ["dict"]),
         new("dns", "DNS protocol (extended)", ["dns"]),

@@ -94,7 +94,7 @@ public sealed class AiHelpFactsTests
             .Where(option => option.Help.Categories.Contains("testing") && !option.Help.Categories.Contains("security"))
             .ToArray();
 
-        CollectionAssert.AreEqual(new[] { "seed", "sse", "wireguard-private-key", "wireguard-peer", "wireguard-preshared-key", "wireguard-address", "wireguard-mtu", "odoh-target", "odoh-proxy", "odoh-key", "ohttp-gateway", "ohttp-relay", "ohttp-key", "random-seed" }, loosensNothing.Select(option => option.LongName).ToArray());
+        CollectionAssert.AreEqual(new[] { "seed", "sse", "compression-dictionary", "wireguard-private-key", "wireguard-peer", "wireguard-preshared-key", "wireguard-address", "wireguard-mtu", "odoh-target", "odoh-proxy", "odoh-key", "ohttp-gateway", "ohttp-relay", "ohttp-key", "random-seed" }, loosensNothing.Select(option => option.LongName).ToArray());
         Assert.IsTrue(loosensNothing.All(option => option.Help.Explanation is null));
         StringAssert.Contains(AiHelpText.Answer("testing").Output, "| no | testing |");
     }

@@ -86,6 +86,13 @@ public static partial class SurlServerComposition
             return Refuse(eventStreamExitCode, eventStreamFailure);
         }
 
+        var (compressionDictionaries, dictionaryExitCode, dictionaryFailure) = CompressionDictionaryComposition.Compose(
+            commandLine, contentStore, ServesScheme(commandLine, "http", "https"));
+        if (dictionaryFailure is not null)
+        {
+            return Refuse(dictionaryExitCode, dictionaryFailure);
+        }
+
         var boundProxyEndPoints = new BoundProxyEndPoints();
         // The one rule --proxy-allow-origin and the proxy listen URLs make (ADR-0088 decision 2), which the TCP and UDP origin connectors share (ADR-0216).
         var allowedOrigins = ProxyComposition.ComposeAllowedOriginRule(commandLine, boundProxyEndPoints);
@@ -128,6 +135,7 @@ public static partial class SurlServerComposition
             ObliviousGateway = obliviousGateway,
             ObliviousRelays = obliviousRelays,
             EventStreams = eventStreams ?? (ServesScheme(commandLine, "http", "https") ? new ServerSentEventStreams() : null),
+            CompressionDictionaries = compressionDictionaries,
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
             ObliviousDohTarget = ObliviousDohComposition.ComposeTarget(commandLine, authentication.ObliviousDohPrivateKey),
@@ -178,7 +186,7 @@ public static partial class SurlServerComposition
             servers,
             tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
                 .SavingInto(fileSystem, served.DataDirectory),
-            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel, services.ObliviousGateway, services.ObliviousRelays);
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel, services.ObliviousGateway, services.ObliviousRelays, services.CompressionDictionaries);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 

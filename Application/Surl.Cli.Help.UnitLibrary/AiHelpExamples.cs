@@ -28,6 +28,7 @@ public static partial class AiHelpExamples
         ..TlsExamples,
         ..LoggingExamples,
         ..LimitsExamples,
+        ..CompressionExamples,
         ..AmqpExamples,
         ..Amqp1Examples,
         ..AzureStorageExamples,

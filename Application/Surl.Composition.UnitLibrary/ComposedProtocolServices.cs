@@ -387,6 +387,13 @@ public sealed class ComposedProtocolServices(
     public Surl.Protocol.Http.ServerSentEventStreams? EventStreams { get; init; }
 
     /// <summary>
+    /// Gets the compression dictionary rules (ADR-0214), made from <c>--compression-dictionary</c> and shared by the HTTP server and
+    /// the HTTP/3 server: empty without the option, so they serve no dictionary; <see langword="null"/> when the instance serves no
+    /// <c>http</c> or <c>https</c> listen URL.
+    /// </summary>
+    public Surl.Protocol.Http.CompressionDictionaryRules? CompressionDictionaries { get; init; }
+
+    /// <summary>
     /// Gets the telemetry the OTLP receiver's sink keeps (ADR-0212, BL-2645), which the <c>otlp</c> store reads, resets, snapshots and
     /// restores; <see langword="null"/>, the default, when the instance has no receiver: then there is no <c>otlp</c> store. The
     /// option that turns the receiver on (BL-2646) sets it and builds the <c>OtlpReceiver</c> over it.

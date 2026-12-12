@@ -94,6 +94,7 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.DpopRequired),
         nameof(SurlCommandLine.MasqueAddress),
         nameof(SurlCommandLine.MasqueClientAddress),
+        nameof(SurlCommandLine.CompressionDictionaries),
         nameof(SurlCommandLine.OhttpGatewayPath),
         nameof(SurlCommandLine.OhttpRelays),
         nameof(SurlCommandLine.OhttpSeed),

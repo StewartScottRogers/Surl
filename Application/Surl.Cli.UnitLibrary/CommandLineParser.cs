@@ -48,6 +48,7 @@ public static class CommandLineParser
     private const string SetCookieLongName = "set-cookie";
     private const string AddHeaderLongName = "add-header";
     private const string SseLongName = "sse";
+    private const string CompressionDictionaryLongName = "compression-dictionary";
     private const string MailDomainLongName = "mail-domain";
     private const string MailboxLongName = "mailbox";
     private const string MailAliasLongName = "mail-alias";
@@ -428,6 +429,9 @@ public static class CommandLineParser
             AddHeaderLongName => CountResponseHeader(reading, reportedName),
             SseLongName => ConfiguredEventStreamReader.RefuseLatest(reading.CommandLine.EventStreams) is { } reason
                 ? RefusedOption(reportedName, reason)
+                : null,
+            CompressionDictionaryLongName => ConfiguredCompressionDictionaryReader.RefuseLatest(reading.CommandLine.CompressionDictionaries) is { } dictionaryReason
+                ? RefusedOption(reportedName, dictionaryReason)
                 : null,
             _ when OAuth2OpenIdOptionReader.IsCountedAcrossTheLine(longName) =>
                 CountOAuth2Option(reading, longName, reportedName),
