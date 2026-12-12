@@ -48,7 +48,8 @@ public static partial class SurlServerComposition
         ScriptedHttpResponses? scriptedResponses = null,
         OpenIdProviderHost? openIdProvider = null,
         Surl.WebDav.PropfindAnswerer? webDav = null,
-        ServerSentEventStreams? eventStreams = null)
+        ServerSentEventStreams? eventStreams = null,
+        ResumableUploads? resumableUploads = null)
     {
         ServerTlsComposition tls;
         try
@@ -77,7 +78,7 @@ public static partial class SurlServerComposition
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
-            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams)]
+            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads)]
             : servers;
         return new SurlServerStart(
             null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints));
@@ -86,7 +87,7 @@ public static partial class SurlServerComposition
     // --http3: the HTTP/3 server on every https listen URL's UDP side, sharing the scheme with the
     // HTTP server's https registration, so the engine binds both on one port (ADR-0082, decision 6).
     // With --cacert its handshakes require a client certificate chaining to those anchors (BL-741).
-    private static Http3ProtocolServer ComposeHttp3ProtocolServer(
+    internal static Http3ProtocolServer ComposeHttp3ProtocolServer(
         SurlCommandLine commandLine,
         ContentStore contentStore,
         IAuthenticationPolicy policy,
@@ -96,7 +97,8 @@ public static partial class SurlServerComposition
         ScriptedHttpResponses? scriptedResponses,
         OpenIdProviderHost? openIdProvider,
         Surl.WebDav.PropfindAnswerer? webDav,
-        ServerSentEventStreams? eventStreams) =>
+        ServerSentEventStreams? eventStreams,
+        ResumableUploads? resumableUploads = null) =>
         new(
             contentStore,
             policy,
@@ -111,6 +113,7 @@ public static partial class SurlServerComposition
             OpenIdProvider = openIdProvider,
             WebDav = webDav,
             EventStreams = eventStreams,
+            ResumableUploads = resumableUploads,
         };
 
     /// <summary>The HTTP servers' own form of every <c>--add-header</c>, in command-line order (ADR-0209).</summary>

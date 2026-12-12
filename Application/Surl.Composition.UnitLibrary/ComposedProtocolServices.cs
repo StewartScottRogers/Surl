@@ -339,6 +339,13 @@ public sealed class ComposedProtocolServices(
     public Surl.Protocol.Http.ServerSentEventStreams? EventStreams { get; init; }
 
     /// <summary>
+    /// Gets the instance's one book of resumable uploads in progress (ADR-0221), which the HTTP server, the HTTP/3 server and the
+    /// <c>uploads</c> store share (BL-2863); <see langword="null"/>, the default, when resumable uploads are not on: then no server
+    /// accepts one and the <c>uploads</c> store has none of its operations. The option that turns them on sets it.
+    /// </summary>
+    public Surl.Protocol.Http.ResumableUploads? ResumableUploads { get; init; }
+
+    /// <summary>
     /// Finds the server an earlier entry of a composition over these services built for
     /// <paramref name="scheme"/>, so a second registration (an implicit-TLS scheme) shares it.
     /// </summary>

@@ -22,11 +22,13 @@ ADR-0221 decision 8. BL-2814 built `ResumableUploadStoreRegistration.For(book, t
 
 ## Acceptance criteria
 
-- [ ] With the opt-in on, `ComposeStores` registers the `uploads` store over the instance's one book, also when no extended server is composed; with it off no `uploads` operations exist (tests).
-- [ ] The HTTP and HTTP/3 servers are given the same book (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the libraries stay at 100% line and branch coverage.
+- [x] With the opt-in on, `ComposeStores` registers the `uploads` store over the instance's one book, also when no extended server is composed; with it off no `uploads` operations exist (tests).
+- [x] The HTTP and HTTP/3 servers are given the same book (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+The opt-in that sets ComposedProtocolServices.ResumableUploads (creating the book from --resumable-uploads and its lifetime, ids from IdentifiersForServer("uploads")) is BL-2726's: it did not exist when this ran, so the carrier is the nullable ComposedProtocolServices.ResumableUploads property, tested through ControlledUploads and the registrations. BL-2726 must set it.
 
 ## Log
 

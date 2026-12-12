@@ -88,7 +88,7 @@ public static partial class SurlServerComposition
             registry.AddBuiltIn(WebDavStoreRegistration.For(webDavState, instruments.Events, new WebDavContentFollower(webDavState, instruments.Events, contentStore)));
         }
 
-        ControlledUploads(servers, contentStore, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
+        ControlledUploads(servers, contentStore, instruments.Events, services).ForEach(store => registry.AddBuiltIn(store));
         additionalStores.ToList().ForEach(store => registry.AddBuiltIn(store));
         return new ComposedStores(registry);
     }
@@ -99,7 +99,13 @@ public static partial class SurlServerComposition
         isServed && servers.OfType<RedisServer>().Any() ? [RedisKeyspaceStoreRegistration.For(services.GetStore<RedisKeyspace>())] : [];
 
     // The open uploads the composed object servers hold (ADR-0167 decision 3), after the content their temporary files live in.
-    private static List<ISurlStore> ControlledUploads(IProtocolServer[] servers, ContentStore content, SurlEventStream events) =>
+    // An instance that holds a resumable uploads book (--resumable-uploads, ADR-0221 decision 8, BL-2863) adds the HTTP servers'
+    // half to the same `uploads` store, after the extended servers' (events in that order); without a book the store is as before.
+    internal static List<ISurlStore> ControlledUploads(
+        IProtocolServer[] servers,
+        ContentStore content,
+        SurlEventStream events,
+        ComposedProtocolServices services) =>
         [.. new[]
         {
             SameNameStores.Combine(
@@ -107,7 +113,10 @@ public static partial class SurlServerComposition
                 S3UploadStoreRegistration.For([.. servers.OfType<S3ProtocolServer>()], content, events),
                 AzureStagedUploadStoreRegistration.For([.. servers.OfType<AzureStorageProtocolServer>()], content, events),
                 GcsStagedUploadStoreRegistration.For([.. servers.OfType<GoogleCloudStorageProtocolServer>()], content, events),
-                OciUploadStoreRegistration.For([.. servers.OfType<OciRegistryProtocolServer>()], content, events)),
+                OciUploadStoreRegistration.For([.. servers.OfType<OciRegistryProtocolServer>()], content, events),
+                services.ResumableUploads is { } book
+                    ? ResumableUploadStoreRegistration.For(book, services.TimeProvider, services.IdentifiersForServer("uploads"), events)
+                    : null),
         }.OfType<ISurlStore>()];
 
     private static bool ServesScheme(SurlCommandLine commandLine, params string[] schemes) =>
