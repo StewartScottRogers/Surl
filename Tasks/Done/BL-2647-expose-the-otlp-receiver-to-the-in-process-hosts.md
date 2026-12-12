@@ -8,7 +8,7 @@ depends-on: [BL-2646, BL-2645]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.Otlp.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2647 — Expose the OTLP receiver to the in-process hosts
 
@@ -36,3 +36,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: the members are `OtlpReceiver` (bool) and `OtlpPathPrefix` (string?), `start_server` takes `--otlp-receiver` and `--otlp-path-prefix` through `arguments` with no new tool, and the store is read with the generic store tools.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. SurlServerOptions.OtlpReceiver and OtlpPathPrefix start the OTLP receiver in Surl.Api and via start_server arguments; a posted span is read back from the otlp store
