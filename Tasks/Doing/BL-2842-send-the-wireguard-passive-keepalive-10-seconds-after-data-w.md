@@ -22,10 +22,10 @@ Left over from BL-2707 and BL-2711. The tunnel's TCP stack acknowledges data at 
 
 ## Acceptance criteria
 
-- [ ] After a data message from a client and 10 s on a manual clock with nothing sent, the peer sends one empty transport data message on the session's flow (a test).
-- [ ] A packet sent within the 10 s, or a keepalive received and not data, schedules none (tests).
-- [ ] The timer ends with the session and with `EndSessions` (a test); no timer leaks past the tunnel's disposal.
-- [ ] The library stays at 100% line and branch coverage, and `dotnet build -warnaserror` is clean.
+- [x] After a data message from a client and 10 s on a manual clock with nothing sent, the peer sends one empty transport data message on the session's flow (a test).
+- [x] A packet sent within the 10 s, or a keepalive received and not data, schedules none (tests).
+- [x] The timer ends with the session and with `EndSessions` (a test); no timer leaks past the tunnel's disposal.
+- [x] The library stays at 100% line and branch coverage, and `dotnet build -warnaserror` is clean.
 
 ## Notes
 

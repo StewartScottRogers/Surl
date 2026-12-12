@@ -12,6 +12,9 @@ internal sealed class ManualTimeProvider : TimeProvider
     private readonly List<ManualTimer> timers = [];
     private long now;
 
+    /// <summary>The timers created and not yet disposed.</summary>
+    public int TimerCount => timers.Count;
+
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
     public override long GetTimestamp() => now;

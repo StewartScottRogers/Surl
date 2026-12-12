@@ -22,8 +22,11 @@ What is here so far is the handshake (BL-2706), transport data, cookies and sess
   packet is a keepalive: it confirms the key and is not handed on. The first authenticated message confirms a session's key and publishes a
   `TunnelSessionEvent` (`established`, or `rekeyed` when it replaces a confirmed session, which stays as the previous one); confirming drops the
   client's older sessions (`ended`). `SendPacketAsync` pads, seals and sends on the flow of the session's last authenticated datagram.
-  A session is forgotten at `REJECT_AFTER_TIME` (180 s) on the injected clock, swept whenever a datagram arrives or a packet is sent; no timer runs.
-  Not here yet: the passive keepalive (a keepalive 10 s after receiving data with nothing to send) and the `refuse-login` fault's
+  A session is forgotten at `REJECT_AFTER_TIME` (180 s) on the injected clock, swept whenever a datagram arrives or a packet is sent.
+  The one timer is the passive keepalive (BL-2842, whitepaper section 6.5, KEEPALIVE_TIMEOUT 10 s): a data message (not an empty one) arms a timer on the exchange's TimeProvider unless one runs;
+  any packet actually sent cancels it; when it fires with nothing sent, SendKeepaliveAsync sends one empty transport message on the session's flow (counted in the TunnelSessionEvent's PacketsSent, no event of its own). It is not
+  resent until data arrives again, and WireGuardSession.End (session removed, expired, evicted or EndSessions) disposes it, so none outlives the tunnel.
+  Not here yet: the `refuse-login` fault's
   `mode=cookie` (`FaultRule` has no `mode` yet).
 - Faults on transport data (BL-2711): `ReceiveTransportAsync` and `SendPacketAsync` ask the fault plan at `FaultStage.Command` with the command
   `receive` or `send` (`WireGuardProtocolServer.ReceiveCommand`, `SendCommand`) through `CommandStageFaults`: a `delay` rule holds the datagram on

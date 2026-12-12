@@ -329,6 +329,11 @@ public sealed class WireGuardLossyFetchTests
             {
                 ulong messageCounter = BinaryPrimitives.ReadUInt64LittleEndian(message.AsSpan(8));
                 byte[] padded = TestAead.OpenCounter(keys!.ReceiveKey, messageCounter, message[16..])!;
+                if (padded.Length == 0)
+                {
+                    continue; // the peer's passive keepalive (whitepaper section 6.5): nothing for the TCP
+                }
+
                 byte[] packet = padded[..BinaryPrimitives.ReadUInt16BigEndian(padded.AsSpan(2))];
                 sends.AddRange(Take(TunnelClient.ParseSegment(packet)));
             }
