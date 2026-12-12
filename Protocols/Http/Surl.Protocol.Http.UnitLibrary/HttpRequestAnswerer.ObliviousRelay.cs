@@ -145,7 +145,7 @@ internal sealed partial class HttpRequestAnswerer
         IConnection connection;
         try
         {
-            connection = await relay.Connector.ConnectAsync(relay.GatewayHost, relay.GatewayPort, relay.GatewayTimeout, cancellationToken);
+            connection = await relay.ConnectAsync(cancellationToken);
         }
         catch (OriginConnectionException connectionFailure)
         {
