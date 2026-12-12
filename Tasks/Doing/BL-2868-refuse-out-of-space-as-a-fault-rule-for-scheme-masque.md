@@ -29,3 +29,4 @@ Found by BL-2796: the MASQUE proxy has no store, so an `out-of-space` rule never
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.

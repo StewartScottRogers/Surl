@@ -35,3 +35,4 @@ Oracle: specification (ADR-0083): gRPC's `doc/PROTOCOL-WEB.md`. Test bytes are w
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
