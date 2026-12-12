@@ -14,7 +14,8 @@ namespace Surl.Composition;
 /// <summary>The keys the Privacy Pass key files hold, read before the lock (ADR-0224 decision 3).</summary>
 /// <param name="IssuerKey">The issuer's private key from <c>--privacy-pass-key</c>, or <see langword="null"/>.</param>
 /// <param name="TokenKey">The trusted token key from <c>--privacy-pass-token-key</c>, or <see langword="null"/>.</param>
-internal sealed record PrivacyPassStartKeys(BlindRsaPrivateKey? IssuerKey, TokenKey? TokenKey);
+/// <param name="VoprfKey">The type 1 issuer key from <c>--privacy-pass-voprf-key</c>, or <see langword="null"/>.</param>
+internal sealed record PrivacyPassStartKeys(BlindRsaPrivateKey? IssuerKey, TokenKey? TokenKey, VoprfIssuerKey? VoprfKey = null);
 
 /// <summary>What <see cref="PrivacyPassComposition.Compose"/> makes: the issuer and the origin, each <see langword="null"/> when not asked for.</summary>
 /// <param name="Issuer">The issuer endpoint.</param>
@@ -53,9 +54,26 @@ internal static class PrivacyPassComposition
             return (null, SurlExitCode.CouldNotReadFile, tokenKeyFailure);
         }
 
-        return issuerKey is null && tokenKey is null
+        var (voprfKey, voprfFailure) = ReadOne(commandLine.PrivacyPassVoprfKeyFile, readFile, TryReadVoprfKey, "type 1 key file {0} must hold one 48-byte secret key as 96 hexadecimal digits");
+        if (voprfFailure is not null)
+        {
+            return (null, SurlExitCode.CouldNotReadFile, voprfFailure);
+        }
+
+        return issuerKey is null && tokenKey is null && voprfKey is null
             ? (null, SurlExitCode.Ok, null)
-            : (new PrivacyPassStartKeys(issuerKey, tokenKey), SurlExitCode.Ok, null);
+            : (new PrivacyPassStartKeys(issuerKey, tokenKey, voprfKey), SurlExitCode.Ok, null);
+    }
+
+    private static VoprfIssuerKey? TryReadVoprfKey(string text)
+    {
+        var digits = text.Trim();
+        if (digits.Length != 2 * VoprfTokenFormat.ScalarLength || !digits.All(char.IsAsciiHexDigit))
+        {
+            return null;
+        }
+
+        return VoprfIssuerKey.TryFromSecretKey(Convert.FromHexString(digits), out var key) ? key : null;
     }
 
     private static (T? Key, string? Failure) ReadOne<T>(string? path, Func<string, byte[]> readFile, Func<string, T?> parse, string mustHold)
@@ -80,21 +98,31 @@ internal static class PrivacyPassComposition
     /// <returns>The issuer and the origin; <see langword="null"/> for one the line does not ask for.</returns>
     internal static PrivacyPassComposed Compose(SurlCommandLine commandLine, PrivacyPassStartKeys? keys)
     {
-        PrivacyPassIssuerEndpoint? issuer = null;
-        var trusted = keys?.TokenKey;
-        if (commandLine.PrivacyPassIssuer)
-        {
-            var tokenIssuer = new TokenIssuer(keys?.IssuerKey ?? MakeKey(commandLine.PrivacyPassSeed));
-            issuer = new PrivacyPassIssuerEndpoint(tokenIssuer, commandLine.PrivacyPassIssuerPath ?? PrivacyPassIssuerEndpoint.DefaultRequestPath);
-            trusted = tokenIssuer.TokenKey;
-        }
-
+        var (issuer, voprfKey) = commandLine.PrivacyPassIssuer ? ComposeIssuer(commandLine, keys) : (null, null);
+        var trusted = commandLine.PrivacyPassIssuer ? issuer!.Issuer?.TokenKey : keys?.TokenKey;
         var origin = commandLine.RequirePrivateTokenPaths.Count == 0
             ? null
-            : new PrivacyPassOriginRequirement(trusted!, commandLine.RequirePrivateTokenPaths, commandLine.PrivacyPassIssuerName);
+            : new PrivacyPassOriginRequirement(trusted, voprfKey, commandLine.RequirePrivateTokenPaths, commandLine.PrivacyPassIssuerName);
 
         return new PrivacyPassComposed(issuer, origin);
     }
+
+    // Type 2 unless --privacy-pass-type names only type 1; type 1 only when named.
+    private static (PrivacyPassIssuerEndpoint Issuer, VoprfIssuerKey? VoprfKey) ComposeIssuer(SurlCommandLine commandLine, PrivacyPassStartKeys? keys)
+    {
+        var types = commandLine.PrivacyPassTypes;
+        var tokenIssuer = types.Count == 0 || types.Contains(BlindRsaTokenFormat.TokenType) ? new TokenIssuer(keys?.IssuerKey ?? MakeKey(commandLine.PrivacyPassSeed)) : null;
+        var voprfKey = types.Contains(VoprfTokenFormat.TokenType) ? keys?.VoprfKey ?? MakeVoprfKey(commandLine.PrivacyPassSeed) : null;
+        var voprfIssuer = voprfKey is null ? null : new VoprfTokenIssuer(voprfKey, ProofRandom(commandLine.PrivacyPassSeed));
+
+        return (new PrivacyPassIssuerEndpoint(tokenIssuer, voprfIssuer, commandLine.PrivacyPassIssuerPath ?? PrivacyPassIssuerEndpoint.DefaultRequestPath), voprfKey);
+    }
+
+    private static VoprfIssuerKey MakeVoprfKey(long? seed) =>
+        VoprfIssuerKey.Create(seed is { } given ? new SeededPrivacyPassRandom(given, SeededPrivacyPassRandom.VoprfKeyLabel) : new CryptographicPrivacyPassRandom());
+
+    private static IPrivacyPassRandom ProofRandom(long? seed) =>
+        seed is { } given ? new SeededPrivacyPassRandom(given, "voprf-proof") : new CryptographicPrivacyPassRandom();
 
     /// <summary>
     /// Makes the <c>privacy_pass</c> store (ADR-0224 decision 6, BL-2810), held only by an instance that is an issuer or an origin. A seeded
@@ -123,9 +151,18 @@ internal static class PrivacyPassComposition
     /// <param name="keys">What <see cref="ReadKeys"/> read, or <see langword="null"/>.</param>
     /// <returns>The line, or <see langword="null"/> when there is none to write.</returns>
     internal static string? FormatKeyIdLine(PrivacyPassIssuerEndpoint? issuer, PrivacyPassStartKeys? keys) =>
-        issuer is null || keys?.IssuerKey is not null
+        issuer?.Issuer is null || keys?.IssuerKey is not null
             ? null
             : "privacy pass issuer key id " + Convert.ToHexString(issuer.Issuer.TokenKey.KeyId);
+
+    /// <summary>The status line that names the type 1 issuer key's ID, made when that key did not come from a file.</summary>
+    /// <param name="issuer">The issuer endpoint, or <see langword="null"/>.</param>
+    /// <param name="keys">What <see cref="ReadKeys"/> read, or <see langword="null"/>.</param>
+    /// <returns>The line, or <see langword="null"/> when there is none to write.</returns>
+    internal static string? FormatVoprfKeyIdLine(PrivacyPassIssuerEndpoint? issuer, PrivacyPassStartKeys? keys) =>
+        issuer?.VoprfIssuer is null || keys?.VoprfKey is not null
+            ? null
+            : "privacy pass issuer type 1 key id " + Convert.ToHexString(issuer.VoprfIssuer.TokenKey.KeyId);
 
     /// <summary>Writes the <c>--privacy-pass-seed</c> warning, from the info level up.</summary>
     /// <param name="commandLine">The command line.</param>
