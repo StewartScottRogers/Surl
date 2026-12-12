@@ -8,7 +8,7 @@ depends-on: [BL-2745]
 touches: [Cryptography/Surl.Cryptography.BlindRsa.UnitLibrary, Cryptography/Surl.Cryptography.BlindRsa.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2746 — Build RSA blind signatures in Surl.Cryptography.BlindRsa (RFC 9474)
 
@@ -44,3 +44,4 @@ Oracle: specification, RFC 9474 sections 4 and 5, and its Appendix A test vector
 - 2026-12-11: ADR-0224 (BL-2745): also builds seeded 2048-bit RSA key generation (a Miller-Rabin prime search over a caller-supplied byte stream) for `--privacy-pass-seed`; type 2 uses salt length 48, modulus 2048, and the library references nothing. Criterion added.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Built `Surl.Cryptography.BlindRsa` (all four RFC 9474 variants, CRT BlindSign with the section 4.3 check, EMSA-PSS and MGF1 over SHA384, seeded key generation). RFC 9474 Appendix A.1 to A.4 reproduced from the RFC text (rfc-editor.org, read 2026-12-11; note the vectors use a 4096-bit key, not 2048). Measured 100% line, 100% branch, 0 failing members (Measure-CodeQuality.ps1 -Library Surl.Cryptography.BlindRsa.UnitLibrary).
+- 2026-12-11: Doing -> Done. RFC 9474 blind RSA built in Surl.Cryptography.BlindRsa; Appendix A.1-A.4 reproduced; 100% line and branch measured
