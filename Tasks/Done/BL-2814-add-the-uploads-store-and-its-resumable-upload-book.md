@@ -8,7 +8,7 @@ depends-on: [BL-2724]
 touches: [Application/Surl.Composition.Stores.UnitLibrary/ResumableUploadStoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/ResumableUploadStoreRegistrationTests.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/ResumableUploads.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/ResumableUploadState.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/ResumableUploadSnapshot.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/ResumableUploadsBookTests.cs, Application/Surl.Composition.Stores.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2814 — Add the uploads store and its resumable upload book
 
@@ -22,7 +22,7 @@ Source: ADR-0221 (BL-2723), from item 13 of `Z:\repos\Surly\Documentation\Bug-Re
 
 ## Acceptance criteria
 
-- [x] `ResumableUploadStoreRegistration` registers `uploads` with the six operations and their refusals (tests). Composing it only when the opt-in is on is BL-2862.
+- [x] `ResumableUploadStoreRegistration` registers `uploads` with the six operations and their refusals (tests). Composing it only when the opt-in is on is BL-2863.
 - [x] Reset empties, snapshot and restore keep staged bytes, protocol, metadata and expiry instant, and each publishes its `StoreChangedEvent` (tests).
 - [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the libraries stay at 100% line and branch coverage.
 
@@ -35,3 +35,4 @@ The book had no protocol, staged-byte read, snapshot, restore or clear, so BL-28
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 filed this task.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. uploads store registered over the resumable upload book; Stores and Http libraries at 100% line and branch

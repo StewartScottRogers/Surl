@@ -1,5 +1,5 @@
 ---
-id: BL-2862
+id: BL-2863
 title: Compose the uploads store when resumable uploads are on
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-11
 completed:
 ---
-# BL-2862 — Compose the uploads store when resumable uploads are on
+# BL-2863 — Compose the uploads store when resumable uploads are on
 
 ## Goal
 
