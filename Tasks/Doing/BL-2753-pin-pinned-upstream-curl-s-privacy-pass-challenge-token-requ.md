@@ -28,11 +28,13 @@ Oracle: the server is judged by RFC 9577 and RFC 9578 (ADR-0210, ADR-0224). The 
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlRedeemsAPrivateTokenAtSurlTests` holds the cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
-- [ ] Each case checks curl's exit code, the status and the `WWW-Authenticate` value, and the token response finalizes to a valid token in the test.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `UpstreamCurlRedeemsAPrivateTokenAtSurlTests` holds the cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
+- [x] Each case checks curl's exit code, the status and the `WWW-Authenticate` value, and the token response finalizes to a valid token in the test.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
+
+Pinned curl 8.21.0 (win-x64 reference, SHA-256 0E773709...8778) has no Privacy Pass option, so the test builds the token with PrivacyPassTokenRequester and curl carries the bytes. Server started with AdditionalArguments (BL-2751 adds the typed members) and AllowAnonymous, since the issuer path asks the instance login (ADR-0224 decision 3). Cases: challenge, directory, token request (finalizes), 422 for a short body (exit 0, 22 with -f), redemption 200 then replay 401, replay with -f exits 22, token for another path 401.
 
 ## Log
 

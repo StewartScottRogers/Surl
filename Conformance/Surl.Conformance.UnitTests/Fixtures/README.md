@@ -64,3 +64,15 @@ Upstream curl has no Oblivious DoH option; it can only fetch the configs and pos
 | --- | --- | --- |
 | `odoh-configs-get` | `-sS -o NUL http://127.0.0.1:<port>/.well-known/odohconfigs` | `GET /.well-known/odohconfigs`, `Host`, `User-Agent: curl/8.21.0`, `Accept: */*`, no body |
 | `odoh-query-post` | `-sS -o NUL -H "Content-Type: application/oblivious-dns-message" --data-binary @query.bin http://127.0.0.1:<port>/dns-query` | `POST /dns-query`, the same three fields, `Content-Type: application/oblivious-dns-message`, `Content-Length: 64`, the 64 bytes `00` to `3F` of `query.bin` unchanged |
+
+## Privacy Pass request fixtures (BL-2753)
+
+Recorded with `Record-CurlExchange.ps1` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
+Upstream curl has no Privacy Pass option; it can only fetch the challenge and the directory and carry bytes a test made. `UpstreamCurlRedeemsAPrivateTokenAtSurlTests` checks curl sends these heads again, with the host, the token and the body's bytes set aside (the body of `privacy-pass-token-request` is 259 bytes, `0x0002` then `A`s).
+
+| Folder | `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `privacy-pass-challenge-get` | `-sS --http1.1 -i <url>/secret` | `GET /secret`, `User-Agent: curl/8.21.0`, `Accept: */*` |
+| `privacy-pass-directory-get` | `-sS --http1.1 -i <url>/.well-known/private-token-issuer-directory` | the same head for the directory path |
+| `privacy-pass-token-request` | `-sS --http1.1 -i -H "Content-Type: application/private-token-request" --data-binary @request.bin <url>/privacy-pass/token-request` | `POST`, the media type as given, `Content-Length: 259`, no `Expect` |
+| `privacy-pass-redeem` | `-sS --http1.1 -i -H "Authorization: PrivateToken token=TOKENVALUE" <url>/secret` | `GET /secret` with the `Authorization` field as given, last |
