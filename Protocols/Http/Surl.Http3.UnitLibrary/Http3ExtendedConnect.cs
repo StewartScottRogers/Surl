@@ -164,18 +164,50 @@ internal sealed class Http3ExtendedConnect(IReadOnlyList<IHttp3ExtendedConnectHa
             held.RemoveAll(datagram => datagram.SessionId == session.Id);
         }
 
+        // Ending the session starts the refusals of its unread streams; they are awaited once the handler has
+        // returned. When it threw, the exception goes on its way and the refusals finish on their own: each
+        // one catches what it throws, so none is left unobserved.
+        var refusals = Task.CompletedTask;
         try
         {
             await session.Handler.ServeSessionAsync(session, cancellationToken);
         }
         finally
         {
-            lock (gate)
-            {
-                sessions.Remove(session.Id);
-            }
+            refusals = EndSessionAsync(session, cancellationToken);
+        }
 
-            session.End();
+        await refusals;
+    }
+
+    // Removes the session and ends it in one step under the gate, so a stream is either queued before
+    // the end (and refused here) or finds no session (and is refused by HandOverAsync): none is left
+    // waiting on a session nobody reads (BL-2861). Refusing is the handler's, as for any stream naming no open session.
+    private async Task EndSessionAsync(Http3ExtendedConnectSession session, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Http3SessionStream> unread;
+        lock (gate)
+        {
+            sessions.Remove(session.Id);
+            unread = session.End();
+        }
+
+        foreach (var stream in unread)
+        {
+            await RefuseUnreadStreamAsync(session.Handler, stream, cancellationToken);
+        }
+    }
+
+    // One refusal that throws must not stop the others, nor replace what ended the session.
+    private async Task RefuseUnreadStreamAsync(IHttp3ExtendedConnectHandler handler, Http3SessionStream stream, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await handler.ServeStreamWithoutSessionAsync(stream, cancellationToken);
+        }
+        catch (Exception refusalFailed)
+        {
+            log.Note($"Refusing stream {stream.Id}, queued on session {stream.SessionId} when it ended, failed: {refusalFailed.Message}");
         }
     }
 
@@ -195,9 +227,8 @@ internal sealed class Http3ExtendedConnect(IReadOnlyList<IHttp3ExtendedConnectHa
             throw new Http3ConnectionException(Http3ErrorCode.IdError, $"stream {stream.Id} names session {stream.SessionId}, which is not a client-initiated bidirectional stream");
         }
 
-        if (OpenSession(stream.SessionId) is { } session && session.Handler == handler)
+        if (TryDeliverToOpenSession(handler, stream))
         {
-            session.Deliver(stream);
             return;
         }
 
@@ -267,11 +298,18 @@ internal sealed class Http3ExtendedConnect(IReadOnlyList<IHttp3ExtendedConnectHa
         }
     }
 
-    private Http3ExtendedConnectSession? OpenSession(ulong sessionId)
+    // Looks the session up and queues the stream on it under one hold of the gate, which ending a session also takes.
+    private bool TryDeliverToOpenSession(IHttp3ExtendedConnectHandler handler, Http3SessionStream stream)
     {
         lock (gate)
         {
-            return sessions.GetValueOrDefault(sessionId);
+            if (sessions.GetValueOrDefault(stream.SessionId) is not { } session || session.Handler != handler)
+            {
+                return false;
+            }
+
+            session.Deliver(stream);
+            return true;
         }
     }
 

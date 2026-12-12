@@ -71,6 +71,11 @@ Public, what a server uses:
   `CloseConnection` (the whole connection, `CONNECTION_CLOSE` with the handler's code, e.g.
   `WT_REQUIREMENTS_NOT_MET` cast to `Http3ErrorCode`), `IsShuttingDown` and `AddShutdownWrite`
   (a write awaited before `GOAWAY` at shutdown; false once shutdown has begun).
+  A stream for a session that has ended is refused, never left waiting (BL-2861): the session is
+  removed and ended in one step under the connection's gate, so a stream either finds no open session
+  and goes to `ServeStreamWithoutSessionAsync`, or was queued before the end and, still not accepted,
+  is taken off the queue and handed to the same method (WebTransport resets it `WT_SESSION_GONE`,
+  draft-ietf-webtrans-http3-16 section 6). A refusal that throws is logged and does not stop the rest.
 - `Http3SessionStream` - a claimed stream past its header: `Id`, `SessionId`, `Stream`,
   `ReadAsync`, `WriteAsync`, `ResetAsync`, `ResetAtAsync`, `StopSendingAsync`. `Http3Capsule` -
   type and value, with `DatagramType` 0x00.

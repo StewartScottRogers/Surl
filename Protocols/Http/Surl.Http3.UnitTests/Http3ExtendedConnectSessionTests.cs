@@ -189,6 +189,83 @@ public sealed class Http3ExtendedConnectSessionTests
         Assert.AreEqual("data", read);
     }
 
+    // BL-2861. The handler accepts the client's stream, then queues it on its own session again as its last act:
+    // the stream reaches the queue after the handler's work and before the session is removed, which is the window.
+    [TestMethod]
+    public async Task ServeAsync_StreamQueuedWhenTheHandlerReturns_IsRefusedAsOneNamingNoSession()
+    {
+        using var client = new Http3TestQuicClient();
+        UnitTestExtendedConnectHandler? handler = null;
+        var accepted = await OpenSessionAsync(
+            client,
+            async (session, token) =>
+            {
+                var stream = (await session.AcceptStreamAsync(token))!;
+                session.Deliver(stream);
+                return stream;
+            },
+            () => client.Send(4, Convert.FromHexString("4041" + "00" + "70696E67"), fin: true),
+            onHandler: created => handler = created);
+        var refused = await handler!.StreamWithoutSession.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        Assert.AreSame(accepted, refused);
+        Assert.AreEqual(0UL, refused.SessionId);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RefusingAQueuedStreamThrows_LogsItAndEndsTheSessionNormally()
+    {
+        using var client = new Http3TestQuicClient();
+        UnitTestExtendedConnectHandler? handler = null;
+        var session = await OpenSessionAsync(
+            client,
+            async (session, token) =>
+            {
+                session.Deliver((await session.AcceptStreamAsync(token))!);
+                return session;
+            },
+            () => client.Send(4, Convert.FromHexString("4041" + "00" + "70696E67"), fin: true),
+            throwsOnStreamWithoutSession: true,
+            onHandler: created => handler = created);
+        await handler!.StreamWithoutSession.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        Assert.IsNull(await session.AcceptStreamAsync(Token), "The session has ended.");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_SessionHandlerThrows_EndsTheSessionAndResetsItsStreamWithInternalError()
+    {
+        using var client = new Http3TestQuicClient();
+        var handler = new UnitTestExtendedConnectHandler("webtransport-h3", async (session, token) =>
+        {
+            await session.RequestStream.WriteHeadersAsync([new(":status", "200")], endStream: false, token);
+            session.Deliver((await session.AcceptStreamAsync(token))!);
+            throw new InvalidOperationException("the handler failed");
+        });
+        await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token);
+
+        client.Send(0, UnitTestExtendedConnect.Connect(client));
+        await client.UntilAsync(() => client.StreamSent(0).Data.Length > 0, Token);
+        client.Send(4, Convert.FromHexString("4041" + "00" + "70696E67"), fin: true);
+        await handler.StreamWithoutSession.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        await client.UntilAsync(() => client.ResetCode(0) is not null, Token);
+
+        Assert.AreEqual(0x102UL, client.ResetCode(0), "H3_INTERNAL_ERROR (RFC 9114 section 8.1).");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_SessionHandlerThrowsWithNoStreamQueued_ResetsItsStreamWithInternalError()
+    {
+        using var client = new Http3TestQuicClient();
+        var handler = new UnitTestExtendedConnectHandler("webtransport-h3", (_, _) => Task.FromException(new InvalidOperationException("the handler failed")));
+        await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token);
+
+        client.Send(0, UnitTestExtendedConnect.Connect(client));
+        await client.UntilAsync(() => client.ResetCode(0) is not null, Token);
+
+        Assert.AreEqual(0x102UL, client.ResetCode(0), "H3_INTERNAL_ERROR (RFC 9114 section 8.1).");
+    }
+
     [TestMethod]
     public async Task OpenUnidirectionalStreamAsync_HandlerWithAStreamType_WritesTheTypeAndSessionIdFirst()
     {
@@ -480,7 +557,9 @@ public sealed class Http3ExtendedConnectSessionTests
         bool openQpackStreams = true,
         ulong? unidirectionalStreamType = UnitTestExtendedConnectHandler.WebTransportStreamType,
         byte[]? clientSettings = null,
-        string protocol = "webtransport-h3")
+        string protocol = "webtransport-h3",
+        bool throwsOnStreamWithoutSession = false,
+        Action<UnitTestExtendedConnectHandler>? onHandler = null)
     {
         var result = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         var handler = new UnitTestExtendedConnectHandler(protocol, async (session, token) =>
@@ -497,7 +576,9 @@ public sealed class Http3ExtendedConnectSessionTests
         })
         {
             UnidirectionalStreamType = unidirectionalStreamType,
+            ThrowsOnStreamWithoutSession = throwsOnStreamWithoutSession,
         };
+        onHandler?.Invoke(handler);
         await UnitTestExtendedConnect.StartAsync(client, new Http3ServerOptions { ExtendedConnectHandlers = [handler] }, Token, limits, openQpackStreams: openQpackStreams, clientSettings: clientSettings);
 
         client.Send(0, UnitTestExtendedConnect.Connect(client, protocol));

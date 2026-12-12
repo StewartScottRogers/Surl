@@ -29,15 +29,18 @@ Likely fix: close the session's stream queue (mark it ended so later enqueues fa
 
 ## Acceptance criteria
 
-- [ ] A unit test in `Surl.Http3.UnitTests`, driven without timing guesses (no `Task.Delay` used as a wait), delivers a stream for a session after its handler has returned but before it is removed from the table, and asserts the stream is refused with the session-gone code.
-- [ ] A stream queued on a session but not yet read when the session ends is refused the same way, by a test.
-- [ ] `WebTransportSessionDirectoryTests.ServeStreamAsync_StreamNamingAnEndedSession_IsResetWithSessionGone` passes with its first probe refused (its polling may stay).
-- [ ] `Surl.Http3.UnitLibrary` measures 100% line and branch coverage with `Measure-CodeQuality.ps1`, CA1502 at most 10.
-- [ ] The library's `CLAUDE.md` or doc comments say what happens to a stream for an ended session.
+- [x] A unit test in `Surl.Http3.UnitTests`, driven without timing guesses (no `Task.Delay` used as a wait), delivers a stream for a session after its handler has returned but before it is removed from the table, and asserts the stream is refused with the session-gone code.
+- [x] A stream queued on a session but not yet read when the session ends is refused the same way, by a test.
+- [x] `WebTransportSessionDirectoryTests.ServeStreamAsync_StreamNamingAnEndedSession_IsResetWithSessionGone` passes with its first probe refused (its polling may stay).
+- [x] `Surl.Http3.UnitLibrary` measures 100% line and branch coverage with `Measure-CodeQuality.ps1`, CA1502 at most 10.
+- [x] The library's `CLAUDE.md` or doc comments say what happens to a stream for an ended session.
 
 ## Notes
+
+Draft: draft-ietf-webtrans-http3-16 section 6 (Session Termination: WT_SESSION_GONE). Fix: Http3ExtendedConnect removes and ends the session in one step under its gate; Http3ExtendedConnectSession.End() now drains streams queued but unaccepted, and they go to the handler's ServeStreamWithoutSessionAsync (WebTransport resets them WT_SESSION_GONE); HandOverAsync looks up and queues under the same gate, so no stream can land on an ended session. Tests: Http3ExtendedConnectSessionTests (queued-at-return refused, refusal throwing logged, handler throwing with and without a queued stream). Coverage measured: Surl.Http3.UnitLibrary 100% line, 100% branch, 0 failing members (CA1502/CRAP).
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+
