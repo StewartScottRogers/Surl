@@ -31,14 +31,30 @@ ADR-0222, `Surl.Extended.Protocol.DnsQuery`'s ODoH code and its tests agree with
 
 ## Acceptance criteria
 
-- [ ] `## Notes` quotes the RFC 9230 sentences or pseudocode lines that settle each of the three points. Each is quoted verbatim, with its section number and the URL it was read from.
-- [ ] ADR-0222 gains an amendment, "Decided by Claude under Stewart's delegation", that states the right reading of all three points. Decision 2's and decision 3's wording is corrected or marked as amended.
-- [ ] Where the code disagreed, `ObliviousDohConfigs`, `ObliviousDohTarget` or `ObliviousDohPlaintext` is fixed, and `ObliviousDohTestClient` with it. Where it agreed, no production file changes and `## Notes` says so.
-- [ ] `ObliviousDohConfigsTests` pins `key_id` for a fixed public key as a hex constant worked from the RFC's steps. `ObliviousDohTargetTests` pins a sealed response's bytes for fixed inputs and a seeded `SeededObliviousDohRandom`.
-- [ ] The library's `CLAUDE.md` "Oblivious DoH cryptography" paragraph states what the code now does and no longer mentions a deviation.
-- [ ] `dotnet build Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests -warnaserror` is clean, the fast tests pass, and `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.DnsQuery.UnitLibrary` reports 100% line and branch coverage.
+- [x] `## Notes` quotes the RFC 9230 sentences or pseudocode lines that settle each of the three points. Each is quoted verbatim, with its section number and the URL it was read from.
+- [x] ADR-0222 gains an amendment, "Decided by Claude under Stewart's delegation", that states the right reading of all three points. Decision 2's and decision 3's wording is corrected or marked as amended.
+- [x] Where the code disagreed, `ObliviousDohConfigs`, `ObliviousDohTarget` or `ObliviousDohPlaintext` is fixed, and `ObliviousDohTestClient` with it. Where it agreed, no production file changes and `## Notes` says so.
+- [x] `ObliviousDohConfigsTests` pins `key_id` for a fixed public key as a hex constant worked from the RFC's steps. `ObliviousDohTargetTests` pins a sealed response's bytes for fixed inputs and a seeded `SeededObliviousDohRandom`.
+- [x] The library's `CLAUDE.md` "Oblivious DoH cryptography" paragraph states what the code now does and no longer mentions a deviation.
+- [x] `dotnet build Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests -warnaserror` is clean, the fast tests pass, and `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.DnsQuery.UnitLibrary` reports 100% line and branch coverage.
 
 ## Notes
+
+Source: https://www.rfc-editor.org/rfc/rfc9230.txt (read verbatim; errata 7142 is rejected, editorial). No production file changed: all three points already matched the RFC. RFC 9230 has no test vectors.
+
+1. key_id (section 6.1): "This is computed as Expand(Extract("", config), "odoh key id", Nh), where config is the ObliviousDoHConfigContents structure and Extract, Expand, and Nh are as specified by the HPKE cipher suite KDF corresponding to config.kdf_id." Code right (contents).
+2. Response salt (section 6.2, derive_secrets): "salt = Q_plain || len(resp_nonce) || resp_nonce". Width of len: section 7, "len(key_id) outputs the length of key_id as a two-byte unsigned integer"; read the same for resp_nonce. Code right (two bytes).
+3. Q_plain (section 6.2): "Q_plain, error = context.Open(aad, ct)" and (section 7 step 1) "Creates an ObliviousDoHQuery structure, carrying the message M and padding, to produce Q_plain." Section 6.1 structure: dns_message<1..2^16-1> and padding<0..2^16-1>. So Q_plain is the whole opened structure. Code right.
+
+ADR-0222 Amendment 1 records this; decision 2 marked amended. Tests added: ComputeKeyId hex constant (worked separately in PowerShell with HMAC-SHA256; the whole-config variant gives a different value), and SealResponse pinned message (frozen for fixed keys, query, seed 5; its derivation is cross-checked by the existing independent-derivation test). Coverage measured: DnsQuery.UnitLibrary 100% line, 100% branch, CA1502 clean.
+
+Source: https://www.rfc-editor.org/rfc/rfc9230.txt (read verbatim; errata 7142 is rejected, editorial). No production file changed: all three points already matched the RFC. RFC 9230 has no test vectors.
+
+1. key_id (section 6.1): "This is computed as Expand(Extract("", config), "odoh key id", Nh), where config is the ObliviousDoHConfigContents structure and Extract, Expand, and Nh are as specified by the HPKE cipher suite KDF corresponding to config.kdf_id." Code right (contents).
+2. Response salt (section 6.2, derive_secrets): "salt = Q_plain || len(resp_nonce) || resp_nonce". Width of len: section 7, "len(key_id) outputs the length of key_id as a two-byte unsigned integer"; read the same for resp_nonce. Code right (two bytes).
+3. Q_plain (section 6.2): "Q_plain, error = context.Open(aad, ct)" and (section 7 step 1) "Creates an ObliviousDoHQuery structure, carrying the message M and padding, to produce Q_plain." Section 6.1 structure: dns_message<1..2^16-1> and padding<0..2^16-1>. So Q_plain is the whole opened structure. Code right.
+
+ADR-0222 Amendment 1 records this; decision 2 marked amended. Tests added: ComputeKeyId hex constant (worked separately in PowerShell with HMAC-SHA256; the whole-config variant gives a different value), and SealResponse pinned message (frozen for fixed keys, query, seed 5; its derivation is cross-checked by the existing independent-derivation test). Coverage measured: DnsQuery.UnitLibrary 100% line, 100% branch, CA1502 clean.
 
 ## Log
 

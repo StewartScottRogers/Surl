@@ -184,7 +184,8 @@ Oblivious DoH cryptography (BL-2731; ADR-0222; RFC 9230 sections 5, 6 and 8):
 
 - `ObliviousDohConfigs` writes the one configuration the server offers (`Write`: list length, version `0x0001`, length, KEM `0x0020`,
   KDF `0x0001`, AEAD `0x0001`, public key), and `ComputeKeyId` is `Expand(Extract("", contents), "odoh key id", 32)` over the
-  `ObliviousDoHConfigContents` (the RFC text's wording; ADR-0222 said the whole config, a deviation recorded in BL-2731).
+  `ObliviousDoHConfigContents`, as RFC 9230 section 6.1 says (ADR-0222 Amendment 1). The response salt is `Q_plain` (the whole
+  decrypted plaintext structure, padding included) `|| 0x0010 ||` the 16-byte `resp_nonce`.
 - `ObliviousDohMessage` reads (`TryRead`) and writes an `ObliviousDoHMessage`. `ObliviousDohTarget.Open` judges a body in order: no
   message, a short or undecryptable one `OpenFailed`; type not 1 `WrongMessageType`; key id `UnknownKeyId` (before decryption); then
   `BadPadding` and `MalformedDnsMessage`. Named results, never exceptions. `SealResponse` pads the plaintext with zeros to a multiple

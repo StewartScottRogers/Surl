@@ -79,6 +79,32 @@ public sealed class ObliviousDohTargetTests
     }
 
     [TestMethod]
+    public void SealResponse_FixedKeysQueryAndSeed_IsThePinnedMessage()
+    {
+        ObliviousDohTarget target = NewTarget(5);
+        ObliviousDohOpenedQuery query = OpenSealed(target, Plaintext(QueryBytes, []), out _);
+
+        byte[] response = target.SealResponse(query, DnsResponse);
+
+        // Pinned bytes: RFC 7748 section 6.1 keys, Q_plain = the whole structure of section 6.1 with empty padding, seed 5. The header
+        // (type 0x02, key_id = resp_nonce) is checked against the seeded stream; the sealed part is the value the independent
+        // derivation of the test above reproduces, frozen so a change to salt, aad or padding shows here.
+        Assert.AreEqual(
+            "02001086ab318af0a4c3c6d6d42036becdf99401e4409408f8d8f4372027218bea0e10211b32121afcd7712f145451e1b497" +
+            "913262e20d29a5009dc5c6976e7cefaff2650c14b3e2935e62b8adeea4231a1c73e5df5f88369e77008f8c4d77f37f37cc2d" +
+            "65118547f6dc52b8b08ee0829251d5b42f2258a1a40e61182e058a1c503c880e697658e3c48fc7b77a275a86c20d078a0735" +
+            "f94c111387da6985c88e64df696641203795e420f3d4a5aae2bdd1b57ad83590e7664cc6f4b9254936cde5b30754a30b16b1" +
+            "4f88f2b445303319bb972c3d825eb8973aaad9baedac726c9d3e96733dba66c9686c64aedc5a996c8ea4799cade2e8efd9da" +
+            "7410be04f5937c0a969e31234cfacf54150d35d23e421a64c70dc853f9ffe7e36457d78a2152c91b2a77d19b95388e9d8f9d" +
+            "d6994030678c5eadefd6172d0dc07fa97e5d635cd17cf35e136f1ee1576f1721ec1a66e701dd2ec238b0329a219dbfda6272" +
+            "f181747d60af615098a0146cb1bfba0485ce1ec883b1d0b81aaf2998ee090f82233818482998216e974a93858f9945abfe6b" +
+            "aea34a4fbf6756bcd915ca802c70257706c91b395f4d0aa0fb4594f6f06cdaef8b52e1784da54f590b01841a30e13684c707" +
+            "4e96baefd4177f60f8635047847bb24a63fdb8f7f72757dce39040a02ed6b70759066ccd71f2418c89cd63853c9188626d22" +
+            "52d27a86c1",
+            Convert.ToHexStringLower(response));
+    }
+
+    [TestMethod]
     [DataRow(1)]
     [DataRow(100)]
     [DataRow(463)]
