@@ -31,6 +31,7 @@ public sealed class SurlEventContractTests
                 nameof(PrivacyPassEvent),
                 nameof(StoreChangedEvent),
                 nameof(TunnelSessionEvent),
+                nameof(WebSocketSubprotocolEvent),
             },
             names);
     }

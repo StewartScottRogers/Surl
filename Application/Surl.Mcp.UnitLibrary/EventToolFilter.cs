@@ -128,6 +128,7 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
             typeof(ObliviousRequestEvent),
             typeof(PeerRefusedEvent),
             typeof(PrivacyPassEvent),
+            typeof(WebSocketSubprotocolEvent),
         }
         .Select(type => KindNameOf(type.Name))
         .Order(StringComparer.Ordinal)

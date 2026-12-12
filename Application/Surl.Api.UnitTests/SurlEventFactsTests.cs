@@ -28,6 +28,7 @@ public sealed class SurlEventFactsTests
         [new ObliviousRequestEvent(7, "http", "https", "GET", "a.test", "/x", 200), SurlEventKind.ObliviousRequest, 7L],
         [new PeerRefusedEvent("vsock://x", "http", null, PeerRefusedEvent.PeerUnreadable), SurlEventKind.PeerRefused, null],
         [new PrivacyPassEvent(5, PrivacyPassAction.TokenAccepted, "/hello.txt", "AB", string.Empty), SurlEventKind.PrivacyPass, 5L],
+        [new WebSocketSubprotocolEvent(6, "ws", null, WebSocketSubprotocolPhase.Negotiated, "v12.stomp", ["v12.stomp"], string.Empty, string.Empty, string.Empty), SurlEventKind.WebSocketSubprotocol, 6L],
         [new UnknownEvent(), null, null],
     ];
 

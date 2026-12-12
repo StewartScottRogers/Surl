@@ -53,4 +53,7 @@ public enum SurlEventKind
 
     /// <summary>A <see cref="PrivacyPassEvent"/>: a Privacy Pass issuer or origin sent a challenge, issued, accepted or refused a token (ADR-0224).</summary>
     PrivacyPass,
+
+    /// <summary>A <see cref="WebSocketSubprotocolEvent"/>: a WebSocket upgrade chose a subprotocol, or a subprotocol session received or sent a message (ADR-0225).</summary>
+    WebSocketSubprotocol,
 }

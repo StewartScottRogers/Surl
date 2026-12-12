@@ -133,6 +133,18 @@ internal sealed record ControlEventJson
     public string? Action { get; init; }
 
     public string? KeyId { get; init; }
+
+    public string? Subprotocol { get; init; }
+
+    public IReadOnlyList<string>? Offered { get; init; }
+
+    public string? Phase { get; init; }
+
+    public string? MessageType { get; init; }
+
+    public string? MessageId { get; init; }
+
+    public string? Text { get; init; }
 }
 
 /// <summary>The answer to <c>GET /v1/events</c>.</summary>
