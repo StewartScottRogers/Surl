@@ -22,12 +22,14 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] A fetch of a 100 KB file completes byte for byte with every fifth datagram dropped (a test).
-- [ ] A fetch completes with each datagram delayed by 300 ms of the manual clock, and the exchange's recorded timings show the delay (a test).
-- [ ] A `refuse-login` rule makes the initiation unanswered and publishes a refused `LoginJudgedEvent` with `IsRefusedByFault` (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A fetch of a 100 KB file completes byte for byte with every fifth datagram dropped (a test).
+- [x] A fetch completes with each datagram delayed by 300 ms of the manual clock, and the exchange's recorded timings show the delay (a test).
+- [x] A `refuse-login` rule makes the initiation unanswered and publishes a refused `LoginJudgedEvent` with `IsRefusedByFault` (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+WireGuardLossyFetchTests: the tunnel (listener on 10.77.0.1:80), the library initiator, a small client TCP in the test, a thread-safe manual clock stepped by a loop, a seeded one-in-five drop plan and a 300 ms delay plan. The manual clock keeps the wall clock fixed (only timers and timestamps move) so the 180 s session lifetime cannot end a session while a machine-starved thread lags the step loop; that lifetime is BL-2707's to prove. No production defect found.
 
 ## Log
 
