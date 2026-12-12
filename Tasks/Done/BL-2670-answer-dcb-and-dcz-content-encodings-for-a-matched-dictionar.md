@@ -8,7 +8,7 @@ depends-on: [BL-2669, BL-2835]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2670 — Answer dcb and dcz content encodings for a matched dictionary
 
@@ -46,3 +46,4 @@ Built in CompressionDictionaryHandler and CompressionDictionaryCoding; ADR-0214 
 - 2026-12-11: Created.
 - 2026-12-11: Amended by ADR-0214 (BL-2668): see the criteria and Context; the ADR is the design.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. dcz and dcb answers for a matched dictionary with Vary, over HTTP/1.1, HTTP/2 and HTTP/3; ADR-0214 Amendment 2
