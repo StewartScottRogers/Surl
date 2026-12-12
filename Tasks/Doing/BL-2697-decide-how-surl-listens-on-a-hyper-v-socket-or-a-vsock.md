@@ -28,14 +28,14 @@ Oracle: specification (ADR-0210). Pinned upstream curl 8.21.0's `--help all` (re
 
 ## Acceptance criteria
 
-- [ ] `ADR-0218-surl-listens-on-a-hyper-v-socket-or-a-vsock.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
+- [x] `ADR-0218-surl-listens-on-a-hyper-v-socket-or-a-vsock.md` is "Decided by Claude under Stewart's delegation", listed in the README, and decides:
   - the option's name and grammar for both families (planning name `--vm-socket`, for example `hyperv:<vm id>:<service GUID>` and `vsock:<cid>:<port>`);
   - its pairing with listen URLs;
   - the refusals on a platform without the family, with exit codes;
   - whether the Hyper-V service GUID must be registered in the registry first, and that `surl` never writes the registry.
-- [ ] The ADR states who may connect (the host only, a VM only, or any partition) by default, as secure by default requires, and which addresses count as local for `StartServerSafetyCheck`.
-- [ ] The ADR states how tests prove the endpoint's socket address bytes without a VM (a serialization test), and which tests need a real VM and so are `Integration`.
-- [ ] The ADR names the `SurlServerOptions` member, `start_server`'s reach and the `listen-urls` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
+- [x] The ADR states who may connect (the host only, a VM only, or any partition) by default, as secure by default requires, and which addresses count as local for `StartServerSafetyCheck`.
+- [x] The ADR states how tests prove the endpoint's socket address bytes without a VM (a serialization test), and which tests need a real VM and so are `Integration`.
+- [x] The ADR names the `SurlServerOptions` member, `start_server`'s reach and the `listen-urls` `--aihelp` topic. `Documentation/Product/Requirements.md` gains the row.
 
 ## Notes
 
