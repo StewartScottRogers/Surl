@@ -38,3 +38,4 @@ Oracle: specification (ADR-0210): RFC 4918 sections 9.8 and 9.9, and 10.3 (`Dest
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0213 (BL-2650) decided; Destination is mapped through MapRequestPathForCaller; another authority is 502; MOVE is RenameEntry within a share, copy then delete otherwise; dead properties move through the webdav store (BL-2786).
+- 2026-12-11: Backlog -> Doing.

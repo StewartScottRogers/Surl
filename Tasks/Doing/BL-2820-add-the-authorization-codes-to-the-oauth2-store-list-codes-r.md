@@ -35,3 +35,4 @@ ADR-0211 names the store's code operations. Follow it, and BL-2628's hashing and
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

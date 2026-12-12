@@ -34,3 +34,4 @@ Oracle: the seam has no wire format of its own; the TLS it speaks is `Surl.Netwo
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

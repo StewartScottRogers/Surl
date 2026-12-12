@@ -39,3 +39,4 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 sections 4.2 (target paths 
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 decided: the target is on the DoH listener (dns:// with --dns-transport https), POST /dns-query of the oblivious media type; statuses and ObliviousDnsEvent as ADR-0222 decisions 3 and 5. Criteria adjusted. Context: the listener is TLS-only, so tests use the fake listener.
+- 2026-12-11: Backlog -> Doing.
