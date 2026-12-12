@@ -40,3 +40,4 @@ Likely fix: close the session's stream queue (mark it ended so later enqueues fa
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

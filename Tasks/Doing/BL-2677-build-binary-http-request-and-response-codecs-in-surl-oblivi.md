@@ -36,3 +36,4 @@ Oracle: specification (ADR-0210): RFC 9292 sections 3 (format, framing indicator
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decision 1: the library has no HttpRequest or HttpAnswer and no socket; BL-2678 adds its one reference, Surl.Cryptography.Hpke. Its isolation row is empty until then.
+- 2026-12-11: Backlog -> Doing.

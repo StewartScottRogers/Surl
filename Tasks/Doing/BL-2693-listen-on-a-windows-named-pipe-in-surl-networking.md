@@ -37,3 +37,4 @@ Tests: the real-pipe tests are marked `[OSCondition(OperatingSystems.Windows)]`.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.

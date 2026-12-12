@@ -43,3 +43,4 @@ Oracle: specification (ADR-0210), RFC 9842's `dcb` and `dcz` sections. The fixed
 
 - 2026-12-11: Created.
 - 2026-12-11: Amended by ADR-0214 (BL-2668): see the criteria and Context; the ADR is the design.
+- 2026-12-11: Backlog -> Doing.

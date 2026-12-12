@@ -43,3 +43,4 @@ ADR-0222, `Surl.Extended.Protocol.DnsQuery`'s ODoH code and its tests agree with
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Backlog -> Doing.
