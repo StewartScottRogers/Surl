@@ -32,5 +32,30 @@ public static partial class AiHelpExamples
                 "curl -u app:s3cret -d grant_type=client_credentials http://127.0.0.1:<port>/oauth2/token",
                 "curl --oauth2-bearer <token> http://127.0.0.1:<port>/hello.txt",
             ]),
+        Serving(
+            "auth",
+            "For a test: an OpenID Connect provider; read its discovery document and signing keys",
+            ["--oauth2-public-client", "tv", "--oauth2-allow-http", HttpListenUrl],
+            [ListeningOnHttp],
+            ["surl: warning: --oauth2-allow-http: OAuth 2.0 secrets and tokens may travel in clear text on a plain http listener"],
+            [
+                "curl http://127.0.0.1:<port>/.well-known/openid-configuration",
+                "curl http://127.0.0.1:<port>/oauth2/jwks",
+            ]),
+        Serving(
+            "auth",
+            "For a test: a device flow, approved through the control endpoint (the codes differ every run)",
+            ["--oauth2-public-client", "tv", "--oauth2-allow-http", "--control", "http://127.0.0.1:0", "--control-token-file", "token.txt", HttpListenUrl],
+            [ListeningOnHttp, "Control endpoint listening on http://127.0.0.1:<port>/"],
+            [
+                "surl: warning: --oauth2-allow-http: OAuth 2.0 secrets and tokens may travel in clear text on a plain http listener",
+                "surl: warning: --control: a test control endpoint on http://127.0.0.1:<port>/ can change this server's files, mail, messages, accounts and faults",
+            ],
+            [
+                "curl -d client_id=tv http://127.0.0.1:<port>/oauth2/device",
+                "curl -H \"Authorization: Bearer <control-token>\" -H \"Content-Type: application/json\" -d \"{\\\"arguments\\\":{\\\"user_code\\\":\\\"<user_code>\\\",\\\"account\\\":\\\"alice\\\"}}\" http://127.0.0.1:<control-port>/v1/stores/oauth2/operations/approve_device",
+                "curl -d client_id=tv -d grant_type=urn:ietf:params:oauth:grant-type:device_code -d device_code=<device_code> http://127.0.0.1:<port>/oauth2/token",
+            ])
+            with { Precondition = AiHelpExamplePrecondition.ControlTokenFileExists },
     ];
 }

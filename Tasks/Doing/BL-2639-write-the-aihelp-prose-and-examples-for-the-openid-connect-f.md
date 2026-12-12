@@ -30,9 +30,9 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The prose names every OpenID Connect option, each endpoint path, and the `oauth2` store operations (`approve_device` and the others ADR-0211 names).
-- [ ] There is one example for discovery and one for a device flow approved through the control endpoint (ADR-0211 decision 7).
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The prose names every OpenID Connect option, each endpoint path, and the `oauth2` store operations (`approve_device` and the others ADR-0211 names).
+- [x] There is one example for discovery and one for a device flow approved through the control endpoint (ADR-0211 decision 7).
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 

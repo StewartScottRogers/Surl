@@ -34,4 +34,7 @@ public enum AiHelpExamplePrecondition
 
     /// <summary><c>host.key</c> is a <c>--hostkey</c> file holding an RSA private key of 2048 bits.</summary>
     HostKeyFileExists,
+
+    /// <summary><c>token.txt</c> is a <c>--control-token-file</c> whose first line is a token of 32 to 1024 visible ASCII characters.</summary>
+    ControlTokenFileExists,
 }
