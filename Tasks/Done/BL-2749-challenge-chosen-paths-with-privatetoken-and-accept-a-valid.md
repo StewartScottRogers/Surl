@@ -8,7 +8,7 @@ depends-on: [BL-2748]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2749 — Challenge chosen paths with PrivateToken and accept a valid token on the HTTP server
 
@@ -44,3 +44,4 @@ The origin sits in PrivacyPassOriginHandler (outside the directory handler, insi
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0224 (BL-2745): the challenge is a function of the request: `issuer_name` the Host authority in lower case (or `--privacy-pass-issuer-name`), `redemption_context` the SHA-256 of the path, `origin_info` the Host without port; the `401` is `WWW-Authenticate: PrivateToken challenge=<b64url>, token-key=<b64url>` with `Cache-Control: no-store`, text `private token required`, and the same for every refusal (reasons `malformed`, `wrong-type`, `unknown-key`, `wrong-challenge`, `bad-signature`, `already-spent` go to the event only, BL-2810). A path ending in `/` covers everything beneath it. The spent set is a class with a 100,000 cap; a valid token at the cap is `503` `private token memory full` and not served. The handler is after the faults and before the routes, chosen paths are exempt from `-u`, and the same handler is added in HTTP/3. `Authorization: PrivateToken` is redacted in the exchange log and trace dumps as `Bearer` is (ADR-0182). The store and event are BL-2810.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A chosen path answers 401 with a PrivateToken challenge and serves a valid unspent token over HTTP/1.1, HTTP/2 and HTTP/3 (PrivacyPassOriginRequirement; options are BL-2750, event BL-2810)
