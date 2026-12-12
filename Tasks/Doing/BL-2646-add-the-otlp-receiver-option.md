@@ -37,3 +37,4 @@ The option row carries its `OptionHelp` and argument type. The receiver is wired
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: the option is a flag (the listen URL is the usual positional one) with a separate `--otlp-path-prefix`; no warning is written; see decision 2.
+- 2026-12-12: Backlog -> Doing.

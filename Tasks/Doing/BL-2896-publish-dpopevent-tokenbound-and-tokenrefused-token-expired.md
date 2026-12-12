@@ -30,3 +30,4 @@ ADR-0223 decisions 5 and 7. BL-2823 defined `DpopEvent.TokenBound` and published
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.

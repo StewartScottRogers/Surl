@@ -35,3 +35,4 @@ Oracle: the codings are judged by RFC 9842 (ADR-0210, ADR-0214). The requests ar
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.

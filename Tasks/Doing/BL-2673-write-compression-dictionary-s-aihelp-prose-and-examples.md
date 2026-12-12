@@ -37,3 +37,4 @@ curl -H "Available-Dictionary: :<base64 sha-256>:" -H "Accept-Encoding: dcz" -o 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
