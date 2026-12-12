@@ -4,7 +4,7 @@ title: Prove an HTTP/3 fetch through the MASQUE proxy to Surl's HTTP/3 server in
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2690, BL-2797]
+depends-on: [BL-2690, BL-2797, BL-2894]
 touches: [Application/Surl.Api.UnitTests/MasqueProxyApiTests.cs, Application/Surl.Mcp.UnitTests/MasqueProxyMcpTests.cs]
 requirement: none
 created: 2026-12-11
@@ -29,7 +29,10 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 ## Notes
 
+Lane finding 2026-12-12: no criterion can be met yet. Surl.Quic has only a server side; the only QUIC/HTTP/3 clients are internal test classes inside other test projects (Http3TestQuicClient in Surl.Http3.UnitTests, copies in the Masque, Http and Quic test projects), unreachable from Surl.Api.UnitTests and Surl.Mcp.UnitTests, and the Api tests so far use a fake listener factory that delivers no datagram flow. A client in each test project is more than one task, so BL-2894 files a shared test-only client (with the nested CONNECT-UDP case). CONNECT-UDP does not need BL-2883 (CONNECT-IP only). Nothing ticked.
+
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Blocked. Waiting for BL-2894 (a shared test-only QUIC/HTTP/3 client the Api and Mcp test projects can use); no Api or Mcp test can speak QUIC today
