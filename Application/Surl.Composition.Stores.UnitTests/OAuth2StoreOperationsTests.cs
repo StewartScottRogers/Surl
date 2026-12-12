@@ -82,6 +82,46 @@ public sealed class OAuth2StoreOperationsTests
     }
 
     [TestMethod]
+    public async Task RunOperationAsync_IssueTokenWithAJkt_BindsTheTokenToThatKeyAndListsTheThumbprintButNotTheValue()
+    {
+        await using var instance = Create(out var provider, out _);
+        var thumbprint = "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs";
+
+        await RunAsync(instance, "issue_token", ("client", "app"), ("value", TokenValue), ("jkt", thumbprint));
+        var listed = await RunAsync(instance, "list_tokens");
+
+        Assert.AreEqual(thumbprint, provider.KeyThumbprintOf(System.Text.Encoding.Latin1.GetBytes(TokenValue)));
+        CollectionAssert.Contains(listed.Written, "jkt=" + thumbprint);
+        Assert.IsFalse(listed.Written.Any(line => line.Contains(TokenValue, StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task RunOperationAsync_IssueTokenWithARandomValueAndAJkt_BindsTheIssuedToken()
+    {
+        await using var instance = Create(out _, out _);
+        var thumbprint = "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs";
+
+        await RunAsync(instance, "issue_token", ("client", "app"), ("jkt", thumbprint));
+        var listed = await RunAsync(instance, "list_tokens");
+
+        CollectionAssert.Contains(listed.Written, "jkt=" + thumbprint);
+    }
+
+    [TestMethod]
+    [DataRow("short")]
+    [DataRow("NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9X=")]
+    [DataRow("NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xss")]
+    public async Task RunOperationAsync_IssueTokenWithAJktThatIsNoThumbprint_IsRefused(string jkt)
+    {
+        await using var instance = Create(out _, out _);
+
+        var refusal = await Assert.ThrowsExactlyAsync<StoreOperationRefusedException>(
+            () => RunAsync(instance, "issue_token", ("client", "app"), ("jkt", jkt)));
+
+        Assert.AreEqual("jkt must be 43 base64url characters, an RFC 7638 SHA-256 thumbprint.", refusal.Message);
+    }
+
+    [TestMethod]
     public async Task RunOperationAsync_IssueTokenWithAValue_IsAcceptedAndListedByIdOnly()
     {
         await using var instance = Create(out var provider, out _);

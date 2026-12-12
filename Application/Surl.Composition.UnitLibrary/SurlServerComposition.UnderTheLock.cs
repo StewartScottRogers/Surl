@@ -97,6 +97,7 @@ public static partial class SurlServerComposition
             ? new SeededIdentifierRandom(seed).ForServer
             : _ => CryptographicIdentifierRandom.Instance;
         var webDavState = WebDavComposition.ComposeState(commandLine, seams.TimeProvider, identifiersForServer);
+        var dpop = DpopComposition.Compose(commandLine, seams.TimeProvider);
         var services = new ComposedProtocolServices(
             contentStore,
             loaded.State,
@@ -118,10 +119,10 @@ public static partial class SurlServerComposition
             Cookies = commandLine.Cookies,
             ResponseHeaders = ComposeResponseHeaders(commandLine),
             OpenIdProvider = OAuth2Composition.Compose(
-                commandLine, seams.TimeProvider, authentication.OAuth2SigningKey, authentication.Policy.Settings.Accounts),
+                commandLine, seams.TimeProvider, authentication.OAuth2SigningKey, authentication.Policy.Settings.Accounts, dpop?.TokenEndpointBinding),
             WebDavState = webDavState,
             WebDav = WebDavComposition.Compose(commandLine, contentStore, webDavState),
-            Dpop = DpopComposition.Compose(commandLine, seams.TimeProvider),
+            Dpop = dpop,
             PrivacyPassIssuer = privacyPass.Issuer,
             PrivacyPassOrigin = privacyPass.Origin,
             ObliviousGateway = obliviousGateway,

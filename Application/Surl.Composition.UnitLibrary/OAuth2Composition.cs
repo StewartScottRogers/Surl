@@ -43,9 +43,10 @@ internal static class OAuth2Composition
     /// <param name="timeProvider">The clock every token expiry comes from.</param>
     /// <param name="signingKey">The key <see cref="ReadStartInputs"/> read, or <see langword="null"/> for one made at start.</param>
     /// <param name="accounts">The account book the users log in with.</param>
+    /// <param name="dpop">What turns on DPoP-bound tokens at the token endpoint (ADR-0223 decision 5), when <c>--dpop-required</c> is given.</param>
     /// <returns>The provider, or <see langword="null"/> when no <c>--oauth2-client</c> or <c>--oauth2-public-client</c> was given.</returns>
     internal static OpenIdProviderHost? Compose(
-        SurlCommandLine commandLine, TimeProvider timeProvider, OAuth2SigningKey? signingKey, AccountBook accounts)
+        SurlCommandLine commandLine, TimeProvider timeProvider, OAuth2SigningKey? signingKey, AccountBook accounts, OAuth2DpopBinding? dpop = null)
     {
         if (commandLine.OAuth2Clients.Count == 0 && commandLine.OAuth2PublicClients.Count == 0)
         {
@@ -57,12 +58,12 @@ internal static class OAuth2Composition
         var tokens = new OAuth2TokenBook(timeProvider, random);
         if (!IsOpenIdConnectOn(commandLine))
         {
-            var endpoint = new ClientCredentialsTokenEndpoint(clients, tokens, commandLine.OAuth2TokenLifetimeSeconds);
+            var endpoint = new ClientCredentialsTokenEndpoint(clients, tokens, commandLine.OAuth2TokenLifetimeSeconds, dpop: dpop);
 
             return new OpenIdProviderHost(endpoint, tokens, commandLine.OAuth2TokenPath, random);
         }
 
-        return ComposeOpenIdConnect(commandLine, timeProvider, signingKey, accounts, random, clients, tokens);
+        return ComposeOpenIdConnect(commandLine, timeProvider, signingKey, accounts, random, clients, tokens, dpop);
     }
 
     /// <summary>
@@ -156,7 +157,8 @@ internal static class OAuth2Composition
         AccountBook accounts,
         IProviderRandom random,
         OAuth2ClientBook clients,
-        OAuth2TokenBook tokens)
+        OAuth2TokenBook tokens,
+        OAuth2DpopBinding? dpop)
     {
         var jwtIssuer = new OAuth2JwtIssuer(timeProvider, random, signingKey);
         var accessTokenIssuer = commandLine.OAuth2TokenFormat == OAuth2TokenFormat.Jwt ? jwtIssuer : null;
@@ -165,7 +167,7 @@ internal static class OAuth2Composition
             timeProvider, random, commandLine.OAuth2RefreshLifetimeSeconds ?? OAuth2RefreshTokenBook.DefaultLifetimeSeconds);
         var devices = new OAuth2DeviceCodeBook(timeProvider, random);
         var endpoint = new ClientCredentialsTokenEndpoint(
-            clients, tokens, commandLine.OAuth2TokenLifetimeSeconds, accessTokenIssuer, codes, jwtIssuer, devices, refreshTokens);
+            clients, tokens, commandLine.OAuth2TokenLifetimeSeconds, accessTokenIssuer, codes, jwtIssuer, devices, refreshTokens, dpop);
         var authorization = new OAuth2AuthorizationEndpoint(
             clients,
             codes,

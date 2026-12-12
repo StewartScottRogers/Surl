@@ -47,6 +47,46 @@ public sealed partial class SurlServerCompositionTests
         Assert.IsFalse(fields.Any(field => field.Contains("DPoP", StringComparison.Ordinal)));
     }
 
+    [TestMethod]
+    public async Task ComposeAsync_HttpWithDpopRequiredAndAnOAuth2Client_IssuesADpopBoundTokenForAProofAndABearerOneForNone()
+    {
+        using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+
+        var bound = await ReplyToOneAuthenticatedHttpRequestAsync(TokenRequest(Proof(key)), "--dpop-required", "--oauth2-client", "app:s3cret", "--oauth2-allow-http");
+        var unbound = await ReplyToOneAuthenticatedHttpRequestAsync(TokenRequest(null), "--dpop-required", "--oauth2-client", "app:s3cret", "--oauth2-allow-http");
+
+        StringAssert.Contains(bound, "\"token_type\":\"DPoP\"");
+        StringAssert.Contains(unbound, "\"token_type\":\"Bearer\"");
+    }
+
+    [TestMethod]
+    public async Task ComposeAsync_HttpWithoutDpopRequiredAndAnOAuth2Client_IgnoresTheDpopHeaderOfATokenRequest()
+    {
+        using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+
+        var reply = await ReplyToOneAuthenticatedHttpRequestAsync(TokenRequest(Proof(key)), "--oauth2-client", "app:s3cret", "--oauth2-allow-http");
+
+        StringAssert.Contains(reply, "\"token_type\":\"Bearer\"");
+    }
+
+    private static string TokenRequest(string? proof)
+    {
+        const string body = "grant_type=client_credentials";
+
+        return "POST /oauth2/token HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Basic YXBwOnMzY3JldA==\r\nContent-Type: application/x-www-form-urlencoded\r\n"
+            + "Content-Length: " + body.Length + "\r\n" + (proof is null ? string.Empty : "DPoP: " + proof + "\r\n") + "Connection: close\r\n\r\n" + body;
+    }
+
+    private static string Proof(System.Security.Cryptography.ECDsa key)
+    {
+        var claims = $"{{\"jti\":\"j1\",\"htm\":\"POST\",\"htu\":\"http://127.0.0.1/oauth2/token\",\"iat\":{new DateTimeOffset(2026, 11, 11, 10, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds()}}}";
+        var header = "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":" + Surl.Jose.JsonWebKey.FromEcdsa(key).ToJson() + "}";
+        var input = Surl.Jose.Base64Url.Encode(Encoding.UTF8.GetBytes(header)) + "." + Surl.Jose.Base64Url.Encode(Encoding.UTF8.GetBytes(claims));
+        var signature = key.SignData(Encoding.ASCII.GetBytes(input), System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+
+        return input + "." + Surl.Jose.Base64Url.Encode(signature);
+    }
+
     private async Task<string> ReplyToOneAuthenticatedHttpRequestAsync(string request, params string[] options)
     {
         var connection = new FakeConnection(Encoding.ASCII.GetBytes(request));
