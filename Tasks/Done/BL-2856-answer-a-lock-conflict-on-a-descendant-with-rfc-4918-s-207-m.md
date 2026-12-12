@@ -8,7 +8,7 @@ depends-on: [BL-2660]
 touches: [Protocols/Http/Surl.WebDav.UnitLibrary, Protocols/Http/Surl.WebDav.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2856 — Answer a lock conflict on a descendant with RFC 4918's 207 multistatus instead of a plain 423
 
@@ -60,3 +60,4 @@ MOVE/COPY (BL-2658): the guard flag suits a `MOVE` source (section 9.9.4 also al
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. LOCK on a folder with a locked descendant and DELETE of a folder holding a locked member answer RFC 4918's 207 (423 per locked descendant, 424 for the LOCK Request-URI) instead of a plain 423
