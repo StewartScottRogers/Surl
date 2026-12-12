@@ -105,7 +105,7 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
         {
             // CONNECT and STOMP have no receipt ("CONNECT or STOMP Frame"), so the ERROR names none.
             var receipt = frame.Command is "CONNECT" or "STOMP" ? null : frame.Header("receipt");
-            await FailAsync(StompErrors.Frame(violation.ErrorMessage, violation.Message, receipt, violation.ExtraHeaders), ProtocolErrorClose);
+            await FailAsync(StompErrors.Frame(violation.ErrorMessage, violation.Detail, receipt, violation.ExtraHeaders), ProtocolErrorClose);
         }
     }
 

@@ -10,6 +10,9 @@ namespace Surl.WebSocketSubprotocol.Stomp;
 internal sealed class StompViolationException(string message, string detail, IReadOnlyList<KeyValuePair<string, string>>? extraHeaders = null)
     : Exception(detail)
 {
+    /// <summary>What the client did, a fixed text written for the peer; the <c>ERROR</c>'s body.</summary>
+    public string Detail { get; } = detail;
+
     /// <summary>The <c>ERROR</c>'s <c>message</c> header.</summary>
     public string ErrorMessage { get; } = message;
 
