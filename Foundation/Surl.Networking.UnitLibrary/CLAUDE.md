@@ -113,7 +113,9 @@ protocol server.
   (fast-tested everywhere) refuses a Hyper-V socket off Windows and a vsock off Linux (`VmSocketUnsupported`; an
   internal overload takes `isWindows`, `isLinux` and the socket factory), maps a failed create or bind to
   `VmSocketFamilyUnavailable`, `AddressInUse`, or, for Hyper-V, `VmSocketServiceNotRegistered` whatever the exact error,
-  and closes unanswered the connection of any peer but the VM an endpoint names by GUID (or of a peer it cannot read).
+  and closes unanswered the connection of any peer but the VM an endpoint names by GUID (or of a peer it cannot read),
+  reporting each through `IConnectionListener.ReportRefusedPeersTo`, which the serving engine turns into a `PeerRefusedEvent`
+  (`wrong-virtual-machine` or `peer-unreadable`; ADR-0218 amendment 1; BL-2865); the internal `ReadPeersWith` lets the fast tests give it a peer.
   Each remote end point is a `VmSocketPeer`. The connection limits are the serving engine's. Only the real Hyper-V
   tests are Windows-only and are Inconclusive where the family or service is unavailable; the vsock tests on Linux (`VmSocketConnectionListenerTests`, `[OSCondition(OperatingSystems.Linux)]`) are Inconclusive when the bind is refused `VmSocketFamilyUnavailable` or `AddressNotAvailable`: the BCL's native socket shim does not know `AF_VSOCK` 40 and refuses it (BL-2867), and a kernel without `vsock_loopback` cannot assign the local CID.
 - `SocketListenerFactory` (public) - implements `IListenerFactory` by delegating

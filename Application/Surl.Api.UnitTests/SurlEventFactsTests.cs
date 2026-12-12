@@ -26,6 +26,7 @@ public sealed class SurlEventFactsTests
         [new ObliviousDnsEvent(7, ObliviousDnsEvent.Target, "a.test", "A", "NOERROR", null, null, 200), SurlEventKind.ObliviousDns, 7L],
         [new ClientHintRuleAppliedEvent(9, "http", "/", 1, "f", "v", "/a"), SurlEventKind.ClientHintRuleApplied, 9L],
         [new ObliviousRequestEvent(7, "http", "https", "GET", "a.test", "/x", 200), SurlEventKind.ObliviousRequest, 7L],
+        [new PeerRefusedEvent("vsock://x", "http", null, PeerRefusedEvent.PeerUnreadable), SurlEventKind.PeerRefused, null],
         [new UnknownEvent(), null, null],
     ];
 

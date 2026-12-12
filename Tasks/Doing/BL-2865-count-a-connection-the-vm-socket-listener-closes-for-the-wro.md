@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Foundation/Surl.Networking.UnitLibrary/VmSocketConnectionListener.cs, Foundation/Surl.Networking.UnitTests]
+touches: [Foundation/Surl.Networking.UnitLibrary/VmSocketConnectionListener.cs, Foundation/Surl.Networking.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Core.UnitLibrary, Application/Surl.Api, Application/Surl.Control.UnitLibrary, Application/Surl.Mcp.UnitLibrary]
 requirement: none
 created: 2026-12-11
 completed:
@@ -24,11 +24,11 @@ No refused-connection event type exists in `Surl.Protocol.Abstractions` today (s
 
 ## Acceptance criteria
 
-- [ ] A fast test on every OS drives `VmSocketConnectionListener` through its injected socket seam with a peer whose VM id differs from the listen URL's, and asserts one refused-connection event naming the peer (`VmSocketPeer`) and the reason, and that the connection was closed unanswered.
-- [ ] A peer whose address cannot be read is refused the same way, with its own reason.
-- [ ] A listen URL that accepts every partition publishes no refusal for any VM id.
-- [ ] `Surl.Networking.UnitLibrary` (and any library the change touches) measures 100% line and branch with `Measure-CodeQuality.ps1`, CA1502 at most 10.
-- [ ] ADR-0218 and `Surl.Networking`'s `CLAUDE.md` name the event that carries the refusal.
+- [x] A fast test on every OS drives `VmSocketConnectionListener` through its injected socket seam with a peer whose VM id differs from the listen URL's, and asserts one refused-connection event naming the peer (`VmSocketPeer`) and the reason, and that the connection was closed unanswered.
+- [x] A peer whose address cannot be read is refused the same way, with its own reason.
+- [x] A listen URL that accepts every partition publishes no refusal for any VM id.
+- [x] `Surl.Networking.UnitLibrary` (and any library the change touches) measures 100% line and branch with `Measure-CodeQuality.ps1`, CA1502 at most 10.
+- [x] ADR-0218 and `Surl.Networking`'s `CLAUDE.md` name the event that carries the refusal.
 
 ## Notes
 

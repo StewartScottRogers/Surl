@@ -11,6 +11,7 @@ internal sealed class FakeConnectionListener(ListenUrl listenUrl) : IConnectionL
 {
     private readonly Channel<Func<IConnection>> arrivals = Channel.CreateUnbounded<Func<IConnection>>();
     private readonly TaskCompletionSource disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<Action<EndPoint?, string>> refusalReport = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int acceptCalls;
 
     public ListenUrl ListenUrl { get; } = listenUrl;
@@ -27,6 +28,13 @@ internal sealed class FakeConnectionListener(ListenUrl listenUrl) : IConnectionL
     public int AcceptCalls => Volatile.Read(ref acceptCalls);
 
     public void Connect(IConnection connection) => arrivals.Writer.TryWrite(() => connection);
+
+    /// <summary>
+    /// Completes with the report the engine gave the listener for the peers it refuses.
+    /// </summary>
+    public Task<Action<EndPoint?, string>> WhenAskedToReportRefusals => refusalReport.Task;
+
+    public void ReportRefusedPeersTo(Action<EndPoint?, string> report) => refusalReport.TrySetResult(report);
 
     public void FailNextAccept(Exception exception) => arrivals.Writer.TryWrite(() => throw exception);
 
