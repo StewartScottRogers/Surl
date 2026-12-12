@@ -26,10 +26,10 @@ This is help text only: no option, store or behaviour changes.
 
 ## Acceptance criteria
 
-- [ ] The `add_route` paragraph in `AiHelpProse.Http.cs` names the new argument and states its grammar, its status range, its limit and that HTTP/1.0 requests get none, as the ADR-0201 amendment says.
-- [ ] `AiHelpExamples.Http.cs` has one example that seeds a route with a `103` interim response and shows the curl line.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, and every page stays within the width `HelpLayoutTests` enforces.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The `add_route` paragraph in `AiHelpProse.Http.cs` names the new argument and states its grammar, its status range, its limit and that HTTP/1.0 requests get none, as the ADR-0201 amendment says.
+- [x] `AiHelpExamples.Http.cs` has one example that seeds a route with a `103` interim response and shows the curl line.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, and every page stays within the width `HelpLayoutTests` enforces.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 

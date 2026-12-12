@@ -57,6 +57,18 @@ public static partial class AiHelpExamples
             ["curl -i http://127.0.0.1:<port>/api/items"]),
         Serving(
             "http",
+            "For a test: send a 103 Early Hints before the answer",
+            [
+                "--allow-anonymous",
+                "--seed",
+                "routes:add_route;method=GET;path=/p;status=200;body=hello;interim=103%0ALink: </s.css>%3B rel%3Dpreload",
+                HttpListenUrl,
+            ],
+            [ListeningOnHttp],
+            ["surl: warning: --allow-anonymous: most requests and logins are accepted without checking credentials (see surl --help --allow-anonymous)"],
+            ["curl -sS -i http://127.0.0.1:<port>/p"]),
+        Serving(
+            "http",
             "For a test: add Structured Fields to every answer",
             ["--add-header", "*=Cache-Status: surl; hit", "--add-header", "*=Priority: u=2, i", HttpListenUrl],
             [ListeningOnHttp],
