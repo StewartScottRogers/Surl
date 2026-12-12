@@ -8,7 +8,7 @@ depends-on: [BL-2827]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Http.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2828 — Describe add_route's interim argument in surl --aihelp http
 
@@ -38,3 +38,4 @@ This is help text only: no option, store or behaviour changes.
 - 2026-12-11: Created.
 - 2026-12-12: BL-2825's ADR-0201 amendment fixes the design: argument `interim` (Text; status line then Name: value lines, blank line between responses; 100-199 except 101; at most 8 responses, 16 fields, 8192 characters; connection and framing fields refused; none to HTTP/1.0). Read it before starting.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. surl --aihelp http describes add_route's interim argument and runs a 103 Early Hints example
