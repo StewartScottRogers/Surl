@@ -16,7 +16,7 @@
   table (three rows; decision 2).
 - **Acted on by:** BL-2764 (the seam and the negotiation), BL-2765 (`graphql-transport-ws`), BL-2766 (`wamp.2.json`), BL-2767
   (`v12.stomp`), BL-2768 (the option), BL-2769 (the in-process hosts), BL-2770 (`--aihelp`), BL-2771 (upstream curl pin) and the
-  one task this ADR files: BL-2874 (the event kind).
+  one task this ADR files: BL-2876 (the event kind).
 - **Oracle:** two kinds. The handshake is upstream curl's and RFC 6455 sections 1.9, 4.1, 4.2.2 and 11.3.4: pinned upstream curl
   8.21.0 (reference build in `UpstreamCurlBuilds.json`) sends `Sec-WebSocket-Protocol` only when given with `-H` (curl's own
   upgrade request adds `Upgrade`, `Connection`, `Sec-WebSocket-Key` and `Sec-WebSocket-Version`); **this ADR measured nothing**,
@@ -132,7 +132,7 @@ over `v12.stomp` and consume over `stomp://` or MQTT, or the reverse; `reset`, `
 
 - **Embeddable and composable.** The sessions hold no static state; many instances run side by side on port 0, in memory. A
   `ws://` listener with `--ws-subprotocol v12.stomp` and a `stomp://` and `mqtt://` listener in one instance share one bus.
-- **Observable.** A new event kind `WebSocketSubprotocolEvent` (BL-2874, ADR-0171's route to `Surl.Api`, `Surl.Mcp` and the
+- **Observable.** A new event kind `WebSocketSubprotocolEvent` (BL-2876, ADR-0171's route to `Surl.Api`, `Surl.Mcp` and the
   control endpoint) with a `Kind`: `Negotiated` (the offered list and the name chosen, or none), `ReceivedMessage` and
   `SentMessage` (subprotocol, the message type such as `subscribe` or `SUBSCRIBED`, its id, and the redacted text). The bus's own
   events show the publishes and deliveries.
@@ -179,5 +179,5 @@ over `v12.stomp` and consume over `stomp://` or MQTT, or the reverse; `reset`, `
 ## Log
 
 - 2026-12-12 (BL-2763): decided. The planning's tasks BL-2764 to BL-2771 stand; their `touches` and notes are corrected here:
-  BL-2764 also changes `Surl.WebSocket` (the seam and `WebSocketSubprotocolSet`) and waits for BL-2874; BL-2765 to BL-2767 each create
+  BL-2764 also changes `Surl.WebSocket` (the seam and `WebSocketSubprotocolSet`) and waits for BL-2876; BL-2765 to BL-2767 each create
   their own library instead of living in `Surl.Protocol.Ws`; BL-2768 adds `--ws-subprotocol-required`.

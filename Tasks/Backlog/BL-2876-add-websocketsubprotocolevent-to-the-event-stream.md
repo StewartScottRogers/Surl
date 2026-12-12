@@ -1,5 +1,5 @@
 ---
-id: BL-2874
+id: BL-2876
 title: Add WebSocketSubprotocolEvent to the event stream
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2874 — Add WebSocketSubprotocolEvent to the event stream
+# BL-2876 — Add WebSocketSubprotocolEvent to the event stream
 
 ## Goal
 

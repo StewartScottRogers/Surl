@@ -8,7 +8,7 @@ depends-on: [BL-2622]
 touches: [Documentation/Planning/Decisions/ADR-0225-the-websocket-server-speaks-a-subprotocol.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2763 — Decide how the WebSocket server speaks a subprotocol
 
@@ -54,3 +54,4 @@ Oracle:
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. ADR-0225 decides the WebSocket subprotocol seam, negotiation, option, bus-fed events and stand-in contract; implementation tasks BL-2764 to BL-2771 and BL-2876 stand
