@@ -8,7 +8,7 @@ depends-on: [BL-2847, BL-2891]
 touches: [Foundation/Surl.Networking.UnitTests, Application/Surl.Api.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2848 — Integration tests for the VM socket listener: Linux vsock loopback, Windows Hyper-V loopback, real VM by hand (ADR-0218)
 
@@ -22,7 +22,7 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 ## Acceptance criteria
 
-- [ ] Tests are in the Integration category with [OSCondition] and Assert.Inconclusive naming the missing module or registry key; the first run records whether the BCL Socket accepts the raw families on Linux and Windows and the numeric constants hold (any correction amends ADR-0218); the real VM steps are written in the task Notes.
+- [x] Tests are in the Integration category with [OSCondition] and Assert.Inconclusive naming the missing module or registry key; the first run records whether the BCL Socket accepts the raw families on Linux and Windows and the numeric constants hold (any correction amends ADR-0218); the real VM steps are written in the task Notes.
 
 ## Notes
 
@@ -39,7 +39,10 @@ Real VM, by hand (never in CI; ADR-0218 decision 10). The owner registers the se
 4. KVM or VMware guest: as 3 with `vsock:host:5000` in the guest and a host-side `AF_VSOCK` client connecting to the guest's CID.
 Record date, host and guest operating systems and the result in this task's Log.
 
-First run (2026-12-12, Windows 11; WSL here has no dotnet, so Linux first runs in CI): on Windows the bind of `hyperv:loopback:<guid>` through Surl.Api succeeds for a registered service GUID, but the loopback `connect` fails `InvalidArgument`, so the Hyper-V test is Inconclusive on this machine; whether a loopback connect works on a Hyper-V host is open for the real VM run.
+First run, recorded (Windows 2026-12-12 here; Linux in CI run 48984420619, 2026-12-12):
+- Linux: the BCL Socket accepted AF_VSOCK (40) through the libc socket() plus SafeSocketHandle path (ADR-0218 Amendment 2); bind, accept and an HTTP exchange over CID 1 worked, with 20 instances side by side on *, so the numeric constants (AF_VSOCK 40, the 16-byte sockaddr_vm) hold.
+- Windows 11: AF_HYPERV (34) was accepted and hyperv:loopback:<guid> bound through Surl.Api, but the loopback client connect failed with InvalidArgument for both services registered on this machine, so the Hyper-V client side and loopback stay unproven until the by-hand real-VM run above. HV_PROTOCOL_RAW (1) was used on the client and server sockets.
+- ADR-0218: nothing here contradicts it (it already lists these numbers as unverified and Amendment 2 covers Linux); no amendment was needed.
 
 ## Log
 
@@ -47,3 +50,5 @@ First run (2026-12-12, Windows 11; WSL here has no dotnet, so Linux first runs i
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Tests and by-hand procedure written; Windows run Inconclusive (loopback connect InvalidArgument), Linux run pending CI. Criterion left unticked.
 - 2026-12-12: Doing -> Blocked. Waiting for BL-2891: CI never runs Integration tests, so the Linux vsock tests need a job of their own; Hyper-V loopback was Inconclusive here (connect InvalidArgument)
+- 2026-12-12: Blocked -> Doing. Linux results recorded from CI run 48984420619
+- 2026-12-12: Doing -> Done. Tests written; Linux vsock tests passed in CI run 48984420619, Windows Hyper-V loopback Inconclusive (connect InvalidArgument), real-VM steps in Notes, first-run results recorded
