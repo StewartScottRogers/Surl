@@ -62,8 +62,9 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
     /// <param name="length">The declared length, 1 or more.</param>
     /// <param name="metadata">The tus <c>Upload-Metadata</c> value as sent, or <see langword="null"/>.</param>
     /// <param name="now">The instant the upload is made.</param>
+    /// <param name="protocol">Which protocol made the upload; <see cref="ResumableUploadState.TusProtocol"/> unless given.</param>
     /// <returns>The upload as it stands, or <see langword="null"/> when <see cref="MaxUploads"/> are in progress.</returns>
-    public ResumableUploadState? Create(string id, string destinationPath, long length, string? metadata, DateTimeOffset now)
+    public ResumableUploadState? Create(string id, string destinationPath, long length, string? metadata, DateTimeOffset now, string protocol = ResumableUploadState.TusProtocol)
     {
         lock (gate)
         {
@@ -72,7 +73,7 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
                 return null;
             }
 
-            var entry = new Entry(id, destinationPath, length, metadata, now + Lifetime);
+            var entry = new Entry(id, destinationPath, length, metadata, now + Lifetime, protocol);
             entries.Add(id, entry);
 
             return entry.State();
@@ -163,7 +164,59 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
 
     private long StagedByteCount() => entries.Values.Sum(entry => entry.Staged.Length);
 
-    private sealed class Entry(string id, string destinationPath, long length, string? metadata, DateTimeOffset expiresAt)
+    /// <summary>Reads the bytes staged for an upload so far.</summary>
+    /// <param name="id">The upload's id.</param>
+    /// <returns>A copy of the staged bytes, or <see langword="null"/> when there is no such upload.</returns>
+    public byte[]? ReadStaged(string id)
+    {
+        lock (gate)
+        {
+            return entries.TryGetValue(id, out var entry) ? entry.Staged.ToArray() : null;
+        }
+    }
+
+    /// <summary>Takes every upload in progress with its staged bytes, in the order they were made.</summary>
+    /// <returns>The uploads, copied: later appends do not change them.</returns>
+    public IReadOnlyList<ResumableUploadSnapshot> Snapshot()
+    {
+        lock (gate)
+        {
+            return [.. entries.Values.Select(entry => new ResumableUploadSnapshot(entry.State(), entry.Staged.ToArray()))];
+        }
+    }
+
+    /// <summary>Replaces every upload in progress with those of a snapshot, keeping each one's expiry instant.</summary>
+    /// <param name="snapshot">What <see cref="Snapshot"/> returned.</param>
+    public void Restore(IReadOnlyList<ResumableUploadSnapshot> snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        lock (gate)
+        {
+            entries.Clear();
+            foreach (var kept in snapshot)
+            {
+                var state = kept.State;
+                var entry = new Entry(state.Id, state.DestinationPath, state.Length, state.Metadata, state.ExpiresAt, state.Protocol);
+                entry.Staged.Write(kept.StagedBytes);
+                entries.Add(state.Id, entry);
+            }
+        }
+    }
+
+    /// <summary>Drops every upload and its staged bytes.</summary>
+    /// <returns>The ids dropped.</returns>
+    public IReadOnlyList<string> Clear()
+    {
+        lock (gate)
+        {
+            var dropped = entries.Keys.ToList();
+            entries.Clear();
+
+            return dropped;
+        }
+    }
+
+    private sealed class Entry(string id, string destinationPath, long length, string? metadata, DateTimeOffset expiresAt, string protocol)
     {
         public string Id { get; } = id;
 
@@ -173,6 +226,6 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
 
         public DateTimeOffset ExpiresAt { get; set; } = expiresAt;
 
-        public ResumableUploadState State() => new(Id, destinationPath, Length, Staged.Length, metadata, ExpiresAt);
+        public ResumableUploadState State() => new(Id, destinationPath, Length, Staged.Length, metadata, ExpiresAt, protocol);
     }
 }
