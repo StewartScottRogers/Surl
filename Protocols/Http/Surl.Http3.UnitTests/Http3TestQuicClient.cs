@@ -215,14 +215,18 @@ internal class Http3TestQuicClient : IDisposable
         return response;
     }
 
-    /// <summary>The frames in <paramref name="bytes"/>, in order.</summary>
+    /// <summary>
+    /// The whole frames in <paramref name="bytes"/>, in order. A frame whose header or body has not all
+    /// arrived is left out: a reply longer than one QUIC packet reaches the client packet by packet, and
+    /// a test that looks mid-way (BL-2873) must see only what is complete.
+    /// </summary>
     public static List<(ulong Type, byte[] Payload)> ReadFrames(ReadOnlySpan<byte> bytes)
     {
         var frames = new List<(ulong, byte[])>();
-        while (!bytes.IsEmpty)
+        while (QuicVariableLengthInteger.TryRead(bytes, out var type, out var typeLength)
+            && QuicVariableLengthInteger.TryRead(bytes[typeLength..], out var length, out var lengthLength)
+            && (ulong)bytes.Length - (ulong)(typeLength + lengthLength) >= length)
         {
-            QuicVariableLengthInteger.TryRead(bytes, out var type, out var typeLength);
-            QuicVariableLengthInteger.TryRead(bytes[typeLength..], out var length, out var lengthLength);
             var start = typeLength + lengthLength;
             frames.Add((type, bytes.Slice(start, (int)length).ToArray()));
             bytes = bytes[(start + (int)length)..];

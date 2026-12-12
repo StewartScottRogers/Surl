@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
+touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests, Protocols/Http/Surl.Http3.UnitTests]
 requirement: none
 created: 2026-12-12
 completed:
@@ -28,6 +28,10 @@ Seen by BL-2799 (2026-12-12, ae729f2aa): the test failed once with `ArgumentOutO
 - [ ] Every library changed measures 100% line and branch with `Measure-CodeQuality.ps1`, CA1502 at most 10.
 
 ## Notes
+
+Cause (test client, not production): `Http3TestQuicClient.ReadFrames` (in `Surl.Http3.UnitTests`, linked into the Masque, WebTransport and Http tests) assumed every byte range it parsed held whole HTTP/3 frames. The 2000-byte reply is one DATA frame of about 2004 bytes, so it crosses several QUIC packets. `UntilAsync` takes the datagrams the server has sent so far and then calls `Response(0)`, which parses `StreamSent(0)`; when the poll lands between two packets, the DATA header says 2004 bytes but fewer arrived and `bytes.Slice(start, length)` throws `ArgumentOutOfRangeException`. Trigger: the polling thread running while the server is part-way through writing the reply (CPU load makes it likelier). Same shape as BL-2842's lossy client: a test reader assuming a complete body.
+
+Fix: `ReadFrames` returns only whole frames and leaves an incomplete header or body out until it arrives, so the `Body.Count >= 2000` poll simply keeps waiting. Tests in `Surl.Http3.UnitTests/Http3TestQuicClientTests.cs` feed it the split deterministically (body cut short, length cut short, type cut short, zero-length frame); before the fix they threw `ArgumentOutOfRangeException` or looped to `OutOfMemoryException`. No production library changed, so no coverage figures apply; touches widened to the Http3 test project.
 
 ## Log
 
