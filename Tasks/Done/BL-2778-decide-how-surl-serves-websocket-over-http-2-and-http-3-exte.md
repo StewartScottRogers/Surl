@@ -8,7 +8,7 @@ depends-on: [BL-2622, BL-2763]
 touches: [Documentation/Planning/Decisions/ADR-0227-surl-serves-websocket-over-http2-and-http3-extended-connect.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md, Documentation/Planning/Decisions/ADR-0002-mirror-the-curl-ports-project-map.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2778 — Decide how surl serves WebSocket over HTTP/2 and HTTP/3 extended CONNECT
 
@@ -53,9 +53,10 @@ Pinned upstream curl 8.21.0 (reference build in `UpstreamCurlBuilds.json`, SHA-2
 
 ## Notes
 
-ADR-0227 written. Upstream curl measured with the pinned static 8.21.0 build (HTTP2, HTTP3) and Record-CurlExchange.ps1 on 2026-12-12: `--http2` and `--http2-prior-knowledge` against `ws://` both send the HTTP/1.1 `GET` with `Upgrade: websocket`; no extended CONNECT. Tasks filed: BL-2879 (the option), BL-2880 (WebSocketOpenedEvent); BL-2779 to BL-2783 amended.
+ADR-0227 written. Upstream curl measured with the pinned static 8.21.0 build (HTTP2, HTTP3) and Record-CurlExchange.ps1 on 2026-12-12: `--http2` and `--http2-prior-knowledge` against `ws://` both send the HTTP/1.1 `GET` with `Upgrade: websocket`; no extended CONNECT. Tasks filed: BL-2881 (the option), BL-2880 (WebSocketOpenedEvent); BL-2779 to BL-2783 amended.
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. ADR-0227 decides WebSocket over HTTP/2 and HTTP/3 extended CONNECT; BL-2779 to BL-2783 amended, BL-2881 and BL-2880 filed

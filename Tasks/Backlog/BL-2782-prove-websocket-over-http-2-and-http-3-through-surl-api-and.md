@@ -4,7 +4,7 @@ title: Prove WebSocket over HTTP/2 and HTTP/3 through Surl.Api and start_server
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2781, BL-2769, BL-2879]
+depends-on: [BL-2781, BL-2769, BL-2881]
 touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerTests.WebSocketExtendedConnect.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
@@ -31,7 +31,7 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Notes
 
-ADR-0227 decisions 1 and 3: the option is BL-2879's. With `--ws-extended-connect h2` a `wss` listener offers ALPN `h2` then `http/1.1` and a `ws` listener detects the preface; without it nothing changes. With `h3`, composition registers `WebSocketHttp3ExtendedConnectHandler` in the `--http3` `https` listener's options and gives it the content store, accounts and WebSocket settings the `ws` listener uses.
+ADR-0227 decisions 1 and 3: the option is BL-2881's. With `--ws-extended-connect h2` a `wss` listener offers ALPN `h2` then `http/1.1` and a `ws` listener detects the preface; without it nothing changes. With `h3`, composition registers `WebSocketHttp3ExtendedConnectHandler` in the `--http3` `https` listener's options and gives it the content store, accounts and WebSocket settings the `ws` listener uses.
 
 ## Log
 

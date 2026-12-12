@@ -16,7 +16,7 @@
 - **Amends:** ADR-0081 decision 9 ("WebSocket over HTTP/2: no") for a server started with `--ws-extended-connect`; ADR-0002
   decision 3 (two permitted references for `Surl.Protocol.Ws`, decision 1).
 - **Acted on by:** BL-2779 (`Surl.Http2` seam), BL-2780 (HTTP/2 in `Surl.Protocol.Ws`), BL-2781 (HTTP/3), BL-2782 (composition
-  routing), BL-2783 (`--aihelp`) and the two tasks this ADR files: BL-2879 (the option) and BL-2880 (the event).
+  routing), BL-2783 (`--aihelp`) and the two tasks this ADR files: BL-2881 (the option) and BL-2880 (the event).
 - **Oracle:** specification (ADR-0210), because pinned upstream curl cannot ask. RFC 8441 sections 3 to 5, RFC 9220 section 3
   and RFC 6455 section 5 were fetched and read on 2026-12-12 **through a summarising fetch tool**, not as raw text, so each
   rule below is as the summary quoted it; BL-2779 to BL-2781 re-read the section they build before pinning bytes.
@@ -153,7 +153,7 @@ write deadline of ADR-0006 on the injected `TimeProvider`. The lingering close o
 - `surl --aihelp websocket` (the existing topic) says a WebSocket may be opened by HTTP/1.1 `Upgrade`, by HTTP/2 extended CONNECT
   and by HTTP/3 extended CONNECT, which listen URLs serve each, the opt-in, and that pinned upstream curl 8.21.0 opens WebSocket by
   HTTP/1.1 only; its `AiHelpExamples` entry changes in the same diff (BL-2783). The option's `OptionArgumentType` and its category
-  pages (`websocket`, `http`) are BL-2879's.
+  pages (`websocket`, `http`) are BL-2881's.
 
 ### 6. How it is judged
 
@@ -195,4 +195,4 @@ write deadline of ADR-0006 on the injected `TimeProvider`. The lingering close o
 
 - 2026-12-12 (BL-2778): decided. BL-2779 to BL-2783 stand; BL-2779 and BL-2780 are amended (handler name, ALPN and preface, refusal
   table, the `ProtocolIsolationTests` allowance); BL-2781 and BL-2782 are amended (opt-in, HTTP/3 reached through the `--http3`
-  listener); BL-2783 names the option. Two tasks are filed: BL-2879 and BL-2880.
+  listener); BL-2783 names the option. Two tasks are filed: BL-2881 and BL-2880.

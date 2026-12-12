@@ -4,7 +4,7 @@ title: Write WebSocket over HTTP/2 and HTTP/3's --aihelp prose and examples
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2782, BL-2770, BL-2879]
+depends-on: [BL-2782, BL-2770, BL-2881]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Websocket.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Websocket.cs]
 requirement: none
 created: 2026-12-11

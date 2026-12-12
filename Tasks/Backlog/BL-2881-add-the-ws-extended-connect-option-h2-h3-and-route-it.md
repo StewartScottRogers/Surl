@@ -1,5 +1,5 @@
 ---
-id: BL-2879
+id: BL-2881
 title: Add the --ws-extended-connect option (h2, h3) and route it
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2879 — Add the --ws-extended-connect option (h2, h3) and route it
+# BL-2881 — Add the --ws-extended-connect option (h2, h3) and route it
 
 ## Goal
 
