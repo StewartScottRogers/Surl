@@ -245,6 +245,25 @@ public sealed class HelpTextTests
         "        warning.",
     ];
 
+    private static readonly string[] WireGuardAcceptAnyPeerExplanationLines =
+    [
+        "        Lets any client key open a tunnel to the WireGuard peer and leaves the",
+        "        inner addresses a client may use unchecked, so a test needs no",
+        "        --wireguard-peer for each client it starts. It is not the default",
+        "        because anyone who can reach the UDP port and knows the peer's public",
+        "        key can then open a tunnel and reach every server served inside it.",
+        "        surl warns on every start while it is on, from the info log level up.",
+    ];
+
+    private static readonly string[] WireGuardSeedExplanationLines =
+    [
+        "        Makes the WireGuard peer's generated private key, ephemeral keys,",
+        "        sender indexes and cookie secrets come from the seed, so a test that",
+        "        starts twice with the same seed gets the same public key line. It is",
+        "        not --random-seed, which never seeds a secret. A seeded key can be",
+        "        guessed by anyone who knows the seed, so a start writes a warning.",
+    ];
+
     private static readonly string[] WebDavExplanationLines =
     [
         "        Lets the http and https servers answer the WebDAV methods built so far",
@@ -456,6 +475,13 @@ public sealed class HelpTextTests
             Row(38, "-v, --verbose", "Log every exchange event"),
             Row(38, "-V, --version", "Show version number and quit"),
             Row(38, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
+            Row(38, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
+            Row(38, "    --wireguard-address <address>", "WireGuard peer's own tunnel address"),
+            Row(38, "    --wireguard-mtu <n>", "WireGuard tunnel MTU"),
+            Row(38, "    --wireguard-peer <key>[,<address>]", "Allow a WireGuard client (repeatable)"),
+            Row(38, "    --wireguard-preshared-key <key>=<file>", "Preshared key file (repeatable)"),
+            Row(38, "    --wireguard-private-key <file>", "WireGuard peer's private key file"),
+            Row(38, "    --wireguard-seed <n>", "Repeatable WireGuard keys (warns)"),
             Row(38, "-w, --write-out <format>", "Print <format> after each exchange"),
             Row(38, "    --ws-echo", "Echo client messages, not the path"));
     }
@@ -523,23 +549,30 @@ public sealed class HelpTextTests
             HelpText.Answer("testing"),
             [
                 "testing: Options for tests; loosening ones warn",
-                Row(38, "    --allow-anonymous", "Accept most logins or none (warns)"),
-                Row(38, "    --allow-plaintext-auth", "Accept passwords in clear (warns)"),
-                Row(38, "    --auth <methods>", "Authentication methods accepted"),
-                Row(38, "    --az-plaintext", "Serve az as plain HTTP (warns)"),
-                Row(38, "    --control <listen URL>", "Serve the test control endpoint"),
-                Row(38, "    --control-token-file <file>", "Bearer token file for --control"),
-                Row(38, "    --fault <kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)"),
-                Row(38, "    --gs-plaintext", "Serve gs as plain HTTP (warns)"),
-                Row(38, "    --oauth2-seed <n>", "Repeatable OAuth 2.0 tokens (warns)"),
-                Row(38, "    --oci-plaintext", "Serve oci as plain HTTP (warns)"),
-                Row(38, "    --random-seed <n>", "Seed non-secret identifiers"),
-                Row(38, "    --s3-plaintext", "Serve s3 as plain HTTP (warns)"),
-                Row(38, "    --seed <store>:<op>[;...]", "Seed a store before serving (repeatable)"),
-                Row(38, "    --self-signed", "Throwaway certificate (warns)"),
-                Row(38, "    --sse <path>=<file>", "Serve a file as events (repeatable)"),
-                Row(38, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
-                Row(38, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
+                Row(43, "    --allow-anonymous", "Accept most logins or none (warns)"),
+                Row(43, "    --allow-plaintext-auth", "Accept passwords in clear (warns)"),
+                Row(43, "    --auth <methods>", "Authentication methods accepted"),
+                Row(43, "    --az-plaintext", "Serve az as plain HTTP (warns)"),
+                Row(43, "    --control <listen URL>", "Serve the test control endpoint"),
+                Row(43, "    --control-token-file <file>", "Bearer token file for --control"),
+                Row(43, "    --fault <kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)"),
+                Row(43, "    --gs-plaintext", "Serve gs as plain HTTP (warns)"),
+                Row(43, "    --oauth2-seed <n>", "Repeatable OAuth 2.0 tokens (warns)"),
+                Row(43, "    --oci-plaintext", "Serve oci as plain HTTP (warns)"),
+                Row(43, "    --random-seed <n>", "Seed non-secret identifiers"),
+                Row(43, "    --s3-plaintext", "Serve s3 as plain HTTP (warns)"),
+                Row(40, "    --seed <store>:<op>[;...]", "Seed a store before serving (repeatable)"),
+                Row(43, "    --self-signed", "Throwaway certificate (warns)"),
+                Row(43, "    --sse <path>=<file>", "Serve a file as events (repeatable)"),
+                Row(43, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
+                Row(43, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
+                Row(43, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
+                Row(43, "    --wireguard-address <address>", "WireGuard peer's own tunnel address"),
+                Row(43, "    --wireguard-mtu <n>", "WireGuard tunnel MTU"),
+                Row(43, "    --wireguard-peer <key>[,<address>]", "Allow a WireGuard client (repeatable)"),
+                Row(43, "    --wireguard-preshared-key <key>=<file>", "Preshared key file (repeatable)"),
+                Row(43, "    --wireguard-private-key <file>", "WireGuard peer's private key file"),
+                Row(43, "    --wireguard-seed <n>", "Repeatable WireGuard keys (warns)"),
                 "",
                 "    --allow-anonymous",
                 .. AllowAnonymousExplanationLines,
@@ -582,6 +615,12 @@ public sealed class HelpTextTests
                 "",
                 "    --webdav",
                 .. WebDavExplanationLines,
+                "",
+                "    --wireguard-accept-any-peer",
+                .. WireGuardAcceptAnyPeerExplanationLines,
+                "",
+                "    --wireguard-seed <n>",
+                .. WireGuardSeedExplanationLines,
                 "",
             ]);
 
@@ -1049,7 +1088,9 @@ public sealed class HelpTextTests
             Row(43, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
             Row(43, "    --tlsv1.0", "Accept TLS 1.0 or later"),
             Row(43, "    --tlsv1.1", "Accept TLS 1.1 or later"),
-            Row(43, "    --webdav", "Answer WebDAV PROPFIND (warns)"));
+            Row(43, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
+            Row(43, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
+            Row(43, "    --wireguard-seed <n>", "Repeatable WireGuard keys (warns)"));
 
     [TestMethod]
     public void Answer_Surl_ListsItsOptions() =>

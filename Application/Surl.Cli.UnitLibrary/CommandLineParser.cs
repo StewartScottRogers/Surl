@@ -858,7 +858,8 @@ public static class CommandLineParser
     private static CommandLineFailure? RefuseOptionGroupCombination(CommandLineReading reading) =>
         ControlEndpointOptionReader.RefuseCombination(reading.CommandLine)
         ?? TcpForwardingOptionReader.RefuseCombination(reading.CommandLine)
-        ?? OAuth2OptionReader.RefuseCombination(reading.CommandLine, reading.GivenOptions, reading.ListenUrls);
+        ?? OAuth2OptionReader.RefuseCombination(reading.CommandLine, reading.GivenOptions, reading.ListenUrls)
+        ?? WireGuardOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls);
 
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)

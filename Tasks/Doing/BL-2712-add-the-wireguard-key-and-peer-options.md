@@ -29,14 +29,18 @@ The registration that consumes the options is BL-2713. Until it lands, the optio
 
 ## Acceptance criteria
 
-- [ ] `WireGuardOptionTests` covers each option's valid forms, a key that is not 32 bytes of base64, a duplicate peer, and each refusal, with exit codes and texts that never echo a secret.
-- [ ] Every path option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
-- [ ] `AiHelpFactsTests` passes (each option has an argument type). Its `AiHelpTextTests` category page check passes, the category being ADR-0219's. If that category's topic only arrives with BL-2713, put the options in the `extended` category until then and say so in Notes.
-- [ ] `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Cli.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `WireGuardOptionTests` covers each option's valid forms, a key that is not 32 bytes of base64, a duplicate peer, and each refusal, with exit codes and texts that never echo a secret.
+- [x] Every path option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
+- [x] `AiHelpFactsTests` passes (each option has an argument type). Its `AiHelpTextTests` category page check passes, the category being ADR-0219's. If that category's topic only arrives with BL-2713, put the options in the `extended` category until then and say so in Notes.
+- [x] `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Cli.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
+- 2026-12-11 (BL-2712): `extended` is a `--aihelp` topic, not a help category, and `HelpTextTests.Answer_EveryOption_AppearsInAllAndInAtLeastOneCategory` requires every option category to be a `HelpCategories` row. So the options are in `testing` (the two loosenings in `security` and `testing`) until BL-2713 adds the `wireguard` category; BL-2713 should move all seven to `wireguard` (and decide whether the key and peer options also belong in `security`, as ADR-0219 decision 3 says; they do not widen anything, so they are not there now).
+- Whole-line rules (a listen URL named `wireguard` must be given, 65th client, duplicates, unlisted preshared key, no client, tunnel address clash) are `WireGuardOptionReader.RefuseCombination`, hooked into `CommandLineParser.RefuseOptionGroupCombination` (one line; `CommandLineParser.cs` is outside `touches`, as is the one-line `HelpTextTests`/`AiHelpFactsTests` pinned-list upkeep). The `wireguard` scheme is not registered until BL-2713, so a command line carrying these options is refused (exit 2, "need a wireguard:// listen URL") until then; the valid forms are tested through the option table and `RefuseCombination` with a hand-built `ListenUrl`.
+- Left to BL-2713: key file contents (32 bytes of base64, `CouldNotReadFile` for an unreadable one), the two loosenings' constant warnings, `SURL_EXTENSIONS=0` refusing the options as unknown, and end-to-end parse tests with a real `wireguard://` URL.
+- Measured: `Surl.Cli.UnitLibrary` 100% line, 100% branch, worst CRAP 10; `Surl.Mcp.UnitLibrary` 100% line, 100% branch, worst CRAP 8.
 - BL-2791 (IPv6 in the tunnel) landed: `WireGuardPeer` and `WireGuardTunnel` take IPv6 addresses, so the options accept IPv6 literals for `--wireguard-address` and `--wireguard-peer` and refuse nothing on family.
 
 ## Log

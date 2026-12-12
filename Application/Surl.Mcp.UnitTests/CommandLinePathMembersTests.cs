@@ -52,6 +52,8 @@ public sealed class CommandLinePathMembersTests
             Shares = [new ConfiguredShare("team", "shares/team", IsReadOnly: false, Protocols: null)],
             ControlTokenFile = "control.token",
             EventStreams = [new ConfiguredEventStream("/events", "events.txt")],
+            WireGuardPrivateKeyFile = "wg.key",
+            WireGuardPresharedKeys = [new ConfiguredWireGuardPresharedKey("key", "wg.psk")],
         };
 
         var paths = CommandLinePathMembers.PathsOf(commandLine).ToArray();
@@ -81,6 +83,8 @@ public sealed class CommandLinePathMembersTests
                 ("--share", "shares/team"),
                 ("--control-token-file", "control.token"),
                 ("--sse", "events.txt"),
+                ("--wireguard-private-key", "wg.key"),
+                ("--wireguard-preshared-key", "wg.psk"),
             },
             paths);
     }
