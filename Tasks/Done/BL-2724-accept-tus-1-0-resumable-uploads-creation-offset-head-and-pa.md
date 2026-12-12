@@ -8,7 +8,7 @@ depends-on: [BL-2723, BL-2813]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2724 — Accept tus 1.0 resumable uploads: creation, offset HEAD and PATCH
 
@@ -45,3 +45,4 @@ Built in Surl.Protocol.Http.UnitLibrary: ResumableUploads (the book), HttpReques
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 decided: depends on BL-2813 for the fault (the recipe's `drop;after-bytes;command=PATCH` is refused today and counts bytes sent); criteria rewritten for the `after-received-bytes` key and the `StoreChangedEvent` names; design decisions added to Context.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. The HTTP server serves tus 1.0 resumable uploads (creation, HEAD offset, PATCH append, DELETE, expiry, events) when given a ResumableUploads book under --allow-uploads; a PATCH cut by drop;after-received-bytes keeps its bytes.
