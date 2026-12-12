@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitTests, Application/Surl.Composition.UnitLibrary/ProxyComposition.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2866 — Find why a Composition test that starts a masque UDP listener through the fake listener factory hangs, and fix it
 
@@ -39,3 +39,4 @@ Cause (reproduced, 30 s TimeoutException, no deadlock): the deleted test ran thr
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A masque listen URL starts and stops through the fake listener factory; the old hang was the test helper waiting for a TCP connection. Test restored, 20 runs green.
