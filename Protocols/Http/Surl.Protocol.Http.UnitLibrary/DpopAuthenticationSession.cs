@@ -1,5 +1,7 @@
+using System.Text;
 using Surl.Dpop;
 using Surl.Protocol.Abstractions;
+using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
 namespace Surl.Protocol.Http;
 
@@ -13,7 +15,8 @@ namespace Surl.Protocol.Http;
 /// <param name="inner">The session that knows the tokens.</param>
 /// <param name="requirement">The checker, nonces and bound thumbprints.</param>
 /// <param name="context">The exchange; its scheme is the one the connection really used.</param>
-internal sealed class DpopAuthenticationSession(IHttpAuthenticationSession inner, DpopRequirement requirement, ExchangeContext context) : IHttpAuthenticationSession
+/// <param name="provider">The OAuth 2.0 provider whose tokens may be bound to a key (ADR-0223 decision 5), or <see langword="null"/> when there is none.</param>
+internal sealed class DpopAuthenticationSession(IHttpAuthenticationSession inner, DpopRequirement requirement, ExchangeContext context, OpenIdProviderHost? provider = null) : IHttpAuthenticationSession
 {
     private const string InvalidToken = "invalid_token";
     private const string InvalidProof = "invalid_dpop_proof";
@@ -66,7 +69,7 @@ internal sealed class DpopAuthenticationSession(IHttpAuthenticationSession inner
             return Challenged(verdict, InvalidToken);
         }
 
-        if (requirement.BoundThumbprints.Count == 0 || requirement.BoundThumbprints.Contains(result.Thumbprint!))
+        if (IsHeldByItsKey(token, result.Thumbprint!))
         {
             return verdict;
         }
@@ -74,6 +77,17 @@ internal sealed class DpopAuthenticationSession(IHttpAuthenticationSession inner
         Publish(DpopEvent.TokenRefused, request, result.Thumbprint!, "token-key-mismatch");
 
         return Refusal(InvalidToken, null);
+    }
+
+    // A provider token bound at the token endpoint (RFC 9449 section 6.1) is taken only with a proof by its key, and --dpop-bind does not
+    // touch it; any other token is judged by the configured thumbprints, of which none means any key.
+    private bool IsHeldByItsKey(string token, string thumbprint)
+    {
+        var boundKey = provider?.KeyThumbprintOf(Encoding.Latin1.GetBytes(token));
+
+        return boundKey is not null
+            ? string.Equals(boundKey, thumbprint, StringComparison.Ordinal)
+            : requirement.BoundThumbprints.Count == 0 || requirement.BoundThumbprints.Contains(thumbprint);
     }
 
     private HttpAuthenticationVerdict RefuseProof(HttpAuthenticationRequest request, DpopProofReason reason, string? nonce)

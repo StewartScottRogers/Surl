@@ -64,7 +64,7 @@ internal sealed class Http3ApplicationProtocol(
             SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, clientCertificate);
         var session = authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context));
         var providerSession = openIdProvider is null ? session : new OpenIdProviderAuthenticationSession(session, openIdProvider, context);
-        var answerer = new HttpRequestAnswerer(context, contentStore, dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, dpop, context), scriptedResponses: scriptedResponses, webDav: webDav, eventStreams: eventStreams, resumableUploads: resumableUploads, otlpReceiver: otlpReceiver, privacyPassIssuer: privacyPassIssuer, webDavState: webDavState);
+        var answerer = new HttpRequestAnswerer(context, contentStore, dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, dpop, context, openIdProvider), scriptedResponses: scriptedResponses, webDav: webDav, eventStreams: eventStreams, resumableUploads: resumableUploads, otlpReceiver: otlpReceiver, privacyPassIssuer: privacyPassIssuer, webDavState: webDavState);
         IHttpRequestHandler handler = openIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, openIdProvider, context);
         handler = privacyPassIssuer is null ? handler : new PrivacyPassDirectoryHandler(handler, answerer, privacyPassIssuer);
         handler = privacyPassOrigin is null ? handler : new PrivacyPassOriginHandler(handler, answerer, privacyPassOrigin);
