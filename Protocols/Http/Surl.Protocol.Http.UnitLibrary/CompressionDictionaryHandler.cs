@@ -53,14 +53,21 @@ internal sealed class CompressionDictionaryHandler(IHttpRequestHandler handler, 
         }
 
         var lookup = await rules.FindAsync(request, answer.Fields, cancellationToken);
+        var pagePath = CookieHandler.PathOf(request.Target);
         if (lookup is not { IsFound: true, Dictionary: { } dictionary, Hash: { } hash })
         {
+            if (lookup.MissReason is { } reason)
+            {
+                rules.RecordUse(new CompressionDictionaryUse(pagePath, null, coding, reason, lookup.DictionaryId, 0, 0));
+            }
+
             return null;
         }
 
         using var content = new MemoryStream();
         await file.Store.CopyFileBytesAsync(file.Mapping, file.Range, content, cancellationToken);
         var body = CompressionDictionaryCoding.Encode(coding, dictionary, hash, content.ToArray());
+        rules.RecordUse(new CompressionDictionaryUse(pagePath, lookup.Rule!.Path, coding, null, lookup.DictionaryId, content.Length, body.Length));
 
         return answer with
         {

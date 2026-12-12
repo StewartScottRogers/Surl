@@ -24,14 +24,16 @@ ADR-0214 decision 8 fixes the operations (`add_dictionary`, `remove_dictionary`,
 
 ## Acceptance criteria
 
-- [ ] Each operation, with its refusals naming the argument, is covered (tests).
-- [ ] `list_dictionaries` shows `sha256_hex` of the file now, and a `put_file` of the dictionary changes it (a test).
-- [ ] `Used` and `Missed` events carry the reasons ADR-0214 names, and reads publish nothing (tests).
-- [ ] Reset keeps rules from the option and removes the others; snapshot and restore round-trip every rule (tests).
-- [ ] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` lists the store.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Composition.Stores.UnitLibrary` stays at 100% line and branch coverage.
+- [x] Each operation, with its refusals naming the argument, is covered (tests).
+- [x] `list_dictionaries` shows `sha256_hex` of the file now, and a `put_file` of the dictionary changes it (a test).
+- [x] `Used` and `Missed` events carry the reasons ADR-0214 names, and reads publish nothing (tests).
+- [x] Reset keeps rules from the option and removes the others; snapshot and restore round-trip every rule (tests).
+- [x] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` lists the store.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Composition.Stores.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
+
+Built `CompressionDictionaryStoreRegistration` (store `compression_dictionaries`; ADR-0214 Amendment 3 records the name, events and reasons). To make the rules runtime-mutable and record uses, `CompressionDictionaryRules`, `CompressionDictionaryHandler`, `CompressionDictionaryUse` and `CompressionDictionaryListing` in `Surl.Protocol.Http` changed too. Coverage measured: Surl.Composition.Stores.UnitLibrary 100 line, 100 branch; Surl.Protocol.Http.UnitLibrary 100 line, 100 branch. Registering the store in `ComposeStores` is BL-2893 (waits on BL-2671).
 
 ## Log
 
