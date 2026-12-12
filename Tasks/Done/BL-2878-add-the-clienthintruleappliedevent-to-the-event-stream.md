@@ -8,7 +8,7 @@ depends-on: [BL-2772]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/ClientHintRuleAppliedEvent.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/ClientHintRuleAppliedEventTests.cs, Application/Surl.Api/SurlEventKind.cs, Application/Surl.Api/SurlEventFacts.cs, Application/Surl.Api.UnitTests/SurlEventFactsTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2878 — Add the ClientHintRuleAppliedEvent to the event stream
 
@@ -34,3 +34,4 @@ Members: `ExchangeId`, `Scheme`, `Path` (request path), `RuleNumber` (1-based am
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. ClientHintRuleAppliedEvent added; SurlEventKind, control JSON and MCP kind lists mapped; Abstractions, Control, Api, Mcp libraries at 100% line and branch
