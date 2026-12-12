@@ -54,6 +54,7 @@ public sealed class SocketListenerFactory : IListenerFactory
         {
             { UnixSocket: not null } => await UnixSocketConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider),
             { NamedPipe: not null } => await NamedPipeConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider),
+            { VmSocket: not null } => await VmSocketConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider),
             _ => await TcpConnectionListener.StartAsync(listenUrl, tlsSettings, cancellationToken, timeProvider),
         };
 

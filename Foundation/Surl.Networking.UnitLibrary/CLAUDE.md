@@ -104,9 +104,22 @@ protocol server.
   half-close, so `NamedPipeTransportControl.ShutdownSend` does nothing and the client sees the end of the
   stream when the connection is disposed (after the lingering read, at most 2 s). `NamedPipeConnectionListenerTests`:
   the refusals are fast tests everywhere, the real-pipe tests are `[OSCondition(OperatingSystems.Windows)]`.
+- Hyper-V sockets and vsocks (ADR-0218, decisions 3 to 6 and 8; BL-2698). `VmSocketConnectionListener`
+  (public) - `StartAsync(ListenUrl, ServerTlsSettings?, CancellationToken, TimeProvider?)` listens on the
+  listen URL's `VmSocket`. It makes `new Socket((AddressFamily)34, Stream, (ProtocolType)1)` for Hyper-V and
+  `(AddressFamily)40` with `ProtocolType.Unspecified` for vsock (the numbers are constants of `VmSocketBindRules`) and
+  binds through `VmSocketEndPoint`, which writes and reads `SOCKADDR_HV` (36 bytes) and `sockaddr_vm` (16 bytes)
+  itself, the family passed as a value so the fast tests pin the bytes on every platform. `VmSocketBindRules`
+  (fast-tested everywhere) refuses a Hyper-V socket off Windows and a vsock off Linux (`VmSocketUnsupported`; an
+  internal overload takes `isWindows`, `isLinux` and the socket factory), maps a failed create or bind to
+  `VmSocketFamilyUnavailable`, `AddressInUse`, or, for Hyper-V, `VmSocketServiceNotRegistered` whatever the exact error,
+  and closes unanswered the connection of any peer but the VM an endpoint names by GUID (or of a peer it cannot read).
+  Each remote end point is a `VmSocketPeer`. The connection limits are the serving engine's. Only the real Hyper-V
+  tests are Windows-only and are Inconclusive where the family or service is unavailable; a vsock on Linux is not yet
+  exercised for real (BL-2848).
 - `SocketListenerFactory` (public) - implements `IListenerFactory` by delegating
   to `TcpConnectionListener.StartAsync` (or `UnixSocketConnectionListener.StartAsync` when the
-  listen URL's `UnixSocket` is set, `NamedPipeConnectionListener.StartAsync` when its `NamedPipe` is) and `UdpDatagramListener.StartAsync`; it is what the
+  listen URL's `UnixSocket` is set, `NamedPipeConnectionListener.StartAsync` when its `NamedPipe` is, `VmSocketConnectionListener.StartAsync` when its `VmSocket` is) and `UdpDatagramListener.StartAsync`; it is what the
   composition root hands the serving engine. It holds only the optional `ServerTlsSettings`
   it passes to every connection listener and a `TimeProvider`. Its members are
   covered by `SocketListenerFactoryTests`, fast tests on loopback. Its `StartSharedPortListenersAsync`
