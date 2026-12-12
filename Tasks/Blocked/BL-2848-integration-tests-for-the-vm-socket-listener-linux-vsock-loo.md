@@ -26,6 +26,8 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 ## Notes
 
+CI run 48984420619 (commit 4b359b7de, job vm-socket-integration, BL-2891): vsock_loopback loaded on ubuntu-latest. Passed: Surl.Api.UnitTests StartAsync_VsockLocalOnAnyPortOnLinux_AnswersAnHttpExchangeOverCidOne and StartAsync_TwentyVsockInstancesOnAnyPort_EachHasItsOwnPortAndAnswersItsOwnExchange; Surl.Networking.UnitTests StartAsync_VsockLocalOnAnyPort_BindsAndReportsThePortTheKernelChose and AcceptAsync_VsockLocalClient_ExchangesBytesBothWays. The first run, 48982779961, failed on MSB1008 in the job's build command; the coordinator's fix in 4b359b7de builds one project per command.
+
 Tests: `Application/Surl.Api.UnitTests/SurlServerTests.VmSocketIntegration.cs` (Integration; Inconclusive when the family, module or registration is missing; none touches the registry) and, from BL-2867, the two Linux vsock tests in `Surl.Networking.UnitTests/VmSocketConnectionListenerTests.cs`.
 - Linux: `StartAsync_VsockLocalOnAnyPortOnLinux_AnswersAnHttpExchangeOverCidOne` and `StartAsync_TwentyVsockInstancesOnAnyPort_EachHasItsOwnPortAndAnswersItsOwnExchange`. Need `sudo modprobe vsock_loopback` (kernel 5.6 or later).
 - Windows: `StartAsync_HyperVLoopbackWithARegisteredService_AnswersAnHttpExchange` serves `hyperv:loopback:<guid>`; the GUID is the template GUID of port 2761 unless `SURL_TEST_HYPERV_SERVICE` names another (it must be registered by the owner).
