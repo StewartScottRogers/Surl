@@ -71,6 +71,58 @@ public sealed class StartServerToolTests
             "surl: warning: --oauth2-allow-http", string.Join("\n", Strings(started.StructuredContent!.Value, "log_lines")), StringComparison.Ordinal);
     }
 
+    // BL-2638 (ADR-0211 decision 7): the OpenID Connect options travel in the same arguments, and run_store_operation approves a device code.
+    [TestMethod]
+    public async Task StartServer_OpenIdConnectOptionsInArguments_LetAnAgentApproveADeviceCodeAndGetTokens()
+    {
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            JsonSerializer.Serialize(new
+            {
+                listen_urls = new[] { "http://127.0.0.1:0" },
+                arguments = new[]
+                {
+                    "--user", "alice:pw", "--allow-plaintext-auth", "--oauth2-public-client", "pub", "--oauth2-allow-http",
+                    "--oauth2-user", "alice;name=Alice Example", "--oauth2-token-format", "jwt",
+                },
+            }),
+            TestContext.CancellationToken);
+        var deviceReply = await ServeOnceAsync(host, "POST /oauth2/device", "client_id=pub&scope=openid");
+        var device = JsonDocument.Parse(deviceReply[(deviceReply.IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4)..]).RootElement;
+        var approved = await McpTestHost.CallAsync(
+            host.RunStoreOperation,
+            JsonSerializer.Serialize(new
+            {
+                server_id = "s1",
+                store = "oauth2",
+                operation = "approve_device",
+                arguments = new { user_code = device.GetProperty("user_code").GetString(), account = "alice" },
+            }),
+            TestContext.CancellationToken);
+        var tokenReply = await ServeOnceAsync(
+            host,
+            "POST /oauth2/token",
+            "grant_type=" + Uri.EscapeDataString("urn:ietf:params:oauth:grant-type:device_code")
+            + "&client_id=pub&device_code=" + Uri.EscapeDataString(device.GetProperty("device_code").GetString()!));
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        Assert.IsFalse(approved.IsError, approved.TextContent.FirstOrDefault());
+        StringAssert.StartsWith(tokenReply, "HTTP/1.1 200 OK\r\n");
+        StringAssert.Contains(tokenReply, "\"access_token\":\"");
+        StringAssert.Contains(tokenReply, "\"id_token\":\"");
+    }
+
+    private async Task<string> ServeOnceAsync(McpTestHost host, string requestLine, string form)
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            $"{requestLine} HTTP/1.1\r\nHost: x\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {form.Length}\r\nConnection: close\r\n\r\n{form}"));
+        host.Seams.ListenerFactory.Accept("http", connection);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        return Encoding.ASCII.GetString(connection.WrittenToClient);
+    }
+
     [TestMethod]
     public async Task StartServer_ARefusedOAuth2ClientInArguments_IsRefusedWithoutEchoingTheSecret()
     {

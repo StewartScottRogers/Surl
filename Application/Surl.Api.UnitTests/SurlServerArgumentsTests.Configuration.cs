@@ -391,9 +391,17 @@ public sealed partial class SurlServerArgumentsTests
                 HostKeyFiles = actual.HostKeyFiles,
                 TcpForwardingDestinations = actual.TcpForwardingDestinations,
                 OAuth2Clients = actual.OAuth2Clients,
+                OAuth2PublicClients = actual.OAuth2PublicClients,
+                OAuth2RedirectUris = actual.OAuth2RedirectUris,
+                OAuth2Users = actual.OAuth2Users,
                 GivenAuthenticationMethods = actual.GivenAuthenticationMethods,
             },
             actual);
+        CollectionAssert.AreEqual(expected.OAuth2PublicClients.ToArray(), actual.OAuth2PublicClients.ToArray());
+        CollectionAssert.AreEqual(expected.OAuth2RedirectUris.ToArray(), actual.OAuth2RedirectUris.ToArray());
+        CollectionAssert.AreEqual(
+            expected.OAuth2Users.Select(user => user.Account + string.Concat(user.Claims.Select(claim => ";" + claim.Key + "=" + claim.Value))).ToArray(),
+            actual.OAuth2Users.Select(user => user.Account + string.Concat(user.Claims.Select(claim => ";" + claim.Key + "=" + claim.Value))).ToArray());
         return actual;
     }
 }

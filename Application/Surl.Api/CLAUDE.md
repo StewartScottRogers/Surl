@@ -137,8 +137,19 @@ measures it by name.
   loosening that warns), composed after `--add-header` and before `--seed`. A null item, a null id or secret, an id with `:` or a
   fractional-second lifetime is an `ArgumentException` whose text names no secret; every other refusal is `surl`'s (which never echoes
   one). `SurlOAuth2Client.ToString` omits the secret, as `SurlAccount.ToString` omits a password. Lifetimes run on `TimeProvider`, so a
-  test advances `ManualTimeProvider` past `OAuth2TokenLifetime` to expire a token. `OAuth2PublicClients` and the OpenID Connect members
-  (ADR-0211 decision 7, BL-2638) wait for their options (BL-2637). `start_server` takes the `--oauth2-*` options in `arguments`, with no new field.
+  test advances `ManualTimeProvider` past `OAuth2TokenLifetime` to expire a token. `start_server` takes the `--oauth2-*` options in `arguments`, with no new field.
+- OpenID Connect (BL-2638, ADR-0211 decisions 4, 7 and 8; `OAuth2OpenIdArguments`): `OAuth2PublicClients` (`IList<string>`, `--oauth2-public-client`),
+  `OAuth2RedirectUris` (`SurlOAuth2RedirectUri(ClientId, Uri)`, `--oauth2-redirect-uri id=uri`), `OAuth2Users`
+  (`SurlOAuth2User(Account, Claims)`, `--oauth2-user account;claim=value`), `OAuth2SigningKey` (PEM text, so a test needs no file),
+  `OAuth2Issuer`, `OAuth2TokenFormat` (`SurlOAuth2TokenFormat?`, `Opaque` or `Jwt`), `OAuth2RefreshLifetime` (`TimeSpan?`, whole seconds),
+  `OAuth2AllowPlainPkce` (a loosening that warns) and `OAuth2Seed` (`long?`, a loosening that warns; not `RandomSeed`), composed after
+  `--oauth2-allow-http`. A PEM is given to the parser as `--oauth2-signing-key surl-api-oauth2-signing-key.pem`, and
+  `ReadStartFileWithSigningKey` wraps the host's start-file reader so that one path is answered from memory (anything else as before; no
+  PEM leaves the reader untouched); the PEM is never in an exception, event or log, and a bad key is `surl`'s `(58)` naming only that path. A null
+  item, an id with `:` (public client) or `=` (redirect URI), an empty account or a `;` or `=` that the grammar would misread, an empty
+  PEM, or a fractional-second refresh lifetime is an `ArgumentException` naming the property; every other refusal is `surl`'s. Tests:
+  `SurlServerTests.OpenIdConnect.cs` (discovery, the code flow with the RFC 7636 Appendix B verifier, a device flow approved with
+  `RunStoreOperationAsync`, a refresh), `StartServerToolTests` in `Surl.Mcp.UnitTests` (the same through `start_server` arguments and `run_store_operation`).
 - WebDAV (BL-2654, ADR-0213): `SurlServerOptions.WebDav` (`bool`, `--webdav`, off by default) lets the HTTP servers answer `OPTIONS` and
   `PROPFIND`; composed after `--list-directories`. It is a loosening that warns on start when `ListDirectories` is off. Writes use the
   existing `AllowUploads`. `start_server` takes `--webdav` in `arguments`, with no new field (`SurlServerTests.WebDav.cs`).

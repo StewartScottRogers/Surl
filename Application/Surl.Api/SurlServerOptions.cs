@@ -323,6 +323,73 @@ public sealed class SurlServerOptions
     public bool OAuth2AllowPlainHttp { get; set; }
 
     /// <summary>
+    /// The ids of the public OAuth 2.0 clients, which hold no secret and use the authorization code grant with PKCE or the
+    /// device grant (<c>--oauth2-public-client</c>, once each, in order; ADR-0211 decision 4). None by default; giving one
+    /// turns the OpenID Connect endpoints on. An id <c>surl</c> would refuse (empty, over 128 characters, a duplicate) refuses
+    /// the start with its text. May not hold null or an id with <c>:</c> (<see cref="ArgumentException"/>).
+    /// </summary>
+    public IList<string> OAuth2PublicClients { get; } = [];
+
+    /// <summary>
+    /// The redirect URIs each client may use (<c>--oauth2-redirect-uri id=uri</c>, once each, in order; ADR-0211 decision 4).
+    /// None by default. A URI <c>surl</c> would refuse (not absolute, a fragment, a wildcard, <c>http</c> beyond loopback, a
+    /// seventeenth for one client, a client not given) refuses the start with its text. A null item, a null id or URI, or an id
+    /// with <c>=</c> is an <see cref="ArgumentException"/>.
+    /// </summary>
+    public IList<SurlOAuth2RedirectUri> OAuth2RedirectUris { get; } = [];
+
+    /// <summary>
+    /// The users who may sign in at the authorization endpoint and whose claims go into ID tokens (<c>--oauth2-user</c>,
+    /// once each, in order; ADR-0211 decision 4). Each names an account in <see cref="Accounts"/> (or one a user file or
+    /// mailbox gives), whose password is the user's. None by default. A claim or user <c>surl</c> would refuse (an unknown
+    /// claim, a duplicate account, a 65th, an account that does not exist) refuses the start with its text. A null item, a null
+    /// or empty account, or a claim name or value holding <c>;</c> (or a name holding <c>=</c>) is an <see cref="ArgumentException"/>.
+    /// </summary>
+    public IList<SurlOAuth2User> OAuth2Users { get; } = [];
+
+    /// <summary>
+    /// The private key that signs ID tokens and JWT access tokens, as PEM text (<c>--oauth2-signing-key</c>, ADR-0211 decisions
+    /// 4 and 7): PKCS#8, an RSA key of 2048 bits or more, or an EC P-256 key. <see langword="null"/>, the default, makes an EC
+    /// P-256 key at start, so a test needs none. The text is read in memory, never from a file, and is never written to
+    /// <see cref="Log"/> or to any exception text. A key <c>surl</c> would refuse refuses the start with a text that holds
+    /// none of it. An empty or white-space value is an <see cref="ArgumentException"/>.
+    /// </summary>
+    public string? OAuth2SigningKey { get; set; }
+
+    /// <summary>
+    /// The issuer the discovery document and ID tokens name (<c>--oauth2-issuer</c>), or <see langword="null"/>, the default,
+    /// for the origin a request arrived on. An issuer <c>surl</c> would refuse (not an absolute https URL, a trailing slash, an
+    /// <c>http</c> one without <see cref="OAuth2AllowPlainHttp"/>) refuses the start with its text.
+    /// </summary>
+    public string? OAuth2Issuer { get; set; }
+
+    /// <summary>
+    /// What an access token is (<c>--oauth2-token-format</c>), or <see langword="null"/>, the default, for opaque strings.
+    /// </summary>
+    public SurlOAuth2TokenFormat? OAuth2TokenFormat { get; set; }
+
+    /// <summary>
+    /// How long a refresh token lives (<c>--oauth2-refresh-lifetime</c>), counted on <see cref="TimeProvider"/>, or
+    /// <see langword="null"/>, the default, for one day. A whole number of seconds is needed (a fraction of a second is an
+    /// <see cref="ArgumentException"/>); one outside 1 second to 365 days refuses the start with <c>surl</c>'s text.
+    /// </summary>
+    public TimeSpan? OAuth2RefreshLifetime { get; set; }
+
+    /// <summary>
+    /// Lets a client use the <c>plain</c> PKCE method (<c>--oauth2-allow-plain-pkce</c>, warns on start): the challenge is then
+    /// the verifier, so anyone who sees an authorization request can redeem the code. Off by default, so only <c>S256</c> is
+    /// accepted.
+    /// </summary>
+    public bool OAuth2AllowPlainPkce { get; set; }
+
+    /// <summary>
+    /// Makes every token, code, device code, user code and the made signing key repeat from this number
+    /// (<c>--oauth2-seed</c>, warns on start), or <see langword="null"/>, the default, for cryptographic randomness. Every
+    /// secret is then guessable, so only a test sets it (ADR-0211 decision 8); it is not <see cref="RandomSeed"/>.
+    /// </summary>
+    public long? OAuth2Seed { get; set; }
+
+    /// <summary>
     /// The store seeds applied when the instance starts (<c>--seed</c>, once each, in order; ADR-0201), each item as
     /// <c>surl</c> reads the option's value: <c>&lt;store&gt;:&lt;operation&gt;;key=value;...</c>, for example
     /// <c>routes:add_route;method=POST;path=/graphql;status=200;content_type=application/json;body={...}</c>. None by default.

@@ -24,15 +24,15 @@ A key given in memory is read through `ApiTestSeams.StartFiles`, as `--key` is.
 
 ## Acceptance criteria
 
-- [ ] The `SurlServerOptions` members ADR-0211 names exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.OpenIdConnect.cs` runs, through the fake listener:
+- [x] The `SurlServerOptions` members ADR-0211 names exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.OpenIdConnect.cs` runs, through the fake listener:
   - discovery;
   - the code flow with the RFC 7636 Appendix B verifier;
   - a device flow approved with `RunStoreOperationAsync`;
   - a refresh.
-- [ ] A test in `StartServerToolTests.cs` starts the provider with these options in `arguments`, approves a device code through `run_store_operation`, and gets tokens.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the members.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] A test in `StartServerToolTests.cs` starts the provider with these options in `arguments`, approves a device code through `run_store_operation`, and gets tokens.
+- [x] `Application/Surl.Api/CLAUDE.md` names the members.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -42,3 +42,4 @@ A key given in memory is read through `ApiTestSeams.StartFiles`, as `--key` is.
 - 2026-12-11: ADR-0211: members `OAuth2RedirectUris`, `OAuth2Users`, `OAuth2SigningKey` (a PEM string), `OAuth2Issuer`, `OAuth2TokenFormat`, `OAuth2RefreshLifetime`, `OAuth2AllowPlainPkce`, `OAuth2Seed`, as decision 7 lists.
 - 2026-12-11: task-planner: depends on BL-2830, which composes the device authorization endpoint this task's device flow needs.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Lane: added OAuth2PublicClients (BL-2629 left it out) and the eight ADR-0211 members as SurlServerOptions; OAuth2SigningKey (PEM) reaches the parser as a fixed path answered from memory by a wrapped start-file reader. Surl.Api measured 100% line, 100% branch, max complexity 9, 0 failing members.

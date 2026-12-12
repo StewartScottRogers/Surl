@@ -469,8 +469,9 @@ public sealed partial class SurlServer : IAsyncDisposable
         var timeProvider = options.TimeProvider;
         var areExtensionsTurnedOn = options.AreExtensionsTurnedOn ?? ExtendedProtocolServers.AreTurnedOn(host.EnvironmentVariables);
         var custom = CustomProtocolServers.Of(options);
+        var readStartFile = OAuth2OpenIdArguments.ReadStartFileWithSigningKey(options, host.ReadStartFile);
         var commandLine = SurlServerArguments.Parse(
-            options, SurlServerComposition.ComposeExtendedSchemes(areExtensionsTurnedOn, null, timeProvider), host.ReadStartFile, custom);
+            options, SurlServerComposition.ComposeExtendedSchemes(areExtensionsTurnedOn, null, timeProvider), readStartFile, custom);
         if (McpStdioComposition.IsAsked(commandLine))
         {
             throw new SurlServerStartException(new SurlStartFailure(SurlExitCode.FailedInit, [McpStdioRefusal]));
@@ -480,7 +481,7 @@ public sealed partial class SurlServer : IAsyncDisposable
             tlsSettings => host.CreateListenerFactory(tlsSettings, timeProvider), host.CanOpenDataDirectory, host.TakeDataDirectoryLock, timeProvider, areExtensionsTurnedOn)
         {
             DataDirectoryFileSystem = host.DataDirectoryFileSystem,
-            ReadStartFile = host.ReadStartFile,
+            ReadStartFile = readStartFile,
             IntermediateStoreLeases = host.IntermediateStoreLeases,
             CanOpenShareDirectory = host.CanOpenDataDirectory,
             ShareFileSystem = host.DataDirectoryFileSystem,
