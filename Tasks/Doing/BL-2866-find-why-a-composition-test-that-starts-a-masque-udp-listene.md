@@ -24,12 +24,16 @@ Likely places to look: whether the fake listener factory serves datagram listene
 
 ## Acceptance criteria
 
-- [ ] The cause is written in this task's Notes, naming the code that waited and what it waited for.
-- [ ] If the cause is in production code (a serve loop that ignores stop or cancellation), it is fixed, with a test that fails without the fix; if it is in the fake listener factory, the fake serves datagram listen URLs.
-- [ ] A Composition test starts an instance with a `masque://127.0.0.1:0/` listen URL (with `--self-signed`) through the fake listener factory, asserts what BL-2690's deleted test asserted (the listen URL's own port is refused as a relay target), and stops the instance; it completes in seconds, 20 runs in a row.
-- [ ] Every library changed measures 100% line and branch with `Measure-CodeQuality.ps1`, CA1502 at most 10.
+- [x] The cause is written in this task's Notes, naming the code that waited and what it waited for.
+- [x] If the cause is in production code (a serve loop that ignores stop or cancellation), it is fixed, with a test that fails without the fix; if it is in the fake listener factory, the fake serves datagram listen URLs.
+- [x] A Composition test starts an instance with a `masque://127.0.0.1:0/` listen URL (with `--self-signed`) through the fake listener factory, asserts what BL-2690's deleted test asserted (the listen URL's own port is refused as a relay target), and stops the instance; it completes in seconds, 20 runs in a row.
+- [x] Every library changed measures 100% line and branch with `Measure-CodeQuality.ps1`, CA1502 at most 10.
 
 ## Notes
+
+Cause (reproduced, 30 s TimeoutException, no deadlock): the deleted test ran through ProxyCompositionTests.ServeAsync, which after the listeners bind waits `client.Disposed.Task.WaitAsync(30 s)` for a FakeConnection to be accepted and disposed. FakeListenerFactory hands FakeConnections only to connection (TCP) listeners; a `masque` listen URL is a datagram listener, so its AcceptFlowAsync waits until cancelled and the connection is never disposed. So the wait was in the test helper, not the fake factory (it serves datagram listen URLs: DatagramFlows, port reporting) and not production shutdown (stop cancels the serve loop in under a second). Fix is test code only: Start_AMasqueListenerOnPortZero_RefusesItsOwnBoundEndPointOnceItBindsAndStops uses ComposedRuleOnceBoundAsync (waits for bound, then stops), and the helper carries a comment. No production change, so no coverage figures change. 20 runs in a row passed (about 0.8 s each).
+
+Cause (reproduced, 30 s TimeoutException, no deadlock): the deleted test ran through ProxyCompositionTests.ServeAsync, which after the listeners bind waits `client.Disposed.Task.WaitAsync(30 s)` for a FakeConnection to be accepted and disposed. FakeListenerFactory hands FakeConnections only to connection (TCP) listeners; a `masque` listen URL is a datagram listener, so its AcceptFlowAsync waits until cancelled and the connection is never disposed. So the wait was in the test helper, not the fake factory (it serves datagram listen URLs: DatagramFlows, port reporting) and not production shutdown (stop cancels the serve loop in under a second). Fix is test code only: Start_AMasqueListenerOnPortZero_RefusesItsOwnBoundEndPointOnceItBindsAndStops uses ComposedRuleOnceBoundAsync (waits for bound, then stops), and the helper carries a comment. No production change, so no coverage figures change. 20 runs in a row passed (about 0.8 s each).
 
 ## Log
 

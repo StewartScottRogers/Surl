@@ -434,6 +434,17 @@ public sealed class ProxyCompositionTests
     }
 
     [TestMethod]
+    public async Task Start_AMasqueListenerOnPortZero_RefusesItsOwnBoundEndPointOnceItBindsAndStops()
+    {
+        var rule = await ComposedRuleOnceBoundAsync(
+            CommandLineParser.Parse(["--self-signed", "masque://127.0.0.1:0/"], ["masque"]).CommandLine!,
+            extensions: true);
+
+        Assert.IsFalse(rule.Admits(new IPEndPoint(IPAddress.Loopback, FakeListenerFactory.BoundPort)));
+        Assert.IsTrue(rule.Admits(new IPEndPoint(IPAddress.Loopback, FakeListenerFactory.BoundPort + 1)));
+    }
+
+    [TestMethod]
     public async Task Start_ASocksListenerOnPortZero_RefusesItsOwnBoundEndPointOnceItBinds()
     {
         var rule = await ComposedRuleOnceBoundAsync(
@@ -451,11 +462,12 @@ public sealed class ProxyCompositionTests
         Assert.IsTrue(rule.Admits(new IPEndPoint(IPAddress.Loopback, FakeListenerFactory.BoundPort)));
     }
 
-    private async Task<AllowedOriginRule> ComposedRuleOnceBoundAsync(SurlCommandLine commandLine)
+    private async Task<AllowedOriginRule> ComposedRuleOnceBoundAsync(SurlCommandLine commandLine, bool extensions = false)
     {
         AllowedOriginRule? composed = null;
         var seams = new StartTestSeams().Seams with
         {
+            AreExtensionsTurnedOn = extensions,
             CreateOriginConnector = rule =>
             {
                 composed = rule;
@@ -567,6 +579,8 @@ public sealed class ProxyCompositionTests
         Assert.IsFalse(serving.Stores.HasProxyAccounts);
     }
 
+    // Waits for the fake connection to be disposed, which only a connection (TCP) listener ever accepts: a datagram
+    // listen URL such as masque never does, so it would wait out the 30 seconds (BL-2866); use ComposedRuleOnceBoundAsync.
     private async Task<(IReadOnlyList<ListenUrl> Bound, string Log)> ServeAsync(
         SurlCommandLine commandLine,
         SurlServerCompositionSeams seams,
