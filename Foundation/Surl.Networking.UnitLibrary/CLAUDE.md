@@ -115,8 +115,7 @@ protocol server.
   `VmSocketFamilyUnavailable`, `AddressInUse`, or, for Hyper-V, `VmSocketServiceNotRegistered` whatever the exact error,
   and closes unanswered the connection of any peer but the VM an endpoint names by GUID (or of a peer it cannot read).
   Each remote end point is a `VmSocketPeer`. The connection limits are the serving engine's. Only the real Hyper-V
-  tests are Windows-only and are Inconclusive where the family or service is unavailable; a vsock on Linux is not yet
-  exercised for real (BL-2848).
+  tests are Windows-only and are Inconclusive where the family or service is unavailable; the vsock tests on Linux (`VmSocketConnectionListenerTests`, `[OSCondition(OperatingSystems.Linux)]`) are Inconclusive when the bind is refused `VmSocketFamilyUnavailable` or `AddressNotAvailable`: the BCL's native socket shim does not know `AF_VSOCK` 40 and refuses it (BL-2867), and a kernel without `vsock_loopback` cannot assign the local CID.
 - `SocketListenerFactory` (public) - implements `IListenerFactory` by delegating
   to `TcpConnectionListener.StartAsync` (or `UnixSocketConnectionListener.StartAsync` when the
   listen URL's `UnixSocket` is set, `NamedPipeConnectionListener.StartAsync` when its `NamedPipe` is, `VmSocketConnectionListener.StartAsync` when its `VmSocket` is) and `UdpDatagramListener.StartAsync`; it is what the

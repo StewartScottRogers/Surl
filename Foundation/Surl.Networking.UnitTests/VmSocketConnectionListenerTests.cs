@@ -181,21 +181,93 @@ public sealed class VmSocketConnectionListenerTests
     }
 
     [TestMethod]
-    public async Task StartConnectionListenerAsync_VmSocketListenUrl_GoesToTheVmSocketListener()
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Linux)]
+    public async Task StartConnectionListenerAsync_VsockListenUrlOffLinux_IsVmSocketUnsupported()
     {
         var url = VsockUrl();
-        var isLinux = OperatingSystem.IsLinux();
-        if (isLinux)
-        {
-            Assert.Inconclusive("A real vsock bind on Linux is BL-2848's.");
-        }
-
         var exception = await Assert.ThrowsExactlyAsync<ListenerBindException>(
             async () => await new SocketListenerFactory(null).StartConnectionListenerAsync(url, TestContext.CancellationToken));
 
         Assert.AreEqual(ListenerBindFailure.VmSocketUnsupported, exception.Failure);
     }
 
+    // ---- a real vsock, Linux only ----
+
+    // The BCL's native socket shim converts only the families it knows, and AF_VSOCK (40) is not one of
+    // them (dotnet/runtime pal_networking.c, TryConvertAddressFamilyPalToPlatform), so on a runtime that
+    // still refuses it the constructor fails with AddressFamilyNotSupported, which is VmSocketFamilyUnavailable.
+    // Here that, or a kernel without vsock_loopback (cannot assign the local CID), is Inconclusive, never a failure.
+    private async Task<VmSocketConnectionListener> StartLocalVsockOrInconclusiveAsync()
+    {
+        var listenUrl = new ListenUrl("http", "localhost", 80)
+        {
+            VmSocket = VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, VmSocketAddress.AnyPort),
+        };
+
+        try
+        {
+            return await VmSocketConnectionListener.StartAsync(listenUrl, null, TestContext.CancellationToken);
+        }
+        catch (ListenerBindException exception)
+            when (exception.Failure is ListenerBindFailure.VmSocketFamilyUnavailable or ListenerBindFailure.AddressNotAvailable)
+        {
+            Assert.Inconclusive(
+                $"vsock loopback is not usable here ({exception.Failure}: {exception.InnerException?.Message}); "
+                + "the runtime may refuse AF_VSOCK 40 or the kernel lacks the vsock_loopback module (Linux 5.6 or later).");
+            throw;
+        }
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Linux)]
+    public async Task StartAsync_VsockLocalOnAnyPort_BindsAndReportsThePortTheKernelChose()
+    {
+        await using var listener = await StartLocalVsockOrInconclusiveAsync();
+
+        var bound = (VmSocketPeer)listener.BoundEndPoints[0];
+
+        Assert.AreEqual(VmSocketFamily.Vsock, bound.Family);
+        Assert.AreEqual(VmSocketAddress.LocalCid, bound.Cid);
+        Assert.AreNotEqual(VmSocketAddress.AnyPort, bound.Port);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Linux)]
+    public async Task AcceptAsync_VsockLocalClient_ExchangesBytesBothWays()
+    {
+        await using var listener = await StartLocalVsockOrInconclusiveAsync();
+        var bound = (VmSocketPeer)listener.BoundEndPoints[0];
+        using var client = new Socket(
+            (AddressFamily)VmSocketBindRules.VsockAddressFamily, SocketType.Stream, ProtocolType.Unspecified);
+
+        await client.ConnectAsync(
+            new VmSocketEndPoint(VmSocketAddress.ForVsock(VmSocketAddress.LocalCid, bound.Port), VmSocketBindRules.VsockAddressFamily),
+            TestContext.CancellationToken);
+        await using var connection = await listener.AcceptAsync(TestContext.CancellationToken);
+        await client.SendAsync(Encoding.ASCII.GetBytes("ping"), TestContext.CancellationToken);
+        var received = new byte[4];
+        var count = await connection.ReadAsync(received, TestContext.CancellationToken);
+        await connection.WriteAsync(Encoding.ASCII.GetBytes("pong"), TestContext.CancellationToken);
+        var reply = new byte[4];
+        var replyCount = await client.ReceiveAsync(reply, TestContext.CancellationToken);
+
+        Assert.AreEqual("ping", Encoding.ASCII.GetString(received, 0, count));
+        Assert.AreEqual("pong", Encoding.ASCII.GetString(reply, 0, replyCount));
+        Assert.IsInstanceOfType<VmSocketPeer>(connection.RemoteEndPoint);
+        Assert.AreEqual(VmSocketAddress.LocalCid, ((VmSocketPeer)connection.RemoteEndPoint).Cid);
+    }
+
+    [TestMethod]
+    public async Task StartAsync_VsockWhereTheRuntimeRefusesTheFamily_IsVmSocketFamilyUnavailable()
+    {
+        Socket RuntimeRefuses(VmSocketAddress address) => throw new SocketException((int)SocketError.AddressFamilyNotSupported);
+
+        var exception = await Assert.ThrowsExactlyAsync<ListenerBindException>(
+            async () => await VmSocketConnectionListener.StartAsync(
+                VsockUrl(), null, TestContext.CancellationToken, null, false, true, RuntimeRefuses));
+
+        Assert.AreEqual(ListenerBindFailure.VmSocketFamilyUnavailable, exception.Failure);
+    }
     // ---- a real Hyper-V socket, Windows only ----
 
     [TestMethod]

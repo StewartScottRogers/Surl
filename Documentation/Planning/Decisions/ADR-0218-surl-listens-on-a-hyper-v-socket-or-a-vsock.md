@@ -45,7 +45,7 @@ Not verified, and pinned by tests where it can be (neither page states the numbe
 `HV_PROTOCOL_RAW` (1), which neither page states and which come from the platform headers as remembered; whether a registered-service
 bind needs an administrator; the exact Winsock error for an unregistered service (decision 5 maps every bind failure, so no code depends
 on it); whether the BCL `Socket` accepts these raw families on every runtime (the Linux integration test of decision 10 proves it, and
-is the first thing the implementation task runs).
+is the first thing the implementation task runs). BL-2699 found, reading dotnet/runtime's `pal_networking.c` (`main` and `release/10.0`, 2026-12-12), that the answer for `AF_VSOCK` on Linux is no: the shim converts only a fixed set of families and the `Socket` constructor throws `AddressFamilyNotSupported` for 40, so decision 4's vsock construction cannot work as written and is reported `VmSocketFamilyUnavailable` until BL-2867 amends it (`AF_VSOCK` = 40 itself is confirmed by the kernel's `include/linux/socket.h`).
 
 The stand-in need (ADR-0124): a test of a guest agent or a host service that talks over a VM socket starts the server in process, on
 a port or service it did not have to pick, many instances side by side, and reads what the client sent from the event stream. The
