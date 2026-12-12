@@ -1,5 +1,5 @@
 ---
-id: BL-2882
+id: BL-2884
 title: Let Http3ProtocolServer take ObliviousRelays and relay OHTTP over HTTP/3
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2882 — Let Http3ProtocolServer take ObliviousRelays and relay OHTTP over HTTP/3
+# BL-2884 — Let Http3ProtocolServer take ObliviousRelays and relay OHTTP over HTTP/3
 
 ## Goal
 
