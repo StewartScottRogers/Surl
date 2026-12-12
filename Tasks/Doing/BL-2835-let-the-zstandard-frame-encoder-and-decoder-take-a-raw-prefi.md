@@ -26,11 +26,11 @@ BL-2670's `dcz` answer waits for this task.
 
 ## Acceptance criteria
 
-- [ ] `Encode(input, prefix)` writes a frame that `Decode(frame, bound, prefix)` returns to the input, and a repetitive input that shares text with the prefix is smaller than `Encode(input)` (tests).
-- [ ] `Decode` without the prefix refuses a frame whose matches reach into it, with `DecompressionRefusedException` (a test); a frame with no `Dictionary_ID` and no such match still decodes as before.
-- [ ] An empty prefix gives the bytes `Encode(input)` gives (a test), and the output is the same on every run (a test).
-- [ ] The window written is at least prefix plus input and at most 8 MiB; a larger sum is refused (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Compression.UnitLibrary` stays at 100% line and branch coverage with every method at complexity 10 or less.
+- [x] `Encode(input, prefix)` writes a frame that `Decode(frame, bound, prefix)` returns to the input, and a repetitive input that shares text with the prefix is smaller than `Encode(input)` (tests).
+- [x] `Decode` without the prefix refuses a frame whose matches reach into it, with `DecompressionRefusedException` (a test); a frame with no `Dictionary_ID` and no such match still decodes as before.
+- [x] An empty prefix gives the bytes `Encode(input)` gives (a test), and the output is the same on every run (a test).
+- [x] The window written is at least prefix plus input and at most 8 MiB; a larger sum is refused (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Compression.UnitLibrary` stays at 100% line and branch coverage with every method at complexity 10 or less.
 
 ## Notes
 
