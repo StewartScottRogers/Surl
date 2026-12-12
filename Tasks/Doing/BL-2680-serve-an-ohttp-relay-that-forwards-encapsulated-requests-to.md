@@ -26,14 +26,15 @@ Oracle: specification (ADR-0210): RFC 9458 section 6 (the relay's duties: no cli
 
 ## Acceptance criteria
 
-- [ ] A `message/ohttp-req` POST to the relay path reaches the in-memory gateway with only the fields ADR-0215 lets pass, and the gateway's answer comes back byte for byte (tests).
-- [ ] The client's address and its `Forwarded`, `Cookie` and `Authorization` fields never reach the gateway (a test).
-- [ ] A gateway that cannot be reached is `502` with the text `bad gateway`, a timeout is `504` with `gateway timeout`, and a body over 1 MiB is `413` (tests).
-- [ ] A POST of another media type to the relay path is `415` (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A `message/ohttp-req` POST to the relay path reaches the in-memory gateway with only the fields ADR-0215 lets pass, and the gateway's answer comes back byte for byte (tests).
+- [x] The client's address and its `Forwarded`, `Cookie` and `Authorization` fields never reach the gateway (a test).
+- [x] A gateway that cannot be reached is `502` with the text `bad gateway`, a timeout is `504` with `gateway timeout`, and a body over 1 MiB is `413` (tests).
+- [x] A POST of another media type to the relay path is `415` (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
+Built in Surl.Protocol.Http.UnitLibrary: ObliviousRelayEndpoint, ObliviousRelayHandler, HttpRequestAnswerer.ObliviousRelay.cs, HttpProtocolServer.ObliviousRelays (HTTP/1.x, HTTP/2, h2c). Tests: ObliviousRelayTests (28). Measured with Measure-CodeQuality.ps1 -Library Surl.Protocol.Http.UnitLibrary: line 100%, branch 100%, 0 failing members, worst CRAP 10. Not done here: Http3ProtocolServer does not take ObliviousRelays yet; BL-2681 must refuse a relay path equal to the gateway path at start.
 ## Log
 
 - 2026-12-11: Created.

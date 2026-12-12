@@ -285,6 +285,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public ObliviousGatewayEndpoint? ObliviousGateway { get; init; }
 
     /// <summary>
+    /// The Oblivious HTTP relays (ADR-0215 decision 4): each answers its path outside every other handler, anonymously, by forwarding a sealed request to its gateway;
+    /// <see langword="null"/> or empty for none, which leaves every answer unchanged.
+    /// </summary>
+    public IReadOnlyList<ObliviousRelayEndpoint>? ObliviousRelays { get; init; }
+
+    /// <summary>
     /// The extra response fields (ADR-0209), each added to every answer whose request path its pattern matches, after the
     /// answer's own fields and its cookies; <see langword="null"/> for none, which leaves every answer unchanged.
     /// </summary>
@@ -398,7 +404,9 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
                 context),
             ResponseHeaders ?? []);
 
-        return ObliviousGateway is null ? decorated : new ObliviousGatewayHandler(decorated, answerer, ObliviousGateway);
+        IHttpRequestHandler outermost = ObliviousGateway is null ? decorated : new ObliviousGatewayHandler(decorated, answerer, ObliviousGateway);
+
+        return ObliviousRelays is { Count: > 0 } ? new ObliviousRelayHandler(outermost, answerer, ObliviousRelays) : outermost;
     }
 
     // The preface has what is left of the first head clock (ADR-0006, amendment 6), as the
