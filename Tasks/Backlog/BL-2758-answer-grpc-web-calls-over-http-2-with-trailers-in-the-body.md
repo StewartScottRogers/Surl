@@ -14,7 +14,7 @@ completed:
 
 ## Goal
 
-Over HTTP/2, the gRPC server answers a request of type `application/grpc-web+proto` or `application/grpc-web` with `200` and the same content type. The response messages come in length-prefixed frames, then one trailers frame (flag `0x80`) whose payload is `grpc-status` and `grpc-message` as HTTP/1-style header lines. No HTTP/2 trailers are sent.
+Over HTTP/2, the gRPC server answers a request of type `application/grpc-web+proto` or `application/grpc-web` with `200` and the same content type. The response messages come in length-prefixed frames, then one trailers frame (flag `0x80`) whose payload is `grpc-status` and `grpc-message` as HTTP/1-style header lines. No HTTP/2 trailers are sent. `grpc-web-text` (base64, ADR-0116 amendment 2 decision 12) is served in this task too.
 
 ## Context
 
@@ -25,8 +25,8 @@ Oracle: specification (ADR-0083): gRPC's `doc/PROTOCOL-WEB.md`. Test bytes are w
 ## Acceptance criteria
 
 - [ ] A unary call with `content-type: application/grpc-web+proto` to the echo service is answered with one message frame and a trailers frame carrying `grpc-status:0`, checked byte for byte (a test).
-- [ ] An unknown method gets a trailers-only gRPC-Web reply with `grpc-status:12` in the trailers frame (a test).
-- [ ] A call fault (`GrpcCallFaults`) answers its chosen status in the trailers frame (a test).
+- [ ] An unknown method gets a Trailers-Only gRPC-Web reply: `200`, the gRPC-Web `content-type`, `grpc-status: 12` and its `grpc-message` in the response headers, and an empty body (ADR-0116 amendment 2, decision 11; a test).
+- [ ] A call fault (`GrpcCallFaults`) answers its chosen status Trailers-Only (a test); an error after a message is a trailers frame.
 - [ ] `application/grpc` calls are answered exactly as before (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
