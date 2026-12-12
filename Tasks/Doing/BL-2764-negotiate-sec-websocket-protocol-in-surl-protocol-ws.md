@@ -24,16 +24,20 @@ Oracle: upstream curl and RFC 6455 sections 1.9, 4.2.2 and 11.3.4 (field syntax,
 
 ## Acceptance criteria
 
-- [ ] An offer `Sec-WebSocket-Protocol: a, b` with `b` served gets a `101` with `Sec-WebSocket-Protocol: b`, and the test handler runs (a test).
-- [ ] An offer of nothing served gets the `101` ADR-0225 decides, without the field (a test).
-- [ ] A malformed field is handled as RFC 6455 and ADR-0225 say (a test).
-- [ ] With no subprotocols configured, the server behaves exactly as before, echo included (a test).
-- [ ] The chosen subprotocol is published on the event stream (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] An offer `Sec-WebSocket-Protocol: a, b` with `b` served gets a `101` with `Sec-WebSocket-Protocol: b`, and the test handler runs (a test).
+- [x] An offer of nothing served gets the `101` ADR-0225 decides, without the field (a test).
+- [x] A malformed field is handled as RFC 6455 and ADR-0225 say (a test).
+- [x] With no subprotocols configured, the server behaves exactly as before, echo included (a test).
+- [x] The chosen subprotocol is published on the event stream (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
 ADR-0225 decisions 1 and 2: the seam IWebSocketSubprotocol, IWebSocketSubprotocolSession (with RedactMessage) and WebSocketSubprotocolSet live in Surl.WebSocket; negotiation (first name in the client's order that the server serves; none served: no field in the 101; a non-token element: 400) and publishing WebSocketSubprotocolEvent (BL-2876) live in Surl.Protocol.Ws. Also --ws-subprotocol-required semantics (400 when the offer names none served). Update Surl.Protocol.Ws.UnitLibrary/CLAUDE.md (the 101 names no subprotocol only when none is chosen).
+
+## Implementation notes (2026-12-12)
+
+Seam in Surl.WebSocket (IWebSocketSubprotocol, IWebSocketSubprotocolSession, WebSocketSubprotocolContext, IWebSocketMessageSender, WebSocketSubprotocolSet, WebSocketSubprotocolOffer); negotiation and the Negotiated event in Surl.Protocol.Ws (published before the 101). Measured: Surl.WebSocket 100%/100% line/branch, Surl.Protocol.Ws 100%/100%, CRAP worst 8. Offer tests use the recorded upgrade with the field added; BL-2771 pins curl's own bytes. Malformed-field 400 applies only when a subprotocol is served (ADR-0225 Log).
 
 ## Log
 
