@@ -74,6 +74,19 @@ internal sealed class WireGuardSessionTable(int capacity)
         }
     }
 
+    /// <summary>Forgets every session and returns them, oldest first.</summary>
+    public IReadOnlyList<WireGuardSession> RemoveAll()
+    {
+        lock (gate)
+        {
+            List<WireGuardSession> all = [.. oldestFirst];
+            oldestFirst.Clear();
+            byIndex.Clear();
+
+            return all;
+        }
+    }
+
     /// <summary>Forgets the sessions made at least <paramref name="lifetime"/> before <paramref name="now"/> and returns them.</summary>
     public IReadOnlyList<WireGuardSession> RemoveExpired(DateTimeOffset now, TimeSpan lifetime)
     {

@@ -11,4 +11,7 @@ public enum WireGuardSendOutcome
 
     /// <summary>The session has sent <c>REJECT_AFTER_MESSAGES</c> messages and may send no more.</summary>
     CounterExhausted,
+
+    /// <summary>A <c>drop</c> fault rule matched the packet, so it was discarded after it took its counter and before it was sent.</summary>
+    DroppedByFault,
 }

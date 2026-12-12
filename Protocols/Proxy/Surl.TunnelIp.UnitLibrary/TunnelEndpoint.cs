@@ -49,6 +49,9 @@ public sealed class TunnelEndpoint
     /// <exception cref="InvalidOperationException">The port is already listened on.</exception>
     public TunnelTcpListener ListenTcp(ushort port) => tcp.Listen(port);
 
+    /// <summary>Resets every TCP connection, so each peer is told with a RST and each accepted connection's reads and writes throw <see cref="IOException"/>. The listeners stay until disposed.</summary>
+    public void AbortConnections() => tcp.AbortAll();
+
     /// <summary>Takes one packet in. Hostile bytes give a named result and never an exception.</summary>
     /// <param name="packetBytes">The whole IPv4 packet as the tunnel delivered it.</param>
     /// <returns>What the endpoint did with it.</returns>

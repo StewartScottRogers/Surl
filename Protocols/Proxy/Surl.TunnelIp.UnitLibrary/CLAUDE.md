@@ -19,7 +19,8 @@ library parses and writes bytes, and hands packets to an injected `ITunnelPacket
   listeners are a filed task), and hands TCP to the stack; it writes through `ITunnelPacketSink`. IPv6 is BL-2791. It takes a
   `TimeProvider` (TIME-WAIT), an `IIdentifierRandom` (initial sequence numbers, ADR-0219 decision 4), the tunnel MTU (the MSS offered
   is MTU less 40) and `TcpLimits`. `ListenTcp(port)` returns a `TunnelTcpListener` whose `AcceptAsync` hands out each connection
-  whose final handshake ACK arrived as an `IConnection` (BL-2711 wraps it as an `IConnectionListener`).
+  whose final handshake ACK arrived as an `IConnection` (the WireGuard library's `TunnelListenerFactory` wraps it as an `IConnectionListener`,
+  BL-2711). `AbortConnections()` resets every connection, accepted or waiting.
 - Passive TCP (`TcpStack`, `TcpConnection`): SYN to a listened port gets SYN-ACK with the MSS option; a SYN to an unlistened port, a segment
   to no connection, and a bad handshake ACK get RST (RFC 9293 section 3.10.7.1); the three-way handshake, in-order data with cumulative ACK,
   FIN in both directions (FIN-WAIT-1/2, CLOSING, CLOSE-WAIT, LAST-ACK, TIME-WAIT of 2 minutes on the injected clock), RST (exact sequence

@@ -20,4 +20,7 @@ public enum WireGuardTransportOutcome
 
     /// <summary>The counter was already taken, fell out of the replay window or is at or past <c>REJECT_AFTER_MESSAGES</c>.</summary>
     CounterRefused,
+
+    /// <summary>A <c>drop</c> fault rule matched the datagram, so it was discarded before it was opened.</summary>
+    DroppedByFault,
 }

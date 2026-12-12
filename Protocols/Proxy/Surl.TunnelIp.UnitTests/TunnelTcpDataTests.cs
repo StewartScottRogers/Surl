@@ -367,6 +367,20 @@ public sealed class TunnelTcpDataTests
 
     [TestMethod]
     [Timeout(10000)]
+    public async Task AbortConnections_ResetsEveryConnectionAndEndsItsReads()
+    {
+        var (harness, listener, connection) = await OpenAsync();
+        await using var _l = listener;
+
+        harness.Endpoint.AbortConnections();
+        var reset = harness.TakeSent().Single();
+
+        Assert.AreEqual(TcpFlags.Rst | TcpFlags.Ack, reset.Flags);
+        await Assert.ThrowsExactlyAsync<IOException>(async () => await connection.ReadAsync(new byte[1], CancellationToken.None));
+    }
+
+    [TestMethod]
+    [Timeout(10000)]
     public async Task WriteAsync_SendsSegmentsOfAtMostTheMssWithinThePeersWindow()
     {
         var (harness, listener, connection) = await OpenAsync(clientMss: 1000);

@@ -52,6 +52,18 @@ internal sealed class TcpStack(IPAddress address, Action<IPAddress, TcpSegment> 
         }
     }
 
+    /// <summary>Resets every connection the table holds, accepted or still waiting to be accepted.</summary>
+    internal void AbortAll()
+    {
+        lock (Gate)
+        {
+            foreach (var connection in connections.Values.ToArray())
+            {
+                connection.Abort();
+            }
+        }
+    }
+
     internal void Send(IPAddress destination, TcpSegment segment) => sendSegment(destination, segment);
 
     /// <summary>Handles the TCP segment of one accepted IPv4 packet.</summary>

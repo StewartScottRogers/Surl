@@ -27,6 +27,12 @@ public sealed class WireGuardProtocolServer : IDatagramProtocolServer
     /// <summary>The most sessions the peer keeps; the oldest is forgotten past it.</summary>
     public const int MaxSessions = 4096;
 
+    /// <summary>The <see cref="FaultPoint.Command"/> of a transport data datagram that arrived.</summary>
+    public const string ReceiveCommand = "receive";
+
+    /// <summary>The <see cref="FaultPoint.Command"/> of a transport data datagram about to be sent.</summary>
+    public const string SendCommand = "send";
+
     private readonly NoiseIkPsk2Responder responder;
     private readonly IWireGuardRandom random;
     private readonly byte[] ownMac1Key;
@@ -255,6 +261,11 @@ public sealed class WireGuardProtocolServer : IDatagramProtocolServer
             return WireGuardTransportOutcome.NotTransportData;
         }
 
+        if (await IsDroppedByFaultAsync(ReceiveCommand, context).ConfigureAwait(false))
+        {
+            return WireGuardTransportOutcome.DroppedByFault;
+        }
+
         ExpireSessions(context.TimeProvider.GetUtcNow(), context);
         if (sessions.Find(WireGuardMessages.ReceiverIndexOf(datagram.Span)) is not { } session)
         {
@@ -310,10 +321,46 @@ public sealed class WireGuardProtocolServer : IDatagramProtocolServer
             return WireGuardSendOutcome.CounterExhausted;
         }
 
+        if (await IsDroppedByFaultAsync(SendCommand, path.Context).ConfigureAwait(false))
+        {
+            return WireGuardSendOutcome.DroppedByFault;
+        }
+
         byte[] sealedPacket = WireGuardAead.Seal(session.TransportKeys.SendKey, counter, WireGuardPacketPadding.Pad(packet.Span), []);
         await path.Flow.SendAsync(WireGuardMessages.BuildTransport(session.RemoteIndex, counter, sealedPacket), cancellationToken).ConfigureAwait(false);
 
         return WireGuardSendOutcome.Sent;
+    }
+
+    /// <summary>
+    /// Forgets every session, as the instance stopping or a reset does, and publishes each confirmed one as ended (ADR-0219 decision 6).
+    /// A client's next datagram is ignored until it handshakes again.
+    /// </summary>
+    public void EndSessions()
+    {
+        foreach (WireGuardSession ended in sessions.RemoveAll())
+        {
+            PublishEnded(ended, ended.ReplyPath.Context);
+        }
+    }
+
+    /// <summary>
+    /// Asks the exchange's fault plan at a transport data datagram (ADR-0219 decision 6): a <c>delay</c> rule holds it on the injected clock,
+    /// a <c>drop</c> rule discards it, and both publish a <see cref="FaultAppliedEvent"/>. Rules are scoped with <c>stage=command</c> and the
+    /// command <c>receive</c> or <c>send</c>.
+    /// </summary>
+    private static async ValueTask<bool> IsDroppedByFaultAsync(string command, ExchangeContext context)
+    {
+        var point = new FaultPoint(FaultStage.Command)
+        {
+            ExchangeId = context.ExchangeId,
+            ListenUrl = ReportedListenUrl.Format(context.ListenUrl),
+            Scheme = Scheme,
+            Command = command,
+        };
+        FaultRule? rule = await CommandStageFaults.FindAndApplyAsync(context, point, command).ConfigureAwait(false);
+
+        return rule is { Kind: FaultKind.Drop };
     }
 
     /// <summary>Confirms the session's key on its first authenticated data message and publishes it as established or rekeyed.</summary>
