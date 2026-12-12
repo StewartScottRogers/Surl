@@ -372,6 +372,7 @@ public sealed class ComposedServing : IAsyncDisposable
         OAuth2Composition.WriteLooseningWarnings(commandLine, log);
         ObliviousDohComposition.WriteLooseningWarnings(commandLine, log);
         PrivacyPassComposition.WriteLooseningWarning(commandLine, log);
+        ObliviousHttpComposition.WriteLooseningWarnings(commandLine, log);
         WebDavComposition.WriteLooseningWarning(commandLine, log);
         VmSocketComposition.WriteLooseningWarning(commandLine, log);
         MasqueTunnelComposition.WriteLooseningWarning(commandLine, log);

@@ -91,6 +91,8 @@ public static partial class SurlServerComposition
         var allowedOrigins = ProxyComposition.ComposeAllowedOriginRule(commandLine, boundProxyEndPoints);
         var originConnector = CreateOriginConnector(seams, allowedOrigins);
         var privacyPass = PrivacyPassComposition.Compose(commandLine, authentication.PrivacyPassKeys);
+        var obliviousGateway = ObliviousHttpComposition.ComposeGateway(commandLine, authentication.ObliviousHttpPrivateKey);
+        var obliviousRelays = ObliviousHttpComposition.ComposeRelays(commandLine, originConnector, CreateOriginTlsConnector(seams, allowedOrigins));
         Func<string, IIdentifierRandom> identifiersForServer = commandLine.RandomSeed is { } seed
             ? new SeededIdentifierRandom(seed).ForServer
             : _ => CryptographicIdentifierRandom.Instance;
@@ -122,6 +124,8 @@ public static partial class SurlServerComposition
             Dpop = DpopComposition.Compose(commandLine, seams.TimeProvider),
             PrivacyPassIssuer = privacyPass.Issuer,
             PrivacyPassOrigin = privacyPass.Origin,
+            ObliviousGateway = obliviousGateway,
+            ObliviousRelays = obliviousRelays,
             EventStreams = eventStreams ?? (ServesScheme(commandLine, "http", "https") ? new ServerSentEventStreams() : null),
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
@@ -173,7 +177,7 @@ public static partial class SurlServerComposition
             servers,
             tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
                 .SavingInto(fileSystem, served.DataDirectory),
-            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel);
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel, services.ObliviousGateway, services.ObliviousRelays);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 

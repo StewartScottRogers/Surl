@@ -24,15 +24,17 @@ A key-file option is read through `ReadStartFile` and classified in `CommandLine
 
 ## Acceptance criteria
 
-- [ ] `ObliviousHttpOptionTests` covers each option's valid forms and refusals, with exit codes and texts.
-- [ ] With the options, the composed HTTP servers get the gateway and the relay. Without them, they get neither, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
-- [ ] Every path option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
-- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+- [x] `ObliviousHttpOptionTests` covers each option's valid forms and refusals, with exit codes and texts.
+- [x] With the options, the composed HTTP servers get the gateway and the relay. Without them, they get neither, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
+- [x] Every path option is classified in `CommandLinePathMembers.cs`, and `CommandLinePathMembersTests` passes.
+- [x] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
 
 ## Notes
 
 - BL-2680 (ef7a94c76) built the relay as `ObliviousRelayEndpoint` on `HttpProtocolServer.ObliviousRelays`. Refuse at start a relay path equal to the gateway path on the same instance; the relay would forward to itself.
+
+- 2026-12-12 (lane): Built. Options: --ohttp-gateway <path>, --ohttp-relay <path>=<http(s) URL> (repeatable, 16), --ohttp-key <file>, --ohttp-seed <n> (warns), plus --ohttp-relay-insecure (security category, warns; ADR-0215 amendment 3). Http3ProtocolServer gained ObliviousRelays. Not built: StartServerSafetyCheck loopback rule for --ohttp-relay (connector rule already confines; left to BL-2682). BL-2785 box 1 provable by ObliviousHttpOptionTests.RelayToAnHttpsGateway_IsAcceptedWithPort443ByDefault. Coverage measured: Cli 100/100, Composition 100/100, Protocol.Http 100/100, Mcp.UnitLibrary 100/100.
 
 ## Log
 

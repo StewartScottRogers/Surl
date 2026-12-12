@@ -265,6 +265,24 @@ public sealed class HelpTextTests
         "        it is on, from the info log level up.",
     ];
 
+    private static readonly string[] OhttpRelayInsecureExplanationLines =
+    [
+        "        Lets an Oblivious HTTP relay accept any certificate from an https",
+        "        gateway, which is how it reaches a surl gateway served with",
+        "        --self-signed. It is not the default because a relay that trusts any",
+        "        certificate can be made to send sealed requests to an impostor, so a",
+        "        start writes a warning.",
+    ];
+
+    private static readonly string[] OhttpSeedExplanationLines =
+    [
+        "        Makes the Oblivious HTTP gateway's key (unless --ohttp-key gives it)",
+        "        and every response nonce come from the seed, so a test that starts",
+        "        twice with the same seed fetches the same key configuration. It is not",
+        "        --random-seed, which never seeds a secret. A seeded key can be guessed",
+        "        by anyone who knows the seed, so a start writes a warning.",
+    ];
+
     private static readonly string[] PrivacyPassSeedExplanationLines =
     [
         "        Makes the Privacy Pass issuer's key (unless --privacy-pass-key gives",
@@ -466,6 +484,11 @@ public sealed class HelpTextTests
             Row(38, "    --odoh-proxy-insecure", "Trust any Oblivious DoH cert (warns)"),
             Row(38, "    --odoh-seed <n>", "Repeatable Oblivious DoH key (warns)"),
             Row(38, "    --odoh-target", "Answer Oblivious DoH as a target"),
+            Row(38, "    --ohttp-gateway <path>", "Serve Oblivious HTTP at a path"),
+            Row(38, "    --ohttp-key <file>", "Oblivious HTTP gateway's key file"),
+            Row(38, "    --ohttp-relay <path>=<URL>", "Relay Oblivious HTTP (repeatable)"),
+            Row(38, "    --ohttp-relay-insecure", "Trust any OHTTP gateway cert (warns)"),
+            Row(38, "    --ohttp-seed <n>", "Repeatable OHTTP gateway key (warns)"),
             Row(38, "    --pass <phrase>", "Passphrase for --key and --hostkey"),
             Row(38, "    --privacy-pass-issuer", "Host a Privacy Pass issuer"),
             Row(38, "    --privacy-pass-issuer-name <name>", "The issuer name in each challenge"),
@@ -618,6 +641,11 @@ public sealed class HelpTextTests
                 Row(43, "    --odoh-proxy-insecure", "Trust any Oblivious DoH cert (warns)"),
                 Row(43, "    --odoh-seed <n>", "Repeatable Oblivious DoH key (warns)"),
                 Row(43, "    --odoh-target", "Answer Oblivious DoH as a target"),
+                Row(43, "    --ohttp-gateway <path>", "Serve Oblivious HTTP at a path"),
+                Row(43, "    --ohttp-key <file>", "Oblivious HTTP gateway's key file"),
+                Row(43, "    --ohttp-relay <path>=<URL>", "Relay Oblivious HTTP (repeatable)"),
+                Row(43, "    --ohttp-relay-insecure", "Trust any OHTTP gateway cert (warns)"),
+                Row(43, "    --ohttp-seed <n>", "Repeatable OHTTP gateway key (warns)"),
                 Row(43, "    --privacy-pass-seed <n>", "Repeatable Privacy Pass key (warns)"),
                 Row(43, "    --random-seed <n>", "Seed non-secret identifiers"),
                 Row(43, "    --s3-plaintext", "Serve s3 as plain HTTP (warns)"),
@@ -669,6 +697,12 @@ public sealed class HelpTextTests
                 "",
                 "    --odoh-seed <n>",
                 .. OdohSeedExplanationLines,
+                "",
+                "    --ohttp-relay-insecure",
+                .. OhttpRelayInsecureExplanationLines,
+                "",
+                "    --ohttp-seed <n>",
+                .. OhttpSeedExplanationLines,
                 "",
                 "    --privacy-pass-seed <n>",
                 .. PrivacyPassSeedExplanationLines,
@@ -756,6 +790,11 @@ public sealed class HelpTextTests
             Row(41, "    --oauth2-token-lifetime <n>", "Seconds an OAuth 2.0 token lives"),
             Row(41, "    --oauth2-token-path <path>", "Path of the OAuth 2.0 token endpoint"),
             Row(41, "    --oauth2-user <account;claim=v>", "Make an account an OpenID user"),
+            Row(41, "    --ohttp-gateway <path>", "Serve Oblivious HTTP at a path"),
+            Row(41, "    --ohttp-key <file>", "Oblivious HTTP gateway's key file"),
+            Row(41, "    --ohttp-relay <path>=<URL>", "Relay Oblivious HTTP (repeatable)"),
+            Row(41, "    --ohttp-relay-insecure", "Trust any OHTTP gateway cert (warns)"),
+            Row(41, "    --ohttp-seed <n>", "Repeatable OHTTP gateway key (warns)"),
             Row(41, "    --privacy-pass-issuer", "Host a Privacy Pass issuer"),
             Row(41, "    --privacy-pass-issuer-name <name>", "The issuer name in each challenge"),
             Row(41, "    --privacy-pass-issuer-path <path>", "Path the issuer takes token requests at"),
@@ -1161,6 +1200,8 @@ public sealed class HelpTextTests
             Row(43, "    --oci-plaintext", "Serve oci as plain HTTP (warns)"),
             Row(43, "    --odoh-proxy-insecure", "Trust any Oblivious DoH cert (warns)"),
             Row(43, "    --odoh-seed <n>", "Repeatable Oblivious DoH key (warns)"),
+            Row(43, "    --ohttp-relay-insecure", "Trust any OHTTP gateway cert (warns)"),
+            Row(43, "    --ohttp-seed <n>", "Repeatable OHTTP gateway key (warns)"),
             Row(43, "    --privacy-pass-seed <n>", "Repeatable Privacy Pass key (warns)"),
             Row(43, "    --proxy-allow-origin <address>", "Let the proxy reach more origins"),
             Row(43, "    --s3-plaintext", "Serve s3 as plain HTTP (warns)"),

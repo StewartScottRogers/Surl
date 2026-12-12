@@ -173,6 +173,15 @@ internal static class CommandLineOptions
         + "so a test that starts twice with the same seed gets the same key, key ID and directory. It is not --random-seed, which never "
         + "seeds a secret. A seeded key can be guessed by anyone who knows the seed, so a start writes a warning.";
 
+    private const string OhttpSeedExplanation =
+        "Makes the Oblivious HTTP gateway's key (unless --ohttp-key gives it) and every response nonce come from the seed, so a test that "
+        + "starts twice with the same seed fetches the same key configuration. It is not --random-seed, which never seeds a secret. "
+        + "A seeded key can be guessed by anyone who knows the seed, so a start writes a warning.";
+
+    private const string OhttpRelayInsecureExplanation =
+        "Lets an Oblivious HTTP relay accept any certificate from an https gateway, which is how it reaches a surl gateway served with "
+        + "--self-signed. It is not the default because a relay that trusts any certificate can be made to send sealed requests to an "
+        + "impostor, so a start writes a warning.";
     private const string OdohProxyInsecureExplanation =
         "Lets the Oblivious DoH proxy accept any certificate from its target, which is how it reaches a surl target served with "
         + "--self-signed. It is not the default because a proxy that trusts any certificate can be made to send sealed queries to an "
@@ -468,7 +477,19 @@ internal static class CommandLineOptions
         Flag("odoh-proxy-insecure", null, negatable: true, (c, on) => c with { OdohProxyInsecure = on },
             new(null, "Trust any Oblivious DoH cert (warns)", ["dns", "security", "testing"], IsInShortList: false, Default: "off",
                 OdohProxyInsecureExplanation)),
-        Flag("dpop-required", null, negatable: true, (c, on) => c with { DpopRequired = on },
+        WithArgument<string>("ohttp-gateway", null, ObliviousHttpOptionReader.GatewayPath, (c, v) => c with { OhttpGatewayPath = v },
+            new("<path>", "Serve Oblivious HTTP at a path", ["http", "testing"], IsInShortList: false, Default: "no gateway")),
+        WithArgument<ObliviousRelayDefinition>(ObliviousHttpOptionReader.RelayLongName, null, ObliviousHttpOptionReader.Relay, (c, v) => c with { OhttpRelays = [.. c.OhttpRelays, v] },
+            new("<path>=<URL>", "Relay Oblivious HTTP (repeatable)", ["http", "testing"], IsInShortList: false, Default: "no relay")),
+        WithArgument<string>("ohttp-key", null, OptionArgumentReader.Path, (c, v) => c with { OhttpKeyFile = v },
+            new("<file>", "Oblivious HTTP gateway's key file", ["http", "testing"], IsInShortList: false, Default: "a key made at start"))
+            with { ArgumentHoldsSecret = true },
+        WithArgument<long>("ohttp-seed", null, OptionArgumentReader.Seed, (c, v) => c with { OhttpSeed = v },
+            new("<n>", "Repeatable OHTTP gateway key (warns)", ["http", "security", "testing"], IsInShortList: false, Default: "random",
+                OhttpSeedExplanation)),
+        Flag("ohttp-relay-insecure", null, negatable: true, (c, on) => c with { OhttpRelayInsecure = on },
+            new(null, "Trust any OHTTP gateway cert (warns)", ["http", "security", "testing"], IsInShortList: false, Default: "off",
+                OhttpRelayInsecureExplanation)),        Flag("dpop-required", null, negatable: true, (c, on) => c with { DpopRequired = on },
             new(null, "Take tokens only with a DPoP proof", ["auth", "http"], IsInShortList: false, Default: "off")),
         Flag("privacy-pass-issuer", null, negatable: true, (c, on) => c with { PrivacyPassIssuer = on },
             new(null, "Host a Privacy Pass issuer", ["auth", "http"], IsInShortList: false, Default: "off")),
