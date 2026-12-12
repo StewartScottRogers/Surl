@@ -33,6 +33,8 @@ internal sealed partial class WebSocketUpgradeResponder
     private readonly ContentStore contentStore;
     private readonly IHttpAuthenticationSession authenticationSession;
     private readonly bool echoesMessages;
+    private readonly WebSocketSubprotocolSet subprotocols;
+    private readonly bool requiresSubprotocol;
     private readonly WebSocketLingeringClose lingeringClose;
 
     // The WWW-Authenticate values the authentication session gave for the request being
@@ -48,8 +50,12 @@ internal sealed partial class WebSocketUpgradeResponder
     /// <param name="contentStore">Where request paths are looked up.</param>
     /// <param name="authenticationSession">The connection's authentication session, which judges every upgrade request.</param>
     /// <param name="echoesMessages">Whether an upgrade echoes client messages (<c>--ws-echo</c>) instead of sending its path.</param>
-    public WebSocketUpgradeResponder(IConnection connection, HttpConnectionReader reader, ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, bool echoesMessages)
+    /// <param name="subprotocols">The subprotocols the server speaks; empty for none (ADR-0225 decision 2).</param>
+    /// <param name="requiresSubprotocol">Whether an upgrade whose offer names none of them is refused (<c>--ws-subprotocol-required</c>).</param>
+    public WebSocketUpgradeResponder(IConnection connection, HttpConnectionReader reader, ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, bool echoesMessages, WebSocketSubprotocolSet subprotocols, bool requiresSubprotocol)
     {
+        this.subprotocols = subprotocols;
+        this.requiresSubprotocol = requiresSubprotocol;
         this.connection = connection;
         this.reader = reader;
         this.context = context;
@@ -169,10 +175,13 @@ internal sealed partial class WebSocketUpgradeResponder
     private async Task<bool> AnswerLetInRequestAsync(HttpRequestHead head, string? accountName)
     {
         var path = RequestPath(head.RequestTarget);
-        if (WebSocketUpgradeChecks.FindRefusal(head) is { } refusal)
+        var offer = WebSocketSubprotocolOffer.Read(head);
+        if ((WebSocketUpgradeChecks.FindRefusal(head) ?? FindSubprotocolRefusal(offer)) is { } refusal)
         {
             return await RefuseAsync(refusal);
         }
+
+        var upgrade = new LetInUpgrade(head, path, accountName, offer);
 
         var found = await HttpCommandFaults.FindAndApplyWithClientOutcomeAsync(context, head.Method, path, accountName, connection);
         if (found.ClientLeft is PeerWatchOutcome.PeerClosed or PeerWatchOutcome.PeerReset)
@@ -192,17 +201,41 @@ internal sealed partial class WebSocketUpgradeResponder
 
         if (ChosenCloseOf(rule, path) is { } chosenClose)
         {
-            return await AcceptAndCloseAsync(head, chosenClose);
+            return await AcceptAndCloseAsync(upgrade, chosenClose);
         }
 
-        return echoesMessages ? await AcceptAsync(head, path, null) : await AnswerPathAsync(head, path);
+        // A chosen subprotocol replaces the file and the echo, so no path is looked up (ADR-0225 decision 2).
+        var chosen = subprotocols.Choose(offer.Names);
+
+        return chosen is not null || echoesMessages ? await AcceptAsync(upgrade, null, chosen) : await AnswerPathAsync(upgrade);
+    }
+
+    // RFC 6455 section 4.1 gives Sec-WebSocket-Protocol as a list of tokens: a server that speaks
+    // subprotocols refuses a field that is not one, and, when asked to (--ws-subprotocol-required),
+    // an offer that names none it serves. A server with none configured answers as it always did.
+    private WebSocketUpgradeRefusal? FindSubprotocolRefusal(WebSocketSubprotocolOffer offer)
+    {
+        if (subprotocols.Count == 0)
+        {
+            return null;
+        }
+
+        if (!offer.IsWellFormed)
+        {
+            return WebSocketUpgradeRefusal.WithoutFields(HttpStatus.BadRequest, "Sec-WebSocket-Protocol is not a comma-separated list of tokens");
+        }
+
+        return requiresSubprotocol && subprotocols.Choose(offer.Names) is null
+            ? WebSocketUpgradeRefusal.WithoutFields(HttpStatus.BadRequest, $"the offer ({string.Join(", ", offer.Names)}) names no subprotocol this server speaks")
+            : null;
     }
 
     // Check 10: a file, or a directory when listings are on, after the content store's
     // exposure checks; anything else is answered as absent (ADR-0006 section 2). Under
     // --ws-echo the path is not looked up (ADR-0071 decision 4).
-    private Task<bool> AnswerPathAsync(HttpRequestHead head, string path)
+    private Task<bool> AnswerPathAsync(LetInUpgrade upgrade)
     {
+        var path = upgrade.Path;
         var mapping = contentStore.MapRequestPath(path);
         if (!mapping.IsMapped)
         {
@@ -213,7 +246,7 @@ internal sealed partial class WebSocketUpgradeResponder
         var whyNotFound = WhyMappedPathIsNotServed(status, path);
 
         return whyNotFound is null
-            ? AcceptAsync(head, path, new WebSocketServedEntry(path, mapping, status!))
+            ? AcceptAsync(upgrade, new WebSocketServedEntry(path, mapping, status!), null)
             : RefuseAsync(WebSocketUpgradeRefusal.WithoutFields(HttpStatus.NotFound, whyNotFound));
     }
 
@@ -232,19 +265,40 @@ internal sealed partial class WebSocketUpgradeResponder
     }
 
     // The 101 (ADR-0071 decision 2), then the frame exchange and its close (decisions 4 to 7).
-    private async Task<bool> AcceptAsync(HttpRequestHead head, string path, WebSocketServedEntry? entry)
+    // The 101 names the one subprotocol chosen, none when there is none (RFC 6455 section 4.2.2;
+    // ADR-0225 decision 2). The choice is published before the 101 is written, as the client waits
+    // on the 101 (BL-2892).
+    private async Task<bool> AcceptAsync(LetInUpgrade upgrade, WebSocketServedEntry? entry, IWebSocketSubprotocol? chosen)
     {
-        // No subprotocol is ever selected for ws and wss (ADR-0071 decision 2, ADR-0084 decision 2).
-        var accepted = WebSocketUpgradeAcceptance.Accept(head, [], context.TimeProvider.GetUtcNow()).ResponseHead
-            .AddChallengeFields(wwwAuthenticateValues);
+        var accepted = AcceptanceOf(upgrade, chosen is null ? [] : [chosen.Name]);
+        var path = upgrade.Path;
 
-        context.Log.Note(entry is null ? $"WebSocket upgrade accepted for {path}, echoing" : $"WebSocket upgrade accepted for {path}");
+        context.Log.Note(entry is null ? $"WebSocket upgrade accepted for {path}, {DescribeNonFile(chosen)}" : $"WebSocket upgrade accepted for {path}");
+        PublishNegotiated(upgrade, chosen);
         await connection.WriteAsync(accepted.ToBytes(), context.CancellationToken);
         using var exchange = new WebSocketExchange(connection, reader, context, contentStore, lingeringClose);
-        await exchange.RunAsync(entry);
+        await exchange.RunAsync(entry, chosen?.StartSession(SessionContextOf(upgrade, exchange)));
 
         return false;
     }
+
+    private static string DescribeNonFile(IWebSocketSubprotocol? chosen) =>
+        chosen is null ? "echoing" : $"speaking {chosen.Name}";
+
+    private HttpResponseHead AcceptanceOf(LetInUpgrade upgrade, IReadOnlyList<string> serverSubprotocols) =>
+        WebSocketUpgradeAcceptance.Accept(upgrade.Head, serverSubprotocols, context.TimeProvider.GetUtcNow()).ResponseHead
+            .AddChallengeFields(wwwAuthenticateValues);
+
+    private WebSocketSubprotocolContext SessionContextOf(LetInUpgrade upgrade, IWebSocketMessageSender sender) =>
+        new(context.TimeProvider, context.Log, context.Events, context.ExchangeId, context.Scheme, upgrade.AccountName, sender);
+
+    private void PublishNegotiated(LetInUpgrade upgrade, IWebSocketSubprotocol? chosen) =>
+        context.Events.Publish(new WebSocketSubprotocolEvent(
+            context.ExchangeId, context.Scheme, upgrade.AccountName, WebSocketSubprotocolPhase.Negotiated, chosen?.Name ?? string.Empty, upgrade.Offer.Names, string.Empty, string.Empty, string.Empty));
+
+    // An upgrade that passed every check: its head, the path asked for, the login's account and
+    // what the client offered.
+    private sealed record LetInUpgrade(HttpRequestHead Head, string Path, string? AccountName, WebSocketSubprotocolOffer Offer);
 
     // A refusal gets one second to be written and half-closed; past that the server gives up
     // on it and leaves the close to the engine's dispose, never an abort (ADR-0006, section 5).

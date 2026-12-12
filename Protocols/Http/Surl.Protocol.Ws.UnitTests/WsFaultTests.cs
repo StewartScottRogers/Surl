@@ -70,7 +70,7 @@ public sealed class WsFaultTests
         var (connection, log, events, _) = await ServeWithFaultsAsync(RecordedFixture.ReadRequestBytes("upgrade-101"), new ScriptedFaultPlan(rule));
 
         Assert.AreEqual(Recorded101Response, Latin1(connection.WrittenBytes));
-        Assert.IsEmpty(events.Events.ToList());
+        Assert.IsEmpty(events.Events.OfType<FaultAppliedEvent>().ToList());
         Assert.Contains("WebSocket upgrade for /chat: fault rule f1's reply does not fit the WebSocket close shape; answered as without it.", log.Notes);
     }
 
@@ -82,7 +82,7 @@ public sealed class WsFaultTests
         var (connection, _, events, _) = await ServeWithFaultsAsync(RecordedFixture.ReadRequestBytes("upgrade-101"), new ScriptedFaultPlan(rule));
 
         Assert.AreEqual(Recorded101Response, Latin1(connection.WrittenBytes));
-        Assert.IsEmpty(events.Events.ToList());
+        Assert.IsEmpty(events.Events.OfType<FaultAppliedEvent>().ToList());
     }
 
     [TestMethod]
@@ -98,7 +98,7 @@ public sealed class WsFaultTests
             RecordedUpgradeRequestWith("Connection: Upgrade\r\n", "Connection: Upgrade\r\nAuthorization: Basic YWxpY2U6c2VjcmV0\r\n"), new ScriptedFaultPlan(rule), policy);
 
         Assert.AreEqual(Recorded101Response, Latin1(anonymous.WrittenBytes));
-        Assert.IsEmpty(anonymousEvents.Events.ToList());
+        Assert.IsEmpty(anonymousEvents.Events.OfType<FaultAppliedEvent>().ToList());
         Assert.AreEqual(Recorded101Head + "\x88\x02\x03\xF0", Latin1(alice.WrittenBytes));
         Assert.AreEqual("alice", plan.Points.Single().Account);
         Assert.HasCount(1, aliceEvents.Events.OfType<FaultAppliedEvent>().ToList());
@@ -167,7 +167,7 @@ public sealed class WsFaultTests
         var (connection, log, events, _) = await ServeWithFaultsAsync(RecordedFixture.ReadRequestBytes("upgrade-101"), new ScriptedFaultPlan(rule));
 
         Assert.AreEqual(Recorded101Response, Latin1(connection.WrittenBytes));
-        Assert.IsEmpty(events.Events.ToList());
+        Assert.IsEmpty(events.Events.OfType<FaultAppliedEvent>().ToList());
         Assert.Contains("GET /chat: fault rule f1 asks for OutOfSpace at the command stage, which this server does not apply; answered as without it.", log.Notes);
     }
     private async Task<(InMemoryConnection Connection, RecordingExchangeLog Log, RecordingSurlEventPublisher Events, ScriptedFaultPlan Plan)> ServeWithFaultsAsync(
