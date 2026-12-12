@@ -36,3 +36,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 decided: ODoH rides the DoH listener, not the HTTP listener; the goal example is corrected; options are --odoh-target, --odoh-proxy, --odoh-key, --odoh-seed, --odoh-proxy-insecure; criteria extended.
+- 2026-12-12: Backlog -> Doing.
