@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitLibrary/VmSocketEndPoint.cs, Foundation/Surl.Networking.UnitLibrary/VmSocketBindRules.cs, Foundation/Surl.Networking.UnitLibrary/VmSocketConnectionListener.cs, Foundation/Surl.Networking.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2845 — Listen on a Hyper-V socket or a vsock in Surl.Networking (ADR-0218)
 
@@ -24,7 +24,7 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 
 - [x] Serialize and Create are proven as exact bytes on every platform (vsock 16 bytes, Hyper-V 36 bytes, round trip, family number passed as a value): VmSocketEndPointTests Serialize_HyperV_IsSockaddrHvWithWindowsGuidByteOrder, Serialize_VsockLocalPort5000_IsSockaddrVm, Serialize_VsockAnyAny_IsAllOnesPortAndCid, Create_HyperVBytes_ReadsBackTheSameAddress, Create_VsockBytes_ReadsBackTheSameAddress.
 - [x] Off the right platform the bind fails in Surl.Networking with ListenerBindFailure.VmSocketUnsupported and makes no socket: VmSocketConnectionListenerTests StartAsync_FamilyMissingOnThePlatform_IsVmSocketUnsupportedAndMakesNoSocket, StartAsync_HyperVOffWindows_IsVmSocketUnsupported, StartConnectionListenerAsync_VsockListenUrlOffLinux_IsVmSocketUnsupported; VmSocketBindRulesTests FindRefusalBeforeBinding_IsUnsupportedWhereTheFamilyDoesNotExist.
-- [ ] That failure reaches the user as BindFailed (45) with the decision 3 text (moved to BL-2872: the wording lives in Surl.Composition's FormatBindFailure, outside this task's touches).
+- [x] That failure reaches the user as BindFailed (45) with the decision 3 text: done by BL-2872 (ddb9aa013), `FormatBindFailure` words `VmSocketUnsupported` as `(45) Hyper-V sockets exist only on Windows` or `(45) vsock sockets exist only on Linux`, pinned by `VmSocketBindFailureTests`.
 - [x] A specific VM id peer mismatch is closed: VmSocketConnectionListenerTests AcceptAsync_EndpointNamesOneVmAndThePeerIsNotThatVm_ClosesItUnansweredAndKeepsWaiting; VmSocketBindRulesTests AdmitsPeer_SpecificVm_AdmitsOnlyThatVm.
 - [x] Only Surl.Networking constructs the raw-family sockets (searched the tree: no other `(AddressFamily)34/40` or `(ProtocolType)1`).
 - [x] AF_VSOCK 40, AF_HYPERV 34 and HV_PROTOCOL_RAW 1 are named constants with their source: VmSocketBindRules.VsockAddressFamily (linux/socket.h), HyperVAddressFamily (ws2def.h), HyperVRawProtocol (hvsocket.h); pinned by VmSocketBindRulesTests.Constants_AreTheDocumentedNumbers.
@@ -39,3 +39,5 @@ Decided by ADR-0218 (Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Doing -> Blocked. Waiting on BL-2872: the (45) wording for VmSocketUnsupported lives in Surl.Composition, outside this task's touches. All other criteria ticked.
+- 2026-12-12: Blocked -> Doing.
+- 2026-12-12: Doing -> Done. every criterion met: BL-2698/BL-2699 code, BL-2872 wording
