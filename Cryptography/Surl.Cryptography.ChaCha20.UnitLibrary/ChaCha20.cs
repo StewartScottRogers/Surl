@@ -42,6 +42,9 @@ public static class ChaCha20
     /// <summary>The length in bytes of one keystream block.</summary>
     public const int BlockSize = 64;
 
+    /// <summary>The length in bytes of the nonce HChaCha20 takes (draft-irtf-cfrg-xchacha section 2.2).</summary>
+    public const int HChaCha20NonceSize = 16;
+
     private const int StateWords = 16;
 
     private const int CounterWord = 12;
@@ -130,6 +133,43 @@ public static class ChaCha20
     {
         RequireLength(nonce.Length, OriginalNonceSize, nameof(nonce));
         ApplyKeyStream(key, nonce, initialCounter, 2, source, destination);
+    }
+
+    /// <summary>
+    /// Computes HChaCha20 (draft-irtf-cfrg-xchacha section 2.2): the 20 ChaCha rounds on the constants, the
+    /// <paramref name="key" /> and a <see cref="HChaCha20NonceSize" />-byte <paramref name="nonce" />, without the final
+    /// addition, keeping words 0 to 3 and 12 to 15 as the <paramref name="subkey" />. XChaCha20 is ChaCha20 under this
+    /// subkey with the last 8 bytes of its 24-byte nonce.
+    /// </summary>
+    /// <param name="key">The <see cref="KeySize" />-byte key.</param>
+    /// <param name="nonce">The first 16 bytes of an XChaCha20 nonce.</param>
+    /// <param name="subkey">Receives the <see cref="KeySize" />-byte subkey.</param>
+    /// <exception cref="ArgumentException">A span has the wrong length.</exception>
+    public static void ComputeHChaCha20(ReadOnlySpan<byte> key, ReadOnlySpan<byte> nonce, Span<byte> subkey)
+    {
+        RequireLength(key.Length, KeySize, nameof(key));
+        RequireLength(nonce.Length, HChaCha20NonceSize, nameof(nonce));
+        RequireLength(subkey.Length, KeySize, nameof(subkey));
+        Span<uint> state = stackalloc uint[StateWords];
+        try
+        {
+            WriteConstantsAndKey(state, key);
+            for (int word = 0; word < HChaCha20NonceSize / sizeof(uint); word++)
+            {
+                state[CounterWord + word] = BinaryPrimitives.ReadUInt32LittleEndian(nonce[(word * sizeof(uint))..]);
+            }
+
+            RunDoubleRounds(state);
+            for (int word = 0; word < KeySize / sizeof(uint); word++)
+            {
+                int stateWord = word < 4 ? word : CounterWord + word - 4;
+                BinaryPrimitives.WriteUInt32LittleEndian(subkey[(word * sizeof(uint))..], state[stateWord]);
+            }
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(state));
+        }
     }
 
     /// <summary>The ChaCha quarter round on four words (RFC 8439 section 2.1).</summary>
@@ -234,15 +274,7 @@ public static class ChaCha20
         ulong counter,
         int counterWords)
     {
-        state[0] = 0x61707865;
-        state[1] = 0x3320646e;
-        state[2] = 0x79622d32;
-        state[3] = 0x6b206574;
-        for (int word = 0; word < 8; word++)
-        {
-            state[4 + word] = BinaryPrimitives.ReadUInt32LittleEndian(key[(word * sizeof(uint))..]);
-        }
-
+        WriteConstantsAndKey(state, key);
         state[CounterWord] = (uint)counter;
         state[CounterWord + 1] = (uint)(counter >> 32);
         for (int word = CounterWord + counterWords; word < StateWords; word++)
@@ -252,14 +284,22 @@ public static class ChaCha20
         }
     }
 
-    /// <summary>
-    /// Runs the 20 rounds on a copy of <paramref name="input" />, adds the input back and
-    /// serializes the result little-endian into <paramref name="keyStream" /> (RFC 8439
-    /// section 2.3).
-    /// </summary>
-    private static void ComputeKeyStreamBlock(ReadOnlySpan<uint> input, Span<uint> working, Span<byte> keyStream)
+    /// <summary>The four constants then the key, words 0 to 11 of the state (RFC 8439 section 2.3).</summary>
+    private static void WriteConstantsAndKey(Span<uint> state, ReadOnlySpan<byte> key)
     {
-        input.CopyTo(working);
+        state[0] = 0x61707865;
+        state[1] = 0x3320646e;
+        state[2] = 0x79622d32;
+        state[3] = 0x6b206574;
+        for (int word = 0; word < 8; word++)
+        {
+            state[4 + word] = BinaryPrimitives.ReadUInt32LittleEndian(key[(word * sizeof(uint))..]);
+        }
+    }
+
+    /// <summary>The 10 double rounds (20 rounds) of RFC 8439 section 2.3, in place.</summary>
+    private static void RunDoubleRounds(Span<uint> working)
+    {
         for (int doubleRound = 0; doubleRound < 10; doubleRound++)
         {
             QuarterRound(working, 0, 4, 8, 12);
@@ -271,6 +311,18 @@ public static class ChaCha20
             QuarterRound(working, 2, 7, 8, 13);
             QuarterRound(working, 3, 4, 9, 14);
         }
+    }
+
+    /// <summary>
+    /// Runs the 20 rounds on a copy of <paramref name="input" />, adds the input back and
+    /// serializes the result little-endian into <paramref name="keyStream" /> (RFC 8439
+    /// section 2.3).
+    /// </summary>
+    private static void ComputeKeyStreamBlock(ReadOnlySpan<uint> input, Span<uint> working, Span<byte> keyStream)
+    {
+        input.CopyTo(working);
+        RunDoubleRounds(working);
+
 
         for (int word = 0; word < StateWords; word++)
         {
