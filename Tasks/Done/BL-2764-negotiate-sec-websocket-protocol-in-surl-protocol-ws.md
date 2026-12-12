@@ -8,7 +8,7 @@ depends-on: [BL-2763, BL-2876]
 touches: [Protocols/Http/Surl.WebSocket.UnitLibrary, Protocols/Http/Surl.WebSocket.UnitTests, Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2764 — Negotiate Sec-WebSocket-Protocol in Surl.Protocol.Ws
 
@@ -43,3 +43,4 @@ Seam in Surl.WebSocket (IWebSocketSubprotocol, IWebSocketSubprotocolSession, Web
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The Ws server negotiates Sec-WebSocket-Protocol (first client-listed name served, one echoed, 400 on malformed or required-unmet), hands the session to the chosen subprotocol and publishes Negotiated before the 101
