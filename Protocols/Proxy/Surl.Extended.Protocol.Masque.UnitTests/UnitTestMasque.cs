@@ -55,7 +55,8 @@ internal static class UnitTestMasque
         CancellationToken exchangeToken = default,
         UnitTestTimerRecordingClock? clock = null,
         ExchangeLimits? limits = null,
-        IFaultPlan? faults = null)
+        IFaultPlan? faults = null,
+        MasqueIpSettings? ipSettings = null)
     {
         var log = new RecordingExchangeLog();
         var events = new RecordingSurlEventPublisher();
@@ -75,7 +76,7 @@ internal static class UnitTestMasque
             Limits = limits ?? ExchangeLimits.Default,
             Faults = faults ?? EmptyFaultPlan.Instance,
         };
-        var protocol = new MasqueApplicationProtocol(pathPrefix, authenticationPolicy ?? new AnonymousAuthenticationPolicy(), connector ?? origin, context);
+        var protocol = new MasqueApplicationProtocol(pathPrefix, authenticationPolicy ?? new AnonymousAuthenticationPolicy(), connector ?? origin, context, ipSettings);
         _ = client.Serve(protocol, TimeProvider.System, cancellationToken, MasqueApplicationProtocol.MaxDatagramFrameSize);
         await client.OpenAsync(cancellationToken, DatagramSettings);
         return new MasqueTestServer(log, events, time, origin);

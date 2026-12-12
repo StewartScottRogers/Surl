@@ -160,7 +160,8 @@ in everything else:
   `target` and `ipproto`. The proxy's own address (`--masque-address`, default `10.78.0.1`) answers ICMP echo. An
   `ADDRESS_REQUEST` (0x02) is answered with the configured address: BL-2689 reads RFC 9484 section 4.7 for what a request the proxy
   cannot grant must get and, if the RFC says to end the stream, does, and says which in Notes.
-- **Packets** are HTTP Datagram payloads with context ID 0 (section 6), IPv4 first; IPv6 is BL-2799. A packet is dropped silently
+- **IPv6 (BL-2799, built).** When `MasqueIpSettings` holds an IPv6 proxy and client address the tunnel also carries IPv6, the packet's version nibble choosing the reader (RFC 8200). `ADDRESS_ASSIGN` then holds both addresses (IPv6 prefix 128), `ROUTE_ADVERTISEMENT` the IPv4 ranges then the IPv6 ones (RFC 9484 section 4.7.3), and `ADDRESS_REQUEST` is granted once per IP version. UDP over IPv6 needs its checksum (RFC 8200 section 8.1) and shares the flow table and its limits. The answers are ICMPv6 (RFC 4443) from the proxy address: destination unreachable code 1 where IPv4 uses code 13 (and for TCP), code 3 where IPv4 uses host unreachable, code 4 for UDP to the proxy; time exceeded for hop limit 0 or 1; parameter problem code 1 pointing at the Next Header field for another protocol (RFC 8200 section 4), where IPv4 uses protocol unreachable; none for a multicast destination (RFC 4443 section 2.4 (e.3)). A packet with an extension header is dropped. The default settings carry no IPv6, so today's behaviour holds until BL-2797's options set the addresses. Decided by Claude under Stewart's delegation.
+- **Packets** are HTTP Datagram payloads with context ID 0 (section 6), IPv4 first; IPv6 as built by BL-2799 (below). A packet is dropped silently
   when malformed (version, IHL other than 5, a length or header checksum that does not hold, a fragment, a source other than the
   assigned address). Of the rest:
   - **UDP** (protocol 17, RFC 768) to an address and port the route table admits: relayed through the seam as a payload, one flow
@@ -259,7 +260,7 @@ Good:
 - Secure by default: loopback only, extended and opt-in, TLS required; the one widening is `--proxy-allow-origin`, which already warns.
 
 Costs and caveats:
-- CONNECT-IP is not a router: UDP and ICMP echo only, the rest answered with ICMP, until BL-2800 adds the instance's own TCP servers; IPv4 until BL-2799.
+- CONNECT-IP is not a router: UDP and ICMP echo only, the rest answered with ICMP, until BL-2800 adds the instance's own TCP servers; IPv6 is carried when the settings give the tunnel its two IPv6 addresses (BL-2799; IPv4 only otherwise).
 - Datagrams to a `surl` UDP listener travel real loopback UDP, so they are subject to kernel buffer drops under load; the in-memory fake has none.
 - ICMP echo to a relayed address is dropped (no raw socket), so `ping` through the tunnel works only to the proxy's own address.
 - `Proxy-Status` carries a fixed `surl` name, so a test cannot tell proxy versions apart, which NFR-019 wants.

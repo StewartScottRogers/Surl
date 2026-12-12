@@ -48,6 +48,54 @@ public sealed class MasqueConnectIpTests
     }
 
     [TestMethod]
+    public async Task Packet_Ipv6UdpInAQuicDatagram_ReachesTheTargetAndTheReplyComesBackAsAnIpv6UdpPacket()
+    {
+        using var client = new Http3TestQuicClient(UnitTestMasque.ClientOfferingDatagramFrames);
+        var server = await UnitTestMasque.StartAsync(client, Token, ipSettings: MasqueIpSettings.DefaultWithIpv6);
+        await UnitTestMasque.ConnectIpAsync(client, Token);
+
+        UnitTestMasque.SendDatagram(client, "00" + "00" + Convert.ToHexString(UnitTestIpPackets.UdpPacket6(40000, 5353, [0xAA, 0xBB])));
+        await UnitTestMasque.UntilAsync(client, () => server.Origin.Flows.Count == 1 && server.Origin.Flows[0].SentDatagrams.Count == 1, Token);
+        server.Origin.Flows[0].DeliverFromOrigin(new byte[] { 1, 2, 3 });
+        await UnitTestMasque.UntilAsync(client, () => UnitTestMasque.SentDatagramsHex(client).Count == 1, Token);
+
+        Assert.AreEqual("::1", server.Origin.Requests.Single().Host);
+        var reply = UnitTestIpPackets.Parse6(Convert.FromHexString(UnitTestMasque.SentDatagramsHex(client)[0])[1..]);
+        Assert.AreEqual("::1", reply.Source);
+        CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, UnitTestIpPackets.ParseUdp6(reply).Payload);
+    }
+
+    [TestMethod]
+    public async Task Connect_IpTemplateWithIpv6_AssignsBothAddressesAndAdvertisesBothFamilies()
+    {
+        using var client = new Http3TestQuicClient(UnitTestMasque.ClientOfferingDatagramFrames);
+        _ = await UnitTestMasque.StartAsync(client, Token, ipSettings: MasqueIpSettings.DefaultWithIpv6);
+        const string expected =
+            "01" + "1A" + "00" + "04" + "0A4E0002" + "20" + "00" + "06" + "FD780000000000000000000000000002" + "80"
+            + "03" + "2C" + "04" + "7F000000" + "7FFFFFFF" + "00" + "06" + "00000000000000000000000000000001" + "00000000000000000000000000000001" + "00";
+
+        await UnitTestMasque.ConnectIpAsync(client, Token);
+        await UnitTestMasque.UntilAsync(client, () => client.Response(0).Body.Count >= expected.Length / 2, Token);
+
+        Assert.AreEqual(expected, Convert.ToHexString([.. client.Response(0).Body]));
+    }
+
+    [TestMethod]
+    public async Task Datagram_Ipv6PacketsGoThroughTheSameFaultPathAsIpv4Ones()
+    {
+        using var client = new Http3TestQuicClient(UnitTestMasque.ClientOfferingDatagramFrames);
+        FaultRule drop = new("f9", FaultKind.Drop) { Scheme = "masque", Stage = FaultStage.Command, Command = "receive" };
+        var server = await UnitTestMasque.StartAsync(client, Token, faults: new ScriptedFaultPlan(drop), ipSettings: MasqueIpSettings.DefaultWithIpv6);
+        await UnitTestMasque.ConnectIpAsync(client, Token);
+
+        UnitTestMasque.SendDatagram(client, "00" + "00" + Convert.ToHexString(UnitTestIpPackets.UdpPacket6(40000, 5353, [1])));
+        await UnitTestMasque.UntilAsync(client, () => server.Events.Events.OfType<FaultAppliedEvent>().Any(), Token);
+
+        Assert.IsEmpty(server.Origin.Requests, "The dropped IPv6 datagram opened no flow.");
+        Assert.AreEqual(FaultKind.Drop, server.Events.Events.OfType<FaultAppliedEvent>().Single().Kind);
+    }
+
+    [TestMethod]
     public async Task Packet_EchoToTheProxyAddressInADatagramCapsule_GetsAnEchoReplyInADatagramCapsule()
     {
         using var client = new Http3TestQuicClient(UnitTestMasque.ClientRefusingDatagramFrames);

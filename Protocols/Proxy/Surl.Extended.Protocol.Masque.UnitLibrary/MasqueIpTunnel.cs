@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Sockets;
 using Surl.Http3;
 using Surl.Protocol.Abstractions;
 using Surl.Quic;
@@ -8,7 +9,8 @@ using Surl.TunnelIp;
 namespace Surl.Extended.Protocol.Masque;
 
 /// <summary>
-/// One open <c>connect-ip</c> tunnel (RFC 9484; ADR-0216 decision 5): a UDP and ICMP-echo gateway for IPv4 packets in HTTP
+/// One open <c>connect-ip</c> tunnel (RFC 9484; ADR-0216 decision 5): a UDP and ICMP-echo gateway for IPv4 packets, and when
+/// <see cref="MasqueIpSettings.IsIpv6Enabled"/> for IPv6 packets (RFC 8200, answered with ICMPv6, RFC 4443), in HTTP
 /// Datagrams with context ID 0. It sends <c>ADDRESS_ASSIGN</c> and <c>ROUTE_ADVERTISEMENT</c> first and answers
 /// <c>ADDRESS_REQUEST</c>. A UDP packet is relayed through <see cref="IUdpOriginConnector"/>, one flow per (source port,
 /// destination, destination port), at most <see cref="MaximumFlows"/>, each closed after <see cref="FlowIdleTimeout"/> idle
@@ -41,6 +43,9 @@ internal sealed class MasqueIpTunnel(
     public const ulong IpPacketContextId = 0;
 
     private const byte TimeToLive = 64;
+    private const int Ipv6Version = 6;
+    private const byte Ipv6MulticastPrefix = 0xFF;
+    private const uint Ipv6NextHeaderOffset = 6;
 
     private readonly ConcurrentDictionary<FlowKey, IpFlow> flows = new();
     private readonly SemaphoreSlim flowGate = new(1, 1);
@@ -92,7 +97,7 @@ internal sealed class MasqueIpTunnel(
     {
         try
         {
-            await session.WriteCapsuleAsync(MasqueIpCapsules.AddressAssign([new(0, settings.ClientAddress)]), token);
+            await session.WriteCapsuleAsync(MasqueIpCapsules.AddressAssign(UnsolicitedAssignments()), token);
             await session.WriteCapsuleAsync(MasqueIpCapsules.RouteAdvertisement(scope), token);
             while (!isAborted && await session.ReadCapsuleAsync(token) is { } capsule)
             {
@@ -125,21 +130,40 @@ internal sealed class MasqueIpTunnel(
             return;
         }
 
-        var assigned = false;
+        HashSet<byte> grantedVersions = [];
         List<MasqueIpCapsules.Assignment> answers = [];
         foreach (var request in requests)
         {
-            var isGrantable = !assigned && IsGrantable(request);
-            assigned |= isGrantable;
-            answers.Add(new(request.RequestId, isGrantable ? settings.ClientAddress : request.Version == 4 ? IPAddress.Any : IPAddress.IPv6Any));
+            var address = AssignedAddress(request.Version);
+            var isGrantable = address is not null && !grantedVersions.Contains(request.Version) && IsNoPreferenceOrAssigned(request, address);
+            if (isGrantable)
+            {
+                grantedVersions.Add(request.Version);
+            }
+
+            answers.Add(new(request.RequestId, isGrantable ? address! : request.Version == 4 ? IPAddress.Any : IPAddress.IPv6Any));
         }
 
         await session.WriteCapsuleAsync(MasqueIpCapsules.AddressAssign(answers), token);
     }
 
-    // A request is granted the one address when it is IPv4 and asks for no preference or for that address (RFC 9484 section 4.7.2).
-    private bool IsGrantable(MasqueIpCapsules.AddressRequest request) =>
-        request.Version == 4 && (request.Address.All(octet => octet == 0) || settings.ClientAddress.GetAddressBytes().AsSpan().SequenceEqual(request.Address));
+    // The unsolicited ADDRESS_ASSIGN gives the client its one address of each family the tunnel carries (request ID 0, RFC 9484 section 4.7.1).
+    private List<MasqueIpCapsules.Assignment> UnsolicitedAssignments()
+    {
+        List<MasqueIpCapsules.Assignment> assignments = [new(0, settings.ClientAddress)];
+        if (settings.IsIpv6Enabled)
+        {
+            assignments.Add(new(0, ClientV6));
+        }
+
+        return assignments;
+    }
+
+    private IPAddress? AssignedAddress(byte version) => version == 4 ? settings.ClientAddress : settings.IsIpv6Enabled ? settings.ClientAddressV6 : null;
+
+    // A request is granted the family's one address when it asks for no preference or for that address (RFC 9484 section 4.7.2).
+    private static bool IsNoPreferenceOrAssigned(MasqueIpCapsules.AddressRequest request, IPAddress assigned) =>
+        request.Address.All(octet => octet == 0) || assigned.GetAddressBytes().AsSpan().SequenceEqual(request.Address);
 
     private async Task ReadDatagramsAsync(CancellationToken token)
     {
@@ -166,12 +190,90 @@ internal sealed class MasqueIpTunnel(
         var packetBytes = httpDatagramPayload.AsMemory(contextIdLength);
         Interlocked.Increment(ref datagramsFromClient);
         Interlocked.Add(ref bytesFromClient, packetBytes.Length);
+        if (packetBytes.Length > 0 && packetBytes.Span[0] >> 4 == Ipv6Version)
+        {
+            await HandleIpv6PacketAsync(packetBytes, token);
+            return;
+        }
+
         var read = Ipv4PacketReader.Read(packetBytes.Span);
         if (read.Packet is { } packet && packet.Source.Equals(settings.ClientAddress))
         {
             await RouteAsync(packet, packetBytes, token);
         }
     }
+
+    // IPv6 is carried only when the settings give the tunnel its two IPv6 addresses; a malformed packet, one with an extension
+    // header the reader does not take (RFC 8200 section 4) and one from any source but the assigned address are dropped.
+    private async Task HandleIpv6PacketAsync(ReadOnlyMemory<byte> packetBytes, CancellationToken token)
+    {
+        if (!settings.IsIpv6Enabled)
+        {
+            return;
+        }
+
+        var read = Ipv6PacketReader.Read(packetBytes.Span);
+        if (read.Packet is { } packet && packet.Source.Equals(settings.ClientAddressV6))
+        {
+            await RouteIpv6Async(packet, packetBytes[..(Ipv6PacketReader.HeaderLength + packet.Payload.Length)], token);
+        }
+    }
+
+    private async Task RouteIpv6Async(Ipv6Packet packet, ReadOnlyMemory<byte> original, CancellationToken token)
+    {
+        if (packet.Destination.Equals(settings.ProxyAddressV6))
+        {
+            await AnswerIpv6ProxyAddressAsync(packet, original, token);
+        }
+        else if (packet.Destination.GetAddressBytes()[0] == Ipv6MulticastPrefix || packet.NextHeader == Ipv6NextHeaders.Icmpv6)
+        {
+            // No error answers a multicast destination (RFC 4443 section 2.4 (e.3)), and no raw socket exists for ICMPv6 to another address.
+        }
+        else if (!scope.Covers(packet.Destination, packet.NextHeader))
+        {
+            await SendIpv6IcmpAsync(Icmpv6Messages.WriteDestinationUnreachable(Icmpv6Messages.AdministrativelyProhibitedCode, original.Span, ClientV6, ProxyV6), token);
+        }
+        else if (packet.HopLimit <= 1)
+        {
+            await SendIpv6IcmpAsync(Icmpv6Messages.WriteHopLimitExceeded(original.Span, ClientV6, ProxyV6), token);
+        }
+        else
+        {
+            await RelayIpv6ByProtocolAsync(packet, original, token);
+        }
+    }
+
+    private async Task AnswerIpv6ProxyAddressAsync(Ipv6Packet packet, ReadOnlyMemory<byte> original, CancellationToken token)
+    {
+        if (packet.NextHeader == Ipv6NextHeaders.Icmpv6)
+        {
+            if (Icmpv6Messages.AnswerEcho(packet.Payload.Span, ClientV6, ProxyV6).Reply is { } reply)
+            {
+                await SendIpv6IcmpAsync(reply, token);
+            }
+
+            return;
+        }
+
+        var error = packet.NextHeader switch
+        {
+            Ipv6NextHeaders.Udp => Icmpv6Messages.WritePortUnreachable(original.Span, ClientV6, ProxyV6),
+            Ipv6NextHeaders.Tcp => Icmpv6Messages.WriteDestinationUnreachable(Icmpv6Messages.AdministrativelyProhibitedCode, original.Span, ClientV6, ProxyV6),
+            _ => Icmpv6Messages.WriteUnrecognizedNextHeader(Ipv6NextHeaderOffset, original.Span, ClientV6, ProxyV6),
+        };
+        await SendIpv6IcmpAsync(error, token);
+    }
+
+    private Task RelayIpv6ByProtocolAsync(Ipv6Packet packet, ReadOnlyMemory<byte> original, CancellationToken token) => packet.NextHeader switch
+    {
+        Ipv6NextHeaders.Udp => RelayUdpAsync(packet.Source, packet.Destination, packet.Payload, original, token),
+        Ipv6NextHeaders.Tcp => SendIpv6IcmpAsync(Icmpv6Messages.WriteDestinationUnreachable(Icmpv6Messages.AdministrativelyProhibitedCode, original.Span, ClientV6, ProxyV6), token),
+        _ => SendIpv6IcmpAsync(Icmpv6Messages.WriteUnrecognizedNextHeader(Ipv6NextHeaderOffset, original.Span, ClientV6, ProxyV6), token),
+    };
+
+    private IPAddress ClientV6 => settings.ClientAddressV6!;
+
+    private IPAddress ProxyV6 => settings.ProxyAddressV6!;
 
     private async Task RouteAsync(Ipv4Packet packet, ReadOnlyMemory<byte> original, CancellationToken token)
     {
@@ -220,21 +322,22 @@ internal sealed class MasqueIpTunnel(
 
     private Task RelayByProtocolAsync(Ipv4Packet packet, ReadOnlyMemory<byte> original, CancellationToken token) => packet.Protocol switch
     {
-        Ipv4Protocols.Udp => RelayUdpAsync(packet, original, token),
+        Ipv4Protocols.Udp => RelayUdpAsync(packet.Source, packet.Destination, packet.Payload, original, token),
         Ipv4Protocols.Tcp => SendIcmpAsync(MasqueIcmpErrors.DestinationUnreachable(MasqueIcmpErrors.AdministrativelyProhibited, original.Span), token),
         _ => SendIcmpAsync(MasqueIcmpErrors.DestinationUnreachable(MasqueIcmpErrors.ProtocolUnreachable, original.Span), token),
     };
 
-    private async Task RelayUdpAsync(Ipv4Packet packet, ReadOnlyMemory<byte> original, CancellationToken token)
+    // The source and destination are of one family; an IPv6 datagram must carry a checksum (RFC 8200 section 8.1), which the reader checks.
+    private async Task RelayUdpAsync(IPAddress source, IPAddress destination, ReadOnlyMemory<byte> udpBytes, ReadOnlyMemory<byte> original, CancellationToken token)
     {
-        var read = UdpDatagramReader.Read(packet.Payload.Span, packet.Source, packet.Destination);
+        var read = UdpDatagramReader.Read(udpBytes.Span, source, destination);
         if (read.Datagram is not { DestinationPort: not 0 } datagram)
         {
             return;
         }
 
-        var key = new FlowKey(datagram.SourcePort, MasqueIpAddressNumber.Of(packet.Destination), datagram.DestinationPort);
-        if (await OpenFlowAsync(key, packet.Destination, original, token) is { } flow)
+        var key = new FlowKey(datagram.SourcePort, destination, datagram.DestinationPort);
+        if (await OpenFlowAsync(key, destination, original, token) is { } flow)
         {
             await flow.Origin.SendAsync(datagram.Payload, token);
         }
@@ -254,7 +357,7 @@ internal sealed class MasqueIpTunnel(
 
             if (flows.Count >= MaximumFlows)
             {
-                await SendIcmpAsync(MasqueIcmpErrors.DestinationUnreachable(MasqueIcmpErrors.AdministrativelyProhibited, original.Span), token);
+                await SendUnreachableAsync(destination, isProhibited: true, original, token);
                 return null;
             }
 
@@ -275,8 +378,7 @@ internal sealed class MasqueIpTunnel(
         }
         catch (OriginConnectionException failure)
         {
-            var code = failure.Failure == OriginConnectionFailure.NotAllowed ? MasqueIcmpErrors.AdministrativelyProhibited : MasqueIcmpErrors.HostUnreachable;
-            await SendIcmpAsync(MasqueIcmpErrors.DestinationUnreachable(code, original.Span), token);
+            await SendUnreachableAsync(destination, failure.Failure == OriginConnectionFailure.NotAllowed, original, token);
             return null;
         }
 
@@ -314,16 +416,33 @@ internal sealed class MasqueIpTunnel(
 
     private async Task SendUdpReplyAsync(IpFlow flow, ReadOnlyMemory<byte> payload, CancellationToken token)
     {
-        var udp = UdpDatagramWriter.Write(new UdpDatagram(flow.Key.DestinationPort, flow.Key.SourcePort, payload), flow.Destination, settings.ClientAddress);
-        await SendPacketAsync(new Ipv4Packet(flow.Destination, settings.ClientAddress, Ipv4Protocols.Udp, 0, TimeToLive, udp), token);
+        var isIpv6 = flow.Destination.AddressFamily == AddressFamily.InterNetworkV6;
+        var client = isIpv6 ? ClientV6 : settings.ClientAddress;
+        var udp = UdpDatagramWriter.Write(new UdpDatagram(flow.Key.DestinationPort, flow.Key.SourcePort, payload), flow.Destination, client);
+        await SendPacketAsync(
+            isIpv6
+                ? Ipv6PacketWriter.Write(new Ipv6Packet(flow.Destination, client, Ipv6NextHeaders.Udp, TimeToLive, udp))
+                : Ipv4PacketWriter.Write(new Ipv4Packet(flow.Destination, client, Ipv4Protocols.Udp, 0, TimeToLive, udp)),
+            token);
     }
 
-    private Task SendIcmpAsync(byte[] message, CancellationToken token) =>
-        SendPacketAsync(new Ipv4Packet(settings.ProxyAddress, settings.ClientAddress, Ipv4Protocols.Icmp, 0, TimeToLive, message), token);
+    // Destination unreachable in the family of the packet that provoked it: code 13 or 1 when prohibited, host or address unreachable otherwise.
+    private Task SendUnreachableAsync(IPAddress destination, bool isProhibited, ReadOnlyMemory<byte> original, CancellationToken token) =>
+        destination.AddressFamily == AddressFamily.InterNetworkV6
+            ? SendIpv6IcmpAsync(
+                Icmpv6Messages.WriteDestinationUnreachable(isProhibited ? Icmpv6Messages.AdministrativelyProhibitedCode : Icmpv6Messages.AddressUnreachableCode, original.Span, ClientV6, ProxyV6),
+                token)
+            : SendIcmpAsync(MasqueIcmpErrors.DestinationUnreachable(isProhibited ? MasqueIcmpErrors.AdministrativelyProhibited : MasqueIcmpErrors.HostUnreachable, original.Span), token);
 
-    private async Task SendPacketAsync(Ipv4Packet packet, CancellationToken token)
+    private Task SendIcmpAsync(byte[] message, CancellationToken token) =>
+        SendPacketAsync(Ipv4PacketWriter.Write(new Ipv4Packet(settings.ProxyAddress, settings.ClientAddress, Ipv4Protocols.Icmp, 0, TimeToLive, message)), token);
+
+    private Task SendIpv6IcmpAsync(byte[] message, CancellationToken token) =>
+        SendPacketAsync(Ipv6PacketWriter.Write(new Ipv6Packet(ProxyV6, ClientV6, Ipv6NextHeaders.Icmpv6, TimeToLive, message)), token);
+
+    private async Task SendPacketAsync(byte[] packet, CancellationToken token)
     {
-        byte[] httpDatagramPayload = [.. QuicVariableLengthInteger.Encode(IpPacketContextId), .. Ipv4PacketWriter.Write(packet)];
+        byte[] httpDatagramPayload = [.. QuicVariableLengthInteger.Encode(IpPacketContextId), .. packet];
         if (await session.SendHttpDatagramAsync(httpDatagramPayload, token))
         {
             Interlocked.Increment(ref datagramsToClient);
@@ -381,7 +500,7 @@ internal sealed class MasqueIpTunnel(
     private void LogFailure(Exception failure) =>
         log.Note($"The CONNECT-IP relay failed: {failure.GetType().Name}: {failure.Message}");
 
-    private readonly record struct FlowKey(ushort SourcePort, uint DestinationNumber, ushort DestinationPort);
+    private readonly record struct FlowKey(ushort SourcePort, IPAddress Destination, ushort DestinationPort);
 
     private sealed class IpFlow(FlowKey key, IPAddress destination, IUdpOriginFlow origin, TimeProvider timeProvider)
     {

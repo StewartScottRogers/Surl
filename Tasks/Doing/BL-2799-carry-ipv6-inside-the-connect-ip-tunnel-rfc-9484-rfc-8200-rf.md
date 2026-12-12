@@ -22,12 +22,14 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 ## Acceptance criteria
 
-- [ ] An IPv6 UDP packet in a datagram reaches the in-memory UDP target and the reply returns as an IPv6 UDP packet with a correct checksum (a test).
-- [ ] `ADDRESS_ASSIGN` and `ROUTE_ADVERTISEMENT` carry IPv6 as ADR-0216 decision 4 says, and a TCP packet is answered with ICMPv6 destination unreachable, code 1 (tests).
-- [ ] A malformed IPv6 packet is dropped (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] An IPv6 UDP packet in a datagram reaches the in-memory UDP target and the reply returns as an IPv6 UDP packet with a correct checksum (a test).
+- [x] `ADDRESS_ASSIGN` and `ROUTE_ADVERTISEMENT` carry IPv6 as ADR-0216 decision 4 says, and a TCP packet is answered with ICMPv6 destination unreachable, code 1 (tests).
+- [x] A malformed IPv6 packet is dropped (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+IPv6 is opt-in through MasqueIpSettings.IsIpv6Enabled (both IPv6 addresses set; DefaultWithIpv6 is the ready-made set), so Default keeps today's IPv4-only behaviour; BL-2797's options set the addresses. The ICMPv6 writers were added to Surl.TunnelIp's Icmpv6Messages (shared library) rather than written twice. Measured: Surl.Extended.Protocol.Masque.UnitLibrary 100% line, 100% branch; Surl.TunnelIp.UnitLibrary 100% line, 100% branch. ADR-0216 decision 5 records the IPv6 answers.
 
 ## Log
 

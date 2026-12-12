@@ -481,7 +481,7 @@ public sealed class MasqueIpTunnelTests
         Assert.AreEqual((IPAddress.Parse("127.0.0.0"), 8), settings.AllowedRanges.Single());
     }
 
-    private sealed class RunningTunnel : IAsyncDisposable
+    internal sealed class RunningTunnel : IAsyncDisposable
     {
         private readonly CancellationToken token;
         private readonly CancellationTokenSource stop;
@@ -508,11 +508,12 @@ public sealed class MasqueIpTunnelTests
             int ipProtocol = MasquePathClass.AnyIpProtocol,
             IUdpOriginConnector? connector = null,
             TimeProvider? clock = null,
-            CancellationToken connectionToken = default)
+            CancellationToken connectionToken = default,
+            MasqueIpSettings? ipSettings = null)
         {
             var stop = CancellationTokenSource.CreateLinkedTokenSource(token, connectionToken);
             var run = new RunningTunnel(token, stop);
-            var settings = MasqueIpSettings.Default;
+            var settings = ipSettings ?? MasqueIpSettings.Default;
             var scope = MasqueIpScope.TryCreate(target, ipProtocol, settings, out _)!;
             var provider = clock ?? new ManualTimeProvider(new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero));
             run.Tunnel = new MasqueIpTunnel(run.Stream, connector ?? run.Origin, settings, scope, TimeSpan.FromSeconds(30), provider, run.Log);
