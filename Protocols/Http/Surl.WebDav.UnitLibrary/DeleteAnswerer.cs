@@ -25,7 +25,9 @@ namespace Surl.WebDav;
 /// </para>
 /// </remarks>
 /// <param name="store">The content store the entries are removed from.</param>
-/// <param name="state">When given, the dead properties of each removed entry are dropped with it (ADR-0213 decision 6).</param>
+/// <param name="state">When given, the dead properties and locks of each removed entry are dropped with it (ADR-0213
+/// decisions 6 and 7), and a <c>DELETE</c> that a lock on the resource, above it or below it stands in the way of is <c>423</c>
+/// unless the <c>If</c> field submits the token (<see cref="WebDavLockGuard"/>).</param>
 public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null)
 {
     /// <summary>The deepest folder a <c>DELETE</c> removes, counted from the request's own folder as 0.</summary>
@@ -35,6 +37,7 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
     public const int MaxFailuresNamed = 10_000;
 
     private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
+    private readonly WebDavLockGuard? guard = state is null ? null : new WebDavLockGuard(state);
 
     /// <summary>
     /// Answers a <c>DELETE</c>.
@@ -55,6 +58,11 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
         if (status is null)
         {
             return WebDavWriteTarget.Plain(404);
+        }
+
+        if (guard?.RefusalOf(request, WebDavWriteKind.RemovesTree, WebDavWriteTarget.ETagOf(status)) is { } locked)
+        {
+            return locked;
         }
 
         if (status.Kind == ContentEntryKind.File)

@@ -41,7 +41,7 @@ public sealed class DeadPropertiesAnswerTests
 
         XElement folder = WebDavTestContent.ResponseOf(answer, "/docs/");
         CollectionAssert.AreEqual(
-            new[] { "resourcetype", "displayname", "getlastmodified", "tag" },
+            new[] { "resourcetype", "displayname", "getlastmodified", "supportedlock", "lockdiscovery", "tag" },
             WebDavTestContent.PropertyNames(folder, Found));
         XElement tag = WebDavTestContent.PropstatOf(folder, Found).Element(Dav + "prop")!.Element(Test + "tag")!;
         Assert.AreEqual("on /docs", tag.Value);

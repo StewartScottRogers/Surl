@@ -35,6 +35,20 @@ the Curl port is never a client.
   `DeadPropertyEntry`). `PropfindAnswerer` and `DeleteAnswerer` take it as an optional second argument: `PROPFIND` lists
   dead properties after the live ones, `DELETE` drops them with the resource. Registering it as the `webdav` store is
   BL-2786; locks join it in BL-2660; `COPY` and `MOVE` carrying properties is BL-2658.
+- Locks (BL-2660) - `WebDavState.Locks` is a `WebDavLockTable` (public): exclusive and shared write locks, `Depth` 0 or
+  infinity, tokens `urn:uuid:` from the injected `IIdentifierRandom` (`new WebDavState(timeProvider, random)`), expiry on
+  the injected `TimeProvider`, at most 10,000. `Timeout: Second-N` is granted up to 3,600 s, else 600 s. Reset drops locks,
+  a snapshot keeps them with absolute expiry (`WebDavStateSnapshot.Locks`), `DropTree` drops them with the resource.
+  `LockAnswerer.AnswerAsync` (public): a body makes a lock (`200`, or `201` for a missing path, which gets an empty file;
+  `423` on a conflict; `Lock-Token` field and a `prop`/`lockdiscovery` body); no body refreshes by the token in `If`
+  (`400` no `If`, `412` unknown token). `UnlockAnswerer.Answer` (public): `204`, `409` with
+  `lock-token-matches-request-uri`, `403` for another account's lock, `400` for a bad `Lock-Token`. `WebDavLockGuard`
+  (public) judges a write against `If` (RFC 4918 section 10.4: tagged and untagged lists, `Not`, state tokens, entity
+  tags): `423` with `lock-token-submitted`, `412` when no list for the resource holds, `400` for a malformed `If`;
+  `DeleteAnswerer`, `MkcolAnswerer` (both with the optional state) and `ProppatchAnswerer` use it, and the HTTP server calls
+  it for `PUT` (BL-2786 and the dispatch task wire it). `PROPFIND` lists `supportedlock` and `lockdiscovery` when given the
+  state. `WebDavRequest` gained the optional `IfField`, `LockTokenField` and `TimeoutField`. A write that needs a `207`
+  naming the locked descendants (section 9.10.6) is answered a plain `423` instead.
 - `WebDavRequest`, `WebDavAnswer`, `DeadPropertyInstruction` - public. No `HttpRequest`, no `HttpAnswer`, no socket: the library never learns
   which HTTP version carried the request.
 - `PropfindBodyReader`, `WebDavDepthField`, `WebDavHref`, `WebDavResource`, `MultistatusWriter`, `WebDavNames` -

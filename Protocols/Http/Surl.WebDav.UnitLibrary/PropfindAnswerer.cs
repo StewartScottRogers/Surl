@@ -69,7 +69,8 @@ public sealed class PropfindAnswerer(ContentStore store, WebDavState? state = nu
             isCollection,
             status.Length ?? 0,
             status.LastModifiedUtc,
-            DeadPropertiesOf(WebDavHref.Of(request.RequestPath, isCollection)));
+            DeadPropertiesOf(WebDavHref.Of(request.RequestPath, isCollection)),
+            LockDiscoveryOf(WebDavHref.Of(request.RequestPath, isCollection)));
         List<WebDavResource> resources = [self];
         if (isCollection && depth == WebDavDepth.One)
         {
@@ -90,8 +91,11 @@ public sealed class PropfindAnswerer(ContentStore store, WebDavState? state = nu
     {
         bool isCollection = member.Kind == ContentEntryKind.Directory;
         string href = folder.Href + Uri.EscapeDataString(member.Name) + (isCollection ? "/" : string.Empty);
-        return new WebDavResource(href, member.Name, isCollection, member.Length ?? 0, member.LastModifiedUtc, DeadPropertiesOf(href));
+        return new WebDavResource(href, member.Name, isCollection, member.Length ?? 0, member.LastModifiedUtc, DeadPropertiesOf(href), LockDiscoveryOf(href));
     }
+
+    private XElement? LockDiscoveryOf(string href) =>
+        state is null ? null : WebDavLockXml.LockDiscovery(state.Locks.LocksCovering(WebDavHref.KeyOf(href)), state.Locks.Now);
 
     private IReadOnlyList<XElement>? DeadPropertiesOf(string href) => state?.PropertiesOf(WebDavHref.KeyOf(href));
 

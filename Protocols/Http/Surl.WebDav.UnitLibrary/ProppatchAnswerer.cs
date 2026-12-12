@@ -18,7 +18,8 @@ namespace Surl.WebDav;
 /// </para>
 /// <para>
 /// A body over 1 MiB is <c>413</c>; a body that is not a <c>propertyupdate</c> is <c>400</c>; a malformed path is
-/// <c>400</c>, an overlong one <c>414</c>, a refused one <c>403</c> and a path that maps to nothing <c>404</c>. A plain
+/// <c>400</c>, an overlong one <c>414</c>, a refused one <c>403</c> and a path that maps to nothing <c>404</c>. A resource
+/// that is locked is <c>423</c> unless the <c>If</c> field submits the lock's token (<see cref="WebDavLockGuard"/>). A plain
 /// error has no body: the HTTP server writes its own error text. Whether writes are allowed at all
 /// (<c>--allow-uploads</c>, the login) is the HTTP server's rule, applied before this answerer runs.
 /// </para>
@@ -29,6 +30,7 @@ public sealed class ProppatchAnswerer(ContentStore store, WebDavState state)
 {
     private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
     private readonly WebDavState state = state ?? throw new ArgumentNullException(nameof(state));
+    private readonly WebDavLockGuard guard = new(state);
 
     /// <summary>
     /// Answers a <c>PROPPATCH</c>.
@@ -54,9 +56,13 @@ public sealed class ProppatchAnswerer(ContentStore store, WebDavState state)
             return refusal;
         }
 
-        return store.GetEntryStatus(mapping) is { } status
-            ? Multistatus(request.RequestPath, status.Kind == ContentEntryKind.Directory, instructions, StatusesOf(request.RequestPath, instructions))
-            : WebDavWriteTarget.Plain(404);
+        if (store.GetEntryStatus(mapping) is not { } status)
+        {
+            return WebDavWriteTarget.Plain(404);
+        }
+
+        return guard.RefusalOf(request, WebDavWriteKind.ChangesResource, WebDavWriteTarget.ETagOf(status))
+            ?? Multistatus(request.RequestPath, status.Kind == ContentEntryKind.Directory, instructions, StatusesOf(request.RequestPath, instructions));
     }
 
     private int[] StatusesOf(string requestPath, IReadOnlyList<DeadPropertyInstruction> instructions)

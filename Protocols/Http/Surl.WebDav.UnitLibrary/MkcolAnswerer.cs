@@ -13,9 +13,12 @@ namespace Surl.WebDav;
 /// publishes the <c>Created</c> change. A plain error has no body: the HTTP server writes its own error text.
 /// </remarks>
 /// <param name="store">The content store the folder is made in.</param>
-public sealed class MkcolAnswerer(ContentStore store)
+/// <param name="state">When given, a folder made inside a locked folder is <c>423</c> unless the <c>If</c> field submits the
+/// lock's token (<see cref="WebDavLockGuard"/>).</param>
+public sealed class MkcolAnswerer(ContentStore store, WebDavState? state = null)
 {
     private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
+    private readonly WebDavLockGuard? guard = state is null ? null : new WebDavLockGuard(state);
 
     /// <summary>
     /// Answers a <c>MKCOL</c>.
@@ -34,6 +37,11 @@ public sealed class MkcolAnswerer(ContentStore store)
         if (WebDavWriteTarget.RefusalOf(store, request, out ContentPathMapping mapping) is { } refusal)
         {
             return refusal;
+        }
+
+        if (guard?.RefusalOf(request, WebDavWriteKind.AddsMember, null) is { } locked)
+        {
+            return locked;
         }
 
         return store.CreateDirectory(mapping) switch

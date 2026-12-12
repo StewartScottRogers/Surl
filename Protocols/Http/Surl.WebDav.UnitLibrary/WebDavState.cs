@@ -1,11 +1,11 @@
 using System.Text;
 using System.Xml.Linq;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.WebDav;
 
 /// <summary>
-/// What WebDAV remembers that the content store does not: the dead properties of each resource (ADR-0213 decision 6).
-/// One instance per server instance; nothing is static. Safe for concurrent use.
+/// What WebDAV remembers that the content store does not: the dead properties of each resource and its write locks (<see cref="Locks"/>) (ADR-0213 decisions 6 and 7). One instance per server instance; nothing is static. Safe for concurrent use.
 /// </summary>
 /// <remarks>
 /// A resource is keyed by its absolute path with each segment percent-encoded and no trailing slash (<c>/</c> for the
@@ -26,6 +26,20 @@ public sealed class WebDavState
     private readonly Lock gate = new();
     private readonly Dictionary<string, List<XElement>> deadProperties = new(StringComparer.Ordinal);
     private int total;
+
+    /// <summary>
+    /// Makes an empty state.
+    /// </summary>
+    /// <param name="timeProvider">The clock lock timeouts run on; the system clock when <see langword="null"/>.</param>
+    /// <param name="random">Where lock tokens come from (<c>--random-seed</c> makes them repeat); the operating system's
+    /// when <see langword="null"/>.</param>
+    public WebDavState(TimeProvider? timeProvider = null, IIdentifierRandom? random = null)
+    {
+        Locks = new WebDavLockTable(timeProvider ?? TimeProvider.System, random ?? new SystemIdentifierRandom());
+    }
+
+    /// <summary>The write locks (ADR-0213 decision 7); reset, snapshotted, restored and dropped with the rest of the state.</summary>
+    public WebDavLockTable Locks { get; }
 
     /// <summary>
     /// The dead properties of a resource, in the order they were set; new elements each call.
@@ -81,6 +95,7 @@ public sealed class WebDavState
     {
         ArgumentNullException.ThrowIfNull(path);
         string below = path.TrimEnd('/') + "/";
+        Locks.DropTree(path);
         lock (gate)
         {
             foreach (string key in deadProperties.Keys.Where(key => key == path || key.StartsWith(below, StringComparison.Ordinal)).ToList())
@@ -96,6 +111,7 @@ public sealed class WebDavState
     /// </summary>
     public void Reset()
     {
+        Locks.Reset();
         lock (gate)
         {
             deadProperties.Clear();
@@ -115,7 +131,8 @@ public sealed class WebDavState
             [
                 .. deadProperties.OrderBy(pair => pair.Key, StringComparer.Ordinal)
                     .SelectMany(pair => pair.Value.Select(property => new DeadPropertyEntry(pair.Key, property.ToString(SaveOptions.DisableFormatting)))),
-            ]);
+            ],
+            Locks.Snapshot());
         }
     }
 
@@ -127,6 +144,7 @@ public sealed class WebDavState
     public void Restore(WebDavStateSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        Locks.Restore(snapshot.Locks);
         lock (gate)
         {
             deadProperties.Clear();

@@ -30,6 +30,24 @@ internal static class WebDavNames
     public static readonly XName Set = Dav + "set";
     public static readonly XName Remove = Dav + "remove";
 
+    public static readonly XName LockInfo = Dav + "lockinfo";
+    public static readonly XName LockScope = Dav + "lockscope";
+    public static readonly XName LockType = Dav + "locktype";
+    public static readonly XName Exclusive = Dav + "exclusive";
+    public static readonly XName Shared = Dav + "shared";
+    public static readonly XName Write = Dav + "write";
+    public static readonly XName Owner = Dav + "owner";
+    public static readonly XName LockDiscovery = Dav + "lockdiscovery";
+    public static readonly XName SupportedLock = Dav + "supportedlock";
+    public static readonly XName LockEntry = Dav + "lockentry";
+    public static readonly XName ActiveLock = Dav + "activelock";
+    public static readonly XName Depth = Dav + "depth";
+    public static readonly XName Timeout = Dav + "timeout";
+    public static readonly XName LockToken = Dav + "locktoken";
+    public static readonly XName LockRoot = Dav + "lockroot";
+    public static readonly XName LockTokenSubmitted = Dav + "lock-token-submitted";
+    public static readonly XName LockTokenMatchesRequestUri = Dav + "lock-token-matches-request-uri";
+
     public static readonly XName ResourceType = Dav + "resourcetype";
     public static readonly XName Collection = Dav + "collection";
     public static readonly XName DisplayName = Dav + "displayname";
