@@ -8,7 +8,7 @@ depends-on: [BL-2668]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2669 — Mark chosen files Use-As-Dictionary and match Available-Dictionary requests
 
@@ -53,3 +53,4 @@ Test values are written from the RFC's examples.
 - 2026-12-11: Amended by ADR-0214 (BL-2668): see the criteria and Context; the ADR is the design.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Marking (CompressionDictionaryHandler), matching (CompressionDictionaryRules.FindAsync, CompressionDictionaryMatchPattern, CompressionDictionaryRule) and ADR-0214 Amendment 1 built; coverage measured.
+- 2026-12-11: Doing -> Done. The HTTP server marks dictionary files with Use-As-Dictionary and finds the dictionary an Available-Dictionary request names (hash, match, match-dest, CORS rule, miss reasons); ADR-0214 amended from the full RFC 9842 text.
