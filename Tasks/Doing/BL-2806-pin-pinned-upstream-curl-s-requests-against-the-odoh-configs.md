@@ -31,3 +31,4 @@ Source: ADR-0222 (oracle paragraph). Upstream curl has no `--odoh-*` and cannot 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
