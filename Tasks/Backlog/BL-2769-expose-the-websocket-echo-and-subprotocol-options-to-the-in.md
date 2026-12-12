@@ -30,6 +30,8 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Notes
 
+ADR-0225 decision 6: the members are `WebSocketEcho` (bool), `WebSocketSubprotocols` (`IReadOnlyList<string>`, empty by default) and `RequireWebSocketSubprotocol` (bool); `SurlServerArguments` renders them as `--ws-echo`, `--ws-subprotocol` and `--ws-subprotocol-required`. Update the three lists if `SurlServerOptions` has a completeness test.
+
 ## Log
 
 - 2026-12-11: Created.

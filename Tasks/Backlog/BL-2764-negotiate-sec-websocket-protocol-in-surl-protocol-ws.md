@@ -4,8 +4,8 @@ title: Negotiate Sec-WebSocket-Protocol in Surl.Protocol.Ws
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2763]
-touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
+depends-on: [BL-2763, BL-2874]
+touches: [Protocols/Http/Surl.WebSocket.UnitLibrary, Protocols/Http/Surl.WebSocket.UnitTests, Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: none
 created: 2026-12-11
 completed:
@@ -32,6 +32,8 @@ Oracle: upstream curl and RFC 6455 sections 1.9, 4.2.2 and 11.3.4 (field syntax,
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+ADR-0225 decisions 1 and 2: the seam IWebSocketSubprotocol, IWebSocketSubprotocolSession (with RedactMessage) and WebSocketSubprotocolSet live in Surl.WebSocket; negotiation (first name in the client's order that the server serves; none served: no field in the 101; a non-token element: 400) and publishing WebSocketSubprotocolEvent (BL-2874) live in Surl.Protocol.Ws. Also --ws-subprotocol-required semantics (400 when the offer names none served). Update Surl.Protocol.Ws.UnitLibrary/CLAUDE.md (the 101 names no subprotocol only when none is chosen).
 
 ## Log
 

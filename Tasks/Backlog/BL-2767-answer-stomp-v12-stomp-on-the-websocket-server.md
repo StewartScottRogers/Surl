@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2764]
-touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
+touches: [Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
 completed:
@@ -18,7 +18,7 @@ When a client chooses `v12.stomp`, the WebSocket server answers its opening mess
 
 ## Context
 
-Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 21. ADR-0225 (BL-2763) decides where this handler lives (planning: in `Surl.Protocol.Ws`) and where its events come from. If ADR-0225 places it elsewhere, change this task's touches to that project before starting.
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 21. ADR-0225 (BL-2763) decides: this handler is its own library, `Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitLibrary` (use the new-project skill), referencing Abstractions, `Surl.WebSocket` and `Surl.MessageBus` only; add its ADR-0002 table row and its `ProtocolIsolationTests` entry in the same diff (Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs). Its events come from the shared message bus (ADR-0225 decision 4); read the specification text first and correct ADR-0225's Log where it differs.
 
 Oracle: specification: STOMP 1.2 (stomp.github.io/stomp-specification-1.2.html): `CONNECT` or `STOMP` and `CONNECTED` with `version:1.2`, `SUBSCRIBE` with `id` and `destination`, `MESSAGE` with `subscription` and `message-id`, `SEND`, `RECEIPT`, `ERROR`, `DISCONNECT`, NULL-terminated frames. Test messages are written from that document. Message content is never judged by a client's output.
 

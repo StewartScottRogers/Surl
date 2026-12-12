@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2764]
-touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
+touches: [Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
 completed:
@@ -18,7 +18,7 @@ When a client chooses `graphql-transport-ws`, the WebSocket server answers its o
 
 ## Context
 
-Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 21. ADR-0225 (BL-2763) decides where this handler lives (planning: in `Surl.Protocol.Ws`) and where its events come from. If ADR-0225 places it elsewhere, change this task's touches to that project before starting.
+Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 21. ADR-0225 (BL-2763) decides: this handler is its own library, `Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary` (use the new-project skill), referencing Abstractions, `Surl.WebSocket` and `Surl.MessageBus` only; add its ADR-0002 table row and its `ProtocolIsolationTests` entry in the same diff (Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs). Its events come from the shared message bus (ADR-0225 decision 4); read the specification text first and correct ADR-0225's Log where it differs.
 
 Oracle: specification: graphql-ws's `PROTOCOL.md` (github.com/enisdenjo/graphql-ws): `connection_init` and `connection_ack`, `ping` and `pong`, `subscribe` with an `id`, `next`, `error`, `complete`, and close codes 4400 (bad request), 4401 (unauthorized), 4408 (connection initialisation timeout), 4409 (subscriber already exists) and 4429 (too many initialisation requests). Test messages are written from that document. Message content is never judged by a client's output.
 
