@@ -29,6 +29,10 @@ BL-2792 (504967a9a) added TLS inside the WireGuard tunnel: `TcpConnection.Upgrad
 
 ## Notes
 
+Cause: a test-double race, not the TLS upgrade. `ScriptedDatagramFlow.Sent` (TestDoubles.cs, was line 85) was a plain `List<byte[]>` that the tunnel's threads appended to (`SendAsync`) while the test's `TunnelClient.TakePackets` (TunnelTestKit.cs, was lines 173-180) enumerated it and then read `Flow.Sent.Count`. A list read as it grows can throw, hand back a torn entry (null), or let a datagram arrive between the enumeration and the `Count` read, which is then skipped for good: the client never sees that TCP segment and the 60 s timeout or a thrown exception fails the test. It shows only when the server's TLS tasks send while the client polls, i.e. under suite load. TcpConnection's TLS upgrade (zero-length read, close_notify before FIN) was read and is not at fault.
+
+Fix: `Sent` now returns a copy taken under the lock `SendAsync` adds under, and `TakePackets` and `TakeIpv6Packets` read that snapshot once for both the enumeration and the new `consumed`. Test: `ScriptedDatagramFlowTests.Sent_ReadWhileAnotherThreadSends_TakesEveryDatagramOnceAndInOrder` failed before (ArgumentOutOfRangeException from a torn read) and passes now.
+
 ## Log
 
 - 2026-12-12: Created.
