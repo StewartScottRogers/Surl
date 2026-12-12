@@ -38,3 +38,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: the store's event is `Written` with `Name` `<signal>/<sequence>/<record count>` (for example `traces/12/3`) and `ByteCount` the body size, so the count is read from the name; bounds are 10,000 per signal; operations are as listed.
+- 2026-12-12: Backlog -> Doing.
