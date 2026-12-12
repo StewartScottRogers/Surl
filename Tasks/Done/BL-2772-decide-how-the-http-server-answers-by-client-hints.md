@@ -8,7 +8,7 @@ depends-on: [BL-2616]
 touches: [Documentation/Planning/Decisions/ADR-0226-the-http-server-answers-by-client-hints.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2772 — Decide how the HTTP server answers by client hints
 
@@ -47,3 +47,4 @@ ADR-0226 decided 2026-12-12: `--accept-ch`, `--critical-ch`, `--vary` (first mat
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. ADR-0226 decides client-hint answers (--accept-ch, --critical-ch, --vary); BL-2878 filed, BL-2773 to BL-2777 amended
