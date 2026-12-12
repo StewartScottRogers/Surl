@@ -8,7 +8,7 @@ depends-on: [BL-2668]
 touches: [Foundation/Surl.Compression.UnitLibrary/ZstdFrameEncoder.cs, Foundation/Surl.Compression.UnitLibrary/ZstdFrameDecoder.cs, Foundation/Surl.Compression.UnitLibrary/ZstdSequenceFinder.cs, Foundation/Surl.Compression.UnitLibrary/CLAUDE.md, Foundation/Surl.Compression.UnitTests/ZstdPrefixDictionaryTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2835 — Let the Zstandard frame encoder and decoder take a raw prefix dictionary
 
@@ -38,3 +38,4 @@ BL-2670's `dcz` answer waits for this task.
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Zstandard encoder and decoder take a raw prefix dictionary; coverage 100/100 measured
