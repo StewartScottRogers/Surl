@@ -230,6 +230,38 @@ public sealed class NamedPipeConnectionListenerTests
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
+    public async Task StartAsync_TwentyChosenNamesSideBySide_EachListenerServesItsOwnClient()
+    {
+        var listeners = new List<NamedPipeConnectionListener>();
+
+        try
+        {
+            for (var index = 0; index < 20; index++)
+            {
+                listeners.Add(await NamedPipeConnectionListener.StartAsync(
+                    PipeListenUrl(NamedPipeAddress.ChosenName), null, TestContext.CancellationToken));
+            }
+
+            Assert.HasCount(20, listeners.Select(listener => listener.ListenUrl.NamedPipe!.Name).Distinct());
+
+            foreach (var listener in listeners)
+            {
+                using var client = new NamedPipeClientStream(".", listener.ListenUrl.NamedPipe!.Name, PipeDirection.InOut, PipeOptions.Asynchronous);
+                await client.ConnectAsync(TestContext.CancellationToken);
+                await using var accepted = await listener.AcceptAsync(TestContext.CancellationToken);
+            }
+        }
+        finally
+        {
+            foreach (var listener in listeners)
+            {
+                await listener.DisposeAsync();
+            }
+        }
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
     public async Task StartAsync_ChosenNameCollides_ChoosesAnotherName()
     {
         await using var first = await NamedPipeConnectionListener.StartAsync(

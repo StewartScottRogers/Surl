@@ -22,7 +22,7 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 ## Acceptance criteria
 
-- [ ] Off Windows the bind fails BindFailed with NamedPipeUnsupported (fast tests on all platforms); a name in use is AddressInUse; only Surl.Networking constructs NamedPipeServerStream; coverage and complexity gates hold.
+- [x] Off Windows the bind fails BindFailed with NamedPipeUnsupported (fast tests on all platforms); a name in use is AddressInUse; only Surl.Networking constructs NamedPipeServerStream; coverage and complexity gates hold.
 
 ## Notes
 
@@ -30,3 +30,4 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Criterion ticked after measuring coverage; added the 20-instances test.
