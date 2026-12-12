@@ -8,7 +8,7 @@ depends-on: [BL-2839]
 touches: [Foundation/Surl.Networking.UnitTests, Application/Surl.Api.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2841 — Windows-only integration tests for the named pipe listener: HTTP exchange, DACL, name in use, side-by-side instances (ADR-0217)
 
@@ -30,3 +30,4 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Windows named pipe tests through Surl.Api: HTTP exchange, name in use, 20 side-by-side, DACL, cleanup; listener-level tests existed from BL-2837
