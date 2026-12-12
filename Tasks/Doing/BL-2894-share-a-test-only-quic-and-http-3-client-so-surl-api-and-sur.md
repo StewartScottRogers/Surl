@@ -22,14 +22,20 @@ BL-2801 needs a test that sends CONNECT-UDP (RFC 9298) to the `masque://` proxy 
 
 ## Acceptance criteria
 
-- [ ] A test-support project holds the QUIC/HTTP/3 test client (client, recorded-Initial fixture, request/response helpers) and `Surl.Http3.UnitTests` uses it with its tests unchanged and green.
-- [ ] `Surl.Api.UnitTests` and `Surl.Mcp.UnitTests` reference it, and one test in `Surl.Api.UnitTests` completes a QUIC handshake and an HTTP/3 request against a server started through `FakeListenerFactory` datagram flows.
-- [ ] The client can run a second QUIC connection inside the first's CONNECT-UDP datagrams (the nested case BL-2801 needs), shown by a test against `MasqueProtocolServer`.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] A test-support project holds the QUIC/HTTP/3 test client (client, recorded-Initial fixture, request/response helpers) and `Surl.Http3.UnitTests` uses it with its tests unchanged and green.
+- [x] `Surl.Api.UnitTests` and `Surl.Mcp.UnitTests` reference it, and one test in `Surl.Api.UnitTests` completes a QUIC handshake and an HTTP/3 request against a server started through `FakeListenerFactory` datagram flows.
+- [x] The client can run a second QUIC connection inside the first's CONNECT-UDP datagrams (the nested case BL-2801 needs), shown by a test against `MasqueProtocolServer`.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
 Filed by the BL-2801 lane on 2026-12-12 after finding no QUIC client usable from the Api and Mcp test projects.
+
+## Notes (delivery)
+
+- Project `Surl.Http3.TestClient.UnitTests` in `Protocols/Http/` (ADR-0228). `Surl.Http3.UnitTests`, `Surl.Protocol.Http.UnitTests`, WebTransport and Masque tests reference it instead of linking its source; Api and Mcp tests reference it too.
+- `Http3TestQuicClient.Tunnel` and `Serve(..., serverFlow)` let a second QUIC connection run inside CONNECT-UDP datagrams (`MasqueNestedQuicTests`).
+- Not migrated: `Surl.Quic.UnitTests`, `CompositionHttp3QuicClient` and the DnsQuery client keep their own code (ADR-0228 "Not moved").
 
 ## Log
 

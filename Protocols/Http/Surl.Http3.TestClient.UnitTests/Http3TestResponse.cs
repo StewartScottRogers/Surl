@@ -3,7 +3,7 @@ using Surl.Qpack;
 namespace Surl.Http3;
 
 /// <summary>What the server sent on one HTTP/3 request stream, decoded by <see cref="Http3TestQuicClient.Response"/>.</summary>
-internal sealed class Http3TestResponse
+public sealed class Http3TestResponse
 {
     /// <summary>Each <c>HEADERS</c> frame's field lines, in order: interim answers, the answer.</summary>
     public List<IReadOnlyList<QpackFieldLine>> FieldSections { get; } = [];

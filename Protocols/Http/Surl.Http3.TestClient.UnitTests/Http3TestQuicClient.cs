@@ -14,7 +14,7 @@ namespace Surl.Http3;
 /// <see cref="Serve(IQuicApplicationProtocol, TimeProvider, CancellationToken)"/> rides any
 /// <see cref="IQuicApplicationProtocol"/> on a <see cref="QuicDatagramFlowServer"/>.
 /// </summary>
-internal class Http3TestQuicClient : IDisposable
+public class Http3TestQuicClient : IDisposable
 {
     /// <summary>The client's control stream: its first unidirectional stream.</summary>
     public const ulong ControlStreamId = 2;
@@ -49,6 +49,14 @@ internal class Http3TestQuicClient : IDisposable
     /// <summary>The server's key, which <see cref="SelfSignedCertificate"/> certifies.</summary>
     public RSA Key { get; } = RSA.Create(2048);
 
+    /// <summary>
+    /// Where the client's datagrams go instead of <see cref="Flow"/> when a test carries them elsewhere, such as through
+    /// a CONNECT-UDP tunnel to a server this client reaches nested inside another QUIC connection (BL-2894). The first
+    /// datagrams are the recorded Initials, <c>Quic.InitialDatagrams</c>, which the test sends itself; what the server
+    /// sends back goes to <see cref="Quic"/> by <c>Quic.Receive</c>, as <see cref="UntilAsync"/> does for <see cref="Flow"/>.
+    /// </summary>
+    public Action<ReadOnlyMemory<byte>>? Tunnel { get; set; }
+
     /// <summary>The flow server's run, once a server was started.</summary>
     public Task? Serving { get; protected set; }
 
@@ -59,7 +67,7 @@ internal class Http3TestQuicClient : IDisposable
     /// certificate for <see cref="Key"/>, sending <c>reset_stream_at</c> when <paramref name="resetStreamAt"/> is set, <c>max_datagram_frame_size</c> when
     /// <paramref name="maxDatagramFrameSize"/> names one.
     /// </summary>
-    public Task Serve(IQuicApplicationProtocol application, TimeProvider time, CancellationToken cancellationToken, ulong? maxDatagramFrameSize = null, bool resetStreamAt = false)
+    public Task Serve(IQuicApplicationProtocol application, TimeProvider time, CancellationToken cancellationToken, ulong? maxDatagramFrameSize = null, bool resetStreamAt = false, InMemoryDatagramFlow? serverFlow = null)
     {
         var options = new QuicServerConnectionOptions
         {
@@ -69,7 +77,7 @@ internal class Http3TestQuicClient : IDisposable
             ResetStreamAt = resetStreamAt,
         };
         Clock = time as IMovableClock;
-        Serving = new QuicDatagramFlowServer(options, new RecordingApplicationProtocol(this, application), time, RandomNumberGenerator.Create()).ServeAsync(Flow, cancellationToken);
+        Serving = new QuicDatagramFlowServer(options, new RecordingApplicationProtocol(this, application), time, RandomNumberGenerator.Create()).ServeAsync(serverFlow ?? Flow, cancellationToken);
         return Serving;
     }
 
@@ -98,7 +106,7 @@ internal class Http3TestQuicClient : IDisposable
     public async Task CompleteHandshakeAsync(CancellationToken cancellationToken)
     {
         await UntilAsync(() => Quic.ClientFinished is not null, cancellationToken);
-        Flow.DeliverFromClient(Quic.FinishedDatagram());
+        Deliver(Quic.FinishedDatagram());
     }
 
     /// <summary>Sends <paramref name="bytes"/> on <paramref name="streamId"/> after what was sent on it already.</summary>
@@ -106,12 +114,12 @@ internal class Http3TestQuicClient : IDisposable
     {
         var offset = sendOffsets.GetValueOrDefault(streamId);
         sendOffsets[streamId] = offset + (ulong)bytes.Length;
-        Flow.DeliverFromClient(Quic.SealOneRtt(new QuicStreamFrame(streamId, offset, bytes, fin)));
+        Deliver(Quic.SealOneRtt(new QuicStreamFrame(streamId, offset, bytes, fin)));
     }
 
     /// <summary>Sends <c>RESET_STREAM</c> on <paramref name="streamId"/> at what was sent on it.</summary>
     public void Reset(ulong streamId) =>
-        Flow.DeliverFromClient(Quic.SealOneRtt(new QuicResetStreamFrame(streamId, 0x10c, sendOffsets.GetValueOrDefault(streamId))));
+        Deliver(Quic.SealOneRtt(new QuicResetStreamFrame(streamId, 0x10c, sendOffsets.GetValueOrDefault(streamId))));
 
     public static byte[] Frame(ulong type, byte[] payload) => Http3FrameWriter.Frame(type, payload);
 
@@ -276,6 +284,18 @@ internal class Http3TestQuicClient : IDisposable
         }
 
         return datagrams;
+    }
+
+    private void Deliver(ReadOnlyMemory<byte> datagram)
+    {
+        if (Tunnel is { } tunnel)
+        {
+            tunnel(datagram);
+        }
+        else
+        {
+            Flow.DeliverFromClient(datagram);
+        }
     }
 
     private void TakeSent()

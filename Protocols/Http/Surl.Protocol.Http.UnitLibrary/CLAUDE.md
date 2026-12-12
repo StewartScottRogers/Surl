@@ -133,7 +133,7 @@ did not add up to its `content-length`, resets it `H3_VERSION_FALLBACK` when the
 whose every challenge is NTLM or Negotiate, and writes the answer as `HEADERS` and `DATA` frames and
 `FIN`, resetting the response `H3_INTERNAL_ERROR` when a content-store file cannot be sent whole.
 Its tests drive it over the in-memory QUIC test connection, `Http3TestClient`, a subclass of
-`Surl.Http3.UnitTests`' `Http3TestQuicClient` (compiled in by link), which starts from pinned
+`Surl.Http3.TestClient.UnitTests` `Http3TestQuicClient` (referenced), which starts from pinned
 upstream curl's recorded Initials (`Fixtures/h3-client-initial`).
 
 Cookies (ADR-0189; BL-1660, BL-1674): `CookieHandler` wraps each connection's answerer - HTTP/1.x,

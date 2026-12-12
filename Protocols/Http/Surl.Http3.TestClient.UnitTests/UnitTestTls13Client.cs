@@ -16,7 +16,7 @@ namespace Surl.Http3;
 /// signature with the certificate's public key, and the server's Finished - and writes the
 /// client's Finished.
 /// </summary>
-internal sealed class UnitTestTls13Client
+public sealed class UnitTestTls13Client
 {
     private readonly byte[] privateKey = RandomNumberGenerator.GetBytes(X25519.KeySize);
     private readonly byte[] decapsulationKey = new byte[MlKem768.DecapsulationKeySize];

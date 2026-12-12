@@ -14,7 +14,7 @@ namespace Surl.Http3;
 /// Packet protection is Surl.Quic's own <see cref="QuicPacketProtection"/>, checked against RFC
 /// 9001 Appendix A in BL-374; the handshake logic is the test's.
 /// </summary>
-internal sealed class UnitTestQuicClient : IDisposable
+public sealed class UnitTestQuicClient : IDisposable
 {
     private readonly QuicPacketProtection initialSend;
     private readonly QuicPacketProtection initialReceive;
