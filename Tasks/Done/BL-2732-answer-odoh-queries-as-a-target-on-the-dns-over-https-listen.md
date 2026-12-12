@@ -8,7 +8,7 @@ depends-on: [BL-2731]
 touches: [Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2732 — Answer ODoH queries as a target on the DNS-over-HTTPS listener
 
@@ -45,3 +45,4 @@ Oracle: specification (ADR-0083, ADR-0210): RFC 9230 sections 4.2 (target paths 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 decided: the target is on the DoH listener (dns:// with --dns-transport https), POST /dns-query of the oblivious media type; statuses and ObliviousDnsEvent as ADR-0222 decisions 3 and 5. Criteria adjusted. Context: the listener is TLS-only, so tests use the fake listener.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. A DoH listener opted in with an ObliviousDohTarget serves the ODoH configs and answers sealed queries (RFC 9230 statuses), publishing ObliviousDnsEvent to the three hosts
