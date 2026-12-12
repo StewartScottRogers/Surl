@@ -42,3 +42,4 @@ Oracle: specification (ADR-0210). The test vector is RFC 9458 Appendix A's compl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decisions 2, 5, 8 and 9: the key configuration has key id 1, KEM 0x0020 and both AEADs (0x0001, 0x0003), as Appendix A; named results UnknownKeyId, UnsupportedSuite, TruncatedMessage, OpenFailed, MalformedBinaryHttp and TooLarge; adds IOhttpRandom (cryptographic, and HMAC-SHA256 counter-mode seeded by --ohttp-seed, one stream per label) for the key and response nonces.
+- 2026-12-12: Backlog -> Doing.

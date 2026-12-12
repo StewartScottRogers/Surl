@@ -37,3 +37,4 @@ A test that needs an extended server sets `AreExtensionsTurnedOn = true` (see `A
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.

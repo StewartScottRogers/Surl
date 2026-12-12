@@ -41,3 +41,4 @@ Oracle: specification (ADR-0210): RFC 9578 sections 4 and 6 (directory fields, m
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0224 (BL-2745): the request path is judged by the instance's `-u` login when configured (`refuse-login` applies; the directory is anonymous); statuses are `415` wrong media type, `400` a body that is not 259 bytes, another token type, or a key ID byte that is not the key's, `405` with `Allow` for other methods, `413` over 1 KiB, `500` `issuance failed` when the blind signature fails the RSA check; `delay`, `drop` and `error` with `path=` apply to both paths; default request path `/privacy-pass/token-request`, `Cache-Control: max-age=86400` on the directory. The event criterion moves to BL-2810 (the event kind and store are built there), so this task publishes nothing new.
+- 2026-12-12: Backlog -> Doing.

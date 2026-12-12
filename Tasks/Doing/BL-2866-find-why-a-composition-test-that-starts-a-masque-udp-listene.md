@@ -34,3 +34,4 @@ Likely places to look: whether the fake listener factory serves datagram listene
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.

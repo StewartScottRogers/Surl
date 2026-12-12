@@ -38,3 +38,4 @@ ADR-0200 says how a store is registered and described as data. The `routes` stor
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0220 decided: operations add_stream, add_event, end_stream, list_streams, read_connections; events and states named; criteria adjusted.
+- 2026-12-12: Backlog -> Doing.

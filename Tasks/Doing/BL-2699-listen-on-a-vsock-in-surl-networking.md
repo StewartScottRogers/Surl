@@ -34,3 +34,4 @@ Oracle: specification (ADR-0210, ADR-0218): `vsock(7)` for `sockaddr_vm`'s layou
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
