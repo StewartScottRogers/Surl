@@ -35,3 +35,4 @@ The "Amended: decision 3's table by ADR-0216" line in `Documentation/Planning/De
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
