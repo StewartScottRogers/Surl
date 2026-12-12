@@ -236,6 +236,34 @@ public sealed class StartServerToolTests
             new[] { $"masque://127.0.0.1:{FakeListenerFactory.BoundPort}/" }, Strings(server, "bound_urls"));
     }
 
+    // BL-2797: the MASQUE addresses travel in arguments, and StartServerSafetyCheck needs no rule for them.
+    [TestMethod]
+    public async Task StartServer_MasqueAddressesInArguments_StartsWithoutAnySafetyRule()
+    {
+        await using var host = new McpTestHost(areExtensionsTurnedOn: true);
+
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["masque://127.0.0.1:0/"], "arguments": ["--self-signed", "--masque-address", "10.99.0.1", "--masque-client-address", "10.99.0.2"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+    }
+
+    [TestMethod]
+    public async Task StartServer_AMasqueAddressThatIsLoopback_IsRefusedWithSurlsExitCode()
+    {
+        await using var host = new McpTestHost(areExtensionsTurnedOn: true);
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["masque://127.0.0.1:0/"], "arguments": ["--self-signed", "--masque-address", "127.0.0.1"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsTrue(result.IsError);
+        Assert.AreEqual(2, result.StructuredContent!.Value.GetProperty("exit_code").GetInt32());
+    }
+
     [TestMethod]
     public async Task StartServer_AMasqueProxyThatMayRelayToAnyOrigin_IsRefusedWithoutAllowNonLoopback()
     {

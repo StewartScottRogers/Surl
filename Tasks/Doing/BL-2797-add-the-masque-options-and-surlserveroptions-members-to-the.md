@@ -22,13 +22,19 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 ## Acceptance criteria
 
-- [ ] Both options have an `OptionArgumentType`, are in the `masque` and `security` `--aihelp` categories, and every refusal of decision 3 is exit 2 (tests).
-- [ ] `SurlServerOptions` has the two members, added and never repurposed; a misused value is an `ArgumentException` (tests).
-- [ ] `start_server` `arguments` carries them (a test) and `StartServerSafetyCheck` needs no change (a test says so).
-- [ ] The `masque` topic's prose and example name them, and the `--aihelp` completeness tests pass.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] Both options have an `OptionArgumentType`, are in the `masque` and `security` `--aihelp` categories, and every refusal of decision 3 is exit 2 (tests).
+- [x] `SurlServerOptions` has the two members, added and never repurposed; a misused value is an `ArgumentException` (tests).
+- [x] `start_server` `arguments` carries them (a test) and `StartServerSafetyCheck` needs no change (a test says so).
+- [x] The `masque` topic's prose and example name them, and the `--aihelp` completeness tests pass.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+- `--proxy-allow-origin` has no listen-URL refusal at all, so it was already accepted with a `masque://` listen URL (BL-2690; `StartServerToolTests` pins it).
+- Both addresses are IPv4 only (ADR-0216 decision 7's table); loopback, unspecified, broadcast, multicast and link-local are refused as read, equal addresses (each as given or by default) and no `masque` listen URL are `(2)` refusals once the line is read (`MasqueOptionReader`). With `SURL_EXTENSIONS=0` the `masque` scheme is unclaimed, so the options are refused `(2)` as well.
+- `SurlServerOptions.MasqueAddress` and `MasqueClientAddress` are `string?` (`MasqueArguments`); a non-IPv4 text is an `ArgumentException`, every other refusal is `surl`'s.
+- `Surl.Composition` does not read the new `SurlCommandLine` members yet; BL-2883 builds `MasqueIpSettings` from them.
+- Coverage measured: Surl.Cli.UnitLibrary 100/100, Surl.Api 100/100, Surl.Cli.Help.UnitLibrary 100/100, Surl.Mcp.UnitLibrary 100/100 (line/branch).
 
 ## Log
 

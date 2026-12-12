@@ -83,6 +83,20 @@ public sealed class SurlServerOptions
     public bool OdohProxyInsecure { get; set; }
 
     /// <summary>
+    /// The MASQUE proxy's own address in a CONNECT-IP tunnel (<c>--masque-address</c>, ADR-0216 decision 7), an IPv4 address
+    /// such as <c>10.78.0.1</c>. <see langword="null"/>, the default, is <c>10.78.0.1</c>. A value that is no IPv4 address is an
+    /// <see cref="ArgumentException"/>; a loopback, unspecified, broadcast, multicast or link-local address, one equal to
+    /// <see cref="MasqueClientAddress"/> (given or default), or no <c>masque</c> listen URL refuses the start with <c>surl</c>'s text.
+    /// </summary>
+    public string? MasqueAddress { get; set; }
+
+    /// <summary>
+    /// The address a CONNECT-IP client is assigned (<c>--masque-client-address</c>, ADR-0216 decision 7), an IPv4 address.
+    /// <see langword="null"/>, the default, is <c>10.78.0.2</c>. Refused as <see cref="MasqueAddress"/> is.
+    /// </summary>
+    public string? MasqueClientAddress { get; set; }
+
+    /// <summary>
     /// The test's own protocol servers (ADR-0124, decision 2), each served on every listen URL in
     /// <see cref="ListenUrls"/> that names its scheme, written <c>scheme://host:port</c> with the port (0 for an
     /// ephemeral one); none by default. Add only: a scheme an original or extended server claims, turned on or not,

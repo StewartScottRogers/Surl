@@ -500,6 +500,18 @@ public sealed record SurlCommandLine
     public long? WireGuardSeed { get; init; }
 
     /// <summary>
+    /// <c>--masque-address</c>: the MASQUE proxy's own address in a CONNECT-IP tunnel (ADR-0216 decision 7), an IPv4 address;
+    /// <see langword="null"/> means 10.78.0.1.
+    /// </summary>
+    public System.Net.IPAddress? MasqueAddress { get; init; }
+
+    /// <summary>
+    /// <c>--masque-client-address</c>: the address <c>ADDRESS_ASSIGN</c> gives a CONNECT-IP client (ADR-0216 decision 7), an IPv4
+    /// address; <see langword="null"/> means 10.78.0.2.
+    /// </summary>
+    public System.Net.IPAddress? MasqueClientAddress { get; init; }
+
+    /// <summary>
     /// <c>--odoh-target</c>: the DNS over HTTPS listener also serves <c>/.well-known/odohconfigs</c> and answers Oblivious DoH queries as a
     /// target (ADR-0222 decision 3). Off by default.
     /// </summary>

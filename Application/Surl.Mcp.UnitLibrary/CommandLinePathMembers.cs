@@ -91,6 +91,8 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.OdohSeed),
         nameof(SurlCommandLine.OdohProxyInsecure),
         nameof(SurlCommandLine.DpopRequired),
+        nameof(SurlCommandLine.MasqueAddress),
+        nameof(SurlCommandLine.MasqueClientAddress),
         nameof(SurlCommandLine.PrivacyPassIssuer),
         nameof(SurlCommandLine.PrivacyPassIssuerPath),
         nameof(SurlCommandLine.PrivacyPassIssuerName),
