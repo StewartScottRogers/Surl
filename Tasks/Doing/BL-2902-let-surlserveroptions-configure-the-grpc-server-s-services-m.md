@@ -32,3 +32,4 @@ Found by BL-2898 (`Application/Surl.Api.UnitTests/SurlyRecipeGrpcWebCallTests.cs
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
