@@ -46,14 +46,15 @@ public sealed class DpopProofChecker
         }
 
         var now = _time.GetUtcNow();
+        var thumbprint = reading.Key!.Thumbprint();
         var failure = CheckRequestClaims(request, claims!)
             ?? CheckNonce(request, claims!)
             ?? CheckIssuedAt(claims!, now)
             ?? CheckAccessTokenHash(request, claims!)
-            ?? Remember(claims!, now);
+            ?? Remember(claims!, now, thumbprint);
 
         return failure is null
-            ? new DpopProofResult(DpopProofReason.Valid, reading.Key!.Thumbprint())
+            ? new DpopProofResult(DpopProofReason.Valid, thumbprint)
             : Refuse(failure.Value);
     }
 
@@ -111,11 +112,11 @@ public sealed class DpopProofChecker
         return claims.AccessTokenHash == expected ? null : DpopProofReason.AthMismatch;
     }
 
-    private DpopProofReason? Remember(DpopClaims claims, DateTimeOffset now)
+    private DpopProofReason? Remember(DpopClaims claims, DateTimeOffset now, string thumbprint)
     {
         var expiresAt = DateTimeOffset.FromUnixTimeSeconds(claims.IssuedAt) + _policy.IatWindow;
 
-        return _replaySet.TryRemember(claims.Jti, expiresAt, now) switch
+        return _replaySet.TryRemember(claims.Jti, expiresAt, now, thumbprint) switch
         {
             DpopReplayOutcome.AlreadySeen => DpopProofReason.JtiReplayed,
             DpopReplayOutcome.Full => DpopProofReason.ReplaySetFull,

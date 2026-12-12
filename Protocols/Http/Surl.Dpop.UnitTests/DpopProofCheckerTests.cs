@@ -30,6 +30,18 @@ public class DpopProofCheckerTests
     }
 
     [TestMethod]
+    public void Check_ValidProof_RemembersItsJtiHashWithTheKeysThumbprint()
+    {
+        var harness = new DpopTestHarness();
+
+        var result = harness.Check(harness.Proof());
+
+        var entry = harness.Replay.Entries().Single();
+        Assert.AreEqual(result.Thumbprint, entry.Thumbprint);
+        Assert.AreEqual(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("jti-1"))), entry.JtiHash);
+    }
+
+    [TestMethod]
     public void Check_Rfc9449Figure13ResourceProof_IsValidWithItsAccessTokenHash()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.FromUnixTimeSeconds(1562262618));

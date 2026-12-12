@@ -15,6 +15,7 @@ public sealed class DpopNonceSource
     private readonly IDpopRandom _random;
     private readonly TimeProvider _time;
     private readonly TimeSpan _lifetime;
+    private long _issuedCount;
 
     /// <summary>Makes a source with no nonce issued.</summary>
     /// <param name="random">The randomness.</param>
@@ -28,6 +29,21 @@ public sealed class DpopNonceSource
         _random = random;
         _time = time;
         _lifetime = TimeSpan.FromSeconds(lifetimeSeconds);
+    }
+
+    /// <summary>How long a nonce is current.</summary>
+    public TimeSpan Lifetime => _lifetime;
+
+    /// <summary>How many nonces were issued since the last <see cref="Reset" />.</summary>
+    public long IssuedCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _issuedCount;
+            }
+        }
     }
 
     /// <summary>The label's current nonce, issuing the next one when none was issued or the last one has lived its lifetime.</summary>
@@ -48,6 +64,7 @@ public sealed class DpopNonceSource
             _random.Fill(label, bytes);
             var value = Base64Url.Encode(bytes);
             _current[label] = (value, now + _lifetime);
+            _issuedCount++;
 
             return value;
         }
@@ -81,7 +98,36 @@ public sealed class DpopNonceSource
         lock (_gate)
         {
             _current.Clear();
+            _issuedCount = 0;
             _random.Restart();
+        }
+    }
+
+    /// <summary>Copies what a snapshot keeps: the current nonces, how many were issued and each stream's position.</summary>
+    /// <returns>The state, which later changes to the source do not change.</returns>
+    public DpopNonceState Capture()
+    {
+        lock (_gate)
+        {
+            return new DpopNonceState(new Dictionary<DpopNonceLabel, (string Value, DateTimeOffset ExpiresAt)>(_current), _issuedCount, _random.Positions());
+        }
+    }
+
+    /// <summary>Brings back what <see cref="Capture" /> copied.</summary>
+    /// <param name="state">The captured state.</param>
+    public void Restore(DpopNonceState state)
+    {
+        lock (_gate)
+        {
+            _current.Clear();
+
+            foreach (var held in state.Current)
+            {
+                _current[held.Key] = held.Value;
+            }
+
+            _issuedCount = state.IssuedCount;
+            _random.Restore(state.StreamPositions);
         }
     }
 }

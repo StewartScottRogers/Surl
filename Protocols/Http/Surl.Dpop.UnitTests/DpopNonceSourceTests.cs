@@ -84,6 +84,72 @@ public class DpopNonceSourceTests
     }
 
     [TestMethod]
+    public void IssuedCount_AfterIssuingAndRotating_CountsEachIssueAndResetStartsOver()
+    {
+        var (source, _) = Seeded();
+        Assert.AreEqual(0, source.IssuedCount);
+
+        source.Current(DpopNonceLabel.ResourceServer);
+        source.Current(DpopNonceLabel.ResourceServer);
+        source.Rotate(DpopNonceLabel.ResourceServer);
+        source.Current(DpopNonceLabel.ResourceServer);
+
+        Assert.AreEqual(2, source.IssuedCount);
+        source.Reset();
+        Assert.AreEqual(0, source.IssuedCount);
+    }
+
+    [TestMethod]
+    public void Lifetime_IsTheSecondsTheSourceWasMadeWith()
+    {
+        var (source, _) = Seeded(lifetime: 90);
+
+        Assert.AreEqual(TimeSpan.FromSeconds(90), source.Lifetime);
+    }
+
+    [TestMethod]
+    public void Restore_AfterCapture_BringsBackTheCurrentNonceTheCountAndTheStreamPosition()
+    {
+        var (source, _) = Seeded(11);
+        var first = source.Current(DpopNonceLabel.ResourceServer);
+        var state = source.Capture();
+        source.Rotate(DpopNonceLabel.ResourceServer);
+        var second = source.Current(DpopNonceLabel.ResourceServer);
+        source.Reset();
+
+        source.Restore(state);
+
+        Assert.IsTrue(source.IsCurrent(DpopNonceLabel.ResourceServer, first));
+        Assert.AreEqual(1, source.IssuedCount);
+        source.Rotate(DpopNonceLabel.ResourceServer);
+        Assert.AreEqual(second, source.Current(DpopNonceLabel.ResourceServer));
+    }
+
+    [TestMethod]
+    public void Restore_ACaptureOfASourceWithNothingIssued_LeavesNothingCurrent()
+    {
+        var (source, _) = Seeded(11);
+        var empty = source.Capture();
+        source.Current(DpopNonceLabel.ResourceServer);
+
+        source.Restore(empty);
+
+        Assert.AreEqual(0, source.IssuedCount);
+        Assert.AreEqual(0, empty.StreamPositions.Count);
+        Assert.IsFalse(source.IsCurrent(DpopNonceLabel.ResourceServer, "x"));
+    }
+
+    [TestMethod]
+    public void CryptographicRandom_PositionsAndRestore_HoldNothing()
+    {
+        var random = new CryptographicDpopRandom();
+
+        random.Restore(new Dictionary<DpopNonceLabel, long> { [DpopNonceLabel.ResourceServer] = 3 });
+
+        Assert.AreEqual(0, random.Positions().Count);
+    }
+
+    [TestMethod]
     public void Current_CryptographicRandom_GivesUnpredictableNonces()
     {
         var source = new DpopNonceSource(new CryptographicDpopRandom(), TimeProvider.System);
@@ -116,6 +182,24 @@ public class DpopNonceSourceTests
 
         CollectionAssert.AreEqual(first, again);
         Assert.AreNotEqual(Convert.ToHexString(first[..8]), Convert.ToHexString(first[32..]));
+    }
+
+    [TestMethod]
+    public void SeededRandom_RestoredToAnEarlierPosition_RepeatsTheBytesDrawnAfterIt()
+    {
+        var random = new SeededDpopRandom(1);
+        var before = new byte[32];
+        random.Fill(DpopNonceLabel.ResourceServer, before);
+        var positions = random.Positions();
+        var after = new byte[32];
+        random.Fill(DpopNonceLabel.ResourceServer, after);
+
+        random.Restore(positions);
+        var again = new byte[32];
+        random.Fill(DpopNonceLabel.ResourceServer, again);
+
+        Assert.AreEqual(1, positions[DpopNonceLabel.ResourceServer]);
+        CollectionAssert.AreEqual(after, again);
     }
 
     [TestMethod]

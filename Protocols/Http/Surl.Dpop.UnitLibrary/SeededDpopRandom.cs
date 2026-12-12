@@ -41,6 +41,29 @@ public sealed class SeededDpopRandom : IDpopRandom
     }
 
     /// <inheritdoc />
+    public IReadOnlyDictionary<DpopNonceLabel, long> Positions()
+    {
+        lock (_gate)
+        {
+            return new Dictionary<DpopNonceLabel, long>(_blocksDrawn);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Restore(IReadOnlyDictionary<DpopNonceLabel, long> positions)
+    {
+        lock (_gate)
+        {
+            _blocksDrawn.Clear();
+
+            foreach (var position in positions)
+            {
+                _blocksDrawn[position.Key] = position.Value;
+            }
+        }
+    }
+
+    /// <inheritdoc />
     public void Restart()
     {
         lock (_gate)
