@@ -22,10 +22,10 @@ BL-2657 built `Surl.WebDav`'s `MkcolAnswerer` and `DeleteAnswerer` (ADR-0213 dec
 
 ## Acceptance criteria
 
-- [ ] `MKCOL` answers `201`, `405`, `409` and `415`, and `DELETE` answers `204`, `207` and `404`, through the HTTP server over HTTP/1.1 (tests), and the same dispatch serves HTTP/2 and HTTP/3.
-- [ ] Without `--allow-uploads`, or without a login unless `--allow-anonymous`, both methods are refused as `PUT` is (tests).
-- [ ] Each write publishes the content store's `StoreChangedEvent` with the exchange's ID (test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] `MKCOL` answers `201`, `405`, `409` and `415`, and `DELETE` answers `204`, `207` and `404`, through the HTTP server over HTTP/1.1 (tests), and the same dispatch serves HTTP/2 and HTTP/3.
+- [x] Without `--allow-uploads`, or without a login unless `--allow-anonymous`, both methods are refused as `PUT` is (tests).
+- [x] Each write publishes the content store's `StoreChangedEvent` with the exchange's ID (test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 

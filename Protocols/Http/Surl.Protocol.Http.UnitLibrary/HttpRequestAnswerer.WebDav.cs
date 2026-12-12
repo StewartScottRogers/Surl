@@ -21,12 +21,15 @@ internal sealed partial class HttpRequestAnswerer
     // The methods built so far, in ADR-0213 decision 2's order.
     private const string WebDavAllowedMethods = "OPTIONS, GET, HEAD, PROPFIND";
 
-    private const string WebDavAllowedMethodsWithUploads = "OPTIONS, GET, HEAD, PUT, PROPFIND";
+    private const string WebDavAllowedMethodsWithUploads = "OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, PROPFIND";
+
+    // RFC 4918 section 9.3: a MKCOL body is never read for its meaning; one byte kept is enough to answer 415.
+    private const int MkcolBodyBytesKept = 1;
 
     private static readonly HttpStatus MultiStatus = new(207, "Multi-Status");
 
     // RFC 4918's methods that are not built yet: each is 501 until its task builds it and removes it here.
-    private static readonly string[] WebDavMethodsNotBuiltYet = ["PROPPATCH", "MKCOL", "DELETE", "COPY", "MOVE", "LOCK", "UNLOCK"];
+    private static readonly string[] WebDavMethodsNotBuiltYet = ["PROPPATCH", "COPY", "MOVE", "LOCK", "UNLOCK"];
 
     // The Allow field of an OPTIONS answer and of every 405 while WebDAV is on.
     private string WebDavAllow => contentStore.ExposureOptions.AllowUploads ? WebDavAllowedMethodsWithUploads : WebDavAllowedMethods;
@@ -47,6 +50,11 @@ internal sealed partial class HttpRequestAnswerer
         if (request.Method == "PROPFIND")
         {
             return await AnswerPropfindAsync(request, ContentCallerOf(accountName), challenges, cancellationToken);
+        }
+
+        if (request.Method is "MKCOL" or "DELETE")
+        {
+            return await AnswerWebDavWriteAsync(request, ContentCallerOf(accountName), challenges, cancellationToken);
         }
 
         return WebDavMethodsNotBuiltYet.Contains(request.Method, StringComparer.Ordinal)
@@ -99,6 +107,38 @@ internal sealed partial class HttpRequestAnswerer
         return WebDavAnswerOf(request, answer, challenges);
     }
 
+    // RFC 4918 sections 9.3 and 9.6: MKCOL and DELETE are writes, served only under --allow-uploads (405 with the read-only Allow
+    // otherwise, as for PUT without it). The lock rules of section 7 are applied inside Surl.WebDav when the locks are on.
+    private async Task<HttpAnswer> AnswerWebDavWriteAsync(HttpRequest request, ContentCaller caller, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
+    {
+        if (!contentStore.ExposureOptions.AllowUploads)
+        {
+            return Refuse(request, HttpStatus.MethodNotAllowed, WebDavAllow, challenges, $"{request.Method} {request.Target}: the method is not served without --allow-uploads");
+        }
+
+        if (!request.Body.IsReadable)
+        {
+            return Refuse(request, HttpStatus.BadRequest, null, challenges, $"{request.Method} {request.Target}: the body's framing is not one the server reads");
+        }
+
+        await using var capture = new CappedCaptureStream(MkcolBodyBytesKept);
+        var bodyOutcome = request.Body.IsAnnounced
+            ? await request.Body.CopyToAsync(capture, cancellationToken)
+            : HttpRequestBodyDiscardOutcome.Discarded;
+        if (bodyOutcome != HttpRequestBodyDiscardOutcome.Discarded)
+        {
+            return RefuseBody(request, bodyOutcome, challenges);
+        }
+
+        var webDavRequest = new WebDavRequest(RequestPath(request.Target), FieldValue(request, "Depth"), request.Method == "MKCOL" ? capture.Content() : [], caller, IfField: FieldValue(request, "If"));
+        var answer = request.Method == "MKCOL"
+            ? new MkcolAnswerer(contentStore, webDavState).Answer(webDavRequest)
+            : new DeleteAnswerer(contentStore, webDavState).Answer(webDavRequest, cancellationToken);
+        context.Log.Note($"{request.Method} {request.Target}: {answer.StatusCode}");
+
+        return WebDavAnswerOf(request, answer, challenges);
+    }
+
     // RFC 4918 sections 7.4, 7.5 and 10.4: a PUT over a locked file, or one that adds a member to a locked folder, goes through
     // the lock guard before any upload is opened. A refusal is 423 Locked with the lock-token-submitted body, 412 or 400, and
     // leaves the body unread (a login bound to it is abandoned). Null when WebDAV or its locks are off, the path maps nowhere
@@ -130,6 +170,11 @@ internal sealed partial class HttpRequestAnswerer
     // A plain error (no body) gets ADR-0186's text as any other error does; an answer with a body keeps its own fields.
     private HttpAnswer WebDavAnswerOf(HttpRequest request, WebDavAnswer answer, IReadOnlyList<string> challenges)
     {
+        if (answer.Body.Length == 0 && answer.StatusCode < 400)
+        {
+            return BodylessSuccessAnswer(answer, challenges);
+        }
+
         var status = WebDavStatusOf(answer.StatusCode);
         if (answer.Body.Length == 0)
         {
@@ -144,6 +189,20 @@ internal sealed partial class HttpRequestAnswerer
         ];
 
         return new HttpAnswer(status, AddChallenges(fields, challenges), new HttpAnswerBody.Bytes(answer.Body), IsRefusal: false, LeavesRequestBodyUnread: false);
+    }
+
+    // RFC 9110 section 8.6: a 204 carries no Content-Length; the 201 of a MKCOL carries the library's "Content-Length: 0", as a PUT's 201 does.
+    private HttpAnswer BodylessSuccessAnswer(WebDavAnswer answer, IReadOnlyList<string> challenges)
+    {
+        var status = answer.StatusCode == Created.Code ? Created : NoContent;
+        List<KeyValuePair<string, string>> fields =
+        [
+            new("Date", FormatHttpDate(Now())),
+            new("Server", HttpResponseHead.ServerName),
+            .. answer.Fields,
+        ];
+
+        return new HttpAnswer(status, AddChallenges(fields, challenges), HttpAnswerBody.None, IsRefusal: false, LeavesRequestBodyUnread: false);
     }
 
     private static HttpStatus WebDavStatusOf(int statusCode) => statusCode switch

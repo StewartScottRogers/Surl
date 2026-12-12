@@ -148,7 +148,7 @@ public sealed partial class HttpRequestAnswererTests
     {
         var answer = await WebDavAnswerer(uploads: true).AnswerAsync(Request("OPTIONS", "*"), TestContext.CancellationToken);
 
-        Assert.AreEqual("OPTIONS, GET, HEAD, PUT, PROPFIND", answer.Fields.Single(field => field.Key == "Allow").Value);
+        Assert.AreEqual("OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, PROPFIND", answer.Fields.Single(field => field.Key == "Allow").Value);
     }
 
     [TestMethod]
@@ -170,8 +170,6 @@ public sealed partial class HttpRequestAnswererTests
 
     [TestMethod]
     [DataRow("PROPPATCH")]
-    [DataRow("MKCOL")]
-    [DataRow("DELETE")]
     [DataRow("COPY")]
     [DataRow("MOVE")]
     [DataRow("LOCK")]
