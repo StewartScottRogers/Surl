@@ -22,12 +22,23 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\2026-12-11T1520-Surl-bug-repor
 
 ## Acceptance criteria
 
-- [ ] `Application/Surl.Api.UnitTests/SurlyRecipeJsonRpcCallTests.cs` starts a server through `Surl.Api` on port 0 with only `SurlServerOptions` (no `HttpListener`, no command-line text), sends the recipe's POST with `HttpClient`, and asserts the status, `Content-Type` and the exact body it seeded.
-- [ ] The test reads the exchange back from the instance's recorded exchanges or event stream, showing the request body the recipe sent.
-- [ ] Anything the recipe needs that `SurlServerOptions` cannot express is filed as its own task and named in Notes; no criterion here is weakened to fit.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `Application/Surl.Api.UnitTests/SurlyRecipeJsonRpcCallTests.cs` starts a server through `Surl.Api` on port 0 with only `SurlServerOptions` (no `HttpListener`, no command-line text), sends the recipe's POST with `HttpClient`, and asserts the status, `Content-Type` and the exact body it seeded.
+- [x] The test reads the exchange back from the instance's recorded exchanges or event stream, showing the request body the recipe sent.
+- [x] Anything the recipe needs that `SurlServerOptions` cannot express is filed as its own task and named in Notes; no criterion here is weakened to fit.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+The recipe's whole exchange is expressible with `SurlServerOptions` alone; nothing is missing, no task filed. A recipe writer uses:
+
+```csharp
+var options = new SurlServerOptions { AllowAnonymous = true, RecordExchanges = true };
+options.ListenUrls.Add("http://127.0.0.1:0");
+options.Seeds.Add("routes:add_route;method=POST;path=/rpc;status=200;content_type=application/json;body=<batch answer, last call first>");
+await using var server = await SurlServer.StartAsync(options, ct);
+// POST to new Uri(server.BoundUrl, "/rpc"); read server.WaitForExchangeAsync(new SurlEventQuery { Scheme = "http" }, timeout, ct)
+```n
+Limit: a route matches by method and path only, so each distinct reply needs its own path (the test uses /rpc and /rpc-single); the answer is fixed, not computed from the request.
 
 ## Log
 
