@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.BindFailures.cs, Application/Surl.Composition.UnitTests/VmSocketBindFailureTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2872 — Word a VM socket bind refusal as (45) with ADR-0218 decisions 3 and 5 in FormatBindFailure
 
@@ -34,3 +34,4 @@ Split out of BL-2845 (Surl.Networking), which throws `ListenerBindException` wit
 - 2026-12-12: Created.
 - 2026-12-12: Coordinator removed the dependency on BL-2845, which was a cycle: BL-2845 is Blocked waiting on this task, and the listener code this task words already exists (BL-2698, BL-2699).
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. VM socket bind refusals worded as (45) per ADR-0218 decisions 3 and 5
