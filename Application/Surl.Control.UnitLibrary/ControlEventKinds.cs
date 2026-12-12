@@ -28,6 +28,7 @@ internal static class ControlEventKinds
         NameOfType(typeof(TunnelSessionEvent)),
         NameOfType(typeof(MasqueTunnelEvent)),
         NameOfType(typeof(ObliviousDnsEvent)),
+        NameOfType(typeof(ObliviousRequestEvent)),
     };
 
     /// <summary>The kind a record type's events have, as <see cref="SurlEvent.KindName"/> spells it.</summary>

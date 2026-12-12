@@ -185,7 +185,7 @@ What it holds:
   `HookFailedEvent` (with `HookFailure`), `ConsumerGroupChangedEvent` (with
   `ConsumerGroupChange`, ADR-0145 decision 10; BL-946) and `ObliviousDnsEvent` (an Oblivious DoH query answered or refused:
   `Role` `target` or `proxy`, the name, type and code a target opened, the host and path a proxy relayed to, and the
-  outer `Status`; ADR-0222 decision 5; BL-2732); no event carries a password,
+  outer `Status`; ADR-0222 decision 5; BL-2732) and `ObliviousRequestEvent` (an Oblivious HTTP gateway answered the request sealed in an encapsulated request: outer `Scheme`, `InnerScheme`, `Method`, `Authority`, `Path` without its query and `Status`; ADR-0215 decision 6; BL-2679); no event carries a password,
   key or token. The fault plan: `IFaultPlan.FindAsync(FaultPoint, CancellationToken)` returning
   `ValueTask<FaultRule?>`, with `FaultPoint`, `FaultRule`, `FaultKind` and `FaultStage`. Both reach
   a server through `ExchangeContext.Events` and `ExchangeContext.Faults`, whose defaults

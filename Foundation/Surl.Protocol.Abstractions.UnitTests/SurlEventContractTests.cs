@@ -25,6 +25,7 @@ public sealed class SurlEventContractTests
                 nameof(LoginJudgedEvent),
                 nameof(MasqueTunnelEvent),
                 nameof(ObliviousDnsEvent),
+                nameof(ObliviousRequestEvent),
                 nameof(StoreChangedEvent),
                 nameof(TunnelSessionEvent),
             },
