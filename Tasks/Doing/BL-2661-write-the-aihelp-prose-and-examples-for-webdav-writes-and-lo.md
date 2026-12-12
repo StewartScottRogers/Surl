@@ -28,11 +28,14 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The prose names each method, its precondition and its main answers, including `423` and `507`.
-- [ ] One example serves writable WebDAV, with the `curl -X MKCOL` and `curl -X MOVE` lines.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The prose names each method, its precondition and its main answers, including `423` and `507`.
+- [x] One example serves writable WebDAV, with the `curl -X MKCOL` and `curl -X MOVE` lines.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
+
+- http topic: the WebDAV paragraph now reads true of the code (Allow and DAV under --allow-uploads) and a new paragraph covers each write method, its precondition and answers (incl. 423, 507), lock timeouts, shared content store and the webdav store. Two new examples: writable WebDAV (curl -T, -X MKCOL, -X MOVE -H Destination) and a LOCK with Timeout then PUT. Curl lines use generic options (-X, -H, -T, --data-binary); no WebDAV request was pinned yet by BL-2662 when written, so they are not yet pinned byte-for-byte.
+- Surl.Cli.Help.UnitLibrary measured 100% line, 100% branch.
 
 ## Log
 
