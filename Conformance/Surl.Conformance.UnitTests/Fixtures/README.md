@@ -76,3 +76,21 @@ Upstream curl has no Privacy Pass option; it can only fetch the challenge and th
 | `privacy-pass-directory-get` | `-sS --http1.1 -i <url>/.well-known/private-token-issuer-directory` | the same head for the directory path |
 | `privacy-pass-token-request` | `-sS --http1.1 -i -H "Content-Type: application/private-token-request" --data-binary @request.bin <url>/privacy-pass/token-request` | `POST`, the media type as given, `Content-Length: 259`, no `Expect` |
 | `privacy-pass-redeem` | `-sS --http1.1 -i -H "Authorization: PrivateToken token=TOKENVALUE" <url>/secret` | `GET /secret` with the `Authorization` field as given, last |
+
+## WebDAV write and lock request fixtures (BL-2662)
+
+Recorded with `Record-CurlExchange.ps1 -Port 18140` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
+Every case used `-sS -i --http1.1` and URLs under `http://127.0.0.1:18140/docs/`. `UpstreamCurlWritesAWebDavFolderOnSurlTests` replays each request with `127.0.0.1:18140` and the lock token `opaquelocktoken:00000000-0000-0000-0000-000000000001` replaced by the one surl issued.
+
+| Folder | Extra `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `webdav-mkcol` | `-X MKCOL /docs/` | `MKCOL /docs/`, no body |
+| `webdav-put` | `-T body.txt /docs/a.txt` | `PUT /docs/a.txt`, `Content-Length: 15`, the 15 bytes |
+| `webdav-copy` | `-X COPY -H "Destination: <url>/docs/b.txt" -H "Overwrite: F"` | `COPY /docs/a.txt`, `Destination`, `Overwrite` as given |
+| `webdav-move` | `-X MOVE -H "Destination: <url>/docs/c.txt"` | `MOVE /docs/b.txt`, `Destination` |
+| `webdav-proppatch` | `-X PROPPATCH -H "Content-Type: application/xml" --data-binary @proppatch.xml` | `PROPPATCH`, the `propertyupdate` body |
+| `webdav-lock` | `-X LOCK -H "Depth: 0" -H "Timeout: Second-600" -H "Content-Type: application/xml" --data-binary @lock.xml` | `LOCK`, `Content-Length: 155`, the `lockinfo` body |
+| `webdav-put-locked` | `-T body.txt` | as `webdav-put` |
+| `webdav-put-with-if` | `-H "If: (<opaquelocktoken:...0001>)" -T body.txt` | `PUT` with the `If` field before `Content-Length` |
+| `webdav-unlock` | `-X UNLOCK -H "Lock-Token: <opaquelocktoken:...0001>"` | `UNLOCK`, `Lock-Token` |
+| `webdav-delete` | `-X DELETE` | `DELETE /docs/a.txt`, no body |

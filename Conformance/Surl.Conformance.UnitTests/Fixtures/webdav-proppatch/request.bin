@@ -1,0 +1,8 @@
+PROPPATCH /docs/a.txt HTTP/1.1
+Host: 127.0.0.1:18140
+User-Agent: curl/8.21.0
+Accept: */*
+Content-Type: application/xml
+Content-Length: 157
+
+<?xml version="1.0" encoding="utf-8"?><propertyupdate xmlns="DAV:" xmlns:Z="urn:surl-test"><set><prop><Z:colour>blue</Z:colour></prop></set></propertyupdate>

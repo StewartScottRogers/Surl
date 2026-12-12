@@ -1,0 +1,8 @@
+PUT /docs/a.txt HTTP/1.1
+Host: 127.0.0.1:18140
+User-Agent: curl/8.21.0
+Accept: */*
+If: (<opaquelocktoken:00000000-0000-0000-0000-000000000001>)
+Content-Length: 15
+
+written by PUT
