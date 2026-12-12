@@ -8,7 +8,7 @@ depends-on: []
 touches: [Surl.slnx, Protocols/Http/Surl.Http3.UnitTests/Http3TestQuicClient.cs, Protocols/Http/Surl.Http3.UnitTests/UnitTestQuicClient.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2894 — Share a test-only QUIC and HTTP/3 client so Surl.Api and surl-mcp tests can speak CONNECT-UDP to the MASQUE proxy
 
@@ -41,3 +41,4 @@ Filed by the BL-2801 lane on 2026-12-12 after finding no QUIC client usable from
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Surl.Http3.TestClient.UnitTests shares the QUIC/HTTP3 test client; Api test over FakeListenerFactory datagram flows and nested QUIC inside CONNECT-UDP against MasqueProtocolServer (ADR-0228)
