@@ -39,3 +39,4 @@ A key-file option is read through `ReadStartFile` and classified in `CommandLine
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decisions 3, 4 and 7: the options are --ohttp-gateway <path> (one), --ohttp-relay <path>=<http URL> (up to 16), --ohttp-key <file> (64 hex digits; a path member) and --ohttp-seed <n> (warns); the key and seed need a gateway; categories http, security, testing; an https gateway URL is refused with exit 2.
 - 2026-12-12: BL-2785 (ADR-0215 Amendment 2) lets the relay forward to an https gateway: an https URL in --ohttp-relay is no longer refused; build the endpoint with the composition's IOriginTlsConnector (ObliviousRelayEndpoint's second constructor), verifying the certificate. Any skip-verification switch is an explicit security-category option with a startup warning. BL-2785 waits on this task for its first box.
+- 2026-12-12: Backlog -> Doing.
