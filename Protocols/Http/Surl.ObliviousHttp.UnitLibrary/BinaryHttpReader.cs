@@ -7,7 +7,8 @@ public static class BinaryHttpReader
 {
     /// <summary>
     /// Reads one request, known-length (framing indicator 0) or indeterminate-length (2). Empty trailing parts may be missing
-    /// (RFC 9292 section 3.8) and the bytes after the trailer section must all be zero.
+    /// (RFC 9292 section 3.8), and so may a known-length message's empty field section when the message ends right after its control
+    /// data, as RFC 9458 Appendix A's request does. The bytes after the trailer section must all be zero.
     /// </summary>
     /// <param name="message">The whole message.</param>
     /// <param name="limits">What the message may hold; <see langword="null"/> takes <see cref="BinaryHttpLimits"/>'s defaults.</param>
@@ -94,7 +95,7 @@ public static class BinaryHttpReader
     {
         fields = [];
         var pseudoFieldsAllowed = !isTrailerSection;
-        if (isTrailerSection && cursor.AtEnd)
+        if (cursor.AtEnd && (isTrailerSection || !indeterminate))
         {
             return BinaryHttpMalformation.None;
         }

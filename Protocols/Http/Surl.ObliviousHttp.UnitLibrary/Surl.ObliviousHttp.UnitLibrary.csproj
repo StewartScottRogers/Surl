@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Surl.ObliviousHttp.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Cryptography\Surl.Cryptography.Hpke.UnitLibrary\Surl.Cryptography.Hpke.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

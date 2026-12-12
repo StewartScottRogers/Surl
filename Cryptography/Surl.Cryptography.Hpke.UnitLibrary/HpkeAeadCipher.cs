@@ -5,21 +5,29 @@ using Poly1305Authenticator = Surl.Cryptography.Poly1305.Poly1305;
 
 namespace Surl.Cryptography.Hpke;
 
-/// <summary>Seals and opens with the AEAD an <see cref="HpkeAead" /> names; ciphertext is the encryption followed by the 16-byte tag.</summary>
-internal static class HpkeAeadCipher
+/// <summary>
+/// Seals and opens with the AEAD an <see cref="HpkeAead" /> names, under a key and nonce the caller chose; ciphertext is the encryption
+/// followed by the 16-byte tag. Oblivious HTTP seals its response this way (RFC 9458 section 4.4), outside any HPKE context.
+/// </summary>
+public static class HpkeAeadCipher
 {
-    internal const int TagSize = 16;
+    /// <summary>The size in bytes of the authentication tag both AEADs append.</summary>
+    public const int TagSize = 16;
 
-    internal const int NonceSize = 12;
+    /// <summary>The size in bytes of the nonce (Nn) both AEADs take.</summary>
+    public const int NonceSize = 12;
 
-    internal static int KeySize(HpkeAead aead) => aead switch
+    /// <summary>The size in bytes of the key (Nk) of <paramref name="aead" />.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The AEAD is not one this library implements.</exception>
+    public static int KeySize(HpkeAead aead) => aead switch
     {
         HpkeAead.Aes128Gcm => 16,
         HpkeAead.ChaCha20Poly1305 => 32,
         _ => throw new ArgumentOutOfRangeException(nameof(aead), aead, "Not an AEAD this library implements."),
     };
 
-    internal static byte[] Seal(HpkeAead aead, byte[] key, byte[] nonce, ReadOnlySpan<byte> aad, ReadOnlySpan<byte> plaintext)
+    /// <summary>Encrypts <paramref name="plaintext" />; returns the ciphertext followed by the tag.</summary>
+    public static byte[] Seal(HpkeAead aead, byte[] key, byte[] nonce, ReadOnlySpan<byte> aad, ReadOnlySpan<byte> plaintext)
     {
         byte[] sealedBytes = new byte[plaintext.Length + TagSize];
         Span<byte> ciphertext = sealedBytes.AsSpan(0, plaintext.Length);
@@ -38,7 +46,8 @@ internal static class HpkeAeadCipher
         return sealedBytes;
     }
 
-    internal static HpkeOpenResult Open(
+    /// <summary>Decrypts <paramref name="sealedBytes" />; <paramref name="plaintext" /> is empty unless the result is opened.</summary>
+    public static HpkeOpenResult Open(
         HpkeAead aead, byte[] key, byte[] nonce, ReadOnlySpan<byte> aad, ReadOnlySpan<byte> sealedBytes, out byte[] plaintext)
     {
         plaintext = [];

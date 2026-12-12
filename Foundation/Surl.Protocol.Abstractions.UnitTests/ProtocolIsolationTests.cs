@@ -116,7 +116,7 @@ public sealed class ProtocolIsolationTests
         [MailStore] = [Abstractions, Content],
         [McpServing] = [],
         [MessageBus] = [Abstractions, Content],
-        [ObliviousHttp] = [],
+        [ObliviousHttp] = [Hpke],
         [OpenIdProvider] = [Abstractions, HttpMessage, HttpServing, Jose],
         [Otlp] = [Abstractions],
         [PrivacyPass] = [BlindRsa],

@@ -62,9 +62,17 @@ public sealed class BinaryHttpReaderFigureTests
     {
         var figure = Rfc9292Figures.Bytes(Rfc9292Figures.Figure8KnownLengthRequest);
 
+        const int endOfControlData = 23;
         for (var length = 0; length < figure.Length - 2; length++)
         {
             var decoding = BinaryHttpReader.ReadRequest(figure.AsSpan(0, length));
+
+            if (length == endOfControlData)
+            {
+                // RFC 9458 Appendix A's request ends right after its control data, so that cut is a request with no fields.
+                Assert.IsTrue(decoding.IsWellFormed);
+                continue;
+            }
 
             Assert.AreEqual(BinaryHttpMalformation.Truncated, decoding.Malformation, $"cut at {length}");
             Assert.IsNull(decoding.Message);
