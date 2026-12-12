@@ -568,6 +568,12 @@ public sealed record SurlCommandLine
     /// <summary><c>--privacy-pass-seed</c>: makes the issuer key and minted tokens repeatable (ADR-0224 decision 8); <see langword="null"/> means random. A loosening.</summary>
     public long? PrivacyPassSeed { get; init; }
 
+    /// <summary><c>--privacy-pass-type</c> (repeatable): the token types the issuer serves and an origin accepts (ADR-0224 decision 1, BL-2812), without repeats; empty means type 2 only.</summary>
+    public IReadOnlyList<int> PrivacyPassTypes { get; init; } = [];
+
+    /// <summary><c>--privacy-pass-voprf-key</c>: the file holding the type 1 issuer's 48-byte secret key as 96 hexadecimal digits, as given. Read at start, never while parsing, and never echoed.</summary>
+    public string? PrivacyPassVoprfKeyFile { get; init; }
+
     /// <summary><c>--ohttp-gateway</c>: the path the HTTP servers host an Oblivious HTTP gateway at (ADR-0215 decision 3), as given; <see langword="null"/> means none.</summary>
     public string? OhttpGatewayPath { get; init; }
 

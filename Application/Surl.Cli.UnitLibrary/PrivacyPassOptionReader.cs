@@ -67,6 +67,48 @@ internal static class PrivacyPassOptionReader
     /// <summary>A refusal text: an origin path covers one of the issuer's two paths.</summary>
     public const string RequireOverlapsIssuer = "(2) --require-private-token: a path covers the issuer's directory or request path";
 
+    /// <summary>A <c>--privacy-pass-type</c> that is not 1 or 2.</summary>
+    public const string BadTokenType = "must be 1 (VOPRF, privately verifiable) or 2 (blind RSA, publicly verifiable)";
+
+    /// <summary>A refusal text: <c>--privacy-pass-type 1</c> without the issuer, whose secret key alone checks a type 1 token.</summary>
+    public const string TypeOneNeedsIssuer = "(2) --privacy-pass-type: type 1 needs --privacy-pass-issuer, since only the issuer's secret key checks a type 1 token";
+
+    /// <summary>A refusal text: <c>--privacy-pass-token-key</c> with <c>--privacy-pass-type 1</c>.</summary>
+    public const string TokenKeyWithTypeOne = "(2) --privacy-pass-token-key: cannot be combined with --privacy-pass-type 1";
+
+    /// <summary>A refusal text: <c>--privacy-pass-type</c> with neither the issuer nor an origin path.</summary>
+    public const string TypeNeedsIssuerOrOrigin = "(2) --privacy-pass-type: needs --privacy-pass-issuer or --require-private-token";
+
+    /// <summary>A refusal text: <c>--privacy-pass-voprf-key</c> without <c>--privacy-pass-type 1</c>.</summary>
+    public const string VoprfKeyNeedsTypeOne = "(2) --privacy-pass-voprf-key: needs --privacy-pass-type 1";
+
+    /// <summary>A refusal text: <c>--privacy-pass-voprf-key</c> together with <c>--privacy-pass-seed</c>.</summary>
+    public const string VoprfKeyWithSeed = "(2) --privacy-pass-voprf-key: cannot be combined with --privacy-pass-seed";
+
+    /// <summary>A refusal text: <c>--privacy-pass-key</c> when type 2 is not among the types.</summary>
+    public const string KeyNeedsTypeTwo = "(2) --privacy-pass-key: needs token type 2, which --privacy-pass-type leaves out";
+
+    /// <summary><see cref="ReadTokenType"/> with its argument type.</summary>
+    public static readonly OptionArgumentReading<int> TokenType = new(
+        ReadTokenType,
+        new("type", "1 (VOPRF, privately verifiable) or 2 (blind RSA, publicly verifiable)"));
+
+    /// <summary>Reads <c>--privacy-pass-type</c>: 1 or 2.</summary>
+    /// <param name="argument">The argument as given.</param>
+    /// <param name="value">The type, when accepted; 0 otherwise.</param>
+    /// <returns>The refusal reason, or <see langword="null"/>.</returns>
+    public static string? ReadTokenType(string argument, out int value)
+    {
+        value = argument switch
+        {
+            "1" => 1,
+            "2" => 2,
+            _ => 0,
+        };
+
+        return value == 0 ? BadTokenType : null;
+    }
+
     /// <summary><see cref="ReadPath"/> with its argument type.</summary>
     public static readonly OptionArgumentReading<string> Path = new(
         ReadPath,
@@ -133,6 +175,12 @@ internal static class PrivacyPassOptionReader
     {
         var issuer = commandLine.PrivacyPassIssuer;
         var origin = commandLine.RequirePrivateTokenPaths.Count > 0;
+        var typeReason = FindTypeReason(commandLine) ?? FindTypeKeyReason(commandLine);
+        if (typeReason is not null)
+        {
+            return typeReason;
+        }
+
         if (!issuer)
         {
             return FindReasonWithoutIssuer(commandLine, origin);
@@ -149,6 +197,40 @@ internal static class PrivacyPassOptionReader
         }
 
         return FindPathReason(commandLine);
+    }
+
+    // What --privacy-pass-type refuses: type 1 needs the issuer (its secret key alone checks a type 1 token) and no token key.
+    private static string? FindTypeReason(SurlCommandLine commandLine)
+    {
+        var typeOne = commandLine.PrivacyPassTypes.Contains(1);
+        if (typeOne && commandLine.PrivacyPassTokenKeyFile is not null)
+        {
+            return TokenKeyWithTypeOne;
+        }
+
+        if (typeOne && !commandLine.PrivacyPassIssuer)
+        {
+            return TypeOneNeedsIssuer;
+        }
+
+        return commandLine.PrivacyPassTypes.Count > 0 && !commandLine.PrivacyPassIssuer && commandLine.RequirePrivateTokenPaths.Count == 0
+            ? TypeNeedsIssuerOrOrigin
+            : null;
+    }
+
+    // What the two issuer keys refuse: the type 1 key needs type 1 and no seed, the RSA key needs type 2 among the types.
+    private static string? FindTypeKeyReason(SurlCommandLine commandLine)
+    {
+        if (commandLine.PrivacyPassVoprfKeyFile is not null)
+        {
+            return !commandLine.PrivacyPassTypes.Contains(1) ? VoprfKeyNeedsTypeOne
+                : commandLine.PrivacyPassSeed is not null ? VoprfKeyWithSeed
+                : null;
+        }
+
+        return commandLine.PrivacyPassKeyFile is not null && commandLine.PrivacyPassTypes.Count > 0 && !commandLine.PrivacyPassTypes.Contains(2)
+            ? KeyNeedsTypeTwo
+            : null;
     }
 
     private static string? FindReasonWithoutIssuer(SurlCommandLine commandLine, bool origin) =>

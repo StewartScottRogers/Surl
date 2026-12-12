@@ -516,6 +516,11 @@ internal static class CommandLineOptions
         WithArgument<long>("privacy-pass-seed", null, OptionArgumentReader.Seed, (c, v) => c with { PrivacyPassSeed = v },
             new("<n>", "Repeatable Privacy Pass key (warns)", ["auth", "http", "security", "testing"], IsInShortList: false, Default: "random",
                 PrivacyPassSeedExplanation)),
+        WithArgument<int>("privacy-pass-type", null, PrivacyPassOptionReader.TokenType, (c, v) => c with { PrivacyPassTypes = [.. c.PrivacyPassTypes.Where(type => type != v), v] },
+            new("<type>", "Privacy Pass token type (repeatable)", ["auth", "http"], IsInShortList: false, Default: "2")),
+        WithArgument<string>("privacy-pass-voprf-key", null, OptionArgumentReader.Path, (c, v) => c with { PrivacyPassVoprfKeyFile = v },
+            new("<file>", "Type 1 issuer's secret key (hex)", ["auth", "http"], IsInShortList: false, Default: "a key made at start"))
+            with { ArgumentHoldsSecret = true },
         WithArgument<string>(PrivacyPassOptionReader.RequireLongName, null, PrivacyPassOptionReader.Path, (c, v) => c with { RequirePrivateTokenPaths = [.. c.RequirePrivateTokenPaths, v] },
             new("<path>", "Need a Privacy Pass token (repeatable)", ["auth", "http"], IsInShortList: false, Default: "no path needs one")),
         Flag("webdav", null, negatable: false, (c, _) => c with { WebDav = true },
