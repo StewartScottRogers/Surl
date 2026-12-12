@@ -52,6 +52,12 @@ public sealed class OpenIdProvider(
     public OAuth2TokenBook Tokens => tokens;
 
     /// <summary>
+    /// Gets the authorization codes issued, which the <c>oauth2</c> store lists, resets, snapshots and restores; <see langword="null"/> when the
+    /// provider has no authorization endpoint.
+    /// </summary>
+    public OAuth2CodeBook? Codes => authorization?.Codes;
+
+    /// <summary>
     /// Gets the device codes issued, which the <c>oauth2</c> store lists, approves and denies; <see langword="null"/> when the
     /// provider has no device authorization endpoint.
     /// </summary>

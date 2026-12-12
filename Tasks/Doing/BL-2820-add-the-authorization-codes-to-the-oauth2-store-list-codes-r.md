@@ -24,13 +24,15 @@ ADR-0211 names the store's code operations. Follow it, and BL-2628's hashing and
 
 ## Acceptance criteria
 
-- [ ] `list_codes` lists outstanding codes without their values (a store operation test).
-- [ ] Reset drops every code. A code issued before a reset is refused with `invalid_grant` after it (test).
-- [ ] Snapshot and restore carry each code's hash and remaining lifetime. A restored code redeems once (test).
-- [ ] Code changes publish store events, and no event, listing or snapshot holds a code or verifier value (test).
-- [ ] `Surl.Composition.Stores.UnitLibrary` and `Surl.OpenIdProvider.UnitLibrary` stay at 100% line and branch coverage.
+- [x] `list_codes` lists outstanding codes without their values (a store operation test).
+- [x] Reset drops every code. A code issued before a reset is refused with `invalid_grant` after it (test).
+- [x] Snapshot and restore carry each code's hash and remaining lifetime. A restored code redeems once (test).
+- [x] Code changes publish store events, and no event, listing or snapshot holds a code or verifier value (test).
+- [x] `Surl.Composition.Stores.UnitLibrary` and `Surl.OpenIdProvider.UnitLibrary` stay at 100% line and branch coverage.
 
 ## Notes
+
+Code book gained Changed, Snapshot and Restore; the store gained list_codes and code reset, snapshot and restore. A plain PKCE challenge is held as the S256 of the verifier, so no snapshot holds a verifier. Measured: Surl.OpenIdProvider.UnitLibrary 100% line and branch, 0 failing; Surl.Composition.Stores.UnitLibrary 100% line and branch, 0 failing, worst CRAP 9.
 
 ## Log
 

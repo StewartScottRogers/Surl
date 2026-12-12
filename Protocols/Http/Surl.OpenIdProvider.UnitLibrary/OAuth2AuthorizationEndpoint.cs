@@ -29,6 +29,11 @@ public sealed class OAuth2AuthorizationEndpoint(
     bool allowPlainChallenge = false)
 {
     /// <summary>
+    /// Gets the authorization codes the endpoint issues, which the <c>oauth2</c> store lists, resets, snapshots and restores.
+    /// </summary>
+    public OAuth2CodeBook Codes => codes;
+
+    /// <summary>
     /// The authorization endpoint's path (ADR-0211, decision 2: fixed).
     /// </summary>
     public const string AuthorizePath = "/oauth2/authorize";

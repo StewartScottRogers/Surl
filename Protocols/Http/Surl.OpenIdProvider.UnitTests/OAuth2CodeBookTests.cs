@@ -106,6 +106,83 @@ public sealed class OAuth2CodeBookTests
         Assert.AreNotEqual(issued.Value, again.Value);
     }
 
+    [TestMethod]
+    public void Changed_IssueAndFirstRedeem_NameTheClientAndCodeIdNeverTheValue()
+    {
+        var (book, _) = Make();
+        List<OAuth2BookChange> changes = [];
+        book.Changed += changes.Add;
+
+        var issued = book.Issue(Bound("app"));
+        book.Redeem(issued.Value, "app");
+        book.Redeem(issued.Value, "app");
+        book.Redeem("nope", "app");
+
+        CollectionAssert.AreEqual(new[] { "client/app/code/code-1", "client/app/code/code-1" }, changes.Select(change => change.Name).ToArray());
+        Assert.IsTrue(changes.All(change => change.Kind == OAuth2BookChangeKind.Written));
+    }
+
+    [TestMethod]
+    public void SnapshotAndRestore_KeepHashRemainingLifetimeAndUse_SoARestoredCodeRedeemsOnce()
+    {
+        var (book, clock) = Make();
+        var live = book.Issue(Bound("app"));
+        var used = book.Issue(Bound("app"));
+        book.Redeem(used.Value, "app");
+        book.AttachToken(used.Id, "token-3");
+        clock.Advance(TimeSpan.FromSeconds(20));
+        var snapshot = book.Snapshot();
+        book.Reset();
+        clock.Advance(TimeSpan.FromHours(1));
+
+        book.Restore(snapshot);
+
+        CollectionAssert.AreEqual(new[] { 40, 40 }, snapshot.Codes.Select(code => code.RemainingSeconds).ToArray());
+        Assert.AreEqual(2, snapshot.IssuedCount);
+        Assert.DoesNotContain(live.Value, string.Join(' ', snapshot.Codes.Select(code => code.ValueSha256)));
+        Assert.AreEqual(OAuth2CodeRedemptionOutcome.Redeemed, book.Redeem(live.Value, "app").Outcome);
+        Assert.AreEqual(OAuth2CodeRedemptionOutcome.Reused, book.Redeem(live.Value, "app").Outcome);
+        CollectionAssert.AreEqual(new[] { "token-3" }, book.Redeem(used.Value, "app").TokenIdsToRevoke.ToArray());
+        Assert.AreEqual("code-3", book.Issue(Bound("app")).Id);
+    }
+
+    [TestMethod]
+    public void Reset_RefusesACodeIssuedBefore_AndNumbersAgain()
+    {
+        var (book, _) = Make();
+        var issued = book.Issue(Bound("app"));
+
+        book.Reset();
+
+        Assert.AreEqual(OAuth2CodeRedemptionOutcome.NotRedeemable, book.Redeem(issued.Value, "app").Outcome);
+        Assert.AreEqual("code-1", book.Issue(Bound("app")).Id);
+    }
+
+    [TestMethod]
+    public void Issue_APlainChallenge_IsHeldSoNoSnapshotHoldsTheVerifierYetTheVerifierStillProves()
+    {
+        var (book, _) = Make();
+        var verifier = PkceTests.AppendixBChallenge;
+        var issued = book.Issue(Bound("app") with { CodeChallenge = verifier, CodeChallengeMethod = "plain" });
+
+        var snapshot = book.Snapshot();
+        var bound = book.Redeem(issued.Value, "app").Code!;
+
+        Assert.IsFalse(snapshot.Codes.Any(code => code.Issue.CodeChallenge == verifier));
+        Assert.IsTrue(Pkce.Verifies(verifier, bound.CodeChallenge, bound.CodeChallengeMethod));
+        Assert.IsFalse(Pkce.Verifies(verifier + "x", bound.CodeChallenge, bound.CodeChallengeMethod));
+    }
+
+    [TestMethod]
+    public void Snapshot_AnExpiredCode_HoldsZeroSecondsRemaining()
+    {
+        var (book, clock) = Make();
+        book.Issue(Bound("app"));
+        clock.Advance(TimeSpan.FromSeconds(90));
+
+        Assert.AreEqual(0, book.Snapshot().Codes.Single().RemainingSeconds);
+    }
+
     private static (OAuth2CodeBook Book, ManualTimeProvider Clock) Make()
     {
         var clock = new ManualTimeProvider(Start);
