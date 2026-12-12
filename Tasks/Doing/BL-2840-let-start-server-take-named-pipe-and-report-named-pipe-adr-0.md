@@ -22,7 +22,7 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 ## Acceptance criteria
 
-- [ ] The safety check and tool results are covered 100% by fast tests; the surl-mcp tool description and aihelp mention the option.
+- [x] The safety check and tool results are covered 100% by fast tests; the surl-mcp tool description and aihelp mention the option.
 
 ## Notes
 

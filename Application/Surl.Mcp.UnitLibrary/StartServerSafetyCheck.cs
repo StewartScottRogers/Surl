@@ -64,7 +64,7 @@ internal sealed class StartServerSafetyCheck(SurlMcpHostSettings settings, PathC
         return commandLine is null
             ? null
             : FindListenHostRefusal(commandLine) ?? FindForwardingDestinationRefusal(commandLine)
-                ?? FindProxyAllowedOriginRefusal(commandLine) ?? FindPathRefusal(commandLine);
+                ?? FindProxyAllowedOriginRefusal(commandLine) ?? FindNamedPipeRefusal(commandLine) ?? FindPathRefusal(commandLine);
     }
 
     /// <summary>
@@ -82,7 +82,30 @@ internal sealed class StartServerSafetyCheck(SurlMcpHostSettings settings, PathC
             : $"the proxy origin {nonLoopback} is not loopback; only whoever starts surl-mcp can allow it, with --allow-non-loopback";
     }
 
-    /// <summary>Whether <paramref name="host"/> is loopback: <c>localhost</c>, an address in <c>127.0.0.0/8</c>, or <c>::1</c>.</summary>
+    /// <summary>
+    /// The pipe-name rule (ADR-0217 decision 10): a <c>--named-pipe</c> is local (its security descriptor admits only the
+    /// process token's owner and remote clients are rejected), but a fixed name is the one thing outside the host's path
+    /// confinement an agent could use to shadow another program's pipe, so only <c>*</c> (a name <c>surl</c> chooses) and
+    /// names under <c>surl-</c> (matched without regard to case, as the pipe namespace is) are accepted unless the host allows
+    /// non-loopback.
+    /// </summary>
+    /// <param name="commandLine">The parsed words.</param>
+    /// <returns>The rule broken, or <see langword="null"/>.</returns>
+    internal string? FindNamedPipeRefusal(SurlCommandLine commandLine)
+    {
+        var pipe = commandLine.NamedPipe;
+        var isAllowedName = pipe is null
+            || pipe.IsChosenName
+            || pipe.Name.StartsWith(AgentPipeNamePrefix, StringComparison.OrdinalIgnoreCase);
+        return isAllowedName || settings.AllowNonLoopback
+            ? null
+            : $"the pipe name {pipe!.Name} is not * or under {AgentPipeNamePrefix}; only whoever starts surl-mcp can allow it, with --allow-non-loopback";
+    }
+
+    /// <summary>The prefix a fixed pipe name must have for an agent to start a server on it.</summary>
+    internal const string AgentPipeNamePrefix = "surl-";
+
+    /// <summary>Whether <paramref name="host"/> is loopback:<c>localhost</c>, an address in <c>127.0.0.0/8</c>, or <c>::1</c>.</summary>
     /// <param name="host">The host as a listen URL gives it, without IPv6 brackets.</param>
     /// <returns><see langword="true"/> when it is loopback.</returns>
     internal static bool IsLoopback(string host) =>
@@ -165,8 +188,9 @@ internal sealed class StartServerSafetyCheck(SurlMcpHostSettings settings, PathC
             .Select(named => confinement.FindRefusal(named.OptionName, named.Path))
             .FirstOrDefault(refusal => refusal is not null);
 
-    /// <summary>Whether <paramref name="listenUrl"/> listens only locally: on a Unix domain socket, or on a loopback host.</summary>
+    /// <summary>Whether <paramref name="listenUrl"/> listens only locally: on a Unix domain socket, on a named pipe (ADR-0217 decision 10), or on a loopback host.</summary>
     /// <param name="listenUrl">The parsed listen URL.</param>
     /// <returns><see langword="true"/> when it is local.</returns>
-    internal static bool IsLocal(ListenUrl listenUrl) => listenUrl.UnixSocket is not null || IsLoopback(listenUrl.Host);
+    internal static bool IsLocal(ListenUrl listenUrl) =>
+        listenUrl.UnixSocket is not null || listenUrl.NamedPipe is not null || IsLoopback(listenUrl.Host);
 }

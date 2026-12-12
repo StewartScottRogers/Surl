@@ -707,4 +707,52 @@ public sealed class StartServerToolTests
         Assert.StartsWith(ruleStart, rule);
         Assert.AreEqual("refused: " + rule, Assert.ContainsSingle(result.TextContent));
     }
+
+    // BL-2840 (ADR-0217 decision 10): --named-pipe travels in arguments and the result names the pipe.
+    [TestMethod]
+    public async Task StartServer_NamedPipeInArguments_ReportsThePipeAndKeepsTheListenUrlAsTheBoundUrl()
+    {
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://localhost/"], "arguments": ["--named-pipe", "surl-test"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsFalse(result.IsError, result.TextContent.FirstOrDefault());
+        var structured = result.StructuredContent!.Value;
+        Assert.AreEqual(@"\\.\pipe\surl-test", structured.GetProperty("named_pipe").GetString());
+        Assert.AreEqual(result.StructuredContent!.Value.GetRawText(), Assert.ContainsSingle(result.TextContent));
+    }
+
+    [TestMethod]
+    public async Task StartServer_NoNamedPipe_LeavesNamedPipeOut()
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(host.StartServer, """{"listen_urls": ["http://127.0.0.1:0"]}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(result.StructuredContent!.Value.TryGetProperty("named_pipe", out _));
+    }
+
+    [TestMethod]
+    public async Task StartServer_AFixedNamedPipeOutsideThePrefix_IsRefusedWithoutAllowNonLoopback()
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://localhost/"], "arguments": ["--named-pipe", "docker_engine"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsTrue(result.IsError);
+        StringAssert.StartsWith(Assert.ContainsSingle(result.TextContent), "refused: the pipe name docker_engine is not * or under surl-");
+    }
+
+    [TestMethod]
+    public void Description_NamesTheNamedPipeOptionAndTheNamedPipeResult()
+    {
+        StringAssert.Contains(StartServerTool.Description, "`--named-pipe`");
+        StringAssert.Contains(StartServerTool.Description, "`named_pipe`");
+    }
 }

@@ -56,6 +56,20 @@ internal static class ToolResults
         writer.WriteEndArray();
     }
 
+    /// <summary>
+    /// Writes <c>named_pipe</c>, the Windows pipe <paramref name="server"/> listens on (ADR-0217 decision 7), as a member of
+    /// the object being written; nothing when it listens on no pipe.
+    /// </summary>
+    /// <param name="writer">The writer, inside an object.</param>
+    /// <param name="server">The running server.</param>
+    public static void WriteNamedPipe(Utf8JsonWriter writer, Surl.Api.SurlServer server)
+    {
+        if (server.BoundNamedPipe is { } pipe)
+        {
+            writer.WriteString("named_pipe", pipe);
+        }
+    }
+
     private static string WriteObject(Action<Utf8JsonWriter> writeMembers)
     {
         using var buffer = new MemoryStream();

@@ -28,6 +28,9 @@ public static class StartServerTool
         "Start a Surl protocol server that listens on the given URLs and answers clients as `surl` with the same "
         + "options would. Returns its ID and the URLs it bound. Use port 0 to let the system choose a free port. "
         + "Read the `surl://aihelp` resources for every scheme and option. "
+        + "On Windows, `--named-pipe` in arguments (with one listen URL, e.g. http://localhost/) serves it on a named pipe only the "
+        + "account running surl-mcp can open; give `*` for a name surl chooses, or a name starting `surl-`; the result's "
+        + "`named_pipe` member (also in list_servers) is the pipe to connect to. Elsewhere that start fails with exit code 45. "
         + "Script answers with seeds, one --seed item each (for example a routes:add_route seed that answers a POST); "
         + "list_store_operations lists what a store takes. "
         + "Seed Redis keys with redis_keys, LDAP entries with directory_ldif and DNS zones with dns_zones; they are "
@@ -169,6 +172,7 @@ public static class StartServerTool
             writer.WriteString("server_id", running.ServerId);
             ToolResults.WriteStrings(writer, "listen_urls", running.ListenUrls);
             ToolResults.WriteStrings(writer, "bound_urls", running.Server.BoundUrls.Select(boundUrl => boundUrl.ToString()));
+            ToolResults.WriteNamedPipe(writer, running.Server);
             ToolResults.WriteStrings(writer, "log_lines", logLines);
         });
 

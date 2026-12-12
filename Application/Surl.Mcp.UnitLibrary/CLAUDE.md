@@ -24,7 +24,9 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
     `option --set-cookie: ...` text). It checks the listen URLs and words with `StartServerSafetyCheck`, then
     starts with exchanges recorded
     (100 exchanges, 256 KiB each) and a `StartLogWriter` that copies the server's log to standard error and
-    keeps the lines written during the start. Result `{server_id, listen_urls, bound_urls, log_lines}`. A
+    keeps the lines written during the start. Result `{server_id, listen_urls, bound_urls, log_lines}`, plus `named_pipe`
+    (`SurlServer.BoundNamedPipe`, `\\.\pipe\<name>` with a `*` resolved) only when `--named-pipe` in `arguments` put the
+    server on a Windows pipe (ADR-0217 decision 7, BL-2840; `list_servers` adds it likewise). A
     `SurlServerStartException` is `isError` with `{exit_code, exit_code_name, lines}` and the text each line
     after `surl: `; an `ArgumentException` from `Surl.Api` or bad `files` is `isError` with its message alone;
     a host rule broken is `isError` `refused: <rule>` with `{refused}`. Its description (and `put_file`'s) names
@@ -148,7 +150,9 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
   parse would; words `surl` refuses are left to `Surl.Api` to refuse with `surl`'s exit code); every listen
   URL and every proxy listen URL (`--proxy`) on loopback (`localhost`, `127.0.0.0/8`, `::1`, or a Unix domain socket) unless `AllowNonLoopback`; every
   `--proxy-allow-origin` (`*` or a range wider than loopback) refused as `the proxy origin <range> is not loopback; ...` unless `AllowNonLoopback`, so a
-  proxy, SOCKS or MASQUE server an agent starts relays to loopback only (BL-2691, ADR-0216 decision 3); and
+  proxy, SOCKS or MASQUE server an agent starts relays to loopback only (BL-2691, ADR-0216 decision 3); a `--named-pipe` is
+  local (its pipe admits only the process token's owner, ADR-0217 amendment 1) but a fixed name must be `*` or start `surl-`
+  (any case) unless `AllowNonLoopback`, refused as `the pipe name <name> is not * or under surl-; ...` (BL-2840); and
   every local path inside the root.
 - `CommandLinePathMembers` - which `SurlCommandLine` members hold local paths, with the option a refusal
   names. `CommandLinePathMembersTests` enumerates `SurlCommandLine` by reflection and fails on a member the

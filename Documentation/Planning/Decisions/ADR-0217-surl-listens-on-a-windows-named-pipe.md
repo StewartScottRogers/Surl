@@ -159,3 +159,15 @@ Decided by Claude under Stewart's delegation.
   example that did not run as shown would be untrue. The refusal is pinned by `CommandLineRunnerNamedPipeTests` (off Windows) and
   `FormatBindFailure_NamedPipe_*`; the `*` name by `SurlServerTests.NamedPipe.cs` (Windows).
 - **Surl.Api.** `SurlServerOptions.NamedPipe` is composed as `--named-pipe`; `SurlServer.BoundNamedPipe` is the pipe's full name from the bound listen URLs.
+
+## Amendment 3 (2026-12-12): what `start_server` does with a pipe, decided in BL-2840
+
+Decided by Claude under Stewart's delegation.
+
+- **"Unless the host settings allow it"** (decision 10) is `--allow-non-loopback`, the one host setting that widens what an agent may reach, as it is for a
+  non-loopback listen URL, a forwarding destination and a proxy origin. `StartServerSafetyCheck.FindNamedPipeRefusal` accepts `*` and any name starting
+  `surl-` (compared without regard to case, as the pipe namespace is; the `\\.\pipe\` prefix is already removed by the parser) and refuses the rest as
+  `the pipe name <name> is not * or under surl-; only whoever starts surl-mcp can allow it, with --allow-non-loopback`.
+- **Local.** `StartServerSafetyCheck.IsLocal` is true for a listen URL with a `NamedPipe`, whatever its host, because the pipe admits only the process
+  token's owner (amendment 1) and rejects remote clients.
+- **`named_pipe`.** `start_server` and `list_servers` write `named_pipe` (`SurlServer.BoundNamedPipe`) for a server on a pipe and leave it out for any other.
