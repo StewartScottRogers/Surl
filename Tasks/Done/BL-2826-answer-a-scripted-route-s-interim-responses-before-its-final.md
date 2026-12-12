@@ -8,7 +8,7 @@ depends-on: [BL-2825]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary/ScriptedHttpResponses.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/ScriptedHttpRoute.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.ScriptedResponses.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/ScriptedHttpResponsesTests.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/HttpRequestAnswererTests.ScriptedResponses.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2826 — Answer a scripted route's interim responses before its final answer in ScriptedHttpResponses
 
@@ -45,3 +45,4 @@ Built: `ScriptedHttpRoute.InterimResponses` (null by default); `ScriptedHttpResp
 - 2026-12-11: Created.
 - 2026-12-12: BL-2825's ADR-0201 amendment fixes the design: argument `interim` (Text; status line then Name: value lines, blank line between responses; 100-199 except 101; at most 8 responses, 16 fields, 8192 characters; connection and framing fields refused; none to HTTP/1.0). Read it before starting.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A scripted route carries interim (1xx) responses (ScriptedHttpRoute.InterimResponses, refused per ADR-0201) and ScriptedAnswer sends them before the final answer; faults win; snapshot keeps them
