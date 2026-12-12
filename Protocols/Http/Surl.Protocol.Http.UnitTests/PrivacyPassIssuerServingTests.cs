@@ -23,7 +23,7 @@ public sealed class PrivacyPassIssuerServingTests
         Assert.IsTrue(TokenChallengeBuilder.TryBuild("issuer.example", "/hello.txt", "origin.example", out var challenge));
         var requester = new PrivacyPassTokenRequester(new SeededPrivacyPassRandom(11, "client"));
 
-        return (challenge!, requester, requester.BeginIssuance(challenge!, endpoint.Issuer.TokenKey));
+        return (challenge!, requester, requester.BeginIssuance(challenge!, endpoint.Issuer!.TokenKey));
     }
 
     private static byte[] Bytes(string head, byte[] body) => [.. Encoding.ASCII.GetBytes(head), .. body];
@@ -51,7 +51,7 @@ public sealed class PrivacyPassIssuerServingTests
         Assert.Contains("Content-Type: application/private-token-response\r\n", text, StringComparison.Ordinal);
         var response = written[^256..];
         Assert.IsTrue(requester.TryFinishIssuance(pending, response, out var token));
-        Assert.AreEqual(TokenCheckResult.Accepted, new PrivacyPassTokenChecker([endpoint.Issuer.TokenKey]).Check(token!.Encode(), challenge));
+        Assert.AreEqual(TokenCheckResult.Accepted, new PrivacyPassTokenChecker([endpoint.Issuer!.TokenKey]).Check(token!.Encode(), challenge));
     }
 
     [TestMethod]
@@ -92,7 +92,7 @@ public sealed class PrivacyPassIssuerServingTests
         Assert.AreEqual("200", issueResponse.Status);
         Assert.AreEqual("application/private-token-response", issueResponse.Fields.Single(field => field.Name == "content-type").Value);
         Assert.IsTrue(requester.TryFinishIssuance(pending, issueResponse.Body.ToArray(), out var token));
-        Assert.AreEqual(TokenCheckResult.Accepted, new PrivacyPassTokenChecker([endpoint.Issuer.TokenKey]).Check(token!.Encode(), challenge));
+        Assert.AreEqual(TokenCheckResult.Accepted, new PrivacyPassTokenChecker([endpoint.Issuer!.TokenKey]).Check(token!.Encode(), challenge));
     }
 
     [TestMethod]
@@ -117,7 +117,7 @@ public sealed class PrivacyPassIssuerServingTests
         Assert.AreEqual("200", issued.Status);
         Assert.AreEqual("application/private-token-response", issued.Fields.Single(field => field.Name == "content-type").Value);
         Assert.IsTrue(requester.TryFinishIssuance(pending, Encoding.Latin1.GetBytes(issued.BodyText), out var token));
-        Assert.AreEqual(TokenCheckResult.Accepted, new PrivacyPassTokenChecker([endpoint.Issuer.TokenKey]).Check(token!.Encode(), challenge));
+        Assert.AreEqual(TokenCheckResult.Accepted, new PrivacyPassTokenChecker([endpoint.Issuer!.TokenKey]).Check(token!.Encode(), challenge));
     }
 
     [TestMethod]

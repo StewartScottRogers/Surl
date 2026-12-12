@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 using Surl.HttpMessage;
@@ -31,51 +32,58 @@ internal sealed partial class HttpRequestAnswerer
         return JudgePrivateToken(chosen.Request, origin) ?? await AnswerPastChosenErrorAsync(chosen, accountName: null, challenges: [], cancellationToken);
     }
 
+
     // Null when the token was accepted and spent; otherwise the answer that refuses the request.
     private HttpAnswer? JudgePrivateToken(HttpRequest request, PrivacyPassOriginRequirement origin)
     {
         var host = FieldValue(request, "Host") ?? request.Authority ?? string.Empty;
-        if (!TokenChallengeBuilder.TryBuild(origin.IssuerName ?? host, RequestPath(request.Target), host, out var challenge))
+        var challenges = new Dictionary<ushort, TokenChallenge>();
+        foreach (var tokenType in origin.ServedTypes)
         {
-            return Refuse(request, HttpStatus.BadRequest, null, [], $"{request.Method} {request.Target}: the request names no usable host, so no Privacy Pass challenge can be made");
+            if (!TokenChallengeBuilder.TryBuild(tokenType, origin.IssuerName ?? host, RequestPath(request.Target), host, out var challenge))
+            {
+                return Refuse(request, HttpStatus.BadRequest, null, [], $"{request.Method} {request.Target}: the request names no usable host, so no Privacy Pass challenge can be made");
+            }
+
+            challenges[tokenType] = challenge!;
         }
 
         var fieldValue = FieldValue(request, "Authorization");
         if (fieldValue is null || !NamesPrivateTokenScheme(fieldValue))
         {
-            return PrivateTokenChallenge(request, origin, challenge!, refusedFor: null);
+            return PrivateTokenChallenge(request, origin, challenges, refusedFor: null, tokenBytes: []);
         }
 
         if (!PrivateTokenHeaders.TryReadAuthorization(fieldValue, out var tokenBytes))
         {
-            return PrivateTokenChallenge(request, origin, challenge!, "malformed");
+            return PrivateTokenChallenge(request, origin, challenges, "malformed", tokenBytes);
         }
 
-        var result = origin.Checker.Check(tokenBytes, challenge!);
+        var result = origin.Check(tokenBytes, challenges);
         if (result != TokenCheckResult.Accepted)
         {
-            return PrivateTokenChallenge(request, origin, challenge!, PrivacyPassTokenChecker.ReasonName(result));
+            return PrivateTokenChallenge(request, origin, challenges, PrivacyPassTokenChecker.ReasonName(result), tokenBytes);
         }
 
-        return SpendPrivateToken(request, origin, challenge!, tokenBytes);
+        return SpendPrivateToken(request, origin, challenges, tokenBytes);
     }
 
-    // The token passed every check, so it parses; a nonce already spent is the last refusal, and a full set is not the client's fault.
-    private HttpAnswer? SpendPrivateToken(HttpRequest request, PrivacyPassOriginRequirement origin, TokenChallenge challenge, byte[] tokenBytes)
+    // The token passed every check, so it has the nonce at the same place in both types; a nonce already spent is the last refusal, and a full set is not the client's fault.
+    private HttpAnswer? SpendPrivateToken(HttpRequest request, PrivacyPassOriginRequirement origin, IReadOnlyDictionary<ushort, TokenChallenge> challenges, byte[] tokenBytes)
     {
-        Token.TryParse(tokenBytes, out var token);
-        switch (origin.SpentTokens.Spend(token!.Nonce))
+        var keyId = origin.KeyIdFor(TokenTypeOf(tokenBytes));
+        switch (origin.SpentTokens.Spend(tokenBytes.AsSpan(sizeof(ushort), BlindRsaTokenFormat.HashLength)))
         {
             case PrivacyPassSpendOutcome.AlreadySpent:
-                return PrivateTokenChallenge(request, origin, challenge, "already-spent");
+                return PrivateTokenChallenge(request, origin, challenges, "already-spent", tokenBytes);
             case PrivacyPassSpendOutcome.Full:
                 context.Log.Note($"{request.Method} {request.Target}: 503, the Privacy Pass spent set is full ({PrivacyPassSpentTokens.Capacity} nonces); a valid token was not served");
-                PublishPrivacyPass(request, PrivacyPassAction.TokenRefused, origin.TokenKey, "memory-full");
+                PublishPrivacyPass(request, PrivacyPassAction.TokenRefused, keyId, "memory-full");
 
                 return PrivateTokenAnswer(request, HttpStatus.ServiceUnavailable, PrivateTokenMemoryFullText, []);
             default:
                 context.Log.Note($"{request.Method} {request.Target}: Privacy Pass token accepted");
-                PublishPrivacyPass(request, PrivacyPassAction.TokenAccepted, origin.TokenKey, string.Empty);
+                PublishPrivacyPass(request, PrivacyPassAction.TokenAccepted, keyId, string.Empty);
                 context.Events.Publish(new StoreChangedEvent(PrivacyPassOriginRequirement.StoreName, StoreChange.Written, $"spent/{origin.SpentTokens.Count}", null, context.ExchangeId));
 
                 return null;
@@ -83,14 +91,27 @@ internal sealed partial class HttpRequestAnswerer
     }
 
     // The 401 is the same whatever the reason; the reason is in the exchange log and the event only, so the answer teaches a client nothing.
-    // No refusal reason means no token was offered: the challenge is the answer.
-    private HttpAnswer PrivateTokenChallenge(HttpRequest request, PrivacyPassOriginRequirement origin, TokenChallenge challenge, string? refusedFor)
+    // No refusal reason means no token was offered: one challenge per served token type is the answer, and one ChallengeSent event for each.
+    private HttpAnswer PrivateTokenChallenge(HttpRequest request, PrivacyPassOriginRequirement origin, IReadOnlyDictionary<ushort, TokenChallenge> challenges, string? refusedFor, byte[] tokenBytes)
     {
         context.Log.Note($"{request.Method} {request.Target}: 401, Privacy Pass {(refusedFor is null ? "challenge sent" : $"token refused ({refusedFor})")}");
-        PublishPrivacyPass(request, refusedFor is null ? PrivacyPassAction.ChallengeSent : PrivacyPassAction.TokenRefused, origin.TokenKey, refusedFor ?? string.Empty);
+        if (refusedFor is null)
+        {
+            foreach (var tokenType in origin.ServedTypes)
+            {
+                PublishPrivacyPass(request, PrivacyPassAction.ChallengeSent, origin.KeyIdFor(tokenType), string.Empty);
+            }
+        }
+        else
+        {
+            PublishPrivacyPass(request, PrivacyPassAction.TokenRefused, origin.KeyIdFor(TokenTypeOf(tokenBytes)), refusedFor);
+        }
 
-        return PrivateTokenAnswer(request, HttpStatus.Unauthorized, PrivateTokenRequiredText, [PrivateTokenHeaders.FormatChallenge(challenge, origin.TokenKey)]);
+        return PrivateTokenAnswer(request, HttpStatus.Unauthorized, PrivateTokenRequiredText, [.. origin.ServedTypes.Select(tokenType => origin.FormatChallenge(tokenType, challenges[tokenType]))]);
     }
+
+    private static ushort TokenTypeOf(byte[] tokenBytes) =>
+        tokenBytes.Length >= sizeof(ushort) ? BinaryPrimitives.ReadUInt16BigEndian(tokenBytes) : (ushort)0;
 
     // A 4xx or 5xx with a fixed text and no-store; a request that announced a body, never read, closes the connection as a refused login does.
     private HttpAnswer PrivateTokenAnswer(HttpRequest request, HttpStatus status, string text, IReadOnlyList<string> challenges)

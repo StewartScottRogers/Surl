@@ -83,7 +83,7 @@ public sealed partial class HttpRequestAnswererTests
         Assert.AreEqual("/privacy-pass/token-request", directory!.IssuerRequestUri);
         var key = Assert.ContainsSingle(directory.TokenKeys);
         Assert.AreEqual(2, key.TokenType);
-        CollectionAssert.AreEqual(endpoint.Issuer.TokenKey.Encode(), key.TokenKey);
+        CollectionAssert.AreEqual(endpoint.Issuer!.TokenKey.Encode(), key.TokenKey);
         Assert.IsNull(key.NotBefore);
     }
 
@@ -146,7 +146,7 @@ public sealed partial class HttpRequestAnswererTests
         var endpoint = PrivacyPassTestKeys.Endpoint();
         Assert.IsTrue(TokenChallengeBuilder.TryBuild("issuer.example", "/hello.txt", "origin.example", out var challenge));
         var requester = new PrivacyPassTokenRequester(new SeededPrivacyPassRandom(7, "client"));
-        var pending = requester.BeginIssuance(challenge!, endpoint.Issuer.TokenKey);
+        var pending = requester.BeginIssuance(challenge!, endpoint.Issuer!.TokenKey);
 
         var answer = await PrivacyPassAnswerer(endpoint).AnswerAsync(PrivacyPassPost(pending.Request.Encode(), accept: "application/private-token-response"), TestContext.CancellationToken);
 
@@ -156,7 +156,7 @@ public sealed partial class HttpRequestAnswererTests
         Assert.AreEqual("256", PassFieldOf(answer, "Content-Length"));
         Assert.AreEqual("no-store", PassFieldOf(answer, "Cache-Control"));
         Assert.IsTrue(requester.TryFinishIssuance(pending, ((HttpAnswerBody.Bytes)answer.Body).Content.Span, out var token));
-        Assert.AreEqual(TokenCheckResult.Accepted, new PrivacyPassTokenChecker([endpoint.Issuer.TokenKey]).Check(token!.Encode(), challenge!));
+        Assert.AreEqual(TokenCheckResult.Accepted, new PrivacyPassTokenChecker([endpoint.Issuer!.TokenKey]).Check(token!.Encode(), challenge!));
     }
 
     [TestMethod]
@@ -167,7 +167,7 @@ public sealed partial class HttpRequestAnswererTests
     {
         var endpoint = PrivacyPassTestKeys.Endpoint();
 
-        var answer = await PrivacyPassAnswerer(endpoint).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer.TokenKey), accept: accept), TestContext.CancellationToken);
+        var answer = await PrivacyPassAnswerer(endpoint).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey), accept: accept), TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatus.Ok, answer.Status);
     }
@@ -177,7 +177,7 @@ public sealed partial class HttpRequestAnswererTests
     {
         var endpoint = PrivacyPassTestKeys.Endpoint();
 
-        var answer = await PrivacyPassAnswerer(endpoint).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer.TokenKey), accept: "application/json"), TestContext.CancellationToken);
+        var answer = await PrivacyPassAnswerer(endpoint).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey), accept: "application/json"), TestContext.CancellationToken);
 
         Assert.AreEqual(415, answer.Status.Code);
         Assert.IsTrue(answer.IsRefusal);
@@ -191,7 +191,7 @@ public sealed partial class HttpRequestAnswererTests
     {
         var endpoint = PrivacyPassTestKeys.Endpoint();
 
-        var answer = await PrivacyPassAnswerer(endpoint).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer.TokenKey), contentType), TestContext.CancellationToken);
+        var answer = await PrivacyPassAnswerer(endpoint).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey), contentType), TestContext.CancellationToken);
 
         Assert.AreEqual(415, answer.Status.Code);
         Assert.AreEqual("415 Unsupported Media Type\n", AnswerText(answer));
@@ -201,7 +201,7 @@ public sealed partial class HttpRequestAnswererTests
     public async Task AnswerAsync_ARequestOfAnotherTokenType_Is422()
     {
         var endpoint = PrivacyPassTestKeys.Endpoint();
-        var bytes = PrivacyPassRequestBytes(endpoint.Issuer.TokenKey);
+        var bytes = PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey);
         bytes[1] = 1;
 
         var answer = await PrivacyPassAnswerer(endpoint).AnswerAsync(PrivacyPassPost(bytes), TestContext.CancellationToken);
@@ -215,7 +215,7 @@ public sealed partial class HttpRequestAnswererTests
     public async Task AnswerAsync_ARequestForAnUnknownKeyId_Is422()
     {
         var endpoint = PrivacyPassTestKeys.Endpoint();
-        var bytes = PrivacyPassRequestBytes(endpoint.Issuer.TokenKey);
+        var bytes = PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey);
         bytes[2] ^= 0xFF;
 
         var answer = await PrivacyPassAnswerer(endpoint).AnswerAsync(PrivacyPassPost(bytes), TestContext.CancellationToken);
@@ -227,7 +227,7 @@ public sealed partial class HttpRequestAnswererTests
     public async Task AnswerAsync_ARequestOfTheWrongSizeOrAnOutOfRangeBlindedMessage_Is422()
     {
         var endpoint = PrivacyPassTestKeys.Endpoint();
-        var good = PrivacyPassRequestBytes(endpoint.Issuer.TokenKey);
+        var good = PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey);
         var outOfRange = (byte[])good.Clone();
         Array.Fill(outOfRange, (byte)0xFF, 3, outOfRange.Length - 3);
         var answerer = PrivacyPassAnswerer(endpoint);
@@ -310,7 +310,7 @@ public sealed partial class HttpRequestAnswererTests
     {
         var endpoint = new PrivacyPassIssuerEndpoint(new TokenIssuer(PrivacyPassTestKeys.Broken));
         var log = new RecordingExchangeLog();
-        var request = PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer.TokenKey));
+        var request = PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey));
 
         var answer = await PrivacyPassAnswerer(endpoint, log: log).AnswerAsync(request, TestContext.CancellationToken);
 
@@ -325,7 +325,7 @@ public sealed partial class HttpRequestAnswererTests
         var endpoint = PrivacyPassTestKeys.Endpoint();
         var policy = new UnitTestAuthenticationPolicy(_ => new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Challenge, [BasicChallenge], null));
 
-        var answer = await PrivacyPassAnswerer(endpoint, policy: policy).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer.TokenKey)), TestContext.CancellationToken);
+        var answer = await PrivacyPassAnswerer(endpoint, policy: policy).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey)), TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatus.Unauthorized, answer.Status);
     }
@@ -336,7 +336,7 @@ public sealed partial class HttpRequestAnswererTests
         var endpoint = PrivacyPassTestKeys.Endpoint();
         var plan = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.Error) { Path = "/privacy-pass/token-request", Reply = "503" });
 
-        var answer = await PrivacyPassAnswerer(endpoint, plan).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer.TokenKey)), TestContext.CancellationToken);
+        var answer = await PrivacyPassAnswerer(endpoint, plan).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey)), TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatus.ServiceUnavailable, answer.Status);
     }
@@ -348,7 +348,7 @@ public sealed partial class HttpRequestAnswererTests
         var routes = new ScriptedHttpResponses();
         routes.Add("POST", "/privacy-pass/token-request", 503, "", null, "Retry-After: 1", null, false);
 
-        var answer = await PrivacyPassAnswerer(endpoint, routes: routes).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer.TokenKey)), TestContext.CancellationToken);
+        var answer = await PrivacyPassAnswerer(endpoint, routes: routes).AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey)), TestContext.CancellationToken);
 
         Assert.AreEqual(503, answer.Status.Code);
     }
@@ -359,8 +359,8 @@ public sealed partial class HttpRequestAnswererTests
         var endpoint = PrivacyPassTestKeys.Endpoint("/issue");
         var answerer = PrivacyPassAnswerer(endpoint);
 
-        var chosen = await answerer.AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer.TokenKey), target: "/issue?x=1"), TestContext.CancellationToken);
-        var other = await answerer.AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer.TokenKey)), TestContext.CancellationToken);
+        var chosen = await answerer.AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey), target: "/issue?x=1"), TestContext.CancellationToken);
+        var other = await answerer.AnswerAsync(PrivacyPassPost(PrivacyPassRequestBytes(endpoint.Issuer!.TokenKey)), TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatus.Ok, chosen.Status);
         Assert.AreEqual(HttpStatus.MethodNotAllowed, other.Status);

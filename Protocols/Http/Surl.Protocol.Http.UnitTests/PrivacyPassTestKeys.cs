@@ -21,6 +21,19 @@ internal static class PrivacyPassTestKeys
 
     public static BlindRsaPrivateKey Broken => Keys.Value.Broken;
 
+    private static readonly Lazy<VoprfIssuerKey> VoprfKeys = new(() => VoprfIssuerKey.Create(new SeededPrivacyPassRandom(5, SeededPrivacyPassRandom.KeyLabel)));
+
+    /// <summary>A fixed type 1 issuer key, the same every run.</summary>
+    public static VoprfIssuerKey VoprfKey => VoprfKeys.Value;
+
+    public static VoprfTokenIssuer VoprfIssuer() => new(VoprfKey, new SeededPrivacyPassRandom(5, "proof"));
+
+    /// <summary>An endpoint that serves type 1 only.</summary>
+    public static PrivacyPassIssuerEndpoint VoprfEndpoint(string path = PrivacyPassIssuerEndpoint.DefaultRequestPath) => new(null, VoprfIssuer(), path);
+
+    /// <summary>An endpoint that serves both token types.</summary>
+    public static PrivacyPassIssuerEndpoint BothEndpoint(string path = PrivacyPassIssuerEndpoint.DefaultRequestPath) => new(Issuer(), VoprfIssuer(), path);
+
     public static TokenIssuer Issuer() => new(Good);
 
     public static PrivacyPassIssuerEndpoint Endpoint(string path = PrivacyPassIssuerEndpoint.DefaultRequestPath) => new(Issuer(), path);
