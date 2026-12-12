@@ -28,11 +28,13 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The prose names the options, the challenge, the token type, the spent-token rule and the key source.
-- [ ] One example shows a chosen path answered with the challenge.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The prose names the options, the challenge, the token type, the spent-token rule and the key source.
+- [x] One example shows a chosen path answered with the challenge.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
+
+Auth topic gains one paragraph (challenge, token type 2, spent-once rule, key sources; no store or events) and two examples (a prefix path answered with the challenge; a token key with no path refused). Upstream curl has no Privacy Pass client, so only `curl -i` of the challenge is shown. Cli.Help.UnitLibrary measured 100% line, 100% branch.
 
 ## Log
 

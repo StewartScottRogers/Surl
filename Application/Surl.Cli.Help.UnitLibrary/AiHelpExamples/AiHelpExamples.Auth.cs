@@ -64,5 +64,18 @@ public static partial class AiHelpExamples
             [ListeningOnHttp],
             [],
             ["curl -i -H \"Authorization: Bearer t0ken\" http://127.0.0.1:<port>/"]),
+        Serving(
+            "auth",
+            "For a test: answer every path under /private/ with a Privacy Pass challenge naming the issuer (RFC 9577)",
+            ["--privacy-pass-issuer", "--privacy-pass-seed", "7", "--privacy-pass-issuer-name", "issuer.example", "--require-private-token", "/private/", HttpListenUrl],
+            [ListeningOnHttp, "privacy pass issuer key id FF9A01ABB1A1DE1DE688B6F40F3ADC89AB0A57A483C55635353E01F4D966B8A1"],
+            ["surl: warning: --privacy-pass-seed makes the Privacy Pass issuer key and minted tokens predictable"],
+            ["curl -i http://127.0.0.1:<port>/private/report.txt"]),
+        Refused(
+            "auth",
+            "A Privacy Pass token key with no path to guard",
+            ["--privacy-pass-token-key", "issuer.pem", HttpListenUrl],
+            ["surl: (2) --privacy-pass-token-key: needs --require-private-token"],
+            SurlExitCode.FailedInit),
     ];
 }
