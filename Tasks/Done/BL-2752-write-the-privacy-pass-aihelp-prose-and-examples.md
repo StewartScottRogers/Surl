@@ -8,7 +8,7 @@ depends-on: [BL-2750, BL-2743]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Auth.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Auth.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2752 — Write the Privacy Pass --aihelp prose and examples
 
@@ -41,3 +41,4 @@ Auth topic gains one paragraph (challenge, token type 2, spent-once rule, key so
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0224 (BL-2745): the topic is `auth` (confirmed); the example runs an issuer and a chosen path and shows upstream curl getting the `401` challenge; the prose names the seven options, the challenge fields (path-derived `redemption_context`), token type 2, spent once with the 100,000 cap, the key sources, `mint_token`, and that type 1 is BL-2812.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. auth topic explains the Privacy Pass options, challenge, type 2, spent-once rule and key sources, with two verified examples
