@@ -32,3 +32,4 @@ BL-2679 follows ADR-0215 decision 3 and answers it as a plain `400`, because `Oh
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.

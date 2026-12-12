@@ -55,3 +55,4 @@ The same `PUT` with `If: (<token>)` stores the file as today.
 
 - 2026-12-11: Created.
 - 2026-12-11: BL-2857 composes the one shared WebDavState and hands it to the property this task adds; BL-2858 and BL-2859 use the state this task gives HttpRequestAnswerer.
+- 2026-12-12: Backlog -> Doing.
