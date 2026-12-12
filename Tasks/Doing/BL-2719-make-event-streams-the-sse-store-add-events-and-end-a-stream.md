@@ -24,15 +24,17 @@ ADR-0200 says how a store is registered and described as data. The `routes` stor
 
 ## Acceptance criteria
 
-- [ ] `ServerSentEventStoreRegistration` describes the operations ADR-0220 decision 7 names (`add_stream`, `add_event`, `end_stream`, `list_streams`, `read_connections`), and `run_store_operation` runs them (tests in `ServerSentEventStoreOperationsTests.cs`).
-- [ ] `add_event` on an open stream reaches the waiting reader, and `end_stream` ends it so the next `GET` is `204` (tests).
-- [ ] Each `StoreChangedEvent` of ADR-0220 decision 8 is published: `Seeded`, `EventAdded`, `Ended`, `Reset`, `Restored`, `Connected`, `Resumed`, `Restarted` and `EventSent` (with its byte count; a cut by `drop;after-bytes` publishes only whole pieces), and `read_connections` reports the state `open`, `finished`, `ended` or `dropped` (tests).
-- [ ] `add_stream` takes `text`, `text_base64`, `open`, `retry_ms`, `keepalive_ms`, `pace_ms` and `keep_on_reset` and refuses what decision 7 says; a stream with no text is allowed (a test builds one from `--seed sse:add_stream` alone).
-- [ ] Reset returns each stream to its start state, and snapshot and restore give back added events (tests).
-- [ ] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` lists the store.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+- [x] `ServerSentEventStoreRegistration` describes the operations ADR-0220 decision 7 names (`add_stream`, `add_event`, `end_stream`, `list_streams`, `read_connections`), and `run_store_operation` runs them (tests in `ServerSentEventStoreOperationsTests.cs`).
+- [x] `add_event` on an open stream reaches the waiting reader, and `end_stream` ends it so the next `GET` is `204` (tests).
+- [x] Each `StoreChangedEvent` of ADR-0220 decision 8 is published: `Seeded`, `EventAdded`, `Ended`, `Reset`, `Restored`, `Connected`, `Resumed`, `Restarted` and `EventSent` (with its byte count; a cut by `drop;after-bytes` publishes only whole pieces), and `read_connections` reports the state `open`, `finished`, `ended` or `dropped` (tests).
+- [x] `add_stream` takes `text`, `text_base64`, `open`, `retry_ms`, `keepalive_ms`, `pace_ms` and `keep_on_reset` and refuses what decision 7 says; a stream with no text is allowed (a test builds one from `--seed sse:add_stream` alone).
+- [x] Reset returns each stream to its start state, and snapshot and restore give back added events (tests).
+- [x] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` lists the store.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+Store change names are snake_case (StoreChangeName demands it): seeded, event_added, ended, reset, restored (store) and connected, resumed, restarted, event_sent (HTTP answerer, with the exchange id). The sse store is always present when an http or https listen URL is served (ADR-0220 decision 7): the instance holds an empty ServerSentEventStreams without --sse. Measured 2026-12-12: Surl.Protocol.Http.UnitLibrary 100/100, Surl.Composition.Stores.UnitLibrary 100/100, Surl.Composition.UnitLibrary 100/100.
 
 ## Log
 

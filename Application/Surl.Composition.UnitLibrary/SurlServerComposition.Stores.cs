@@ -71,6 +71,11 @@ public static partial class SurlServerComposition
         registry.AddBuiltIn(
             ScriptedResponseStoreRegistration.For(services.RegisterScriptedResponses(), instruments.Events),
             ServesScheme(served, "http", "https"));
+        if (services.EventStreams is { } eventStreams && ServesScheme(served, "http", "https"))
+        {
+            registry.AddBuiltIn(ServerSentEventStoreRegistration.For(eventStreams, instruments.Events));
+        }
+
         if (services.OpenIdProvider is { } provider && ServesScheme(served, "http", "https"))
         {
             registry.AddBuiltIn(OAuth2StoreRegistration.For(provider, instruments.Events));

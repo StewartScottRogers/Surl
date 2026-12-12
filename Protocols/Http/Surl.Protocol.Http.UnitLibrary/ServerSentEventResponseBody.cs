@@ -16,8 +16,17 @@ namespace Surl.Protocol.Http;
 /// <param name="readerPlace">The place this response holds among the instance's readers; disposed when the body ends.</param>
 /// <param name="cutAfterBytes">When a fault rule cuts the stream, how many bytes of it are written first; null for no cut.</param>
 /// <param name="onCut">Called once, just before the cut, so the fault rule's application is published.</param>
+/// <param name="connection">The record of this response, updated as it writes and finished when it ends; null to keep none.</param>
+/// <param name="onItemSent">Called with the bytes of each event, comment item or keep-alive written whole (the head's bytes in the first); null for none.</param>
 internal sealed class ServerSentEventResponseBody(
-    ServerSentEventStream stream, int firstIndex, TimeProvider clock, IDisposable readerPlace, long? cutAfterBytes, Action onCut)
+    ServerSentEventStream stream,
+    int firstIndex,
+    TimeProvider clock,
+    IDisposable readerPlace,
+    long? cutAfterBytes,
+    Action onCut,
+    ServerSentEventConnection? connection = null,
+    Action<long>? onItemSent = null)
 {
     private static readonly byte[] KeepAlive = ": keep-alive\n\n"u8.ToArray();
 
@@ -28,11 +37,20 @@ internal sealed class ServerSentEventResponseBody(
     /// <exception cref="IOException">A fault rule cut the stream.</exception>
     public async Task WriteAsync(HttpAnswerChunkWriter write, CancellationToken cancellationToken)
     {
-        using (readerPlace)
+        var finalState = ServerSentEventConnectionState.Dropped;
+        try
         {
-            var sent = new SentBytes(write, cutAfterBytes, onCut);
-            await sent.SendAsync(System.Text.Encoding.UTF8.GetBytes(stream.RetryHeadText()), cancellationToken);
-            await SendItemsAsync(sent, cancellationToken);
+            using (readerPlace)
+            {
+                var sent = new SentBytes(write, cutAfterBytes, onCut, connection, onItemSent);
+                await sent.SendAsync(System.Text.Encoding.UTF8.GetBytes(stream.RetryHeadText()), isItem: false, cancellationToken);
+                await SendItemsAsync(sent, cancellationToken);
+                finalState = stream.Ended ? ServerSentEventConnectionState.Ended : ServerSentEventConnectionState.Finished;
+            }
+        }
+        finally
+        {
+            connection?.Finish(finalState);
         }
     }
 
@@ -51,7 +69,7 @@ internal sealed class ServerSentEventResponseBody(
             var (item, keepAliveDue) = await WaitForItemAsync(index, cancellationToken);
             if (keepAliveDue)
             {
-                await sent.SendAsync(KeepAlive, cancellationToken);
+                await sent.SendAsync(KeepAlive, isItem: true, cancellationToken);
             }
             else if (item is null)
             {
@@ -59,7 +77,7 @@ internal sealed class ServerSentEventResponseBody(
             }
             else
             {
-                await sent.SendAsync(item.ToBytes(), cancellationToken);
+                await sent.SendAsync(item.ToBytes(), isItem: true, cancellationToken);
                 index++;
             }
         }
@@ -87,15 +105,19 @@ internal sealed class ServerSentEventResponseBody(
 
     // Hands pieces to the writer, counting the bytes of the stream, and cuts it when a fault rule says so: the pieces up to
     // the count are written, the last of them cut short, then the write fails as on a connection a fault dropped.
-    private sealed class SentBytes(HttpAnswerChunkWriter write, long? cutAfterBytes, Action onCut)
+    private sealed class SentBytes(
+        HttpAnswerChunkWriter write, long? cutAfterBytes, Action onCut, ServerSentEventConnection? connection, Action<long>? onItemSent)
     {
         private long sent;
+        private long headBytes;
 
-        public async ValueTask SendAsync(ReadOnlyMemory<byte> piece, CancellationToken cancellationToken)
+        public async ValueTask SendAsync(ReadOnlyMemory<byte> piece, bool isItem, CancellationToken cancellationToken)
         {
             if (cutAfterBytes is { } limit && sent + piece.Length > limit)
             {
-                await write(piece[..(int)(limit - sent)], cancellationToken);
+                var partial = piece[..(int)(limit - sent)];
+                await write(partial, cancellationToken);
+                connection?.AddBytes(partial.Length);
                 onCut();
 
                 throw new IOException(string.Create(CultureInfo.InvariantCulture, $"The stream was cut by a fault rule after {limit} bytes."));
@@ -103,6 +125,17 @@ internal sealed class ServerSentEventResponseBody(
 
             await write(piece, cancellationToken);
             sent += piece.Length;
+            connection?.AddBytes(piece.Length);
+            if (!isItem)
+            {
+                headBytes = piece.Length;
+
+                return;
+            }
+
+            connection?.AddEvent();
+            onItemSent?.Invoke(piece.Length + headBytes);
+            headBytes = 0;
         }
     }
 }

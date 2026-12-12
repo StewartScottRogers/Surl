@@ -50,8 +50,16 @@ public sealed class ServerSentEventStreams
     /// <param name="keepAliveMilliseconds">How long an open stream sits with nothing written before a keep-alive comment, 0 for none or 100 to 3,600,000.</param>
     /// <returns>The stream added.</returns>
     /// <exception cref="ArgumentException">The path is not one a stream can have, is held already, or the instance holds the most streams.</exception>
-    public ServerSentEventStream Add(string path, ServerSentEventFile file, bool open, int paceMilliseconds = 0, int keepAliveMilliseconds = 0)
+    /// <param name="retryMilliseconds">The <c>retry</c> written at the head of each response, 0 to 3,600,000; null takes the file's.</param>
+    /// <param name="keepOnReset">Whether a reset keeps the stream, returned to its start state.</param>
+    public ServerSentEventStream Add(
+        string path, ServerSentEventFile file, bool open, int paceMilliseconds = 0, int keepAliveMilliseconds = 0, int? retryMilliseconds = null, bool keepOnReset = false)
     {
+        if (retryMilliseconds is < 0 or > ServerSentEventFile.MaxRetryMilliseconds)
+        {
+            throw new ArgumentException($"The retry must be 0 to {ServerSentEventFile.MaxRetryMilliseconds} milliseconds.", nameof(retryMilliseconds));
+        }
+
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(file);
         if (!IsStreamPath(path))
@@ -81,10 +89,114 @@ public sealed class ServerSentEventStreams
                 throw new ArgumentException($"The instance already holds {MaxStreams} streams.", nameof(path));
             }
 
-            var stream = new ServerSentEventStream(path, file, open, paceMilliseconds, keepAliveMilliseconds);
+            var stream = new ServerSentEventStream(path, file, open, paceMilliseconds, keepAliveMilliseconds, retryMilliseconds, keepOnReset);
             streams.Add(path, stream);
             return stream;
         }
+    }
+
+    /// <summary>The most responses <see cref="Connections"/> keeps; the oldest are dropped past it.</summary>
+    public const int MaxConnections = 1000;
+
+    private readonly List<ServerSentEventConnection> connections = [];
+
+    /// <summary>The responses begun for a stream, oldest first, the newest <see cref="MaxConnections"/>.</summary>
+    public IReadOnlyList<ServerSentEventConnection> Connections
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. connections];
+            }
+        }
+    }
+
+    /// <summary>Records a response that began for a stream, and counts it as a reader of the stream until it finishes.</summary>
+    /// <param name="stream">The stream the response reads.</param>
+    /// <param name="lastEventId">The request's <c>Last-Event-ID</c> as received, or null.</param>
+    /// <param name="resume">How the response began.</param>
+    /// <param name="firstEventIndex">The index of the first item the response sends.</param>
+    /// <returns>The record, which the response updates as it writes.</returns>
+    public ServerSentEventConnection BeginConnection(ServerSentEventStream stream, string? lastEventId, ServerSentEventResume resume, int firstEventIndex)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        var connection = new ServerSentEventConnection(stream, lastEventId, resume, firstEventIndex);
+        lock (gate)
+        {
+            connections.Add(connection);
+            if (connections.Count > MaxConnections)
+            {
+                connections.RemoveAt(0);
+            }
+        }
+
+        return connection;
+    }
+
+    /// <summary>
+    /// Returns every stream to its start state: a stream added without <c>keep_on_reset</c> is removed and one added with it goes
+    /// back to the items it started with, not ended. Readers waiting are finished cleanly and the connections are forgotten.
+    /// </summary>
+    public void Reset()
+    {
+        lock (gate)
+        {
+            var held = streams.Values.ToList();
+            streams.Clear();
+            connections.Clear();
+            foreach (var old in held)
+            {
+                old.End();
+                if (old.KeepOnReset)
+                {
+                    streams.Add(old.Path, Rebuild(old, old.StartItems, wasEnded: false));
+                }
+            }
+        }
+    }
+
+    /// <summary>Takes the streams as they are now, with the items added since they started.</summary>
+    /// <returns>What puts the streams back, and the bytes of the items held.</returns>
+    public (Action Restore, long ByteCount) TakeSnapshot()
+    {
+        List<(ServerSentEventStream Stream, IReadOnlyList<ServerSentEvent> Items, bool Ended)> taken;
+        lock (gate)
+        {
+            taken = [.. streams.Values.Select(stream => { var (items, ended) = stream.TakeState(); return (stream, items, ended); })];
+        }
+
+        var byteCount = taken.Sum(held => held.Items.Sum(item => (long)item.ToBytes().Length));
+
+        return (() => Restore(taken), byteCount);
+    }
+
+    private void Restore(List<(ServerSentEventStream Stream, IReadOnlyList<ServerSentEvent> Items, bool Ended)> taken)
+    {
+        lock (gate)
+        {
+            foreach (var old in streams.Values)
+            {
+                old.End();
+            }
+
+            streams.Clear();
+            connections.Clear();
+            foreach (var (stream, items, ended) in taken)
+            {
+                streams.Add(stream.Path, Rebuild(stream, items, ended));
+            }
+        }
+    }
+
+    // A stream of the same settings over the given items: a new object, so the readers of the old one are finished by its end.
+    private static ServerSentEventStream Rebuild(ServerSentEventStream like, IReadOnlyList<ServerSentEvent> items, bool wasEnded)
+    {
+        var rebuilt = new ServerSentEventStream(
+            like.Path, new ServerSentEventFile(like.StartItems, like.RetryMilliseconds), like.Open, like.PaceMilliseconds, like.KeepAliveMilliseconds, like.RetryMilliseconds, like.KeepOnReset);
+        rebuilt.SetState(items, wasEnded);
+
+        return rebuilt;
     }
 
     /// <summary>Finds the stream at a request path, the path as sent and without its query.</summary>

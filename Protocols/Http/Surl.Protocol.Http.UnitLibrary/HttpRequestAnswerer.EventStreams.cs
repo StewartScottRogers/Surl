@@ -10,6 +10,8 @@ namespace Surl.Protocol.Http;
 /// </summary>
 internal sealed partial class HttpRequestAnswerer
 {
+    private static readonly StoreName EventStreamsStore = new("sse");
+
     private const string EventStreamAllowedMethods = "GET, HEAD";
 
     private const int LastEventIdMaxLength = 1024;
@@ -35,11 +37,12 @@ internal sealed partial class HttpRequestAnswerer
             return RefuseBody(request, bodyOutcome, challenges);
         }
 
-        var resumeIndex = stream.ResumeIndex(LastEventIdOf(request));
+        var lastEventId = LastEventIdOf(request);
+        var (resumeIndex, resume) = stream.ResumeFrom(lastEventId);
 
         return stream.Ended || (!stream.Open && stream.ItemCount <= resumeIndex)
             ? EventStreamUsedUpAnswer(request, challenges)
-            : EventStreamAnswer(request, stream, resumeIndex, cut, challenges);
+            : EventStreamAnswer(request, stream, (resumeIndex, resume, lastEventId), cut, challenges);
     }
 
     // WHATWG HTML 9.2.3: a 204 stops the client reconnecting.
@@ -51,7 +54,7 @@ internal sealed partial class HttpRequestAnswerer
         return new HttpAnswer(NoContent, AddChallenges(fields, challenges), HttpAnswerBody.None, IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);
     }
 
-    private HttpAnswer EventStreamAnswer(HttpRequest request, ServerSentEventStream stream, int resumeIndex, FaultRule? cut, IReadOnlyList<string> challenges)
+    private HttpAnswer EventStreamAnswer(HttpRequest request, ServerSentEventStream stream, (int Index, ServerSentEventResume Resume, string? LastEventId) start, FaultRule? cut, IReadOnlyList<string> challenges)
     {
         // A HEAD is the same head with no body and takes no reader's place.
         var place = request.Method == "GET" ? eventStreams!.TryEnterReader(context.CancellationToken) : null;
@@ -67,12 +70,12 @@ internal sealed partial class HttpRequestAnswerer
             new("Content-Type", "text/event-stream"),
             new("Cache-Control", "no-store"),
         ];
-        context.Log.Note($"{request.Method} {request.Target}: 200, event stream from item {resumeIndex}");
+        context.Log.Note($"{request.Method} {request.Target}: 200, event stream from item {start.Index}");
 
-        return new HttpAnswer(HttpStatus.Ok, AddChallenges(fields, challenges), EventStreamBody(request, stream, resumeIndex, cut, place), IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);
+        return new HttpAnswer(HttpStatus.Ok, AddChallenges(fields, challenges), EventStreamBody(request, stream, start, cut, place), IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);
     }
 
-    private HttpAnswerBody EventStreamBody(HttpRequest request, ServerSentEventStream stream, int resumeIndex, FaultRule? cut, IDisposable? place)
+    private HttpAnswerBody EventStreamBody(HttpRequest request, ServerSentEventStream stream, (int Index, ServerSentEventResume Resume, string? LastEventId) start, FaultRule? cut, IDisposable? place)
     {
         if (place is null)
         {
@@ -81,8 +84,22 @@ internal sealed partial class HttpRequestAnswerer
 
         void PublishCut() => HttpCommandFaults.PublishApplied(context, cut!, request.Method, RequestPath(request.Target), "a stream cut");
 
-        return new HttpAnswerBody.Streamed(new ServerSentEventResponseBody(stream, resumeIndex, context.TimeProvider, place, cut?.AfterBytes, PublishCut).WriteAsync);
+        var connection = eventStreams!.BeginConnection(stream, start.LastEventId, start.Resume, start.Index);
+        PublishEventStreamChange(start.Resume switch
+        {
+            ServerSentEventResume.AfterEvent => "resumed",
+            ServerSentEventResume.Restarted => "restarted",
+            _ => "connected",
+        }, stream.Path, null);
+
+        return new HttpAnswerBody.Streamed(
+            new ServerSentEventResponseBody(
+                stream, start.Index, context.TimeProvider, place, cut?.AfterBytes, PublishCut, connection, bytes => PublishEventStreamChange("event_sent", stream.Path, bytes)).WriteAsync);
     }
+
+    // The sse store's changes a reader causes (ADR-0220 decision 8), with the exchange that made them.
+    private void PublishEventStreamChange(string change, string path, long? byteCount) =>
+        context.Events.Publish(new StoreChangedEvent(EventStreamsStore, new StoreChangeName(change), path, byteCount, context.ExchangeId));
 
     private HttpAnswer TooManyEventStreamReadersAnswer(HttpRequest request, IReadOnlyList<string> challenges)
     {

@@ -113,7 +113,7 @@ public static partial class SurlServerComposition
             OpenIdProvider = OAuth2Composition.Compose(
                 commandLine, seams.TimeProvider, authentication.OAuth2SigningKey, authentication.Policy.Settings.Accounts),
             WebDav = WebDavComposition.Compose(commandLine, contentStore),
-            EventStreams = eventStreams,
+            EventStreams = eventStreams ?? (ServesScheme(commandLine, "http", "https") ? new ServerSentEventStreams() : null),
             KafkaFetchCompression = Enum.Parse<KafkaCompressionCodec>(commandLine.KafkaFetchCompression, ignoreCase: true),
             OriginConnector = originConnector,
             UdpOriginConnector = new SocketUdpOriginConnector(allowedOrigins, seams.TimeProvider),

@@ -17,13 +17,18 @@ public sealed partial class HttpRequestAnswererTests
         new(method, "/events?x=1", "example.test", [.. lastEventId is null ? [] : new[] { new KeyValuePair<string, string>("Last-Event-ID", lastEventId) }, .. more.Select(value => new KeyValuePair<string, string>("Last-Event-ID", value))],
             new UnitTestRequestBody(isReadable: true, isAnnounced: false));
 
-    private HttpRequestAnswerer StreamAnswerer(ServerSentEventStreams streams, ScriptedHttpResponses? routes = null, IFaultPlan? plan = null)
+    private HttpRequestAnswerer StreamAnswerer(ServerSentEventStreams streams, ScriptedHttpResponses? routes = null, IFaultPlan? plan = null, RecordingSurlEventPublisher? published = null)
     {
         var contentStore = new ContentStore(Root, StandardFileSystem(), ContentExposureOptions.ServeEverythingInsideTheRoot);
         var context = Context(new RecordingExchangeLog(), new FixedTimeProvider(Now), TestContext.CancellationToken);
         if (plan is not null)
         {
             context = context with { Faults = plan, Events = new RecordingSurlEventPublisher() };
+        }
+
+        if (published is not null)
+        {
+            context = context with { Events = published };
         }
 
         return new HttpRequestAnswerer(context, contentStore, new AnonymousAuthenticationPolicy().StartHttpConnection(null), scriptedResponses: routes, eventStreams: streams);

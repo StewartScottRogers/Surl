@@ -47,8 +47,14 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   through `ReadStartFile` (unreadable `(37) Could not read event stream file <file>`; a file `ServerSentEventFile.Parse` refuses
   `(2) option --sse: <file>: <reason>`) and adds a finite stream to one `ServerSentEventStreams`, set on
   `ComposedProtocolServices.EventStreams`, which the `http` registration (so `https` too) hands to `HttpProtocolServer.EventStreams`
-  and `ComposeHttp3ProtocolServer` to `Http3ProtocolServer.EventStreams`. Without `--sse` it is `null`: nothing changes and every
-  answer is as before (the `sse` store is BL-2719's). Tests: `SurlServerCompositionTests.EventStreams.cs`.
+  and `ComposeHttp3ProtocolServer` to `Http3ProtocolServer.EventStreams`. An instance that serves an `http` or `https` listen URL
+  always holds one `ServerSentEventStreams` (empty without `--sse`, so every answer is as before), and `ComposeStores` registers
+  `ServerSentEventStoreRegistration.For(streams, events)` as the `sse` store (BL-2719, ADR-0220 decisions 7 and 8; `new StoreName("sse")`, no
+  `StoreKind` member): `add_stream`, `add_event` and `end_stream` (seed), `list_streams` (list), `read_connections` (read), reset
+  (streams without `keep_on_reset` removed, kept ones back to their start items and not ended, readers finished, connections dropped),
+  snapshot and restore. Change names are snake_case: `seeded`, `event_added`, `ended`, `reset`, `restored` (the store) and `connected`,
+  `resumed`, `restarted`, `event_sent` (the HTTP answerer, with the exchange id). Tests: `SurlServerCompositionTests.EventStreams.cs`,
+  and `ServerSentEventStoreOperationsTests` in `Surl.Composition.Stores.UnitTests`.
 - `--mqtt-hold-subscription` (ADR-0014 Amendment 1, BL-1721): the start sets
   `ComposedProtocolServices.MqttHoldSubscriptionCount` to `SurlCommandLine.MqttHoldSubscriptionCount`, which the
   one `MqttProtocolServer` for `mqtt` and `mqtts` is built with; `null`, the default, holds no subscription. Tests:
