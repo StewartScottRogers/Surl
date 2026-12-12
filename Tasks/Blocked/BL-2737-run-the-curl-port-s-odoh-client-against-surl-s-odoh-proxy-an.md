@@ -36,3 +36,4 @@ Oracle: ADR-0083's exception. DnsQuery is an extended server, so the Curl port's
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 decided the listener, options and event this test uses; criteria extended.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Blocked. Pinned Curl port client (74f3f45c) ignores -k/--cacert on its ODoH hops (fixed upstream in BL-6389, after the pin); test written, Inconclusive until BL-2890 (Stewart) re-pins the port
