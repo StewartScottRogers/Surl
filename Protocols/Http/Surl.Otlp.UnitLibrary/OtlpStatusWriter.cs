@@ -27,6 +27,8 @@ public static class OtlpStatusWriter
         "number out of range",
         "invalid base64",
         "nesting too deep",
+        "invalid gzip",
+        "export too large",
     ];
 
     /// <summary>The fixed message for a failure.</summary>

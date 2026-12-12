@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Surl.Content;
 using Surl.Cookies;
 using Surl.Http3;
+using Surl.Otlp;
 using Surl.Protocol.Abstractions;
 using Surl.WebDav;
 using Surl.Quic;
@@ -86,6 +87,9 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     /// </summary>
     public ResumableUploads? ResumableUploads { get; init; }
 
+    /// <summary>The OTLP/HTTP receiver (ADR-0212); <see langword="null"/> for none, which leaves every answer unchanged.</summary>
+    public OtlpReceiver? OtlpReceiver { get; init; }
+
     /// <summary>
     /// The extra response fields (ADR-0209), each added to every answer whose request path its pattern matches, after the
     /// answer's own fields and its cookies; <see langword="null"/> for none, which leaves every answer unchanged.
@@ -150,7 +154,7 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
             DecryptedBytes = context.DecryptedBytes,
         };
         using var random = RandomNumberGenerator.Create();
-        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries);
+        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries, OtlpReceiver);
 
         // Once HTTP/3 is served, cancelling the exchange is the HTTP/3 server's to answer, with
         // GOAWAY and CONNECTION_CLOSE H3_NO_ERROR, and the flow loop ends after it (ADR-0082

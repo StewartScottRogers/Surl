@@ -20,6 +20,7 @@
     <ProjectReference Include="..\Surl.HttpMessage.UnitLibrary\Surl.HttpMessage.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.HttpServing.UnitLibrary\Surl.HttpServing.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.OpenIdProvider.UnitLibrary\Surl.OpenIdProvider.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Otlp.UnitLibrary\Surl.Otlp.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Qpack.UnitLibrary\Surl.Qpack.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Quic.UnitLibrary\Surl.Quic.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.WebDav.UnitLibrary\Surl.WebDav.UnitLibrary.csproj" />
