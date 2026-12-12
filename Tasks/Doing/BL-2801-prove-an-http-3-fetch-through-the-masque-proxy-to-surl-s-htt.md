@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2690, BL-2797, BL-2894]
-touches: [Application/Surl.Api.UnitTests/MasqueProxyApiTests.cs, Application/Surl.Mcp.UnitTests/MasqueProxyMcpTests.cs]
+touches: [Application/Surl.Api.UnitTests/MasqueProxyApiTests.cs, Application/Surl.Mcp.UnitTests/MasqueProxyMcpTests.cs, Protocols/Http/Surl.Http3.TestClient.UnitTests/Http3MasqueTunnelClient.cs]
 requirement: none
 created: 2026-12-11
 completed:
@@ -22,14 +22,16 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 ## Acceptance criteria
 
-- [ ] A `Surl.Api` test starts the proxy (`AreExtensionsTurnedOn = true`) and an HTTP/3 server, sends a CONNECT-UDP and an HTTP/3 request through it, and reads the answer (a test).
-- [ ] The same through `surl-mcp`'s `start_server` and `get_exchanges` shows the `MasqueTunnelEvent` and the HTTP/3 exchange (a test).
-- [ ] The proxy refuses a target outside loopback with `403` and `Proxy-Status` in both (a test each).
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] A `Surl.Api` test starts the proxy (`AreExtensionsTurnedOn = true`) and an HTTP/3 server, sends a CONNECT-UDP and an HTTP/3 request through it, and reads the answer (a test).
+- [x] The same through `surl-mcp`'s `start_server` and `get_exchanges` shows the `MasqueTunnelEvent` and the HTTP/3 exchange (a test).
+- [x] The proxy refuses a target outside loopback with `403` and `Proxy-Status` in both (a test each).
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
 Lane finding 2026-12-12: no criterion can be met yet. Surl.Quic has only a server side; the only QUIC/HTTP/3 clients are internal test classes inside other test projects (Http3TestQuicClient in Surl.Http3.UnitTests, copies in the Masque, Http and Quic test projects), unreachable from Surl.Api.UnitTests and Surl.Mcp.UnitTests, and the Api tests so far use a fake listener factory that delivers no datagram flow. A client in each test project is more than one task, so BL-2894 files a shared test-only client (with the nested CONNECT-UDP case). CONNECT-UDP does not need BL-2883 (CONNECT-IP only). Nothing ticked.
+
+Lane 2026-12-12 (BL-2801): MasqueProxyApiTests and MasqueProxyMcpTests start an h3 server on real loopback sockets (the proxy dials its origin over a real UDP flow, which Composition does not seam) and the masque proxy on a fake datagram flow; the new Http3MasqueTunnelClient in Surl.Http3.TestClient.UnitTests runs the nested QUIC+HTTP/3 GET inside CONNECT-UDP, and a CONNECT-UDP to 192.0.2.1:53 is refused 403 with proxy-status destination_ip_prohibited. Asserts: MasqueTunnelEvent opened and closed (refused) on the proxy, the https exchange on the h3 server. The h3 exchange publishes no ExchangeEnded while its connection is open.
 
 ## Log
 
