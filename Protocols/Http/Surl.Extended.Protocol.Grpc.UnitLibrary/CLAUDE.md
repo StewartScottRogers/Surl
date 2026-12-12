@@ -59,9 +59,7 @@ body (`GrpcWebTrailersFrame`: `0x80`, 4-byte length, lower-case `grpc-status`/`g
 and no HTTP/2 trailers; a call that wrote nothing stays Trailers-Only in the headers with an empty body. A text reply
 base64-encodes each message and the trailers frame separately, one write each. `GrpcWebTextDecoder` decodes a text
 request in 4-character groups as it arrives (padding anywhere; anything malformed is `request message did not parse`;
-the encoded body is bounded at 4 * ceil(`--max-filesize` / 3) characters, `call larger than the limit`). A web call
-open at shutdown after its Response-Headers is `RST_STREAM` `CANCEL`, since its trailers frame is body bytes that the
-farewell write has no flow-control window for (follow-up task).
+the encoded body is bounded at 4 * ceil(`--max-filesize` / 3) characters, `call larger than the limit`). A web call open at shutdown after its Response-Headers ends with its `UNAVAILABLE` trailers frame as one last `DATA` frame with `END_STREAM`, then the `GOAWAY` (BL-2877: `Http2RequestStream.TryWriteFarewellDataAsync`); `RST_STREAM` `CANCEL` when the windows cannot hold it.
 
 gRPC-Web over HTTP/1.1 (BL-2759, ADR-0116 decision 13 and its BL-2759 implementation notes), read with `Surl.HttpMessage`:
 `GrpcProtocolServer` still reads the HTTP/2 preface first; bytes that are not it but start with a method token go to
