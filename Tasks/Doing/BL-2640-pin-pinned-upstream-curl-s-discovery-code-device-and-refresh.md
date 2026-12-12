@@ -30,9 +30,9 @@ Oracle: the provider's answers are judged by the RFCs (ADR-0210, ADR-0211). The 
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlRunsOpenIdConnectFlowsAgainstSurlTests` holds one `[TestCategory("Integration")]` case per exchange above, each passing with the pinned build present.
-- [ ] Each case checks curl's exit code and the RFC members of the answer. The token cases check the recorded request bytes, committed as fixtures beside the test.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `UpstreamCurlRunsOpenIdConnectFlowsAgainstSurlTests` holds one `[TestCategory("Integration")]` case per exchange above, each passing with the pinned build present.
+- [x] Each case checks curl's exit code and the RFC members of the answer. The token cases check the recorded request bytes, committed as fixtures beside the test.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
