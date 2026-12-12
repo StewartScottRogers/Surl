@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0002-mirror-the-curl-ports-project-map.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2851 — Correct ADR-0002's ADR-0216 line to name the references the MASQUE server's project holds
 
@@ -36,3 +36,4 @@ The "Amended: decision 3's table by ADR-0216" line in `Documentation/Planning/De
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. ADR-0002's ADR-0216 line now names the four references the Masque csproj holds and the isolation test
