@@ -24,7 +24,7 @@ Source: ADR-0221 (BL-2723), from item 13 of `Z:\repos\Surly\Documentation\Bug-Re
 
 - [x] `ResumableUploadStoreRegistration` registers `uploads` with the six operations and their refusals (tests). Composing it only when the opt-in is on is BL-2862.
 - [x] Reset empties, snapshot and restore keep staged bytes, protocol, metadata and expiry instant, and each publishes its `StoreChangedEvent` (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the libraries stay at 100% line and branch coverage.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the libraries stay at 100% line and branch coverage.
 
 ## Notes
 
