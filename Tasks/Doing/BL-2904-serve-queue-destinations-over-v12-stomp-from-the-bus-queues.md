@@ -32,3 +32,4 @@ BL-2767 built `v12.stomp` (`Surl.WebSocketSubprotocol.Stomp.UnitLibrary`) for `/
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
