@@ -8,7 +8,7 @@ depends-on: [BL-2679]
 touches: [Protocols/Http/Surl.ObliviousHttp.UnitLibrary, Protocols/Http/Surl.ObliviousHttp.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.Oblivious.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/ObliviousGatewayTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2874 — Seal an inner 400 when an opened request holds malformed Binary HTTP (RFC 9458 section 5.2)
 
@@ -35,3 +35,4 @@ RFC 9458 section 5.2 (rfc-editor.org text, read 2026-12-12): "Errors detected by
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A request that opens but holds malformed or oversized Binary HTTP is answered with an outer 200 message/ohttp-res holding a sealed 400 or 413 (RFC 9458 section 5.2)
