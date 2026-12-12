@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Surl.PrivacyPass.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Cryptography\Surl.Cryptography.BlindRsa.UnitLibrary\Surl.Cryptography.BlindRsa.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>
