@@ -32,13 +32,15 @@ Stand-in: no store, event or fault changes here. The fixture-checking test runs 
 
 ## Acceptance criteria
 
-- [ ] `Conformance/Surl.Conformance.UnitTests/Fixtures/http1-interim-104/` and `Fixtures/http1-interim-103-104/` hold the recorder's files from the pinned reference build. `Fixtures/README.md` has a section naming the build's SHA-256, the date, the `-InterimResponse`, `-Response` and `-CurlArgs` of each case, and curl's exit code.
-- [ ] `UpstreamCurlReadsInterimResponsesOverHttp11Tests` (fast, no `TestCategory=Integration`) reads each case's embedded fixture. It asserts the recorded exit code. It also asserts that the recorded standard output holds what curl actually printed for each interim head (as recorded, not as assumed) and ends with the final body.
-- [ ] `Http1AnswerWriterTests` has one test per case. Each asserts that the bytes `Http1AnswerWriter` writes before the final head equal, byte for byte, the `-InterimResponse` text recorded in `Fixtures/README.md` (held as a constant in the test).
-- [ ] If curl did not exit 0 or dropped or mis-read an interim response, `Http1AnswerWriter` is fixed to write what curl completes against. The cause, with the RFC 9110 section, goes in this task's Notes, and both cases are re-recorded. If nothing diverged, Notes says so.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.HttpServing.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `Conformance/Surl.Conformance.UnitTests/Fixtures/http1-interim-104/` and `Fixtures/http1-interim-103-104/` hold the recorder's files from the pinned reference build. `Fixtures/README.md` has a section naming the build's SHA-256, the date, the `-InterimResponse`, `-Response` and `-CurlArgs` of each case, and curl's exit code.
+- [x] `UpstreamCurlReadsInterimResponsesOverHttp11Tests` (fast, no `TestCategory=Integration`) reads each case's embedded fixture. It asserts the recorded exit code. It also asserts that the recorded standard output holds what curl actually printed for each interim head (as recorded, not as assumed) and ends with the final body.
+- [x] `Http1AnswerWriterTests` has one test per case. Each asserts that the bytes `Http1AnswerWriter` writes before the final head equal, byte for byte, the `-InterimResponse` text recorded in `Fixtures/README.md` (held as a constant in the test).
+- [x] If curl did not exit 0 or dropped or mis-read an interim response, `Http1AnswerWriter` is fixed to write what curl completes against. The cause, with the RFC 9110 section, goes in this task's Notes, and both cases are re-recorded. If nothing diverged, Notes says so.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.HttpServing.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
+
+Measured 2026-12-11 with the pinned win-x64 curl 8.21.0 (Schannel): both cases exit 0, empty stderr, and with `-i` curl printed each interim head byte for byte as fed, then the final head and body. Nothing diverged, so `Http1AnswerWriter` is unchanged (the 103 reason phrase `Early Hints` is IANA's; Surl has no `HttpStatus` member for 103 yet, the test builds one). `Measure-CodeQuality.ps1 -Library Surl.HttpServing.UnitLibrary`: 0 failing members.
 
 ## Log
 

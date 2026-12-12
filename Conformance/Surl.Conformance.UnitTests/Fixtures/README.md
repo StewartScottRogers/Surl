@@ -14,6 +14,21 @@ The canned answer was `HTTP/1.1 200 OK` with a two-byte JSON body. The files are
 
 The `Host` field names the recorder's port; the test replaces it with surl's.
 
+## HTTP/1.1 interim response fixtures (BL-2824)
+
+Recorded on 2026-12-11 from the same pinned build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`)
+with `Record-CurlExchange.ps1 -Port 18124 -InterimResponse ... -Response ... -CurlArgs -sS,-i,http://127.0.0.1:18124/`.
+The recorder sends the `-InterimResponse` text once the request head has arrived, then `-Response`. Both cases:
+`-Response 'HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello'`; curl exited 0 with an empty `stderr.txt`, sent
+`GET /` with `Host`, `User-Agent: curl/8.21.0` and `Accept: */*`, and with `-i` printed every interim head byte for byte
+as fed, then the final head and `hello`. Nothing differed from what `Http1AnswerWriter` writes. The bytes
+`Http1AnswerWriterTests` pins are these `-InterimResponse` texts (`\r\n` escapes as the recorder reads them):
+
+| Folder | `-InterimResponse` |
+| --- | --- |
+| `http1-interim-104` | `HTTP/1.1 104 Upload Resumption Supported\r\nUpload-Draft-Interop-Version: 6\r\n\r\n` |
+| `http1-interim-103-104` | `HTTP/1.1 103 Early Hints\r\nLink: </style.css>; rel=preload\r\n\r\n` then the `104` text above |
+
 ## WebDAV request fixtures (BL-2656)
 
 Recorded the same way on 2026-12-11 from the same pinned build; every case exited 0 and the canned answer was an empty `200`.

@@ -55,6 +55,44 @@ public sealed class Http1AnswerWriterTests
             Latin1(connection.WrittenBytes));
     }
 
+    // The -InterimResponse texts pinned upstream curl 8.21.0 completed an exchange against (Surl.Conformance.UnitTests
+    // Fixtures/README.md, http1-interim-104 and http1-interim-103-104; BL-2824).
+    private const string RecordedInterim104 =
+        "HTTP/1.1 104 Upload Resumption Supported\r\nUpload-Draft-Interop-Version: 6\r\n\r\n";
+
+    private const string RecordedInterim103 = "HTTP/1.1 103 Early Hints\r\nLink: </style.css>; rel=preload\r\n\r\n";
+
+    private const string RecordedFinalHead = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n";
+
+    private static HttpAnswer RecordedFinalAnswer(IReadOnlyList<HttpInterimResponse> interim) => new(
+        HttpStatus.Ok,
+        [new("Content-Length", "5")],
+        new HttpAnswerBody.Bytes(Ascii("hello")),
+        IsRefusal: false,
+        LeavesRequestBodyUnread: false,
+        InterimResponses: interim);
+
+    [TestMethod]
+    public async Task WriteAsync_OneInterimResponse_WritesTheBytesUpstreamCurlWasRecordedReading()
+    {
+        var connection = new InMemoryConnection([]);
+
+        await Writer(connection).WriteAsync(RecordedFinalAnswer([UploadResumptionSupported]), new HttpRequestHead("GET", "/", new Version(1, 1), [new HttpRequestField("Host", "a")]));
+
+        Assert.AreEqual(RecordedInterim104 + RecordedFinalHead + "hello", Latin1(connection.WrittenBytes));
+    }
+
+    [TestMethod]
+    public async Task WriteAsync_TwoInterimResponses_WritesTheBytesUpstreamCurlWasRecordedReading()
+    {
+        var connection = new InMemoryConnection([]);
+        var earlyHints = new HttpInterimResponse(new HttpStatus(103, "Early Hints"), [new("Link", "</style.css>; rel=preload")]);
+
+        await Writer(connection).WriteAsync(RecordedFinalAnswer([earlyHints, UploadResumptionSupported]), new HttpRequestHead("GET", "/", new Version(1, 1), [new HttpRequestField("Host", "a")]));
+
+        Assert.AreEqual(RecordedInterim103 + RecordedInterim104 + RecordedFinalHead + "hello", Latin1(connection.WrittenBytes));
+    }
+
     [TestMethod]
     public async Task WriteAsync_InterimResponsesToAnHttp10Request_AreNotWritten()
     {
