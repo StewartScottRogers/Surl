@@ -8,7 +8,7 @@ depends-on: [BL-2837, BL-2838]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServer.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.BindFailures.cs, Foundation/Surl.Output.UnitLibrary/ListenerStatusLine.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2839 — Serve a named pipe through Surl.Composition and Surl.Api: SurlServerOptions.NamedPipe and BoundNamedPipe (ADR-0217)
 
@@ -36,3 +36,4 @@ Left for this task by BL-2838 (they are true only once the start is wired):
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Served end to end: surl and Surl.Api bind a named pipe on Windows and refuse it with (45) elsewhere; status line, BoundNamedPipe, help corrected, ADR-0217 amendment 2. Coverage 100/100 for Output, Composition, Api, Cli.Help.
