@@ -184,6 +184,15 @@ public sealed class SurlServerOptions
     public bool OhttpRelayInsecure { get; set; }
 
     /// <summary>
+    /// The compression dictionaries the HTTP server serves (<c>--compression-dictionary</c>, ADR-0214 decision 9), one option each, at
+    /// most 16: the file at a dictionary's path is answered with <c>Use-As-Dictionary</c>, and a request that fits its match and names
+    /// its SHA-256 in <c>Available-Dictionary</c> is answered <c>dcz</c> or <c>dcb</c> when <c>Accept-Encoding</c> offers it (RFC 9842).
+    /// The dictionary and the pages are ordinary files: seed them through <see cref="Files"/> or a directory. None by default. May not
+    /// hold null, an empty path, or a match destination that is empty or holds a comma; every other refusal is <c>surl</c>'s.
+    /// </summary>
+    public IList<SurlCompressionDictionary> CompressionDictionaries { get; } = [];
+
+    /// <summary>
     /// The test's own protocol servers (ADR-0124, decision 2), each served on every listen URL in
     /// <see cref="ListenUrls"/> that names its scheme, written <c>scheme://host:port</c> with the port (0 for an
     /// ephemeral one); none by default. Add only: a scheme an original or extended server claims, turned on or not,

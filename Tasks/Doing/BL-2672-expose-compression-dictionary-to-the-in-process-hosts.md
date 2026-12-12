@@ -22,14 +22,16 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] `start_server` gains no field: the option goes through its existing `arguments` (ADR-0214 decision 9), so `Surl.Mcp.UnitLibrary` is not changed.
-- [ ] The member (``CompressionDictionaries``) exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.CompressionDictionary.cs`, with `Files` holding a dictionary and a page, gets `Use-As-Dictionary` on the dictionary and a `dcz` page for a request naming the dictionary's hash.
-- [ ] A test in `StartServerToolTests.cs` starts a server with the option in `arguments`, and `get_exchanges` shows `Use-As-Dictionary`.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the member.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] `start_server` gains no field: the option goes through its existing `arguments` (ADR-0214 decision 9), so `Surl.Mcp.UnitLibrary` is not changed.
+- [x] The member (``CompressionDictionaries``) exists with an XML doc comment, and it is composed as the option (a test in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.CompressionDictionary.cs`, with `Files` holding a dictionary and a page, gets `Use-As-Dictionary` on the dictionary and a `dcz` page for a request naming the dictionary's hash.
+- [x] A test in `StartServerToolTests.cs` starts a server with the option in `arguments`, and `get_exchanges` shows `Use-As-Dictionary`.
+- [x] `Application/Surl.Api/CLAUDE.md` names the member.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
+
+Surl.Api measured 2026-12-12: 100% line, 100% branch, 0 failing members (427). No other library touched; Surl.Mcp.UnitLibrary unchanged. RFC 9842 read raw: section 2.2 (Available-Dictionary), section 5 (dcz header).
 
 ## Log
 
