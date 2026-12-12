@@ -124,6 +124,7 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
             typeof(TunnelSessionEvent),
             typeof(MasqueTunnelEvent),
             typeof(ObliviousDnsEvent),
+            typeof(ObliviousRequestEvent),
         }
         .Select(type => KindNameOf(type.Name))
         .Order(StringComparer.Ordinal)

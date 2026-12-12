@@ -22,8 +22,11 @@ What is here so far is the handshake (BL-2706), transport data, cookies and sess
   packet is a keepalive: it confirms the key and is not handed on. The first authenticated message confirms a session's key and publishes a
   `TunnelSessionEvent` (`established`, or `rekeyed` when it replaces a confirmed session, which stays as the previous one); confirming drops the
   client's older sessions (`ended`). `SendPacketAsync` pads, seals and sends on the flow of the session's last authenticated datagram.
-  A session is forgotten at `REJECT_AFTER_TIME` (180 s) on the injected clock, swept whenever a datagram arrives or a packet is sent; no timer runs.
-  Not here yet: the passive keepalive (a keepalive 10 s after receiving data with nothing to send) and the `refuse-login` fault's
+  A session is forgotten at `REJECT_AFTER_TIME` (180 s) on the injected clock, swept whenever a datagram arrives or a packet is sent.
+  The one timer is the passive keepalive (BL-2842, whitepaper section 6.5, KEEPALIVE_TIMEOUT 10 s): a data message (not an empty one) arms a timer on the exchange's TimeProvider unless one runs;
+  any packet actually sent cancels it; when it fires with nothing sent, SendKeepaliveAsync sends one empty transport message on the session's flow (counted in the TunnelSessionEvent's PacketsSent, no event of its own). It is not
+  resent until data arrives again, and WireGuardSession.End (session removed, expired, evicted or EndSessions) disposes it, so none outlives the tunnel.
+  Not here yet: the `refuse-login` fault's
   `mode=cookie` (`FaultRule` has no `mode` yet).
 - Faults on transport data (BL-2711): `ReceiveTransportAsync` and `SendPacketAsync` ask the fault plan at `FaultStage.Command` with the command
   `receive` or `send` (`WireGuardProtocolServer.ReceiveCommand`, `SendCommand`) through `CommandStageFaults`: a `delay` rule holds the datagram on
@@ -34,8 +37,8 @@ What is here so far is the handshake (BL-2706), transport data, cookies and sess
   endpoint's `ITunnelPacketSink` (a packet goes to the client whose address is the destination, else to the first client with no address; a send is
   started and not awaited, and a failed send is a lost packet that TCP retransmission recovers). `Listeners` is a `TunnelListenerFactory`
   (`IListenerFactory`) that binds TCP ports on the tunnel address - a listen URL whose host is that address; port 0 takes the next free port from 49152 -
-  and hands each connection out as an `IConnection` whose remote end point is the client's inner address and port. Datagram listeners are refused until UDP
-  inside the tunnel is built. `DisposeAsync` resets every tunnel connection (the client sees RST), then `EndSessions` publishes each confirmed session as
+  and hands each connection out as an `IConnection` whose remote end point is the client's inner address and port. Datagram listeners (BL-2790, `StartDatagramListenerAsync`) bind UDP ports the same way (a port space of their own) and hand out one flow per inner address and port, whose remote end point is the client's inner address and port; `DisposeAsync` ends every flow too (reads and sends throw `ObjectDisposedException`). A datagram too long for one unfragmented IP packet is an `IOException` on send.
+  `DisposeAsync` resets every tunnel connection (the client sees RST), then `EndSessions` publishes each confirmed session as
   ended. Two clients that both may use any address share replies: the first configured gets them. The composition (BL-2713) registers the server and applies
   the by-address rule.
 - Cookies (type 3, whitepaper 5.4.7): more than 16 initiations taken in a second on the clock (`WireGuardLoadMeter`) puts the peer under load;
@@ -44,3 +47,5 @@ What is here so far is the handshake (BL-2706), transport data, cookies and sess
 
 This library references `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.TunnelIp.UnitLibrary`, `Surl.Cryptography.Blake2s.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary`,
 `Surl.Cryptography.Poly1305.UnitLibrary` and `Surl.Cryptography.Noise.UnitLibrary` - never another protocol server. It constructs no socket; datagrams come from the listener seam.
+
+- TLS inside the tunnel (BL-2792, ADR-0219 decision 5): `WireGuardTunnel` takes an optional `ITlsStreamUpgrader` (the composition passes `Surl.Networking`'s `TlsStreamUpgrader` over the same `ServerTlsSettings` the socket listeners use) and `TunnelListenerFactory` gives it, with the listen URL, to each TCP port it binds, so an `https`, `ftps` or `imaps` listen URL on the tunnel address upgrades its connections as a socket listener does. With none, an upgrade throws `NotSupportedException`. `WireGuardTunnelTlsTests` fetch a page over a real TLS handshake through the tunnel.

@@ -3,7 +3,7 @@
 An extended server (ADR-0083, ADR-0210 kind C): the MASQUE proxy of ADR-0216, over HTTP/3. Upstream curl has no
 MASQUE option, so it is judged by RFC 9298 (CONNECT-UDP), RFC 9297 (HTTP Datagrams and the Capsule Protocol), RFC 9220
 (extended CONNECT), RFC 9221 (QUIC DATAGRAM) and RFC 9209 (`Proxy-Status`), never by the Curl port, and its unit tests
-replay bytes written from those specifications. `SURL_EXTENSIONS=0` turns it off (when registered, BL-2690).
+replay bytes written from those specifications. `SURL_EXTENSIONS=0` turns it off.
 
 It references `Surl.Protocol.Abstractions`, `Surl.Http3` and `Surl.Quic`, and no other protocol server;
 `ProtocolIsolationTests` allows it those three and `Surl.TunnelIp` (for CONNECT-IP, BL-2689). It constructs no socket:
@@ -12,7 +12,7 @@ the outbound UDP flow comes from `IUdpOriginConnector` (BL-2685), which also app
 CONNECT-IP (BL-2689, RFC 9484, ADR-0216 decision 5) is `MasqueConnectIpHandler` and `MasqueIpTunnel`, beside the CONNECT-UDP
 files below: after `200` the tunnel writes `ADDRESS_ASSIGN` (`MasqueIpSettings.ClientAddress`, default `10.78.0.2`, prefix 32)
 and `ROUTE_ADVERTISEMENT` (`MasqueIpScope`: the allowed ranges narrowed to the request's `target` prefix or address and
-`ipproto`; IPv6 targets and names are refused, `502`, until BL-2799 and a resolver). An `ADDRESS_REQUEST` is answered per
+`ipproto`; IPv6 targets are refused, `502`, unless the tunnel carries IPv6 (below); names are refused until a resolver exists). An `ADDRESS_REQUEST` is answered per
 request ID (the first IPv4 request for no address or the assigned one is granted, every other gets `0.0.0.0/32` or `::/128`,
 RFC 9484 section 4.7.2); a malformed one, or one with no address, resets the stream `H3_MESSAGE_ERROR`. IPv4 packets (context ID
 0): UDP is relayed through `IUdpOriginConnector`, one flow per (source port, destination, destination port), at most 64, idle
@@ -21,6 +21,20 @@ wrong source are dropped; the rest get ICMP destination unreachable (13 outside 
 TCP; 2 for another protocol; 3 for UDP to the proxy; 1 for an unreachable one) or time exceeded (TTL 0 or 1). The packet codecs
 are `Surl.TunnelIp`'s; the ICMP error messages are `MasqueIcmpErrors`'. The routes are `MasqueIpSettings.AllowedRanges` until
 BL-2797 and the composition derive them from the allowed-target rule.
+
+IPv6 in CONNECT-IP (BL-2799, RFC 9484 sections 4.7 and 6, RFC 8200, RFC 4443) is on only when `MasqueIpSettings.IsIpv6Enabled`: it has
+`ProxyAddressV6` and `ClientAddressV6` (`MasqueIpSettings.DefaultWithIpv6` is `fd78::1`, `fd78::2` and `::1/128` also allowed; `Default`
+has none, so a tunnel carries no IPv6 and an IPv6 packet is dropped, as before BL-2799). Then the first `ADDRESS_ASSIGN` carries both
+addresses (request ID 0, prefix 32 and 128), `ROUTE_ADVERTISEMENT` lists the IPv4 ranges then the IPv6 ones (`MasqueIpScope.Ranges6`; an IPv6
+`target` narrows only the IPv6 side, an IPv4 one only the IPv4 side), and one `ADDRESS_REQUEST` of each version is granted when it asks for no
+address or the assigned one. An IPv6 packet is chosen by its version nibble and read by `Surl.TunnelIp`'s `Ipv6PacketReader`: malformed, with any
+extension header, or from another source it is dropped. UDP (checksum required, RFC 8200 section 8.1) shares the flow table, the 64-flow limit
+and the 120 s idle timeout with IPv4 and returns as an IPv6 UDP packet from the destination; ICMPv6 echo to the proxy is answered, and the
+errors are `Icmpv6Messages`' (from the proxy address, quoting the packet to 1280 bytes in all): destination unreachable code 1 outside the
+scope, for TCP, a 65th flow or a refused destination, code 3 for an unreachable one, code 4 for UDP to the proxy; time exceeded for hop limit 0 or
+1; parameter problem code 1 pointing at byte 6 for another next header (RFC 8200 section 4). ICMPv6 to another address and every packet to a
+multicast address are dropped without an answer (RFC 4443 section 2.4 (e.3)). The datagrams are the same ones `MasqueFaultingTunnelStream` asks
+the fault plan about, so a `receive` or `send` rule applies to IPv6 as to IPv4.
 
 The server a composition registers (BL-2850, ADR-0216 decision 1) is `MasqueProtocolServer` (scheme `masque`) with its
 certificate record `MasqueServerCertificate`, as `WebTransportProtocolServer` and its certificate are for WebTransport. It
@@ -41,7 +55,7 @@ What is here (BL-2688, CONNECT-UDP):
   `403` for a refusal, NTLM and Negotiate never judged or offered); (3) `404` for a path outside both templates, `400` for a
   malformed variable (or the `ip` template on `connect-udp`), `405` with `allow: CONNECT` for another method. Then the handler
   asks the seam: `403`, `502` or `504` by `OriginConnectionFailure`. Steps 3 and 5 carry `proxy-status: surl; error=<type>`
-  (`MasqueProxyStatus`); no refusal has a body. Step 4, the fault plan, is BL-2796's.
+  (`MasqueProxyStatus`); no refusal has a body. Step 4, the fault plan, is `MasqueConnectFaults` and `MasqueFaultingTunnelStream` (BL-2796).
 - `MasqueUriTemplates` - RFC 9298 section 2's template under the listen path, variables percent-decoded once.
 - `MasqueConnectUdpHandler` - answers `200` with `capsule-protocol: ?1`, relays with a `MasqueUdpTunnel`, ends the stream with
   FIN, and publishes `MasqueTunnelEvent` `refused` (no flow opened), `opened` (after the `200`) and `closed` (with the counters).
@@ -54,3 +68,14 @@ What is here (BL-2688, CONNECT-UDP):
 `Surl.Extended.Protocol.Masque.UnitTests` drives the server over `Surl.Http3.UnitTests`' in-memory HTTP/3 test client, compiled in
 by link, with `UnitTestMasque` writing the client's side. Its QUIC runs on the system clock and the server's `ExchangeContext` on a
 `ManualTimeProvider`, so moving the clock by 120 s never touches QUIC's own timers.
+
+Faults (BL-2796, ADR-0216 decision 6 item 4), scheme `masque`, both tunnels. `MasqueConnectFaults` asks the plan once per
+`CONNECT` after the login and path checks and before the seam: a `refuse-login` rule at the login point (account scoped) answers
+`407`; at the command point (`stage=command`, command `CONNECT`, path the request's path) `error` answers its status 400-599 and
+optional text (a body only when text is given), `delay` holds the answer on the injected clock, `drop` resets the request stream
+`H3_REQUEST_REJECTED`; any other kind or an unusable reply is noted and the request is served as usual. A refused CONNECT is a
+`MasqueTunnelEvent` `refused`. `MasqueFaultingTunnelStream` wraps the session's stream and asks the plan at each HTTP Datagram
+(also a `DATAGRAM` capsule) with command `receive` (from the client) or `send` (to the client): `delay` holds it, `drop`
+discards it, each publishing `FaultAppliedEvent`. So ADR-0216's `mode=connect` is `command=CONNECT` and a datagram rule is
+`command=receive` or `command=send`; `every=` is not a fault key, only `times=` is. Rules need `stage=command` (the default
+stage of delay and drop, `accept`, is the engine's).

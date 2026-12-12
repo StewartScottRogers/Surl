@@ -33,7 +33,7 @@ public sealed class ListenerStatusLine(TextWriter writer)
     public static string FormatBoundListenUrl(ListenUrl listenUrl)
     {
         ArgumentNullException.ThrowIfNull(listenUrl);
-        var boundPort = listenUrl.UnixSocket is null ? listenUrl.BoundPort : listenUrl.Port;
+        var boundPort = listenUrl.UnixSocket is null && listenUrl.NamedPipe is null ? listenUrl.BoundPort : listenUrl.Port;
         if (boundPort is null)
         {
             throw new ArgumentException("The listen URL has not been bound yet.", nameof(listenUrl));
@@ -53,13 +53,19 @@ public sealed class ListenerStatusLine(TextWriter writer)
     /// <returns>
     /// <c>Listening on </c> and <see cref="FormatBoundListenUrl"/>'s text, and for a listen URL on a
     /// Unix domain socket <c> over </c> and the socket in curl's own words
-    /// (<c>Listening on http://localhost:80/ over unix:///tmp/surl.sock</c>, ADR-0094, decision 6).
+    /// (<c>Listening on http://localhost:80/ over unix:///tmp/surl.sock</c>, ADR-0094, decision 6), and for one on
+    /// a Windows named pipe <c> over npipe:////./pipe/&lt;name&gt;</c> (ADR-0217, decision 7).
     /// </returns>
     /// <exception cref="ArgumentException"><paramref name="listenUrl"/> is on TCP and has no bound port yet.</exception>
     public static string Format(ListenUrl listenUrl)
     {
         var line = "Listening on " + FormatBoundListenUrl(listenUrl);
-        return listenUrl.UnixSocket is { } unixSocket ? line + " over " + unixSocket.UnixUrl : line;
+        if (listenUrl.UnixSocket is { } unixSocket)
+        {
+            return line + " over " + unixSocket.UnixUrl;
+        }
+
+        return listenUrl.NamedPipe is { } namedPipe ? line + " over " + namedPipe.NamedPipeUrl : line;
     }
 
     /// <summary>

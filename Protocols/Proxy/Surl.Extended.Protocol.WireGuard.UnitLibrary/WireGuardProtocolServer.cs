@@ -11,7 +11,7 @@ namespace Surl.Extended.Protocol.WireGuard;
 /// a <see cref="LoginJudgedEvent"/>. Under load (more than 16 initiations a second on the injected clock) an initiation without
 /// a right <c>mac2</c> gets a type 3 cookie reply instead. Type 4 transport data opens under the session's key, passes the
 /// replay window, confirms the key on its first message and hands its packet to the <see cref="IWireGuardPacketSink"/>; a session
-/// is forgotten at <c>REJECT_AFTER_TIME</c> on the injected clock. It is the datagram server of the <c>wireguard</c> scheme.
+/// is forgotten at <c>REJECT_AFTER_TIME</c> on the injected clock, and data with nothing sent back for <c>KEEPALIVE_TIMEOUT</c> (10 s, section 6.5) is answered by an empty keepalive. It is the datagram server of the <c>wireguard</c> scheme.
 /// </summary>
 public sealed class WireGuardProtocolServer : IDatagramProtocolServer
 {
@@ -292,6 +292,7 @@ public sealed class WireGuardProtocolServer : IDatagramProtocolServer
             return WireGuardTransportOutcome.KeepaliveReceived;
         }
 
+        session.ArmKeepalive(context.TimeProvider, WireGuardLimits.KeepaliveTimeout, () => _ = SendKeepaliveAsync(session));
         await sink.ReceivePacketAsync(session.PeerPublicKey, packet, context.CancellationToken).ConfigureAwait(false);
 
         return WireGuardTransportOutcome.Delivered;
@@ -326,10 +327,31 @@ public sealed class WireGuardProtocolServer : IDatagramProtocolServer
             return WireGuardSendOutcome.DroppedByFault;
         }
 
+        session.CancelKeepalive();
         byte[] sealedPacket = WireGuardAead.Seal(session.TransportKeys.SendKey, counter, WireGuardPacketPadding.Pad(packet.Span), []);
         await path.Flow.SendAsync(WireGuardMessages.BuildTransport(session.RemoteIndex, counter, sealedPacket), cancellationToken).ConfigureAwait(false);
 
         return WireGuardSendOutcome.Sent;
+    }
+
+    /// <summary>
+    /// Sends the passive keepalive (whitepaper section 6.5) when the timer ran out with nothing sent since the data arrived. A send that fails is a
+    /// lost keepalive, which the next data message makes up for, so it is not raised.
+    /// </summary>
+    internal async Task SendKeepaliveAsync(WireGuardSession session)
+    {
+        if (!session.CancelKeepalive())
+        {
+            return;
+        }
+
+        try
+        {
+            await SendPacketAsync(session.PeerPublicKey, ReadOnlyMemory<byte>.Empty, session.ReplyPath.Context.CancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     /// <summary>

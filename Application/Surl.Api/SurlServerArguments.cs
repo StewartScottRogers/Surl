@@ -200,6 +200,7 @@ internal static class SurlServerArguments
         AddFlag(arguments, options.ServeDotFiles, "--serve-dot-files");
         AddAuthentication(arguments, options);
         AddTls(arguments, options);
+        AddValue(arguments, options.NamedPipe, "--named-pipe");
         AddValue(arguments, options.ControlListenUrl, "--control");
         AddValue(arguments, options.ControlTokenFile, "--control-token-file");
         AddLimits(arguments, options);
@@ -310,6 +311,7 @@ internal static class SurlServerArguments
         AddValue(arguments, options.OAuth2TokenPath, "--oauth2-token-path");
         AddValue(arguments, options.OAuth2TokenLifetime is { } lifetime ? WholeSeconds(lifetime) : null, "--oauth2-token-lifetime");
         AddFlag(arguments, options.OAuth2AllowPlainHttp, "--oauth2-allow-http");
+        OAuth2OpenIdArguments.Add(arguments, options);
     }
 
     private static string WholeSeconds(TimeSpan duration) =>
@@ -328,6 +330,8 @@ internal static class SurlServerArguments
         {
             throw new ArgumentException("OAuth2TokenLifetime must be a whole number of seconds.", nameof(options));
         }
+
+        OAuth2OpenIdArguments.ThrowIfMisused(options);
     }
 
     private static void AddAuthentication(List<string> arguments, SurlServerOptions options)

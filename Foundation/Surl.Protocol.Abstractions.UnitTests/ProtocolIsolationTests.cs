@@ -34,6 +34,7 @@ public sealed class ProtocolIsolationTests
     private const string Ripemd160 = "Surl.Cryptography.Ripemd160.UnitLibrary";
     private const string Sm2 = "Surl.Cryptography.Sm2.UnitLibrary";
     private const string Srp = "Surl.Cryptography.Srp.UnitLibrary";
+    private const string Voprf = "Surl.Cryptography.Voprf.UnitLibrary";
     private const string Dpop = "Surl.Dpop.UnitLibrary";
     private const string Dtls = "Surl.Dtls.UnitLibrary";
     private const string Hpack = "Surl.Hpack.UnitLibrary";
@@ -52,6 +53,7 @@ public sealed class ProtocolIsolationTests
     private const string ObliviousHttp = "Surl.ObliviousHttp.UnitLibrary";
     private const string OpenIdProvider = "Surl.OpenIdProvider.UnitLibrary";
     private const string Otlp = "Surl.Otlp.UnitLibrary";
+    private const string PrivacyPass = "Surl.PrivacyPass.UnitLibrary";
     private const string Qpack = "Surl.Qpack.UnitLibrary";
     private const string Quic = "Surl.Quic.UnitLibrary";
     private const string Socks = "Surl.Protocol.Socks.UnitLibrary";
@@ -102,6 +104,7 @@ public sealed class ProtocolIsolationTests
         [Ripemd160] = [],
         [Sm2] = [],
         [Srp] = [],
+        [Voprf] = [],
         [Dpop] = [Jose],
         [Dtls] = [Abstractions, Curve25519],
         [Hpack] = [],
@@ -115,9 +118,10 @@ public sealed class ProtocolIsolationTests
         [MailStore] = [Abstractions, Content],
         [McpServing] = [],
         [MessageBus] = [Abstractions, Content],
-        [ObliviousHttp] = [],
+        [ObliviousHttp] = [Hpke],
         [OpenIdProvider] = [Abstractions, HttpMessage, HttpServing, Jose],
         [Otlp] = [Abstractions],
+        [PrivacyPass] = [BlindRsa],
         [Qpack] = [Hpack],
         [Quic] = [Abstractions, Tls13, ChaCha20, Poly1305],
         [Tls13] = [ChaCha20, Curve25519, Curve448, MlKem, Poly1305, Sm2],
@@ -325,6 +329,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Ripemd160)]
     [DataRow(Sm2)]
     [DataRow(Srp)]
+    [DataRow(Voprf)]
     [DataRow(Dpop)]
     [DataRow(Dtls)]
     [DataRow(Hpack)]
@@ -340,6 +345,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(MessageBus)]
     [DataRow(ObliviousHttp)]
     [DataRow(OpenIdProvider)]
+    [DataRow(PrivacyPass)]
     [DataRow(Qpack)]
     [DataRow(Quic)]
     [DataRow(Tls13)]
@@ -400,6 +406,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(OpenIdProvider, HttpServing)]
     [DataRow(OpenIdProvider, Jose)]
     [DataRow(Otlp, Abstractions)]
+    [DataRow(PrivacyPass, BlindRsa)]
     [DataRow(TunnelIp, Abstractions)]
     [DataRow(WebDav, Abstractions)]
     [DataRow(WebDav, Content)]
@@ -438,6 +445,8 @@ public sealed class ProtocolIsolationTests
     [DataRow(Blake2s, Poly1305)]
     [DataRow(BlindRsa, Abstractions)]
     [DataRow(BlindRsa, Cryptography)]
+    [DataRow(Voprf, Abstractions)]
+    [DataRow(Voprf, Cryptography)]
     [DataRow(Noise, Abstractions)]
     [DataRow(Noise, Hpke)]
     [DataRow(Cast128, Blowfish)]
@@ -472,6 +481,10 @@ public sealed class ProtocolIsolationTests
     [DataRow(Otlp, Content)]
     [DataRow(Otlp, "Surl.Protocol.Http.UnitLibrary")]
     [DataRow(Otlp, "Surl.Networking.UnitLibrary")]
+    [DataRow(PrivacyPass, Abstractions)]
+    [DataRow(PrivacyPass, Content)]
+    [DataRow(PrivacyPass, Cryptography)]
+    [DataRow(PrivacyPass, "Surl.Protocol.Http.UnitLibrary")]
     [DataRow(TunnelIp, Content)]
     [DataRow(TunnelIp, "Surl.Protocol.Http.UnitLibrary")]
     [DataRow(TunnelIp, "Surl.Networking.UnitLibrary")]

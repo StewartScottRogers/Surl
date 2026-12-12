@@ -9,6 +9,7 @@ using Surl.Extended.Protocol.DnsQuery;
 using Surl.Extended.Protocol.GoogleCloudStorage;
 using Surl.Extended.Protocol.Grpc;
 using Surl.Extended.Protocol.Kafka;
+using Surl.Extended.Protocol.Masque;
 using Surl.Extended.Protocol.McpServer;
 using Surl.Extended.Protocol.Mqtt5;
 using Surl.Extended.Protocol.Nats;
@@ -102,7 +103,7 @@ public static class ExtendedProtocolServers
     /// accounts allowed on <c>webtransport</c>. It reads the certificate from
     /// <see cref="ComposedProtocolServices.QuicCertificate"/>, which the TLS composition fills because a
     /// <c>webtransport</c> listen URL needs a certificate (<c>--cert</c> or <c>--self-signed</c>), under TLS-SRP too.
-    /// The STOMP broker answers <c>stomp</c> over the one message bus the MQTT server shares, judging logins by the policy over the accounts allowed on <c>stomp</c>, with <c>--idle-timeout</c>; <c>stomps</c> is TLS from the first byte through <see cref="TlsSchemes"/> and an <c>ImplicitTls</c> entry.
+    /// The MASQUE proxy answers <c>masque</c> over QUIC and HTTP/3 on UDP, relaying CONNECT-UDP (RFC 9298) and CONNECT-IP (RFC 9484) to the origins\r\n    /// the allowed-target rule admits (loopback unless <c>--proxy-allow-origin</c> widens it), judging each request by the proxy's accounts\r\n    /// (<c>-U</c>, <c>--proxy-user-file</c>). It reads the certificate from <see cref="ComposedProtocolServices.QuicCertificate"/> as WebTransport does, so a\r\n    /// <c>masque</c> listen URL needs <c>--cert</c> or <c>--self-signed</c>, under TLS-SRP too.\r\n    /// The STOMP broker answers <c>stomp</c> over the one message bus the MQTT server shares, judging logins by the policy over the accounts allowed on <c>stomp</c>, with <c>--idle-timeout</c>; <c>stomps</c> is TLS from the first byte through <see cref="TlsSchemes"/> and an <c>ImplicitTls</c> entry.
     /// The XMPP server answers <c>xmpp</c> (STARTTLS offered when a TLS upgrade is available, with a certificate or
     /// under TLS-SRP, and then required unless <c>--allow-plaintext-auth</c>), serving the listen URL host and every <c>--mail-domain</c>, and <c>xmpps</c>, the same server
     /// over a connection TLS from the first byte (XEP-0368, ALPN <c>xmpp-client</c>), judging logins by the policy over the accounts allowed on <c>xmpp</c>.
@@ -143,6 +144,15 @@ public static class ExtendedProtocolServers
         new([GrpcProtocolServer.PlainScheme, GrpcProtocolServer.TlsScheme], services => new GrpcProtocolServer(
             services.AuthenticationPolicyFor(GrpcProtocolServer.PlainScheme))),
         new(["kafka", "kafkas"], ComposeKafkaBroker),
+        // The MASQUE proxy (ADR-0216, BL-2690) over QUIC and HTTP/3 on UDP, judging Proxy-Authorization by the proxy's policy (-U and
+        // --proxy-user-file) and opening its outbound UDP flows through the one seam, whose allowed-target rule is the HTTP proxy's
+        // and SOCKS's (--proxy-allow-origin). The certificate comes from QuicCertificate, as WebTransport's does. A composition
+        // that offers no UDP seam (nothing is served through it) gets one that connects nowhere.
+        new([MasqueProtocolServer.Scheme], services => new MasqueProtocolServer(
+            services.ProxyAuthenticationPolicy,
+            () => services.QuicCertificate.Certificate is { } certificate ? new MasqueServerCertificate(certificate.Chain, certificate.Key) : null,
+            services.UdpOriginConnector ?? new InMemoryUdpOriginConnector(),
+            services.IdleTimeout)),
         // The MCP server (ADR-0111, BL-978) at /mcp, since an mcp listen URL takes no path; mcps is TLS from the first byte
         // through TlsSchemes with ALPN http/1.1, so the one registration claims both schemes.
         new([McpProtocolServer.PlainScheme, McpProtocolServer.SecureScheme], services => new McpProtocolServer(

@@ -42,3 +42,15 @@ Each request is sent to `http://127.0.0.1:<port>/` with `-sS -X <method>`; `<bod
 | `webdav-propfind-depth1-allprop` | `-H "Depth: 1" -H "Content-Type: application/xml" --data <body>` | `Depth: 1`, `Content-Length: 82`, the body |
 | `webdav-propfind-no-depth` | `-X PROPFIND` | `PROPFIND /`, no `Depth` field |
 | `webdav-options` | `-X OPTIONS` | `OPTIONS /` |
+## OpenID Connect request fixtures (BL-2640)
+
+Recorded the same way on 2026-12-12 from the same pinned build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`); every case exited 0 and the canned answer was `HTTP/1.1 200 OK` with a two-byte JSON body.
+`UpstreamCurlRunsOpenIdConnectFlowsAgainstSurlTests` checks that curl sends these bytes again, with the host and the issued code, device code or refresh token replaced.
+
+| Folder | `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `oidc-authorize-basic` | `-sS -D - -o NUL -u alice:pw <url>/oauth2/authorize?response_type=code&...` | `GET` with the query as given, `Authorization: Basic YWxpY2U6cHc=` |
+| `oidc-code-exchange` | `-sS -d grant_type=authorization_code -d client_id=pub -d code=... -d redirect_uri=... -d code_verifier=...` | `POST /oauth2/token`, form content type, the five fields in order |
+| `oidc-device-authorization` | `-sS -d client_id=pub -d scope=openid <url>/oauth2/device` | `POST /oauth2/device`, body `client_id=pub&scope=openid` |
+| `oidc-device-poll` | `-sS -d grant_type=urn:ietf:params:oauth:grant-type:device_code -d client_id=pub -d device_code=...` | `POST /oauth2/token`; curl does not encode the colons of the grant type |
+| `oidc-refresh` | `-sS -d grant_type=refresh_token -d client_id=pub -d refresh_token=...` | `POST /oauth2/token`, three fields |

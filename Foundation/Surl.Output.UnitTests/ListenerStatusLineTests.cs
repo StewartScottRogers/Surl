@@ -59,6 +59,22 @@ public sealed class ListenerStatusLineTests
     }
 
     [TestMethod]
+    public void Format_NamedPipeListenUrl_NamesThePortAskedForAndThePipeInCurlStyleWords()
+    {
+        var listenUrl = new ListenUrl("http", "localhost", 80) { NamedPipe = new NamedPipeAddress("surl-0123") };
+
+        var line = ListenerStatusLine.Format(listenUrl);
+
+        Assert.AreEqual("Listening on http://localhost:80/ over npipe:////./pipe/surl-0123", line);
+    }
+
+    [TestMethod]
+    public void FormatBoundListenUrl_NamedPipeListenUrl_ReturnsTheUrlWithThePortAskedFor() =>
+        Assert.AreEqual(
+            "http://localhost:8080/",
+            ListenerStatusLine.FormatBoundListenUrl(new ListenUrl("http", "localhost", 8080) { NamedPipe = new NamedPipeAddress("p") }));
+
+    [TestMethod]
     public void FormatBoundListenUrl_UnixSocketListenUrl_ReturnsTheUrlWithThePortAskedFor() =>
         Assert.AreEqual(
             "http://localhost:8080/",

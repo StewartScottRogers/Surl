@@ -24,6 +24,8 @@ internal sealed class WireGuardSession(
     private long packetsSent;
     private long bytesReceived;
     private long bytesSent;
+    private ITimer? keepaliveTimer;
+    private bool isEnded;
 
     /// <summary>The sender index of the peer's response.</summary>
     public uint LocalIndex { get; } = localIndex;
@@ -106,6 +108,47 @@ internal sealed class WireGuardSession(
 
             return true;
         }
+    }
+
+    /// <summary>
+    /// Starts the passive keepalive timer (whitepaper section 6.5) unless it already runs or the session has ended; it fires <paramref name="whenDue"/> once,
+    /// <paramref name="due"/> after now on <paramref name="clock"/>, unless <see cref="CancelKeepalive"/> or <see cref="End"/> comes first.
+    /// </summary>
+    public void ArmKeepalive(TimeProvider clock, TimeSpan due, Action whenDue)
+    {
+        lock (gate)
+        {
+            if (keepaliveTimer is not null || isEnded)
+            {
+                return;
+            }
+
+            keepaliveTimer = clock.CreateTimer(_ => whenDue(), null, due, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    /// <summary>Stops the keepalive timer and says whether it was running (so a timer that fires after a send finds nothing to do).</summary>
+    public bool CancelKeepalive()
+    {
+        lock (gate)
+        {
+            ITimer? running = keepaliveTimer;
+            keepaliveTimer = null;
+            running?.Dispose();
+
+            return running is not null;
+        }
+    }
+
+    /// <summary>Ends the session for good: its keepalive timer stops and none is armed again.</summary>
+    public void End()
+    {
+        lock (gate)
+        {
+            isEnded = true;
+        }
+
+        CancelKeepalive();
     }
 
     /// <summary>The event that says the session is in <paramref name="state"/>, with its counters now.</summary>

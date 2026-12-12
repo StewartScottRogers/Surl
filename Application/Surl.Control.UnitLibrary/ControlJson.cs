@@ -112,6 +112,14 @@ internal sealed record ControlEventJson
 
     public string? TargetPath { get; init; }
 
+    public string? InnerScheme { get; init; }
+
+    public string? Method { get; init; }
+
+    public string? Authority { get; init; }
+
+    public string? Path { get; init; }
+
     public long? Status { get; init; }
 }
 

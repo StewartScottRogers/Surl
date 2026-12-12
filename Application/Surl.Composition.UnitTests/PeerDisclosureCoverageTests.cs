@@ -46,6 +46,7 @@ public sealed class PeerDisclosureCoverageTests
         (["mcp", "mcps"], ["Surl.Extended.Protocol.McpServer.UnitTests"]),
         (["webtransport"], ["Surl.Extended.Protocol.WebTransport.UnitTests"]),
         (["coap", "coaps"], ["Surl.Extended.Protocol.Coap.UnitTests"]),
+        (["masque"], ["Surl.Extended.Protocol.Masque.UnitTests"]),
     ];
 
     /// <summary>Servers with no peer to tell anything to, each with why.</summary>

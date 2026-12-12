@@ -26,6 +26,7 @@ public sealed class ControlEventMemberWriterTests
         new TunnelSessionEvent(8, "wireguard", "a2V5", TunnelSessionEvent.Established, 1, 2, 3, 4),
         new MasqueTunnelEvent(8, MasqueTunnelEvent.ConnectIp, "10.0.0.1 any", MasqueTunnelEvent.Closed, 1, 2, 3, 4),
         new ObliviousDnsEvent(8, ObliviousDnsEvent.Target, "a.test", "A", "NOERROR", "t.test", "/dns-query", 200),
+        new ObliviousRequestEvent(8, "http", "https", "GET", "a.test", "/x", 200),
     ];
 
     private static IEnumerable<Type> ExportedEventTypes() =>

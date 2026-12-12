@@ -120,6 +120,7 @@ public static class AiHelpText
         AiHelpExamplePrecondition.DirectoryExists => "`<path>` is an existing directory",
         AiHelpExamplePrecondition.DataDirectoryHeldByAnotherSurl => "another surl is serving `<path>` with `--directory`",
         AiHelpExamplePrecondition.KeytabAndUserFileExist => "`http.keytab` is a keytab holding an AES key for `HTTP/<host>@<REALM>`, and `users.txt` a `--user-file`",
+        AiHelpExamplePrecondition.ControlTokenFileExists => "`token.txt` is a `--control-token-file`",
         _ => null,
     };
 

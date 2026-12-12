@@ -16,6 +16,7 @@ namespace Surl.Cli;
 /// <item><c>grpc</c>, <c>signalr</c>, <c>socketio</c>, <c>mcp</c> 80: HTTP (RFC 9110 section 4.2.1); each rides HTTP without TLS.</item>
 /// <item><c>grpcs</c>, <c>signalrs</c>, <c>socketios</c>, <c>mcps</c> 443: HTTPS (RFC 9110 section 4.2.2).</item>
 /// <item><c>webtransport</c> 443: HTTPS over HTTP/3 (draft-ietf-webtrans-http3, RFC 9114).</item>
+/// <item><c>masque</c> 443: HTTPS over HTTP/3, the port RFC 9298 section 2 gives its URI template (<c>https://$PROXY_HOST:$PROXY_PORT/...</c>, the HTTPS default); RFC 9114.</item>
 /// <item><c>coap</c> 5683: RFC 7252 section 6.1, IANA <c>coap</c>.</item>
 /// <item><c>coaps</c> 5684: RFC 7252 section 6.2, IANA <c>coaps</c>.</item>
 /// <item><c>dns</c> 53: RFC 1035 section 4.2, IANA <c>domain</c>.</item>
@@ -58,6 +59,7 @@ public static class ExtendedSchemeDefaultPorts
         ["grpcs"] = Https,
         ["kafka"] = 9092,
         ["kafkas"] = 9093,
+        ["masque"] = Https,
         ["mcp"] = Http,
         ["mcps"] = Https,
         ["mqtt5"] = 1883,

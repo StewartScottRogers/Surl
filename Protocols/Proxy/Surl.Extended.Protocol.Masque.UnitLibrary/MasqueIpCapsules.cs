@@ -54,7 +54,7 @@ internal static class MasqueIpCapsules
         return new Http3Capsule(AddressAssignType, [.. value]);
     }
 
-    /// <summary>Writes a <c>ROUTE_ADVERTISEMENT</c> of IPv4 ranges, all for one IP protocol.</summary>
+    /// <summary>Writes a <c>ROUTE_ADVERTISEMENT</c> of the IPv4 ranges and then the IPv6 ranges (RFC 9484 section 4.7.3 sorts by IP version), all for one IP protocol.</summary>
     /// <param name="scope">The scope whose ranges and protocol are listed.</param>
     /// <returns>The capsule.</returns>
     public static Http3Capsule RouteAdvertisement(MasqueIpScope scope)
@@ -65,6 +65,14 @@ internal static class MasqueIpCapsules
             value.Add(Ipv4Version);
             value.AddRange(MasqueIpAddressNumber.Bytes(start));
             value.AddRange(MasqueIpAddressNumber.Bytes(end));
+            value.Add(scope.IpProtocol);
+        }
+
+        foreach (var (start, end) in scope.Ranges6)
+        {
+            value.Add(Ipv6Version);
+            value.AddRange(MasqueIpAddressNumber.Bytes6(start));
+            value.AddRange(MasqueIpAddressNumber.Bytes6(end));
             value.Add(scope.IpProtocol);
         }
 

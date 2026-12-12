@@ -28,10 +28,11 @@ internal sealed class HttpConnectionBytesRedactor : ISentBytesRedactor
     /// Creates the redactor of one connection.
     /// </summary>
     /// <param name="claimsTarget">Says whether a request target is of a path whose bodies are withheld both ways (ADR-0182, amendment 38); <see langword="null"/> for none.</param>
-    public HttpConnectionBytesRedactor(Func<string, bool>? claimsTarget = null)
+    /// <param name="additionalSecretFieldNames">Fields whose whole value is masked, such as <c>DPoP</c> (ADR-0182 as amended by ADR-0223); <see langword="null"/> for none.</param>
+    public HttpConnectionBytesRedactor(Func<string, bool>? claimsTarget = null, IEnumerable<string>? additionalSecretFieldNames = null)
     {
-        http1 = new HttpRequestHeadBytesRedactor(null, claimsTarget);
-        http2 = new Http2RequestBytesRedactor([], claimsTarget);
+        http1 = new HttpRequestHeadBytesRedactor(additionalSecretFieldNames, claimsTarget);
+        http2 = new Http2RequestBytesRedactor(additionalSecretFieldNames ?? [], claimsTarget);
     }
 
     /// <inheritdoc />

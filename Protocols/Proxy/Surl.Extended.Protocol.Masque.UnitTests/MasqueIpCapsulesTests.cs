@@ -33,6 +33,23 @@ public sealed class MasqueIpCapsulesTests
     }
 
     [TestMethod]
+    public void RouteAdvertisement_Ipv4RangesThenIpv6Ranges_WriteEachWithItsVersionAndLength()
+    {
+        var settings = MasqueIpSettings.DefaultWithIpv6 with { AllowedRanges = [(IPAddress.Parse("2001:db8::"), 32), (IPAddress.IPv6Loopback, 128), (IPAddress.Parse("127.0.0.0"), 8)] };
+        var scope = MasqueIpScope.TryCreate("*", 17, settings, out _)!;
+
+        var capsule = MasqueIpCapsules.RouteAdvertisement(scope);
+
+        Assert.AreEqual(3UL, capsule.Type);
+        Assert.AreEqual(
+            "04" + "7F000000" + "7FFFFFFF" + "11"
+            + "06" + "00000000000000000000000000000001" + "00000000000000000000000000000001" + "11"
+            + "06" + "20010DB8000000000000000000000000" + "20010DB8FFFFFFFFFFFFFFFFFFFFFFFF" + "11",
+            Convert.ToHexString(capsule.Value),
+            "RFC 9484 section 4.7.3: IP version, start, end (inclusive) and protocol; IPv4 before IPv6, each ascending.");
+    }
+
+    [TestMethod]
     public void TryReadAddressRequests_TwoRequestsOneOfThemAnIpv6Prefix_ReadsBoth()
     {
         var requests = MasqueIpCapsules.TryReadAddressRequests(Convert.FromHexString("4001" + "04" + "0A000000" + "18" + "02" + "06" + "20010DB8000000000000000000000000" + "20"));

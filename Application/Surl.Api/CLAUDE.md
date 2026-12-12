@@ -137,8 +137,19 @@ measures it by name.
   loosening that warns), composed after `--add-header` and before `--seed`. A null item, a null id or secret, an id with `:` or a
   fractional-second lifetime is an `ArgumentException` whose text names no secret; every other refusal is `surl`'s (which never echoes
   one). `SurlOAuth2Client.ToString` omits the secret, as `SurlAccount.ToString` omits a password. Lifetimes run on `TimeProvider`, so a
-  test advances `ManualTimeProvider` past `OAuth2TokenLifetime` to expire a token. `OAuth2PublicClients` and the OpenID Connect members
-  (ADR-0211 decision 7, BL-2638) wait for their options (BL-2637). `start_server` takes the `--oauth2-*` options in `arguments`, with no new field.
+  test advances `ManualTimeProvider` past `OAuth2TokenLifetime` to expire a token. `start_server` takes the `--oauth2-*` options in `arguments`, with no new field.
+- OpenID Connect (BL-2638, ADR-0211 decisions 4, 7 and 8; `OAuth2OpenIdArguments`): `OAuth2PublicClients` (`IList<string>`, `--oauth2-public-client`),
+  `OAuth2RedirectUris` (`SurlOAuth2RedirectUri(ClientId, Uri)`, `--oauth2-redirect-uri id=uri`), `OAuth2Users`
+  (`SurlOAuth2User(Account, Claims)`, `--oauth2-user account;claim=value`), `OAuth2SigningKey` (PEM text, so a test needs no file),
+  `OAuth2Issuer`, `OAuth2TokenFormat` (`SurlOAuth2TokenFormat?`, `Opaque` or `Jwt`), `OAuth2RefreshLifetime` (`TimeSpan?`, whole seconds),
+  `OAuth2AllowPlainPkce` (a loosening that warns) and `OAuth2Seed` (`long?`, a loosening that warns; not `RandomSeed`), composed after
+  `--oauth2-allow-http`. A PEM is given to the parser as `--oauth2-signing-key surl-api-oauth2-signing-key.pem`, and
+  `ReadStartFileWithSigningKey` wraps the host's start-file reader so that one path is answered from memory (anything else as before; no
+  PEM leaves the reader untouched); the PEM is never in an exception, event or log, and a bad key is `surl`'s `(58)` naming only that path. A null
+  item, an id with `:` (public client) or `=` (redirect URI), an empty account or a `;` or `=` that the grammar would misread, an empty
+  PEM, or a fractional-second refresh lifetime is an `ArgumentException` naming the property; every other refusal is `surl`'s. Tests:
+  `SurlServerTests.OpenIdConnect.cs` (discovery, the code flow with the RFC 7636 Appendix B verifier, a device flow approved with
+  `RunStoreOperationAsync`, a refresh), `StartServerToolTests` in `Surl.Mcp.UnitTests` (the same through `start_server` arguments and `run_store_operation`).
 - WebDAV (BL-2654, ADR-0213): `SurlServerOptions.WebDav` (`bool`, `--webdav`, off by default) lets the HTTP servers answer `OPTIONS` and
   `PROPFIND`; composed after `--list-directories`. It is a loosening that warns on start when `ListDirectories` is off. Writes use the
   existing `AllowUploads`. `start_server` takes `--webdav` in `arguments`, with no new field (`SurlServerTests.WebDav.cs`).
@@ -182,6 +193,11 @@ measures it by name.
   `ArgumentException` naming the rule), reads it with the stand-in reply `500`, and `WithScopeOf`/`Read` put the real
   `reply` back; `ResponseOverrideHook.ToRule` does the same for an `AddOverride` error answer at a custom-scheme
   point (a refusal is a `HookFailedEvent`). Any custom scope in `AdditionalArguments` is refused (`surl`'s reader). `SurlProtocolServer.IsImplicitTls` (BL-2540, ADR-0203) marks each of its listen URLs `IsImplicitTls` in `CustomProtocolServers.Of`; the composition then needs a certificate (58 without) and secures the connection (`SurlServerTests.ProtocolServerImplicitTls.cs`).
+- Named pipe (BL-2839, ADR-0217 decisions 5 and 7): `SurlServerOptions.NamedPipe` (`string?`, composed as `--named-pipe` before `--control`) puts the
+  one listen URL on a Windows pipe; every refusal is `surl`'s (exit 2 for the grammar and the combination, 45 off Windows with
+  `(45) Windows named pipes exist only on Windows`, 45 for a pipe that exists). `BoundUrls` keeps the listen URL (`http://localhost/`) and
+  `SurlServer.BoundNamedPipe` is `\\.\pipe\<name>` with a `*` resolved (null with no pipe), taken from the bound listen URLs. Tests:
+  `SurlServerTests.NamedPipe.cs` (the real pipe is `[OSCondition(OperatingSystems.Windows)]`, the off-Windows refusal its excluded twin).
 - Control endpoint (BL-1176, ADR-0124 decision 7): `ControlListenUrl` and `ControlTokenFile` are composed as `--control` and `--control-token-file` (so every refusal is `surl`'s, a `SurlServerStartException`); `SurlServer.ControlUrl` is `ComposedServing.ControlListenUrl` once bound, null without them. The token file is read through `ReadStartFile`.
 - `SurlServerHostSeams.ReadStartFile` is handed to the composition's `ReadStartFile`, so tests
   give the files it reads in memory (`ApiTestSeams.StartFiles`), the `--user-file`, `--hostkey`,
@@ -208,4 +224,11 @@ seams and bind real loopback sockets; they are fast tests, not `Integration`
 `SurlServerTests.SelfSignedCertificate.cs` and `SurlServerTests.cs` also call it).
 
 A test that needs an extended server (STOMP) sets `AreExtensionsTurnedOn = true` on its options, which overrides the seams' `SURL_EXTENSIONS=0`. The STOMP broker refuses a CONNECT without `login`/`passcode` when no policy loosens it, so such a test seeds an account (`StoreOptions`) and logs in as it; a queue exists for `Messages.EnqueueAsync` only after a client SENDs or SUBSCRIBEs to `/queue/<name>`.
+
+The MASQUE proxy (BL-2691, ADR-0216 decision 7) is the extended scheme `masque`: a listen URL `masque://127.0.0.1:0/` with
+`AreExtensionsTurnedOn = true` and `SelfSigned` (or `CertificateFile` and `KeyFile`; none is exit 58, `CertificateProblem`). It adds no
+`SurlServerOptions` member yet: its login (`-U`, `--proxy-user-file`) and its relay targets (`--proxy-allow-origin`, loopback only
+without it) go in `AdditionalArguments`, and `--masque-address` and `--masque-client-address` become `MasqueAddress` and
+`MasqueClientAddress` with BL-2797. `FakeListenerFactory`'s datagram listener never delivers a flow, so `SurlServerTests.Masque.cs`
+proves the start, the bound URL, the refusals and the stop, not a tunnel; a `MasqueTunnelEvent` needs a QUIC client (BL-2801, BL-2866).
 

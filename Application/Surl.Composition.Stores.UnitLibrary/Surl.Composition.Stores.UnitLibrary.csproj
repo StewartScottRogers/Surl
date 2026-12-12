@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\Foundation\Surl.Output.UnitLibrary\Surl.Output.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Control.UnitLibrary\Surl.Control.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Http\Surl.OpenIdProvider.UnitLibrary\Surl.OpenIdProvider.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Protocols\Http\Surl.Otlp.UnitLibrary\Surl.Otlp.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Http\Surl.Protocol.Http.UnitLibrary\Surl.Protocol.Http.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Http\Surl.WebDav.UnitLibrary\Surl.WebDav.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Terminal\Surl.Protocol.Telnet.UnitLibrary\Surl.Protocol.Telnet.UnitLibrary.csproj" />

@@ -125,7 +125,7 @@ public sealed class AiHelpFactsTests
             .ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "allow-uploads", "list-directories", "follow-symlinks", "serve-dot-files", "allow-zone-transfer", "tlsv1.0", "tlsv1.1", "allow-weak-ssh-algorithms", "proxy-allow-origin", "allow-tcp-forwarding", "tcp-forwarding-destination", "oauth2-allow-http", "oauth2-allow-plain-pkce" },
+            new[] { "allow-uploads", "list-directories", "follow-symlinks", "serve-dot-files", "allow-zone-transfer", "tlsv1.0", "tlsv1.1", "allow-weak-ssh-algorithms", "proxy-allow-origin", "allow-tcp-forwarding", "tcp-forwarding-destination", "oauth2-allow-http", "oauth2-allow-plain-pkce", "vm-socket" },
             widening);
     }
 
@@ -198,6 +198,7 @@ public sealed class AiHelpFactsTests
     [DataRow("socks", new[] { "socks4", "socks4a", "socks5", "socks5h" })]
     [DataRow("telnet", new[] { "telnet" })]
     [DataRow("tftp", new[] { "tftp" })]
+    [DataRow("masque", new[] { "masque" })]
     [DataRow("webtransport", new[] { "webtransport" })]
     [DataRow("xmpp", new[] { "xmpp", "xmpps" })]
     public void ProtocolCategory_ClaimsItsSchemes(string name, string[] schemes)
@@ -212,7 +213,7 @@ public sealed class AiHelpFactsTests
     {
         var withSchemes = HelpCategories.All.Where(category => category.Schemes.Count > 0).Select(category => category.Name);
 
-        CollectionAssert.AreEqual(new[] { "amqp", "amqp1", "azure-storage", "coap", "dict", "dns", "ftp", "gopher", "grpc", "gs", "http", "imap", "kafka", "ldap", "mcp", "mqtt", "mqtt5", "nats", "oci", "pop3", "redis", "rtsp", "s3", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "telnet", "tftp", "websocket", "webtransport", "xmpp" }, withSchemes.ToArray());
+        CollectionAssert.AreEqual(new[] { "amqp", "amqp1", "azure-storage", "coap", "dict", "dns", "ftp", "gopher", "grpc", "gs", "http", "imap", "kafka", "ldap", "masque", "mcp", "mqtt", "mqtt5", "nats", "oci", "pop3", "redis", "rtsp", "s3", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "telnet", "tftp", "websocket", "webtransport", "xmpp" }, withSchemes.ToArray());
     }
 
     [TestMethod]

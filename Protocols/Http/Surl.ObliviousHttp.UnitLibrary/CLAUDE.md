@@ -15,5 +15,17 @@ Built so far (BL-2677): Binary HTTP, RFC 9292.
   above U+00FF cannot be written.
 - Field names are checked as HTTP/2 does (RFC 9113 section 8.2.1, which RFC 9292 section 3.6 adopts): lower-case tokens only.
 
-BL-2678 adds the key configuration, HPKE request opening and response sealing (its reference to `Surl.Cryptography.Hpke`).
-Tested with RFC 9292 section 5's figures 8, 9, 11 and 13, copied from the RFC text. No static mutable state.
+Built by BL-2678 (RFC 9458 sections 3 and 4; references `Surl.Cryptography.Hpke` only):
+- `OhttpGatewayKey` is one X25519 key with a key id, advertised with HKDF-SHA256 and both AEADs (Appendix A's shape).
+  `Create` draws the key from an `IOhttpRandom` (label `key`); `WriteKeyCollection` writes `application/ohttp-keys`;
+  `OpenRequest` returns an `OhttpOpenedRequest` with a named `OhttpOpenOutcome` (`UnknownKeyId`, `UnsupportedSuite`,
+  `TruncatedMessage`, `OpenFailed`, `MalformedBinaryHttp`, `TooLarge`), never an exception for a peer's bytes. The encapsulated
+  request is bounded (1 MiB by default) before anything is read, and the Binary HTTP message by `BinaryHttpLimits`.
+- `OhttpResponseSealer` (from an opened request) seals the response with a nonce from `IOhttpRandom` (label `response-nonce`).
+- `OhttpKeyConfigurationCodec` writes and reads one configuration and a collection; it reads DHKEM(X25519) only (Npk is known).
+- `IOhttpRandom`: `CryptographicOhttpRandom` (default) and `SeededOhttpRandom` (HMAC-SHA256 counter mode, one stream per label).
+- `BinaryHttpReader` accepts a known-length request that ends right after its control data (no field section), because RFC 9458
+  Appendix A's request does; RFC 9292 section 3.8 on its face would call that truncated.
+
+Tested with RFC 9292 section 5's figures 8, 9, 11 and 13 and RFC 9458 Appendix A (key configuration, request, response), all
+copied from the RFC text. No static mutable state.

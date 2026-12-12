@@ -20,7 +20,7 @@
   decision 4 (one account set; a Bearer token is an empty-name account's password),
   [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) (limits and fixed error text) and
   [ADR-0010](ADR-0010-the-server-side-tls-contract.md) (TLS through the listener seam).
-- **Amends:** nothing.
+- **Amends:** nothing. Amendment 2 (2026-12-12, BL-2757) amends decisions 0, 3 and 4 for gRPC-Web.
 
 ## Context
 
@@ -387,3 +387,184 @@ cut-off, on its own short deadline, needs neither.
 Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions").
 
 Decision 7 now names `IsWrite: true`: every call is judged as a write, so a server with no account refuses a caller without a login unless `--allow-anonymous` is given. `IsWrite: false` let `HttpAuthenticationSession` proceed anonymously when no account exists, which is ADR-0032 section 4's rule for an HTTP read. gRPC calls are not reads, and ADR-0032 Context items 1 and 2 keep anonymous access to HTTP, Gopher and TFTP only. Code: commit d4d69ab71 (BL-1397).
+
+## Amendment 2: how the server answers gRPC-Web (BL-2757, 2026-12-12)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-12.
+
+**Amends:** decision 0 (`grpc` is HTTP/2 only, ALPN offers only `h2`), decision 3's table (the
+`content-type`, `te` and `:method` rows) and decision 4 (how a call's end is written). Everything
+not named here holds, native `application/grpc` calls included, byte for byte.
+
+**Oracle.** The specification (ADR-0083 decision 1), `doc/PROTOCOL-WEB.md` in grpc/grpc ("gRPC Web";
+below "PROTOCOL-WEB"), downloaded verbatim from `master` on 2026-12-12 (the document carries no
+version, so the date read is the pin). Upstream curl has no gRPC-Web and no `--grpc-web` (curl 8.21.0
+`--help all`, read 2026-12-11, BL-2757); it matters only as a client of this server over HTTP/1.1,
+as `curl -H "content-type: application/grpc-web+proto" --data-binary @frame` posting the frame by
+hand. Every byte the amendment's implementation pins that curl sends (the request line, `Content-Length`,
+`Expect: 100-continue` above curl's threshold in `lib/http.c`) is measured with
+`Record-CurlExchange.ps1` first, not taken from this text. The Curl port's `--grpc-web` client may
+connect in an `Integration` test (BL-2762) and is never proof.
+
+### 10. Content types answered (PROTOCOL-WEB "Content-Type")
+
+- **Served:** `application/grpc-web`, `application/grpc-web+proto`, `application/grpc-web-text` and
+  `application/grpc-web-text+proto`, compared case-insensitively, parameters after `;` ignored. A
+  missing format is `+proto` ("the receiver should assume the default is `+proto`").
+- **Not served:** a `+json`, `+thrift` or other format under either type is decision 3's
+  `UNIMPLEMENTED` `content-type not served`, as a native `application/grpc+json` is: the bytes are
+  gRPC-Web, the codec is not the server's.
+- **The reply's `content-type`** is `application/grpc-web` or `application/grpc-web-text` (text
+  when decision 12 says so), with `+proto` added exactly when the request named it. An error from
+  decision 3 is Trailers-Only and carries the same `content-type`.
+- **No option.** gRPC-Web is answered whenever the request's `content-type` asks for it. Nothing
+  widens what a peer may do (it calls the same four methods through the same authentication,
+  limits and deadlines), so there is nothing to turn on or to warn about, and the configuration
+  model gains no field (ADR-0124's "it only grows", satisfied by growing by nothing).
+
+### 11. Frames and the trailers block (PROTOCOL-WEB "Message framing")
+
+- **Messages** are decision 4's Length-Prefixed-Messages, unchanged (Compressed-Flag 0, a 4-byte
+  big-endian length, the message), and decisions 5, 6 and 8 read requests as they do for a native call.
+- **The trailers frame** ends every call that wrote at least one message and every call that
+  fails after writing one: byte `0x80` (the MSB set, "an uncompressed trailer"; `0x81`, the compressed
+  one, is never sent), a 4-byte big-endian length, then the block. The block is the HTTP/1 header
+  lines of PROTOCOL-WEB ("encoded as a HTTP/1 headers block (without the terminating newline), per
+  RFC 7230 section 3.2"), each line `name: value` ended by `\r\n`, names lower-case, in this order:
+  `grpc-status: <code>\r\n`, then, when the status is not 0 and has a text, `grpc-message: <the
+  percent-encoded text>\r\n` (decision 4's encoding). OK is therefore the 5-byte prefix `80 00 00 00 10` and the 16 bytes of `grpc-status: 0\r\n`, 21 in all.
+  Metadata a native call sends as trailers (`www-authenticate`, decision 7) goes in the block after
+  `grpc-message`, lower-case, in the order the verdict gave it. The trailers frame is the last bytes
+  of the body (PROTOCOL-WEB: "must be the last message of the response").
+- **Trailers-Only** is unchanged from the gRPC protocol, as PROTOCOL-WEB says ("no change to the
+  gRPC protocol spec"): one set of response headers, `200`, `content-type`, `grpc-status`,
+  `grpc-message` and `grpc-accept-encoding`, and an empty body, over HTTP/2 with `END_STREAM` on the
+  `HEADERS` frame and over HTTP/1.1 with `Content-Length: 0`. No trailers frame is written, because no
+  message came first. Every error decision 3 lists is therefore the same answer as a native call's
+  Trailers-Only, with the gRPC-Web `content-type`.
+- **No HTTP trailers.** Over HTTP/2 the response is `HEADERS` (`:status 200`, `content-type`,
+  `grpc-accept-encoding`), `DATA` with the frames, and `END_STREAM` on the last `DATA` (or an empty
+  one). PROTOCOL-WEB: "decouple from HTTP/2 framing", "use EOF (end of body) to close the stream".
+- **`te: trailers` is not required** for gRPC-Web (decision 3's `te` row is skipped): a browser cannot
+  send `te`, and the trailers are in the body, so a proxy dropping HTTP trailers loses nothing.
+  `x-user-agent`, `x-grpc-web` and the other headers a gRPC-Web client sends are metadata, accepted
+  and never echoed (PROTOCOL-WEB "User Agent").
+- **After the trailers frame** over HTTP/2, decision 4's `RST_STREAM` `NO_ERROR` applies; a reply cut
+  off mid-write at shutdown is `RST_STREAM` `CANCEL` as before. Over HTTP/1.1 the body just ends (decision 13).
+
+### 12. `grpc-web-text` is in, both ways (PROTOCOL-WEB "Text-encoded (response) streams")
+
+- **Request.** A `content-type` of `application/grpc-web-text` has a base64 body (RFC 4648 section 4,
+  standard alphabet). It is decoded as the stream arrives, in 4-character groups; padding (`=`) may end
+  a group anywhere ("the implementation may send base64-encoded chunks with potential padding"), and
+  decoding goes on after it. A byte outside the alphabet, padding followed by a partial group at the
+  end, or a body that does not decode to whole Length-Prefixed-Messages is `INTERNAL`, `grpc-message`
+  `request message did not parse`, as an unreadable protobuf message is (decision 2). The limits of
+  decision 8 count the decoded bytes, and the encoded body is also bounded at 4/3 of `--max-filesize`
+  rounded up, so base64 is not a way past them.
+- **Response.** The reply is text when the request's `Accept` names `application/grpc-web-text`
+  (any `+format`), binary when `Accept` names `application/grpc-web` and not the text type, and
+  otherwise follows the request's `content-type`. A text reply base64-encodes each Length-Prefixed-Message
+  and the trailers frame separately, padding included, and writes each as one flush ("the server
+  runtime will always base64-encode and flush gRPC messages atomically"), so a client decoding group by
+  group gets each message the moment it is written. Trailers-Only has an empty body in both forms.
+  `Content-Transfer-Encoding` is never sent (PROTOCOL-WEB says it must not be).
+
+### 13. HTTP/1.1, read with `Surl.HttpMessage`
+
+- **One listener serves both.** `grpc` and `grpcs` already tell the connection's first bytes by
+  `Http2ConnectionPreface` (ADR-0081 decision 3, which exists to tell the preface from an HTTP/1.x head).
+  The preface is HTTP/2 as before. A first line that is a request line (`<method> <target> HTTP/1.x`,
+  `HttpRequestLineParser`) is HTTP/1.1, and only gRPC-Web is answered on it. Anything else is
+  decision 0's `GOAWAY` `PROTOCOL_ERROR`. PROTOCOL-HTTP2 still maps native gRPC onto HTTP/2 only, so
+  an HTTP/1.1 request whose `content-type` is not gRPC-Web is answered, in order: `405` with `allow: POST`
+  (the method is not `POST`), `415` with no body (any other `content-type`, `application/grpc`
+  included), each with `Connection: close`, and the connection closes. No `Upgrade: h2c`, as before.
+- **The reading approach.** `Surl.Extended.Protocol.Grpc.UnitLibrary` references
+  `Surl.HttpMessage.UnitLibrary`: its head reader (`HttpConnectionReader`, `HttpRequestHeadLineReader`),
+  request-line and field parsers, body framing (`Content-Length`, chunked) and the head redactor are
+  the HTTP/1.x message machinery ADR-0070 moved into the library the HTTP, WebSocket and RTSP servers
+  share, with the same limits (ADR-0006) and the head timeout. It is a horizontal library already in
+  ADR-0002 decision 3's table (referencing only `Surl.Protocol.Abstractions.UnitLibrary`), so no table
+  row is added and no cycle is possible; ADR-0002's header gets a one-line "Amended" note, as the HTTP
+  proxy's did, and the isolation test lists the gRPC server among the servers that may reference
+  `Surl.HttpMessage` (BL-2870). A hand-written minimal reader is rejected: it would be a second
+  parser to keep as strict as the first. `Surl.HttpServing` is not referenced: this server serves no
+  files and needs no content library.
+- **Serving a call.** Authentication is decision 7's, through the same `IHttpAuthenticationSession`
+  (the `authorization` field, the plain-text rule, `--allow-anonymous`; `Challenge` is Trailers-Only
+  `UNAUTHENTICATED` with `www-authenticate` in the response headers, HTTP status still 200, as over
+  HTTP/2). The request body is read whole first (`Content-Length` or chunked, bounded by decision
+  8), then the call runs, so the one difference from HTTP/2 is that `Chat` replies only after the client has
+  finished sending; HTTP/1.1 offers no dependable interleaving, and browsers do not stream requests
+  either (PROTOCOL-WEB "Bidi-streaming"). The response is `HTTP/1.1 200 OK` with `Transfer-Encoding:
+  chunked` (each frame is a chunk, so a server-streaming reply arrives as it is written); an
+  `Expect: 100-continue` is answered as `Surl.Protocol.Http` answers it. Keep-alive serves further
+  requests on the connection until `--idle-timeout`, `--max-time`, the client's `Connection: close`
+  or an error that ends it. Header names may be mixed case (PROTOCOL-WEB "HTTP wire protocols"); the
+  trailers block's are lower-case.
+- **Deadlines, faults, shutdown.** `grpc-timeout` is read as decision 5 says. A fault's `drop` closes
+  an HTTP/1.1 connection with no response, and `delay` and `error` are as over HTTP/2. A call open at
+  shutdown ends with a trailers frame `UNAVAILABLE` `server shutting down` then the connection closes
+  (HTTP/1.1 has no `GOAWAY`; PROTOCOL-WEB "HTTP/2 related behavior": go-away is not used), or closes with the
+  last chunk unwritten when a reply was cut off mid-write.
+- **`grpcs`.** ALPN offers `h2` and `http/1.1` (decision 0 offered `h2` alone). A client that offers
+  none, or whose list holds only `http/1.1`, is served by the first-bytes sniff above; one that offers
+  neither gets the platform's `no_application_protocol` as before. BL-2871 changes the offer.
+- **CORS is out.** A browser's preflight `OPTIONS` is `405` with `allow: POST`, and no
+  `access-control-*` field is sent: it widens who may call the server, so it is off until a later
+  decision adds it as an option (secure by default, root `CLAUDE.md`). The stand-in use that matters,
+  a test suite's own HTTP client posting frames straight to the server, needs none.
+
+### 14. What the event stream shows, faults and hosts
+
+- **Event stream.** No event type is added. A gRPC-Web call is one exchange: `ExchangeStartedEvent`
+  and `ExchangeEndedEvent`, `ExchangeBytesEvent`s with the credentials withheld (`authorization`,
+  `cookie` and the other `HttpWithheldHeaderNames` fields in an HTTP/1.1 head and in an HTTP/2 header
+  block alike), `LoginJudgedEvent` and `FaultAppliedEvent` as for a native call. The exchange log's
+  line is decision 4's, naming the form: `gRPC-Web call <target> (<binary|text>, HTTP/<1.1|2>),
+  metadata: <names>`, and its end `... ended <status name>`. A test or an agent recognises a gRPC-Web
+  call by that line and by the request bytes it already sees in `ExchangeBytesEvent`s; a request's
+  statuses are the `grpc-status` it reads from the trailers frame or the headers.
+- **Faults apply unchanged.** `GrpcCallFaults` asks the plan once per call naming a served method, with
+  `command` the method name and `path` the target, for gRPC-Web as for a native call, the scheme
+  being `grpc` or `grpcs`; an `error` rule's status is Trailers-Only (a call with no message written),
+  and rule scoping by `account=` works as before. No fault field is added.
+- **Hosts.** Nothing new is configured: `grpc://127.0.0.1:0/` and `grpcs://` listen URLs in
+  `SurlServerOptions` (`Surl.Api`), `start_server` (`Surl.Mcp`), the command line and the `-K` file
+  serve gRPC-Web as soon as the library does, with the same stores (none), accounts and faults, so
+  a browser-style test (an `HttpClient` posting a frame, or a JS gRPC-Web client against a
+  `Surl.Api` instance on port 0) needs no setup beyond starting the server. `surl --aihelp grpc` gains
+  the content types, both HTTP versions, the trailers frame, `grpc-web-text` and the CORS note, with
+  one example (BL-2761).
+
+### Implementation notes (amendment 2, BL-2758, 2026-12-12)
+
+Two points the code settles that the decisions above left open, both decided by Claude under Stewart's delegation:
+
+- **The encoded bound** of decision 12 is `4 * ceil(--max-filesize / 3)` characters: the base64 of a body of exactly `--max-filesize` bytes, so a call at the limit is not refused for its own padding.
+- **A gRPC-Web call open at shutdown over HTTP/2** after its Response-Headers is `RST_STREAM` `CANCEL`, not an `UNAVAILABLE` trailers frame: the frame is `DATA`, and `Surl.Http2` has no farewell `DATA` write that respects the send window. BL-2877 adds one and moves the call to the frame. Before any message the call is Trailers-Only as for a native call.
+
+### Alternatives considered (amendment 2)
+
+- **A gRPC-Web option, or a separate `grpcweb://` scheme.** Rejected: nothing about it widens what a
+  peer may do, the content type already names it, and a scheme would make a test choose one server
+  per client style.
+- **Trailers-Only as a trailers frame in the body.** Rejected: PROTOCOL-WEB keeps Trailers-Only as the
+  gRPC protocol has it, and clients read `grpc-status` from the headers there.
+- **`grpc-web-text` out.** Rejected: browsers' XHR clients depend on it (PROTOCOL-WEB "Design goals"),
+  base64 is in the BCL, and a test stand-in for a browser must answer what the browser asks.
+- **Stream the HTTP/1.1 request body into `Chat`.** Rejected: no HTTP/1.1 client interleaves
+  dependably, and reading the whole body keeps one code path for limits.
+- **CORS on by default.** Rejected: secure by default; a later option may add it.
+
+### Consequences (amendment 2)
+
+- Today a `--grpc-web` call over HTTP/2 prior knowledge gets `content-type: application/grpc`,
+  `grpc-status: 12`, `content-type not served` (the Surly report, item 11); after BL-2758 it gets the
+  frames, and after BL-2759 the same over HTTP/1.1.
+- The work is filed in dependency order: BL-2758 (HTTP/2 frames, text and binary, byte for byte),
+  BL-2759 (HTTP/1.1 reading through `Surl.HttpMessage`, the `.csproj` reference), BL-2871 (`grpcs`
+  offers `http/1.1` in ALPN), BL-2870 (the `Grpc.md` matrix rows and ADR-0002's "Amended" note), then
+  BL-2760 (`Surl.Api` and `start_server` tests), BL-2761 (`--aihelp grpc`) and BL-2762 (the Curl port's
+  client as an `Integration` test). The row is FR-100 in `Documentation/Product/Requirements.md`.

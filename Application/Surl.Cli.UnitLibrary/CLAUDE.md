@@ -156,11 +156,20 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   (a `ControlProtocolServer` over a `ComposedControlTarget`).
 - Unix domain sockets (ADR-0094 decisions 1 and 2, BL-548): `--unix-socket <path>` and
   `--abstract-unix-socket <name>` (category `surl`) set `SurlCommandLine.UnixSocket`, the last
-  one winning. Once the whole line is read `UnixSocketCombination` refuses, in order, a
-  `-x`/`--proxy` listen URL (`RefuseProxy`), then (`Refuse`) a second listen URL, a UDP scheme (`tftp`,
+  one winning. Once the whole line is read `StreamEndpointCombination` (shared with `--named-pipe`) refuses, in order, a
+  Unix socket, named pipe and VM socket together (any two), a `-x`/`--proxy` listen URL, a second listen URL, a UDP scheme (`tftp`,
   `coap`, `coaps`, `dns`) and `--http3`, each `option --<name>: <reason>` with exit 2 and the try-help
-  line; `Apply` then sets the socket on the one listen URL's `ListenUrl.UnixSocket`. Binding it, and the
+  line; `Apply` then sets the endpoint on the one listen URL's `ListenUrl.UnixSocket`, `ListenUrl.NamedPipe` or `ListenUrl.VmSocket`. Binding it, and the
   45 refusals, are `Surl.Networking`'s.
+- Windows named pipe (ADR-0217 decisions 1 and 3, BL-2838): `--named-pipe <name>` (category `surl`, `OptionArgumentReader.NamedPipeName`,
+  read by `NamedPipeAddress.TryCreate`, so its refusal reasons are the address's) sets `SurlCommandLine.NamedPipe`, the last one winning,
+  and is read and refused on every platform. Only the binding is Windows-only. `SocketListenerFactory` binds it on Windows and every other
+  platform is refused at the bind with exit 45 (BL-2839; `Surl.Composition`'s `FormatBindFailure` words it).
+- Hyper-V socket and vsock (ADR-0218 decisions 1 and 2, BL-2846): `--vm-socket <endpoint>` (categories `surl` and `security`, `OptionArgumentReader.VmSocketEndpoint`,
+  read by `VmSocketAddress.TryParse`, so its refusal reasons are the address's) sets `SurlCommandLine.VmSocket`, the last one winning, and is read and
+  refused on every platform; `StreamEndpointCombination` also refuses it with `--unix-socket`, `--abstract-unix-socket` or `--named-pipe` (naming the
+  named pipe before the Unix socket). Binding is `Surl.Networking`'s; serving it, the 45 refusals and the `any` loosening warning are BL-2847's, so until
+  then `Surl.Composition` does not look at `ListenUrl.VmSocket`.
 - TLS-SRP (ADR-0122 decision 6 and Amendments 2, 4 and 6, BL-567), category `tls` (and `auth` for all but
   `--tlsauthtype`): `--tlsauthtype <SRP>` (`OptionArgumentReader.TlsAuthenticationTypeWord`, any case,
   into `TlsAuthenticationType`), `--tlsuser <name>` (`SrpUserName` reading), `--tlspassword <password>`

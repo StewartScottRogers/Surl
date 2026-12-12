@@ -6,6 +6,9 @@ internal static class WireGuardLimits
     /// <summary>A session's keys are not used past this age (<c>REJECT_AFTER_TIME</c>).</summary>
     public static readonly TimeSpan RejectAfterTime = TimeSpan.FromSeconds(180);
 
+    /// <summary>How long a peer that received data and has sent nothing waits before it sends a keepalive (whitepaper section 6.5, <c>KEEPALIVE_TIMEOUT</c>).</summary>
+    public static readonly TimeSpan KeepaliveTimeout = TimeSpan.FromSeconds(10);
+
     /// <summary>A session's keys are not used past this many messages: 2^64 - 2^13 - 1 (<c>REJECT_AFTER_MESSAGES</c>).</summary>
     public const ulong RejectAfterMessages = ulong.MaxValue - (1UL << 13);
 

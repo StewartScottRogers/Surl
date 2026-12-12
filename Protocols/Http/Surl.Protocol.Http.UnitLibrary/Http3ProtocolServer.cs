@@ -4,8 +4,8 @@ using Surl.Cookies;
 using Surl.Http3;
 using Surl.Otlp;
 using Surl.Protocol.Abstractions;
-using Surl.WebDav;
 using Surl.Quic;
+using Surl.WebDav;
 using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
 namespace Surl.Protocol.Http;
@@ -90,6 +90,18 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     /// <summary>The OTLP/HTTP receiver (ADR-0212); <see langword="null"/> for none, which leaves every answer unchanged.</summary>
     public OtlpReceiver? OtlpReceiver { get; init; }
 
+    /// <summary>The Privacy Pass issuer (ADR-0224); <see langword="null"/> for none, which leaves every answer unchanged.</summary>
+    public PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; init; }
+
+    /// <summary>
+    /// The Privacy Pass origin (ADR-0224): each chosen path is answered <c>401</c> with a <c>PrivateToken</c> challenge until a request carries a valid,
+    /// unspent token, after a fault rule's chosen error and before the login and the routes; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public PrivacyPassOriginRequirement? PrivacyPassOrigin { get; init; }
+
+    /// <summary>The Oblivious HTTP gateway (ADR-0215), outside every other handler; <see langword="null"/> for none, which leaves every answer unchanged.</summary>
+    public ObliviousGatewayEndpoint? ObliviousGateway { get; init; }
+
     /// <summary>
     /// The extra response fields (ADR-0209), each added to every answer whose request path its pattern matches, after the
     /// answer's own fields and its cookies; <see langword="null"/> for none, which leaves every answer unchanged.
@@ -109,6 +121,12 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     public OpenIdProviderHost? OpenIdProvider { get; init; }
 
     /// <summary>
+    /// The DPoP requirement (ADR-0223): a token is taken only as <c>Authorization: DPoP</c> with a valid proof, and a Bearer token is
+    /// answered <c>401</c> <c>invalid_token</c>; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public DpopRequirement? Dpop { get; init; }
+
+    /// <summary>
     /// The WebDAV answerer (ADR-0213), asked after the routes and before the content store; <see langword="null"/> when
     /// <c>--webdav</c> is off, which leaves every answer unchanged.
     /// </summary>
@@ -121,7 +139,7 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     /// <param name="context">The exchange the redactor is for.</param>
     /// <returns>A redactor for that exchange alone.</returns>
     public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) =>
-        new Http3RequestBytesRedactor([], null, null, OpenIdProvider is null ? null : ClaimsTarget);
+        new Http3RequestBytesRedactor(Dpop is null ? [] : DpopRequirement.WithheldFieldNames, null, null, OpenIdProvider is null ? null : ClaimsTarget);
 
     private bool ClaimsTarget(string target) => OpenIdProvider!.Claims(HttpRequestAnswerer.RequestPath(target));
 
@@ -154,7 +172,7 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
             DecryptedBytes = context.DecryptedBytes,
         };
         using var random = RandomNumberGenerator.Create();
-        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries, OtlpReceiver);
+        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries, OtlpReceiver, Dpop, PrivacyPassIssuer, ObliviousGateway, PrivacyPassOrigin);
 
         // Once HTTP/3 is served, cancelling the exchange is the HTTP/3 server's to answer, with
         // GOAWAY and CONNECTION_CLOSE H3_NO_ERROR, and the flow loop ends after it (ADR-0082

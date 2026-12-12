@@ -47,6 +47,54 @@ public sealed class CommandLineParserFaultTests
     }
 
     [TestMethod]
+    [DataRow("out-of-space;scheme=smtp", FaultKind.OutOfSpace)]
+    [DataRow("out-of-space;scheme=sftp", FaultKind.OutOfSpace)]
+    [DataRow("refuse-login;scheme=masque", FaultKind.RefuseLogin)]
+    [DataRow("delay;ms=5;scheme=masque", FaultKind.Delay)]
+    [DataRow("drop;scheme=masque", FaultKind.Drop)]
+    public void Parse_AKindTheSchemeApplies_IsAccepted(string fault, FaultKind kind) =>
+        Assert.AreEqual(kind, Served("--fault", fault, Url).Faults.Single().Kind);
+
+    [TestMethod]
+    [DataRow("coap", "refuse-login")]
+    [DataRow("dict", "refuse-login")]
+    [DataRow("dict", "out-of-space")]
+    [DataRow("dns", "out-of-space")]
+    [DataRow("gopher", "refuse-login")]
+    [DataRow("gopher", "out-of-space")]
+    [DataRow("gophers", "out-of-space")]
+    [DataRow("ldap", "out-of-space")]
+    [DataRow("pop3", "out-of-space")]
+    [DataRow("socks4", "refuse-login")]
+    [DataRow("socks4a", "out-of-space")]
+    [DataRow("telnet", "refuse-login")]
+    [DataRow("telnet", "out-of-space")]
+    [DataRow("tftp", "refuse-login")]
+    [DataRow("webtransport", "out-of-space")]
+    [DataRow("ws", "out-of-space")]
+    [DataRow("xmpps", "out-of-space")]
+    public void Parse_AKindTheSchemesServerNeverApplies_IsRefusedWithItsReason(string scheme, string kind) =>
+        AssertOptionRefused(["--fault", $"{kind};scheme={scheme}", Url], $"option --fault: kind {kind} does not apply to scheme {scheme}");
+
+    [TestMethod]
+    public void Parse_EveryServedSchemeAndStoreOrLoginKind_IsRefusedExactlyWhereTheServerNeverAppliesIt()
+    {
+        string[] neverStoreWrite =
+        [
+            "dict", "dns", "gopher", "gophers", "grpc", "grpcs", "http-proxy", "https-proxy", "ldap", "ldaps", "masque", "pop3", "pop3s",
+            "signalr", "signalrs", "socketio", "socketios", "socks4", "socks4a", "socks5", "socks5h", "telnet", "webtransport", "ws", "wss", "xmpp", "xmpps",
+        ];
+        string[] neverLogin = ["coap", "dict", "gopher", "socks4", "socks4a", "telnet", "tftp"];
+        var schemes = SchemeDefaultPorts.Schemes.Concat(ExtendedSchemeDefaultPorts.Schemes).Concat(["http-proxy", "https-proxy"]);
+
+        foreach (var scheme in schemes)
+        {
+            AssertRefusedExactlyWhen(scheme, "out-of-space", neverStoreWrite.Contains(scheme));
+            AssertRefusedExactlyWhen(scheme, "refuse-login", neverLogin.Contains(scheme));
+        }
+    }
+
+    [TestMethod]
     public void Parse_TheAdrsExamples_AreEachRead()
     {
         var faults = Served(
@@ -184,6 +232,8 @@ public sealed class CommandLineParserFaultTests
     [DataRow("https-proxy", "407 No way in")]
     [DataRow("webtransport", "503")]
     [DataRow("webtransport", "404 not here")]
+    [DataRow("masque", "503")]
+    [DataRow("masque", "403 not for you")]
     [DataRow("xmpp", "service-unavailable")]
     [DataRow("xmpps", "recipient-unavailable")]
     [DataRow("redis", "ERR boom")]
@@ -315,6 +365,9 @@ public sealed class CommandLineParserFaultTests
     [DataRow("error;scheme=https-proxy;reply=boom", "option --fault: key reply does not fit the https-proxy error shape", DisplayName = "HTTPS proxy not a status")]
     [DataRow("error;scheme=webtransport;reply=200", "option --fault: key reply does not fit the webtransport error shape", DisplayName = "WebTransport success status")]
     [DataRow("error;scheme=webtransport;reply=boom", "option --fault: key reply does not fit the webtransport error shape", DisplayName = "WebTransport not a status")]
+    [DataRow("error;scheme=masque;reply=200", "option --fault: key reply does not fit the masque error shape", DisplayName = "MASQUE success status")]
+    [DataRow("out-of-space;scheme=masque", "option --fault: kind out-of-space does not apply to scheme masque", DisplayName = "Out-of-space for MASQUE")]
+    [DataRow("out-of-space;listener=masque://127.0.0.1:0", "option --fault: kind out-of-space does not apply to scheme masque", DisplayName = "Out-of-space on a MASQUE listener")]
     [DataRow("delay;ms=1;ms=2", "option --fault: key ms is given twice", DisplayName = "A key twice")]
     [DataRow(";ms=1", "option --fault: the name is empty", DisplayName = "No kind")]
     [DataRow("delay;ms=", "option --fault: key ms needs a value", DisplayName = "Empty value")]
@@ -422,6 +475,20 @@ public sealed class CommandLineParserFaultTests
         Assert.AreEqual(CommandLineOutcome.Serve, result.Outcome, result.Failure?.Message);
         Assert.IsNotNull(result.CommandLine);
         return result.CommandLine;
+    }
+
+    private static void AssertRefusedExactlyWhen(string scheme, string kind, bool isRefused)
+    {
+        var result = CommandLineParser.Parse(["--fault", $"{kind};scheme={scheme}", Url]);
+
+        if (isRefused)
+        {
+            Assert.AreEqual(CommandLineOutcome.Refused, result.Outcome, $"{kind} on {scheme}");
+            Assert.AreEqual($"option --fault: kind {kind} does not apply to scheme {scheme}", result.Failure?.Message);
+            return;
+        }
+
+        Assert.AreEqual(CommandLineOutcome.Serve, result.Outcome, $"{kind} on {scheme}: {result.Failure?.Message}");
     }
 
     private static void AssertOptionRefused(string[] arguments, string message)

@@ -14,7 +14,7 @@ completed:
 
 ## Goal
 
-A .NET test sets the client-hint rules with the `SurlServerOptions` members ADR-0226 names, and an agent passes the options through `start_server`'s `arguments`.
+A .NET test sets the client-hint rules with the three `SurlServerOptions` members ADR-0226 decision 12 names (`AcceptClientHints`, `CriticalClientHints`, `ClientHintVariants`, each an `IList<string>`), and an agent passes the options through `start_server`'s `arguments`.
 
 ## Context
 
@@ -22,9 +22,9 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The members exist with XML doc comments, each composed as its option (tests in `SurlServerArgumentsTests.cs`).
+- [ ] The members exist with XML doc comments, each composed as its option, once per item in order, after `ResponseHeaders` and before `Seeds` (a null item is an `ArgumentException`) (tests in `SurlServerArgumentsTests.cs`).
 - [ ] A test in `SurlServerTests.ClientHints.cs` fetches `/` through the fake listener with and without `Sec-CH-UA-Mobile: ?1` and gets the two files, each with `Vary`.
-- [ ] A test in `StartServerToolTests.cs` starts with the options in `arguments`, and `get_exchanges` shows `Accept-CH` and the mobile file served.
+- [ ] A test in `StartServerToolTests.cs` (no `start_server` field is added; the options ride in `arguments`) starts with the options in `arguments`, and `get_exchanges` shows `Accept-CH` and the mobile file served.
 - [ ] `Application/Surl.Api/CLAUDE.md` names the members.
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
@@ -33,3 +33,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Amended by BL-2772 (ADR-0226): member names fixed.

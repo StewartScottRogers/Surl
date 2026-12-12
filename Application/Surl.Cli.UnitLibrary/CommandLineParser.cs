@@ -888,16 +888,15 @@ public static class CommandLineParser
                 new CommandLineFailure(SurlExitCode.FailedInit, NoUrlSpecified, FollowedByTryHelpLine: true));
         }
 
-        var refusedUnixSocket = UnixSocketCombination.RefuseProxy(reading.CommandLine)
-            ?? UnixSocketCombination.Refuse(reading.CommandLine, reading.ListenUrls);
-        if (refusedUnixSocket is not null)
+        var refusedStreamEndpoint = StreamEndpointCombination.Refuse(reading.CommandLine, reading.ListenUrls);
+        if (refusedStreamEndpoint is not null)
         {
-            return CommandLineParseResult.Refused(refusedUnixSocket);
+            return CommandLineParseResult.Refused(refusedStreamEndpoint);
         }
 
         return RefuseTlsServingCombination(reading)
             ?? CommandLineParseResult.Serve(
-                ResolveLogging(reading.CommandLine) with { ListenUrls = UnixSocketCombination.Apply(reading.CommandLine, reading.ListenUrls) });
+                ResolveLogging(reading.CommandLine) with { ListenUrls = StreamEndpointCombination.Apply(reading.CommandLine, reading.ListenUrls) });
     }
 
     /// <summary>

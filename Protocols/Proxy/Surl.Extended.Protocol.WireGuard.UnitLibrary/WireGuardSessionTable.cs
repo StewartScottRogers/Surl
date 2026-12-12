@@ -80,6 +80,7 @@ internal sealed class WireGuardSessionTable(int capacity)
         lock (gate)
         {
             List<WireGuardSession> all = [.. oldestFirst];
+            all.ForEach(session => session.End());
             oldestFirst.Clear();
             byIndex.Clear();
 
@@ -145,6 +146,7 @@ internal sealed class WireGuardSessionTable(int capacity)
     {
         oldestFirst.Remove(node);
         byIndex.Remove(node.Value.LocalIndex);
+        node.Value.End();
 
         return node.Value;
     }

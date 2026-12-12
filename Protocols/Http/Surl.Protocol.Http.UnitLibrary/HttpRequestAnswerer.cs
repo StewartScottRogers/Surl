@@ -43,6 +43,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     private readonly ServerSentEventStreams? eventStreams;
     private readonly ResumableUploads? resumableUploads;
     private readonly OtlpReceiver? otlpReceiver;
+    private readonly PrivacyPassIssuerEndpoint? privacyPassIssuer;
 
     /// <summary>
     /// Creates an answerer for one connection.
@@ -55,10 +56,12 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     /// <param name="eventStreams">The event streams (ADR-0220), asked after the routes and before WebDAV and the content store; null for none.</param>
     /// <param name="resumableUploads">The resumable uploads in progress (ADR-0221), served only under <c>--allow-uploads</c>; null when they are off.</param>
     /// <param name="otlpReceiver">The OTLP/HTTP receiver (ADR-0212), asked after the routes and before the event streams, WebDAV and the content store; null when <c>--otlp-receiver</c> is off.</param>
+    /// <param name="privacyPassIssuer">The Privacy Pass issuer (ADR-0224), whose request path is asked after the routes; its directory is answered by <see cref="PrivacyPassDirectoryHandler"/> before the login; null when the instance is no issuer.</param>
     /// <param name="holdConnection">The connection a command-stage delay watches for the client leaving (ADR-0141 amendment 2): the HTTP/1.x connection one request owns at a time; <see langword="null"/> for HTTP/2 and HTTP/3 streams, which share theirs.</param>
-    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, OtlpReceiver? otlpReceiver = null)
+    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, OtlpReceiver? otlpReceiver = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null)
     {
         this.otlpReceiver = otlpReceiver;
+        this.privacyPassIssuer = privacyPassIssuer;
         this.resumableUploads = resumableUploads;
         this.eventStreams = eventStreams;
         this.scriptedResponses = scriptedResponses;
@@ -92,7 +95,10 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
 
         if (verdict.Outcome != HttpAuthenticationOutcome.Proceed)
         {
-            return Task.FromResult(RefuseLogin(request, verdict.Outcome, verdict.WwwAuthenticateValues));
+            var refusal = RefuseLogin(request, verdict.Outcome, verdict.WwwAuthenticateValues);
+
+            // The session's own fields (DPoP-Nonce, ADR-0223) follow the WWW-Authenticate fields.
+            return Task.FromResult(verdict.ResponseFields is null ? refusal : refusal with { Fields = [.. refusal.Fields, .. verdict.ResponseFields] });
         }
 
         return verdict.BodyCheck is null
@@ -145,8 +151,13 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     // anonymous): a fault rule's chosen error, the upload limit, then method dispatch.
     private async Task<HttpAnswer> AnswerLetInRequestAsync(HttpRequest request, string? accountName, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
     {
-        var chosen = await FindChosenErrorAsync(request, accountName, challenges, readsRequestBody: true);
-        request = chosen.Request;
+        return await AnswerPastChosenErrorAsync(await FindChosenErrorAsync(request, accountName, challenges, readsRequestBody: true), accountName, challenges, cancellationToken);
+    }
+
+    // What follows the chosen-error step: its answer if it gave one, then the upload limit and the rest of method dispatch.
+    private async Task<HttpAnswer> AnswerPastChosenErrorAsync(ChosenError chosen, string? accountName, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
+    {
+        var request = chosen.Request;
         var refusal = chosen.Answer ?? RefuseUploadPastLimit(request, challenges);
         if (refusal is not null)
         {
@@ -158,9 +169,9 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
             return scripted;
         }
 
-        if (await AnswerOtlpAsync(request, challenges, cancellationToken) is { } otlp)
+        if (await AnswerClaimedPathAsync(request, challenges, cancellationToken) is { } claimed)
         {
-            return otlp;
+            return claimed;
         }
 
         if (await AnswerEventStreamAsync(request, chosen.Cut, challenges, cancellationToken) is { } eventStream)

@@ -13,12 +13,20 @@ public sealed class TunnelTcpListener : IAsyncDisposable
     private readonly Channel<IConnection> established;
     private int disposed;
 
-    internal TunnelTcpListener(TcpStack stack, ushort port, int maxPendingAccepts)
+    internal TunnelTcpListener(TcpStack stack, ushort port, int maxPendingAccepts, ITlsStreamUpgrader? tlsUpgrader, ListenUrl? tlsListenUrl)
     {
         this.stack = stack;
         Port = port;
+        TlsUpgrader = tlsUpgrader;
+        TlsListenUrl = tlsListenUrl;
         established = Channel.CreateBounded<IConnection>(maxPendingAccepts);
     }
+
+    /// <summary>The upgrader that runs the TLS handshake of a connection whose server asks for it, or null when the listener serves no TLS.</summary>
+    internal ITlsStreamUpgrader? TlsUpgrader { get; }
+
+    /// <summary>The listen URL the upgrader is told, whose scheme picks the ALPN protocol IDs; set whenever <see cref="TlsUpgrader"/> is.</summary>
+    internal ListenUrl? TlsListenUrl { get; }
 
     /// <summary>The port listened on.</summary>
     public ushort Port { get; }

@@ -19,6 +19,7 @@ public sealed class MissingCertificateMessageTests
     [DataRow("https")]
     [DataRow("xmpps")]
     [DataRow("webtransport")]
+    [DataRow("masque")]
     public void FormatMissingCertificate_OtherScheme_KeepsTheCertificateOnlyText(string scheme)
     {
         var message = SurlServerComposition.FormatMissingCertificate(new ListenUrl(scheme, "127.0.0.1", 0));

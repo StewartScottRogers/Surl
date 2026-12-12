@@ -71,6 +71,90 @@ public sealed class StartServerToolTests
             "surl: warning: --oauth2-allow-http", string.Join("\n", Strings(started.StructuredContent!.Value, "log_lines")), StringComparison.Ordinal);
     }
 
+    // BL-2691 (ADR-0216 decision 7): the MASQUE proxy starts by listen URL, with its certificate and login in arguments.
+    [TestMethod]
+    public async Task StartServer_AMasqueListenUrlWithASelfSignedCertificate_StartsAndListServersShowsItsBoundUrl()
+    {
+        await using var host = new McpTestHost(areExtensionsTurnedOn: true);
+
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["masque://127.0.0.1:0/"], "arguments": ["--self-signed", "-U", "alice:secret"]}""",
+            TestContext.CancellationToken);
+        var listed = await McpTestHost.CallAsync(host.ListServers, "{}", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var server = Assert.ContainsSingle(listed.StructuredContent!.Value.GetProperty("servers").EnumerateArray());
+        CollectionAssert.AreEqual(
+            new[] { $"masque://127.0.0.1:{FakeListenerFactory.BoundPort}/" }, Strings(server, "bound_urls"));
+    }
+
+    [TestMethod]
+    public async Task StartServer_AMasqueProxyThatMayRelayToAnyOrigin_IsRefusedWithoutAllowNonLoopback()
+    {
+        await using var host = new McpTestHost(areExtensionsTurnedOn: true);
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["masque://127.0.0.1:0/"], "arguments": ["--self-signed", "--proxy-allow-origin", "*"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsTrue(result.IsError);
+        StringAssert.StartsWith(Assert.ContainsSingle(result.TextContent), "refused: the proxy origin * is not loopback");
+    }
+
+    // BL-2638 (ADR-0211 decision 7): the OpenID Connect options travel in the same arguments, and run_store_operation approves a device code.
+    [TestMethod]
+    public async Task StartServer_OpenIdConnectOptionsInArguments_LetAnAgentApproveADeviceCodeAndGetTokens()
+    {
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            JsonSerializer.Serialize(new
+            {
+                listen_urls = new[] { "http://127.0.0.1:0" },
+                arguments = new[]
+                {
+                    "--user", "alice:pw", "--allow-plaintext-auth", "--oauth2-public-client", "pub", "--oauth2-allow-http",
+                    "--oauth2-user", "alice;name=Alice Example", "--oauth2-token-format", "jwt",
+                },
+            }),
+            TestContext.CancellationToken);
+        var deviceReply = await ServeOnceAsync(host, "POST /oauth2/device", "client_id=pub&scope=openid");
+        var device = JsonDocument.Parse(deviceReply[(deviceReply.IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4)..]).RootElement;
+        var approved = await McpTestHost.CallAsync(
+            host.RunStoreOperation,
+            JsonSerializer.Serialize(new
+            {
+                server_id = "s1",
+                store = "oauth2",
+                operation = "approve_device",
+                arguments = new { user_code = device.GetProperty("user_code").GetString(), account = "alice" },
+            }),
+            TestContext.CancellationToken);
+        var tokenReply = await ServeOnceAsync(
+            host,
+            "POST /oauth2/token",
+            "grant_type=" + Uri.EscapeDataString("urn:ietf:params:oauth:grant-type:device_code")
+            + "&client_id=pub&device_code=" + Uri.EscapeDataString(device.GetProperty("device_code").GetString()!));
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        Assert.IsFalse(approved.IsError, approved.TextContent.FirstOrDefault());
+        StringAssert.StartsWith(tokenReply, "HTTP/1.1 200 OK\r\n");
+        StringAssert.Contains(tokenReply, "\"access_token\":\"");
+        StringAssert.Contains(tokenReply, "\"id_token\":\"");
+    }
+
+    private async Task<string> ServeOnceAsync(McpTestHost host, string requestLine, string form)
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            $"{requestLine} HTTP/1.1\r\nHost: x\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {form.Length}\r\nConnection: close\r\n\r\n{form}"));
+        host.Seams.ListenerFactory.Accept("http", connection);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+
+        return Encoding.ASCII.GetString(connection.WrittenToClient);
+    }
+
     [TestMethod]
     public async Task StartServer_ARefusedOAuth2ClientInArguments_IsRefusedWithoutEchoingTheSecret()
     {
@@ -622,5 +706,53 @@ public sealed class StartServerToolTests
         var rule = result.StructuredContent!.Value.GetProperty("refused").GetString()!;
         Assert.StartsWith(ruleStart, rule);
         Assert.AreEqual("refused: " + rule, Assert.ContainsSingle(result.TextContent));
+    }
+
+    // BL-2840 (ADR-0217 decision 10): --named-pipe travels in arguments and the result names the pipe.
+    [TestMethod]
+    public async Task StartServer_NamedPipeInArguments_ReportsThePipeAndKeepsTheListenUrlAsTheBoundUrl()
+    {
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://localhost/"], "arguments": ["--named-pipe", "surl-test"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsFalse(result.IsError, result.TextContent.FirstOrDefault());
+        var structured = result.StructuredContent!.Value;
+        Assert.AreEqual(@"\\.\pipe\surl-test", structured.GetProperty("named_pipe").GetString());
+        Assert.AreEqual(result.StructuredContent!.Value.GetRawText(), Assert.ContainsSingle(result.TextContent));
+    }
+
+    [TestMethod]
+    public async Task StartServer_NoNamedPipe_LeavesNamedPipeOut()
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(host.StartServer, """{"listen_urls": ["http://127.0.0.1:0"]}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(result.StructuredContent!.Value.TryGetProperty("named_pipe", out _));
+    }
+
+    [TestMethod]
+    public async Task StartServer_AFixedNamedPipeOutsideThePrefix_IsRefusedWithoutAllowNonLoopback()
+    {
+        await using var host = new McpTestHost();
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://localhost/"], "arguments": ["--named-pipe", "docker_engine"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsTrue(result.IsError);
+        StringAssert.StartsWith(Assert.ContainsSingle(result.TextContent), "refused: the pipe name docker_engine is not * or under surl-");
+    }
+
+    [TestMethod]
+    public void Description_NamesTheNamedPipeOptionAndTheNamedPipeResult()
+    {
+        StringAssert.Contains(StartServerTool.Description, "`--named-pipe`");
+        StringAssert.Contains(StartServerTool.Description, "`named_pipe`");
     }
 }

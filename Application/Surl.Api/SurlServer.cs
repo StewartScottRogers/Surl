@@ -414,6 +414,14 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// </summary>
     public string? SelfSignedCertificatePem => composedServing.ThrowawayCertificatePem;
 
+    /// <summary>
+    /// The Windows named pipe the server listens on, <c>\\.\pipe\&lt;name&gt;</c> with a <c>*</c> in
+    /// <see cref="SurlServerOptions.NamedPipe"/> replaced by the name chosen (ADR-0217, decision 7), or
+    /// <see langword="null"/> when no listener is on a pipe. A test connects a <c>NamedPipeClientStream</c> to the
+    /// part after <c>\\.\pipe\</c>; <see cref="BoundUrls"/> holds the listen URL, as for a Unix socket.
+    /// </summary>
+    public string? BoundNamedPipe { get; private init; }
+
     /// <summary>The first of <see cref="BoundUrls"/>.</summary>
     public Uri BoundUrl => BoundUrls[0];
 
@@ -469,8 +477,9 @@ public sealed partial class SurlServer : IAsyncDisposable
         var timeProvider = options.TimeProvider;
         var areExtensionsTurnedOn = options.AreExtensionsTurnedOn ?? ExtendedProtocolServers.AreTurnedOn(host.EnvironmentVariables);
         var custom = CustomProtocolServers.Of(options);
+        var readStartFile = OAuth2OpenIdArguments.ReadStartFileWithSigningKey(options, host.ReadStartFile);
         var commandLine = SurlServerArguments.Parse(
-            options, SurlServerComposition.ComposeExtendedSchemes(areExtensionsTurnedOn, null, timeProvider), host.ReadStartFile, custom);
+            options, SurlServerComposition.ComposeExtendedSchemes(areExtensionsTurnedOn, null, timeProvider), readStartFile, custom);
         if (McpStdioComposition.IsAsked(commandLine))
         {
             throw new SurlServerStartException(new SurlStartFailure(SurlExitCode.FailedInit, [McpStdioRefusal]));
@@ -480,7 +489,7 @@ public sealed partial class SurlServer : IAsyncDisposable
             tlsSettings => host.CreateListenerFactory(tlsSettings, timeProvider), host.CanOpenDataDirectory, host.TakeDataDirectoryLock, timeProvider, areExtensionsTurnedOn)
         {
             DataDirectoryFileSystem = host.DataDirectoryFileSystem,
-            ReadStartFile = host.ReadStartFile,
+            ReadStartFile = readStartFile,
             IntermediateStoreLeases = host.IntermediateStoreLeases,
             CanOpenShareDirectory = host.CanOpenDataDirectory,
             ShareFileSystem = host.DataDirectoryFileSystem,
@@ -563,7 +572,10 @@ public sealed partial class SurlServer : IAsyncDisposable
                 stop,
                 serving,
                 custom.InOrderGiven([.. bound.Task.Result.Select(ToUri)]),
-                new ServerInstruments(record, custom, timeProvider, options.HookTimeLimit, log));
+                new ServerInstruments(record, custom, timeProvider, options.HookTimeLimit, log))
+            {
+                BoundNamedPipe = bound.Task.Result.Select(url => url.NamedPipe?.PipePath).FirstOrDefault(pipe => pipe is not null),
+            };
         }
 
         // Serving ended before every listener bound: cancelled, or a bind failure (45 or 6).

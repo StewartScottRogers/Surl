@@ -14,13 +14,16 @@
     <ProjectReference Include="..\..\..\Foundation\Surl.Compression.UnitLibrary\Surl.Compression.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Foundation\Surl.Content.UnitLibrary\Surl.Content.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Foundation\Surl.Cookies.UnitLibrary\Surl.Cookies.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Dpop.UnitLibrary\Surl.Dpop.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Hpack.UnitLibrary\Surl.Hpack.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Http2.UnitLibrary\Surl.Http2.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Http3.UnitLibrary\Surl.Http3.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.HttpMessage.UnitLibrary\Surl.HttpMessage.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.HttpServing.UnitLibrary\Surl.HttpServing.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.ObliviousHttp.UnitLibrary\Surl.ObliviousHttp.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.OpenIdProvider.UnitLibrary\Surl.OpenIdProvider.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Otlp.UnitLibrary\Surl.Otlp.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.PrivacyPass.UnitLibrary\Surl.PrivacyPass.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Qpack.UnitLibrary\Surl.Qpack.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Quic.UnitLibrary\Surl.Quic.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.WebDav.UnitLibrary\Surl.WebDav.UnitLibrary.csproj" />

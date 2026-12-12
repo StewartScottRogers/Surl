@@ -135,3 +135,76 @@ beside `arguments`.
 
 The configuration only grows: `body_base64`, `Seeds` and `seeds` are additions, no existing argument, property or field is
 repurposed, and with none given every answer is as before.
+
+## Amendment 2026-12-12 (BL-2825): a route names its interim (1xx) responses with `interim`
+
+- **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-12, from the stand-in need to
+  test a client that handles `103 Early Hints` or the resumable-upload `104`.
+- **Oracle:** the specifications: RFC 9110 section 15.2 (1xx), RFC 9113 sections 8.1 and 8.2.2, RFC 9114 section 4.1 and
+  RFC 8297. No byte is pinned here, so nothing was measured and no upstream curl source is cited; BL-2824 (HTTP/1.1) and
+  BL-2829 (HTTP/1.1, HTTP/2, HTTP/3) measure pinned upstream curl 8.21.0, never the Curl port (ADR-0003).
+
+Read from source on 2026-12-12: `HttpAnswer.InterimResponses` (`HttpInterimResponse(HttpStatus, fields)`) is written before
+the final head by `Http1AnswerWriter` (none to an HTTP/1.0 request, RFC 9110 section 15.2), `Http2StreamAnswerWriter` (a
+`HEADERS` frame without `END_STREAM`, RFC 9113 section 8.1) and `Http3StreamAnswerWriter` (RFC 9114 section 4.1). Nothing
+outside tests sets it. `ScriptedHttpResponses` reserves `content-length`, `transfer-encoding`, `connection` and
+`content-type` for `headers`.
+
+1. **The argument.** `add_route` gains `interim`, optional, `StoreArgumentType.Text`, after `keep_on_reset`. The same text
+   means the same on every host (as `body_base64`, amendment BL-2609 point 1). `headers`, `body` and the rest are not
+   repurposed, and a route without `interim` is answered as before.
+2. **Grammar.** `interim` is a list of interim responses, in the order sent. A response is a block of lines: the first
+   line is the status (three digits, 100 to 199); each further line is one `Name: value` field, in the grammar and with the
+   whitespace trimming of `headers`. A blank line ends a block and starts the next. A trailing line feed and `\r\n` line
+   ends are tolerated. In JSON (control endpoint, `run_store_operation`, `Surl.Api`) it is one string with `\n` and `\n\n`.
+   In a `--seed` item the line feed is `%0A`, a blank line `%0A%0A`, and `;`, `=` and `%` in a field are `%3B`, `%3D` and
+   `%25` (amendment BL-2609's rule), so a `103` with a `Link` then a `104` is
+   `interim=103%0ALink: </style.css>%3B rel%3Dpreload%0A%0A104%0AUpload-Draft-Interop-Version: 6`. The 4096-character
+   `--seed` item limit stands.
+3. **Statuses.** Allowed: `100`, `102`, `103`, `104` and every other 1xx value except 101. `101 Switching Protocols` is
+   refused: it hands the connection to another protocol and is not interim (RFC 9110 section 15.2.2; `HttpInterimResponse`
+   says the same). `100` is allowed although no `Expect: 100-continue` was sent, because a client must accept an
+   unsolicited 1xx (RFC 9110 section 15.2); a test of that client needs it.
+4. **Limits.** At most 8 responses per route and 16 fields per response, and at most 8192 characters in the argument. More
+   is the store's refusal.
+5. **Refused fields.** A stricter rule than `headers`, because a 1xx has no payload and no framing: `Content-Length`,
+   `Content-Type`, `Content-Encoding`, `Content-Range`, `Trailer`, and the connection-specific `Connection`, `Keep-Alive`,
+   `Proxy-Connection`, `Transfer-Encoding`, `TE` and `Upgrade` (RFC 9110 section 15.2; RFC 9113 section 8.2.2; RFC 9114
+   section 4.2). A field with a bad name or a value holding a CR, LF or NUL is refused as in `headers`. `Link` (RFC 8297),
+   `Upload-*`, `Location`, `Retry-After` and the like are allowed. A refusal names the argument and the field name or the
+   position, never a field value.
+6. **Other refusals.** A status line that is not three digits, a status outside 100 to 199, a block with no status, and too
+   many responses, fields or characters are each the store's own refusal naming `interim`. An empty `interim` is the same as
+   none, as an empty `body` is not an error.
+7. **Per version.** Every request the route answers gets the responses in order before its final answer, on HTTP/1.1,
+   HTTP/2 and HTTP/3; names are lowercase on the latter two (RFC 9113 section 8.2.1, RFC 9114 section 4.2). An HTTP/1.0
+   request gets none (RFC 9110 section 15.2), as `Http1AnswerWriter` already does. A `HEAD` that a `GET` route answers gets
+   them too. `times` counts a route's final answers, so a route answering twice sends its interim responses twice.
+8. **Precedence and faults.** Unchanged (decision 4): a fault answers instead of a route and so sends no interim response
+   from it; the login and the upload limit come first.
+9. **Showing and events.** `list_routes` shows `interim` as the argument text in the grammar above, normalised (one line
+   feed between fields, a blank line between responses, the status without padding), so a listed route can be added again.
+   `read_requests` is unchanged. No new event kind is added and the `StoreChangedEvent` of an add is unchanged (`routes`,
+   `Seeded`, the route ID, the body's size): interim responses are part of the route, not of its body. The recording holds
+   the bytes sent.
+10. **Stand-in.** `interim` belongs to the existing `routes` store, so seed, reset (`keep_on_reset`), snapshot and
+    restore carry it as decision 7 says, with no new mechanism. It composes with `times` for a client that sees a `103` on
+    the first request only.
+11. **`--aihelp http`** (BL-2828) adds `interim` to the `add_route` argument list: interim responses sent before the answer,
+    each a status 100 to 199 except 101 then `Name: value` lines, a blank line between responses (in a `--seed` item `%0A`
+    and `%0A%0A`); at most 8 responses of 16 fields; none to an HTTP/1.0 request. It adds one example, a `GET` route with a
+    `103` carrying a `Link` field, then `curl -sS -i`.
+
+Build tasks, filed on 2026-12-11 and unchanged in scope, each with a Log line from this decision:
+
+- **BL-2826**, the route book in `Surl.Protocol.Http`: `ScriptedHttpRoute` holds the parsed responses (none by default),
+  `ScriptedHttpResponses` refuses per points 3 to 6, `HttpRequestAnswerer` sets `InterimResponses`. Tests: one, several,
+  each refusal, no interim response when a fault answers, snapshot and restore keep them.
+- **BL-2827**, the `add_route` argument: parsing point 2 in the store, the same route from a `--seed` text and a JSON value,
+  `list_routes` per point 9, refusals that never echo a value, no event change.
+- **BL-2828**, `--aihelp`: point 11, with the example run by `CommandLineRunnerAiHelpTests`.
+- **BL-2829**, the measurement: pinned upstream curl 8.21.0 on HTTP/1.1, HTTP/2 and HTTP/3 against a live `surl` with the
+  `104` case and the `103` then `104` case; a writer is fixed only if curl shows it wrong.
+
+No further task is needed. The configuration only grows: `interim` is an addition, no argument is repurposed, and with it
+absent every answer is as before.

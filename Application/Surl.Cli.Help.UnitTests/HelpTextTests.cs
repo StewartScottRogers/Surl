@@ -1,4 +1,4 @@
-namespace Surl.Cli.Help;
+﻿namespace Surl.Cli.Help;
 
 [TestClass]
 public sealed class HelpTextTests
@@ -35,6 +35,7 @@ public sealed class HelpTextTests
         " limits         Connection, time and size limits",
         " logging        Log levels, tracing and the log file",
         " mail           Mail domains, mailboxes and aliases",
+        " masque         MASQUE proxy over HTTP/3 protocol (extended)",
         " mcp            MCP over Streamable HTTP and over TLS protocol (extended)",
         " messages       Topics, queues and topic access",
         " mqtt           MQTT and MQTTS protocol",
@@ -341,10 +342,10 @@ public sealed class HelpTextTests
             "This is not the full help; this menu is split into categories.",
             "Use \"--help category\" to get an overview of all categories, which are:",
             "amqp, amqp1, auth, azure-storage, coap, content, dict, dns, ftp, gopher, grpc,",
-            "gs, http, imap, kafka, ldap, limits, logging, mail, mcp, messages, mqtt,",
-            "mqtt5, nats, oci, pop3, proxy, redis, rtsp, s3, security, signalr, smb, smtp,",
-            "socketio, socks, ssh, stomp, surl, telnet, testing, tftp, tls, websocket,",
-            "webtransport, xmpp.",
+            "gs, http, imap, kafka, ldap, limits, logging, mail, masque, mcp, messages,",
+            "mqtt, mqtt5, nats, oci, pop3, proxy, redis, rtsp, s3, security, signalr, smb,",
+            "smtp, socketio, socks, ssh, stomp, surl, telnet, testing, tftp, tls,",
+            "websocket, webtransport, xmpp.",
             "Use \"--help all\" to list all options",
             "Use \"--help [option]\" to view documentation for a given option");
     }
@@ -414,6 +415,7 @@ public sealed class HelpTextTests
             Row(38, "-m, --max-time <seconds>", "Longest time one exchange may take"),
             Row(38, "    --mqtt-hold-subscription <count>", "Hold a subscribe open for live publishes"),
             Row(38, "    --mqtt5-disconnect-after-retained", "End a subscribe after retained messages"),
+            Row(38, "    --named-pipe <name>", "Listen on a Windows named pipe"),
             Row(38, "    --oauth2-allow-http", "Serve OAuth 2.0 on plain http (warns)"),
             Row(38, "    --oauth2-allow-plain-pkce", "Accept the plain PKCE method (warns)"),
             Row(38, "    --oauth2-client <id:secret>", "Add an OAuth 2.0 client (repeatable)"),
@@ -474,6 +476,7 @@ public sealed class HelpTextTests
             Row(38, "    --user-ldap <ldap-url>[;...]", "Check logins against LDAP"),
             Row(38, "-v, --verbose", "Log every exchange event"),
             Row(38, "-V, --version", "Show version number and quit"),
+            Row(38, "    --vm-socket <endpoint>", "Listen on a Hyper-V socket or vsock"),
             Row(38, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
             Row(38, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
             Row(38, "    --wireguard-address <address>", "WireGuard peer's own tunnel address"),
@@ -1088,6 +1091,7 @@ public sealed class HelpTextTests
             Row(43, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
             Row(43, "    --tlsv1.0", "Accept TLS 1.0 or later"),
             Row(43, "    --tlsv1.1", "Accept TLS 1.1 or later"),
+            Row(43, "    --vm-socket <endpoint>", "Listen on a Hyper-V socket or vsock"),
             Row(43, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
             Row(43, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
             Row(43, "    --wireguard-seed <n>", "Repeatable WireGuard keys (warns)"));
@@ -1102,9 +1106,11 @@ public sealed class HelpTextTests
             Row(37, "-K, --config <file>", "Read options from a file (repeatable)"),
             Row(37, "-h, --help <subject>", "Get help for commands"),
             Row(37, "-M, --manual", "Display the full manual"),
+            Row(37, "    --named-pipe <name>", "Listen on a Windows named pipe"),
             Row(37, "    --unix-socket <path>", "Listen on a Unix domain socket file"),
             Row(37, "    --url <listen URL>", "Add a listen URL (repeatable)"),
-            Row(37, "-V, --version", "Show version number and quit"));
+            Row(37, "-V, --version", "Show version number and quit"),
+            Row(37, "    --vm-socket <endpoint>", "Listen on a Hyper-V socket or vsock"));
 
     [TestMethod]
     public void Answer_Telnet_ListsItsOptions() =>
@@ -1222,6 +1228,8 @@ public sealed class HelpTextTests
         ["imap"] = AllFive,
         ["kafka"] = AllFive,
         ["ldap"] = AllFive,
+        // MASQUE judges the proxy accounts (-U) only, never --user or --auth, as the proxy and SOCKS do.
+        ["masque"] = "",
         ["mcp"] = AllFive,
         ["mqtt"] = AccountsAndBothLoosenings,
         ["mqtt5"] = AllFive,

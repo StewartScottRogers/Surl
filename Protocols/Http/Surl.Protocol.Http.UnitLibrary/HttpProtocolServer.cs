@@ -267,6 +267,24 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public OtlpReceiver? OtlpReceiver { get; init; }
 
     /// <summary>
+    /// The Privacy Pass issuer (ADR-0224): its directory is answered before the login and its request path after the login, faults and routes;
+    /// <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; init; }
+
+    /// <summary>
+    /// The Privacy Pass origin (ADR-0224): each chosen path is answered <c>401</c> with a <c>PrivateToken</c> challenge until a request carries a valid,
+    /// unspent token, after a fault rule's chosen error and before the login and the routes; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public PrivacyPassOriginRequirement? PrivacyPassOrigin { get; init; }
+
+    /// <summary>
+    /// The Oblivious HTTP gateway (ADR-0215): outside every other handler, it answers its paths without a login and answers the request sealed in a POST through them all;
+    /// <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public ObliviousGatewayEndpoint? ObliviousGateway { get; init; }
+
+    /// <summary>
     /// The extra response fields (ADR-0209), each added to every answer whose request path its pattern matches, after the
     /// answer's own fields and its cookies; <see langword="null"/> for none, which leaves every answer unchanged.
     /// </summary>
@@ -283,6 +301,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     /// tokens are accepted as Bearer logins; <see langword="null"/> for none, which leaves every answer unchanged.
     /// </summary>
     public OpenIdProviderHost? OpenIdProvider { get; init; }
+
+    /// <summary>
+    /// The DPoP requirement (ADR-0223): a token is taken only as <c>Authorization: DPoP</c> with a valid proof, and a Bearer token is
+    /// answered <c>401</c> <c>invalid_token</c>; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public DpopRequirement? Dpop { get; init; }
 
     /// <summary>
     /// The WebDAV answerer (ADR-0213), asked after the routes and before the content store; <see langword="null"/> when
@@ -305,7 +329,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     /// <param name="context">The exchange the redactor is for.</param>
     /// <returns>A redactor for that exchange alone.</returns>
     public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) =>
-        new HttpConnectionBytesRedactor(OpenIdProvider is null ? null : ClaimsTarget);
+        new HttpConnectionBytesRedactor(OpenIdProvider is null ? null : ClaimsTarget, Dpop is null ? null : DpopRequirement.WithheldFieldNames);
 
     private bool ClaimsTarget(string target) => OpenIdProvider!.Claims(HttpRequestAnswerer.RequestPath(target));
 
@@ -322,8 +346,9 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         ArgumentNullException.ThrowIfNull(context);
 
         var policySession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
-        var authenticationSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
-        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver), connection, context);
+        var providerSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
+        var authenticationSession = Dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, Dpop, context);
+        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer), connection, context);
         if (connection.TlsSession is { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
         {
             await new Http1ConnectionServer(answerer, context).ServeAsync(connection);
@@ -332,7 +357,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         }
 
         // HTTP/2 streams share the connection, so their answerer holds none (ADR-0141 amendment 2).
-        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver), connection, context);
+        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer), connection, context);
         var preface = new Http2ConnectionPreface();
         if (!await ReadPrefaceWithinFirstHeadTimeLeftAsync(preface, connection, context))
         {
@@ -356,12 +381,15 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     // Cookies (ADR-0189) are added outside it, so they reach every answer.
     // The response header fields (ADR-0209) are added outside both, after the cookies.
     // The OpenID provider's claimed paths (ADR-0211) are answered innermost, so the fields above reach them too.
-    private ResponseHeaderHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context)
+    // The Oblivious HTTP gateway (ADR-0215) is outermost: its own answers are anonymous, and the request sealed in them meets everything above.
+    private IHttpRequestHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context)
     {
         IHttpRequestHandler inner = OpenIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, OpenIdProvider, context);
+        inner = PrivacyPassIssuer is null ? inner : new PrivacyPassDirectoryHandler(inner, answerer, PrivacyPassIssuer);
+        inner = PrivacyPassOrigin is null ? inner : new PrivacyPassOriginHandler(inner, answerer, PrivacyPassOrigin);
         inner = CompressionDictionaries is null ? inner : new CompressionDictionaryHandler(inner, CompressionDictionaries);
 
-        return new(
+        var decorated = new ResponseHeaderHandler(
             new CookieHandler(
                 advertisesHttp3 && connection is { TlsSession: not null, LocalEndPoint: IPEndPoint local }
                     ? new AltSvcAdvertisingHandler(inner, local.Port)
@@ -369,6 +397,8 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
                 cookies,
                 context),
             ResponseHeaders ?? []);
+
+        return ObliviousGateway is null ? decorated : new ObliviousGatewayHandler(decorated, answerer, ObliviousGateway);
     }
 
     // The preface has what is left of the first head clock (ADR-0006, amendment 6), as the

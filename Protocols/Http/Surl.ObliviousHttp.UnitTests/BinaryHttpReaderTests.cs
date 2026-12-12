@@ -57,7 +57,7 @@ public sealed class BinaryHttpReaderTests
     }
 
     [TestMethod]
-    [DataRow(KnownControl, "Truncated")]
+    [DataRow(KnownControl, "None")]
     [DataRow(KnownControl + " 00", "None")]
     [DataRow(KnownControl + " 00 00", "None")]
     [DataRow(KnownControl + " 00 00 00", "None")]

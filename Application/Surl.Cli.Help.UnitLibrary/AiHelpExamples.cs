@@ -42,6 +42,7 @@ public static partial class AiHelpExamples
         ..ImapExamples,
         ..KafkaExamples,
         ..LdapExamples,
+        ..MasqueExamples,
         ..McpExamples,
         ..MqttExamples,
         ..Mqtt5Examples,

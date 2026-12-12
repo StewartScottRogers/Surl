@@ -13,6 +13,7 @@ internal sealed class GrpcRequestReader
     private readonly GrpcMessageEncoding encoding;
     private readonly int maximumMessageLength;
     private readonly LengthPrefixedMessageReader messages;
+    private readonly GrpcWebTextDecoder? textDecoder;
     private bool hasBodyEnded;
 
     /// <summary>Creates a reader of <paramref name="stream" />'s request messages.</summary>
@@ -20,8 +21,10 @@ internal sealed class GrpcRequestReader
     /// <param name="encoding">The call's <c>grpc-encoding</c>.</param>
     /// <param name="maximumMessageLength">The longest message, framed or decompressed.</param>
     /// <param name="maximumCallLength">The most bytes the call's messages may hold together.</param>
-    public GrpcRequestReader(Http2RequestStream stream, GrpcMessageEncoding encoding, int maximumMessageLength, long maximumCallLength)
+    /// <param name="isText">Whether the body is <c>grpc-web-text</c> base64, decoded before the messages are read (ADR-0116 decision 12).</param>
+    public GrpcRequestReader(Http2RequestStream stream, GrpcMessageEncoding encoding, int maximumMessageLength, long maximumCallLength, bool isText = false)
     {
+        textDecoder = isText ? new GrpcWebTextDecoder(maximumCallLength) : null;
         this.stream = stream;
         this.encoding = encoding;
         this.maximumMessageLength = maximumMessageLength;
@@ -60,7 +63,7 @@ internal sealed class GrpcRequestReader
         var piece = await stream.ReadBodyAsync(cancellationToken);
         if (piece is not null)
         {
-            messages.Append(piece);
+            messages.Append(textDecoder is null ? piece : textDecoder.Decode(piece));
             return;
         }
 
@@ -69,6 +72,7 @@ internal sealed class GrpcRequestReader
             throw new OperationCanceledException("The client ended the stream before half-closing it.");
         }
 
+        textDecoder?.Complete();
         hasBodyEnded = true;
     }
 }

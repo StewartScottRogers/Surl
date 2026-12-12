@@ -105,6 +105,6 @@ public sealed class MasqueProxyAuthenticationTests
     private async Task<Surl.Qpack.QpackFieldLine[]?> Judge(UnitTestScriptedAuthentication policy, params (string Name, string Value)[] fields)
     {
         var head = new Http3RequestHead("CONNECT", UnitTestMasque.UdpPath, "proxy.example:443", [.. fields.Select(field => new KeyValuePair<string, string>(field.Name, field.Value))], null, false);
-        return await new MasqueProxyAuthentication(policy.StartHttpConnection(null)).JudgeAsync(head, Token);
+        return (await new MasqueProxyAuthentication(policy.StartHttpConnection(null)).JudgeAsync(head, Token)).Refusal;
     }
 }

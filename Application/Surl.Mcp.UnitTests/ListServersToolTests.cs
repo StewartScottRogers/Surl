@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Surl.Api;
 
 namespace Surl.Mcp;
 
@@ -45,6 +46,24 @@ public sealed class ListServersToolTests
     [TestMethod]
     public void Create_NullServers_Throws() =>
         Assert.ThrowsExactly<ArgumentNullException>(() => ListServersTool.Create(null!));
+
+    // BL-2840: a server on a pipe says which; one on TCP says nothing.
+    [TestMethod]
+    public async Task Handler_AServerOnANamedPipe_NamesThePipeAndOthersLeaveItOut()
+    {
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+        await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["http://localhost/"], "arguments": ["--named-pipe", "*"]}""",
+            TestContext.CancellationToken);
+        await McpTestHost.CallAsync(host.StartServer, """{"listen_urls": ["http://127.0.0.1:0"]}""", TestContext.CancellationToken);
+
+        var result = await McpTestHost.CallAsync(host.ListServers, "{}", TestContext.CancellationToken);
+
+        var servers = result.StructuredContent!.Value.GetProperty("servers").EnumerateArray().ToArray();
+        Assert.AreEqual(@"\\.\pipe\*", servers[0].GetProperty("named_pipe").GetString());
+        Assert.IsFalse(servers[1].TryGetProperty("named_pipe", out _));
+    }
 
     private static string[] Strings(JsonElement server, string name) =>
         [.. server.GetProperty(name).EnumerateArray().Select(item => item.GetString()!)];

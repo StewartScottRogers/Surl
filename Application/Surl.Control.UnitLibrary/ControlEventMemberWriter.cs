@@ -31,6 +31,10 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         ["ResponseCode"] = (json, value) => json with { ResponseCode = value },
         ["TargetHost"] = (json, value) => json with { TargetHost = value },
         ["TargetPath"] = (json, value) => json with { TargetPath = value },
+        ["InnerScheme"] = (json, value) => json with { InnerScheme = value },
+        ["Method"] = (json, value) => json with { Method = value },
+        ["Authority"] = (json, value) => json with { Authority = value },
+        ["Path"] = (json, value) => json with { Path = value },
     };
 
     private static readonly Dictionary<string, Func<ControlEventJson, IReadOnlyList<string>?, ControlEventJson>> TextListMembers = new(StringComparer.Ordinal)

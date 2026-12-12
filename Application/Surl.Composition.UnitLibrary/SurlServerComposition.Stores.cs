@@ -64,13 +64,19 @@ public static partial class SurlServerComposition
                 (change, name) => instruments.Events.Publish(new StoreChangedEvent(StoreKind.TlsSrpAccounts, change, name, null, null))));
         }
 
-        ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services).ForEach(store => registry.AddBuiltIn(store));
+        List<ISurlStore> keyspaceAndTelemetry = [.. ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services), .. ControlledOtlp(services, instruments.Events)];
+        keyspaceAndTelemetry.ForEach(store => registry.AddBuiltIn(store));
         registry.AddBuiltIn(LdapDirectoryStoreRegistration.For(services.GetStore<LdapProtocolServer>()), ServesScheme(served, "ldap", "ldaps"));
         ControlledBrokerAndSessionStores(servers, services, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
         registry.AddBuiltIn(DnsZoneStoreRegistration.For(services.GetStore<DnsZoneSet>()), ServesScheme(served, "dns") && IsDnsComposed(servers));
         registry.AddBuiltIn(
             ScriptedResponseStoreRegistration.For(services.RegisterScriptedResponses(), instruments.Events),
             ServesScheme(served, "http", "https"));
+        if (services.EventStreams is { } eventStreams && ServesScheme(served, "http", "https"))
+        {
+            registry.AddBuiltIn(ServerSentEventStoreRegistration.For(eventStreams, instruments.Events));
+        }
+
         if (services.OpenIdProvider is { } provider && ServesScheme(served, "http", "https"))
         {
             registry.AddBuiltIn(OAuth2StoreRegistration.For(provider, instruments.Events));
@@ -88,18 +94,28 @@ public static partial class SurlServerComposition
             registry.AddBuiltIn(WebDavStoreRegistration.For(webDavState, instruments.Events, new WebDavContentFollower(webDavState, instruments.Events, contentStore)));
         }
 
-        ControlledUploads(servers, contentStore, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
+        ControlledUploads(servers, contentStore, instruments.Events, services).ForEach(store => registry.AddBuiltIn(store));
         additionalStores.ToList().ForEach(store => registry.AddBuiltIn(store));
         return new ComposedStores(registry);
     }
 
     // The Redis keyspace joins the order after the accounts when a redis server is composed and a redis or rediss
     // listen URL is served (ADR-0158 decision 5); with SURL_EXTENSIONS=0 there is no server and so no store.
+    // The `otlp` store is held only by an instance that has an OTLP receiver, whose sink is the telemetry the store keeps (ADR-0212 decision 6, BL-2645).
+    internal static List<ISurlStore> ControlledOtlp(ComposedProtocolServices services, ISurlEventPublisher events) =>
+        services.Otlp is { } telemetry ? [OtlpStoreRegistration.For(telemetry, events)] : [];
+
     private static List<ISurlStore> ControlledRedisKeyspace(IProtocolServer[] servers, bool isServed, ComposedProtocolServices services) =>
         isServed && servers.OfType<RedisServer>().Any() ? [RedisKeyspaceStoreRegistration.For(services.GetStore<RedisKeyspace>())] : [];
 
     // The open uploads the composed object servers hold (ADR-0167 decision 3), after the content their temporary files live in.
-    private static List<ISurlStore> ControlledUploads(IProtocolServer[] servers, ContentStore content, SurlEventStream events) =>
+    // An instance that holds a resumable uploads book (--resumable-uploads, ADR-0221 decision 8, BL-2863) adds the HTTP servers'
+    // half to the same `uploads` store, after the extended servers' (events in that order); without a book the store is as before.
+    internal static List<ISurlStore> ControlledUploads(
+        IProtocolServer[] servers,
+        ContentStore content,
+        SurlEventStream events,
+        ComposedProtocolServices services) =>
         [.. new[]
         {
             SameNameStores.Combine(
@@ -107,7 +123,10 @@ public static partial class SurlServerComposition
                 S3UploadStoreRegistration.For([.. servers.OfType<S3ProtocolServer>()], content, events),
                 AzureStagedUploadStoreRegistration.For([.. servers.OfType<AzureStorageProtocolServer>()], content, events),
                 GcsStagedUploadStoreRegistration.For([.. servers.OfType<GoogleCloudStorageProtocolServer>()], content, events),
-                OciUploadStoreRegistration.For([.. servers.OfType<OciRegistryProtocolServer>()], content, events)),
+                OciUploadStoreRegistration.For([.. servers.OfType<OciRegistryProtocolServer>()], content, events),
+                services.ResumableUploads is { } book
+                    ? ResumableUploadStoreRegistration.For(book, services.TimeProvider, services.IdentifiersForServer("uploads"), events)
+                    : null),
         }.OfType<ISurlStore>()];
 
     private static bool ServesScheme(SurlCommandLine commandLine, params string[] schemes) =>

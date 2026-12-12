@@ -8,7 +8,7 @@ namespace Surl.Extended.Protocol.Masque;
 /// (1) a <c>:scheme</c> other than <c>https</c> or no <c>:authority</c> is <c>400</c>; (2) the login; (3) a path outside
 /// both templates is <c>404</c>, a path whose variable does not parse <c>400</c>, a <c>connect-udp</c> request on the
 /// <c>ip</c> template (or the reverse) <c>400</c>, and a method other than <c>CONNECT</c> on a path of the templates <c>405</c>
-/// with <c>allow: CONNECT</c>. Steps 4 (the fault plan, BL-2796) and 5 (opening the flow) belong to the handler.
+/// with <c>allow: CONNECT</c>. Steps 4 (the fault plan, <see cref="MasqueConnectFaults"/>) and 5 (opening the flow) belong to the handler.
 /// </summary>
 /// <param name="authentication">Judges the login.</param>
 /// <param name="pathPrefix">The listen URL's path, under which both templates are served.</param>
@@ -27,13 +27,14 @@ internal sealed class MasqueRequestJudge(MasqueProxyAuthentication authenticatio
             return new(MasqueProxyStatus.Plain(MasqueStatuses.BadRequest), MasquePathClass.Outside);
         }
 
-        if (await authentication.JudgeAsync(head, cancellationToken) is { } loginRefusal)
+        var login = await authentication.JudgeAsync(head, cancellationToken);
+        if (login.Refusal is { } loginRefusal)
         {
             return new(loginRefusal, MasquePathClass.Outside);
         }
 
         var path = MasqueUriTemplates.Classify(head.Target, pathPrefix);
-        return new(RefuseByPath(path, isConnectUdp, isConnectIp), path);
+        return new(RefuseByPath(path, isConnectUdp, isConnectIp), path, login.AccountName);
     }
 
     private static QpackFieldLine[]? RefuseByPath(MasquePathClass path, bool isConnectUdp, bool isConnectIp)

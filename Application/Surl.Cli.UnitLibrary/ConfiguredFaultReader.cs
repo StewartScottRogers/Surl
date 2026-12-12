@@ -71,6 +71,54 @@ internal static class ConfiguredFaultReader
         ["refuse-login"] = new(FaultKind.RefuseLogin, [], null),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
+    private static readonly FaultKind[] NoStoreWrite = [FaultKind.OutOfSpace];
+    private static readonly FaultKind[] NoLogin = [FaultKind.RefuseLogin];
+    private static readonly FaultKind[] NoLoginAndNoStoreWrite = [FaultKind.RefuseLogin, FaultKind.OutOfSpace];
+
+    /// <summary>
+    /// The kinds a scheme never applies, so a rule for it is refused rather than silently never matching. One row per
+    /// scheme; a new scheme adds a row here, nothing else (BL-2875 checked each registered scheme against its server).
+    /// <c>delay</c> and <c>drop</c> are applied for every scheme by the serving engine at accept, and <c>error</c> by
+    /// every scheme's server at a command, so no row holds them. <c>out-of-space</c> is asked only by the content,
+    /// mail and message stores and Redis's keyspace, so a server that writes to none of them has it: DICT, Gopher,
+    /// LDAP, POP3 (which only removes), WebSocket, XMPP, DNS, gRPC, SignalR, Socket.IO, WebTransport, MASQUE
+    /// (ADR-0216 decision 6), both proxies, SOCKS and Telnet. <c>refuse-login</c> is asked only where a login names an
+    /// account, so a server with no login (DICT, Gopher, TFTP, Telnet, plain CoAP) or whose login names none (SOCKS4)
+    /// never asks; <c>gophers</c> and <c>dns</c> keep it, as TLS-SRP and DNS over HTTPS can judge a login.
+    /// </summary>
+    private static readonly FrozenDictionary<string, FaultKind[]> KindsRefusedByScheme = new Dictionary<string, FaultKind[]>(StringComparer.Ordinal)
+    {
+        ["coap"] = NoLogin,
+        ["dict"] = NoLoginAndNoStoreWrite,
+        ["dns"] = NoStoreWrite,
+        ["gopher"] = NoLoginAndNoStoreWrite,
+        ["gophers"] = NoStoreWrite,
+        ["grpc"] = NoStoreWrite,
+        ["grpcs"] = NoStoreWrite,
+        ["http-proxy"] = NoStoreWrite,
+        ["https-proxy"] = NoStoreWrite,
+        ["ldap"] = NoStoreWrite,
+        ["ldaps"] = NoStoreWrite,
+        ["masque"] = NoStoreWrite,
+        ["pop3"] = NoStoreWrite,
+        ["pop3s"] = NoStoreWrite,
+        ["signalr"] = NoStoreWrite,
+        ["signalrs"] = NoStoreWrite,
+        ["socketio"] = NoStoreWrite,
+        ["socketios"] = NoStoreWrite,
+        ["socks4"] = NoLoginAndNoStoreWrite,
+        ["socks4a"] = NoLoginAndNoStoreWrite,
+        ["socks5"] = NoStoreWrite,
+        ["socks5h"] = NoStoreWrite,
+        ["telnet"] = NoLoginAndNoStoreWrite,
+        ["tftp"] = NoLogin,
+        ["webtransport"] = NoStoreWrite,
+        ["ws"] = NoStoreWrite,
+        ["wss"] = NoStoreWrite,
+        ["xmpp"] = NoStoreWrite,
+        ["xmpps"] = NoStoreWrite,
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
     /// <summary>The <c>--fault</c> item: a kind, then any of the thirteen keys, each with one value.</summary>
     public static readonly ConfigurationItemShape Shape = new(
         "<kind>[;<key>=<value>]",
@@ -144,8 +192,20 @@ internal static class ConfiguredFaultReader
 
         var values = item.Values;
         value = new(kind.Kind);
-        return RefuseKeys(word, kind, values) ?? ReadFault(values, ref value);
+        return RefuseKeys(word, kind, values) ?? ReadFault(values, ref value) ?? RefuseKindForScheme(word, value);
     }
+
+    /// <summary>A kind the rule's scheme (or its listener's) never applies, so the rule could never match (BL-2868).</summary>
+    /// <param name="kind">The kind's word.</param>
+    /// <param name="scheme">The scheme, lower-cased.</param>
+    /// <returns><c>kind &lt;kind&gt; does not apply to scheme &lt;scheme&gt;</c>.</returns>
+    public static string KindDoesNotApplyToScheme(string kind, string scheme) => $"kind {kind} does not apply to scheme {scheme}";
+
+    /// <summary>Refuses a kind the scheme never applies, by <see cref="KindsRefusedByScheme"/>.</summary>
+    private static string? RefuseKindForScheme(string word, ConfiguredFault fault) =>
+        ReplySchemeOf(fault) is string scheme && KindsRefusedByScheme.TryGetValue(scheme, out var refused) && refused.Contains(fault.Kind)
+            ? KindDoesNotApplyToScheme(word, scheme)
+            : null;
 
     /// <summary>Refuses the first key the kind does not take, then its required key missing.</summary>
     private static string? RefuseKeys(string word, KindRule kind, IReadOnlyDictionary<string, string> values)

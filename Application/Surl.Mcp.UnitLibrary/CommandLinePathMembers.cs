@@ -51,6 +51,8 @@ internal static class CommandLinePathMembers
     public static FrozenSet<string> MembersWithoutPaths { get; } = FrozenSet.ToFrozenSet(
     [
         nameof(SurlCommandLine.UnixSocket),
+        nameof(SurlCommandLine.NamedPipe),
+        nameof(SurlCommandLine.VmSocket),
         nameof(SurlCommandLine.LogLevel),
         nameof(SurlCommandLine.ShowError),
         nameof(SurlCommandLine.TraceLayout),

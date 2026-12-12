@@ -64,6 +64,32 @@ public sealed class StartServerSafetyCheckTests
     }
 
     [TestMethod]
+    [DataRow("*")]
+    [DataRow("10.0.0.0/8")]
+    [DataRow("127.0.0.0/7")]
+    public void FindRefusal_AMasqueProxyOriginBeyondLoopback_IsRefusedUnlessTheHostAllowsIt(string origin)
+    {
+        string[] words = ["masque://127.0.0.1:0/", "--self-signed", "--proxy-allow-origin", origin];
+
+        var refused = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null)).FindRefusal(words);
+        var allowed = new StartServerSafetyCheck(new SurlMcpHostSettings { AllowNonLoopback = true }, new PathConfinement(null)).FindRefusal(words);
+
+        StringAssert.EndsWith(
+            refused, " is not loopback; only whoever starts surl-mcp can allow it, with --allow-non-loopback");
+        StringAssert.StartsWith(refused, "the proxy origin ");
+        Assert.IsNull(allowed);
+    }
+
+    [TestMethod]
+    public void FindRefusal_AMasqueProxyOriginInsideLoopback_IsAccepted()
+    {
+        var check = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null));
+
+        Assert.IsNull(check.FindRefusal(
+            ["masque://127.0.0.1:0/", "--self-signed", "--proxy-allow-origin", "127.0.0.0/8", "--proxy-allow-origin", "::1/128"]));
+    }
+
+    [TestMethod]
     public void FindRefusal_LoopbackForwarding_IsAccepted()
     {
         var check = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null));
@@ -169,4 +195,39 @@ public sealed class StartServerSafetyCheckTests
 
         Assert.IsNotNull(check.FindRefusal([$"{scheme}://0.0.0.0:0"]));
     }
+
+    // BL-2840 (ADR-0217 decision 10): a pipe is local; a fixed name must be * or under surl-.
+    [TestMethod]
+    [DataRow("*")]
+    [DataRow("surl-test")]
+    [DataRow("SURL-Test")]
+    [DataRow(@"\\.\pipe\surl-test")]
+    public void FindRefusal_ANamedPipeStarOrUnderTheSurlPrefix_IsAccepted(string name)
+    {
+        var check = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null));
+
+        Assert.IsNull(check.FindRefusal(["http://localhost/", "--named-pipe", name]));
+    }
+
+    [TestMethod]
+    [DataRow("docker_engine", "docker_engine")]
+    [DataRow(@"\\.\pipe\docker_engine", "docker_engine")]
+    [DataRow("surl", "surl")]
+    public void FindRefusal_AFixedNamedPipeOutsideThePrefix_IsRefusedUnlessTheHostAllowsIt(string name, string shown)
+    {
+        string[] words = ["http://localhost/", "--named-pipe", name];
+
+        var refused = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null)).FindRefusal(words);
+        var allowed = new StartServerSafetyCheck(new SurlMcpHostSettings { AllowNonLoopback = true }, new PathConfinement(null)).FindRefusal(words);
+
+        Assert.AreEqual(
+            $"the pipe name {shown} is not * or under surl-; only whoever starts surl-mcp can allow it, with --allow-non-loopback",
+            refused);
+        Assert.IsNull(allowed);
+    }
+
+    [TestMethod]
+    public void IsLocal_ANamedPipeListenUrlOnAnyHost_IsTrue() =>
+        Assert.IsTrue(StartServerSafetyCheck.IsLocal(
+            new ListenUrl("http", "example.com", 80) { NamedPipe = new NamedPipeAddress("surl-test") }));
 }

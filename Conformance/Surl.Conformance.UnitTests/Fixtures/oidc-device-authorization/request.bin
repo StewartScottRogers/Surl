@@ -1,0 +1,8 @@
+POST /oauth2/device HTTP/1.1
+Host: 127.0.0.1:18643
+User-Agent: curl/8.21.0
+Accept: */*
+Content-Length: 26
+Content-Type: application/x-www-form-urlencoded
+
+client_id=pub&scope=openid

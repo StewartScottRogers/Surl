@@ -1,0 +1,183 @@
+# ADR-0225 — The WebSocket server speaks a subprotocol (`Sec-WebSocket-Protocol`)
+
+- **Status:** Accepted
+- **Date:** 2026-12-12
+- **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-12, in BL-2763, from the Surly
+  book's request list (`Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 21).
+- **Builds on:** [ADR-0071](ADR-0071-how-the-websocket-server-answers-upstream-curl.md) (the upgrade and the exchange),
+  [ADR-0084](ADR-0084-the-libraries-the-extended-servers-share-for-http-1-1-websocket-and-dtls.md) (`Surl.WebSocket`),
+  [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md), [ADR-0002](ADR-0002-mirror-the-curl-ports-project-map.md)
+  decision 3, [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) (the stand-in rules and faults),
+  [ADR-0134](ADR-0134-how-a-fault-rule-reaches-every-protocol-server.md) decision 3 (a fault's chosen close),
+  [ADR-0171](ADR-0171-how-a-new-surlevent-kind-reaches-surl-api-surl-mcp-and-the-control-endpoint.md) (a new event kind),
+  [ADR-0182](ADR-0182-surl-withholds-client-passwords-and-tokens-from-its-exchange-log-and-trace-dumps.md) (secrets in logs) and
+  [ADR-0200](ADR-0200-the-shared-stores-are-an-open-extension-point-keyed-by-store-name.md) (shared stores).
+- **Amends:** ADR-0071 decision 2 (the `101` "names no subprotocol" now holds only when none is chosen) and ADR-0002 decision 3's
+  table (three rows; decision 2).
+- **Acted on by:** BL-2764 (the seam and the negotiation), BL-2765 (`graphql-transport-ws`), BL-2766 (`wamp.2.json`), BL-2767
+  (`v12.stomp`), BL-2768 (the option), BL-2769 (the in-process hosts), BL-2770 (`--aihelp`), BL-2771 (upstream curl pin) and the
+  one task this ADR files: BL-2876 (the event kind).
+- **Oracle:** two kinds. The handshake is upstream curl's and RFC 6455 sections 1.9, 4.1, 4.2.2 and 11.3.4: pinned upstream curl
+  8.21.0 (reference build in `UpstreamCurlBuilds.json`) sends `Sec-WebSocket-Protocol` only when given with `-H` (curl's own
+  upgrade request adds `Upgrade`, `Connection`, `Sec-WebSocket-Key` and `Sec-WebSocket-Version`); **this ADR measured nothing**,
+  so every curl byte below is a plan for BL-2771, which measures it with `Record-CurlExchange.ps1` before any test pins it. The
+  message contents are judged by each subprotocol's specification, never by a client's output: graphql-ws `PROTOCOL.md`
+  (github.com/enisdenjo/graphql-ws), the WAMP Basic Profile (wamp-proto.org) and STOMP 1.2 (stomp.github.io). **Read status:**
+  none of those texts was fetched for this ADR; section numbers and close codes come from the task text and are
+  unverified. BL-2764 to BL-2767 each read their text first and correct this ADR's Log where it differs. The Curl port is never a
+  client of these tests.
+
+## Context
+
+The book's `ws-subprotocol` recipes need a stand-in that names a subprotocol in the `101` and answers its opening messages.
+Read from source on 2026-12-12:
+
+- `WebSocketUpgradeResponder` builds the `101` with `WebSocketUpgradeAcceptance` and no subprotocol; `--ws-echo` only echoes
+  and the default sends the file at the path. `Surl.Api` has no WebSocket member.
+- `Surl.Protocol.Ws` references only Abstractions, Content, HttpMessage and WebSocket, and no protocol server may reference
+  another (`ProtocolIsolationTests`). The extended STOMP server (`Surl.Extended.Protocol.Stomp`) is a protocol server whose
+  frame codec is `internal`; it shares `Surl.MessageBus` with MQTT, AMQP and the other messaging servers
+  (`new StompServer(policy, bus)`), and the bus already maps `StompDestinationNames`, `MqttTopicNames` and
+  `AmqpTopicExchangeNames` to one canonical topic, which is what makes a cross-protocol scenario work.
+- The upgrade's login (ADR-0071 decision 1, `IHttpAuthenticationSession`) happens before the `101`.
+  `WebSocketUpgradeHeadBytesRedactor` stops at the `101`, so frames after it are logged unchanged today.
+
+## Decision
+
+### 1. The seam, and where each subprotocol lives
+
+- **Seam.** `IWebSocketSubprotocol` in `Surl.WebSocket.UnitLibrary` (the horizontal library the extended servers already share):
+  a `Name` (the exact token, compared by ordinal equality) and a `StartSession(WebSocketSubprotocolContext)` returning an
+  `IWebSocketSubprotocolSession` that receives each complete client message and writes server messages through the context. The
+  context carries the injected `TimeProvider`, `IIdentifierRandom`, the exchange log, the event publisher, the connection's
+  account name (from the upgrade's login) and the fault session. The session also gives a `RedactMessage` method so a credential
+  in an opening message (a STOMP `passcode`, a `connection_init` token) is written as `****` in the log (ADR-0182).
+- **Registration.** Composition builds a `WebSocketSubprotocolSet` (an ordered list of `IWebSocketSubprotocol`) and gives it to
+  `WsProtocolServer`; there is no switch on a name anywhere. A new subprotocol is a new class and one registration line.
+- **Where they live.** One library each under `Protocols/Http/`, so the WebSocket server stays free of the message bus:
+  `Surl.WebSocketSubprotocol.GraphqlTransportWs`, `Surl.WebSocketSubprotocol.Wamp` and `Surl.WebSocketSubprotocol.Stomp` (each
+  `.UnitLibrary` with a `.UnitTests`, held to the quality gates). They reference `Surl.Protocol.Abstractions`,
+  `Surl.WebSocket` and `Surl.MessageBus`, and never each other or any protocol server. The STOMP one writes its own small STOMP 1.2
+  frame codec: a WebSocket message holds one whole frame, so none of the TCP server's stream reading is wanted, and the other
+  codec is `internal` to a protocol server it may not reference. **ADR-0002 decision 3's table** gains one row per library with
+  those three references; BL-2765 to BL-2767 add each row and its `ProtocolIsolationTests` entry in the same diff.
+- `Surl.Protocol.Ws` references the seam only, so `ProtocolIsolationTests` still holds for it.
+
+### 2. Negotiation (RFC 6455 4.1 and 4.2.2)
+
+- The client's `Sec-WebSocket-Protocol` field values (several fields join as one list) are split on commas, trimmed, and each
+  must be an RFC 7230 token; an empty element or a non-token is `400` like any malformed upgrade field (a new check in
+  ADR-0071 decision 1's order, after `Sec-WebSocket-Version`).
+- The server chooses **the first name in the client's order that it serves** (the client lists in preference order, RFC 6455
+  section 4.1), and the `101` carries exactly one `Sec-WebSocket-Protocol: <name>` (section 4.2.2: never a list).
+- **None served, or none offered:** the `101` carries no `Sec-WebSocket-Protocol` field (section 4.2.2) and the connection
+  continues as today: the file or listing at the path, or the echo under `--ws-echo`. Nothing changes for a client that
+  offers nothing, or for a server with no subprotocol configured (no option, byte-for-byte as before). A test that wants
+  the opposite sets `--ws-subprotocol-required`: an upgrade whose offer names none served is `400` with a fixed text, the log
+  names what was offered, and no `101` is sent.
+- A chosen subprotocol **replaces** the file and the echo for that connection: its session answers every client message. The
+  chosen name and the offered list go on the event stream (decision 5). `PING`, `PONG` and `CLOSE` keep ADR-0071 decisions 5 to 7
+  (a subprotocol never sees them). A protocol violation by the client ends the session as the subprotocol's specification says
+  (a close code or an `ERROR`/`ABORT`), through the seam, never by throwing.
+
+### 3. The option, its grammar and the configuration model
+
+- `--ws-subprotocol <name>`, repeatable. The names are `graphql-transport-ws`, `wamp.2.json` and `v12.stomp`; any other value
+  is a usage error naming the three. The option's order is irrelevant to negotiation (the client's order decides) and a repeated
+  name is one. No option means none served. It is accepted with `ws://` and `wss://` listeners and is a usage error
+  with any other scheme (as `--ws-echo` is), and it may be given beside `--ws-echo` (decision 2: the chosen subprotocol wins for
+  that connection, echo is the fallback for a connection that chooses none).
+- `--ws-subprotocol-required` (flag, off) as decision 2 says; it needs at least one `--ws-subprotocol`. Both names are added to
+  the `-K` file, `Surl.Api`, `Surl.Mcp` and the control endpoint through the one configuration model; defaults keep today's
+  behaviour, and the option only grows (a later `v11.stomp` or `wamp.2.msgpack` is a new accepted name).
+- Secure by default: nothing is served unless asked, and no login is bypassed (the upgrade's login runs first). The STOMP and WAMP
+  sessions publish to the bus, which is wider than a file download, so each publish and subscribe goes through the same
+  `TopicAccessPolicy` the STOMP and MQTT servers use for the connection's account, a refused one answering as that
+  subprotocol's refusal; with no account configured the upgrade is already refused (ADR-0032).
+
+### 4. What each subprotocol answers, and where its events come from
+
+**One source for all three: the shared message bus.** No new store, no file format and no WebSocket-specific seeding: a test
+publishes through any protocol or `Surl.Api`'s bus seeding, and what a subscriber receives is what a `stomp://` subscriber
+would (live delivery plus whatever the bus replays today). Composition passes the shared `MessageBus` to the three libraries and
+creates it when the only reason for it is a `--ws-subprotocol`. This is the cross-protocol scenario the book asked for: publish
+over `v12.stomp` and consume over `stomp://` or MQTT, or the reverse; `reset`, `snapshot` and `restore` are the bus's.
+
+- **`graphql-transport-ws`** (graphql-ws `PROTOCOL.md`): `connection_init` is answered `connection_ack` (no payload); a second
+  `connection_init` closes `4429`; a `subscribe` before it closes `4401`; no `connection_init` within 5 seconds of the
+  injected `TimeProvider` closes `4408`; a `subscribe` reusing a live `id` closes `4409`; a malformed message closes `4400`.
+  `ping` is answered `pong`. A `subscribe` subscribes to the bus topic named by the payload's `operationName`, or `graphql` when it
+  has none, and each message published to that topic is sent as one `next` (`{"id":..,"type":"next","payload":<message>}`), the
+  message being a JSON object sent verbatim; a payload that is not a JSON object ends that subscription with an `error` message
+  (an array of one GraphQL error) so the failure is visible, never silent. The client's `complete` ends the subscription. The
+  server never sends `complete` on its own: the stream is live.
+- **`wamp.2.json`** (WAMP Basic Profile, a broker only): `HELLO` gets `WELCOME` (`[2, session, {"roles":{"broker":{}}}]`, the
+  session id from the seeded `IIdentifierRandom`); `SUBSCRIBE` gets `SUBSCRIBED` and then an `EVENT` per bus message on the
+  topic (the dotted URI maps as an AMQP routing key does, `AmqpTopicExchangeNames`; BL-2766 confirms it); `PUBLISH` with
+  `acknowledge` gets `PUBLISHED` and puts the message on the bus (arguments as a JSON array payload); `UNSUBSCRIBE` gets
+  `UNSUBSCRIBED`; `GOODBYE` is answered `GOODBYE`; a message before `HELLO`, a second `HELLO`, a refused topic or a malformed
+  array is `ABORT` or `ERROR` with a `wamp.error.*` URI as the specification lists, then a close. A dealer's `REGISTER` and `CALL` are
+  answered `ERROR` `wamp.error.no_such_procedure`: the role is not served.
+- **`v12.stomp`** (STOMP 1.2): `CONNECT` or `STOMP` gets `CONNECTED` (`version:1.2`); `SUBSCRIBE` (`id`, `destination`) subscribes to the bus
+  topic `StompDestinationNames` maps the destination to, so a `/topic/orders` here is the topic the `stomp://` server and MQTT see; each
+  bus message is a `MESSAGE` with `subscription` and a `message-id` from the seeded random; `SEND` publishes (with `RECEIPT` when
+  `receipt` is asked); `UNSUBSCRIBE`, `DISCONNECT` (answered `RECEIPT`, then a normal close) and `ACK`/`NACK` as the `stomp://` server
+  does them; a frame before `CONNECT` or a malformed frame is `ERROR` and a close. Heart-beating is not offered (`0,0`).
+  `CONNECT`'s `login` and `passcode` are ignored: the upgrade's login decided who is on the connection (decision 3), and `passcode`
+  is redacted in the log.
+- A server-sent message's text or binary opcode follows the subprotocol: `graphql-transport-ws` and `wamp.2.json` are text,
+  `v12.stomp` text (frames are UTF-8 here); a client's binary frame to any of them closes `1003`.
+
+### 5. Stand-in contract (ADR-0124)
+
+- **Embeddable and composable.** The sessions hold no static state; many instances run side by side on port 0, in memory. A
+  `ws://` listener with `--ws-subprotocol v12.stomp` and a `stomp://` and `mqtt://` listener in one instance share one bus.
+- **Observable.** A new event kind `WebSocketSubprotocolEvent` (BL-2876, ADR-0171's route to `Surl.Api`, `Surl.Mcp` and the
+  control endpoint) with a `Kind`: `Negotiated` (the offered list and the name chosen, or none), `ReceivedMessage` and
+  `SentMessage` (subprotocol, the message type such as `subscribe` or `SUBSCRIBED`, its id, and the redacted text). The bus's own
+  events show the publishes and deliveries.
+- **Controllable.** Nothing to seed or reset that the bus does not already do; there is no new store.
+- **Fault-injectable.** The existing fault rules apply per listener, account and path with no new key: a delay delays each
+  message the session sends; a drop ends the connection; the chosen close (ADR-0134) closes after the `101` as now; a refused
+  login becomes the subprotocol's refusal of its opening message (`4401`, `ABORT` `wamp.error.not_authorized`, `ERROR`); a
+  chosen error is the same refusal with the rule's text.
+- **Deterministic.** Session ids, `message-id`s and publication ids come from the seeded `IIdentifierRandom`; the
+  `connection_init` timeout from `TimeProvider`.
+- **Open for extension.** The seam in decision 1; a new subprotocol touches no existing class.
+
+### 6. Reach of the in-process hosts and `--aihelp`
+
+- `SurlServerOptions` gains `WebSocketEcho` (bool, `--ws-echo`, absent from `Surl.Api` today),
+  `WebSocketSubprotocols` (`IReadOnlyList<string>`, `--ws-subprotocol`, empty by default) and `RequireWebSocketSubprotocol`
+  (bool, `--ws-subprotocol-required`); `SurlServerArguments` renders them as the command line does. `start_server`'s `arguments`
+  carries the same flags with no new tool, and the event stream shows `WebSocketSubprotocolEvent` to an agent.
+- `surl --aihelp websocket` (the existing topic, protocol `ws`) gains the three subprotocols, where their events come from, how
+  negotiation picks one, and the relation to `--ws-echo`; its `AiHelpExamples` entry changes with the behaviour in the same diff.
+
+## Consequences
+
+- A test can open `ws://` with `Sec-WebSocket-Protocol: v12.stomp`, `SEND` a frame and read it through `stomp://` or MQTT, with
+  nothing but the options above.
+- Three more libraries to keep at 100% coverage, and a second small STOMP frame codec; if the two ever drift, a follow-up
+  moves the codec into a horizontal library (not filed: nothing is wrong yet).
+- WebSocket over HTTP/2 and HTTP/3 (BL-2778 and following) reuses the same seam: negotiation is in the upgrade, not the
+  transport.
+
+## Alternatives considered
+
+- **Echo the first offered subprotocol.** Simple, but a client that chose `graphql-transport-ws` then waits for a `connection_ack`
+  that never comes. Rejected: the book's request is to speak it.
+- **Subprotocol code inside `Surl.Protocol.Ws`.** Rejected: the WebSocket server would reference `Surl.MessageBus` for STOMP and
+  WAMP, widening ADR-0002's table for a server that today needs only content and framing.
+- **Reference the extended STOMP server from the WebSocket server.** A build break by the isolation rule.
+- **Events from files or a new `websocket` store.** A second event source beside the bus the stand-in already shares would split
+  the cross-protocol scenario in two; a test that wants fixed events publishes them on the bus.
+- **A central `switch` on the name in `WsProtocolServer`.** Rejected by CLAUDE.md's extension rule.
+- **Refuse an upgrade that offers nothing served by default.** Rejected: it would change today's behaviour for a server with a
+  subprotocol configured beside `--ws-echo`; `--ws-subprotocol-required` is the opt-in.
+
+## Log
+
+- 2026-12-12 (BL-2763): decided. The planning's tasks BL-2764 to BL-2771 stand; their `touches` and notes are corrected here:
+  BL-2764 also changes `Surl.WebSocket` (the seam and `WebSocketSubprotocolSet`) and waits for BL-2876; BL-2765 to BL-2767 each create
+  their own library instead of living in `Surl.Protocol.Ws`; BL-2768 adds `--ws-subprotocol-required`.

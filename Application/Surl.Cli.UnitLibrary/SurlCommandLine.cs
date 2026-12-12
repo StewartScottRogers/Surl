@@ -36,6 +36,20 @@ public sealed record SurlCommandLine
     public UnixSocketAddress? UnixSocket { get; init; }
 
     /// <summary>
+    /// The Windows named pipe the one listen URL listens on instead of a TCP port, set by the last
+    /// <c>--named-pipe &lt;name&gt;</c> (ADR-0217, decision 1); <see langword="null"/> by default. Once the whole
+    /// line is read, the parser also sets it on that listen URL's <see cref="ListenUrl.NamedPipe"/>.
+    /// </summary>
+    public NamedPipeAddress? NamedPipe { get; init; }
+
+    /// <summary>
+    /// The Hyper-V socket or vsock the one listen URL listens on instead of a TCP port, set by the last
+    /// <c>--vm-socket &lt;endpoint&gt;</c> (ADR-0218, decision 1); <see langword="null"/> by default. Once the whole
+    /// line is read, the parser also sets it on that listen URL's <see cref="ListenUrl.VmSocket"/>.
+    /// </summary>
+    public VmSocketAddress? VmSocket { get; init; }
+
+    /// <summary>
     /// The data directory as given with <c>--directory</c>; <see langword="null"/> by default,
     /// when surl serves an in-memory file system instead (ADR-0031 decisions 1 and 4).
     /// </summary>

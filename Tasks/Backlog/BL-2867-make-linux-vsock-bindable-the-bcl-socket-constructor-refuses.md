@@ -1,0 +1,32 @@
+---
+id: BL-2867
+title: Make Linux vsock bindable: the BCL Socket constructor refuses AF_VSOCK 40 (amend ADR-0218 decision 4)
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2699]
+touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Documentation/Planning/Decisions/ADR-0218-surl-listens-on-a-hyper-v-socket-or-a-vsock.md]
+requirement: none
+created: 2026-12-12
+completed:
+---
+# BL-2867 — Make Linux vsock bindable: the BCL Socket constructor refuses AF_VSOCK 40 (amend ADR-0218 decision 4)
+
+## Goal
+
+`vsock:local:<port>` listens and exchanges bytes on Linux with a kernel that has `vsock_loopback`, instead of being refused `VmSocketFamilyUnavailable`.
+
+## Context
+
+Found in BL-2699. `new Socket((AddressFamily)40, SocketType.Stream, ProtocolType.Unspecified)` goes through `SystemNative_Socket`, which converts the address family with `TryConvertAddressFamilyPalToPlatform`; that table (dotnet/runtime `src/native/libs/System.Native/pal_networking.c`, `main` and `release/10.0`, read 2026-12-12) lists only UNSPEC, UNIX, INET, INET6, PACKET, LINK and CAN, so any other value returns `EAFNOSUPPORT` and the constructor throws `SocketException(AddressFamilyNotSupported)`. ADR-0218 decision 4 assumed the raw families pass through. `AF_VSOCK` = 40 is confirmed by the Linux kernel's `include/linux/socket.h` (`#define AF_VSOCK 40`). Hyper-V on Windows is not affected (Winsock takes any family). The WSL kernel here has `/dev/vsock` but no dotnet, so the real bind could not be run.
+
+## Acceptance criteria
+
+- [ ] A decision (ADR-0218 amendment, Decided by Claude) names how a vsock socket is made on Linux: for example a `SafeSocketHandle` from a `LibraryImport` `socket(40, SOCK_STREAM, 0)` into `new Socket(handle)`, AOT-safe and with no package, or another route that needs none; and what `Socket.LocalEndPoint`, `Bind(EndPoint)` and `Accept` do with a family the shim does not know.
+- [ ] The Linux tests `StartAsync_VsockLocalOnAnyPort_BindsAndReportsThePortTheKernelChose` and `AcceptAsync_VsockLocalClient_ExchangesBytesBothWays` pass (not Inconclusive) on the CI Linux runner, or are Inconclusive only for a missing `vsock_loopback` module.
+- [ ] `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage; `dotnet build -warnaserror` is clean and the fast tests pass on every platform.
+## Notes
+
+## Log
+
+- 2026-12-12: Created.

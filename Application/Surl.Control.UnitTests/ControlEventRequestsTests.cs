@@ -213,7 +213,7 @@ public sealed class ControlEventRequestsTests
         var response = await ServeAsync(EndpointOver(new ControlEventLog()), Request("GET", "/v1/events?kind=nope"), new ManualTimeProvider(), TestContext.CancellationToken);
 
         Assert.AreEqual(
-            "{\"error\":\"bad_request\",\"message\":\"query key kind must be one of consumer_group_changed, cookie_received, exchange_bytes, exchange_ended, exchange_started, fault_applied, hook_failed, login_judged, masque_tunnel, oblivious_dns, store_changed, tunnel_session\"}",
+            "{\"error\":\"bad_request\",\"message\":\"query key kind must be one of consumer_group_changed, cookie_received, exchange_bytes, exchange_ended, exchange_started, fault_applied, hook_failed, login_judged, masque_tunnel, oblivious_dns, oblivious_request, store_changed, tunnel_session\"}",
             Body(response));
     }
 

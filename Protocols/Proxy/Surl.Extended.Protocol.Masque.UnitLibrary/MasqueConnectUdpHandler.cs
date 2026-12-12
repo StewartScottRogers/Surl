@@ -38,6 +38,12 @@ internal sealed class MasqueConnectUdpHandler(MasqueRequestJudge judge, IUdpOrig
             return;
         }
 
+        if (await MasqueConnectFaults.FindAsync(context, session.Head.Target, verdict.AccountName) is { } fault)
+        {
+            await MasqueConnectFaults.AnswerAsync(context, session, fault, MasqueTunnelEvent.ConnectUdp, verdict.Path.TargetText, cancellationToken);
+            return;
+        }
+
         IUdpOriginFlow flow;
         try
         {
@@ -50,16 +56,18 @@ internal sealed class MasqueConnectUdpHandler(MasqueRequestJudge judge, IUdpOrig
             return;
         }
 
-        await ServeTunnelAsync(session, flow, verdict.Path.TargetText, cancellationToken);
+        await ServeTunnelAsync(session, flow, verdict, cancellationToken);
     }
 
     /// <inheritdoc />
     public Task ServeStreamWithoutSessionAsync(Http3SessionStream stream, CancellationToken cancellationToken) =>
         Task.CompletedTask; // No stream signal or type is registered, so no stream names a session and none is ever handed here.
 
-    private async Task ServeTunnelAsync(Http3ExtendedConnectSession session, IUdpOriginFlow flow, string target, CancellationToken cancellationToken)
+    private async Task ServeTunnelAsync(Http3ExtendedConnectSession session, IUdpOriginFlow flow, MasqueRequestVerdict verdict, CancellationToken cancellationToken)
     {
-        var tunnel = new MasqueUdpTunnel(new Http3MasqueTunnelStream(session), flow, context.TimeProvider, context.Log);
+        var target = verdict.Path.TargetText;
+        var stream = new MasqueFaultingTunnelStream(new Http3MasqueTunnelStream(session), context, session.Head.Target, verdict.AccountName);
+        var tunnel = new MasqueUdpTunnel(stream, flow, context.TimeProvider, context.Log);
         Exception? answerFailure = null;
         try
         {

@@ -22,7 +22,8 @@ and the listener status line. It references `Surl.Protocol.Abstractions.UnitLibr
   ADR-0006 section 3), so no peer byte reaches a terminal as a control sequence.
 - `ListenerStatusLine` writes `Listening on <scheme>://<host>:<bound port>/` per listen URL;
   one on a Unix domain socket binds no port, so it writes the port asked for and
-  ` over unix://<path>` (or `unix://@<name>`) after it (ADR-0094, decision 6).
+  ` over unix://<path>` (or `unix://@<name>`) after it (ADR-0094, decision 6); one on a Windows named pipe
+  the same with ` over npipe:////./pipe/<name>` (ADR-0217, decision 7).
 
 Not here:
 

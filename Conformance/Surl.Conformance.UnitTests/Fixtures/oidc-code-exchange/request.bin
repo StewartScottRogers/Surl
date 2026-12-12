@@ -1,0 +1,8 @@
+POST /oauth2/token HTTP/1.1
+Host: 127.0.0.1:18642
+User-Agent: curl/8.21.0
+Accept: */*
+Content-Length: 170
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code&client_id=pub&code=CODE-0123456789_abc&redirect_uri=https%3A%2F%2Fapp.example%2Fcb&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk

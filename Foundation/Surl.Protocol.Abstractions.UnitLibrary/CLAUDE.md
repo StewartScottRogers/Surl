@@ -185,7 +185,7 @@ What it holds:
   `HookFailedEvent` (with `HookFailure`), `ConsumerGroupChangedEvent` (with
   `ConsumerGroupChange`, ADR-0145 decision 10; BL-946) and `ObliviousDnsEvent` (an Oblivious DoH query answered or refused:
   `Role` `target` or `proxy`, the name, type and code a target opened, the host and path a proxy relayed to, and the
-  outer `Status`; ADR-0222 decision 5; BL-2732); no event carries a password,
+  outer `Status`; ADR-0222 decision 5; BL-2732) and `ObliviousRequestEvent` (an Oblivious HTTP gateway answered the request sealed in an encapsulated request: outer `Scheme`, `InnerScheme`, `Method`, `Authority`, `Path` without its query and `Status`; ADR-0215 decision 6; BL-2679); no event carries a password,
   key or token. The fault plan: `IFaultPlan.FindAsync(FaultPoint, CancellationToken)` returning
   `ValueTask<FaultRule?>`, with `FaultPoint`, `FaultRule`, `FaultKind` and `FaultStage`. Both reach
   a server through `ExchangeContext.Events` and `ExchangeContext.Faults`, whose defaults
@@ -298,3 +298,5 @@ and the protocols fan out after.
   publishes its changes under a `StoreChangeName` (`StoreChange` converts to it). A new store implements `ISurlStore` in
   its own project and is registered in `Surl.Composition`'s `StoreRegistry`; nothing here lists the stores.
 - The sent-bytes redaction contract (ADR-0182, amendment 38; BL-2787): `ISentBytesRedactor.RedactSent(sent, output)` (a connection's sent bytes, called by `Surl.Core`'s `RedactingExchangeLog` after `ObserveSent`), `IStreamSentBytesRedactor` (`RedactSentStream`, `RedactSentFramePayload`, for a stream's sent bytes through `EventPublishingDecryptedBytesSink`), `IDecryptedBytesSink.SentFramePayload` (default: `Sent`) and the stream ID on `IStreamlessAndFramePayloadReceivedBytesRedactor.RedactFramePayload`. A redactor that is none of these is logged as before. Used so the log holds no body of a path the OpenID provider claims.
+
+- The stream upgrade seam (ADR-0219 decision 5; BL-2792): `ITlsStreamUpgrader.UpgradeAsync(transport, listenUrl, token)` runs the server TLS handshake over a duplex `Stream` that is not a socket and returns a `TlsUpgradeResult` (secured stream, `TlsSession`, a `SendCloseNotifyAsync` delegate). `Surl.Networking`'s `TlsStreamUpgrader` implements it; `Surl.TunnelIp` calls it for a connection inside a WireGuard tunnel.

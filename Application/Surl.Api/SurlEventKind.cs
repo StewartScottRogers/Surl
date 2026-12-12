@@ -41,4 +41,7 @@ public enum SurlEventKind
 
     /// <summary>An <see cref="ObliviousDnsEvent"/>: an Oblivious DNS over HTTPS query was answered or refused.</summary>
     ObliviousDns,
+
+    /// <summary>An <see cref="ObliviousRequestEvent"/>: an Oblivious HTTP gateway answered the request sealed inside an encapsulated request.</summary>
+    ObliviousRequest,
 }

@@ -29,6 +29,8 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Notes
 
+ADR-0225 decision 3: `--ws-subprotocol <name>` (repeatable; `graphql-transport-ws`, `wamp.2.json`, `v12.stomp`; other values a usage error naming the three; only with `ws`/`wss`) and `--ws-subprotocol-required` (needs one `--ws-subprotocol`). It may be given beside `--ws-echo` (no conflict: the chosen subprotocol wins, echo is the fallback). Composition builds the `WebSocketSubprotocolSet` and passes the shared `MessageBus` (creating it when only this option needs it); each publish and subscribe goes through `TopicAccessPolicy`. Plugs in by explicit registration, no switch on a name.
+
 ## Log
 
 - 2026-12-11: Created.

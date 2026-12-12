@@ -247,3 +247,7 @@ Costs and caveats:
 - **Advertise only AES-128-GCM.** Rejected: the configuration would differ from Appendix A, the only vector, and the
   ChaCha20-Poly1305 primitives already exist.
 - **Let the Curl port's OHTTP client be an `Integration` client.** Rejected: ADR-0210 decision 2, kind A.
+
+## Amendment 1 (2026-12-12, BL-2679, decided by Claude under Stewart's delegation)
+
+Built as ObliviousRequestEvent(long? ExchangeId, string Scheme, string InnerScheme, string Method, string Authority, string Path, int Status). Scheme is the scheme the outer request arrived on, as every event's Scheme is, so the scheme filter of Surl.Api, Surl.Mcp and the control endpoint still works; the inner request's scheme is InnerScheme (decision 6 item 2 named it Scheme). Path is the inner path without its query, since a query may hold a token. RFC 9540 section 5 was read: /.well-known/ohttp-gateway is a gateway resource, so it answers POST as well as GET. RFC 9458 section 5.1 (an inner Expect: 100-continue must be an error) is an encapsulated 417. Section 5.2 puts a malformed Binary HTTP request after the encapsulation is removed, so its answer should be encapsulated; decision 3 said plain 400, and the gateway does that until BL-2874 changes it.

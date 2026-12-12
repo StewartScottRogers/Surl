@@ -49,6 +49,20 @@ The calls on HTTP/2 (BL-443, ADR-0116 decisions 0 to 8), through `Surl.Http2`:
   `delay_milliseconds`, `status_code`/`status_message` and range checks (`INVALID_ARGUMENT`).
   `EchoService.File` is `surl/test/echo.proto` as a `ProtoFileDescriptor`.
 
+gRPC-Web over HTTP/2 (BL-2758, ADR-0116 amendment 2 decisions 10 to 12; judged by grpc/grpc's PROTOCOL-WEB.md): a request whose
+`content-type` is `application/grpc-web` or `application/grpc-web-text` (with `+proto` or no format; any other format is
+`content-type not served`) is answered with no option, through the same `GrpcStreamHandler` path as a native call.
+`GrpcWebProfile` reads the `content-type` and `accept` (reply text when `Accept` names `application/grpc-web-text`,
+binary when it names only `application/grpc-web`, else the request's form) and gives the reply's `content-type`.
+`te: trailers` is not required. `GrpcResponseWriter` then ends a call that wrote a reply with a trailers frame in the
+body (`GrpcWebTrailersFrame`: `0x80`, 4-byte length, lower-case `grpc-status`/`grpc-message`/metadata lines ending CRLF)
+and no HTTP/2 trailers; a call that wrote nothing stays Trailers-Only in the headers with an empty body. A text reply
+base64-encodes each message and the trailers frame separately, one write each. `GrpcWebTextDecoder` decodes a text
+request in 4-character groups as it arrives (padding anywhere; anything malformed is `request message did not parse`;
+the encoded body is bounded at 4 * ceil(`--max-filesize` / 3) characters, `call larger than the limit`). A web call
+open at shutdown after its Response-Headers is `RST_STREAM` `CANCEL`, since its trailers frame is body bytes that the
+farewell write has no flow-control window for (follow-up task). HTTP/1.1 is BL-2759.
+
 Server reflection (BL-444, ADR-0116 decision 9):
 
 - `ServerReflectionService` is built from the files served (`[EchoService.File]`) and adds its own

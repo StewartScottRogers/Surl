@@ -1,0 +1,8 @@
+POST /oauth2/token HTTP/1.1
+Host: 127.0.0.1:18645
+User-Agent: curl/8.21.0
+Accept: */*
+Content-Length: 75
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=refresh_token&client_id=pub&refresh_token=REFRESH-0123456789_abc

@@ -100,13 +100,14 @@ public sealed class CommandLineRunnerAiHelpTests
             ? DataDirectoryLockOutcome.InUse(path)
             : DataDirectoryLockOutcome.Taken(new FakeLockHolder());
 
-    // The files AiHelpExamplePrecondition.KeytabAndUserFileExist, MailboxFileExists and HostKeyFileExists name; no
+    // The files AiHelpExamplePrecondition.KeytabAndUserFileExist, MailboxFileExists, HostKeyFileExists and ControlTokenFileExists name; no
     // other example reads a start file.
     private static byte[] ReadStartFileAsThePreconditionSays(string path) => path switch
     {
         "http.keytab" => TestKeytabFiles.AesOnly,
         "users.txt" => "alice:secret\n"u8.ToArray(),
         "host.key" => TestSshKeyFiles.Rsa2048,
+        "token.txt" => "control-token-0123456789-abcdefghij\n"u8.ToArray(),
         "mailboxes.csv" => "address,password\nann@example.com,secret\n"u8.ToArray(),
         _ => throw new FileNotFoundException(path),
     };
