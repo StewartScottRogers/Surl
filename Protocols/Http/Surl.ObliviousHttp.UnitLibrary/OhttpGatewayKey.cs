@@ -99,12 +99,15 @@ public sealed class OhttpGatewayKey
         }
 
         BinaryHttpDecoding<BinaryHttpRequest> decoding = BinaryHttpReader.ReadRequest(plaintext, binaryHttpLimits);
+        OhttpResponseSealer sealer = new(context, enc, aead);
         if (decoding.IsWellFormed)
         {
-            return new OhttpOpenedRequest(OhttpOpenOutcome.Opened, plaintext, decoding.Message, new OhttpResponseSealer(context, enc, aead));
+            return new OhttpOpenedRequest(OhttpOpenOutcome.Opened, plaintext, decoding.Message, sealer);
         }
 
-        return Failed(decoding.Malformation == BinaryHttpMalformation.TooLarge ? OhttpOpenOutcome.TooLarge : OhttpOpenOutcome.MalformedBinaryHttp);
+        // The encapsulation is removed, so RFC 9458 section 5.2 has the error sent in an Encapsulated Response: the sealer goes with the failure.
+        OhttpOpenOutcome outcome = decoding.Malformation == BinaryHttpMalformation.TooLarge ? OhttpOpenOutcome.TooLarge : OhttpOpenOutcome.MalformedBinaryHttp;
+        return new OhttpOpenedRequest(outcome, [], null, sealer);
     }
 
     private static OhttpOpenedRequest Failed(OhttpOpenOutcome outcome) => new(outcome, [], null, null);

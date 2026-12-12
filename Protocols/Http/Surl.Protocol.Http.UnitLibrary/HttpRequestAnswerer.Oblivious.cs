@@ -77,7 +77,19 @@ internal sealed partial class HttpRequestAnswerer
 
         return opened.Outcome == OhttpOpenOutcome.Opened
             ? await AnswerOpenedRequestAsync(request, endpoint, opened, chain, cancellationToken)
-            : AnswerUnopenedRequest(request, opened.Outcome);
+            : opened.ResponseSealer is null
+                ? AnswerUnopenedRequest(request, opened.Outcome)
+                : AnswerUndecodableRequest(request, endpoint, opened);
+    }
+
+    // The encapsulation is removed, so the error is sent in an Encapsulated Response (RFC 9458 section 5.2: "Errors detected by the
+    // Oblivious Gateway Resource after successfully removing encapsulation ... MUST be sent in an Encapsulated Response"); no request event.
+    private HttpAnswer AnswerUndecodableRequest(HttpRequest request, ObliviousGatewayEndpoint endpoint, OhttpOpenedRequest opened)
+    {
+        var response = opened.Outcome == OhttpOpenOutcome.TooLarge ? ObliviousInnerExchange.RequestTooLarge : ObliviousInnerExchange.MalformedRequest;
+        context.Log.Note($"{request.Method} {request.Target}: 200, the sealed request was not decodable Binary HTTP ({opened.Outcome}), answered {response.Status}");
+
+        return SealedAnswer(opened.ResponseSealer!.Seal(response, BinaryHttpLengthKind.Known, endpoint.Random));
     }
 
     // The media type and the declared size, judged before any body byte is read; null when the request may be read.
@@ -103,16 +115,7 @@ internal sealed partial class HttpRequestAnswerer
     {
         context.Log.Note($"{request.Method} {request.Target}: the encapsulated request was not opened ({outcome})");
 
-        if (outcome == OhttpOpenOutcome.TooLarge)
-        {
-            return ReadBodyErrorAnswer(request, HttpStatus.ContentTooLarge, []);
-        }
-
-        if (outcome == OhttpOpenOutcome.MalformedBinaryHttp)
-        {
-            return ReadBodyErrorAnswer(request, HttpStatus.BadRequest, []);
-        }
-
+        // A body past the key's byte limit never gets here: the capped capture above holds the same 1 MiB and answers 413 first.
         return KeyProblemAnswer(request, KeyProblemTitles.GetValueOrDefault(outcome, "encapsulated request could not be opened"));
     }
 
