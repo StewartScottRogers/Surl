@@ -8,7 +8,7 @@ depends-on: [BL-2690, BL-2797, BL-2894]
 touches: [Application/Surl.Api.UnitTests/MasqueProxyApiTests.cs, Application/Surl.Mcp.UnitTests/MasqueProxyMcpTests.cs, Protocols/Http/Surl.Http3.TestClient.UnitTests/Http3MasqueTunnelClient.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2801 — Prove an HTTP/3 fetch through the MASQUE proxy to Surl's HTTP/3 server in Surl.Api and surl-mcp
 
@@ -39,3 +39,4 @@ Lane 2026-12-12 (BL-2801): MasqueProxyApiTests and MasqueProxyMcpTests start an 
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Doing -> Blocked. Waiting for BL-2894 (a shared test-only QUIC/HTTP/3 client the Api and Mcp test projects can use); no Api or Mcp test can speak QUIC today
 - 2026-12-12: Blocked -> Doing. BL-2894 landed: Surl.Http3.TestClient.UnitTests gives Api and Mcp tests a QUIC/HTTP/3 client with nested CONNECT-UDP
+- 2026-12-12: Doing -> Done. Api and Mcp tests prove the nested HTTP/3 GET through CONNECT-UDP, both instances' events, and the 403 refusal
