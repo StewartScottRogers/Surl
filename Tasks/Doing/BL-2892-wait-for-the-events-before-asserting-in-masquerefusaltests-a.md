@@ -28,6 +28,8 @@ CI run 48984420619 (commit 4b359b7de, ubuntu-latest) failed `MasqueRefusalTests.
 
 ## Notes
 
+Cause: the refusal paths (`MasqueConnectUdpHandler.RefuseAsync`, `MasqueConnectIpHandler.RefuseAsync`, `MasqueConnectFaults.AnswerAsync`) wrote the answer and only then published the `refused` `MasqueTunnelEvent`, so a client (and a test) that saw the finished reply could read the event stream before the event existed. Not OS-specific; Linux scheduling lands in the window. Fix: publish before writing the answer; the tests also wait for the events they read (MasqueRefusalTests, MasqueConnectIpTests, MasqueFaultTests). No deterministic failing test is possible against the in-memory client. Runs: named test 200 of 200, whole project 20 of 20; library measures 0 failing members.
+
 ## Log
 
 - 2026-12-12: Created.
