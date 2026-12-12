@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0222-the-dns-server-answers-oblivious-dns-over-https.md, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary/ObliviousDohConfigs.cs, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary/ObliviousDohTarget.cs, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary/ObliviousDohPlaintext.cs, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary/CLAUDE.md, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests/ObliviousDohConfigsTests.cs, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests/ObliviousDohTargetTests.cs, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests/ObliviousDohTestClient.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2854 — Settle the ODoH key_id input, response salt and Q_plain against RFC 9230's text, amend ADR-0222 and fix the code
 
@@ -60,3 +60,4 @@ ADR-0222 Amendment 1 records this; decision 2 marked amended. Tests added: Compu
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. ODoH key_id, response salt and Q_plain settled against RFC 9230 text; code already right; ADR-0222 Amendment 1, vectors pinned
