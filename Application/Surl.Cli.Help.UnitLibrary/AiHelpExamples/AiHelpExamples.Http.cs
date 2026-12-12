@@ -144,6 +144,26 @@ public static partial class AiHelpExamples
             [ListeningOnHttp, "privacy pass issuer key id FF9A01ABB1A1DE1DE688B6F40F3ADC89AB0A57A483C55635353E01F4D966B8A1"],
             ["surl: warning: --privacy-pass-seed makes the Privacy Pass issuer key and minted tokens predictable"],
             ["curl -i http://127.0.0.1:<port>/hello.txt", "curl -i http://127.0.0.1:<port>/.well-known/private-token-issuer-directory"]),
+        Serving(
+            "http",
+            "For a test: be an Oblivious HTTP gateway and a relay to it, and read the key configuration (RFC 9458)",
+            ["--ohttp-gateway", "/gateway", "--ohttp-relay", "/relay=http://127.0.0.1:8080/gateway", HttpListenUrl],
+            [ListeningOnHttp],
+            [],
+            ["curl -o keys.bin http://127.0.0.1:<port>/gateway", "curl -I http://127.0.0.1:<port>/.well-known/ohttp-gateway"]),
+        Serving(
+            "http",
+            "For a test: give the Oblivious HTTP gateway the same key every run",
+            ["--ohttp-gateway", "/gateway", "--ohttp-seed", "7", HttpListenUrl],
+            [ListeningOnHttp],
+            ["surl: warning: --ohttp-seed makes the Oblivious HTTP gateway key and every response nonce predictable"],
+            ["curl -o keys.bin http://127.0.0.1:<port>/gateway"]),
+        Refused(
+            "http",
+            "An Oblivious HTTP key with no gateway to hold it",
+            ["--ohttp-key", "gateway.key", HttpListenUrl],
+            ["surl: (2) --ohttp-key: needs --ohttp-gateway"],
+            SurlExitCode.FailedInit),
         Refused(
             "http",
             "HTTP/3 needs an https listen URL",

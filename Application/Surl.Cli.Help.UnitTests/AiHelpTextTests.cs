@@ -1249,6 +1249,9 @@ public sealed partial class AiHelpTextTests
             "surl: warning: --tcp-forwarding-destination <dest>: a logged-in SSH client may also open TCP connections to <dest>",
             // Written by Surl.Composition's PrivacyPassComposition, whose tests pin it (BL-2750).
             "surl: warning: --privacy-pass-seed makes the Privacy Pass issuer key and minted tokens predictable",
+            // Written by Surl.Composition's ObliviousHttpComposition, whose tests pin each (BL-2681).
+            "surl: warning: --ohttp-seed makes the Oblivious HTTP gateway key and every response nonce predictable",
+            "surl: warning: --ohttp-relay-insecure lets the Oblivious HTTP relay trust any gateway certificate",
             // Written by Surl.Composition's AccountGroupExpansion, whose tests pin each (BL-646).
             "surl: (2) option --group: member <member> names no account or group",
             "surl: (2) option --group: group <name> includes itself",
