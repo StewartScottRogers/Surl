@@ -3,9 +3,11 @@ namespace Surl.WebSocket;
 /// <summary>
 /// One connection's conversation in a chosen subprotocol: it answers every complete client data
 /// message and, through <see cref="WebSocketSubprotocolContext.Sender"/>, writes server messages.
-/// <c>PING</c>, <c>PONG</c> and <c>CLOSE</c> are never seen by it (ADR-0225 decision 2).
+/// <c>PING</c>, <c>PONG</c> and <c>CLOSE</c> are never seen by it (ADR-0225 decision 2). It is
+/// disposed when the connection's exchange ends, before the closing <c>CLOSE</c> is written, and
+/// then stops sending; disposing it more than once is harmless.
 /// </summary>
-public interface IWebSocketSubprotocolSession
+public interface IWebSocketSubprotocolSession : IDisposable
 {
     /// <summary>
     /// Answers one complete client message.

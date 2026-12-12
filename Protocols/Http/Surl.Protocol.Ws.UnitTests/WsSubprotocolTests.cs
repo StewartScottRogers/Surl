@@ -261,6 +261,10 @@ public sealed class WsSubprotocolTests
         }
 
         public string RedactMessage(string text) => $"redacted:{text}";
+
+        public int DisposedCount { get; private set; }
+
+        public void Dispose() => DisposedCount++;
     }
 
     // Keeps each event with how many bytes the connection had been written when it was published.

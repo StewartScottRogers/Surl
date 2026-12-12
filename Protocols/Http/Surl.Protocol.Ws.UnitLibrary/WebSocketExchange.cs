@@ -106,6 +106,13 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     // The chosen subprotocol's session; null when the upgrade chose none.
     private IWebSocketSubprotocolSession? session;
 
+    // Writes one frame group at a time: a subprotocol session sends from its own tasks as well as
+    // from the exchange's.
+    private readonly SemaphoreSlim writeGate = new(1, 1);
+
+    // Completed once a close is decided by anyone, so a wait for a client frame ends.
+    private readonly TaskCompletionSource closeDecided = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     // The client frame being read; null once the client closed its end or surl stopped reading.
     private Task<WebSocketFrameReadResult>? pendingRead;
 
@@ -154,6 +161,7 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     public async Task RunAsync(WebSocketServedEntry? entry, IWebSocketSubprotocolSession? subprotocolSession = null)
     {
         session = subprotocolSession;
+        using var endsWithTheExchange = subprotocolSession;
         StartReading();
         try
         {
@@ -174,12 +182,14 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
             return;
         }
 
+        subprotocolSession?.Dispose();
         await CloseAsync();
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
+        writeGate.Dispose();
         readCancellation.Dispose();
         writeCancellation.Dispose();
         messageTooBigDeadline?.Dispose();
@@ -189,18 +199,52 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     // or, when there is none, by sending the message back.
     private async Task EchoMessagesAsync()
     {
-        while (closeFrame is null && pendingRead is { } read)
+        while (closeFrame is null && pendingRead is { } read && await Task.WhenAny(read, closeDecided.Task) == read)
         {
             await AnswerAsync(await read, echoes: true);
         }
     }
 
     /// <inheritdoc/>
-    public Task SendTextAsync(string text)
+    public async Task SendTextAsync(string text)
     {
         var payload = Encoding.UTF8.GetBytes(text);
+        await writeGate.WaitAsync(writeCancellation.Token);
+        try
+        {
+            var sent = 0;
+            do
+            {
+                var count = Math.Min(MaxFramePayloadBytes, payload.Length - sent);
+                if (closeFrame is not null)
+                {
+                    return;
+                }
 
-        return SendMessageAsync(WebSocketOpcode.Text, payload.Length, InMemorySliceReader(payload), answersClientFramesBetween: false);
+                var frame = WebSocketFrameEncoder.EncodeFrame(sent + count >= payload.Length, sent == 0 ? WebSocketOpcode.Text : WebSocketOpcode.Continuation, payload.AsSpan(sent, count));
+                await connection.WriteAsync(frame, writeCancellation.Token);
+                sent += count;
+            }
+            while (sent < payload.Length);
+        }
+        finally
+        {
+            writeGate.Release();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Close(ushort closeCode, string reason)
+    {
+        if (closeFrame is not null)
+        {
+            return;
+        }
+
+        var frame = WebSocketFrameEncoder.EncodeClose(closeCode, reason);
+        context.Log.Note($"Closing with {closeCode}: {reason}");
+        closeFrame = frame;
+        closeDecided.TrySetResult();
     }
 
     private Task AnswerCompleteMessageAsync(WebSocketMessage message, bool echoes)
@@ -463,7 +507,16 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     {
         if (frame.Opcode == WebSocketOpcode.Ping)
         {
-            await connection.WriteAsync(WebSocketFrameEncoder.EncodeFrame(true, WebSocketOpcode.Pong, frame.Payload), context.CancellationToken);
+            await writeGate.WaitAsync(context.CancellationToken);
+            try
+            {
+                await connection.WriteAsync(WebSocketFrameEncoder.EncodeFrame(true, WebSocketOpcode.Pong, frame.Payload), context.CancellationToken);
+            }
+            finally
+            {
+                writeGate.Release();
+            }
+
             context.Log.Note($"Answered PING with PONG, {frame.Payload.Length} bytes");
         }
         else if (frame.Opcode == WebSocketOpcode.Close)
@@ -529,12 +582,20 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     {
         // Taken before the first await: a write given up on may end after the source is disposed.
         var cancellationToken = writeCancellation.Token;
-        if (closeFrame is { } frame)
+        await writeGate.WaitAsync(cancellationToken);
+        try
         {
-            await connection.WriteAsync(frame, cancellationToken);
-        }
+            if (closeFrame is { } frame)
+            {
+                await connection.WriteAsync(frame, cancellationToken);
+            }
 
-        await connection.CompleteWritesAsync(cancellationToken);
+            await connection.CompleteWritesAsync(cancellationToken);
+        }
+        finally
+        {
+            writeGate.Release();
+        }
     }
 
     // ADR-0071 decision 7 and ADR-0059: CLOSE 1001 within its own one-second deadline, which
