@@ -8,7 +8,7 @@ depends-on: [BL-2814]
 touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.Stores.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.Stores.UnitLibrary/SameNameStores.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2863 — Compose the uploads store when resumable uploads are on
 
@@ -34,3 +34,4 @@ The opt-in that sets ComposedProtocolServices.ResumableUploads (creating the boo
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. uploads store composed over one shared ResumableUploads book; HTTP and HTTP/3 given it; 100% line+branch measured
