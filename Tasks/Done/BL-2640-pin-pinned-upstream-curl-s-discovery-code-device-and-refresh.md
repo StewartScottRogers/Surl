@@ -8,7 +8,7 @@ depends-on: [BL-2637, BL-2830, BL-2631]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlRunsOpenIdConnectFlowsAgainstSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2640 — Pin pinned upstream curl's discovery, code, device and refresh requests against surl's provider
 
@@ -42,3 +42,4 @@ Oracle: the provider's answers are judged by the RFCs (ADR-0210, ADR-0211). The 
 - 2026-12-11: ADR-0211: upstream curl only, with generic options (`-d`, `-D -`, `--oauth2-bearer`); the authorize case sends the user with `-u`; the device approval is a store operation run through the control endpoint; no Curl port client.
 - 2026-12-11: task-planner: depends on BL-2830, which composes the device authorization endpoint this task's device flow needs.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Pinned upstream curl 8.21.0 completes discovery, JWKS, authorize, code exchange, device poll and refresh against surl; 10 Integration cases pass, request bytes fixtured.
