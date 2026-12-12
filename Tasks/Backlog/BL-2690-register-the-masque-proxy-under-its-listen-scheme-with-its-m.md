@@ -4,7 +4,7 @@ title: Register the MASQUE proxy under its listen scheme with its masque --aihel
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2689, BL-2686]
+depends-on: [BL-2689, BL-2686, BL-2850]
 touches: [Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs, Application/Surl.Cli.UnitLibrary/ExtendedSchemeDefaultPorts.cs, Application/Surl.Cli.UnitLibrary/HelpCategories.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpTopics.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Masque.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Masque.cs, Application/Surl.Cli.Help.UnitTests/AiHelpTextTests.cs, Application/Surl.Composition.UnitTests/PeerDisclosureCoverageTests.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-11
@@ -42,3 +42,4 @@ Follow the last extended server added, `Surl.Extended.Protocol.WebTransport`, st
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0216 (BL-2684) decided: scheme `masque`, default port 443, `--cert` and `--key` required, `--proxy-allow-origin` accepted with a `masque://` listen URL (BL-2797 adds `--masque-address` and `--masque-client-address`, and their topic text); the topic is `masque`.
+- 2026-12-11: Depends on BL-2850, which builds MasqueProtocolServer and MasqueServerCertificate (the protocol server wrapper and certificate source BL-2688's Notes left to this task); this task registers that server in ExtendedProtocolServers.cs with services.QuicCertificate as WebTransport does.
