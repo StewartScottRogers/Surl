@@ -8,7 +8,7 @@ depends-on: [BL-2693]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/NamedPipeOptionTests.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2694 — Add the --named-pipe option
 
@@ -52,3 +52,4 @@ Found mostly done by BL-2838/2839/2840/2841; verified against the code on 2026-1
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Option already built by BL-2838/2839/2840; composition test, scheme pairing test and Composition CLAUDE.md added
