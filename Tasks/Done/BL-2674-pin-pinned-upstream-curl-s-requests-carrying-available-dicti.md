@@ -8,7 +8,7 @@ depends-on: [BL-2671]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlFetchesDictionaryCompressedAnswersFromSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2674 — Pin pinned upstream curl's requests carrying Available-Dictionary against surl
 
@@ -36,3 +36,4 @@ Oracle: the codings are judged by RFC 9842 (ADR-0210, ADR-0214). The requests ar
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Integration tests pin pinned curl 8.21.0 fetching the dictionary and dcb/dcz pages from surl; decoded with Surl.Compression per RFC 9842
