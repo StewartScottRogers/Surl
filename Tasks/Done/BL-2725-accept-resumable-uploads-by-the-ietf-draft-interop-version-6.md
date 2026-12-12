@@ -8,7 +8,7 @@ depends-on: [BL-2724, BL-2816]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2725 — Accept resumable uploads by the IETF draft, interop version 6
 
@@ -48,3 +48,4 @@ Oracle: specification (ADR-0210, ADR-0221): the draft revision ADR-0221 names (`
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 decided: draft -05 is interop 6; depends on BL-2816 for the 104; a creation PUT with Upload-Complete is an upload only with --resumable-uploads (a PUT without it is stored as before); added a criterion to verify the unverified points.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A client can create (PUT or POST with Upload-Complete: ?0), see the offset (HEAD), resume (PATCH), finish (Upload-Complete: ?1) and cancel (DELETE) an IETF draft -05 resumable upload; the 104 goes ahead of the 201 for interop version 6
