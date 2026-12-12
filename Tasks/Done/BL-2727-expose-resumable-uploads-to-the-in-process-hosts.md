@@ -8,7 +8,7 @@ depends-on: [BL-2726, BL-2813]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.ResumableUploads.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2727 — Expose --resumable-uploads to the in-process hosts
 
@@ -39,3 +39,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - 2026-12-11: ADR-0221 decided: member names, the fault spelling is after-received-bytes (after-bytes counts bytes sent), depends on BL-2813.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Done. SurlServerOptions.ResumableUploads and ResumableUploadLifetimeSeconds, tus create/PATCH/HEAD/resume through the fake listener with a drop;after-received-bytes fault, start_server test; Surl.Api 100/100.
+- 2026-12-12: Doing -> Done. Resumable uploads reach Surl.Api and surl-mcp; tus resume through a fault-driven break proven; Surl.Api 100/100
