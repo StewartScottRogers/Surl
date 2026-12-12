@@ -14,6 +14,8 @@ public sealed class OAuth2ErrorTextTests
     [DataRow(OAuth2Error.AuthorizationPending, "authorization_pending")]
     [DataRow(OAuth2Error.SlowDown, "slow_down")]
     [DataRow(OAuth2Error.ExpiredToken, "expired_token")]
+    [DataRow(OAuth2Error.InvalidDpopProof, "invalid_dpop_proof")]
+    [DataRow(OAuth2Error.UseDpopNonce, "use_dpop_nonce")]
     public void Code_EachError_IsTheRfc6749Section52Code(OAuth2Error error, string expected)
     {
         Assert.AreEqual(expected, OAuth2ErrorText.Code(error));
@@ -30,6 +32,8 @@ public sealed class OAuth2ErrorTextTests
     [DataRow(OAuth2Error.AuthorizationPending)]
     [DataRow(OAuth2Error.SlowDown)]
     [DataRow(OAuth2Error.ExpiredToken)]
+    [DataRow(OAuth2Error.InvalidDpopProof)]
+    [DataRow(OAuth2Error.UseDpopNonce)]
     public void Description_EachError_IsFixedTextThatNamesNoPartOfTheRequest(OAuth2Error error)
     {
         var description = OAuth2ErrorText.Description(error);

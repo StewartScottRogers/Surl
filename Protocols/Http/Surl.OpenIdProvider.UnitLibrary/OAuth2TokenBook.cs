@@ -28,9 +28,10 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
     /// <param name="subject">Who the token stands for.</param>
     /// <param name="scope">The scope granted, or <see langword="null"/>.</param>
     /// <param name="lifetimeSeconds">The lifetime in whole seconds.</param>
+    /// <param name="keyThumbprint">The thumbprint of the DPoP key the token is bound to (RFC 9449 section 6.1), or <see langword="null"/> for a Bearer token.</param>
     /// <returns>The issued token, with its value.</returns>
-    public OAuth2IssuedToken Issue(string clientId, string subject, string? scope, int lifetimeSeconds) =>
-        Seed(EncodeBase64Url(random.NextBytes(ProviderRandomKind.AccessToken, TokenValueByteCount)), clientId, subject, scope, lifetimeSeconds);
+    public OAuth2IssuedToken Issue(string clientId, string subject, string? scope, int lifetimeSeconds, string? keyThumbprint = null) =>
+        Seed(EncodeBase64Url(random.NextBytes(ProviderRandomKind.AccessToken, TokenValueByteCount)), clientId, subject, scope, lifetimeSeconds, keyThumbprint);
 
     /// <summary>
     /// Puts a token of a chosen value into the book, so a test can use a known token. A value already
@@ -41,16 +42,17 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
     /// <param name="subject">Who the token stands for.</param>
     /// <param name="scope">The scope granted, or <see langword="null"/>.</param>
     /// <param name="lifetimeSeconds">The lifetime in whole seconds, counted from the injected clock now.</param>
+    /// <param name="keyThumbprint">The thumbprint of the DPoP key the token is bound to, or <see langword="null"/> for a Bearer token.</param>
     /// <returns>The token as seeded.</returns>
-    public OAuth2IssuedToken Seed(string value, string clientId, string subject, string? scope, int lifetimeSeconds)
+    public OAuth2IssuedToken Seed(string value, string clientId, string subject, string? scope, int lifetimeSeconds, string? keyThumbprint = null)
     {
         OAuth2IssuedToken issued;
         lock (gate)
         {
             var id = "token-" + (++issuedCount).ToString(System.Globalization.CultureInfo.InvariantCulture);
             var expiresAt = timeProvider.GetUtcNow().AddSeconds(lifetimeSeconds);
-            entriesByValueHash[HashValue(value)] = new TokenEntry(id, clientId, subject, scope, expiresAt, IsRevoked: false);
-            issued = new OAuth2IssuedToken(id, value, clientId, subject, scope, lifetimeSeconds);
+            entriesByValueHash[HashValue(value)] = new TokenEntry(id, clientId, subject, scope, expiresAt, IsRevoked: false, keyThumbprint);
+            issued = new OAuth2IssuedToken(id, value, clientId, subject, scope, lifetimeSeconds, keyThumbprint);
         }
 
         Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, TokenName(clientId, issued.Id)));
@@ -82,12 +84,12 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
             var principal = new OAuth2Principal(entry.Subject, entry.ClientId, entry.Scope);
             if (entry.IsRevoked)
             {
-                return new OAuth2TokenLookup(OAuth2TokenState.Revoked, principal);
+                return new OAuth2TokenLookup(OAuth2TokenState.Revoked, principal, entry.KeyThumbprint);
             }
 
             var state = timeProvider.GetUtcNow() >= entry.ExpiresAt ? OAuth2TokenState.Expired : OAuth2TokenState.Live;
 
-            return new OAuth2TokenLookup(state, principal);
+            return new OAuth2TokenLookup(state, principal, entry.KeyThumbprint);
         }
     }
 
@@ -145,7 +147,8 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
                     pair.Value.Subject,
                     pair.Value.Scope,
                     (int)Math.Max(0, Math.Ceiling((pair.Value.ExpiresAt - now).TotalSeconds)),
-                    pair.Value.IsRevoked))
+                    pair.Value.IsRevoked,
+                    pair.Value.KeyThumbprint))
                 .OrderBy(record => record.Id, StringComparer.Ordinal)
                 .ToList();
 
@@ -166,7 +169,7 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
             foreach (var record in snapshot.Tokens)
             {
                 entriesByValueHash[record.ValueSha256] = new TokenEntry(
-                    record.Id, record.ClientId, record.Subject, record.Scope, now.AddSeconds(record.RemainingSeconds), record.IsRevoked);
+                    record.Id, record.ClientId, record.Subject, record.Scope, now.AddSeconds(record.RemainingSeconds), record.IsRevoked, record.KeyThumbprint);
             }
 
             issuedCount = snapshot.IssuedCount;
@@ -181,5 +184,5 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
     private static string EncodeBase64Url(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    private sealed record TokenEntry(string Id, string ClientId, string Subject, string? Scope, DateTimeOffset ExpiresAt, bool IsRevoked);
+    private sealed record TokenEntry(string Id, string ClientId, string Subject, string? Scope, DateTimeOffset ExpiresAt, bool IsRevoked, string? KeyThumbprint);
 }

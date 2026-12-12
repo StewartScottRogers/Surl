@@ -107,7 +107,7 @@ public sealed class OpenIdProvider(
 
         if (string.Equals(path, tokenPath, StringComparison.Ordinal))
         {
-            return tokenEndpoint.AnswerAsync(request, cancellationToken, knownIssuer);
+            return tokenEndpoint.AnswerAsync(request, cancellationToken, knownIssuer, SchemeOf(listenerOrigin));
         }
 
         if (device is not null && path == OAuth2DeviceAuthorizationEndpoint.DevicePath)
@@ -155,6 +155,21 @@ public sealed class OpenIdProvider(
     /// <param name="token">The token as the client sent it, one byte per character.</param>
     /// <returns><see cref="InvalidTokenChallenge"/>, or <see langword="null"/> for a live token or one the book never held.</returns>
     public string? ChallengeForRefusedToken(ReadOnlySpan<byte> token) => IsExpiredOrRevoked(token) ? InvalidTokenChallenge : null;
+
+    /// <summary>
+    /// Gives the DPoP key thumbprint a token is bound to (RFC 9449 section 6.1), so the resource side can require the proof to be by that key.
+    /// </summary>
+    /// <param name="token">The token as the client sent it, one byte per character.</param>
+    /// <returns>The thumbprint, or <see langword="null"/> for an unbound or unknown token.</returns>
+    public string? KeyThumbprintOf(ReadOnlySpan<byte> token) => tokens.Lookup(Encoding.Latin1.GetString(token)).KeyThumbprint;
+
+    // The scheme the listener really used, never one a peer names; http when the listener is unknown.
+    private static string SchemeOf(string? listenerOrigin)
+    {
+        var end = listenerOrigin?.IndexOf("://", StringComparison.Ordinal) ?? -1;
+
+        return end < 0 ? "http" : listenerOrigin![..end];
+    }
 
     private static bool IsJwtShaped(string token) => token.Count(character => character == '.') == 2;
 

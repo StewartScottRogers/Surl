@@ -22,6 +22,8 @@ public static class OAuth2ErrorText
         OAuth2Error.AuthorizationPending => "authorization_pending",
         OAuth2Error.SlowDown => "slow_down",
         OAuth2Error.ExpiredToken => "expired_token",
+        OAuth2Error.InvalidDpopProof => "invalid_dpop_proof",
+        OAuth2Error.UseDpopNonce => "use_dpop_nonce",
         _ => "invalid_scope",
     };
 
@@ -41,6 +43,8 @@ public static class OAuth2ErrorText
         OAuth2Error.AuthorizationPending => "The user has not yet approved or denied the request.",
         OAuth2Error.SlowDown => "The client polled faster than the interval; wait longer between polls.",
         OAuth2Error.ExpiredToken => "The device code has expired.",
+        OAuth2Error.InvalidDpopProof => "The DPoP proof is missing, repeated or not valid for this request.",
+        OAuth2Error.UseDpopNonce => "The authorization server requires the nonce it supplies in the DPoP proof.",
         _ => "The requested scope is malformed.",
     };
 }

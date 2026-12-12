@@ -35,8 +35,9 @@ internal sealed class AuthorizationCodeTokenGrant(
     /// <param name="clientId">The authenticated client.</param>
     /// <param name="form">The token request's parameters.</param>
     /// <param name="issuer">The issuer, or <see langword="null"/> when none is known.</param>
+    /// <param name="keys">The keys the access token and the refresh token are bound to by the request's DPoP proof (RFC 9449 section 5).</param>
     /// <returns>The tokens, or why not.</returns>
-    public AuthorizationCodeOutcome Exchange(string clientId, Dictionary<string, string> form, string? issuer)
+    public AuthorizationCodeOutcome Exchange(string clientId, Dictionary<string, string> form, string? issuer, DpopTokenKeys keys)
     {
         if (!form.TryGetValue("code", out var code) || !form.TryGetValue("redirect_uri", out var redirectUri)
             || !form.TryGetValue("code_verifier", out var verifier))
@@ -56,7 +57,7 @@ internal sealed class AuthorizationCodeTokenGrant(
         }
 
         return redemption.Outcome == OAuth2CodeRedemptionOutcome.Redeemed && Proves(redemption.Code!, redirectUri, verifier)
-            ? Issue(issuer, redemption.CodeId!, redemption.Code!)
+            ? Issue(issuer, redemption.CodeId!, redemption.Code!, keys)
             : AuthorizationCodeOutcome.Refused(OAuth2Error.InvalidGrant);
     }
 
@@ -73,13 +74,13 @@ internal sealed class AuthorizationCodeTokenGrant(
         }
     }
 
-    private AuthorizationCodeOutcome Issue(string issuer, string codeId, OAuth2CodeIssue bound)
+    private AuthorizationCodeOutcome Issue(string issuer, string codeId, OAuth2CodeIssue bound, DpopTokenKeys keys)
     {
         var token = accessTokenIssuer is null
-            ? tokens.Issue(bound.ClientId, bound.Subject, bound.Scope, tokenLifetimeSeconds)
+            ? tokens.Issue(bound.ClientId, bound.Subject, bound.Scope, tokenLifetimeSeconds, keys.Access)
             : tokens.Seed(
-                accessTokenIssuer.IssueAccessToken(issuer, bound.ClientId, bound.Subject, bound.Scope, tokenLifetimeSeconds),
-                bound.ClientId, bound.Subject, bound.Scope, tokenLifetimeSeconds);
+                accessTokenIssuer.IssueAccessToken(issuer, bound.ClientId, bound.Subject, bound.Scope, tokenLifetimeSeconds, keys.Access),
+                bound.ClientId, bound.Subject, bound.Scope, tokenLifetimeSeconds, keys.Access);
         codes.AttachToken(codeId, token.Id);
 
         var idToken = OAuth2Scope.IncludesOpenId(bound.Scope)
@@ -87,7 +88,7 @@ internal sealed class AuthorizationCodeTokenGrant(
                 issuer, bound.ClientId, bound.Subject, bound.AuthTime, tokenLifetimeSeconds, bound.Nonce, token.Value, ClaimsFor(bound)))
             : null;
 
-        return new AuthorizationCodeOutcome(null, false, token, idToken, refreshTokens?.Issue(bound.ClientId, bound.Subject, bound.Scope).Value);
+        return new AuthorizationCodeOutcome(null, false, token, idToken, refreshTokens?.Issue(bound.ClientId, bound.Subject, bound.Scope, keys.Refresh).Value);
     }
 
     private static Dictionary<string, string> ClaimsFor(OAuth2CodeIssue bound)
