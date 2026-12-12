@@ -8,7 +8,7 @@ depends-on: [BL-2855]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary/CLAUDE.md, Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.WebDav.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/HttpRequestAnswererTests.WebDav.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2858 — Hand LOCK, UNLOCK and PROPPATCH to Surl.WebDav in the HTTP server's dispatch under --webdav
 
@@ -57,3 +57,4 @@ With `--webdav`, `LOCK`, `UNLOCK` and `PROPPATCH` over HTTP/1.1, HTTP/2 and HTTP
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. LOCK, UNLOCK and PROPPATCH reach Surl.WebDav under --webdav (HTTP/1.1, HTTP/2, HTTP/3); OPTIONS lists them and sends DAV: 1, 2 under --allow-uploads
