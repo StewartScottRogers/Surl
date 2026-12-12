@@ -8,7 +8,7 @@ depends-on: [BL-2902]
 touches: [Application/Surl.Api.UnitTests/SurlyRecipeGrpcWebCallTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2898 — Prove the Surly book's grpc-web-call-a-grpc-web-service-in-csharp exchange through Surl.Api with no HttpListener
 
@@ -38,3 +38,4 @@ Two tests start `grpc://127.0.0.1:0` through `SurlServer.StartAsync` with `AreEx
 - 2026-12-12: Doing -> Blocked. Criterion 1 needs BL-2902 (configurable gRPC services/answers in SurlServerOptions); two tests landed
 - 2026-12-12: Blocked -> Doing. BL-2902 landed (f40292b9d): grpc store add_method seeds greet.v1.Greeter/SayHello answers and failures; SurlyRecipeGrpcWebCallTests covers them
 - 2026-12-12: Criterion 1 proven by SurlyRecipeGrpcWebCallTests: Http11GrpcWebProtoPost_ToTheScriptedSayHello_* (configured Hello, Ada. frame, 0x80 trailers frame grpc-status 0, HTTP/1.1, application/grpc-web+proto) and the scripted failure (trailers-only status 3).
+- 2026-12-12: Doing -> Done. Surly gRPC-Web recipe call (SayHello, HTTP/1.1, application/grpc-web+proto) proven through Surl.Api with seeded grpc store, no HttpListener
