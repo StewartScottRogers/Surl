@@ -8,7 +8,7 @@ depends-on: [BL-2670, BL-2832]
 touches: [Foundation/Surl.Compression.UnitLibrary/BrotliCompoundDictionaryEncoder.cs, Foundation/Surl.Compression.UnitLibrary/CLAUDE.md, Foundation/Surl.Compression.UnitTests/BrotliCompoundDictionaryEncoderTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2833 — Hand-build a Brotli encoder that references a compound dictionary (dcb)
 
@@ -38,3 +38,4 @@ The encoder is one compressed meta-block of greedy matches over dictionary plus 
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. BrotliCompoundDictionaryEncoder writes streams that copy from a raw dictionary and never use the static dictionary; wiring into dcb filed as BL-2864
