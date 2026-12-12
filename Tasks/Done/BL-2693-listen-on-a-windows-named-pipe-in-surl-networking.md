@@ -8,7 +8,7 @@ depends-on: [BL-2692]
 touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2693 — Listen on a Windows named pipe in Surl.Networking
 
@@ -30,7 +30,7 @@ Tests: the real-pipe tests are marked `[OSCondition(OperatingSystems.Windows)]`.
 - [x] A second bind of a name in use is a `ListenerBindException` with the `ListenerBindFailure` ADR-0217 names (a Windows test).
 - [x] The pipe's access rule admits only the current user (a Windows test reading the pipe's security).
 - [x] The behaviour off Windows is as ADR-0217 decides, tested under `[OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]`.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass on every platform, and `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage (Windows-only branches measured on Windows).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass on every platform, and `Surl.Networking.UnitLibrary` stays at 100% line and branch coverage (Windows-only branches measured on Windows).
 
 ## Notes
 
@@ -44,3 +44,4 @@ Tests: the real-pipe tests are marked `[OSCondition(OperatingSystems.Windows)]`.
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Surl.Networking listens on a Windows named pipe (NamedPipeConnectionListener), current-user-only, first-instance refusal, refused off Windows; 100% line and branch
