@@ -8,7 +8,7 @@ depends-on: [BL-2690, BL-2689]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Api/SurlServerOptions.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2797 — Add the MASQUE options and SurlServerOptions members to the three hosts
 
@@ -40,3 +40,4 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. --masque-address and --masque-client-address on the command line, SurlServerOptions.MasqueAddress and MasqueClientAddress, start_server arguments and the masque topic
