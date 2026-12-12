@@ -8,7 +8,7 @@ depends-on: [BL-2839]
 touches: [Application/Surl.Mcp.UnitLibrary/StartServerSafetyCheck.cs, Application/Surl.Mcp.UnitLibrary/StartServerTool.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2840 — Let start_server take --named-pipe and report named_pipe (ADR-0217)
 
@@ -30,3 +30,4 @@ Decided by ADR-0217 (Documentation/Planning/Decisions/ADR-0217-surl-listens-on-a
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. start_server takes --named-pipe (local; fixed names need surl- prefix or *) and reports named_pipe in start_server and list_servers
