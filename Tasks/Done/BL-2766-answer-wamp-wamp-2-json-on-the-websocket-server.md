@@ -8,7 +8,7 @@ depends-on: [BL-2764]
 touches: [Protocols/Http/Surl.WebSocketSubprotocol.Wamp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Wamp.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2766 — Answer WAMP wamp.2.json on the WebSocket server
 
@@ -27,7 +27,7 @@ Oracle: specification: the WAMP Basic Profile (wamp-proto.org): `HELLO` [1], `WE
 - [x] `HELLO` gets `WELCOME` with a session id from the seeded source; `SUBSCRIBE` gets `SUBSCRIBED` and then each event ADR-0225 names as `EVENT` (tests).
 - [x] A message before `HELLO`, and malformed JSON, each get `ABORT` or the close the profile prescribes, and `GOODBYE` is answered with `GOODBYE` (tests).
 - [x] Each message received and sent is published on the event stream as ADR-0225 names it (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
 
@@ -42,3 +42,4 @@ branch, 0 failing members. ADR-0002 row and `ProtocolIsolationTests` entries add
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. wamp.2.json answered as a WAMP Basic Profile broker on the shared message bus (HELLO/WELCOME, SUBSCRIBE/SUBSCRIBED/EVENT, PUBLISH/PUBLISHED, UNSUBSCRIBE, GOODBYE, ABORT, dealer refusals); 100% line and branch
