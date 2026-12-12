@@ -8,7 +8,7 @@ depends-on: [BL-2718, BL-2719]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.ServerSentEvents.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2720 — Expose --sse to the in-process hosts
 
@@ -36,3 +36,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - 2026-12-11: ADR-0220 decided: member EventStreams and start_server field event_streams (max 16), applied in process without the seed length limit; criteria adjusted.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Done in code: the item type is SurlSseStream (Surl.Core already owns SurlEventStream); EventStreams applies in process as sse:add_stream with keep_on_reset; start_server takes --sse in arguments, no event_streams field (arguments suffice, criterion 3 allows it). Surl.Api measured 100% line, 100% branch.
+- 2026-12-12: Doing -> Done. EventStreams on SurlServerOptions (SurlSseStream), --sse via start_server arguments; Surl.Api 100/100
