@@ -38,14 +38,18 @@ Stand-in: this is the cross-check that a test which seeds interim responses over
 
 ## Acceptance criteria
 
-- [ ] `Conformance/Surl.Conformance.UnitTests/UpstreamCurlReadsSurlInterimResponsesTests.cs` holds six `[TestCategory("Integration")]` cases (three versions, two cases each). Each passes on Windows with the pinned builds present and is Inconclusive without them.
-- [ ] Each case asserts curl's exit code, the HTTP version it spoke (`%{http_version}` or the `-i` status line), each interim head curl printed in order, and the final `200` body.
-- [ ] Any divergence fixed in `Http2StreamAnswerWriter` or `Http3StreamAnswerWriter` has a fast test in `Http2StreamAnswerWriterTests` or `Http3StreamAnswerWriterTests` and a line in Notes. If none diverged, Notes says so.
-- [ ] This task's Notes give the curl version string and the SHA-256 of each build that ran.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and if a writer changed, `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [x] `Conformance/Surl.Conformance.UnitTests/UpstreamCurlReadsSurlInterimResponsesTests.cs` holds six `[TestCategory("Integration")]` cases (three versions, two cases each). Each passes on Windows with the pinned builds present and is Inconclusive without them.
+- [x] Each case asserts curl's exit code, the HTTP version it spoke (`%{http_version}` or the `-i` status line), each interim head curl printed in order, and the final `200` body.
+- [x] Any divergence fixed in `Http2StreamAnswerWriter` or `Http3StreamAnswerWriter` has a fast test in `Http2StreamAnswerWriterTests` or `Http3StreamAnswerWriterTests` and a line in Notes. If none diverged, Notes says so.
+- [x] This task's Notes give the curl version string and the SHA-256 of each build that ran.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and if a writer changed, `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
+- Measured 2026-12-12 on Windows with `UpstreamCurlReadsSurlInterimResponsesTests` (6 cases, all passed). No divergence: pinned curl exited 0 with empty stderr on every case, printed each interim head in order, then the final `200` and `hello`, so `Http2StreamAnswerWriter` and `Http3StreamAnswerWriter` needed no change and no coverage figure changed.
+- HTTP/1.1 ran the win-x64 reference build, `curl 8.21.0 (x86_64-w64-mingw32) libcurl/8.21.0 Schannel ...`, SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`. Output: `HTTP/1.1 103 Early Hints` / `HTTP/1.1 104 Upload Resumption Supported` heads with their fields, then `HTTP/1.1 200 OK`.
+- HTTP/2 (`--http2-prior-knowledge` on `http`) and HTTP/3 (`--http3-only` on `https`) ran the static build, `curl 8.21.0 (x86_64-w64-mingw32) libcurl/8.21.0 OpenSSL/4.0.1 ... nghttp2/1.69.0 ngtcp2/1.23.0 nghttp3/1.16.0`, SHA-256 `589C8E4D297B4831C82ADF0261FC1CA57CE59D663B91B4106D2EE7DFF3972648`. Output: `HTTP/2 103 ` or `HTTP/3 103 ` (empty reason, as the version has none) with lower-cased fields (`link: </style.css>; rel=preload`, `upload-draft-interop-version: 6`), then `HTTP/N 200 `. Linux and macOS use their reference builds (HTTP2 and HTTP3 in their features list); not run here.
+- RFC sections: 9110 15.2, 9113 8.1, 9114 4.1.
 ## Log
 
 - 2026-12-11: Created.
