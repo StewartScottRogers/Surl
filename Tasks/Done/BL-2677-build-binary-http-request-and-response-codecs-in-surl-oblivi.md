@@ -8,7 +8,7 @@ depends-on: [BL-2675]
 touches: [Protocols/Http/Surl.ObliviousHttp.UnitLibrary, Protocols/Http/Surl.ObliviousHttp.UnitTests, Surl.slnx, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2677 — Build Binary HTTP request and response codecs in Surl.ObliviousHttp (RFC 9292)
 
@@ -37,3 +37,4 @@ Oracle: specification (ADR-0210): RFC 9292 sections 3 (format, framing indicator
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0215 decision 1: the library has no HttpRequest or HttpAnswer and no socket; BL-2678 adds its one reference, Surl.Cryptography.Hpke. Its isolation row is empty until then.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. Binary HTTP (RFC 9292) request reader and request/response writer in Surl.ObliviousHttp, figures 8, 9, 11, 13 replayed; 100% line and branch
