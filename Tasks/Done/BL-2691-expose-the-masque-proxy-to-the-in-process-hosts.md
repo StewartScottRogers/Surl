@@ -8,7 +8,7 @@ depends-on: [BL-2690]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.Masque.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs, Application/Surl.Mcp.UnitLibrary/StartServerSafetyCheck.cs, Application/Surl.Mcp.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitTests/StartServerSafetyCheckTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2691 — Expose the MASQUE proxy to the in-process hosts
 
@@ -42,3 +42,4 @@ A test that needs an extended server sets `AreExtensionsTurnedOn = true` (see `A
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. masque:// starts from Surl.Api and start_server; start_server refuses a non-loopback --proxy-allow-origin without AllowNonLoopback; coverage 100/100 measured
