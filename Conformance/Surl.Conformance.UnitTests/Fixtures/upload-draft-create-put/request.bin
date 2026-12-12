@@ -1,0 +1,11 @@
+PUT /draft.bin HTTP/1.1
+Host: 127.0.0.1:18180
+User-Agent: curl/8.21.0
+Accept: */*
+Upload-Draft-Interop-Version: 6
+Upload-Complete: ?0
+Upload-Length: 10
+Content-Length: 4
+Content-Type: application/x-www-form-urlencoded
+
+0123

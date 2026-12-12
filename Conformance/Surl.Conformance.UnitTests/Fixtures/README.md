@@ -136,3 +136,21 @@ Every case used `-sS --http1.1 -o NUL` and a URL under `http://127.0.0.1:18170/`
 | `otlp-protobuf-truncated-post` | the same with the file cut 6 bytes short | the same head, the truncated bytes |
 | `otlp-text-plain-post` | `-H "Content-Type: text/plain" --data-binary @plain.txt /v1/traces` | `POST`, `Accept: */*`, `Content-Type: text/plain`, `Content-Length: 13` |
 | `otlp-gzip-post` | `-H "Content-Type: application/json" -H "Content-Encoding: gzip" --data-binary @trace.json.gz /v1/traces` | `Content-Type`, then `Content-Encoding: gzip` as given, then `Content-Length`; the gzip bytes unchanged |
+
+## Resumable upload request fixtures (BL-2729)
+
+Recorded with `Record-CurlExchange.ps1 -Port 18180` on 2026-12-12 from the pinned reference build (SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0); each exited 0 with an empty `stderr.txt` and the canned answer was an empty `200`.
+Every case used `-sS --http1.1 -o NUL` and a URL under `http://127.0.0.1:18180/`. Upstream curl 8.21.0 has no resumable-upload option; it sends every request by hand. `UpstreamCurlResumesAnUploadToSurlTests` checks curl sends these requests again (only the port and the upload URL `/.surl-uploads/0123456789abcdef0123456789abcdef` replaced) and replays the recorded bytes whole over a socket. The part files were `0123456789` (10 bytes), `0123` and `456789`, with no line ending.
+
+| Folder | Extra `-CurlArgs` | What curl sent |
+| --- | --- | --- |
+| `upload-tus-options` | `-X OPTIONS /tus.bin` | `OPTIONS /tus.bin`, `Host`, `User-Agent: curl/8.21.0`, `Accept: */*` |
+| `upload-tus-create-post` | `-X POST -H "Tus-Resumable: 1.0.0" -H "Upload-Length: 10" /tus.bin` | `POST`, the same three fields, `Tus-Resumable`, `Upload-Length`; no body and no `Content-Length` |
+| `upload-tus-head` | `-I -H "Tus-Resumable: 1.0.0" <upload URL>` | `HEAD`, the three fields, `Tus-Resumable` |
+| `upload-tus-patch-whole` | `-X PATCH -H "Tus-Resumable: 1.0.0" -H "Content-Type: application/offset+octet-stream" -H "Upload-Offset: 0" --data-binary @whole.bin <upload URL>` | `PATCH`, `Tus-Resumable`, `Content-Type`, `Upload-Offset: 0`, `Content-Length: 10`, the 10 bytes |
+| `upload-tus-patch-resume` | the same with `Upload-Offset: 4` and `@rest.bin` | `Upload-Offset: 4`, `Content-Length: 6`, `456789` |
+| `upload-draft-create-put` | `-X PUT -H "Upload-Draft-Interop-Version: 6" -H "Upload-Complete: ?0" -H "Upload-Length: 10" --data-binary @first.bin /draft.bin` | `PUT /draft.bin`, the three fields, the three headers in that order, `Content-Length: 4`, `Content-Type: application/x-www-form-urlencoded` (curl's `--data-binary` default), `0123` |
+| `upload-draft-head` | `-I -H "Upload-Draft-Interop-Version: 6" <upload URL>` | `HEAD`, the three fields, `Upload-Draft-Interop-Version: 6` |
+| `upload-draft-patch-complete` | `-X PATCH -H "Upload-Draft-Interop-Version: 6" -H "Content-Type: application/partial-upload" -H "Upload-Offset: 4" -H "Upload-Complete: ?1" --data-binary @rest.bin <upload URL>` | the headers as given, `Content-Length: 6`, `456789` |
+
+Measured against a live `surl --allow-uploads --resumable-uploads` (not part of the recordings): curl exits 56 on the `PATCH` the `drop;after-received-bytes=4;command=PATCH` fault cuts.
