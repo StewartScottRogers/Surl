@@ -8,7 +8,7 @@ depends-on: [BL-2767]
 touches: [Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2904 — Serve /queue/ destinations over v12.stomp from the bus queues
 
@@ -34,3 +34,4 @@ BL-2767 built `v12.stomp` (`Surl.WebSocketSubprotocol.Stomp.UnitLibrary`) for `/
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Built: queue SEND, SUBSCRIBE (consumer started after the RECEIPT), ACK/NACK (cumulative and individual, also in transactions), requeue on UNSUBSCRIBE and close. StompQueueTests added; a Surl.Composition test has a stomp:// client send to a v12.stomp subscriber. Library measured 100% line and branch (Measure-CodeQuality.ps1), CA1502 ok. ADR-0225 Log updated.
+- 2026-12-12: Doing -> Done. Built and measured: v12.stomp serves /queue/ from the bus queues, 100% line and branch
