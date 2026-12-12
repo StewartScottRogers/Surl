@@ -8,7 +8,7 @@ depends-on: [BL-2658, BL-2855]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary/CLAUDE.md, Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.WebDav.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/HttpRequestAnswererTests.WebDav.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2859 — Hand COPY and MOVE to Surl.WebDav in the HTTP server's dispatch under --webdav
 
@@ -50,3 +50,4 @@ COPY and MOVE go to Surl.WebDav CopyMoveAnswerer through the MKCOL/DELETE write 
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. COPY and MOVE answered by Surl.WebDav's CopyMoveAnswerer under --webdav and --allow-uploads over HTTP/1.1, HTTP/2 and HTTP/3; Allow advertises them
