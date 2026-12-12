@@ -8,7 +8,7 @@ depends-on: [BL-2700]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Mcp.UnitLibrary/StartServerSafetyCheck.cs, Application/Surl.Mcp.UnitTests/StartServerSafetyCheckTests.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2701 — Expose the virtual machine socket listen option to the in-process hosts
 
@@ -41,3 +41,5 @@ Checked against the code as it is now (2026-12-12); BL-2847 delivered it.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Delivered by BL-2847; criteria checked and cited in Notes

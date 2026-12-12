@@ -8,7 +8,7 @@ depends-on: [BL-2700, BL-2696]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.ListenUrls.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.ListenUrls.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2702 — Write the virtual machine socket option's --aihelp prose and examples
 
@@ -38,3 +38,5 @@ Checked against the code as it is now (2026-12-12); BL-2846/BL-2847 delivered it
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Delivered by BL-2847; criteria checked and cited in Notes
