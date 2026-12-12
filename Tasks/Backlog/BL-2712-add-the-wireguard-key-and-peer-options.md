@@ -37,6 +37,8 @@ The registration that consumes the options is BL-2713. Until it lands, the optio
 
 ## Notes
 
+- BL-2791 (IPv6 in the tunnel) landed: `WireGuardPeer` and `WireGuardTunnel` take IPv6 addresses, so the options accept IPv6 literals for `--wireguard-address` and `--wireguard-peer` and refuse nothing on family.
+
 ## Log
 
 - 2026-12-11: Created.

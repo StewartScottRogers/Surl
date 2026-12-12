@@ -287,6 +287,154 @@ public sealed class OAuth2StoreOperationsTests
         Assert.IsEmpty(provider.Devices.List());
     }
 
+    [TestMethod]
+    public async Task ResetAsync_AProviderWithRefreshTokens_PublishesTheirChangesAndSpendsEveryOne()
+    {
+        var clock = new ManualTimeProvider();
+        var clients = new OAuth2ClientBook();
+        clients.Add("start", "start-secret");
+        var tokens = new OAuth2TokenBook(clock, new CryptographicProviderRandom());
+        var refreshTokens = new OAuth2RefreshTokenBook(clock, new CryptographicProviderRandom());
+        var made = new OpenIdProviderHost(new ClientCredentialsTokenEndpoint(clients, tokens, 3600, refreshTokens: refreshTokens), tokens);
+        await using var instance = TestStoreInstance.Create(additionalStoresOverEvents: [events => OAuth2StoreRegistration.For(made, events)]);
+        await using var subscription = instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        var issued = refreshTokens.Issue("start", "alice", null);
+        var written = Drain(subscription).Single();
+        await instance.Stores.ResetAsync(OAuth2, TestContext.CancellationToken);
+
+        Assert.AreEqual(StoreChange.Written, written.Change);
+        StringAssert.StartsWith(written.Name, "client/start/refresh/");
+        Assert.DoesNotContain(issued.Value, written.Name);
+        Assert.AreEqual(OAuth2RefreshOutcome.Invalid, refreshTokens.Redeem(issued.Value, "start", null).Outcome);
+    }
+
+    [TestMethod]
+    public async Task DescribeStores_AProviderWithCodes_PutsListCodesAfterTheTokenOperations()
+    {
+        await using var instance = CreateWithCodes(out _, out _);
+
+        var operations = instance.Stores.DescribeStores().Single(store => store.Store == OAuth2).Operations;
+
+        CollectionAssert.AreEqual(
+            new[] { "add_client", "remove_client", "list_clients", "issue_token", "revoke_token", "list_tokens", "list_codes" },
+            operations.Select(operation => operation.Name).ToArray());
+        Assert.AreEqual(StoreOperationKind.List, operations.Last().Kind);
+    }
+
+    [TestMethod]
+    public async Task RunOperationAsync_ListCodes_ListsEachCodeByIdAndStateNeverItsValue()
+    {
+        await using var instance = CreateWithCodes(out var provider, out var clock);
+        var pending = provider.Codes!.Issue(BoundCode());
+        var used = provider.Codes.Issue(BoundCode());
+        provider.Codes.Redeem(used.Value, "start");
+        clock.Advance(TimeSpan.FromSeconds(61));
+
+        var listed = await RunAsync(instance, "list_codes");
+
+        CollectionAssert.AreEqual(
+            new[] { "codes[", "id=code-1", "client=start", "subject=alice", "scope=read", "state=expired", "id=code-2", "client=start", "subject=alice", "scope=read", "state=used", "]" },
+            listed.Written);
+        Assert.IsFalse(listed.Written.Any(line => line.Contains(pending.Value, StringComparison.Ordinal) || line.Contains(used.Value, StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task ResetAsync_AProviderWithCodes_RefusesACodeIssuedBeforeTheReset()
+    {
+        await using var instance = CreateWithCodes(out var provider, out _);
+        var issued = provider.Codes!.Issue(BoundCode());
+
+        await instance.Stores.ResetAsync(OAuth2, TestContext.CancellationToken);
+
+        Assert.AreEqual(OAuth2CodeRedemptionOutcome.NotRedeemable, provider.Codes.Redeem(issued.Value, "start").Outcome);
+        Assert.IsEmpty(provider.Codes.List());
+    }
+
+    [TestMethod]
+    public async Task SnapshotAndRestore_AProviderWithCodes_GiveBackACodeThatRedeemsOnceAndHoldNoValueOrVerifier()
+    {
+        await using var instance = CreateWithCodes(out var provider, out var clock);
+        const string verifier = "plain-verifier-value-0123456789-abcdefghijklmnop";
+        var issued = provider.Codes!.Issue(BoundCode() with { CodeChallenge = verifier, CodeChallengeMethod = "plain" });
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var snapshot = await instance.Stores.TakeSnapshotAsync(OAuth2, TestContext.CancellationToken);
+        await instance.Stores.ResetAsync(OAuth2, TestContext.CancellationToken);
+        await using var subscription = instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        await instance.Stores.RestoreAsync(snapshot, TestContext.CancellationToken);
+
+        var held = provider.Codes.Snapshot().Codes.Single();
+        Assert.AreEqual(50, held.RemainingSeconds);
+        Assert.DoesNotContain(issued.Value, held.ValueSha256);
+        Assert.AreNotEqual(verifier, held.Issue.CodeChallenge);
+        var redeemed = provider.Codes.Redeem(issued.Value, "start");
+        Assert.AreEqual(OAuth2CodeRedemptionOutcome.Redeemed, redeemed.Outcome);
+        Assert.IsTrue(Pkce(verifier, redeemed.Code!));
+        Assert.AreEqual(OAuth2CodeRedemptionOutcome.Reused, provider.Codes.Redeem(issued.Value, "start").Outcome);
+        Assert.AreEqual(StoreChange.Restored, Drain(subscription).First().Change);
+    }
+
+    [TestMethod]
+    public async Task TakeSnapshotAsync_ACodeWithNoScope_CountsOnlyWhatItHolds()
+    {
+        await using var instance = CreateWithCodes(out var provider, out _);
+        provider.Codes!.Issue(BoundCode() with { Scope = null });
+        provider.Codes.Issue(BoundCode());
+
+        var snapshot = await instance.Stores.TakeSnapshotAsync(OAuth2, TestContext.CancellationToken);
+
+        Assert.IsGreaterThan(0, snapshot.ByteCount);
+        Assert.IsNull(provider.Codes.List()[0].Scope);
+    }
+
+    [TestMethod]
+    public async Task Events_CodeIssueAndUse_AreWrittenNamingTheClientAndCodeIdNeverTheValueOrChallenge()
+    {
+        await using var instance = CreateWithCodes(out var provider, out _);
+        await using var subscription = instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        var issued = provider.Codes!.Issue(BoundCode());
+        provider.Codes.Redeem(issued.Value, "start");
+
+        var changes = Drain(subscription);
+        CollectionAssert.AreEqual(
+            new[] { "written client/start/code/code-1", "written client/start/code/code-1" },
+            changes.Select(change => $"{change.Change} {change.Name}").ToArray());
+        Assert.IsFalse(changes.Any(change => change.ToString()!.Contains(issued.Value, StringComparison.Ordinal)
+            || change.ToString()!.Contains(BoundCode().CodeChallenge, StringComparison.Ordinal)));
+    }
+
+    private static bool Pkce(string verifier, OAuth2CodeIssue bound) =>
+        System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.ASCII.GetBytes(Surl.Jose.Base64Url.Encode(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(verifier)))),
+            System.Text.Encoding.ASCII.GetBytes(bound.CodeChallenge));
+
+    private static OAuth2CodeIssue BoundCode() =>
+        new("start", "https://app.example/cb", "alice", "read", "challenge-value-0123456789-abcdefghijklmnopqrstuvwxyz", "S256", null, DateTimeOffset.UnixEpoch, new Dictionary<string, string>());
+
+    private sealed class NoUsers : IOAuth2UserDirectory
+    {
+        public OAuth2User? Authenticate(string account, string password) => null;
+    }
+
+    private TestStoreInstance CreateWithCodes(out OpenIdProviderHost provider, out ManualTimeProvider clock)
+    {
+        clock = new ManualTimeProvider();
+        var clients = new OAuth2ClientBook();
+        clients.Add("start", "start-secret");
+        clients.KeepAsStarted();
+        var tokens = new OAuth2TokenBook(clock, new CryptographicProviderRandom());
+        var codes = new OAuth2CodeBook(clock, new CryptographicProviderRandom());
+        var made = new OpenIdProviderHost(
+            new ClientCredentialsTokenEndpoint(clients, tokens, 3600),
+            tokens,
+            authorization: new OAuth2AuthorizationEndpoint(clients, codes, new NoUsers(), clock));
+        provider = made;
+
+        return TestStoreInstance.Create(additionalStoresOverEvents: [events => OAuth2StoreRegistration.For(made, events)]);
+    }
+
     private TestStoreInstance CreateWithDevices(out OpenIdProviderHost provider, out ManualTimeProvider clock)
     {
         clock = new ManualTimeProvider();

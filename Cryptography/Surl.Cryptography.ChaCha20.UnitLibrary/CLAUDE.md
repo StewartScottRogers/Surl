@@ -8,7 +8,7 @@ nonce and 32-bit counter (sections 2.1 to 2.4); `ComputeOriginalBlock` and
 never wraps: a call whose last block would pass the form's largest counter throws
 `ArgumentOutOfRangeException` before writing anything. The base class
 library's `ChaCha20Poly1305` is RFC 8439's AEAD only, with no raw keystream, so it cannot
-stand in. Composing `chacha20-poly1305@openssh.com` from this and Poly1305 is
+stand in. `ComputeHChaCha20` is HChaCha20 (draft-irtf-cfrg-xchacha section 2.2), the key step of XChaCha20, which the WireGuard cookie reply uses; it is pinned by that draft's section 2.2.1 vector. Composing `chacha20-poly1305@openssh.com` from this and Poly1305 is
 `Surl.Protocol.Ssh`'s work, not this library's.
 
 It references nothing (ADR-0048); protocol servers may reference it as a horizontal

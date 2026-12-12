@@ -64,7 +64,7 @@ internal sealed class ScriptedDatagramFlow(byte[] firstDatagram, params byte[][]
 
     public EndPoint LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 51820);
 
-    public EndPoint RemoteEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 40000);
+    public EndPoint RemoteEndPoint { get; init; } = new IPEndPoint(IPAddress.Loopback, 40000);
 
     public ReadOnlyMemory<byte> FirstDatagram { get; } = firstDatagram;
 
@@ -90,4 +90,17 @@ internal sealed class ScriptedDatagramFlow(byte[] firstDatagram, params byte[][]
     public ValueTask MoveToNewLocalPortAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
+
+/// <summary>A packet sink that keeps what it is given.</summary>
+internal sealed class RecordingWireGuardPacketSink : IWireGuardPacketSink
+{
+    public List<(byte[] PeerPublicKey, byte[] Packet)> Received { get; } = [];
+
+    public ValueTask ReceivePacketAsync(byte[] peerPublicKey, ReadOnlyMemory<byte> packet, CancellationToken cancellationToken)
+    {
+        Received.Add((peerPublicKey, packet.ToArray()));
+
+        return ValueTask.CompletedTask;
+    }
 }

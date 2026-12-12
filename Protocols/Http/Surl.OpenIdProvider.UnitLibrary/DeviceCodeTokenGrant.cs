@@ -11,12 +11,14 @@ namespace Surl.OpenIdProvider;
 /// <param name="accessTokenIssuer">Signs JWT access tokens; <see langword="null"/> for opaque ones.</param>
 /// <param name="idTokenIssuer">Signs ID tokens; <see langword="null"/> when none is issued.</param>
 /// <param name="tokenLifetimeSeconds">The access token's lifetime, which the ID token shares.</param>
+/// <param name="refreshTokens">When given, each approved poll also issues a refresh token into this book.</param>
 internal sealed class DeviceCodeTokenGrant(
     OAuth2DeviceCodeBook devices,
     OAuth2TokenBook tokens,
     OAuth2JwtIssuer? accessTokenIssuer,
     OAuth2JwtIssuer? idTokenIssuer,
-    int tokenLifetimeSeconds)
+    int tokenLifetimeSeconds,
+    OAuth2RefreshTokenBook? refreshTokens = null)
 {
     /// <summary>
     /// Polls a device code.
@@ -64,6 +66,6 @@ internal sealed class DeviceCodeTokenGrant(
                 issuer!, clientId, subject, approved.ApprovedAt!.Value, tokenLifetimeSeconds, null, token.Value, new Dictionary<string, string>()))
             : null;
 
-        return new AuthorizationCodeOutcome(null, false, token, idToken);
+        return new AuthorizationCodeOutcome(null, false, token, idToken, refreshTokens?.Issue(clientId, subject, approved.Scope).Value);
     }
 }

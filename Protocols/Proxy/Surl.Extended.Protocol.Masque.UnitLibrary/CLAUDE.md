@@ -1,0 +1,35 @@
+# Surl.Extended.Protocol.Masque.UnitLibrary
+
+An extended server (ADR-0083, ADR-0210 kind C): the MASQUE proxy of ADR-0216, over HTTP/3. Upstream curl has no
+MASQUE option, so it is judged by RFC 9298 (CONNECT-UDP), RFC 9297 (HTTP Datagrams and the Capsule Protocol), RFC 9220
+(extended CONNECT), RFC 9221 (QUIC DATAGRAM) and RFC 9209 (`Proxy-Status`), never by the Curl port, and its unit tests
+replay bytes written from those specifications. `SURL_EXTENSIONS=0` turns it off (when registered, BL-2690).
+
+It references `Surl.Protocol.Abstractions`, `Surl.Http3` and `Surl.Quic`, and no other protocol server;
+`ProtocolIsolationTests` allows it those three and `Surl.TunnelIp` (for CONNECT-IP, BL-2689). It constructs no socket:
+the outbound UDP flow comes from `IUdpOriginConnector` (BL-2685), which also applies the allowed-target rule.
+
+What is here (BL-2688, CONNECT-UDP only):
+
+- `MasqueApplicationProtocol` - the public `IQuicApplicationProtocol` for one QUIC connection: an `Http3ConnectionServer`
+  with the `connect-udp` handler and `MasqueRequestStreamHandler` for every other request. The composing server (BL-2690)
+  sets `Surl.Quic`'s `MaxDatagramFrameSize` to `MasqueApplicationProtocol.MaxDatagramFrameSize` (65535). A client that
+  takes or sends no QUIC DATAGRAM is served over `DATAGRAM` capsules.
+- `MasqueRequestJudge` - ADR-0216 decision 3's order: (1) `:scheme` other than `https` or no `:authority` is `400`;
+  (2) the login (`MasqueProxyAuthentication`: `Proxy-Authorization` read as `Authorization`, `407` with `proxy-authenticate`,
+  `403` for a refusal, NTLM and Negotiate never judged or offered); (3) `404` for a path outside both templates, `400` for a
+  malformed variable (or the `ip` template on `connect-udp`), `405` with `allow: CONNECT` for another method. Then the handler
+  asks the seam: `403`, `502` or `504` by `OriginConnectionFailure`. Steps 3 and 5 carry `proxy-status: surl; error=<type>`
+  (`MasqueProxyStatus`); no refusal has a body. Step 4, the fault plan, is BL-2796's.
+- `MasqueUriTemplates` - RFC 9298 section 2's template under the listen path, variables percent-decoded once.
+- `MasqueConnectUdpHandler` - answers `200` with `capsule-protocol: ?1`, relays with a `MasqueUdpTunnel`, ends the stream with
+  FIN, and publishes `MasqueTunnelEvent` `refused` (no flow opened), `opened` (after the `200`) and `closed` (with the counters).
+- `MasqueUdpTunnel` - context-ID-0 payloads both ways; any other context ID, a cut-short one or a payload past 65507 bytes is
+  dropped, other capsules are ignored; a reply goes as a QUIC DATAGRAM or, when the client takes none or it does not fit, as a
+  `DATAGRAM` capsule (`Http3ExtendedConnectSession.SendHttpDatagramAsync`), and is dropped when it fits neither. The tunnel ends
+  when the request stream ends, the flow has been idle for 120 s on the injected `TimeProvider`, the flow ends or fails (noted in
+  the log), or the connection is cancelled. `IMasqueTunnelStream` is the seam the tunnel's own tests drive without QUIC.
+
+`Surl.Extended.Protocol.Masque.UnitTests` drives the server over `Surl.Http3.UnitTests`' in-memory HTTP/3 test client, compiled in
+by link, with `UnitTestMasque` writing the client's side. Its QUIC runs on the system clock and the server's `ExchangeContext` on a
+`ManualTimeProvider`, so moving the clock by 120 s never touches QUIC's own timers.

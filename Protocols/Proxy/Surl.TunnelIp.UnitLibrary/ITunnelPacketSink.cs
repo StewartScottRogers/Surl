@@ -7,6 +7,6 @@ public interface ITunnelPacketSink
 {
     /// <summary>Takes one packet to send.</summary>
     /// <param name="destination">The packet's destination address, which routing by allowed IPs keys on.</param>
-    /// <param name="packet">The whole IPv4 packet.</param>
+    /// <param name="packet">The whole IPv4 or IPv6 packet.</param>
     void Send(IPAddress destination, ReadOnlyMemory<byte> packet);
 }

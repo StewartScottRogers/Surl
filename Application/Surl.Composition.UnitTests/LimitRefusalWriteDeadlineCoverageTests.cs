@@ -109,6 +109,27 @@ public sealed class LimitRefusalWriteDeadlineCoverageTests
     }
 
     [TestMethod]
+    public void TestSourceFiles_FolderWithItsOwnGit_IsSkipped()
+    {
+        var root = Directory.CreateTempSubdirectory("limit-refusal-nested-").FullName;
+        try
+        {
+            var own = Directory.CreateDirectory(Path.Combine(root, "Category", "Own.UnitTests")).FullName;
+            File.WriteAllText(Path.Combine(own, "OwnTests.cs"), "class OwnTests { }");
+            var nested = Directory.CreateDirectory(Path.Combine(root, "Nested", "Worktree")).FullName;
+            File.WriteAllText(Path.Combine(nested, ".git"), "gitdir: elsewhere");
+            var copy = Directory.CreateDirectory(Path.Combine(nested, "Category", "Copy.UnitTests")).FullName;
+            File.WriteAllText(Path.Combine(copy, "CopyTests.cs"), "class CopyTests { }");
+
+            CollectionAssert.AreEqual(new[] { "OwnTests.cs" }, TestSourceFiles(root).Select(Path.GetFileName).ToArray());
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void EveryKnownGap_NamesATaskOnTheBoard()
     {
         var tasks = Path.Combine(FindRepositoryRoot(), "Tasks");
@@ -121,11 +142,34 @@ public sealed class LimitRefusalWriteDeadlineCoverageTests
         }
     }
 
-    private static IEnumerable<string> TestSourceFiles() =>
-        Directory.EnumerateDirectories(FindRepositoryRoot(), "*.UnitTests", SearchOption.AllDirectories)
+    private static IEnumerable<string> TestSourceFiles() => TestSourceFiles(FindRepositoryRoot());
+
+    private static IEnumerable<string> TestSourceFiles(string root) =>
+        Directory.EnumerateDirectories(root, "*.UnitTests", SearchOption.AllDirectories)
             .Where(directory => !directory.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !directory.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                && !directory.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !IsInsideNestedGitWorktree(root, directory))
             .SelectMany(directory => Directory.EnumerateFiles(directory, "*.cs", SearchOption.TopDirectoryOnly));
+
+    // BL-2853's rule: skip any folder below the repository root that has a .git (file or folder) of its own,
+    // so a lane's worktree copy or any other nested checkout is never read as part of this one.
+    private static bool IsInsideNestedGitWorktree(string root, string directory)
+    {
+        var current = new DirectoryInfo(directory);
+        var rootFullName = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+        while (current is not null && !string.Equals(current.FullName.TrimEnd(Path.DirectorySeparatorChar), rootFullName, StringComparison.Ordinal))
+        {
+            var gitPath = Path.Combine(current.FullName, ".git");
+            if (File.Exists(gitPath) || Directory.Exists(gitPath))
+            {
+                return true;
+            }
+
+            current = current.Parent;
+        }
+
+        return false;
+    }
 
     private static string FindRepositoryRoot()
     {

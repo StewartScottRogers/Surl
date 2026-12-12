@@ -162,6 +162,23 @@ public sealed class CommandStageFaultsTests
     }
 
     [TestMethod]
+    public async Task FindAndApplyAsync_DropAfterReceivedBytes_IsHandedBackUntouched()
+    {
+        var drop = new FaultRule("f6", FaultKind.Drop) { Stage = FaultStage.Command, AfterReceivedBytes = 10 };
+        var (context, events, _, log) = NewContext(new ScriptedFaultPlan(drop), TimeProvider.System, TestContext.CancellationToken);
+        var connection = new InMemoryConnection([]);
+
+        var withConnection = await CommandStageFaults.FindAndApplyAsync(context, connection, RetrPoint, "INBOX");
+        var withoutConnection = await CommandStageFaults.FindAndApplyAsync(context, RetrPoint, "INBOX");
+
+        Assert.AreSame(drop, withConnection);
+        Assert.AreSame(drop, withoutConnection);
+        Assert.IsFalse(connection.Aborted);
+        Assert.IsEmpty(events.Events);
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
     public async Task FindAndApplyAsync_WithoutAConnection_DelayAndNoRule_HoldAndDoNothing()
     {
         var delay = new FaultRule("f6", FaultKind.Delay) { Stage = FaultStage.Command };

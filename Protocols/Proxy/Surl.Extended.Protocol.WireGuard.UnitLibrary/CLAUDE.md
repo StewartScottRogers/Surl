@@ -4,7 +4,7 @@ An extended server (ADR-0083, ADR-0219): the `wireguard` datagram server, a Wire
 WireGuard whitepaper (section 5.4), never by the Curl port's output; its unit tests build message 1 by hand from the
 whitepaper's field table (`WireGuardTestKit`) with the Noise payload from BL-2705's initiator.
 
-What is here so far is the handshake (BL-2706); transport data, cookies, timers and the options are later tasks' (BL-2707, BL-2712):
+What is here so far is the handshake (BL-2706), transport data, cookies and session lifetimes (BL-2707) and the tunnel that serves the instance's servers (BL-2711); the options and the composition are later tasks' (BL-2712, BL-2713):
 
 - `WireGuardProtocolServer` is the `IDatagramProtocolServer`. It reads a type 1 initiation (148 bytes), checks `mac1`, has
   `NoiseIkPsk2Responder` read it, refuses an unknown client, a `RefuseLogin` fault and a replayed timestamp
@@ -16,5 +16,31 @@ What is here so far is the handshake (BL-2706); transport data, cookies, timers 
 - Ephemeral keys and session indexes come from `IWireGuardRandom`: `CryptographicWireGuardRandom` in production,
   `SeededWireGuardRandom` for a deterministic test.
 
-This library references `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Cryptography.Blake2s.UnitLibrary` and
-`Surl.Cryptography.Noise.UnitLibrary` - never another protocol server. It constructs no socket; datagrams come from the listener seam.
+- Transport data (type 4, whitepaper 5.4.6): `ReceiveTransportAsync` finds the session by receiver index, opens the packet with `WireGuardAead`
+  (RFC 8439 with the counter nonce), takes the counter through `WireGuardReplayWindow` (2^13 counters, refusing `REJECT_AFTER_MESSAGES`),
+  takes the zero padding off by the IP header's length (`WireGuardPacketPadding`) and hands the packet to the `IWireGuardPacketSink`. An empty
+  packet is a keepalive: it confirms the key and is not handed on. The first authenticated message confirms a session's key and publishes a
+  `TunnelSessionEvent` (`established`, or `rekeyed` when it replaces a confirmed session, which stays as the previous one); confirming drops the
+  client's older sessions (`ended`). `SendPacketAsync` pads, seals and sends on the flow of the session's last authenticated datagram.
+  A session is forgotten at `REJECT_AFTER_TIME` (180 s) on the injected clock, swept whenever a datagram arrives or a packet is sent; no timer runs.
+  Not here yet: the passive keepalive (a keepalive 10 s after receiving data with nothing to send) and the `refuse-login` fault's
+  `mode=cookie` (`FaultRule` has no `mode` yet).
+- Faults on transport data (BL-2711): `ReceiveTransportAsync` and `SendPacketAsync` ask the fault plan at `FaultStage.Command` with the command
+  `receive` or `send` (`WireGuardProtocolServer.ReceiveCommand`, `SendCommand`) through `CommandStageFaults`: a `delay` rule holds the datagram on
+  the exchange's clock, a `drop` rule discards it (`WireGuardTransportOutcome.DroppedByFault`, `WireGuardSendOutcome.DroppedByFault`); each publishes a
+  `FaultAppliedEvent`. A rule that does not name `command` meets both directions, so a delayed request also delays its answer.
+- The tunnel (BL-2711): `WireGuardTunnel` joins the server and `Surl.TunnelIp`'s `TunnelEndpoint`. It is the server's `IWireGuardPacketSink` (an opened
+  packet, IPv4 or IPv6, goes to the endpoint only when its source is the client's `WireGuardPeer.ClientAddress` (either family), or any address when the client has none) and the
+  endpoint's `ITunnelPacketSink` (a packet goes to the client whose address is the destination, else to the first client with no address; a send is
+  started and not awaited, and a failed send is a lost packet that TCP retransmission recovers). `Listeners` is a `TunnelListenerFactory`
+  (`IListenerFactory`) that binds TCP ports on the tunnel address - a listen URL whose host is that address; port 0 takes the next free port from 49152 -
+  and hands each connection out as an `IConnection` whose remote end point is the client's inner address and port. Datagram listeners are refused until UDP
+  inside the tunnel is built. `DisposeAsync` resets every tunnel connection (the client sees RST), then `EndSessions` publishes each confirmed session as
+  ended. Two clients that both may use any address share replies: the first configured gets them. The composition (BL-2713) registers the server and applies
+  the by-address rule.
+- Cookies (type 3, whitepaper 5.4.7): more than 16 initiations taken in a second on the clock (`WireGuardLoadMeter`) puts the peer under load;
+  then an initiation without a right `mac2` gets a cookie reply (`WireGuardCookies`: XChaCha20-Poly1305 of `MAC(secret, remote endpoint)`, the
+  secret changing every 120 s) and one with it is answered.
+
+This library references `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.TunnelIp.UnitLibrary`, `Surl.Cryptography.Blake2s.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary`,
+`Surl.Cryptography.Poly1305.UnitLibrary` and `Surl.Cryptography.Noise.UnitLibrary` - never another protocol server. It constructs no socket; datagrams come from the listener seam.

@@ -38,4 +38,7 @@ public enum SurlEventKind
 
     /// <summary>A <see cref="MasqueTunnelEvent"/>: a MASQUE tunnel was opened, refused or closed.</summary>
     MasqueTunnel,
+
+    /// <summary>An <see cref="ObliviousDnsEvent"/>: an Oblivious DNS over HTTPS query was answered or refused.</summary>
+    ObliviousDns,
 }

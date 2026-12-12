@@ -10,11 +10,12 @@ library to ADR-0002 decision 3's table). It references nothing.
   `doc/lz4_Block_format.md`), every checksum present checked on decode.
 - `XxHash32`: XXH32 with seed 0, for the LZ4 checksums.
 - `ZstdFrameDecoder`: zstd (RFC 8878) - every frame in the input, contents joined, skippable
-  frames skipped, a non-zero dictionary id refused, the content checksum checked when present.
+  frames skipped, a non-zero dictionary id refused, the content checksum checked when present, and an
+  optional raw prefix dictionary (RFC 8878, section 5) that each frame's matches may reach into.
   Its parts are internal: `ZstdLiteralsSection` (Raw, RLE, Huffman in one or four streams,
   Treeless), `ZstdSequencesSection` (Predefined, RLE, FSE_Compressed and Repeat tables, the repeat
   offsets), `ZstdHuffmanTable`, `ZstdFiniteStateEntropyTable` and `ZstdBackwardBitReader`. A match
-  never reaches into an earlier frame; the window size is not enforced, the output bound is.
+  never reaches into an earlier frame, only the prefix; the window size is not enforced, the output bound is.
 - `XxHash64`: XXH64 with seed 0; a zstd content checksum is its lowest 32 bits.
 
 Rules:
@@ -34,4 +35,7 @@ Rules:
   `ZstdSequenceFinder` (`GreedyMatchFinder` plus the repeat offsets), `ZstdSequencesEncoder`,
   `ZstdFiniteStateEntropyEncodingTable` and `ZstdBackwardBitWriter`. `ZstdRepeatOffsets` is shared
   with the decoder, so both update the repeat offsets the same way; a block kept Raw or RLE
-  leaves them as they were.
+  leaves them as they were. `Encode(input, prefix)` (BL-2835) writes a non-single-segment frame
+  (Window_Descriptor for the smallest window holding prefix plus input, 4-byte `Frame_Content_Size`)
+  whose matches may reach into the prefix; prefix plus input is at most 8 MiB, else `ArgumentException`;
+  an empty prefix gives the same bytes as `Encode(input)`.

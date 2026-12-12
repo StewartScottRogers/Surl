@@ -6,6 +6,9 @@ public enum TunnelReceiveOutcome
     /// <summary>The bytes are not an acceptable IPv4 packet; nothing was sent. <see cref="TunnelReceiveResult.Ipv4Outcome"/> says why.</summary>
     Ipv4Rejected,
 
+    /// <summary>The bytes are a version 6 packet the endpoint does not accept (truncated, a payload length beyond the bytes, a fragment header or another extension header); nothing was sent. <see cref="TunnelReceiveResult.Ipv6Outcome"/> says why.</summary>
+    Ipv6Rejected,
+
     /// <summary>The packet is not addressed to the endpoint's address; nothing was sent.</summary>
     NotForThisEndpoint,
 

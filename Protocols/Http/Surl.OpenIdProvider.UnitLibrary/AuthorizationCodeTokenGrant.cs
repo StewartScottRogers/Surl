@@ -12,12 +12,14 @@ namespace Surl.OpenIdProvider;
 /// <param name="accessTokenIssuer">Signs JWT access tokens; <see langword="null"/> for opaque ones.</param>
 /// <param name="idTokenIssuer">Signs ID tokens.</param>
 /// <param name="tokenLifetimeSeconds">The access token's lifetime, which the ID token shares.</param>
+/// <param name="refreshTokens">When given, each exchange also issues a refresh token into this book.</param>
 internal sealed class AuthorizationCodeTokenGrant(
     OAuth2CodeBook codes,
     OAuth2TokenBook tokens,
     OAuth2JwtIssuer? accessTokenIssuer,
     OAuth2JwtIssuer idTokenIssuer,
-    int tokenLifetimeSeconds)
+    int tokenLifetimeSeconds,
+    OAuth2RefreshTokenBook? refreshTokens = null)
 {
     private static readonly string[] ProfileClaims = ["name", "given_name", "family_name", "preferred_username", "locale"];
     private static readonly string[] EmailClaims = ["email", "email_verified"];
@@ -85,7 +87,7 @@ internal sealed class AuthorizationCodeTokenGrant(
                 issuer, bound.ClientId, bound.Subject, bound.AuthTime, tokenLifetimeSeconds, bound.Nonce, token.Value, ClaimsFor(bound)))
             : null;
 
-        return new AuthorizationCodeOutcome(null, false, token, idToken);
+        return new AuthorizationCodeOutcome(null, false, token, idToken, refreshTokens?.Issue(bound.ClientId, bound.Subject, bound.Scope).Value);
     }
 
     private static Dictionary<string, string> ClaimsFor(OAuth2CodeIssue bound)

@@ -23,7 +23,21 @@ public static class OAuth2StoreRegistration
     /// <param name="provider">The provider whose clients and tokens the operations run against.</param>
     /// <returns>The operations.</returns>
     public static IReadOnlyList<StoreOperation> Operations(OpenIdProviderHost provider) =>
-        provider.Devices is { } devices ? [.. ClientAndTokenOperations(provider), .. DeviceOperations(devices)] : ClientAndTokenOperations(provider);
+        [
+            .. ClientAndTokenOperations(provider),
+            .. provider.Codes is { } codes ? CodeOperations(codes) : [],
+            .. provider.Devices is { } devices ? DeviceOperations(devices) : [],
+        ];
+
+    private static StoreOperation[] CodeOperations(OAuth2CodeBook codes) =>
+    [
+        new(
+            "list_codes",
+            StoreOperationKind.List,
+            "Lists the authorization codes issued, by id, with whether each is pending, used or expired: never a code.",
+            [],
+            (_, writer, _) => WriteCodes(codes.List(), writer)),
+    ];
 
     private static StoreOperation[] DeviceOperations(OAuth2DeviceCodeBook devices) =>
     [
@@ -110,9 +124,19 @@ public static class OAuth2StoreRegistration
     {
         provider.Clients.Changed += change => PublishChange(events, change);
         provider.Tokens.Changed += change => PublishChange(events, change);
+        if (provider.Codes is { } codeBook)
+        {
+            codeBook.Changed += change => PublishChange(events, change);
+        }
+
         if (provider.Devices is { } devices)
         {
             devices.Changed += change => PublishChange(events, change);
+        }
+
+        if (provider.RefreshTokens is { } refreshTokens)
+        {
+            refreshTokens.Changed += change => PublishChange(events, change);
         }
 
         return new DelegateStoreAdapter(
@@ -121,7 +145,9 @@ public static class OAuth2StoreRegistration
             {
                 provider.Clients.Reset();
                 provider.Tokens.Reset();
+                provider.Codes?.Reset();
                 provider.Devices?.Reset();
+                provider.RefreshTokens?.Reset();
                 events.Publish(new StoreChangedEvent(Name, StoreChange.Reset, string.Empty, null, null));
                 return Task.CompletedTask;
             },
@@ -129,13 +155,19 @@ public static class OAuth2StoreRegistration
             {
                 var clients = provider.Clients.Snapshot();
                 var tokens = provider.Tokens.Snapshot();
+                var codes = provider.Codes?.Snapshot();
                 return Task.FromResult(new TakenSnapshot(
                     Name,
-                    CountBytes(clients, tokens),
+                    CountBytes(clients, tokens, codes),
                     _ =>
                     {
                         provider.Clients.Restore(clients);
                         provider.Tokens.Restore(tokens);
+                        if (codes is not null)
+                        {
+                            provider.Codes!.Restore(codes);
+                        }
+
                         events.Publish(new StoreChangedEvent(Name, StoreChange.Restored, string.Empty, null, null));
                         return Task.CompletedTask;
                     }));
@@ -155,9 +187,10 @@ public static class OAuth2StoreRegistration
             null));
 
     // What the snapshot keeps alive, counted as the characters of every id, hash, subject and scope it holds.
-    private static long CountBytes(OAuth2ClientBookSnapshot clients, OAuth2TokenBookSnapshot tokens) =>
+    private static long CountBytes(OAuth2ClientBookSnapshot clients, OAuth2TokenBookSnapshot tokens, OAuth2CodeBookSnapshot? codes) =>
         clients.Clients.Sum(client => (long)client.Id.Length + client.SecretSha256.Length)
-        + tokens.Tokens.Sum(token => (long)token.Id.Length + token.ValueSha256.Length + token.ClientId.Length + token.Subject.Length + (token.Scope?.Length ?? 0));
+        + tokens.Tokens.Sum(token => (long)token.Id.Length + token.ValueSha256.Length + token.ClientId.Length + token.Subject.Length + (token.Scope?.Length ?? 0))
+        + (codes?.Codes.Sum(code => (long)code.Id.Length + code.ValueSha256.Length + code.Issue.ClientId.Length + code.Issue.Subject.Length + (code.Issue.Scope?.Length ?? 0)) ?? 0);
 
     private static void AddClient(OpenIdProviderHost provider, StoreArgumentValues values)
     {
@@ -253,6 +286,24 @@ public static class OAuth2StoreRegistration
         {
             writer.BeginItem();
             writer.Text("id", id);
+            writer.EndItem();
+        }
+
+        writer.EndList();
+        return Task.CompletedTask;
+    }
+
+    private static Task WriteCodes(IReadOnlyList<OAuth2CodeSummary> codes, IStoreResultWriter writer)
+    {
+        writer.BeginList("codes");
+        foreach (var code in codes)
+        {
+            writer.BeginItem();
+            writer.Text("id", code.Id);
+            writer.Text("client", code.ClientId);
+            writer.Text("subject", code.Subject);
+            writer.Text("scope", code.Scope);
+            writer.Text("state", code.State.ToString().ToLowerInvariant());
             writer.EndItem();
         }
 

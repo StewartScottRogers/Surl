@@ -100,14 +100,14 @@ public sealed class AiHelpFactsTests
     }
 
     [TestMethod]
-    public void LoosensSecurityForTestsOnly_IsExactlyTheThirteenTestingOptions()
+    public void LoosensSecurityForTestsOnly_IsExactlyTheFourteenTestingOptions()
     {
         var testing = CommandLineOptions.All
             .Where(option => option.Help.Categories.Contains("testing") && option.Help.Categories.Contains("security"))
             .ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "allow-anonymous", "allow-plaintext-auth", "auth", "az-plaintext", "control", "control-token-file", "fault", "gs-plaintext", "oci-plaintext", "s3-plaintext", "self-signed", "throwaway-hostkey", "webdav" },
+            new[] { "allow-anonymous", "allow-plaintext-auth", "auth", "az-plaintext", "control", "control-token-file", "fault", "gs-plaintext", "oci-plaintext", "oauth2-seed", "s3-plaintext", "self-signed", "throwaway-hostkey", "webdav" },
             testing.Select(option => option.LongName).ToArray());
         foreach (var option in testing)
         {
@@ -125,7 +125,7 @@ public sealed class AiHelpFactsTests
             .ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "allow-uploads", "list-directories", "follow-symlinks", "serve-dot-files", "allow-zone-transfer", "tlsv1.0", "tlsv1.1", "allow-weak-ssh-algorithms", "proxy-allow-origin", "allow-tcp-forwarding", "tcp-forwarding-destination", "oauth2-allow-http" },
+            new[] { "allow-uploads", "list-directories", "follow-symlinks", "serve-dot-files", "allow-zone-transfer", "tlsv1.0", "tlsv1.1", "allow-weak-ssh-algorithms", "proxy-allow-origin", "allow-tcp-forwarding", "tcp-forwarding-destination", "oauth2-allow-http", "oauth2-allow-plain-pkce" },
             widening);
     }
 

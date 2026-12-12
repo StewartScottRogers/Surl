@@ -15,20 +15,22 @@ internal sealed class DeviceFlowHarness
 
     public static readonly DateTimeOffset Start = new(2026, 12, 11, 8, 0, 0, TimeSpan.Zero);
 
-    public DeviceFlowHarness(bool jwtAccessTokens = false, bool signIdTokens = false, bool servesDevices = true)
+    public DeviceFlowHarness(bool jwtAccessTokens = false, bool signIdTokens = false, bool servesDevices = true, bool servesRefreshTokens = false)
     {
         Clients.Add("app", "s3cret");
         Clients.AddPublic("pub");
         Tokens = new OAuth2TokenBook(Clock, new FixedProviderRandom());
         Devices = new OAuth2DeviceCodeBook(Clock, new SequentialProviderRandom());
         IdIssuer = new OAuth2JwtIssuer(Clock, new FixedProviderRandom());
+        Refreshes = new OAuth2RefreshTokenBook(Clock, new SequentialProviderRandom());
         var endpoint = new ClientCredentialsTokenEndpoint(
             Clients,
             Tokens,
             3600,
             jwtAccessTokens ? IdIssuer : null,
             idTokenIssuer: signIdTokens ? IdIssuer : null,
-            devices: servesDevices ? Devices : null);
+            devices: servesDevices ? Devices : null,
+            refreshTokens: servesRefreshTokens ? Refreshes : null);
         Provider = new OpenIdProvider(
             endpoint,
             Tokens,
@@ -43,6 +45,8 @@ internal sealed class DeviceFlowHarness
     public OAuth2TokenBook Tokens { get; }
 
     public OAuth2DeviceCodeBook Devices { get; }
+
+    public OAuth2RefreshTokenBook Refreshes { get; }
 
     public OAuth2JwtIssuer IdIssuer { get; }
 
@@ -75,6 +79,23 @@ internal sealed class DeviceFlowHarness
 
         return (json.GetProperty("device_code").GetString()!, json.GetProperty("user_code").GetString()!);
     }
+
+    /// <summary>
+    /// Runs the device grant to the end as <c>app</c> and returns the answer to the approved poll.
+    /// </summary>
+    public async Task<HttpAnswer> ApprovedPollAsync(string scope = "read write")
+    {
+        var (deviceCode, userCode) = await IssueAsync("scope=" + Uri.EscapeDataString(scope));
+        Devices.Decide(userCode, approve: true, subject: "alice");
+
+        return await PollAsync(deviceCode);
+    }
+
+    public Task<HttpAnswer> RefreshAsync(string refreshToken, string? authorization = BasicApp, string extra = "", string? origin = Origin) =>
+        SendAsync("POST", "/oauth2/token", $"grant_type=refresh_token&refresh_token={refreshToken}{extra}", authorization, origin);
+
+    public static string MemberOf(HttpAnswer answer, string name) =>
+        System.Text.Json.JsonDocument.Parse(CodeFlowHarness.BodyText(answer)).RootElement.GetProperty(name).GetString()!;
 
     public static string ErrorOf(HttpAnswer answer) =>
         System.Text.Json.JsonDocument.Parse(CodeFlowHarness.BodyText(answer)).RootElement.GetProperty("error").GetString()!;

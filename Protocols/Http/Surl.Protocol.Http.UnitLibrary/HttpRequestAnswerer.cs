@@ -39,6 +39,8 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     private readonly IConnection? holdConnection;
     private readonly ScriptedHttpResponses? scriptedResponses;
     private readonly PropfindAnswerer? webDav;
+    private readonly ServerSentEventStreams? eventStreams;
+    private readonly ResumableUploads? resumableUploads;
 
     /// <summary>
     /// Creates an answerer for one connection.
@@ -48,9 +50,13 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     /// <param name="authenticationSession">The connection's authentication session, which judges every request.</param>
     /// <param name="scriptedResponses">The scripted answers (ADR-0201), asked once a request is let in; null for none.</param>
     /// <param name="webDav">The WebDAV answerer (ADR-0213), asked after the routes and before the content store; null when <c>--webdav</c> is off.</param>
+    /// <param name="eventStreams">The event streams (ADR-0220), asked after the routes and before WebDAV and the content store; null for none.</param>
+    /// <param name="resumableUploads">The resumable uploads in progress (ADR-0221), served only under <c>--allow-uploads</c>; null when they are off.</param>
     /// <param name="holdConnection">The connection a command-stage delay watches for the client leaving (ADR-0141 amendment 2): the HTTP/1.x connection one request owns at a time; <see langword="null"/> for HTTP/2 and HTTP/3 streams, which share theirs.</param>
-    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null)
+    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null)
     {
+        this.resumableUploads = resumableUploads;
+        this.eventStreams = eventStreams;
         this.scriptedResponses = scriptedResponses;
         this.webDav = webDav;
         this.holdConnection = holdConnection;
@@ -135,7 +141,9 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     // anonymous): a fault rule's chosen error, the upload limit, then method dispatch.
     private async Task<HttpAnswer> AnswerLetInRequestAsync(HttpRequest request, string? accountName, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
     {
-        var refusal = await AnswerChosenErrorAsync(request, accountName, challenges) ?? RefuseUploadPastLimit(request, challenges);
+        var chosen = await FindChosenErrorAsync(request, accountName, challenges, readsRequestBody: true);
+        request = chosen.Request;
+        var refusal = chosen.Answer ?? RefuseUploadPastLimit(request, challenges);
         if (refusal is not null)
         {
             return refusal;
@@ -144,6 +152,16 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         if (await AnswerScriptedAsync(request, challenges, cancellationToken) is { } scripted)
         {
             return scripted;
+        }
+
+        if (await AnswerEventStreamAsync(request, chosen.Cut, challenges, cancellationToken) is { } eventStream)
+        {
+            return eventStream;
+        }
+
+        if (await AnswerResumableUploadAsync(request, ContentCallerOf(accountName), challenges, cancellationToken) is { } resumable)
+        {
+            return resumable;
         }
 
         if (await AnswerWebDavAsync(request, accountName, challenges, cancellationToken) is { } webDavAnswer)
@@ -291,6 +309,11 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     }
 
     private HttpAnswer RefuseBody(HttpRequest request, HttpRequestBodyDiscardOutcome bodyOutcome, IReadOnlyList<string> challenges) =>
+        request.Body is ReceivedBytesCutBody { WasCut: true }
+            ? DroppedAnswer
+            : RefuseBodyOutcome(request, bodyOutcome, challenges);
+
+    private HttpAnswer RefuseBodyOutcome(HttpRequest request, HttpRequestBodyDiscardOutcome bodyOutcome, IReadOnlyList<string> challenges) =>
         bodyOutcome == HttpRequestBodyDiscardOutcome.TooLarge
             ? RefuseTooLarge(request, challenges, $"the chunked body went past the upload limit of {context.Limits.MaxUploadBytes} bytes")
             : Refuse(request, HttpStatus.BadRequest, null, challenges, $"{request.Method} {request.Target}: the body was malformed or ended early");

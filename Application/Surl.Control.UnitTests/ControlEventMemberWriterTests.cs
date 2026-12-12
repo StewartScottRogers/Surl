@@ -25,6 +25,7 @@ public sealed class ControlEventMemberWriterTests
         new CookieReceivedEvent(8, "http", "sid", "abc123"),
         new TunnelSessionEvent(8, "wireguard", "a2V5", TunnelSessionEvent.Established, 1, 2, 3, 4),
         new MasqueTunnelEvent(8, MasqueTunnelEvent.ConnectIp, "10.0.0.1 any", MasqueTunnelEvent.Closed, 1, 2, 3, 4),
+        new ObliviousDnsEvent(8, ObliviousDnsEvent.Target, "a.test", "A", "NOERROR", "t.test", "/dns-query", 200),
     ];
 
     private static IEnumerable<Type> ExportedEventTypes() =>

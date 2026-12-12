@@ -35,6 +35,16 @@ public sealed class SurlFaultTests
     }
 
     [TestMethod]
+    public void ToItem_AfterReceivedBytes_IsWrittenAndSurvivesAPlanRule()
+    {
+        var fault = SurlFault.DropConnection() with { Command = "PATCH", AfterReceivedBytes = 600 };
+        var rule = new FaultRule("f1", FaultKind.Drop) { Command = "PATCH", AfterReceivedBytes = 600 };
+
+        Assert.AreEqual("drop;command=PATCH;after-received-bytes=600", fault.ToItem());
+        Assert.AreEqual(fault.ToItem(), SurlFault.WithoutCountFrom(rule).ToItem());
+    }
+
+    [TestMethod]
     public void ToItem_AGracefulClose_IsWrittenAfterAfterBytes()
     {
         var fault = SurlFault.DropConnection() with { Close = FaultClose.Graceful, AfterBytes = 10, Times = 2 };

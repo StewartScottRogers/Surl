@@ -15,6 +15,6 @@ public enum UdpReadOutcome
     /// <summary>A non-zero checksum that does not match the pseudo-header and the datagram (RFC 768, RFC 1071).</summary>
     BadChecksum,
 
-    /// <summary>An address given is not IPv4, so the IPv4 pseudo-header cannot be formed.</summary>
-    AddressNotIpv4,
+    /// <summary>The two addresses given are not both IPv4 or both IPv6, so the pseudo-header cannot be formed.</summary>
+    AddressesNotOneFamily,
 }

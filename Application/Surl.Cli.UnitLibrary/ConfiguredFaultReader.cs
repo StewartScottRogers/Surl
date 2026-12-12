@@ -31,6 +31,9 @@ internal static class ConfiguredFaultReader
     /// <summary><c>after-bytes</c> with <c>stage=command</c>.</summary>
     public const string AfterBytesAtCommand = "key after-bytes cannot be given with stage=command";
 
+    /// <summary><c>after-received-bytes</c> with <c>after-bytes</c> (ADR-0221 decision 9).</summary>
+    public const string AfterReceivedBytesWithAfterBytes = "key after-received-bytes cannot be given with key after-bytes";
+
     /// <summary>An <c>error</c> rule naming neither a scheme nor a listener, so its reply has no shape.</summary>
     public const string ErrorNeedsSchemeOrListener = "kind error needs key scheme or key listener";
 
@@ -49,6 +52,7 @@ internal static class ConfiguredFaultReader
     private const string StageKey = "stage";
     private const string MillisecondsKey = "ms";
     private const string AfterBytesKey = "after-bytes";
+    private const string AfterReceivedBytesKey = "after-received-bytes";
     private const string ReplyKey = "reply";
     private const string BodyKey = "body";
     private const string TimesKey = "times";
@@ -61,18 +65,18 @@ internal static class ConfiguredFaultReader
     private static readonly FrozenDictionary<string, KindRule> KindsByWord = new Dictionary<string, KindRule>(StringComparer.Ordinal)
     {
         ["delay"] = new(FaultKind.Delay, [CommandKey, StageKey, MillisecondsKey], MillisecondsKey),
-        ["drop"] = new(FaultKind.Drop, [CommandKey, StageKey, AfterBytesKey, CloseKey], null),
+        ["drop"] = new(FaultKind.Drop, [CommandKey, StageKey, AfterBytesKey, AfterReceivedBytesKey, CloseKey], null),
         ["error"] = new(FaultKind.Error, [CommandKey, ReplyKey, BodyKey], ReplyKey),
         ["out-of-space"] = new(FaultKind.OutOfSpace, [], null),
         ["refuse-login"] = new(FaultKind.RefuseLogin, [], null),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    /// <summary>The <c>--fault</c> item: a kind, then any of the twelve keys, each with one value.</summary>
+    /// <summary>The <c>--fault</c> item: a kind, then any of the thirteen keys, each with one value.</summary>
     public static readonly ConfigurationItemShape Shape = new(
         "<kind>[;<key>=<value>]",
         null,
         ConfigurationItemValueKind.None,
-        new[] { ListenerKey, SchemeKey, AccountKey, PathKey, CommandKey, StageKey, MillisecondsKey, AfterBytesKey, CloseKey, ReplyKey, BodyKey, TimesKey }
+        new[] { ListenerKey, SchemeKey, AccountKey, PathKey, CommandKey, StageKey, MillisecondsKey, AfterBytesKey, AfterReceivedBytesKey, CloseKey, ReplyKey, BodyKey, TimesKey }
             .ToDictionary(key => key, _ => ConfigurationItemAttributeKind.Value, StringComparer.Ordinal),
         []);
 
@@ -188,12 +192,14 @@ internal static class ConfiguredFaultReader
     {
         var millisecondsFailure = ReadNumber(values, MillisecondsKey, 0, 600000, out var milliseconds);
         var afterBytesFailure = ReadNumber(values, AfterBytesKey, 0, int.MaxValue, out var afterBytes);
+        var receivedFailure = ReadNumber(values, AfterReceivedBytesKey, 0, int.MaxValue, out var afterReceivedBytes);
         var timesFailure = ReadNumber(values, TimesKey, 1, 1000000, out var times);
-        var failure = millisecondsFailure ?? afterBytesFailure ?? timesFailure;
+        var failure = millisecondsFailure ?? afterBytesFailure ?? receivedFailure ?? timesFailure;
         fault = fault with
         {
             DelayMilliseconds = (int?)milliseconds,
             AfterBytes = afterBytes,
+            AfterReceivedBytes = afterReceivedBytes,
             Times = (int?)times,
         };
         return failure;
@@ -275,6 +281,11 @@ internal static class ConfiguredFaultReader
             return null;
         }
 
+        if (fault.AfterReceivedBytes is not null)
+        {
+            return RefuseAfterReceivedBytes(fault);
+        }
+
         if (fault.Stage == FaultStage.Command)
         {
             return fault.AfterBytes is null ? null : AfterBytesAtCommand;
@@ -282,6 +293,17 @@ internal static class ConfiguredFaultReader
 
         var unknown = KeysUnknownAtAccept.FirstOrDefault(values.ContainsKey);
         return unknown is null ? null : KeyUnknownAtAccept(unknown);
+    }
+
+    // after-received-bytes implies the command stage, so it takes the command-stage scope keys and no accept stage.
+    private static string? RefuseAfterReceivedBytes(ConfiguredFault fault)
+    {
+        if (fault.AfterBytes is not null)
+        {
+            return AfterReceivedBytesWithAfterBytes;
+        }
+
+        return fault.Stage == FaultStage.Accept ? KeyUnknownAtAccept(AfterReceivedBytesKey) : null;
     }
 
     /// <summary>Reads an <c>error</c> rule's reply, which must fit the error shape of its scheme or its listener's.</summary>

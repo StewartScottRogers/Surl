@@ -78,6 +78,14 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     /// <summary>The scripted answers a test added (ADR-0201); <see langword="null"/> for none.</summary>
     public ScriptedHttpResponses? ScriptedResponses { get; init; }
 
+    /// <summary>The event streams (ADR-0220); <see langword="null"/> for none, which leaves every answer unchanged.</summary>
+    public ServerSentEventStreams? EventStreams { get; init; }
+
+    /// <summary>
+    /// The resumable uploads in progress (ADR-0221); <see langword="null"/> for none, which leaves every answer unchanged. Served only under <c>--allow-uploads</c>.
+    /// </summary>
+    public ResumableUploads? ResumableUploads { get; init; }
+
     /// <summary>
     /// The extra response fields (ADR-0209), each added to every answer whose request path its pattern matches, after the
     /// answer's own fields and its cookies; <see langword="null"/> for none, which leaves every answer unchanged.
@@ -136,7 +144,7 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
             DecryptedBytes = context.DecryptedBytes,
         };
         using var random = RandomNumberGenerator.Create();
-        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav);
+        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads);
 
         // Once HTTP/3 is served, cancelling the exchange is the HTTP/3 server's to answer, with
         // GOAWAY and CONNECTION_CLOSE H3_NO_ERROR, and the flow loop ends after it (ADR-0082

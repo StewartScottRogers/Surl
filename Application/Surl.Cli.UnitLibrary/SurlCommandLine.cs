@@ -401,6 +401,47 @@ public sealed record SurlCommandLine
     public bool OAuth2AllowHttp { get; init; }
 
     /// <summary>
+    /// The ids from every <c>--oauth2-public-client</c>, in command-line order (ADR-0211 decision 4): clients with no secret,
+    /// for the code grant with PKCE and the device grant. They count toward the 64 clients; none by default.
+    /// </summary>
+    public IReadOnlyList<string> OAuth2PublicClients { get; init; } = [];
+
+    /// <summary>The redirect URIs from every <c>--oauth2-redirect-uri</c>, at most 16 per client; none by default.</summary>
+    public IReadOnlyList<OAuth2RedirectUri> OAuth2RedirectUris { get; init; } = [];
+
+    /// <summary>The users from every <c>--oauth2-user</c>, at most 64; none by default, and then no login succeeds.</summary>
+    public IReadOnlyList<OAuth2UserDefinition> OAuth2Users { get; init; } = [];
+
+    /// <summary>
+    /// <c>--oauth2-signing-key</c>: the PEM file of the key tokens are signed with; <see langword="null"/> when a key is made
+    /// at start. A path, read at start by <c>Surl.Composition</c> through the start-file seam.
+    /// </summary>
+    public string? OAuth2SigningKeyFile { get; init; }
+
+    /// <summary><c>--oauth2-issuer</c>: the issuer URL; <see langword="null"/> means the origin of the listener a request arrived on.</summary>
+    public string? OAuth2Issuer { get; init; }
+
+    /// <summary><c>--oauth2-token-format</c>: what access tokens are; <see cref="OAuth2TokenFormat.Opaque"/> by default.</summary>
+    public OAuth2TokenFormat OAuth2TokenFormat { get; init; } = OAuth2TokenFormat.Opaque;
+
+    /// <summary>
+    /// <c>--oauth2-refresh-lifetime</c>: seconds a refresh token lives, 1 to 31536000; <see langword="null"/> when not given,
+    /// and then 86400.
+    /// </summary>
+    public int? OAuth2RefreshLifetimeSeconds { get; init; }
+
+    /// <summary>
+    /// <c>--oauth2-allow-plain-pkce</c>: accepts <c>code_challenge_method=plain</c> (RFC 7636 section 4.2). A loosening, off by default.
+    /// </summary>
+    public bool OAuth2AllowPlainPkce { get; init; }
+
+    /// <summary>
+    /// <c>--oauth2-seed</c>: makes every token, code and the made signing key repeatable (ADR-0211 decision 8); <see langword="null"/>
+    /// means they are random. A loosening: the tokens become guessable.
+    /// </summary>
+    public long? OAuth2Seed { get; init; }
+
+    /// <summary>
     /// <c>--webdav</c>: lets the HTTP servers answer <c>OPTIONS</c> and <c>PROPFIND</c> on the served folder (ADR-0213
     /// decision 3). A loosening, since a <c>PROPFIND</c> lists folders whatever <c>--list-directories</c> says; off by default.
     /// </summary>

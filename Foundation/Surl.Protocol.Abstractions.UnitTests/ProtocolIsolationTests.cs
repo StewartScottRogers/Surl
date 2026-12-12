@@ -58,6 +58,7 @@ public sealed class ProtocolIsolationTests
     private const string WebSocket = "Surl.WebSocket.UnitLibrary";
     private const string WebDav = "Surl.WebDav.UnitLibrary";
     private const string ExtendedRedis = "Surl.Extended.Protocol.Redis.UnitLibrary";
+    private const string ExtendedDnsQuery = "Surl.Extended.Protocol.DnsQuery.UnitLibrary";
     private const string ExtendedServerPrefix = "Surl.Extended.Protocol.";
     private const string Composition = "Surl.Composition.UnitLibrary";
     private const string CompositionStores = "Surl.Composition.Stores.UnitLibrary";
@@ -119,6 +120,33 @@ public sealed class ProtocolIsolationTests
         [WebDav] = [Abstractions, Content],
         [WebSocket] = [Abstractions, HttpMessage],
     };
+
+    [TestMethod]
+    public void ScannedFiles_FolderHoldingItsOwnGitFile_IsSkipped()
+    {
+        var temporaryRoot = Path.Combine(Path.GetTempPath(), "surl-isolation-" + Guid.NewGuid().ToString("N"));
+        var outside = Path.Combine(temporaryRoot, "Protocols", "Surl.Outside.csproj");
+        var nested = Path.Combine(temporaryRoot, ".claude", "worktrees", "agent-1");
+        var inside = Path.Combine(nested, "Protocols", "Surl.Inside.csproj");
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(outside)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(inside)!);
+            File.WriteAllText(outside, "<Project />");
+            File.WriteAllText(inside, "<Project />");
+            File.WriteAllText(Path.Combine(nested, ".git"), "gitdir: elsewhere");
+
+            var found = ScannedFiles(temporaryRoot, temporaryRoot, "*.csproj").ToList();
+
+            Assert.HasCount(1, found);
+            Assert.AreEqual(outside, found[0]);
+        }
+        finally
+        {
+            Directory.Delete(temporaryRoot, recursive: true);
+        }
+    }
 
     [TestMethod]
     public void EveryProtocolServer_ReferencesOnlyAbstractionsAndHorizontalLibraries()
@@ -199,6 +227,33 @@ public sealed class ProtocolIsolationTests
         var socks = ProtocolServers().Single(path => ProjectName(path) == Socks);
 
         Assert.IsEmpty(ForbiddenProtocolReferences(ProjectReferences(socks)));
+    }
+
+    /// <summary>
+    /// The extended DNS server (ADR-0222, amending ADR-0002 decision 3) references the HPKE library for Oblivious DoH, and
+    /// that is within the horizontal libraries a protocol server may reference.
+    /// </summary>
+    [TestMethod]
+    public void ProtocolServers_IncludeTheExtendedDnsServerReferencingHpke()
+    {
+        var dns = ProtocolServers().Single(path => ProjectName(path) == ExtendedDnsQuery);
+        var references = ProjectReferences(dns);
+
+        CollectionAssert.Contains(references.ToList(), Hpke);
+        Assert.IsEmpty(ForbiddenProtocolReferences(references));
+    }
+
+    /// <summary>
+    /// The MASQUE server (ADR-0216 decision 1) is found as a protocol server and references the abstractions,
+    /// <c>Surl.Http3</c>, <c>Surl.Quic</c> and <c>Surl.TunnelIp</c> (the last for CONNECT-IP) and nothing else.
+    /// </summary>
+    [TestMethod]
+    public void ProtocolServers_IncludeTheMasqueServer_ReferencingOnlyAbstractionsHttp3QuicAndTunnelIp()
+    {
+        var masque = ProtocolServers().Single(path => ProjectName(path) == "Surl.Extended.Protocol.Masque.UnitLibrary");
+
+        Assert.IsEmpty(ProjectReferences(masque).Except([Abstractions, Http3, Quic, TunnelIp]));
+        Assert.IsEmpty(ForbiddenProtocolReferences(ProjectReferences(masque)));
     }
 
     [TestMethod]
@@ -552,8 +607,7 @@ public sealed class ProtocolIsolationTests
     private static IEnumerable<string> ProjectsUnder(string root, params string[] categoryFolders) =>
         categoryFolders
             .Select(folder => Path.Combine(root, folder))
-            .SelectMany(folder => Directory.EnumerateFiles(folder, "*.csproj", SearchOption.AllDirectories))
-            .Where(path => !IsUnderBuildOutput(root, path));
+            .SelectMany(folder => ScannedFiles(root, folder, "*.csproj"));
 
     /// <summary>
     /// Returns every protocol server's csproj: the original servers,
@@ -565,8 +619,8 @@ public sealed class ProtocolIsolationTests
         var root = RepositoryRoot();
 
         return new[] { "Surl.Protocol.*.UnitLibrary.csproj", ExtendedServerPrefix + "*.UnitLibrary.csproj" }
-            .SelectMany(pattern => Directory.EnumerateFiles(root, pattern, SearchOption.AllDirectories))
-            .Where(path => !IsUnderBuildOutput(root, path) && ProjectName(path) != Abstractions);
+            .SelectMany(pattern => ScannedFiles(root, root, pattern))
+            .Where(path => ProjectName(path) != Abstractions);
     }
 
     /// <summary>
@@ -575,19 +629,50 @@ public sealed class ProtocolIsolationTests
     /// </summary>
     private static string ProjectFile(string root, string projectName)
     {
-        var matches = Directory.EnumerateFiles(root, projectName + ".csproj", SearchOption.AllDirectories)
-            .Where(path => !IsUnderBuildOutput(root, path))
-            .ToList();
+        var matches = ScannedFiles(root, root, projectName + ".csproj").ToList();
 
         Assert.HasCount(1, matches, $"{projectName}.csproj should exist exactly once.");
 
         return matches[0];
     }
 
-    internal static bool IsUnderBuildOutput(string root, string path) =>
-        Path.GetRelativePath(root, path)
-            .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-            .Any(segment => segment is "bin" or "obj" or ".git");
+    /// <summary>
+    /// Returns the files matching the pattern below the folder that the one skip rule keeps:
+    /// none under build output and none inside a nested git worktree or checkout.
+    /// </summary>
+    internal static IEnumerable<string> ScannedFiles(string root, string folder, string pattern) =>
+        Directory.EnumerateFiles(folder, pattern, SearchOption.AllDirectories)
+            .Where(path => !IsUnderBuildOutput(root, path));
+
+    /// <summary>
+    /// The one skip rule: a path is skipped when, below the root, a segment is build output
+    /// (<c>bin</c>, <c>obj</c>, <c>.git</c>) or a folder holds a <c>.git</c> file or folder of
+    /// its own, which makes it the root of another worktree or checkout.
+    /// </summary>
+    internal static bool IsUnderBuildOutput(string root, string path)
+    {
+        var segments = Path.GetRelativePath(root, path)
+            .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        if (segments.Any(segment => segment is "bin" or "obj" or ".git"))
+        {
+            return true;
+        }
+
+        var folder = root;
+
+        foreach (var segment in segments.SkipLast(1))
+        {
+            folder = Path.Combine(folder, segment);
+
+            if (File.Exists(Path.Combine(folder, ".git")) || Directory.Exists(Path.Combine(folder, ".git")))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static string ProjectName(string projectPath) =>
         Path.GetFileNameWithoutExtension(projectPath);

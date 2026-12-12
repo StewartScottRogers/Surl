@@ -40,10 +40,35 @@ internal static class WebDavWriteTarget
         };
     }
 
+    /// <summary><c>423 Locked</c> with the <c>lock-token-submitted</c> precondition naming the locked resource (RFC 4918, section 16).</summary>
+    /// <param name="lockedKey">The key of the locked resource.</param>
+    /// <returns>The answer.</returns>
+    public static WebDavAnswer Locked(string lockedKey) =>
+        Xml(423, MultistatusWriter.WriteError(new System.Xml.Linq.XElement(WebDavNames.LockTokenSubmitted, new System.Xml.Linq.XElement(WebDavNames.Href, lockedKey))));
+
+    /// <summary>The strong entity tag <c>GET</c> answers for a file.</summary>
+    /// <param name="status">What the store says of the resource.</param>
+    /// <returns>The tag with its quotes; <see langword="null"/> for a folder.</returns>
+    public static string? ETagOf(ContentEntryStatus status) =>
+        status.Kind == ContentEntryKind.File ? new ContentFileStatus(status.Length ?? 0, status.LastModifiedUtc).StrongETag() : null;
+
     /// <summary>A plain error: no field and no body, so the HTTP server writes its own error text.</summary>
     /// <param name="statusCode">The status code.</param>
     /// <returns>The answer.</returns>
     public static WebDavAnswer Plain(int statusCode) => new(statusCode, [], []);
+
+    /// <summary>An XML answer: its <c>Content-Type</c> and exact <c>Content-Length</c>.</summary>
+    /// <param name="statusCode">The status code.</param>
+    /// <param name="body">The XML bytes.</param>
+    /// <returns>The answer.</returns>
+    public static WebDavAnswer Xml(int statusCode, byte[] body) =>
+        new(
+            statusCode,
+            [
+                new("Content-Type", "application/xml; charset=utf-8"),
+                new("Content-Length", body.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ],
+            body);
 
     /// <summary>A success with no body: <c>Content-Length: 0</c> and nothing else.</summary>
     /// <param name="statusCode">The status code.</param>

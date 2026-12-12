@@ -145,10 +145,34 @@ then answers it with `DnsQueryAnswerer` and `DnsUdpResponseWriter`; no fault pla
 The command line (BL-485, which adds `--allow-zone-transfer`, `--dns-transport` and binds the DoH
 and DoQ listeners with TLS and ALPN) builds on it.
 
-This library references `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Content.UnitLibrary`,
+This library references `Surl.Cryptography.Hpke.UnitLibrary` (ADR-0222), `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Content.UnitLibrary`,
 `Surl.HttpServing.UnitLibrary`, `Surl.Http2.UnitLibrary` and `Surl.Quic.UnitLibrary`, and may also reference the
 horizontal libraries in ADR-0002 decision 3's table as later ADRs amend it - never another
 protocol server, original or extended. Never construct a `Socket`, `TcpListener`, `UdpClient`,
 `SslStream` or `HttpListener` here; the transport comes from the listener seam.
 
 Reading a zone back (BL-1220; ADR-0164 decision 9): `DnsZoneSet.ExportZone(apex)` returns one zone as master-file text through `DnsZoneFileWriter` - a record a line in zone-file order, absolute names, the TTL, class `IN`, RDATA field by field for A, AAAA, NS, CNAME, PTR, MX, SRV, SOA, TXT, CAA and TLSA (`TLSA <usage> <selector> <matching type> <hex>`, RFC 6698; BL-2754) and as RFC 3597 `\# <length> <hex>` for every other type; bytes below 0x21 or above 0x7E are `\DDD`, and `\ " ; ( ) @ $` (and `.` inside a label) are backslash-escaped. What it writes seeds an identical zone. `null` for an apex no zone has. Publishes nothing. Tests: `DnsZoneSetExportZoneTests`.
+
+Oblivious DoH on the DoH handler (BL-2732; ADR-0222 decision 3; RFC 9230): a `DnsOverHttpsHandler` made with an
+`ObliviousDohTarget` (the exchange constructor's `obliviousTarget`; the option that makes one is BL-2734's, and nothing composes
+it yet) serves `GET` and `HEAD` of `/.well-known/odohconfigs` (`ObliviousConfigsPath`, a convention RFC 9230 does not define) as
+`200` `application/octet-stream` with no cache field, any other method `405` with `Allow: GET, HEAD`, behind the same login as
+`/dns-query`; without the target that path is `404`. A `POST` of `application/oblivious-dns-message` to `/dns-query` is opened
+by `ObliviousDohTarget.Open`, answered by the same `DnsQueryAnswerer`, fault plan and zones as any DoH query, and sealed: `200`,
+`Cache-Control: no-store`. A body announced or read past `MaxObliviousMessageLength` is `413`; a malformed or wrong-typed message,
+bad padding, failed decryption, or a query the answerer drops is `400`; an unknown key id is `401` (before decryption); each a
+fixed text. A drop fault drops the exchange as for plain DoH. Each opened, refused or answered query publishes an
+`ObliviousDnsEvent` (role `target`; name, type and code only when the query opened; never key, nonce or ciphertext). The code is in
+`DnsOverHttpsHandler.Oblivious.cs`; tests are `DnsOverHttpsHandlerObliviousTests`. The proxy is BL-2733.
+
+Oblivious DoH cryptography (BL-2731; ADR-0222; RFC 9230 sections 5, 6 and 8):
+
+- `ObliviousDohConfigs` writes the one configuration the server offers (`Write`: list length, version `0x0001`, length, KEM `0x0020`,
+  KDF `0x0001`, AEAD `0x0001`, public key), and `ComputeKeyId` is `Expand(Extract("", contents), "odoh key id", 32)` over the
+  `ObliviousDoHConfigContents` (the RFC text's wording; ADR-0222 said the whole config, a deviation recorded in BL-2731).
+- `ObliviousDohMessage` reads (`TryRead`) and writes an `ObliviousDoHMessage`. `ObliviousDohTarget.Open` judges a body in order: no
+  message, a short or undecryptable one `OpenFailed`; type not 1 `WrongMessageType`; key id `UnknownKeyId` (before decryption); then
+  `BadPadding` and `MalformedDnsMessage`. Named results, never exceptions. `SealResponse` pads the plaintext with zeros to a multiple
+  of 468 and derives the key and nonce from `Export("odoh response", 16)` and the query plaintext (section 6.2).
+- `IObliviousDohRandom` has `CryptographicObliviousDohRandom` and `SeededObliviousDohRandom` (HMAC-SHA256 counter mode, one stream per
+  `ObliviousDohRandomKind`). Tests seal queries with `ObliviousDohTestClient`, written from the RFC's steps with a hand-written HKDF.

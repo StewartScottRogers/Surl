@@ -1,0 +1,51 @@
+---
+id: BL-2856
+title: Answer a lock conflict on a descendant with RFC 4918's 207 multistatus instead of a plain 423
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2660]
+touches: [Protocols/Http/Surl.WebDav.UnitLibrary, Protocols/Http/Surl.WebDav.UnitTests]
+requirement: none
+created: 2026-12-11
+completed:
+---
+# BL-2856 — Answer a lock conflict on a descendant with RFC 4918's 207 multistatus instead of a plain 423
+
+## Goal
+
+When the lock in the way is on a descendant of the Request-URI, the request is answered `207 Multi-Status` instead of `423`:
+- for a `LOCK` with `Depth: infinity` on a collection, the multistatus names the locked descendant with `423` and the Request-URI with `424 Failed Dependency`;
+- for a `DELETE` of a collection, it names the locked member with `423`, and nothing is deleted.
+
+## Context
+
+- BL-2660 (Done) left this out. Its Log says: "A descendant conflict is a plain 423, not section 9.10.6's 207". The library's `Protocols/Http/Surl.WebDav.UnitLibrary/CLAUDE.md` (the "Locks" paragraph) says the same. Both cite the wrong section. Read through rfc-editor.org on 2026-12-11, RFC 4918 section 9.10.6 ("LOCK Responses") only lists status codes. The rules are elsewhere:
+  - **Section 9.10.3** ("Depth and Locking"): if the lock cannot be granted to all resources, the server "MUST return a Multi-Status response with a 'response' element for at least one resource that prevented the lock from being granted". It "SHOULD include a 'response' element for the Request-URI as well, with a 'status' element containing 424 Failed Dependency" when the failing resource is not the Request-URI.
+  - **Section 9.10.9** gives the example: `207` with the child `403` and the collection `424`.
+  - **Section 9.6.1** ("DELETE for Collections"): when a member cannot be deleted, none of its ancestors may be deleted, and a `207` names the member with its error, e.g. `423`.
+
+  Re-read those sections verbatim at https://www.rfc-editor.org/rfc/rfc4918.txt before coding, and quote them in `## Notes`.
+- Where the code is:
+  - `LockAnswerer.Grant` answers `WebDavLockGrant.Conflict` with `WebDavWriteTarget.Locked(key)`, a plain `423` naming the Request-URI. `WebDavLockTable.TryGrant` does not say which held lock conflicted. It needs to, for example through an `out` of the conflicting lock, so the answer can tell a descendant's lock from one on or above the resource.
+  - `DeleteAnswerer` calls `WebDavLockGuard.RefusalOf(…, WebDavWriteKind.RemovesTree, …)`, which answers `423` with `lock-token-submitted` naming the first blocking lock's key.
+  - Build the multistatus with `MultistatusWriter.Write`.
+- A conflict on the resource itself or on an ancestor stays the `423` it is today.
+- A `MOVE` or `COPY` that meets a locked descendant is BL-2658's. Note in `## Notes` whether this task's helper suits it.
+- Stand-in: no new store, event or fault. A refused request changes nothing, so it publishes no `StoreChangedEvent`.
+- Oracle: specification (ADR-0210). No upstream curl part.
+
+## Acceptance criteria
+
+- [ ] `LockAnswererTests`: an exclusive `Depth: infinity` `LOCK` on a folder whose member holds an exclusive lock answers `207`. Its body names the member's href with `HTTP/1.1 423 Locked` and the folder's href with `HTTP/1.1 424 Failed Dependency`, and no new lock is granted.
+- [ ] `LockAnswererTests`: a conflicting lock on the folder itself, or on its parent, still answers the plain `423` with `lock-token-submitted`.
+- [ ] `DeleteAnswererTests`: a `DELETE` of a folder whose member is locked, without the member's token, answers `207` naming the member with `423`. Every file under the folder still exists. With the token in `If`, the folder is deleted (`204`).
+- [ ] `## Notes` quotes the RFC 4918 sentences relied on, from sections 9.6.1, 9.10.3 and 9.10.9.
+- [ ] The library's `CLAUDE.md` "Locks" paragraph states the new answers and no longer cites section 9.10.6 for them.
+- [ ] `dotnet build Protocols/Http/Surl.WebDav.UnitTests -warnaserror` is clean, the fast tests pass, and `Measure-CodeQuality.ps1 -Library Surl.WebDav.UnitLibrary` reports 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-11: Created.

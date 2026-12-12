@@ -99,8 +99,24 @@
 
 .EXAMPLE
     .\Measure-CodeQuality.ps1 -Library Surl.Protocol.Http.UnitLibrary -ReportPath report.md
+
+.EXAMPLE
+    # A path with a space (the user profile "C:\Users\Stewart Rogers") must reach the script as ONE
+    # argument: quote it. From cmd or Git Bash, quote it the same way; unquoted, the shell splits it
+    # and the script stops with "A positional parameter cannot be found".
+    powershell -NoProfile -File Measure-CodeQuality.ps1 -Library Surl.Cryptography.Poly1305.UnitLibrary -ReportPath "C:\Users\Stewart Rogers\report.md"
+
+.NOTES
+    -Library takes several names as `-Library 'a','b'` from PowerShell, or `-Library a,b` under
+    `powershell -File`, where the comma list arrives as the single string "a,b"; the script splits
+    each value on commas, so both work.
+
+    Positional binding is off (BL-2852): a path split at its space leaves a stray word, which used
+    to bind positionally to the next parameter - ResultsDirectory - and make the script delete and
+    recreate a folder of that name relative to the current directory (a folder `Rogers` in the
+    checkout). Now the stray word is an error before anything is touched.
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string[]] $Library,
     [switch] $SkipTestRun,
@@ -119,6 +135,21 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = $PSScriptRoot
+
+# `powershell -File ... -Library a,b` delivers one string "a,b"; make it two names.
+if ($Library) {
+    $Library = @($Library | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
+
+# Native programs (dotnet) resolve a relative path against the process directory, PowerShell cmdlets
+# against the current location; make every caller-given path absolute once so both agree.
+function ConvertTo-FullPath([string] $Path) {
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $Path }
+    return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+}
+$ResultsDirectory = ConvertTo-FullPath $ResultsDirectory
+$ReportPath = ConvertTo-FullPath $ReportPath
+$JsonPath = ConvertTo-FullPath $JsonPath
 
 # Agent worktrees under .claude\worktrees hold full copies of every project and file; they are not
 # this checkout's code. The test looks only at the path below the repository root, because the
@@ -182,6 +213,7 @@ if (-not $SkipTestRun) {
         Write-Host "Scoped to $($testTargets.Count) test project(s) that reference $($libraryProjects.Count) named librar(ies)." -ForegroundColor Cyan
     }
 
+    # Each path is one array element, so dotnet receives it as one argument even with spaces.
     $testArguments = @(
         '--collect:Code Coverage;Format=cobertura',
         '--results-directory', $ResultsDirectory
@@ -253,6 +285,7 @@ if (-not ($SkipTestRun -and (Test-Path $probeLog))) {
     $probeLines = New-Object System.Collections.Generic.List[string]
     foreach ($project in $probeProjects) {
         Write-Host "Measuring complexity of $($project.BaseName) with CA1502 ..." -ForegroundColor Cyan
+        # "-p:Name=$path" is one double-quoted string, so a space in the path stays inside the argument.
         $output = & dotnet build $project.FullName -p:TreatWarningsAsErrors=false "-p:CodeMetricsConfigFile=$probeConfig" -clp:NoSummary 2>&1
         if ($LASTEXITCODE -ne 0) {
             $output | Write-Host

@@ -18,6 +18,11 @@ public sealed class OAuth2CodeBook(TimeProvider timeProvider, IProviderRandom ra
 
     private const int CodeValueByteCount = 32;
 
+    /// <summary>
+    /// Tells whoever watches that a code was issued or used. The change names the client and the code id, never the value.
+    /// </summary>
+    public event Action<OAuth2BookChange>? Changed;
+
     private readonly Dictionary<string, CodeEntry> entriesByValueHash = new(StringComparer.Ordinal);
     private readonly object gate = new();
     private long issuedCount;
@@ -31,13 +36,16 @@ public sealed class OAuth2CodeBook(TimeProvider timeProvider, IProviderRandom ra
     {
         var value = Convert.ToBase64String(random.NextBytes(ProviderRandomKind.AuthorizationCode, CodeValueByteCount))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        string id;
         lock (gate)
         {
-            var id = "code-" + (++issuedCount).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            entriesByValueHash[HashValue(value)] = new CodeEntry(id, issue, timeProvider.GetUtcNow().AddSeconds(CodeLifetimeSeconds));
-
-            return new OAuth2IssuedCode(id, value);
+            id = "code-" + (++issuedCount).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            entriesByValueHash[HashValue(value)] = new CodeEntry(id, WithoutPlainVerifier(issue), timeProvider.GetUtcNow().AddSeconds(CodeLifetimeSeconds));
         }
+
+        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, CodeName(issue.ClientId, id)));
+
+        return new OAuth2IssuedCode(id, value);
     }
 
     /// <summary>
@@ -48,6 +56,17 @@ public sealed class OAuth2CodeBook(TimeProvider timeProvider, IProviderRandom ra
     /// <param name="clientId">The client presenting it.</param>
     /// <returns>What was found.</returns>
     public OAuth2CodeRedemption Redeem(string value, string clientId)
+    {
+        var redemption = RedeemHeld(value, clientId);
+        if (redemption.Outcome == OAuth2CodeRedemptionOutcome.Redeemed)
+        {
+            Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, CodeName(clientId, redemption.CodeId!)));
+        }
+
+        return redemption;
+    }
+
+    private OAuth2CodeRedemption RedeemHeld(string value, string clientId)
     {
         lock (gate)
         {
@@ -96,7 +115,7 @@ public sealed class OAuth2CodeBook(TimeProvider timeProvider, IProviderRandom ra
             var now = timeProvider.GetUtcNow();
 
             return [.. entriesByValueHash.Values
-                .OrderBy(entry => long.Parse(entry.Id["code-".Length..], System.Globalization.CultureInfo.InvariantCulture))
+                .OrderBy(entry => IdNumber(entry.Id))
                 .Select(entry => new OAuth2CodeSummary(
                     entry.Id,
                     entry.Issue.ClientId,
@@ -117,6 +136,64 @@ public sealed class OAuth2CodeBook(TimeProvider timeProvider, IProviderRandom ra
             issuedCount = 0;
         }
     }
+
+    /// <summary>
+    /// Takes the book as it stands, each code with what remains of its lifetime. A code is held as its SHA-256, so the snapshot
+    /// holds no usable code and, for a <c>plain</c> challenge, no verifier either.
+    /// </summary>
+    /// <returns>The snapshot.</returns>
+    public OAuth2CodeBookSnapshot Snapshot()
+    {
+        lock (gate)
+        {
+            var now = timeProvider.GetUtcNow();
+            var records = entriesByValueHash
+                .Select(pair => new OAuth2CodeRecord(
+                    pair.Value.Id,
+                    pair.Key,
+                    pair.Value.Issue,
+                    (int)Math.Max(0, Math.Ceiling((pair.Value.ExpiresAt - now).TotalSeconds)),
+                    pair.Value.IsUsed,
+                    [.. pair.Value.TokenIds]))
+                .OrderBy(record => IdNumber(record.Id))
+                .ToList();
+
+            return new OAuth2CodeBookSnapshot(issuedCount, records);
+        }
+    }
+
+    /// <summary>
+    /// Replaces the book's codes with a snapshot's, each lifetime counted from the injected clock now.
+    /// </summary>
+    /// <param name="snapshot">The snapshot to restore.</param>
+    public void Restore(OAuth2CodeBookSnapshot snapshot)
+    {
+        lock (gate)
+        {
+            var now = timeProvider.GetUtcNow();
+            entriesByValueHash.Clear();
+            foreach (var record in snapshot.Codes)
+            {
+                entriesByValueHash[record.ValueSha256] = new CodeEntry(record.Id, record.Issue, now.AddSeconds(record.RemainingSeconds))
+                {
+                    IsUsed = record.IsUsed,
+                    TokenIds = [.. record.TokenIds],
+                };
+            }
+
+            issuedCount = snapshot.IssuedCount;
+        }
+    }
+
+    private static string CodeName(string clientId, string codeId) => "client/" + clientId + "/code/" + codeId;
+
+    private static long IdNumber(string id) => long.Parse(id["code-".Length..], System.Globalization.CultureInfo.InvariantCulture);
+
+    // A plain challenge is the verifier itself; held as the S256 of it, it proves the same verifier and reveals none.
+    private static OAuth2CodeIssue WithoutPlainVerifier(OAuth2CodeIssue issue) =>
+        issue.CodeChallengeMethod == Pkce.Plain
+            ? issue with { CodeChallenge = Pkce.Challenge(issue.CodeChallenge), CodeChallengeMethod = Pkce.S256 }
+            : issue;
 
     private static OAuth2CodeRedemption NotRedeemable() => new(OAuth2CodeRedemptionOutcome.NotRedeemable, null, null, []);
 
@@ -143,6 +220,6 @@ public sealed class OAuth2CodeBook(TimeProvider timeProvider, IProviderRandom ra
 
         public bool IsUsed { get; set; }
 
-        public List<string> TokenIds { get; } = [];
+        public List<string> TokenIds { get; init; } = [];
     }
 }

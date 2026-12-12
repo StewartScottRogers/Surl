@@ -37,4 +37,11 @@ public sealed record FaultPoint(FaultStage Stage)
     /// The protocol's verb at a <see cref="FaultStage.Command"/> point (<c>GET</c>, <c>RETR</c>, <c>RCPT</c>).
     /// </summary>
     public string? Command { get; init; }
+
+    /// <summary>
+    /// Whether the server asking reads the request's body after this point and can cut it, so a
+    /// <see cref="FaultRule.AfterReceivedBytes"/> rule can apply here (ADR-0221 decision 9). A rule with that key
+    /// never matches a point where this is <see langword="false"/>, the default.
+    /// </summary>
+    public bool ReadsRequestBody { get; init; }
 }

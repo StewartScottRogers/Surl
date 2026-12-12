@@ -52,12 +52,24 @@ internal sealed class TcpStack(IPAddress address, Action<IPAddress, TcpSegment> 
         }
     }
 
+    /// <summary>Resets every connection the table holds, accepted or still waiting to be accepted.</summary>
+    internal void AbortAll()
+    {
+        lock (Gate)
+        {
+            foreach (var connection in connections.Values.ToArray())
+            {
+                connection.Abort();
+            }
+        }
+    }
+
     internal void Send(IPAddress destination, TcpSegment segment) => sendSegment(destination, segment);
 
-    /// <summary>Handles the TCP segment of one accepted IPv4 packet.</summary>
-    internal TunnelReceiveOutcome Receive(Ipv4Packet packet)
+    /// <summary>Handles the TCP segment of one accepted IPv4 or IPv6 packet.</summary>
+    internal TunnelReceiveOutcome Receive(IPAddress source, IPAddress destination, ReadOnlySpan<byte> segmentBytes)
     {
-        var read = TcpSegmentReader.Read(packet.Payload.Span, packet.Source, packet.Destination);
+        var read = TcpSegmentReader.Read(segmentBytes, source, destination);
         if (read.Segment is not { } segment)
         {
             return read.Outcome == TcpReadOutcome.BadChecksum ? TunnelReceiveOutcome.TcpBadChecksum : TunnelReceiveOutcome.TcpSegmentMalformed;
@@ -65,7 +77,7 @@ internal sealed class TcpStack(IPAddress address, Action<IPAddress, TcpSegment> 
 
         lock (Gate)
         {
-            var key = new TcpConnectionKey(packet.Source, segment.SourcePort, segment.DestinationPort);
+            var key = new TcpConnectionKey(source, segment.SourcePort, segment.DestinationPort);
             connections.TryGetValue(key, out var connection);
             if (connection is not null && (connection.IsExpiredTimeWait || connection.IsReplacedBy(segment)))
             {

@@ -32,4 +32,10 @@ public enum OriginConnectionFailure
     /// The name did not resolve, or the origin did not accept, within the timeout.
     /// </summary>
     TimedOut,
+
+    /// <summary>
+    /// The connection opened but the TLS handshake failed, or the origin's certificate was refused
+    /// (<see cref="IOriginTlsConnector"/> only; ADR-0222, decision 4).
+    /// </summary>
+    TlsHandshakeFailed,
 }

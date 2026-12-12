@@ -43,12 +43,18 @@ public static class ZstdFrameDecoder
     /// anything else that breaks the format, no frame at all and a dictionary id included, is
     /// <see cref="DecompressionOutcome.Malformed"/>.
     /// </summary>
-    public static DecompressionResult Decode(ReadOnlySpan<byte> input, int outputBound)
+    /// <remarks>
+    /// A non-empty <paramref name="prefix"/> is a raw-content dictionary (RFC 8878, section 5): history
+    /// before each frame's first byte, with no <c>Dictionary_ID</c>, which the frame's matches may reach
+    /// into. It is not part of the output and does not count against the bound; without it, such a
+    /// match is an offset before the start of the output and the frame is malformed.
+    /// </remarks>
+    public static DecompressionResult Decode(ReadOnlySpan<byte> input, int outputBound, ReadOnlySpan<byte> prefix = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(outputBound);
         try
         {
-            return DecompressionResult.Decompressed(DecodeOrRefuse(input, outputBound));
+            return DecompressionResult.Decompressed(DecodeOrRefuse(input, outputBound, prefix));
         }
         catch (DecompressionRefusedException refusal)
         {
@@ -56,14 +62,14 @@ public static class ZstdFrameDecoder
         }
     }
 
-    private static byte[] DecodeOrRefuse(ReadOnlySpan<byte> input, int outputBound)
+    private static byte[] DecodeOrRefuse(ReadOnlySpan<byte> input, int outputBound, ReadOnlySpan<byte> prefix)
     {
         if (input.IsEmpty)
         {
             throw DecompressionRefusedException.Malformed("the input holds no frame");
         }
 
-        BoundedDecompressionOutput output = new(outputBound, DecompressionOutcome.OutputBoundPassed, "the blocks pass the output bound");
+        BoundedDecompressionOutput output = NewOutput(outputBound);
         int position = 0;
         while (position < input.Length)
         {
@@ -74,29 +80,39 @@ public static class ZstdFrameDecoder
             }
             else
             {
-                DecodeFrame(input, ref position, magic, output);
+                DecodeFrame(input, ref position, magic, output, prefix);
             }
         }
 
         return output.ToArray();
     }
 
-    private static void DecodeFrame(ReadOnlySpan<byte> input, ref int position, uint magic, BoundedDecompressionOutput output)
+    private static BoundedDecompressionOutput NewOutput(int limit) =>
+        new(limit, DecompressionOutcome.OutputBoundPassed, "the blocks pass the output bound");
+
+    /// <summary>
+    /// Decodes one frame into a history of its own that starts with <paramref name="prefix"/>, so a
+    /// match reaches the prefix but never an earlier frame, then appends the frame's content to <paramref name="output"/>.
+    /// </summary>
+    private static void DecodeFrame(ReadOnlySpan<byte> input, ref int position, uint magic, BoundedDecompressionOutput output, ReadOnlySpan<byte> prefix)
     {
         if (magic != MagicNumber)
         {
             throw DecompressionRefusedException.Malformed("the magic number is not a zstd frame's");
         }
 
-        int frameStart = output.Count;
-        byte descriptor = ReadHeader(input, ref position, output, out ulong? contentSize);
+        BoundedDecompressionOutput history = NewOutput((int)Math.Min((long)prefix.Length + output.Remaining, int.MaxValue));
+        history.Append(prefix);
+        byte descriptor = ReadHeader(input, ref position, history, out ulong? contentSize);
         ZstdLiteralsSection literals = new();
-        ZstdSequencesSection sequences = new(frameStart);
-        while (ReadBlock(input, ref position, literals, sequences, output))
+        ZstdSequencesSection sequences = new(0);
+        while (ReadBlock(input, ref position, literals, sequences, history))
         {
         }
 
-        CheckContent(input, ref position, descriptor, contentSize, output.Written[frameStart..]);
+        ReadOnlySpan<byte> content = history.Written[prefix.Length..];
+        CheckContent(input, ref position, descriptor, contentSize, content);
+        output.Append(content);
     }
 
     /// <summary>Checks the frame's content against its content size and, when the frame has one, its content checksum.</summary>

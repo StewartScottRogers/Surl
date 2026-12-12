@@ -34,6 +34,9 @@ Test values are written from the RFC's examples.
 
 - [ ] A dictionary file's answer carries `Use-As-Dictionary` exactly as configured, serialized as RFC 8941 requires (a test).
 - [ ] A request whose `Available-Dictionary` holds the dictionary's SHA-256 and whose path fits `match` finds that dictionary. A wrong hash or a path outside `match` finds none (tests).
+- [ ] `match` supports literals, `*` and `:name` only, refusing every other pattern syntax with a reason, and defaults to `/*`; `match-dest` is checked against `Sec-Fetch-Dest` only when that field is present; `Dictionary-ID` is read, not checked (tests).
+- [ ] A request with `Sec-Fetch-Mode: cors` and an `Origin` gets a dictionary answer only when the response's `Access-Control-Allow-Origin` is `*` or the `Origin` (ADR-0214 decision 6; a test).
+- [ ] A hash mismatch, a non-matching path or a missing dictionary file serves identity and the reason is available for the `Missed` event (tests).
 - [ ] A malformed `Available-Dictionary` is ignored, never refused, as the RFC says (a test).
 - [ ] Without dictionary rules, every answer is as before (a test).
 - [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
@@ -43,3 +46,4 @@ Test values are written from the RFC's examples.
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-11: Amended by ADR-0214 (BL-2668): see the criteria and Context; the ADR is the design.

@@ -10,6 +10,7 @@
     <InternalsVisibleTo Include="Surl.Http3.UnitTests" />
     <InternalsVisibleTo Include="Surl.Protocol.Http.UnitTests" />
     <InternalsVisibleTo Include="Surl.Extended.Protocol.WebTransport.UnitTests" />
+    <InternalsVisibleTo Include="Surl.Extended.Protocol.Masque.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

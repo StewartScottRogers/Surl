@@ -45,6 +45,18 @@ internal sealed class ZstdSequenceFinder(byte[] input)
         return new ZstdBlockSequences(sequences, [.. literals], offsets);
     }
 
+    /// <summary>
+    /// Offers <c>input[..end]</c>, a raw prefix dictionary, to the hash table as history, so the
+    /// blocks after it find matches inside it. It adds no sequence and leaves the repeat offsets alone.
+    /// </summary>
+    public void Remember(int end)
+    {
+        for (int position = 0; position + GreedyMatchFinder.MinimumMatchLength <= end; position++)
+        {
+            matchFinder.FindAndRemember(position, 0, 0);
+        }
+    }
+
     /// <summary>Keeps <paramref name="block"/>'s repeat offsets for the blocks after it.</summary>
     public void Keep(ZstdBlockSequences block) => repeatOffsets = block.RepeatOffsetsAfter;
 

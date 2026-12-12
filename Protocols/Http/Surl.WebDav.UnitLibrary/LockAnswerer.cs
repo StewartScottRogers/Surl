@@ -1,0 +1,153 @@
+using System.Globalization;
+using Surl.Content;
+
+namespace Surl.WebDav;
+
+/// <summary>
+/// Answers a <c>LOCK</c> by making, or refreshing, a write lock (RFC 4918 section 9.10, ADR-0213 decision 7).
+/// </summary>
+/// <remarks>
+/// <para>
+/// A body (<c>lockinfo</c>, exclusive or shared write scope, an optional <c>owner</c> of at most
+/// <see cref="LockInfoReader.MaxOwnerBytes"/> bytes) makes a lock: <c>200</c> for a resource that exists, <c>201</c> when the path
+/// maps to nothing and an empty file is made for it (section 9.10.4); both carry the <c>prop</c> body with the
+/// <c>lockdiscovery</c> of the new lock and a <c>Lock-Token</c> field. <c>Depth</c> is <c>0</c> or <c>infinity</c> (also when
+/// absent; on a file it makes no difference); another value is <c>400</c>. A lock that conflicts with one held is <c>423</c>, a
+/// file made inside a locked folder without its token too. The timeout is the first <c>Second-N</c> of the <c>Timeout</c> field up
+/// to <see cref="WebDavLockTable.MaxSeconds"/>, else <see cref="WebDavLockTable.DefaultSeconds"/>.
+/// </para>
+/// <para>
+/// No body refreshes (section 9.10.2): the <c>If</c> field names the lock by token and its timeout starts again from now;
+/// <c>200</c> with the <c>prop</c> body, <c>400</c> with no <c>If</c> field or a malformed one, <c>412</c> when no lock of the
+/// resource has a token it names. A body that is not a <c>lockinfo</c> is <c>400</c>, one over 1 MiB <c>413</c>; a path the
+/// store refuses is as for the other writes; a file that could not be made is <c>409</c> with no folder above it, <c>507</c>
+/// when it is too large for the store and otherwise <c>403</c>. A plain error has no body.
+/// </para>
+/// </remarks>
+/// <param name="store">The content store the path is checked against and the empty file is made in.</param>
+/// <param name="state">The locks.</param>
+public sealed class LockAnswerer(ContentStore store, WebDavState state)
+{
+    private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
+    private readonly WebDavState state = state ?? throw new ArgumentNullException(nameof(state));
+    private readonly WebDavLockGuard guard = new(state);
+
+    /// <summary>
+    /// Answers a <c>LOCK</c>.
+    /// </summary>
+    /// <param name="request">The path, <c>Depth</c>, <c>If</c> and <c>Timeout</c> fields, body and caller.</param>
+    /// <param name="cancellationToken">Checked while an empty file is made.</param>
+    /// <returns>The answer.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="request"/> is null.</exception>
+    public async Task<WebDavAnswer> AnswerAsync(WebDavRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        WebDavDepth depth = WebDavDepthField.Read(request.DepthField);
+        if (request.Body.Length > WebDavXml.MaxBodyBytes)
+        {
+            return WebDavWriteTarget.Plain(413);
+        }
+
+        if (WebDavWriteTarget.RefusalOf(store, request, out ContentPathMapping mapping) is { } refusal)
+        {
+            return refusal;
+        }
+
+        if (depth is not (WebDavDepth.Zero or WebDavDepth.Infinity))
+        {
+            return WebDavWriteTarget.Plain(400);
+        }
+
+        ContentEntryStatus? status = store.GetEntryStatus(mapping);
+        string key = WebDavHref.KeyOf(WebDavHref.Of(request.RequestPath, false));
+        if (request.Body.Length == 0)
+        {
+            return status is null ? WebDavWriteTarget.Plain(404) : Refresh(request, key);
+        }
+
+        if (LockInfoReader.Read(request.Body) is not { } info)
+        {
+            return WebDavWriteTarget.Plain(400);
+        }
+
+        return status is null
+            ? await MakeFileAndLockAsync(request, mapping, key, info, cancellationToken).ConfigureAwait(false)
+            : Grant(request, key, info, status.Kind == ContentEntryKind.Directory && depth == WebDavDepth.Infinity, 200, out _);
+    }
+
+    private WebDavAnswer Refresh(WebDavRequest request, string key)
+    {
+        if (request.IfField is null || WebDavIfField.Parse(request.IfField) is not { } lists)
+        {
+            return WebDavWriteTarget.Plain(400);
+        }
+
+        WebDavLock? refreshed = state.Locks.Refresh(key, WebDavIfField.PositiveTokens(lists), WebDavTimeoutField.Read(request.TimeoutField));
+        return refreshed is null ? WebDavWriteTarget.Plain(412) : Answered(200, refreshed, withToken: false);
+    }
+
+    private async Task<WebDavAnswer> MakeFileAndLockAsync(WebDavRequest request, ContentPathMapping mapping, string key, LockInfo info, CancellationToken cancellationToken)
+    {
+        if (guard.RefusalOf(request, WebDavWriteKind.AddsMember, null) is { } locked)
+        {
+            return locked;
+        }
+
+        WebDavAnswer answer = Grant(request, key, info, false, 201, out WebDavLock? granted);
+        if (granted is null)
+        {
+            return answer;
+        }
+
+        ContentUploadResult written = await store.WriteUploadAsync(mapping, Stream.Null, cancellationToken).ConfigureAwait(false);
+        if (written == ContentUploadResult.Written)
+        {
+            return answer;
+        }
+
+        state.Locks.Release(key, granted.Token, request.Caller.AccountName);
+        return WebDavWriteTarget.Plain(written == ContentUploadResult.TooLarge ? 507 : ParentIsMissing(request) ? 409 : 403);
+    }
+
+    private WebDavAnswer Grant(WebDavRequest request, string key, LockInfo info, bool deep, int successStatus, out WebDavLock? granted)
+    {
+        WebDavLockGrant result = state.Locks.TryGrant(
+            key,
+            info.IsExclusive,
+            deep,
+            info.OwnerXml,
+            request.Caller.AccountName,
+            WebDavTimeoutField.Read(request.TimeoutField),
+            out granted);
+        return result switch
+        {
+            WebDavLockGrant.Granted => Answered(successStatus, granted!, withToken: true),
+            WebDavLockGrant.Conflict => WebDavWriteTarget.Locked(key),
+            _ => WebDavWriteTarget.Plain(507),
+        };
+    }
+
+    private bool ParentIsMissing(WebDavRequest request)
+    {
+        string trimmed = request.RequestPath.TrimEnd('/');
+        string parent = trimmed[..trimmed.LastIndexOf('/')];
+        ContentPathMapping mapping = store.MapRequestPathForCaller(parent.Length == 0 ? "/" : parent, request.Caller);
+        return store.GetEntryStatus(mapping)?.Kind != ContentEntryKind.Directory;
+    }
+
+    private WebDavAnswer Answered(int statusCode, WebDavLock held, bool withToken)
+    {
+        byte[] body = MultistatusWriter.WriteProp(WebDavLockXml.LockDiscovery([held], state.Locks.Now));
+        List<KeyValuePair<string, string>> fields =
+        [
+            new("Content-Type", "application/xml; charset=utf-8"),
+            new("Content-Length", body.Length.ToString(CultureInfo.InvariantCulture)),
+        ];
+        if (withToken)
+        {
+            fields.Add(new("Lock-Token", "<" + held.Token + ">"));
+        }
+
+        return new WebDavAnswer(statusCode, fields, body);
+    }
+}

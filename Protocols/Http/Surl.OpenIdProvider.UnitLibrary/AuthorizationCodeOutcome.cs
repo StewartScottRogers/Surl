@@ -7,7 +7,8 @@ namespace Surl.OpenIdProvider;
 /// <param name="NeedsIssuer">Whether the exchange could not start because no issuer is known yet.</param>
 /// <param name="Token">The access token issued.</param>
 /// <param name="IdToken">The ID token issued with it, when the scope held <c>openid</c>.</param>
-internal sealed record AuthorizationCodeOutcome(OAuth2Error? Error, bool NeedsIssuer, OAuth2IssuedToken? Token, string? IdToken)
+/// <param name="RefreshToken">The refresh token's value, when the endpoint serves refresh tokens and the grant gives one.</param>
+internal sealed record AuthorizationCodeOutcome(OAuth2Error? Error, bool NeedsIssuer, OAuth2IssuedToken? Token, string? IdToken, string? RefreshToken = null)
 {
     /// <summary>
     /// The outcome when no issuer is known, so no code is spent.

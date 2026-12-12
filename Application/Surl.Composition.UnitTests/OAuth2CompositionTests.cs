@@ -12,12 +12,12 @@ public sealed class OAuth2CompositionTests
 {
     [TestMethod]
     public void Compose_WithoutAClient_GivesNoProvider() =>
-        Assert.IsNull(OAuth2Composition.Compose(new SurlCommandLine(), TimeProvider.System));
+        Assert.IsNull(OAuth2Composition.Compose(new SurlCommandLine(), TimeProvider.System, null, new Surl.Authentication.AccountBook([])));
 
     [TestMethod]
     public void Compose_WithAClient_ClaimsTheDefaultTokenPathOnly()
     {
-        var provider = OAuth2Composition.Compose(new SurlCommandLine { OAuth2Clients = [new("app", "s3cret")] }, TimeProvider.System);
+        var provider = OAuth2Composition.Compose(new SurlCommandLine { OAuth2Clients = [new("app", "s3cret")] }, TimeProvider.System, null, new Surl.Authentication.AccountBook([]));
 
         Assert.IsTrue(provider!.Claims("/oauth2/token"));
         Assert.IsFalse(provider.Claims("/other"));
@@ -28,7 +28,7 @@ public sealed class OAuth2CompositionTests
     {
         var commandLine = new SurlCommandLine { OAuth2Clients = [new("app", "s3cret")], OAuth2TokenPath = "/t/x" };
 
-        var provider = OAuth2Composition.Compose(commandLine, TimeProvider.System);
+        var provider = OAuth2Composition.Compose(commandLine, TimeProvider.System, null, new Surl.Authentication.AccountBook([]));
 
         Assert.IsTrue(provider!.Claims("/t/x"));
         Assert.IsFalse(provider.Claims("/oauth2/token"));
@@ -37,7 +37,7 @@ public sealed class OAuth2CompositionTests
     [TestMethod]
     public void TryAcceptToken_ATokenNobodyIssued_IsRefused()
     {
-        var provider = OAuth2Composition.Compose(new SurlCommandLine { OAuth2Clients = [new("app", "s3cret")] }, TimeProvider.System);
+        var provider = OAuth2Composition.Compose(new SurlCommandLine { OAuth2Clients = [new("app", "s3cret")] }, TimeProvider.System, null, new Surl.Authentication.AccountBook([]));
 
         Assert.IsFalse(provider!.TryAcceptToken("nope"u8, out var principal));
         Assert.IsNull(principal);

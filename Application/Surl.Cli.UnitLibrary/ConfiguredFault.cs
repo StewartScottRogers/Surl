@@ -38,6 +38,9 @@ public sealed record ConfiguredFault(FaultKind Kind)
     /// <summary>How many bytes a <see cref="FaultKind.Drop"/> lets through before it drops (<c>after-bytes</c>).</summary>
     public long? AfterBytes { get; init; }
 
+    /// <summary>How many bytes of request body a <see cref="FaultKind.Drop"/> reads before it cuts the body and aborts the connection (<c>after-received-bytes</c>, ADR-0221 decision 9); implies the command stage.</summary>
+    public long? AfterReceivedBytes { get; init; }
+
     /// <summary>
     /// How a <see cref="FaultKind.Drop"/> after <see cref="AfterBytes"/> cuts the connection (<c>close</c>, ADR-0188):
     /// <see cref="FaultClose.Reset"/> or <see cref="FaultClose.Graceful"/>; null when not given, which is reset.

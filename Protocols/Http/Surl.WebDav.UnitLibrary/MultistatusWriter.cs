@@ -23,6 +23,20 @@ internal static class MultistatusWriter
     public static byte[] WriteFiniteDepthPrecondition() =>
         Serialize(Document(WebDavNames.Error, [new XElement(WebDavNames.PropfindFiniteDepth)]));
 
+    /// <summary>
+    /// Writes a <c>D:error</c> holding one precondition element (RFC 4918, section 16).
+    /// </summary>
+    /// <param name="precondition">The precondition element.</param>
+    /// <returns>UTF-8 bytes without a byte order mark.</returns>
+    public static byte[] WriteError(XElement precondition) => Serialize(Document(WebDavNames.Error, [precondition]));
+
+    /// <summary>
+    /// Writes a <c>D:prop</c> holding one property, the body of a <c>LOCK</c> answer (RFC 4918, section 9.10.1).
+    /// </summary>
+    /// <param name="property">The property element.</param>
+    /// <returns>UTF-8 bytes without a byte order mark.</returns>
+    public static byte[] WriteProp(XElement property) => Serialize(Document(WebDavNames.Prop, [property]));
+
     private static XDocument Document(XName rootName, IEnumerable<XElement> children) =>
         new(
             new XDeclaration("1.0", "utf-8", null),

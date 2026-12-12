@@ -75,15 +75,37 @@ public sealed class WebTransportSessionDirectoryTests
         await UnitTestWebTransport.OpenSessionAsync(client, Token);
         client.Send(0, [], fin: true);
         await client.UntilAsync(() => client.StreamSent(0).Fin && log.Notes.Contains("WebTransport session 0 has ended."), Token);
-        // Surl.Http3 forgets the session just after its handler returns.
-        await Task.Delay(100, Token);
+        // Surl.Http3 forgets the session just after its handler returns, and a stream that names it in between is
+        // queued for a session nobody reads. No signal says when it has forgotten, so probe on a new stream
+        // each time a few polls pass unanswered, until one is refused; no wall-clock wait guesses the gap.
+        var probes = new List<ulong>();
+        var pollsSinceProbe = PollsBetweenProbes;
+        await client.UntilAsync(
+            () =>
+            {
+                if (probes.Exists(probe => client.ResetCode(probe) is not null && client.StopSendingCode(probe) is not null))
+                {
+                    return true;
+                }
 
-        client.Send(4, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61"));
-        await client.UntilAsync(() => client.ResetCode(4) is not null && client.StopSendingCode(4) is not null, Token);
+                if (++pollsSinceProbe >= PollsBetweenProbes)
+                {
+                    var probe = 4UL * (ulong)(probes.Count + 1);
+                    client.Send(probe, Convert.FromHexString(UnitTestWebTransport.BidirectionalHeaderHex + "61"));
+                    probes.Add(probe);
+                    pollsSinceProbe = 0;
+                }
 
-        Assert.AreEqual(WebTransportHttp3Codes.SessionGone, client.ResetCode(4));
-        Assert.AreEqual(WebTransportHttp3Codes.SessionGone, client.StopSendingCode(4));
+                return false;
+            },
+            Token);
+
+        var refused = probes.First(probe => client.ResetCode(probe) is not null && client.StopSendingCode(probe) is not null);
+        Assert.AreEqual(WebTransportHttp3Codes.SessionGone, client.ResetCode(refused));
+        Assert.AreEqual(WebTransportHttp3Codes.SessionGone, client.StopSendingCode(refused));
     }
+
+    private const int PollsBetweenProbes = 5;
 
     [TestMethod]
     public async Task ServeStreamAsync_SeventeenthStreamWaiting_IsResetAtOnce()

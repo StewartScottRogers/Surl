@@ -241,7 +241,17 @@ cannot differ) and refuses a bad one `(2) --tcp-forwarding-destination: not a de
 refusal echoes it); a duplicate id or a 65th is refused as `--add-header`'s 65th is, and the path (default `/oauth2/token`) and
 lifetime (default 3600, 1 to 31536000) are checked by their readers. `RefuseCombination` refuses the path, lifetime or
 `--oauth2-allow-http` without a client, and a client on a plain `http` listen URL without `--oauth2-allow-http` (exit 2). The
-other `--oauth2-*` options are BL-2637's. `Surl.Composition` makes the provider.
+other `--oauth2-*` options are BL-2637's, below. `Surl.Composition` makes the provider.
+
+OpenID Connect options (ADR-0211 decisions 4 and 8, BL-2637), read by `OAuth2OpenIdOptionReader`, each exit 2 on a refusal that holds no id, URI, claim value or key:
+`--oauth2-public-client <id>` (`OAuth2PublicClients`, counts toward the 64 clients, an id never also an `--oauth2-client`),
+`--oauth2-redirect-uri <id>=<uri>` (`OAuth2RedirectUris`, `OAuth2RedirectUri`; `https` or loopback `http`, no fragment or wildcard, 512 characters, 16 per client, the client must be given),
+`--oauth2-user <account>[;<claim>=<value>]...` (`OAuth2Users`, `OAuth2UserDefinition`; claims name, given_name, family_name, preferred_username, email, email_verified, locale; `sub` refused; 64 users),
+`--oauth2-signing-key <file>` (`OAuth2SigningKeyFile`, a path, so `CommandLinePathMembers` classifies it),
+`--oauth2-issuer <url>` (`OAuth2Issuer`, `http` only with `--oauth2-allow-http`),
+`--oauth2-token-format opaque|jwt` (`OAuth2TokenFormat`), `--oauth2-refresh-lifetime <seconds>` (`OAuth2RefreshLifetimeSeconds`, `null` means 86400),
+`--oauth2-allow-plain-pkce` (a negatable loosening) and `--oauth2-seed <n>` (`OAuth2Seed`, a loosening in the `testing` category with an `Explanation`).
+Every one without a client (`--oauth2-client` or `--oauth2-public-client`) is refused as `NeedsAClient`. `OAuth2OpenIdOptionReader.OpenIdConnectOptions` names the ones that turn the OpenID Connect endpoints on.
 
 `--webdav` (categories `http`, `security` and `testing`, ADR-0213 decision 3, BL-2653): a flag that sets `SurlCommandLine.WebDav`;
 not negatable, and given twice is the same as once. It is a loosening (a `PROPFIND` of `Depth: 1` lists folders whatever

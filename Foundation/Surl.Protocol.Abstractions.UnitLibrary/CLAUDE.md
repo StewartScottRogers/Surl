@@ -163,6 +163,8 @@ What it holds:
   `Refuse(host, port, failure)`) handing out `InMemoryUdpOriginFlow`s (`SentDatagrams`, `DeliverFromOrigin`; datagrams at most
   65507 bytes, at most 1024 queued, a delivery past that returns `false`). `Surl.Networking`'s implementation is BL-2686.
 
+- The outbound TLS seam (ADR-0222, decision 4; BL-2805): `IOriginTlsConnector.ConnectAsync(host, port, serverName, verifyCertificate, timeout, token)` returns an `IConnection` already secured (ALPN `http/1.1`), failing with `OriginConnectionException`: the `IOriginConnector` failures plus `OriginConnectionFailure.TlsHandshakeFailed` (appended last). Its test double is `InMemoryOriginTlsConnector` (`ScriptConnection`, `ScriptFailure`; an unscripted origin is `Refused`; every call recorded as an `OriginTlsConnectionRequest` with its server name and verify choice). `Surl.Networking`'s implementation is `SocketOriginTlsConnector`.
+
 - The stand-in contracts (ADR-0124, decisions 1, 4 and 5; BL-823). The event stream:
   `ISurlEventPublisher` (`IsPublishingBytes`, `Publish`), the abstract record `SurlEvent`
   (`Sequence` and `At`, stamped by the stream, not the publisher) and its records
@@ -173,8 +175,10 @@ What it holds:
   `$group/<group id, % and / percent-encoded>/<canonical topic>`, ADR-0145 decision 10),
   `FaultAppliedEvent` (its init-only `Close`, written last and only when set, is set only on the engine's
   `Accept`-stage drop: `FaultClose.Reset` or `Graceful`, a datagram flow's drop `Reset` except the graceful cut below; BL-1794),
-  `HookFailedEvent` (with `HookFailure`) and `ConsumerGroupChangedEvent` (with
-  `ConsumerGroupChange`, ADR-0145 decision 10; BL-946); no event carries a password,
+  `HookFailedEvent` (with `HookFailure`), `ConsumerGroupChangedEvent` (with
+  `ConsumerGroupChange`, ADR-0145 decision 10; BL-946) and `ObliviousDnsEvent` (an Oblivious DoH query answered or refused:
+  `Role` `target` or `proxy`, the name, type and code a target opened, the host and path a proxy relayed to, and the
+  outer `Status`; ADR-0222 decision 5; BL-2732); no event carries a password,
   key or token. The fault plan: `IFaultPlan.FindAsync(FaultPoint, CancellationToken)` returning
   `ValueTask<FaultRule?>`, with `FaultPoint`, `FaultRule`, `FaultKind` and `FaultStage`. Both reach
   a server through `ExchangeContext.Events` and `ExchangeContext.Faults`, whose defaults

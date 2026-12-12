@@ -148,6 +148,11 @@ internal static class CommandLineOptions
         + "a client treats as a WebDAV collection. It is not the default because a PROPFIND of Depth 1 lists a folder's members "
         + "whatever --list-directories says, so a start without --list-directories writes a warning.";
 
+    private const string OAuth2SeedExplanation =
+        "Makes every OAuth 2.0 token, code and device code, and the signing key made at start, come from the seed, so a test that "
+        + "starts twice with the same seed gets the same claims and the same JWKS. It is not --random-seed, which never seeds a secret. "
+        + "A seeded provider's tokens can be guessed by anyone who knows the seed, so a start writes a warning.";
+
     private const string ControlExplanation =
         "Asks for the test control endpoint on an http listen URL on loopback (localhost, 127.0.0.0/8 or ::1; port 0 "
         + "allowed), through which a test suite not written in .NET will query events, set faults and seed, reset, "
@@ -376,6 +381,25 @@ internal static class CommandLineOptions
             new("<n>", "Seconds an OAuth 2.0 token lives", ["auth", "http"], IsInShortList: false, Default: "3600")),
         Flag("oauth2-allow-http", null, negatable: true, (c, on) => c with { OAuth2AllowHttp = on },
             new(null, "Serve OAuth 2.0 on plain http (warns)", ["auth", "security"], IsInShortList: false, Default: "off")),
+        WithArgument<string>("oauth2-public-client", null, OAuth2OpenIdOptionReader.PublicClient, (c, v) => c with { OAuth2PublicClients = [.. c.OAuth2PublicClients, v] },
+            new("<id>", "Add a secretless OAuth 2.0 client", ["auth", "http"], IsInShortList: false, Default: "none")),
+        WithArgument<OAuth2RedirectUri>("oauth2-redirect-uri", null, OAuth2OpenIdOptionReader.RedirectUri, (c, v) => c with { OAuth2RedirectUris = [.. c.OAuth2RedirectUris, v] },
+            new("<id=uri>", "Register a client redirect URI", ["auth", "http"], IsInShortList: false, Default: "none")),
+        WithArgument<OAuth2UserDefinition>("oauth2-user", null, OAuth2OpenIdOptionReader.User, (c, v) => c with { OAuth2Users = [.. c.OAuth2Users, v] },
+            new("<account;claim=v>", "Make an account an OpenID user", ["auth", "http"], IsInShortList: false, Default: "none")),
+        WithArgument<string>("oauth2-signing-key", null, OptionArgumentReader.Path, (c, v) => c with { OAuth2SigningKeyFile = v },
+            new("<file>", "PEM key that signs OpenID tokens", ["auth", "http"], IsInShortList: false, Default: "a key made at start")),
+        WithArgument<string>("oauth2-issuer", null, OAuth2OpenIdOptionReader.Issuer, (c, v) => c with { OAuth2Issuer = v },
+            new("<url>", "Issuer of OpenID Connect tokens", ["auth", "http"], IsInShortList: false, Default: "the listener's origin")),
+        WithArgument<OAuth2TokenFormat>("oauth2-token-format", null, OAuth2OpenIdOptionReader.TokenFormat, (c, v) => c with { OAuth2TokenFormat = v },
+            new("<word>", "Make access tokens opaque or jwt", ["auth", "http"], IsInShortList: false, Default: "opaque")),
+        WithArgument<int>("oauth2-refresh-lifetime", null, OAuth2OpenIdOptionReader.RefreshLifetime, (c, v) => c with { OAuth2RefreshLifetimeSeconds = v },
+            new("<n>", "Seconds a refresh token lives", ["auth", "http"], IsInShortList: false, Default: "86400")),
+        Flag("oauth2-allow-plain-pkce", null, negatable: true, (c, on) => c with { OAuth2AllowPlainPkce = on },
+            new(null, "Accept the plain PKCE method (warns)", ["auth", "security"], IsInShortList: false, Default: "off")),
+        WithArgument<long>("oauth2-seed", null, OAuth2OpenIdOptionReader.Seed, (c, v) => c with { OAuth2Seed = v },
+            new("<n>", "Repeatable OAuth 2.0 tokens (warns)", ["auth", "security", "testing"], IsInShortList: false, Default: "random",
+                OAuth2SeedExplanation)),
         Flag("webdav", null, negatable: false, (c, _) => c with { WebDav = true },
             new(null, "Answer WebDAV PROPFIND (warns)", ["http", "security", "testing"], IsInShortList: false, Default: "off",
                 WebDavExplanation)),

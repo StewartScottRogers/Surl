@@ -35,4 +35,9 @@ public enum ProviderRandomKind
     /// The characters of a user code (RFC 8628 section 6.1).
     /// </summary>
     UserCode,
+
+    /// <summary>
+    /// The value of a refresh token (RFC 6749 section 6).
+    /// </summary>
+    RefreshToken,
 }

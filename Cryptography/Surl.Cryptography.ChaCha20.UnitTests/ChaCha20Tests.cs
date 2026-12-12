@@ -273,4 +273,23 @@ public sealed class ChaCha20Tests
     public void ComputeOriginalBlock_WrongLength_Throws(int nonceLength, int blockLength) =>
         Assert.ThrowsExactly<ArgumentException>(
             () => ChaCha20.ComputeOriginalBlock(new byte[ChaCha20.KeySize], new byte[nonceLength], 0, new byte[blockLength]));
-}
+
+    // draft-irtf-cfrg-xchacha section 2.2.1: HChaCha20 on the key 00:01:...:1f.
+    [TestMethod]
+    public void ComputeHChaCha20_DraftXChaChaSection221Vector_GivesThePublishedSubkey()
+    {
+        byte[] nonce = Convert.FromHexString("000000090000004a0000000031415927");
+        byte[] subkey = new byte[ChaCha20.KeySize];
+
+        ChaCha20.ComputeHChaCha20(Convert.FromHexString(SequentialKey), nonce, subkey);
+
+        Assert.AreEqual("82413b4227b27bfed30e42508a877d73a0f9e4d58a74a853c12ec41326d3ecdc", Convert.ToHexStringLower(subkey));
+    }
+
+    [TestMethod]
+    [DataRow(31, ChaCha20.HChaCha20NonceSize, ChaCha20.KeySize)]
+    [DataRow(ChaCha20.KeySize, 15, ChaCha20.KeySize)]
+    [DataRow(ChaCha20.KeySize, ChaCha20.HChaCha20NonceSize, 33)]
+    public void ComputeHChaCha20_WrongLength_Throws(int keyLength, int nonceLength, int subkeyLength) =>
+        Assert.ThrowsExactly<ArgumentException>(
+            () => ChaCha20.ComputeHChaCha20(new byte[keyLength], new byte[nonceLength], new byte[subkeyLength]));}

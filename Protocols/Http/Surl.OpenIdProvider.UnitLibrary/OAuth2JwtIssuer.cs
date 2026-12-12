@@ -13,8 +13,9 @@ namespace Surl.OpenIdProvider;
 /// ES256 signatures differ from run to run, so a test compares claims, not whole tokens.
 /// </summary>
 /// <param name="timeProvider">The clock <c>iat</c>, <c>exp</c> and liveness come from.</param>
-/// <param name="random">Where the signing key's scalar and every <c>jti</c> are drawn from.</param>
-public sealed class OAuth2JwtIssuer(TimeProvider timeProvider, IProviderRandom random)
+/// <param name="random">Where the signing key's scalar (when none is supplied) and every <c>jti</c> are drawn from.</param>
+/// <param name="signingKey">The key to sign with, or <see langword="null"/> for one made from <paramref name="random"/>.</param>
+public sealed class OAuth2JwtIssuer(TimeProvider timeProvider, IProviderRandom random, OAuth2SigningKey? signingKey = null)
 {
     private const int TokenIdByteCount = 16;
     private const string AccessTokenType = "at+jwt";
@@ -22,7 +23,7 @@ public sealed class OAuth2JwtIssuer(TimeProvider timeProvider, IProviderRandom r
     private static readonly HashSet<string> FixedIdTokenClaims =
         new(["iss", "sub", "aud", "exp", "iat", "auth_time", "nonce", "at_hash"], StringComparer.Ordinal);
 
-    internal OAuth2SigningKey SigningKey { get; } = new(random);
+    internal OAuth2SigningKey SigningKey { get; } = signingKey ?? new(random);
 
     /// <summary>
     /// The public key that verifies every token this issuer signs: what the JWK Set publishes.

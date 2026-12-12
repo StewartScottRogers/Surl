@@ -26,6 +26,13 @@ internal static class WebDavHref
     /// <returns>The name.</returns>
     public static string LastSegmentOf(string requestPath) => Segments(requestPath).LastOrDefault() ?? string.Empty;
 
+    /// <summary>
+    /// The key <see cref="WebDavState"/> holds a resource's dead properties under: its href without a trailing slash.
+    /// </summary>
+    /// <param name="href">An href <see cref="Of"/> wrote.</param>
+    /// <returns>The key; <c>/</c> for the root.</returns>
+    public static string KeyOf(string href) => href.Length > 1 ? href.TrimEnd('/') : href;
+
     private static IEnumerable<string> Segments(string requestPath) =>
         requestPath.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString);
 }

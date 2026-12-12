@@ -27,8 +27,10 @@ namespace Surl.Protocol.Http;
 /// <param name="responseHeaders">The extra response fields (ADR-0209); null for none.</param>
 /// <param name="openIdProvider">The OpenID provider (ADR-0211); null for none.</param>
 /// <param name="webDav">The WebDAV answerer (ADR-0213); null for none.</param>
+/// <param name="eventStreams">The event streams (ADR-0220); null for none.</param>
+/// <param name="resumableUploads">The resumable uploads in progress (ADR-0221); null for none.</param>
 internal sealed class Http3ApplicationProtocol(
-    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null)
+    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null)
     : IQuicApplicationProtocol
 {
     private volatile bool hasStarted;
@@ -52,7 +54,7 @@ internal sealed class Http3ApplicationProtocol(
         var tlsSession = new TlsSession(
             SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, clientCertificate);
         var session = authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context));
-        var answerer = new HttpRequestAnswerer(context, contentStore, openIdProvider is null ? session : new OpenIdProviderAuthenticationSession(session, openIdProvider, context), scriptedResponses: scriptedResponses, webDav: webDav);
+        var answerer = new HttpRequestAnswerer(context, contentStore, openIdProvider is null ? session : new OpenIdProviderAuthenticationSession(session, openIdProvider, context), scriptedResponses: scriptedResponses, webDav: webDav, eventStreams: eventStreams, resumableUploads: resumableUploads);
         IHttpRequestHandler handler = openIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, openIdProvider, context);
         var options = new Http3ServerOptions { ServerFieldValue = HttpResponseHead.ServerName };
         var streamAnswers = new Http3StreamAnswerWriter(new ResponseHeaderHandler(new CookieHandler(handler, cookies, context), responseHeaders ?? []), context);

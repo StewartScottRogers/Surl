@@ -12,7 +12,7 @@ public static class TcpSegmentReader
     private const byte KnownFlagsMask = 0x3F;
 
     /// <summary>Reads one segment.</summary>
-    /// <param name="bytes">The IPv4 payload.</param>
+    /// <param name="bytes">The IPv4 or IPv6 payload.</param>
     /// <param name="source">The packet's source address, for the pseudo-header.</param>
     /// <param name="destination">The packet's destination address, for the pseudo-header.</param>
     /// <returns>The outcome, and the segment when it is accepted.</returns>
@@ -31,7 +31,7 @@ public static class TcpSegmentReader
 
         if (!TransportPseudoHeader.TryChecksum(Ipv4Protocols.Tcp, source, destination, bytes, out var checksum))
         {
-            return new TcpReadResult(TcpReadOutcome.AddressNotIpv4, null);
+            return new TcpReadResult(TcpReadOutcome.AddressesNotOneFamily, null);
         }
 
         if (checksum != 0)

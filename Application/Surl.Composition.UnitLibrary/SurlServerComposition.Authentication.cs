@@ -91,9 +91,9 @@ public static partial class SurlServerComposition
 
         // The control token file, the last start file read before the data-directory lock (ADR-0124 decision 7).
         // After the lock, ComposeServing reads the server TLS files.
-        var (controlToken, controlExitCode, controlFailureMessage) = ControlComposition.ReadToken(commandLine, readStartFile);
-        return controlFailureMessage is not null
-            ? (null, new SurlStartFailure(controlExitCode, [controlFailureMessage]))
+        var (controlToken, oauth2SigningKey, lastFileFailure) = ReadLastStartFiles(commandLine, readStartFile, accountNames);
+        return lastFileFailure is not null
+            ? (null, lastFileFailure)
             : (new ComposedAuthentication(
                 policy,
                 accountNames,
@@ -107,6 +107,22 @@ public static partial class SurlServerComposition
                 ProxyPolicy = proxyPolicy,
                 DirectoryNotes = directoryNotes,
                 ControlToken = controlToken,
+                OAuth2SigningKey = oauth2SigningKey,
             }, null);
+    }
+
+    // The control token file, then the OAuth 2.0 signing key file and the --oauth2-user accounts (ADR-0211 decision 4).
+    private static (Surl.Control.ControlToken? ControlToken, Surl.OpenIdProvider.OAuth2SigningKey? SigningKey, SurlStartFailure? Failure) ReadLastStartFiles(
+        SurlCommandLine commandLine, Func<string, byte[]> readStartFile, IReadOnlyList<string> accountNames)
+    {
+        var (controlToken, controlExitCode, controlFailureMessage) = ControlComposition.ReadToken(commandLine, readStartFile);
+        if (controlFailureMessage is not null)
+        {
+            return (null, null, new SurlStartFailure(controlExitCode, [controlFailureMessage]));
+        }
+
+        var (signingKey, oauth2ExitCode, oauth2FailureMessage) = OAuth2Composition.ReadStartInputs(commandLine, readStartFile, accountNames);
+
+        return (controlToken, signingKey, oauth2FailureMessage is null ? null : new SurlStartFailure(oauth2ExitCode, [oauth2FailureMessage]));
     }
 }

@@ -47,7 +47,6 @@ public static class CommandLineParser
     private const string FaultLongName = "fault";
     private const string SetCookieLongName = "set-cookie";
     private const string AddHeaderLongName = "add-header";
-    private const string OAuth2ClientLongName = "oauth2-client";
     private const string MailDomainLongName = "mail-domain";
     private const string MailboxLongName = "mailbox";
     private const string MailAliasLongName = "mail-alias";
@@ -425,7 +424,8 @@ public static class CommandLineParser
             FaultLongName => CountFault(reading, reportedName),
             SetCookieLongName => CountCookie(reading, reportedName),
             AddHeaderLongName => CountResponseHeader(reading, reportedName),
-            OAuth2ClientLongName => CountOAuth2Client(reading, reportedName),
+            _ when OAuth2OpenIdOptionReader.IsCountedAcrossTheLine(longName) =>
+                CountOAuth2Option(reading, longName, reportedName),
             GroupLongName => CountItemOption(reading.GroupOptionNames, reportedName),
             _ => null,
         };
@@ -701,8 +701,8 @@ public static class CommandLineParser
     /// Refuses the <c>--oauth2-client</c> past <see cref="OAuth2OptionReader.MaxClients"/>, or one whose id an earlier one has
     /// (ADR-0211 decision 3), counted across the command line and every config file; null otherwise.
     /// </summary>
-    private static CommandLineParseResult? CountOAuth2Client(CommandLineReading reading, string reportedName) =>
-        OAuth2OptionReader.RefuseLatest(reading.CommandLine.OAuth2Clients) is { } reason ? RefusedOption(reportedName, reason) : null;
+    private static CommandLineParseResult? CountOAuth2Option(CommandLineReading reading, string longName, string reportedName) =>
+        OAuth2OpenIdOptionReader.RefuseLatest(reading.CommandLine, longName) is { } reason ? RefusedOption(reportedName, reason) : null;
 
     /// <summary>
     /// Refuses a second <c>--user-ldap</c> (ADR-0149 decision 3: one directory is the account source) and one whose

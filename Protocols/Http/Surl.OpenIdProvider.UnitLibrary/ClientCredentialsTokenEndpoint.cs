@@ -33,6 +33,10 @@ namespace Surl.OpenIdProvider;
 /// When given, the endpoint also serves <c>grant_type=urn:ietf:params:oauth:grant-type:device_code</c> (RFC 8628 section 3.4) for the
 /// codes the device authorization endpoint issued into this book; public clients may then authenticate with <c>client_id</c> alone.
 /// </param>
+/// <param name="refreshTokens">
+/// When given, the code and device grants also issue a refresh token into this book, and the endpoint serves <c>grant_type=refresh_token</c>
+/// (RFC 6749 section 6); public clients may then authenticate with <c>client_id</c> alone. Client credentials tokens get none (section 4.4.3).
+/// </param>
 public sealed class ClientCredentialsTokenEndpoint(
     OAuth2ClientBook clients,
     OAuth2TokenBook tokens,
@@ -40,12 +44,18 @@ public sealed class ClientCredentialsTokenEndpoint(
     OAuth2JwtIssuer? jwtIssuer = null,
     OAuth2CodeBook? codes = null,
     OAuth2JwtIssuer? idTokenIssuer = null,
-    OAuth2DeviceCodeBook? devices = null)
+    OAuth2DeviceCodeBook? devices = null,
+    OAuth2RefreshTokenBook? refreshTokens = null)
 {
     /// <summary>
     /// The <c>grant_type</c> of a device code poll (RFC 8628 section 3.4).
     /// </summary>
     public const string DeviceCodeGrantType = "urn:ietf:params:oauth:grant-type:device_code";
+
+    /// <summary>
+    /// The <c>grant_type</c> of a refresh request (RFC 6749 section 6).
+    /// </summary>
+    public const string RefreshGrantType = "refresh_token";
 
     private readonly OAuth2ClientAuthenticator authenticator = new(clients);
 
@@ -56,16 +66,26 @@ public sealed class ClientCredentialsTokenEndpoint(
             tokens,
             jwtIssuer,
             idTokenIssuer ?? jwtIssuer ?? throw new ArgumentException("An ID token issuer is needed when codes are served.", nameof(idTokenIssuer)),
-            tokenLifetimeSeconds);
+            tokenLifetimeSeconds,
+            refreshTokens);
 
     private readonly DeviceCodeTokenGrant? deviceGrant = devices is null
         ? null
-        : new DeviceCodeTokenGrant(devices, tokens, jwtIssuer, idTokenIssuer ?? jwtIssuer, tokenLifetimeSeconds);
+        : new DeviceCodeTokenGrant(devices, tokens, jwtIssuer, idTokenIssuer ?? jwtIssuer, tokenLifetimeSeconds, refreshTokens);
+
+    private readonly RefreshTokenGrant? refreshGrant = refreshTokens is null
+        ? null
+        : new RefreshTokenGrant(refreshTokens, tokens, jwtIssuer, tokenLifetimeSeconds);
 
     /// <summary>
     /// The signer of ID tokens when the authorization code grant is served, whose key the JWK Set must publish; otherwise <see langword="null"/>.
     /// </summary>
     internal OAuth2JwtIssuer? IdTokenIssuer => codeGrant?.IdTokenIssuer;
+
+    /// <summary>
+    /// Gets the refresh tokens the code and device grants issue, or <see langword="null"/> when the endpoint serves none.
+    /// </summary>
+    public OAuth2RefreshTokenBook? RefreshTokens => refreshTokens;
 
     /// <summary>
     /// Gets the clients that may ask for a token, which the <c>oauth2</c> store adds to, removes from and resets.
@@ -110,6 +130,7 @@ public sealed class ClientCredentialsTokenEndpoint(
         {
             "authorization_code" => AnswerGrant(request, codeGrant!.Exchange(clientId, form, issuer)),
             DeviceCodeGrantType => AnswerGrant(request, deviceGrant!.Exchange(clientId, form, issuer)),
+            RefreshGrantType => AnswerGrant(request, refreshGrant!.Exchange(clientId, form, issuer)),
             _ => AnswerClientCredentials(request, clientId, form, issuer),
         };
     }
@@ -141,6 +162,11 @@ public sealed class ClientCredentialsTokenEndpoint(
             if (outcome.IdToken is not null)
             {
                 writer.WriteString("id_token", outcome.IdToken);
+            }
+
+            if (outcome.RefreshToken is not null)
+            {
+                writer.WriteString("refresh_token", outcome.RefreshToken);
             }
         });
     }
@@ -197,10 +223,15 @@ public sealed class ClientCredentialsTokenEndpoint(
             return OAuth2Error.InvalidRequest;
         }
 
-        var isServed = grantType == "client_credentials"
-            || (grantType == "authorization_code" && codeGrant is not null)
-            || (grantType == DeviceCodeGrantType && deviceGrant is not null);
-
-        return isServed ? null : OAuth2Error.UnsupportedGrantType;
+        return IsServed(grantType) ? null : OAuth2Error.UnsupportedGrantType;
     }
+
+    private bool IsServed(string grantType) => grantType switch
+    {
+        "client_credentials" => true,
+        "authorization_code" => codeGrant is not null,
+        DeviceCodeGrantType => deviceGrant is not null,
+        RefreshGrantType => refreshGrant is not null,
+        _ => false,
+    };
 }

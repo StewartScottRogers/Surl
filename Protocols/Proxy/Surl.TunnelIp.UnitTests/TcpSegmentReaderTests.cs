@@ -89,11 +89,11 @@ public sealed class TcpSegmentReaderTests
     }
 
     [TestMethod]
-    public void Read_AnIpv6Address_IsNotIpv4()
+    public void Read_AnIpv6SourceWithAnIpv4Destination_IsAddressesNotOneFamily()
     {
         var result = TcpSegmentReader.Read(Syn(), IPAddress.IPv6Loopback, TunnelTestPackets.Tunnel);
 
-        Assert.AreEqual(TcpReadOutcome.AddressNotIpv4, result.Outcome);
+        Assert.AreEqual(TcpReadOutcome.AddressesNotOneFamily, result.Outcome);
     }
 
     [TestMethod]

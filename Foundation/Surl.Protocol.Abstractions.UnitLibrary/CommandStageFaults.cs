@@ -15,7 +15,9 @@ namespace Surl.Protocol.Abstractions;
 /// delay), and they abort it on a drop. The overload without one,
 /// <see cref="FindAndApplyAsync(ExchangeContext, FaultPoint, string)"/>, watches no connection, so its
 /// hold lasts the whole delay, and it hands a drop rule back for the caller to end the exchange.
-/// Cancelling the exchange ends a hold in every overload.
+/// Cancelling the exchange ends a hold in every overload. A <see cref="FaultKind.Drop"/> rule with
+/// <see cref="FaultRule.AfterReceivedBytes"/> is handed back untouched: nothing is noted, published or aborted here,
+/// because the server cuts the request body first (ADR-0221 decision 9).
 /// </para>
 /// </summary>
 public static class CommandStageFaults
@@ -66,7 +68,7 @@ public static class CommandStageFaults
         ArgumentNullException.ThrowIfNull(connection);
 
         var result = await ApplyAsync(context, connection, point, target);
-        if (result.Rule is { Kind: FaultKind.Drop })
+        if (result.Rule is { Kind: FaultKind.Drop, AfterReceivedBytes: null })
         {
             connection.Abort();
         }
@@ -104,7 +106,7 @@ public static class CommandStageFaults
         {
             clientLeft = await HoldAsync(context, connection, rule, noteSubject, target);
         }
-        else if (rule is { Kind: FaultKind.Drop })
+        else if (rule is { Kind: FaultKind.Drop, AfterReceivedBytes: null })
         {
             context.Log.Note($"{noteSubject} dropped the connection, unanswered, by fault rule {rule.Id}.");
             Publish(context, rule, target);
