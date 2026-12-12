@@ -8,7 +8,7 @@ depends-on: [BL-2768]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlNegotiatesAWebSocketSubprotocolWithSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2771 — Pin pinned upstream curl's WebSocket handshake with Sec-WebSocket-Protocol against surl
 
@@ -26,9 +26,9 @@ Oracle: the handshake is upstream curl's (RFC 6455 section 4). The reference win
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlNegotiatesAWebSocketSubprotocolWithSurlTests` holds both cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
-- [ ] The cases check curl's exit code, the `101`'s `Sec-WebSocket-Protocol`, and the `connection_ack` text.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `UpstreamCurlNegotiatesAWebSocketSubprotocolWithSurlTests` holds both cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
+- [x] The cases check curl's exit code, the `101`'s `Sec-WebSocket-Protocol`, and the `connection_ack` text.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
@@ -36,3 +36,4 @@ Oracle: the handshake is upstream curl's (RFC 6455 section 4). The reference win
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Pinned curl 8.21.0 negotiates ws subprotocols with surl: four recorded upgrade requests, live cases, libcurl connection_ack; --header added to the libcurl driver
