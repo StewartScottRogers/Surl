@@ -64,6 +64,32 @@ public sealed class StartServerSafetyCheckTests
     }
 
     [TestMethod]
+    [DataRow("*")]
+    [DataRow("10.0.0.0/8")]
+    [DataRow("127.0.0.0/7")]
+    public void FindRefusal_AMasqueProxyOriginBeyondLoopback_IsRefusedUnlessTheHostAllowsIt(string origin)
+    {
+        string[] words = ["masque://127.0.0.1:0/", "--self-signed", "--proxy-allow-origin", origin];
+
+        var refused = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null)).FindRefusal(words);
+        var allowed = new StartServerSafetyCheck(new SurlMcpHostSettings { AllowNonLoopback = true }, new PathConfinement(null)).FindRefusal(words);
+
+        StringAssert.EndsWith(
+            refused, " is not loopback; only whoever starts surl-mcp can allow it, with --allow-non-loopback");
+        StringAssert.StartsWith(refused, "the proxy origin ");
+        Assert.IsNull(allowed);
+    }
+
+    [TestMethod]
+    public void FindRefusal_AMasqueProxyOriginInsideLoopback_IsAccepted()
+    {
+        var check = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null));
+
+        Assert.IsNull(check.FindRefusal(
+            ["masque://127.0.0.1:0/", "--self-signed", "--proxy-allow-origin", "127.0.0.0/8", "--proxy-allow-origin", "::1/128"]));
+    }
+
+    [TestMethod]
     public void FindRefusal_LoopbackForwarding_IsAccepted()
     {
         var check = new StartServerSafetyCheck(new SurlMcpHostSettings(), new PathConfinement(null));

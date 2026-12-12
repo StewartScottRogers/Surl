@@ -146,7 +146,9 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
   `get_events` (BL-1457); the words parsed with
   `Surl.Cli`'s `CommandLineParser` (accepting every extended scheme, so they parse whenever `Surl.Api`'s own
   parse would; words `surl` refuses are left to `Surl.Api` to refuse with `surl`'s exit code); every listen
-  URL and every proxy listen URL (`--proxy`) on loopback (`localhost`, `127.0.0.0/8`, `::1`, or a Unix domain socket) unless `AllowNonLoopback`; and
+  URL and every proxy listen URL (`--proxy`) on loopback (`localhost`, `127.0.0.0/8`, `::1`, or a Unix domain socket) unless `AllowNonLoopback`; every
+  `--proxy-allow-origin` (`*` or a range wider than loopback) refused as `the proxy origin <range> is not loopback; ...` unless `AllowNonLoopback`, so a
+  proxy, SOCKS or MASQUE server an agent starts relays to loopback only (BL-2691, ADR-0216 decision 3); and
   every local path inside the root.
 - `CommandLinePathMembers` - which `SurlCommandLine` members hold local paths, with the option a refusal
   names. `CommandLinePathMembersTests` enumerates `SurlCommandLine` by reflection and fails on a member the

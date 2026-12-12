@@ -71,6 +71,38 @@ public sealed class StartServerToolTests
             "surl: warning: --oauth2-allow-http", string.Join("\n", Strings(started.StructuredContent!.Value, "log_lines")), StringComparison.Ordinal);
     }
 
+    // BL-2691 (ADR-0216 decision 7): the MASQUE proxy starts by listen URL, with its certificate and login in arguments.
+    [TestMethod]
+    public async Task StartServer_AMasqueListenUrlWithASelfSignedCertificate_StartsAndListServersShowsItsBoundUrl()
+    {
+        await using var host = new McpTestHost(areExtensionsTurnedOn: true);
+
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["masque://127.0.0.1:0/"], "arguments": ["--self-signed", "-U", "alice:secret"]}""",
+            TestContext.CancellationToken);
+        var listed = await McpTestHost.CallAsync(host.ListServers, "{}", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var server = Assert.ContainsSingle(listed.StructuredContent!.Value.GetProperty("servers").EnumerateArray());
+        CollectionAssert.AreEqual(
+            new[] { $"masque://127.0.0.1:{FakeListenerFactory.BoundPort}/" }, Strings(server, "bound_urls"));
+    }
+
+    [TestMethod]
+    public async Task StartServer_AMasqueProxyThatMayRelayToAnyOrigin_IsRefusedWithoutAllowNonLoopback()
+    {
+        await using var host = new McpTestHost(areExtensionsTurnedOn: true);
+
+        var result = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["masque://127.0.0.1:0/"], "arguments": ["--self-signed", "--proxy-allow-origin", "*"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsTrue(result.IsError);
+        StringAssert.StartsWith(Assert.ContainsSingle(result.TextContent), "refused: the proxy origin * is not loopback");
+    }
+
     // BL-2638 (ADR-0211 decision 7): the OpenID Connect options travel in the same arguments, and run_store_operation approves a device code.
     [TestMethod]
     public async Task StartServer_OpenIdConnectOptionsInArguments_LetAnAgentApproveADeviceCodeAndGetTokens()

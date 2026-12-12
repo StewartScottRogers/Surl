@@ -63,7 +63,23 @@ internal sealed class StartServerSafetyCheck(SurlMcpHostSettings settings, PathC
 
         return commandLine is null
             ? null
-            : FindListenHostRefusal(commandLine) ?? FindForwardingDestinationRefusal(commandLine) ?? FindPathRefusal(commandLine);
+            : FindListenHostRefusal(commandLine) ?? FindForwardingDestinationRefusal(commandLine)
+                ?? FindProxyAllowedOriginRefusal(commandLine) ?? FindPathRefusal(commandLine);
+    }
+
+    /// <summary>
+    /// The relay-target rule (ADR-0216 decision 3, ADR-0088): a <c>--proxy-allow-origin</c> that admits anything but loopback
+    /// (<c>*</c>, or a range outside loopback) lets a proxy, SOCKS or MASQUE server reach other hosts, so it is refused
+    /// unless the host allows non-loopback, as a non-loopback listen URL is.
+    /// </summary>
+    /// <param name="commandLine">The parsed words.</param>
+    /// <returns>The rule broken, or <see langword="null"/>.</returns>
+    internal string? FindProxyAllowedOriginRefusal(SurlCommandLine commandLine)
+    {
+        var nonLoopback = commandLine.ProxyAllowedOrigins.FirstOrDefault(origin => !IsLoopbackDestination(origin.ToString()));
+        return nonLoopback is null || settings.AllowNonLoopback
+            ? null
+            : $"the proxy origin {nonLoopback} is not loopback; only whoever starts surl-mcp can allow it, with --allow-non-loopback";
     }
 
     /// <summary>Whether <paramref name="host"/> is loopback: <c>localhost</c>, an address in <c>127.0.0.0/8</c>, or <c>::1</c>.</summary>

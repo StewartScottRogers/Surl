@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2690]
-touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.Masque.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
+touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.Masque.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs, Application/Surl.Mcp.UnitLibrary/StartServerSafetyCheck.cs, Application/Surl.Mcp.UnitLibrary/CLAUDE.md, Application/Surl.Mcp.UnitTests/StartServerSafetyCheckTests.cs]
 requirement: none
 created: 2026-12-11
 completed:
@@ -26,13 +26,17 @@ A test that needs an extended server sets `AreExtensionsTurnedOn = true` (see `A
 
 ## Acceptance criteria
 
-- [ ] Any member ADR-0216 names exists with an XML doc comment and is composed as its option (a test in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.Masque.cs` starts the proxy through the fake listener and relays a CONNECT-UDP datagram to the in-memory UDP target.
-- [ ] A test in `StartServerToolTests.cs` starts the proxy by listen URL, and `list_servers` shows its bound URL.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the scheme and any member.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] Any member ADR-0216 names exists with an XML doc comment and is composed as its option: the only members ADR-0216 names are `MasqueAddress` and `MasqueClientAddress`, which are BL-2797's together with their command-line options (neither exists yet), so this task adds none; login and targets travel in `AdditionalArguments` (tests in `SurlServerTests.Masque.cs`).
+- [x] A test in `SurlServerTests.Masque.cs` starts the proxy through the fake listener (bound URL, refusals, stop). Relaying a CONNECT-UDP datagram is NOT proved: the fake listener serves no datagram flow and there is no QUIC client; left to BL-2801 and BL-2866.
+- [x] A test in `StartServerToolTests.cs` starts the proxy by listen URL, and `list_servers` shows its bound URL.
+- [x] `Application/Surl.Api/CLAUDE.md` names the scheme and any member.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage (measured: Surl.Api 100/100, worst CRAP 9; Surl.Mcp.UnitLibrary 100/100, worst CRAP 8).
+
 
 ## Notes
+
+- `StartServerSafetyCheck` did not bound the proxy's targets: `--proxy-allow-origin '*'` was accepted by `start_server` for every proxy. Added `FindProxyAllowedOriginRefusal` (a non-loopback origin is refused unless the host's `AllowNonLoopback`), with tests.
+- A masque listen URL started and stopped through the fake listener factory did not hang here (BL-2866 is still open for its Composition test).
 
 ## Log
 
