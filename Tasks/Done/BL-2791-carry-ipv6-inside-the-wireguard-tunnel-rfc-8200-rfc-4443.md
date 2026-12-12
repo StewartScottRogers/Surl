@@ -8,7 +8,7 @@ depends-on: [BL-2711]
 touches: [Protocols/Proxy/Surl.TunnelIp.UnitLibrary, Protocols/Proxy/Surl.TunnelIp.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2791 — Carry IPv6 inside the WireGuard tunnel (RFC 8200, RFC 4443)
 
@@ -37,3 +37,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. IPv6 inside the WireGuard tunnel: Ipv6 reader/writer, ICMPv6 echo and port unreachable, IPv6 pseudo-header for TCP/UDP, WireGuardPeer and WireGuardTunnel accept IPv6
