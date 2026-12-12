@@ -25,6 +25,9 @@ internal static class BrotliLengthCodes
     /// <summary>Which copy code range (0, 8 or 16 added to the low three bits), by 64-symbol cell of the insert-and-copy alphabet.</summary>
     private static readonly int[] CopyRangeByCell = [0, 8, 0, 8, 0, 8, 16, 0, 16, 8, 16];
 
+    /// <summary>The 64-symbol cell (all of them with an explicit distance), by insert range then copy range, each 0, 8 or 16 divided by 8.</summary>
+    private static readonly int[][] CellByRanges = [[2, 3, 6], [4, 5, 8], [7, 9, 10]];
+
     /// <summary>The size of the block count alphabet.</summary>
     public const int BlockCountSymbolCount = 26;
 
@@ -50,6 +53,27 @@ internal static class BrotliLengthCodes
         int insertLength = InsertBases[insertCode] + reader.ReadBits(InsertExtraBits[insertCode]);
         int copyLength = CopyBases[copyCode] + reader.ReadBits(CopyExtraBits[copyCode]);
         return (insertLength, copyLength);
+    }
+
+    /// <summary>The insert-and-copy symbol (with explicit distance) for the two lengths, and the extra bits that finish them (insert first).</summary>
+    public static (int Symbol, int InsertExtraBits, int InsertExtraValue, int CopyExtraBits, int CopyExtraValue) EncodeInsertAndCopy(int insertLength, int copyLength)
+    {
+        int insertCode = CodeFor(InsertBases, insertLength);
+        int copyCode = CodeFor(CopyBases, copyLength);
+        int cell = CellByRanges[insertCode >> 3][copyCode >> 3];
+        int symbol = (cell << 6) + ((insertCode & 7) << 3) + (copyCode & 7);
+        return (symbol, InsertExtraBits[insertCode], insertLength - InsertBases[insertCode], CopyExtraBits[copyCode], copyLength - CopyBases[copyCode]);
+    }
+
+    private static int CodeFor(int[] bases, int length)
+    {
+        int code = bases.Length - 1;
+        while (bases[code] > length)
+        {
+            code--;
+        }
+
+        return code;
     }
 
     private static int[] Bases(int[] extraBits, int first)

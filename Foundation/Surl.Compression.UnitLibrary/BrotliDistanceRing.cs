@@ -15,6 +15,18 @@ internal sealed class BrotliDistanceRing
     /// <summary>The last distances, the newest first; the stream starts with 4, 11, 15 and 16.</summary>
     private readonly long[] recent = [4, 11, 15, 16];
 
+    /// <summary>
+    /// The distance symbol and extra bits that name <paramref name="distance"/> (1 or more) outright, with NPOSTFIX 0 and
+    /// NDIRECT 0: the inverse of <see cref="Resolve"/> for symbols from 16 up.
+    /// </summary>
+    public static (int Symbol, int ExtraBits, int ExtraValue) EncodeExplicit(long distance)
+    {
+        long shifted = distance + 3;
+        int extraBits = System.Numerics.BitOperations.Log2((ulong)shifted) - 1;
+        int high = (int)((shifted >> extraBits) & 1);
+        return (SpecialSymbolCount + (2 * (extraBits - 1)) + high, extraBits, (int)(shifted & ((1L << extraBits) - 1)));
+    }
+
     /// <summary>The newest distance in the ring.</summary>
     public long Last => recent[0];
 

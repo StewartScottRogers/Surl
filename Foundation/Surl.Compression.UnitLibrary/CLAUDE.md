@@ -34,6 +34,17 @@ library to ADR-0002 decision 3's table). It references nothing.
   reaches into the dictionary is pushed onto the last-distance ring (decided yes, as RFC 9841 calls it a
   regular LZ77 copy), and where "the beginning" is once the output has passed the window; no
   compound-dictionary-capable decoder was available to cross-check either.
+- `BrotliCompoundDictionaryEncoder` (BL-2833): `Encode(input, dictionary)` writes one compressed meta-block (one block
+  type per category, NPOSTFIX 0, NDIRECT 0, context mode 0, Huffman-coded literals, commands and distances) whose
+  copies may reach into a raw dictionary (RFC 9841, section 3.2). It never refers to the static dictionary, because
+  every distance is at most the output so far plus the dictionary's length and the window holds the whole input
+  (the smallest of 10 to 24 bits for dictionary plus input, at most 2^24 - 16 bytes, else `ArgumentException`).
+  A copy from the dictionary stops at its end. Same bytes on every run; without a dictionary it is plain Brotli.
+  Its parts are internal: `BrotliMatchPlanner` (greedy hash matcher over dictionary plus input), `BrotliBitWriter`,
+  `BrotliHuffmanLengths`, `BrotliPrefixCodeWriter` (simple code for one symbol, else the complex form with zero
+  runs as symbol 17), and `EncodeInsertAndCopy` / `EncodeExplicit` beside the decoder's tables in `BrotliLengthCodes`
+  and `BrotliDistanceRing`. The tests decode every stream with `BrotliCompoundDictionaryDecoder` given the
+  dictionary, and with the BCL `BrotliDecoder` when there is none. Memory: the sum plus 12 bytes per command.
 
 Rules:
 
