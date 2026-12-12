@@ -510,7 +510,7 @@ connect in an `Integration` test (BL-2762) and is never proof.
   last chunk unwritten when a reply was cut off mid-write.
 - **`grpcs`.** ALPN offers `h2` and `http/1.1` (decision 0 offered `h2` alone). A client that offers
   none, or whose list holds only `http/1.1`, is served by the first-bytes sniff above; one that offers
-  neither gets the platform's `no_application_protocol` as before. BL-2869 changes the offer.
+  neither gets the platform's `no_application_protocol` as before. BL-2871 changes the offer.
 - **CORS is out.** A browser's preflight `OPTIONS` is `405` with `allow: POST`, and no
   `access-control-*` field is sent: it widens who may call the server, so it is off until a later
   decision adds it as an option (secure by default, root `CLAUDE.md`). The stand-in use that matters,
@@ -557,7 +557,7 @@ connect in an `Integration` test (BL-2762) and is never proof.
   `grpc-status: 12`, `content-type not served` (the Surly report, item 11); after BL-2758 it gets the
   frames, and after BL-2759 the same over HTTP/1.1.
 - The work is filed in dependency order: BL-2758 (HTTP/2 frames, text and binary, byte for byte),
-  BL-2759 (HTTP/1.1 reading through `Surl.HttpMessage`, the `.csproj` reference), BL-2869 (`grpcs`
+  BL-2759 (HTTP/1.1 reading through `Surl.HttpMessage`, the `.csproj` reference), BL-2871 (`grpcs`
   offers `http/1.1` in ALPN), BL-2870 (the `Grpc.md` matrix rows and ADR-0002's "Amended" note), then
   BL-2760 (`Surl.Api` and `start_server` tests), BL-2761 (`--aihelp grpc`) and BL-2762 (the Curl port's
   client as an `Integration` test). The row is FR-100 in `Documentation/Product/Requirements.md`.

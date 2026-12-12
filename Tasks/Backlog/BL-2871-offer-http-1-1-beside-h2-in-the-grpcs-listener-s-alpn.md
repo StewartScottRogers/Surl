@@ -1,5 +1,5 @@
 ---
-id: BL-2869
+id: BL-2871
 title: Offer http/1.1 beside h2 in the grpcs listener's ALPN
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2869 — Offer http/1.1 beside h2 in the grpcs listener's ALPN
+# BL-2871 — Offer http/1.1 beside h2 in the grpcs listener's ALPN
 
 ## Goal
 
