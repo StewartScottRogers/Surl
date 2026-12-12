@@ -57,5 +57,12 @@ public static partial class AiHelpExamples
                 "curl -d client_id=tv -d grant_type=urn:ietf:params:oauth:grant-type:device_code -d device_code=<device_code> http://127.0.0.1:<port>/oauth2/token",
             ])
             with { Precondition = AiHelpExamplePrecondition.ControlTokenFileExists },
+        Serving(
+            "auth",
+            "Refuse a Bearer token: a token is taken only with a DPoP proof (RFC 9449); the 401 says DPoP error=\"invalid_token\"",
+            ["--user", ":t0ken", "--dpop-required", HttpListenUrl],
+            [ListeningOnHttp],
+            [],
+            ["curl -i -H \"Authorization: Bearer t0ken\" http://127.0.0.1:<port>/"]),
     ];
 }

@@ -28,11 +28,13 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The prose names the option, the checks, the error answers and the nonce form.
-- [ ] One example shows a Bearer token refused under `--dpop-required`.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The prose names the option, the checks, the error answers and the nonce form.
+- [x] One example shows a Bearer token refused under `--dpop-required`.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
+
+BL-2741 had written the http topic paragraph and example. BL-2743 added the auth topic paragraph (scheme, checks, invalid_token and invalid_dpop_proof answers, nonce form, no nonce sent) and a matching auth example. Clearing remembered proofs on reset and enabling nonces are not built: BL-2889.
 
 ## Log
 
