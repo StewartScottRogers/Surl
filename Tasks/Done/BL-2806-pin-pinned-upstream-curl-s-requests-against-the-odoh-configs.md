@@ -8,7 +8,7 @@ depends-on: [BL-2732, BL-2734]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlFetchesSurlObliviousDohConfigsTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2806 — Pin pinned upstream curl's requests against the ODoH configs and target
 
@@ -36,3 +36,4 @@ Found 2026-12-12: nothing composes an ODoH target yet (`DnsOverHttpsHandler` tak
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Doing -> Blocked. Needs BL-2734 (--odoh-target): nothing composes the ODoH target yet, so surl serves no configs for curl to fetch; depends-on corrected
 - 2026-12-12: Blocked -> Doing. BL-2734 landed the ODoH options (43de44694)
+- 2026-12-12: Doing -> Done. Pinned upstream curl 8.21.0's ODoH configs GET and sealed-query POST recorded and tested against surl (3 Integration tests)
