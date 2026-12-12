@@ -24,12 +24,14 @@ Oracle: specification: graphql-ws's `PROTOCOL.md` (github.com/enisdenjo/graphql-
 
 ## Acceptance criteria
 
-- [ ] `connection_init` gets `connection_ack`; each `subscribe` gets the events ADR-0225 names as `next` messages with its `id`, then `complete` (tests).
-- [ ] A `subscribe` before `connection_ack` closes with 4401, a duplicate `id` with 4409, a second `connection_init` with 4429, and a missing `connection_init` past the timeout on the injected clock with 4408 (tests).
-- [ ] Each message received and sent is published on the event stream as ADR-0225 names it (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] `connection_init` gets `connection_ack`; each `subscribe` gets the events ADR-0225 names as `next` messages with its `id`, then `complete` (tests).
+- [x] A `subscribe` before `connection_ack` closes with 4401, a duplicate `id` with 4409, a second `connection_init` with 4429, and a missing `connection_init` past the timeout on the injected clock with 4408 (tests).
+- [x] Each message received and sent is published on the event stream as ADR-0225 names it (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Built from graphql-ws PROTOCOL.md, not ADR-0225's first text: a `subscription` operation streams (no `complete` from the server, as the text says); `query` and `mutation` answer the retained message then `complete`. Coverage measured 2026-12-12: library 100% line, 100% branch; `Surl.Protocol.Ws` stays 100/100. Seam gained `Close`, session disposal and a write gate (ADR-0225 Log). Registration in composition and the option are BL-2768.
 
 ## Log
 
