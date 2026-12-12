@@ -24,11 +24,13 @@ Oracle: none; this is Surl's own observation contract.
 
 ## Acceptance criteria
 
-- [ ] The record, its SurlEventKind member and its host output exist, and the ADR-0171 guard tests in Surl.Protocol.Abstractions.UnitTests, Surl.Api.UnitTests, Surl.Mcp.UnitTests and Surl.Control.UnitTests pass with it (tests).
-- [ ] It is queryable by kind and filterable through the three hosts (tests).
-- [ ] dotnet build -warnaserror is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] The record, its SurlEventKind member and its host output exist, and the ADR-0171 guard tests in Surl.Protocol.Abstractions.UnitTests, Surl.Api.UnitTests, Surl.Mcp.UnitTests and Surl.Control.UnitTests pass with it (tests).
+- [x] It is queryable by kind and filterable through the three hosts (tests).
+- [x] dotnet build -warnaserror is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+The record names its step `Phase` (not `Kind`): the control JSON's `Choice("Kind")` is the fault kind. Event kind `web_socket_subprotocol`. Fields: ExchangeId, Scheme, Account, Phase, Subprotocol, Offered (Negotiated only), MessageType, MessageId, Text. Coverage 100/100 for Abstractions, Api, Mcp.UnitLibrary, Control.UnitLibrary. BL-2764 publishes it.
 
 ## Log
 
