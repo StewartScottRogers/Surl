@@ -8,7 +8,7 @@ depends-on: [BL-2734]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Dns.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Dns.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2736 — Write the ODoH --aihelp prose and examples in the dns topic
 
@@ -41,3 +41,4 @@ BL-2734 already wrote all of it; BL-2736 added no code. Evidence: the last `DnsA
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0222 names the options, paths and limits; criterion adjusted.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. BL-2734 already wrote the ODoH dns --aihelp prose and runnable example; verified and ticked
