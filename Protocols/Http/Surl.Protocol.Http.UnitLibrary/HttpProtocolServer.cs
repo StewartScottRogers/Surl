@@ -254,6 +254,12 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public ServerSentEventStreams? EventStreams { get; init; }
 
     /// <summary>
+    /// The resumable uploads in progress (ADR-0221), asked after the routes and the event streams and before WebDAV and the content store; <see langword="null"/> for none, which leaves every answer unchanged.
+    /// Served only under <c>--allow-uploads</c>.
+    /// </summary>
+    public ResumableUploads? ResumableUploads { get; init; }
+
+    /// <summary>
     /// The extra response fields (ADR-0209), each added to every answer whose request path its pattern matches, after the
     /// answer's own fields and its cookies; <see langword="null"/> for none, which leaves every answer unchanged.
     /// </summary>
@@ -304,7 +310,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
 
         var policySession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
         var authenticationSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
-        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams), connection, context);
+        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads), connection, context);
         if (connection.TlsSession is { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
         {
             await new Http1ConnectionServer(answerer, context).ServeAsync(connection);
@@ -313,7 +319,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         }
 
         // HTTP/2 streams share the connection, so their answerer holds none (ADR-0141 amendment 2).
-        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav, eventStreams: EventStreams), connection, context);
+        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads), connection, context);
         var preface = new Http2ConnectionPreface();
         if (!await ReadPrefaceWithinFirstHeadTimeLeftAsync(preface, connection, context))
         {

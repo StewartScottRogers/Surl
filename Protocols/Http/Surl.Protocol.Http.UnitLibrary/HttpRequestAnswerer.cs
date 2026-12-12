@@ -40,6 +40,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     private readonly ScriptedHttpResponses? scriptedResponses;
     private readonly PropfindAnswerer? webDav;
     private readonly ServerSentEventStreams? eventStreams;
+    private readonly ResumableUploads? resumableUploads;
 
     /// <summary>
     /// Creates an answerer for one connection.
@@ -50,9 +51,11 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     /// <param name="scriptedResponses">The scripted answers (ADR-0201), asked once a request is let in; null for none.</param>
     /// <param name="webDav">The WebDAV answerer (ADR-0213), asked after the routes and before the content store; null when <c>--webdav</c> is off.</param>
     /// <param name="eventStreams">The event streams (ADR-0220), asked after the routes and before WebDAV and the content store; null for none.</param>
+    /// <param name="resumableUploads">The resumable uploads in progress (ADR-0221), served only under <c>--allow-uploads</c>; null when they are off.</param>
     /// <param name="holdConnection">The connection a command-stage delay watches for the client leaving (ADR-0141 amendment 2): the HTTP/1.x connection one request owns at a time; <see langword="null"/> for HTTP/2 and HTTP/3 streams, which share theirs.</param>
-    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null)
+    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null)
     {
+        this.resumableUploads = resumableUploads;
         this.eventStreams = eventStreams;
         this.scriptedResponses = scriptedResponses;
         this.webDav = webDav;
@@ -154,6 +157,11 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         if (await AnswerEventStreamAsync(request, chosen.Cut, challenges, cancellationToken) is { } eventStream)
         {
             return eventStream;
+        }
+
+        if (await AnswerResumableUploadAsync(request, ContentCallerOf(accountName), challenges, cancellationToken) is { } resumable)
+        {
+            return resumable;
         }
 
         if (await AnswerWebDavAsync(request, accountName, challenges, cancellationToken) is { } webDavAnswer)

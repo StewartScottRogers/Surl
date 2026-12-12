@@ -29,14 +29,16 @@ Oracle: specification (ADR-0210, ADR-0221), tus 1.0.0 (Core Protocol and Creatio
 
 ## Acceptance criteria
 
-- [ ] `OPTIONS` answers with the tus fields when opted in, and as before when not (tests).
-- [ ] `POST` with `Tus-Resumable: 1.0.0` and `Upload-Length` answers `201` with a `Location`, and `HEAD` there answers `Upload-Offset: 0` (tests).
-- [ ] `PATCH` with `Content-Type: application/offset+octet-stream` and the right `Upload-Offset` appends and answers `204` with the new offset. A wrong offset is `409`, and a missing `Tus-Resumable` is `412` (tests).
-- [ ] An append cut short by a `drop;after-received-bytes=<n>;command=PATCH` fault (ADR-0221 decision 9, built by BL-2813; `after-bytes` counts bytes sent and cannot do this) keeps the bytes that arrived, `HEAD` reports them, and a further `PATCH` completes the file (a test).
-- [ ] The finished file is in the served folder with the bytes sent, and the event stream shows `Created`, each `Appended` and `Completed` as `StoreChangedEvent` changes of store `uploads` (ADR-0221 decision 10) (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] `OPTIONS` answers with the tus fields when opted in, and as before when not (tests).
+- [x] `POST` with `Tus-Resumable: 1.0.0` and `Upload-Length` answers `201` with a `Location`, and `HEAD` there answers `Upload-Offset: 0` (tests).
+- [x] `PATCH` with `Content-Type: application/offset+octet-stream` and the right `Upload-Offset` appends and answers `204` with the new offset. A wrong offset is `409`, and a missing `Tus-Resumable` is `412` (tests).
+- [x] An append cut short by a `drop;after-received-bytes=<n>;command=PATCH` fault (ADR-0221 decision 9, built by BL-2813; `after-bytes` counts bytes sent and cannot do this) keeps the bytes that arrived, `HEAD` reports them, and a further `PATCH` completes the file (a test).
+- [x] The finished file is in the served folder with the bytes sent, and the event stream shows `Created`, each `Appended` and `Completed` as `StoreChangedEvent` changes of store `uploads` (ADR-0221 decision 10) (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Built in Surl.Protocol.Http.UnitLibrary: ResumableUploads (the book), HttpRequestAnswerer.ResumableUploads.cs, TusUploadMetadata; the opt-in is the `ResumableUploads` init property of HttpProtocolServer and Http3ProtocolServer (BL-2726 sets it). OPTIONS advertises `creation,expiration,termination` as ADR-0221 decision 7 says (all three are built here). Until BL-2725 builds the draft, every upload request without Tus-Resumable is 412. Not done here: a login bound to a PATCH body (digest auth-int) is not judged at completion; the answerer's body-checked path reads such a body first. Measured with Measure-CodeQuality.ps1: Surl.Protocol.Http.UnitLibrary line 100, branch 100, 554 members, 0 failing, worst CRAP 10. Upstream curl was not measured: it has no tus option and the bytes are written from the tus 1.0.0 specification (ADR-0221 Oracle).
 
 ## Log
 

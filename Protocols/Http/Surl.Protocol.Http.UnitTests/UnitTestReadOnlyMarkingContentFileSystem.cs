@@ -11,6 +11,9 @@ internal sealed class UnitTestReadOnlyMarkingContentFileSystem(IContentFileSyste
 {
     private readonly HashSet<string> readOnlyPaths = new(StringComparer.Ordinal);
 
+    /// <summary>When set, renaming a file over another throws it, as a file system that refuses access does.</summary>
+    public Exception? MoveFailure { get; set; }
+
     public void MarkReadOnly(string path)
     {
         lock (readOnlyPaths)
@@ -45,7 +48,15 @@ internal sealed class UnitTestReadOnlyMarkingContentFileSystem(IContentFileSyste
 
     public void DeleteFile(string path) => inner.DeleteFile(path);
 
-    public void MoveFileReplacing(string source, string destination) => inner.MoveFileReplacing(source, destination);
+    public void MoveFileReplacing(string source, string destination)
+    {
+        if (MoveFailure is not null)
+        {
+            throw MoveFailure;
+        }
+
+        inner.MoveFileReplacing(source, destination);
+    }
 
     public void MoveFileWithoutReplacing(string source, string destination) => inner.MoveFileWithoutReplacing(source, destination);
 
