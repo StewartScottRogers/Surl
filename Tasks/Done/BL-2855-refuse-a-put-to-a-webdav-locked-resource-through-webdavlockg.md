@@ -8,7 +8,7 @@ depends-on: [BL-2660]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.Uploads.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRequestAnswerer.WebDav.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpProtocolServer.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3ProtocolServer.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3ApplicationProtocol.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/HttpRequestAnswererTests.WebDavLocks.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2855 — Refuse a PUT to a WebDAV-locked resource through WebDavLockGuard in the HTTP server
 
@@ -58,3 +58,4 @@ Guard wired in `HttpRequestAnswerer.WebDav.cs` (`RefuseLockedPutAsync`), called 
 - 2026-12-11: Created.
 - 2026-12-11: BL-2857 composes the one shared WebDavState and hands it to the property this task adds; BL-2858 and BL-2859 use the state this task gives HttpRequestAnswerer.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A PUT to a WebDAV-locked resource is 423 Locked (412 or 400 for a failing or malformed If) through WebDavLockGuard on HTTP/1.x, HTTP/2 and HTTP/3; with the token in If it is stored
