@@ -8,7 +8,7 @@ namespace Surl.Extended.Protocol.WireGuard;
 /// The <see cref="IListenerFactory"/> of the tunnel (ADR-0219 decision 5): it binds a port on the tunnel's own address instead of a socket,
 /// so a composed server serves the connections that arrive inside the WireGuard tunnel. It takes only a listen URL whose host is the
 /// tunnel address; the composition applies that rule by address and starts every other listen URL through the socket factory.
-/// Port 0 takes the next free port from <see cref="FirstEphemeralPort"/> up. Datagram listeners (UDP inside the tunnel) are not served yet.
+/// Port 0 takes the next free port from <see cref="FirstEphemeralPort"/> up. Datagram listeners (BL-2790) serve UDP ports inside the tunnel the same way, in a port space of their own.
 /// </summary>
 public sealed class TunnelListenerFactory : IListenerFactory
 {
@@ -19,6 +19,7 @@ public sealed class TunnelListenerFactory : IListenerFactory
     private readonly TunnelEndpoint endpoint;
     private readonly Lock gate = new();
     private int nextEphemeralPort = FirstEphemeralPort;
+    private int nextEphemeralUdpPort = FirstEphemeralPort;
 
     internal TunnelListenerFactory(IPAddress address, TunnelEndpoint endpoint)
     {
@@ -40,7 +41,7 @@ public sealed class TunnelListenerFactory : IListenerFactory
             throw new ListenerBindException(listenUrl, null, ListenerBindFailure.AddressNotAvailable, null);
         }
 
-        (TunnelTcpListener listener, ushort port) = Bind(listenUrl);
+        (TunnelTcpListener listener, ushort port) = Bind(listenUrl, endpoint.ListenTcp, ref nextEphemeralPort);
 
         return ValueTask.FromResult<IConnectionListener>(
             new TunnelConnectionListener(listenUrl.WithBoundPort(port), new IPEndPoint(address, port), listener));
@@ -50,26 +51,33 @@ public sealed class TunnelListenerFactory : IListenerFactory
     public ValueTask<IDatagramListener> StartDatagramListenerAsync(ListenUrl listenUrl, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(listenUrl);
+        if (!IsTunnelHost(listenUrl.Host))
+        {
+            throw new ListenerBindException(listenUrl, null, ListenerBindFailure.AddressNotAvailable, null);
+        }
 
-        throw new ListenerBindException(
-            listenUrl, null, ListenerBindFailure.Other, new NotSupportedException("UDP inside a WireGuard tunnel is not served yet."));
+        (TunnelUdpListener listener, ushort port) = Bind(listenUrl, endpoint.ListenUdp, ref nextEphemeralUdpPort);
+
+        return ValueTask.FromResult<IDatagramListener>(
+            new TunnelDatagramListener(listenUrl.WithBoundPort(port), new IPEndPoint(address, port), listener));
     }
 
-    private (TunnelTcpListener Listener, ushort Port) Bind(ListenUrl listenUrl)
+    /// <summary>Binds the named port, or with port 0 the next free one from <see cref="FirstEphemeralPort"/>; TCP and UDP ports are separate spaces.</summary>
+    private (TListener Listener, ushort Port) Bind<TListener>(ListenUrl listenUrl, Func<ushort, TListener> listen, ref int nextEphemeral)
     {
         if (listenUrl.Port != 0)
         {
-            return (ListenOn((ushort)listenUrl.Port, listenUrl), (ushort)listenUrl.Port);
+            return (ListenOn((ushort)listenUrl.Port, listenUrl, listen), (ushort)listenUrl.Port);
         }
 
         lock (gate)
         {
-            while (nextEphemeralPort <= ushort.MaxValue)
+            while (nextEphemeral <= ushort.MaxValue)
             {
-                ushort candidate = (ushort)nextEphemeralPort++;
+                ushort candidate = (ushort)nextEphemeral++;
                 try
                 {
-                    return (endpoint.ListenTcp(candidate), candidate);
+                    return (listen(candidate), candidate);
                 }
                 catch (InvalidOperationException)
                 {
@@ -81,11 +89,11 @@ public sealed class TunnelListenerFactory : IListenerFactory
         throw new ListenerBindException(listenUrl, null, ListenerBindFailure.AddressInUse, null);
     }
 
-    private TunnelTcpListener ListenOn(ushort port, ListenUrl listenUrl)
+    private TListener ListenOn<TListener>(ushort port, ListenUrl listenUrl, Func<ushort, TListener> listen)
     {
         try
         {
-            return endpoint.ListenTcp(port);
+            return listen(port);
         }
         catch (InvalidOperationException exception)
         {

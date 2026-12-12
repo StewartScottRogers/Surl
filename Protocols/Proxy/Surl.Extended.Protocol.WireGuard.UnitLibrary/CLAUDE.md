@@ -34,8 +34,8 @@ What is here so far is the handshake (BL-2706), transport data, cookies and sess
   endpoint's `ITunnelPacketSink` (a packet goes to the client whose address is the destination, else to the first client with no address; a send is
   started and not awaited, and a failed send is a lost packet that TCP retransmission recovers). `Listeners` is a `TunnelListenerFactory`
   (`IListenerFactory`) that binds TCP ports on the tunnel address - a listen URL whose host is that address; port 0 takes the next free port from 49152 -
-  and hands each connection out as an `IConnection` whose remote end point is the client's inner address and port. Datagram listeners are refused until UDP
-  inside the tunnel is built. `DisposeAsync` resets every tunnel connection (the client sees RST), then `EndSessions` publishes each confirmed session as
+  and hands each connection out as an `IConnection` whose remote end point is the client's inner address and port. Datagram listeners (BL-2790, `StartDatagramListenerAsync`) bind UDP ports the same way (a port space of their own) and hand out one flow per inner address and port, whose remote end point is the client's inner address and port; `DisposeAsync` ends every flow too (reads and sends throw `ObjectDisposedException`). A datagram too long for one unfragmented IP packet is an `IOException` on send.
+  `DisposeAsync` resets every tunnel connection (the client sees RST), then `EndSessions` publishes each confirmed session as
   ended. Two clients that both may use any address share replies: the first configured gets them. The composition (BL-2713) registers the server and applies
   the by-address rule.
 - Cookies (type 3, whitepaper 5.4.7): more than 16 initiations taken in a second on the clock (`WireGuardLoadMeter`) puts the peer under load;

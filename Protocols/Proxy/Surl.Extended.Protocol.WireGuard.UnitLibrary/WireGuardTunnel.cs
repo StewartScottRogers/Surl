@@ -85,6 +85,7 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
         if (Interlocked.Exchange(ref disposed, 1) == 0)
         {
             endpoint.AbortConnections();
+            endpoint.EndDatagramFlows();
             Server.EndSessions();
             stopped.Cancel();
         }

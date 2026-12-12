@@ -21,6 +21,12 @@ public enum TunnelReceiveOutcome
     /// <summary>A UDP datagram for a port nobody serves; the ICMP port-unreachable was sent.</summary>
     UdpPortUnreachableSent,
 
+    /// <summary>A UDP datagram for a served port; it opened a flow or reached the flow of its sender (BL-2790). Nothing was sent.</summary>
+    UdpDelivered,
+
+    /// <summary>A UDP datagram for a served port that was dropped without an answer: the flow's inbox or the listener's accept queue is full, the flow table is full, or the datagram is for a port a flow moved to by another peer or the listen port of a flow that moved. Nothing was sent.</summary>
+    UdpDropped,
+
     /// <summary>A malformed UDP datagram; nothing was sent.</summary>
     UdpRejected,
 

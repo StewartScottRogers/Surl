@@ -77,12 +77,51 @@ public sealed class TunnelListenerFactoryTests
     public void IsTunnelHost_TheTunnelAddress_IsTrue() => Assert.IsTrue(tunnel.Listeners.IsTunnelHost("10.77.0.1"));
 
     [TestMethod]
-    public async Task StartDatagramListener_IsNotServedYet()
+    public async Task StartDatagramListener_NamedPort_BindsItOnTheTunnelAddressInAPortSpaceApartFromTcp()
+    {
+        await using var tcp = await Factory.StartConnectionListenerAsync(new ListenUrl("http", "10.77.0.1", 69), CancellationToken.None);
+
+        await using var udp = await Factory.StartDatagramListenerAsync(new ListenUrl("tftp", "10.77.0.1", 69), CancellationToken.None);
+
+        Assert.AreEqual(69, udp.ListenUrl.BoundPort);
+        Assert.AreEqual(new IPEndPoint(IPAddress.Parse("10.77.0.1"), 69), udp.BoundEndPoints.Single());
+    }
+
+    [TestMethod]
+    public async Task StartDatagramListener_PortZero_TakesTheNextFreePortFrom49152Up()
+    {
+        await using var named = await Factory.StartDatagramListenerAsync(new ListenUrl("dns", "10.77.0.1", 49152), CancellationToken.None);
+
+        await using var first = await Factory.StartDatagramListenerAsync(new ListenUrl("tftp", "10.77.0.1", 0), CancellationToken.None);
+
+        Assert.AreEqual(49153, first.ListenUrl.BoundPort);
+    }
+
+    [TestMethod]
+    public async Task StartDatagramListener_PortAlreadyServedOrEveryEphemeralPortTaken_FailsWithAddressInUse()
+    {
+        await using var first = await Factory.StartDatagramListenerAsync(new ListenUrl("dns", "10.77.0.1", 53), CancellationToken.None);
+        var taken = await Assert.ThrowsExactlyAsync<ListenerBindException>(
+            async () => await Factory.StartDatagramListenerAsync(new ListenUrl("dns", "10.77.0.1", 53), CancellationToken.None));
+        for (int port = TunnelListenerFactory.FirstEphemeralPort; port <= ushort.MaxValue; port++)
+        {
+            await Factory.StartDatagramListenerAsync(new ListenUrl("dns", "10.77.0.1", port), CancellationToken.None);
+        }
+
+        var exhausted = await Assert.ThrowsExactlyAsync<ListenerBindException>(
+            async () => await Factory.StartDatagramListenerAsync(new ListenUrl("dns", "10.77.0.1", 0), CancellationToken.None));
+
+        Assert.AreEqual(ListenerBindFailure.AddressInUse, taken.Failure);
+        Assert.AreEqual(ListenerBindFailure.AddressInUse, exhausted.Failure);
+    }
+
+    [TestMethod]
+    public async Task StartDatagramListener_HostThatIsNotTheTunnelAddress_IsRefused()
     {
         var failure = await Assert.ThrowsExactlyAsync<ListenerBindException>(
-            async () => await Factory.StartDatagramListenerAsync(new ListenUrl("tftp", "10.77.0.1", 69), CancellationToken.None));
+            async () => await Factory.StartDatagramListenerAsync(new ListenUrl("tftp", "127.0.0.1", 69), CancellationToken.None));
 
-        Assert.IsInstanceOfType<NotSupportedException>(failure.InnerException);
+        Assert.AreEqual(ListenerBindFailure.AddressNotAvailable, failure.Failure);
     }
 
     [TestMethod]

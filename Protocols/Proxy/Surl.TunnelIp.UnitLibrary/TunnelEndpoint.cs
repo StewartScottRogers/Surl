@@ -6,7 +6,7 @@ namespace Surl.TunnelIp;
 
 /// <summary>
 /// The user-space IP endpoint of ADR-0219 decision 4, as far as BL-2708 to BL-2710 and BL-2791 build it: it takes IPv4 or IPv6 packets in
-/// (its own address says which family it speaks), answers ICMP or ICMPv6 echo, answers UDP to a port nobody serves with port unreachable,
+/// (its own address says which family it speaks), answers ICMP or ICMPv6 echo, hands UDP to the flow of a port it serves (see <see cref="ListenUdp"/>) and answers UDP to a port nobody serves with port unreachable,
 /// accepts passive TCP connections on the ports it listens on (see <see cref="ListenTcp"/>) and keeps them alive across loss with
 /// retransmission, and hands what it writes to a sink. All its state is its own.
 /// </summary>
@@ -22,6 +22,7 @@ public sealed class TunnelEndpoint
     private readonly bool speaksIpv6;
     private readonly ITunnelPacketSink sink;
     private readonly TcpStack tcp;
+    private readonly UdpStack udp;
     private int nextIdentification;
 
     /// <summary>Creates an endpoint.</summary>
@@ -45,6 +46,7 @@ public sealed class TunnelEndpoint
         limits.Validate();
         this.address = address;
         this.sink = sink;
+        udp = new UdpStack(address, SendUdp);
         tcp = new TcpStack(address, SendTcp, timeProvider, random, mtu - (speaksIpv6 ? Ipv6AndTcpHeaderLength : Ipv4AndTcpHeaderLength), limits);
     }
 
@@ -53,6 +55,15 @@ public sealed class TunnelEndpoint
     /// <returns>The listener; disposing it stops listening.</returns>
     /// <exception cref="InvalidOperationException">The port is already listened on.</exception>
     public TunnelTcpListener ListenTcp(ushort port) => tcp.Listen(port);
+
+    /// <summary>Starts serving UDP datagrams to a port of the endpoint's address: the first datagram from each inner address and port opens a flow.</summary>
+    /// <param name="port">The port to serve.</param>
+    /// <returns>The listener; disposing it stops serving the port.</returns>
+    /// <exception cref="InvalidOperationException">The port is already served.</exception>
+    public TunnelUdpListener ListenUdp(ushort port) => udp.Listen(port);
+
+    /// <summary>Ends every UDP flow, so each one's reads and sends throw <see cref="ObjectDisposedException"/>. The listeners stay until disposed.</summary>
+    public void EndDatagramFlows() => udp.EndAllFlows();
 
     /// <summary>Resets every TCP connection, so each peer is told with a RST and each accepted connection's reads and writes throw <see cref="IOException"/>. The listeners stay until disposed.</summary>
     public void AbortConnections() => tcp.AbortAll();
@@ -128,9 +139,14 @@ public sealed class TunnelEndpoint
 
     private TunnelReceiveOutcome AnswerUdp(IPAddress source, IPAddress destination, ReadOnlySpan<byte> datagramBytes, ReadOnlySpan<byte> packetBytes)
     {
-        if (UdpDatagramReader.Read(datagramBytes, source, destination).Datagram is null)
+        if (UdpDatagramReader.Read(datagramBytes, source, destination).Datagram is not { } datagram)
         {
             return TunnelReceiveOutcome.UdpRejected;
+        }
+
+        if (udp.Deliver(source, datagram) is { } delivered)
+        {
+            return delivered;
         }
 
         if (speaksIpv6)
@@ -144,6 +160,9 @@ public sealed class TunnelEndpoint
 
         return TunnelReceiveOutcome.UdpPortUnreachableSent;
     }
+
+    private void SendUdp(IPAddress destination, ushort destinationPort, ushort sourcePort, byte[] payload) =>
+        Send(destination, Ipv4Protocols.Udp, UdpDatagramWriter.Write(new UdpDatagram(sourcePort, destinationPort, payload), address, destination));
 
     private void SendTcp(IPAddress destination, TcpSegment segment) =>
         Send(destination, Ipv4Protocols.Tcp, TcpSegmentWriter.Write(segment, address, destination));
