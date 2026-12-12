@@ -8,7 +8,7 @@ depends-on: [BL-2738, BL-2624]
 touches: [Protocols/Http/Surl.Dpop.UnitLibrary, Protocols/Http/Surl.Dpop.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs, Surl.slnx]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2739 — Verify DPoP proofs in the new Surl.Dpop library (RFC 9449 section 4.3)
 
@@ -48,4 +48,4 @@ Oracle: specification (ADR-0210): RFC 9449 sections 4.2, 4.3 and 11.1 (replay). 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
 - 2026-12-11: Built Surl.Dpop.UnitLibrary: 136 tests, measured 100% line and 100% branch with Measure-CodeQuality.ps1, CA1502 clean; RFC 9449 figures 2 and 13 replayed byte for byte; ADR-0223 Log amended (5.2 is client registration metadata, not refresh binding).
-
+- 2026-12-11: Doing -> Done. Surl.Dpop.UnitLibrary built: proof checker, replay set, nonce source; 100% line and branch measured; ADR-0223 read against RFC 9449 text
