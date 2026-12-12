@@ -8,7 +8,7 @@ depends-on: [BL-2718]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlReadsAnEventStreamFromSurlTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2722 — Pin pinned upstream curl's event-stream GETs with and without Last-Event-ID against surl --sse
 
@@ -39,3 +39,4 @@ Oracle: the stream is judged by WHATWG HTML section 9.2 (ADR-0210, ADR-0220). Th
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0220 decided: request bytes for -N and -H "Last-Event-ID: 2" were measured 2026-12-11 and are in the ADR; the case checks them.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Three Integration cases pass against pinned curl 8.21.0 and surl --sse
