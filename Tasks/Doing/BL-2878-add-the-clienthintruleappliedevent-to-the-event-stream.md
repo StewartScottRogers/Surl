@@ -33,3 +33,4 @@ Members: `ExchangeId`, `Scheme`, `Path` (request path), `RuleNumber` (1-based am
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
