@@ -476,4 +476,23 @@ public sealed class ObliviousRelayTests
         StringAssert.EndsWith(text, "ÿ\u0000abc");
         Assert.DoesNotContain("Cookie", Latin1(gateway.WrittenBytes), StringComparison.Ordinal);
     }
-}
+
+    [TestMethod]
+    [Timeout(60000, CooperativeCancellation = true)]
+    public async Task Http3ProtocolServer_WithARelay_ForwardsTheSealedPostAndAnswersTheGatewaysAnswer()
+    {
+        var connector = new InMemoryOriginConnector();
+        var gateway = Gateway(OkReply);
+        connector.ScriptConnection(GatewayHost, GatewayPort, gateway);
+        var relay = new ObliviousRelayEndpoint(RelayPath, GatewayHost, GatewayPort, "/gateway", connector);
+        using var h3 = new Http3TestClient { ProtocolServerPolicy = new AnonymousAuthenticationPolicy(), ObliviousRelays = [relay] };
+        await h3.StartAsync(Token);
+
+        h3.Send(0, [.. h3.Request("POST", RelayPath, ("content-type", RequestType), ("cookie", "a=b")), .. Http3TestClient.Frame(Http3FrameType.Data, [1, 2, 3])], fin: true);
+        await h3.UntilAsync(() => h3.HasEnded(0), Token);
+
+        var answer = h3.Response(0);
+        Assert.AreEqual("200", answer.Status);
+        Assert.AreEqual("message/ohttp-res", answer.Fields.Single(field => field.Name == "content-type").Value);
+        Assert.DoesNotContain("Cookie", Latin1(gateway.WrittenBytes), StringComparison.Ordinal);
+    }}
