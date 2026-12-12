@@ -22,6 +22,14 @@ TCP; 2 for another protocol; 3 for UDP to the proxy; 1 for an unreachable one) o
 are `Surl.TunnelIp`'s; the ICMP error messages are `MasqueIcmpErrors`'. The routes are `MasqueIpSettings.AllowedRanges` until
 BL-2797 and the composition derive them from the allowed-target rule.
 
+The server a composition registers (BL-2850, ADR-0216 decision 1) is `MasqueProtocolServer` (scheme `masque`) with its
+certificate record `MasqueServerCertificate`, as `WebTransportProtocolServer` and its certificate are for WebTransport. It
+takes the authentication policy, a `Func<MasqueServerCertificate?>` (`null` serves no flow), the `IUdpOriginConnector` and
+QUIC's idle timeout; `ServeAsync` runs one `QuicDatagramFlowServer` per flow with `MaxDatagramFrameSize` 65535 and the
+head timeout as the handshake limit, serving the templates under the listen URL's path. It refuses a flow past a limit
+(`WriteRefusalAsync`), closes a cut flow gracefully and withholds `Proxy-Authorization` and the other
+`HttpWithheldHeaderNames` from the decrypted-bytes notes. Registering it in `Surl.Composition`, its default port, the
+`--aihelp` topic and `SURL_EXTENSIONS=0` are BL-2690's.
 What is here (BL-2688, CONNECT-UDP):
 
 - `MasqueApplicationProtocol` - the public `IQuicApplicationProtocol` for one QUIC connection: an `Http3ConnectionServer`
