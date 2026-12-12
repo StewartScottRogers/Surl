@@ -8,7 +8,7 @@ depends-on: [BL-2730]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests, Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-11
 ---
 # BL-2805 — Add the outbound TLS connector seam IOriginTlsConnector (ADR-0222)
 
@@ -35,3 +35,4 @@ Oracle: the seam has no wire format of its own; the TLS it speaks is `Surl.Netwo
 
 - 2026-12-11: Created.
 - 2026-12-11: Backlog -> Doing.
+- 2026-12-11: Doing -> Done. IOriginTlsConnector, InMemoryOriginTlsConnector and SocketOriginTlsConnector landed; Abstractions and Networking measured at 100% line and branch
