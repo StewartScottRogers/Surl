@@ -26,16 +26,18 @@ Oracle: specification (ADR-0210): RFC 9578 sections 4 and 6 (directory fields, m
 
 ## Acceptance criteria
 
-- [ ] The directory lists `issuer-request-uri` and the token key with `token-type: 2`, in RFC 9578's JSON (a test).
-- [ ] A `TokenRequest` built in the test is answered with a `TokenResponse` that finalizes to a valid token (a test).
-- [ ] A wrong media type, a wrong token type and an unknown key ID each get the RFC's answer (tests).
-- [ ] The same HTTP server handler is added in `Http3ApplicationProtocol` and issues over HTTP/3 (a test). The `PrivacyPassEvent` is BL-2810's.
-- [ ] Without the opt-in, the paths are served as before (a test).
-- [ ] A configured `-u` login judges the request path and not the directory; `refuse-login` and a path-scoped `error` fault apply to the request path (tests).
-- [ ] `405` with `Allow`, `413` and the `500` `issuance failed` for a blind signature that fails the RSA check each get ADR-0224's answer, with a fixed text and no echo (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] The directory lists `issuer-request-uri` and the token key with `token-type: 2`, in RFC 9578's JSON (a test).
+- [x] A `TokenRequest` built in the test is answered with a `TokenResponse` that finalizes to a valid token (a test).
+- [x] A wrong media type, a wrong token type and an unknown key ID each get the RFC's answer (tests).
+- [x] The same HTTP server handler is added in `Http3ApplicationProtocol` and issues over HTTP/3 (a test). The `PrivacyPassEvent` is BL-2810's.
+- [x] Without the opt-in, the paths are served as before (a test).
+- [x] A configured `-u` login judges the request path and not the directory; `refuse-login` and a path-scoped `error` fault apply to the request path (tests).
+- [x] `405` with `Allow`, `413` and the `500` `issuance failed` for a blind signature that fails the RSA check each get ADR-0224's answer, with a fixed text and no echo (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Built with RFC 9578 section 4 (directory, Cache-Control: max-age=86400), section 6.2 (422 for an unsupported type, an unknown truncated key ID, a wrong-size or out-of-range blinded message) and section 8.3 (media types), read from the downloaded RFC text. The directory is answered by PrivacyPassDirectoryHandler before the login (anonymous; a fault rule's chosen error first); the request path by HttpRequestAnswerer.PrivacyPass.cs after the login and fault rules, and after routes. efuse-login is the login session's own fault and so applies to the request path through the -u login; here the login is stood in by a challenging policy. The wrong-media-type and Accept 415 is Surl's choice (ADR-0224 Log).
 
 ## Log
 

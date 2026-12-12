@@ -66,6 +66,8 @@ internal sealed class Http2TestStream
 
     public void Receive(string text) => stream.Body.Receive(Http2TestBytes.Ascii(text));
 
+    public void Receive(byte[] bytes) => stream.Body.Receive(bytes);
+
     public void End() => stream.Body.End();
 
     public void Abandon() => stream.Body.Abandon();

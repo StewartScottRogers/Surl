@@ -88,6 +88,9 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
     /// <summary>The OTLP/HTTP receiver the HTTP/3 server is given (ADR-0212); null for none.</summary>
     public Surl.Otlp.OtlpReceiver? OtlpReceiver { get; set; }
 
+    /// <summary>The Privacy Pass issuer the HTTP/3 server is given (ADR-0224); null for none.</summary>
+    public PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; set; }
+
     /// <summary>Where the exchange publishes its events; null leaves the context's own publisher.</summary>
     public ISurlEventPublisher? Events { get; set; }
 
@@ -127,7 +130,7 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
         if (ProtocolServerPolicy is { } policy)
         {
             Clock = Time;
-            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, Dpop = Dpop, WebDav = WebDav, EventStreams = EventStreams, OtlpReceiver = OtlpReceiver }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
+            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, Dpop = Dpop, WebDav = WebDav, EventStreams = EventStreams, OtlpReceiver = OtlpReceiver, PrivacyPassIssuer = PrivacyPassIssuer }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
             return Serving;
         }
 

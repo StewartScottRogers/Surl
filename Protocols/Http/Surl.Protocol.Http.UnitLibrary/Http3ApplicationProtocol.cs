@@ -7,8 +7,8 @@ using Surl.HttpMessage;
 using Surl.HttpServing;
 using Surl.Otlp;
 using Surl.Protocol.Abstractions;
-using Surl.WebDav;
 using Surl.Quic;
+using Surl.WebDav;
 using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 
 namespace Surl.Protocol.Http;
@@ -33,8 +33,9 @@ namespace Surl.Protocol.Http;
 /// <param name="compressionDictionaries">The compression dictionaries (ADR-0214); null for none.</param>
 /// <param name="otlpReceiver">The OTLP/HTTP receiver (ADR-0212); null for none.</param>
 /// <param name="dpop">The DPoP requirement (ADR-0223); null for none.</param>
+/// <param name="privacyPassIssuer">The Privacy Pass issuer (ADR-0224); null for none.</param>
 internal sealed class Http3ApplicationProtocol(
-    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, CompressionDictionaryRules? compressionDictionaries = null, OtlpReceiver? otlpReceiver = null, DpopRequirement? dpop = null)
+    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, CompressionDictionaryRules? compressionDictionaries = null, OtlpReceiver? otlpReceiver = null, DpopRequirement? dpop = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null)
     : IQuicApplicationProtocol
 {
     private volatile bool hasStarted;
@@ -59,8 +60,9 @@ internal sealed class Http3ApplicationProtocol(
             SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, clientCertificate);
         var session = authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context));
         var providerSession = openIdProvider is null ? session : new OpenIdProviderAuthenticationSession(session, openIdProvider, context);
-        var answerer = new HttpRequestAnswerer(context, contentStore, dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, dpop, context), scriptedResponses: scriptedResponses, webDav: webDav, eventStreams: eventStreams, resumableUploads: resumableUploads, otlpReceiver: otlpReceiver);
+        var answerer = new HttpRequestAnswerer(context, contentStore, dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, dpop, context), scriptedResponses: scriptedResponses, webDav: webDav, eventStreams: eventStreams, resumableUploads: resumableUploads, otlpReceiver: otlpReceiver, privacyPassIssuer: privacyPassIssuer);
         IHttpRequestHandler handler = openIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, openIdProvider, context);
+        handler = privacyPassIssuer is null ? handler : new PrivacyPassDirectoryHandler(handler, answerer, privacyPassIssuer);
         handler = compressionDictionaries is null ? handler : new CompressionDictionaryHandler(handler, compressionDictionaries);
         var options = new Http3ServerOptions { ServerFieldValue = HttpResponseHead.ServerName };
         var streamAnswers = new Http3StreamAnswerWriter(new ResponseHeaderHandler(new CookieHandler(handler, cookies, context), responseHeaders ?? []), context);
