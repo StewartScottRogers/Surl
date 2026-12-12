@@ -8,7 +8,7 @@ depends-on: [BL-2740]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2823 — Add the dpop store, DpopEvent and its reach through the hosts
 
@@ -40,3 +40,4 @@ ADR-0223 decision 7 (stand-in contract) and decision 10. ADR-0200 (a store keyed
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. the dpop store has read_state, list_proofs, forget_proof, rotate_nonce and clear, keeps set and nonces in a snapshot, and DpopEvent reaches Surl.Api, Surl.Mcp and the control endpoint
