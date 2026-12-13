@@ -1,5 +1,5 @@
 ---
-id: BL-2905
+id: BL-2906
 title: Expose the DPoP shaping options (--dpop-bind, --dpop-nonce and the rest) to Surl.Api
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-12
 completed:
 ---
-# BL-2905 — Expose the DPoP shaping options (--dpop-bind, --dpop-nonce and the rest) to Surl.Api
+# BL-2906 — Expose the DPoP shaping options (--dpop-bind, --dpop-nonce and the rest) to Surl.Api
 
 ## Goal
 

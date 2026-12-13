@@ -8,7 +8,7 @@ depends-on: [BL-2741]
 touches: [Application/Surl.Cli.UnitLibrary/DpopOptionReader.cs, Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Composition.UnitLibrary/DpopComposition.cs, Application/Surl.Cli.UnitTests/DpopRequiredOptionTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2885 — Add the --dpop-bind, --dpop-nonce, --dpop-nonce-lifetime, --dpop-iat-window, --dpop-alg and --dpop-seed options
 
@@ -29,9 +29,10 @@ ADR-0223 decision 2 fixes the grammar and refusals; BL-2741 built `--dpop-requir
 
 ## Notes
 
-Coverage measured: all four 100/100 (line/branch). Follow-up filed: BL-2905 (Surl.Api members). `--dpop-seed` is also in the `security` category (as every other seed loosening), so it appears on that page. BL-2889 handed over: also test `use_dpop_nonce` end to end (first request asked for a nonce, the retry served, a stale nonce asked again) through the new option, and update the `auth` and `http` `--aihelp` prose, whose `auth` paragraph still says "this option sets no nonce, so surl sends none".
+Coverage measured: all four 100/100 (line/branch). Follow-up filed: BL-2906 (Surl.Api members). `--dpop-seed` is also in the `security` category (as every other seed loosening), so it appears on that page. BL-2889 handed over: also test `use_dpop_nonce` end to end (first request asked for a nonce, the retry served, a stale nonce asked again) through the new option, and update the `auth` and `http` `--aihelp` prose, whose `auth` paragraph still says "this option sets no nonce, so surl sends none".
 
 ## Log
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. surl takes --dpop-bind, --dpop-nonce, --dpop-nonce-lifetime, --dpop-iat-window, --dpop-alg and --dpop-seed; use_dpop_nonce works end to end; Cli, Composition, Cli.Help, Mcp 100/100
