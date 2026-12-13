@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2666]
-touches: []
+touches: [Application/Surl.Control.UnitLibrary/ControlEventKinds.cs, Application/Surl.Control.UnitTests/ControlEventKindsTests.cs, Application/Surl.Mcp.UnitLibrary/EventToolFilter.cs, Application/Surl.Mcp.UnitTests, Application/Surl.Api/SurlEventKind.cs, Application/Surl.Api.UnitTests/SurlServerTests.TcpForwarding.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
 requirement: none
 created: 2026-12-11
 completed:
@@ -31,3 +31,4 @@ Found in BL-2666 (ADR-0051 Amendment 3 decision 7). `SshForwardedChannelEvent` c
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
