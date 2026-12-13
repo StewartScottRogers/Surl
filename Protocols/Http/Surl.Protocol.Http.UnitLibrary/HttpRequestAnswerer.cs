@@ -140,7 +140,13 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         }
 
         using var bodyHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var bodyOutcome = await request.Body.DiscardAsync(bodyHash, cancellationToken);
+
+        // A PROPFIND's body means something to WebDAV, so the bytes the check hashes are kept (up to the PROPFIND cap) and handed on.
+        await using var propfindCapture = new CappedCaptureStream(PropfindBodyBytesKept, new HttpUploadStream(null, bodyHash));
+        var readsPropfindBody = webDav is not null && request.Method == "PROPFIND" && request.Body.IsAnnounced;
+        var bodyOutcome = readsPropfindBody
+            ? await request.Body.CopyToAsync(propfindCapture, cancellationToken)
+            : await request.Body.DiscardAsync(bodyHash, cancellationToken);
         if (bodyOutcome != HttpRequestBodyDiscardOutcome.Discarded)
         {
             await bodyCheck.AbandonAsync(cancellationToken);
@@ -150,7 +156,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
 
         var verdict = await bodyCheck.JudgeBodyAsync(bodyHash.GetHashAndReset(), cancellationToken);
 
-        return await AnswerVerdictAsync(request, verdict, cancellationToken);
+        return await AnswerVerdictAsync(readsPropfindBody ? request with { Body = new BufferedRequestBody(propfindCapture.Content()) } : request, verdict, cancellationToken);
     }
 
     // A request the authentication session let in, as the account it logged in (null when
