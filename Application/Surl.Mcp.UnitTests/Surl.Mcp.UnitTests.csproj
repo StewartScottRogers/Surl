@@ -30,6 +30,7 @@
     <Compile Include="..\Surl.Api.UnitTests\FakeConnection.cs" Link="ApiSeams\FakeConnection.cs" />
     <Compile Include="..\Surl.Api.UnitTests\FakeEnvironmentVariableReader.cs" Link="ApiSeams\FakeEnvironmentVariableReader.cs" />
     <Compile Include="..\Surl.Api.UnitTests\FakeListenerFactory.cs" Link="ApiSeams\FakeListenerFactory.cs" />
+    <Compile Include="..\Surl.Api.UnitTests\LiveFakeConnection.cs" Link="ApiSeams\LiveFakeConnection.cs" />
     <Compile Include="..\Surl.Api.UnitTests\ManualTimeProvider.cs" Link="ApiSeams\ManualTimeProvider.cs" />
   </ItemGroup>
 
