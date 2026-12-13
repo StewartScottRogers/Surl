@@ -181,6 +181,13 @@ public static partial class AiHelpExamples
                 "curl -i -X PATCH -H \"Tus-Resumable: 1.0.0\" -H \"Upload-Offset: 0\" -H \"Content-Type: application/offset+octet-stream\" --data-binary \"hello world\" http://127.0.0.1:<port>/.surl-uploads/<id>",
                 "curl -I -H \"Tus-Resumable: 1.0.0\" http://127.0.0.1:<port>/.surl-uploads/<id>",
             ]),
+        Serving(
+            "http",
+            "For a test: be an OTLP/HTTP receiver, post a span with curl and read it back (ADR-0212)",
+            ["--allow-anonymous", "--otlp-receiver", HttpListenUrl],
+            [ListeningOnHttp],
+            ["surl: warning: --allow-anonymous: most requests and logins are accepted without checking credentials (see surl --help --allow-anonymous)"],
+            ["curl --json @span.json http://127.0.0.1:<port>/v1/traces"]),
         Refused(
             "http",
             "An Oblivious HTTP key with no gateway to hold it",

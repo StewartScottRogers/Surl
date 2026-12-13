@@ -38,8 +38,10 @@ namespace Surl.Protocol.Http;
 /// <param name="obliviousGateway">The Oblivious HTTP gateway (ADR-0215); null for none.</param>
 /// <param name="privacyPassOrigin">The Privacy Pass origin (ADR-0224): its chosen paths need a token; null for none.</param>
 /// <param name="obliviousRelays">The Oblivious HTTP relays (ADR-0215 decision 4); null or empty for none.</param>
+/// <param name="clientHintHeaders">The <c>Accept-CH</c> and <c>Critical-CH</c> advertisements (ADR-0226); null for none.</param>
+/// <param name="clientHintVariants">The <c>--vary</c> rules (ADR-0226); null for none.</param>
 internal sealed class Http3ApplicationProtocol(
-    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, CompressionDictionaryRules? compressionDictionaries = null, OtlpReceiver? otlpReceiver = null, DpopRequirement? dpop = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null, ObliviousGatewayEndpoint? obliviousGateway = null, PrivacyPassOriginRequirement? privacyPassOrigin = null, WebDavState? webDavState = null, IReadOnlyList<ObliviousRelayEndpoint>? obliviousRelays = null)
+    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, CompressionDictionaryRules? compressionDictionaries = null, OtlpReceiver? otlpReceiver = null, DpopRequirement? dpop = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null, ObliviousGatewayEndpoint? obliviousGateway = null, PrivacyPassOriginRequirement? privacyPassOrigin = null, WebDavState? webDavState = null, IReadOnlyList<ObliviousRelayEndpoint>? obliviousRelays = null, ClientHintHeaderRules? clientHintHeaders = null, ClientHintVariantRules? clientHintVariants = null)
     : IQuicApplicationProtocol
 {
     private volatile bool hasStarted;
@@ -64,13 +66,13 @@ internal sealed class Http3ApplicationProtocol(
             SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, clientCertificate);
         var session = authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context));
         var providerSession = openIdProvider is null ? session : new OpenIdProviderAuthenticationSession(session, openIdProvider, context);
-        var answerer = new HttpRequestAnswerer(context, contentStore, dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, dpop, context, openIdProvider), scriptedResponses: scriptedResponses, webDav: webDav, eventStreams: eventStreams, resumableUploads: resumableUploads, otlpReceiver: otlpReceiver, privacyPassIssuer: privacyPassIssuer, webDavState: webDavState);
+        var answerer = new HttpRequestAnswerer(context, contentStore, dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, dpop, context, openIdProvider), scriptedResponses: scriptedResponses, webDav: webDav, eventStreams: eventStreams, resumableUploads: resumableUploads, otlpReceiver: otlpReceiver, privacyPassIssuer: privacyPassIssuer, webDavState: webDavState, clientHintVariants: clientHintVariants);
         IHttpRequestHandler handler = openIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, openIdProvider, context);
         handler = privacyPassIssuer is null ? handler : new PrivacyPassDirectoryHandler(handler, answerer, privacyPassIssuer);
         handler = privacyPassOrigin is null ? handler : new PrivacyPassOriginHandler(handler, answerer, privacyPassOrigin);
         handler = compressionDictionaries is null ? handler : new CompressionDictionaryHandler(handler, compressionDictionaries);
         var options = new Http3ServerOptions { ServerFieldValue = HttpResponseHead.ServerName };
-        IHttpRequestHandler decorated = new ResponseHeaderHandler(new CookieHandler(handler, cookies, context), responseHeaders ?? []);
+        IHttpRequestHandler decorated = ClientHintHandler.Wrap(new ResponseHeaderHandler(new CookieHandler(handler, cookies, context), responseHeaders ?? []), clientHintHeaders, clientHintVariants);
         decorated = WrapInOblivious(decorated, answerer, obliviousGateway, obliviousRelays);
         var streamAnswers = new Http3StreamAnswerWriter(decorated, context);
         await new Http3ConnectionServer(streamAnswers, options, context).ServeAsync(connection, cancellationToken);

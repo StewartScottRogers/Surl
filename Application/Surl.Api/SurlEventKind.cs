@@ -59,4 +59,7 @@ public enum SurlEventKind
 
     /// <summary>A <see cref="WebSocketSubprotocolEvent"/>: a WebSocket upgrade chose a subprotocol, or a subprotocol session received or sent a message (ADR-0225).</summary>
     WebSocketSubprotocol,
+
+    /// <summary>A <see cref="WebSocketOpenedEvent"/>: a WebSocket was opened, on HTTP/1.1, HTTP/2 or HTTP/3 (ADR-0227).</summary>
+    WebSocketOpened,
 }

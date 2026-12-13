@@ -15,4 +15,9 @@ public static partial class AiHelpExamples
     [
         Serving("websocket", "Echo WebSocket messages", ["--ws-echo", "ws://127.0.0.1:0/"], ["Listening on ws://127.0.0.1:<port>/"], [], []),
     ];
-}
+
+    /// <summary>The <c>websocket</c> topic's subprotocol example, which follows its echo example.</summary>
+    private static AiHelpExample[] WebsocketSubprotocolExamples =>
+    [
+        Serving("websocket", "Serve a WebSocket subprotocol", ["--ws-subprotocol", "graphql-transport-ws", "ws://127.0.0.1:0/"], ["Listening on ws://127.0.0.1:<port>/"], [], ["curl -H \"Sec-WebSocket-Protocol: graphql-transport-ws\" ws://127.0.0.1:<port>/"]),
+    ];}

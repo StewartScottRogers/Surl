@@ -8,7 +8,7 @@ depends-on: [BL-2768]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Websocket.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Websocket.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2770 — Write the WebSocket subprotocol --aihelp prose and examples
 
@@ -28,12 +28,14 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The websocket prose names the option, the subprotocols, the negotiation rule and the event sources.
-- [ ] One example serves a subprotocol and shows the curl line.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The websocket prose names the option, the subprotocols, the negotiation rule and the event sources.
+- [x] One example serves a subprotocol and shows the curl line.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. surl --aihelp websocket explains --ws-subprotocol, its three subprotocols, negotiation and bus event sources, with a graphql-transport-ws example

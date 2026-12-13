@@ -11,7 +11,7 @@ limits of ADR-0081 decision 5, and hands each request stream to a handler.
 Namespace `Surl.Http2`. This library references `Surl.Protocol.Abstractions.UnitLibrary` and
 `Surl.Hpack.UnitLibrary` and nothing else (ADR-0086 decision 5; `ProtocolIsolationTests` holds
 the row). `Surl.Protocol.Http`, `Surl.Protocol.HttpProxy`, `Surl.Protocol.Socks`,
-`Surl.Extended.Protocol.Grpc` and `Surl.Extended.Protocol.DnsQuery` reference it.
+`Surl.Extended.Protocol.Grpc`, `Surl.Extended.Protocol.DnsQuery` and `Surl.Protocol.Ws` (extended `CONNECT`, BL-2780) reference it.
 
 Public, what a server uses:
 

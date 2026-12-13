@@ -120,7 +120,7 @@ public sealed class SurlEventMemberTests
             new[]
             {
                 "client_hint_rule_applied", "consumer_group_changed", "cookie_received", "dpop", "exchange_bytes", "exchange_ended", "exchange_started",
-                "fault_applied", "hook_failed", "login_judged", "masque_tunnel", "oblivious_dns", "oblivious_request", "peer_refused", "privacy_pass", "store_changed", "tunnel_session", "web_socket_subprotocol",
+                "fault_applied", "hook_failed", "login_judged", "masque_tunnel", "oblivious_dns", "oblivious_request", "peer_refused", "privacy_pass", "store_changed", "tunnel_session", "web_socket_opened", "web_socket_subprotocol",
             },
             names);
     }
@@ -233,6 +233,7 @@ public sealed class SurlEventMemberTests
         yield return (typeof(PrivacyPassEvent), new PrivacyPassEvent(1, PrivacyPassAction.TokenRefused, "/hello.txt", new string('A', 64), "already-spent"));
         yield return (typeof(TunnelSessionEvent), new TunnelSessionEvent(1, "wireguard", "a2V5", TunnelSessionEvent.Established, 2, 3, 4, 5));
         yield return (typeof(WebSocketSubprotocolEvent), new WebSocketSubprotocolEvent(1, "ws", "alice", WebSocketSubprotocolPhase.SentMessage, "wamp.2.json", null, "SUBSCRIBED", "7", "[]"));
+        yield return (typeof(WebSocketOpenedEvent), new WebSocketOpenedEvent(1, "wss", "alice", "3", "/chat", "v12.stomp"));
     }
 
     private static IEnumerable<string> DeclaredPublicProperties(Type type) =>

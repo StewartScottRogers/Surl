@@ -1,8 +1,9 @@
 namespace Surl.Protocol.Http;
 
 // Keeps the first bytes written to it and drops the rest, so a request body past the bound is read through to its end
-// (the connection stays in step) without being held.
-internal sealed class CappedCaptureStream(int limit) : Stream
+// (the connection stays in step) without being held. With a <paramref name="passthrough"/> every byte, kept or not, is also
+// written on to it, so a body is recorded while its real consumer reads it (the passthrough is not disposed here).
+internal sealed class CappedCaptureStream(int limit, Stream? passthrough = null) : Stream
 {
     private readonly MemoryStream kept = new();
 
@@ -31,13 +32,18 @@ internal sealed class CappedCaptureStream(int limit) : Stream
         var room = (int)Math.Max(0, limit - kept.Length);
         kept.Write(buffer[..Math.Min(room, buffer.Length)]);
         IsTruncated |= buffer.Length > room;
+        passthrough?.Write(buffer);
     }
 
-    public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+    public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
     {
-        Write(buffer.Span);
-
-        return ValueTask.CompletedTask;
+        var room = (int)Math.Max(0, limit - kept.Length);
+        kept.Write(buffer.Span[..Math.Min(room, buffer.Length)]);
+        IsTruncated |= buffer.Length > room;
+        if (passthrough is not null)
+        {
+            await passthrough.WriteAsync(buffer, cancellationToken);
+        }
     }
 
     public override void Flush()

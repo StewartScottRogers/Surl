@@ -152,7 +152,9 @@ public sealed class WsSubprotocolTests
 
         await WithinTimeout(Server([new RecordingSubprotocol("b")]).ServeAsync(connection, context));
 
-        var published = order.Published.Single();
+        Assert.HasCount(2, order.Published);
+        Assert.IsInstanceOfType<WebSocketOpenedEvent>(order.Published[1].Event);
+        var published = order.Published[0];
         Assert.AreEqual(0, published.BytesWritten);
         Assert.AreEqual(
             new WebSocketSubprotocolEvent(1, "ws", null, WebSocketSubprotocolPhase.Negotiated, "b", ["a", "b"], string.Empty, string.Empty, string.Empty).Subprotocol,

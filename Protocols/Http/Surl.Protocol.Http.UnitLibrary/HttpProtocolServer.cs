@@ -297,6 +297,17 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     public IReadOnlyList<ResponseHeaderDefinition>? ResponseHeaders { get; init; }
 
     /// <summary>
+    /// The <c>Accept-CH</c> and <c>Critical-CH</c> advertisements (ADR-0226); <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public ClientHintHeaderRules? ClientHintHeaders { get; init; }
+
+    /// <summary>
+    /// The <c>--vary</c> rules (ADR-0226): each chooses the content-store file a <c>GET</c> or <c>HEAD</c> is served from by a request field, and <c>Vary</c> names the fields;
+    /// <see langword="null"/> for none, which leaves every answer unchanged.
+    /// </summary>
+    public ClientHintVariantRules? ClientHintVariants { get; init; }
+
+    /// <summary>
     /// The compression dictionaries (ADR-0214): the <c>200</c> answer to a <c>GET</c> or <c>HEAD</c> of a dictionary's path
     /// gains <c>Use-As-Dictionary</c>; <see langword="null"/> for none, which leaves every answer unchanged.
     /// </summary>
@@ -357,7 +368,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         var policySession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
         var providerSession = OpenIdProvider is null ? policySession : new OpenIdProviderAuthenticationSession(policySession, OpenIdProvider, context);
         var authenticationSession = Dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, Dpop, context, OpenIdProvider);
-        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer, webDavState: WebDavState), connection, context);
+        var answerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, connection, ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer, webDavState: WebDavState, clientHintVariants: ClientHintVariants), connection, context);
         if (connection.TlsSession is { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
         {
             await new Http1ConnectionServer(answerer, context).ServeAsync(connection);
@@ -366,7 +377,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         }
 
         // HTTP/2 streams share the connection, so their answerer holds none (ADR-0141 amendment 2).
-        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer, webDavState: WebDavState), connection, context);
+        var streamAnswerer = AdvertiseHttp3(new HttpRequestAnswerer(context, contentStore, authenticationSession, scriptedResponses: ScriptedResponses, webDav: WebDav, eventStreams: EventStreams, resumableUploads: ResumableUploads, otlpReceiver: OtlpReceiver, privacyPassIssuer: PrivacyPassIssuer, webDavState: WebDavState, clientHintVariants: ClientHintVariants), connection, context);
         var preface = new Http2ConnectionPreface();
         if (!await ReadPrefaceWithinFirstHeadTimeLeftAsync(preface, connection, context))
         {
@@ -388,7 +399,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
     // With --http3, every answer on a TLS connection names HTTP/3 on the connection's own port;
     // a cleartext connection's, and every answer without --http3, are left as they are.
     // Cookies (ADR-0189) are added outside it, so they reach every answer.
-    // The response header fields (ADR-0209) are added outside both, after the cookies.
+    // The response header fields (ADR-0209) are added outside both, after the cookies, and the client hints (ADR-0226) outside those.
     // The OpenID provider's claimed paths (ADR-0211) are answered innermost, so the fields above reach them too.
     // The Oblivious HTTP gateway (ADR-0215) is outermost: its own answers are anonymous, and the request sealed in them meets everything above.
     private IHttpRequestHandler AdvertiseHttp3(HttpRequestAnswerer answerer, IConnection connection, ExchangeContext context)
@@ -398,14 +409,14 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         inner = PrivacyPassOrigin is null ? inner : new PrivacyPassOriginHandler(inner, answerer, PrivacyPassOrigin);
         inner = CompressionDictionaries is null ? inner : new CompressionDictionaryHandler(inner, CompressionDictionaries);
 
-        var decorated = new ResponseHeaderHandler(
+        var decorated = ClientHintHandler.Wrap(new ResponseHeaderHandler(
             new CookieHandler(
                 advertisesHttp3 && connection is { TlsSession: not null, LocalEndPoint: IPEndPoint local }
                     ? new AltSvcAdvertisingHandler(inner, local.Port)
                     : inner,
                 cookies,
                 context),
-            ResponseHeaders ?? []);
+            ResponseHeaders ?? []), ClientHintHeaders, ClientHintVariants);
 
         IHttpRequestHandler outermost = ObliviousGateway is null ? decorated : new ObliviousGatewayHandler(decorated, answerer, ObliviousGateway);
 

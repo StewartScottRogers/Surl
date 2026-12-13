@@ -113,6 +113,107 @@ public sealed partial class HttpRequestAnswererTests
         Assert.IsEmpty(tus.Book.Ids);
     }
 
+    // Section 17.1 (optimistic upload creation): the raw text of draft -05 has a client send Upload-Complete: ?1 with the whole file.
+    private static KeyValuePair<string, string>[] OptimisticPut(params (string Name, string Value)[] more) =>
+        Draft([("Upload-Complete", "?1"), ("Upload-Draft-Interop-Version", "6"), .. more]);
+
+    private static ScriptedFaultPlan CutPutAfter(long received) =>
+        new(new FaultRule("f1", FaultKind.Drop) { Stage = FaultStage.Command, Command = "PUT", AfterReceivedBytes = received });
+
+    [TestMethod]
+    public async Task AnswerAsync_PutThatSaysItIsCompleteAndIsCutByAFault_LeavesAnUploadThatAPatchFinishes()
+    {
+        var tus = new TusHarness(this);
+
+        var dropped = await tus.SendAsync("PUT", "/whole.bin", OptimisticPut(("Upload-Length", "10")), new UnitTestCopyingRequestBody(TenBytesOfTus), CutPutAfter(6));
+        var head = await tus.SendAsync("HEAD", FirstUploadUrl);
+        var resumed = await DraftPatchAsync(tus, FirstUploadUrl, "6", "?1", TenBytesOfTus[6..]);
+
+        Assert.IsTrue(dropped.DropsExchange);
+        Assert.AreEqual(204, head.Status.Code);
+        Assert.AreEqual("6", FieldOf(head, "Upload-Offset"));
+        Assert.AreEqual("?0", FieldOf(head, "Upload-Complete"));
+        Assert.AreEqual("10", FieldOf(head, "Upload-Length"));
+        Assert.AreEqual(201, resumed.Status.Code);
+        CollectionAssert.AreEqual(TenBytesOfTus, ReadStored(tus.FileSystem, "whole.bin"));
+        CollectionAssert.AreEqual(new[] { ("created", FirstUploadUrl, 0L), ("appended", FirstUploadUrl, 6L) }, tus.UploadChanges.Take(2).Select(change => (change.Change, change.Name, change.ByteCount!.Value)).ToArray());
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_PutThatSaysItIsCompleteAndIsCutBeforeAnyByte_LeavesAnUploadAtOffsetZero()
+    {
+        var tus = new TusHarness(this);
+
+        var dropped = await tus.SendAsync("PUT", "/whole.bin", OptimisticPut(("Upload-Length", "x")), new UnitTestCopyingRequestBody(TenBytesOfTus), CutPutAfter(0));
+        var head = await tus.SendAsync("HEAD", FirstUploadUrl);
+
+        Assert.IsTrue(dropped.DropsExchange);
+        Assert.AreEqual("0", FieldOf(head, "Upload-Offset"));
+        Assert.IsNull(FieldOf(head, "Upload-Length"));
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_PutThatSaysItIsCompleteWhoseBodyBreaksPartWay_IsRefusedAndKeepsTheBytesThatArrived()
+    {
+        var tus = new TusHarness(this);
+
+        var answer = await tus.SendAsync("PUT", "/whole.bin", OptimisticPut(), new UnitTestCopyingRequestBody(TenBytesOfTus[..5], HttpRequestBodyDiscardOutcome.Incomplete));
+        var head = await tus.SendAsync("HEAD", FirstUploadUrl);
+
+        Assert.AreEqual(HttpStatus.BadRequest, answer.Status);
+        Assert.AreEqual("5", FieldOf(head, "Upload-Offset"));
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_PutThatSaysItIsCompleteAndIsCutWhileTheBookIsFull_LeavesNoUpload()
+    {
+        var tus = new TusHarness(this);
+        for (var number = 0; number < ResumableUploads.MaxUploads; number++)
+        {
+            tus.Book.Create($"id{number}", "/x.bin", 1, null, Now);
+        }
+
+        var dropped = await tus.SendAsync("PUT", "/whole.bin", OptimisticPut(), new UnitTestCopyingRequestBody(TenBytesOfTus), CutPutAfter(6));
+
+        Assert.IsTrue(dropped.DropsExchange);
+        Assert.HasCount(ResumableUploads.MaxUploads, tus.Book.Ids);
+        Assert.IsEmpty(tus.UploadChanges);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_PutThatSaysItIsCompleteAndIsCutPastItsUploadLength_LeavesNothingBehind()
+    {
+        var tus = new TusHarness(this);
+
+        var dropped = await tus.SendAsync("PUT", "/whole.bin", OptimisticPut(("Upload-Length", "2")), new UnitTestCopyingRequestBody(TenBytesOfTus), CutPutAfter(6));
+
+        Assert.IsTrue(dropped.DropsExchange);
+        Assert.IsEmpty(tus.Book.Ids);
+        CollectionAssert.AreEqual(new[] { "created", "cancelled" }, tus.UploadChanges.Select(change => change.Change).ToArray());
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_PutThatSaysItIsCompleteAndIsCutPastTheStagingLimit_IsNotRecorded()
+    {
+        var tus = new TusHarness(this) { StagedByteLimit = 3 };
+
+        var dropped = await tus.SendAsync("PUT", "/whole.bin", OptimisticPut(), new UnitTestCopyingRequestBody(TenBytesOfTus), CutPutAfter(6));
+
+        Assert.IsTrue(dropped.DropsExchange);
+        Assert.IsEmpty(tus.Book.Ids);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_PostThatSaysItIsComplete_IsAnsweredAsBeforeAndRecordsNothing()
+    {
+        var tus = new TusHarness(this);
+
+        var answer = await tus.SendAsync("POST", "/whole.bin", OptimisticPut(), new UnitTestCopyingRequestBody(TenBytesOfTus), CutPutAfter(6));
+
+        Assert.AreEqual(405, answer.Status.Code);
+        Assert.IsEmpty(tus.Book.Ids);
+    }
+
     [TestMethod]
     public async Task AnswerAsync_DraftCreationWithoutTheOptIn_IsStoredAsAFileAsBefore()
     {

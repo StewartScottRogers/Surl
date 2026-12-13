@@ -136,6 +136,32 @@ public sealed class StartServerToolTests
         StringAssert.StartsWith(sent, "HTTP/1.1 401");
         StringAssert.Contains(sent, "WWW-Authenticate: DPoP");
     }
+// BL-2769 (ADR-0225 decision 6): --ws-subprotocol travels in start_server's arguments, and get_exchanges shows the 101 naming it.
+    [TestMethod]
+    public async Task StartServer_WsSubprotocolInArguments_GetExchangesShowsTheUpgradeNamingIt()
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            "GET / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+            + "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: graphql-transport-ws\r\n\r\n"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "ws://127.0.0.1:0" },
+            arguments = new[] { "--allow-anonymous", "--ws-subprotocol", "graphql-transport-ws" },
+        });
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.StartsWith(sent, "HTTP/1.1 101");
+        StringAssert.Contains(sent, "Sec-WebSocket-Protocol: graphql-transport-ws");
+    }
     // BL-2682 (ADR-0215 decision 7): the --ohttp-* options travel in start_server's arguments (a seed is not a path so it is not refused),
     // and get_exchanges shows the message/ohttp-res answer to a sealed request. A relay to a non-loopback gateway needs no second check
     // (Amendment 4): the start is accepted and the origin connector's loopback-only rule refuses the connection when a request comes.

@@ -179,4 +179,36 @@ public sealed partial class SurlServerArgumentsTests
 
         Assert.ThrowsExactly<ArgumentException>(() => SurlServerArguments.ThrowIfMisused(options));
     }
+
+    // BL-2769 (ADR-0225 decision 6): WebSocketEcho, WebSocketSubprotocols and RequireWebSocketSubprotocol are --ws-echo, --ws-subprotocol and --ws-subprotocol-required.
+    [TestMethod]
+    public void Compose_EveryWebSocketMember_ComposesItsOption()
+    {
+        var options = ApiTestSeams.Options("ws://127.0.0.1:0");
+        options.WebSocketEcho = true;
+        options.WebSocketSubprotocols.Add("graphql-transport-ws");
+        options.WebSocketSubprotocols.Add("v12.stomp");
+        options.RequireWebSocketSubprotocol = true;
+
+        var text = string.Join(' ', SurlServerArguments.Compose(options));
+
+        StringAssert.Contains(text, "--ws-echo --ws-subprotocol graphql-transport-ws --ws-subprotocol v12.stomp --ws-subprotocol-required");
+    }
+
+    [TestMethod]
+    public void Compose_NoWebSocketMember_AddsNoWsWord()
+    {
+        var arguments = SurlServerArguments.Compose(ApiTestSeams.Options("ws://127.0.0.1:0"));
+
+        Assert.IsFalse(arguments.Any(word => word.StartsWith("--ws-", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public void ThrowIfMisused_ANullWebSocketSubprotocol_IsAnArgumentException()
+    {
+        var options = ApiTestSeams.Options("ws://127.0.0.1:0");
+        options.WebSocketSubprotocols.Add(null!);
+
+        Assert.ThrowsExactly<ArgumentException>(() => SurlServerArguments.ThrowIfMisused(options));
+    }
 }

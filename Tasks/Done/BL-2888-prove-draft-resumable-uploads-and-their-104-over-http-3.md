@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2888 — Prove draft resumable uploads and their 104 over HTTP/3
 
@@ -22,11 +22,13 @@ BL-2725 (e985461d5) proved creation, offset, resume, completion, cancel and the 
 
 ## Acceptance criteria
 
-- [ ] Tests over HTTP/3 in `Surl.Protocol.Http.UnitTests` prove creation with the `104` ahead of the `201`, a resumed append, completion stored in the content store, and a `409` on a wrong offset.
-- [ ] Any fault found is fixed, with the coverage of each library changed measured at 100% line and branch.
+- [x] Tests over HTTP/3 in `Surl.Protocol.Http.UnitTests` prove creation with the `104` ahead of the `201`, a resumed append, completion stored in the content store, and a `409` on a wrong offset.
+- [x] Any fault found is fixed, with the coverage of each library changed measured at 100% line and branch.
 
 ## Notes
 
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Draft resumable uploads, the 104 before the 201, resumed append, completion and 409 proven over HTTP/3; no fault found

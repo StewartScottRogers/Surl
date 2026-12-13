@@ -33,6 +33,7 @@ internal static class ControlEventKinds
         NameOfType(typeof(PeerRefusedEvent)),
         NameOfType(typeof(DpopEvent)),
         NameOfType(typeof(PrivacyPassEvent)),
+        NameOfType(typeof(WebSocketOpenedEvent)),
         NameOfType(typeof(WebSocketSubprotocolEvent)),
     };
 

@@ -45,6 +45,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     private readonly ResumableUploads? resumableUploads;
     private readonly OtlpReceiver? otlpReceiver;
     private readonly PrivacyPassIssuerEndpoint? privacyPassIssuer;
+    private readonly ClientHintVariantRules? clientHintVariants;
 
     /// <summary>
     /// Creates an answerer for one connection.
@@ -59,9 +60,11 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     /// <param name="otlpReceiver">The OTLP/HTTP receiver (ADR-0212), asked after the routes and before the event streams, WebDAV and the content store; null when <c>--otlp-receiver</c> is off.</param>
     /// <param name="privacyPassIssuer">The Privacy Pass issuer (ADR-0224), whose request path is asked after the routes; its directory is answered by <see cref="PrivacyPassDirectoryHandler"/> before the login; null when the instance is no issuer.</param>
     /// <param name="webDavState">The WebDAV locks (ADR-0213 decision 7); with <paramref name="webDav"/> set, a <c>PUT</c> to a locked resource is refused unless its <c>If</c> field submits the lock token (RFC 4918 sections 7.4, 7.5 and 10.4); null for none.</param>
+    /// <param name="clientHintVariants">The <c>--vary</c> rules (ADR-0226), which choose the content-store file a <c>GET</c> or <c>HEAD</c> is served from; null for none.</param>
     /// <param name="holdConnection">The connection a command-stage delay watches for the client leaving (ADR-0141 amendment 2): the HTTP/1.x connection one request owns at a time; <see langword="null"/> for HTTP/2 and HTTP/3 streams, which share theirs.</param>
-    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, OtlpReceiver? otlpReceiver = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null, WebDavState? webDavState = null)
+    public HttpRequestAnswerer(ExchangeContext context, ContentStore contentStore, IHttpAuthenticationSession authenticationSession, IConnection? holdConnection = null, ScriptedHttpResponses? scriptedResponses = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, OtlpReceiver? otlpReceiver = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null, WebDavState? webDavState = null, ClientHintVariantRules? clientHintVariants = null)
     {
+        this.clientHintVariants = clientHintVariants;
         this.otlpReceiver = otlpReceiver;
         this.privacyPassIssuer = privacyPassIssuer;
         this.resumableUploads = resumableUploads;
@@ -220,7 +223,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
             return RefuseBody(request, bodyOutcome, challenges);
         }
 
-        var mapping = contentStore.MapRequestPathForCaller(RequestPath(request.Target), caller);
+        var mapping = contentStore.MapRequestPathForCaller(PathToServe(request), caller);
         var (status, whyNotFound) = mapping.IsMapped ? LookUpFileStatus(mapping) : (null, WhyNotFound(mapping));
         if (status is null)
         {
@@ -230,6 +233,22 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         }
 
         return FileAnswer(request, mapping, status, challenges);
+    }
+
+    // The content-store path a GET or HEAD is served from: the request path, or the file a --vary rule chose for it (ADR-0226
+    // decision 7). A path some rule's pattern matches is judged once, and the rule that chose (or none) is published before the reply.
+    private string PathToServe(HttpRequest request)
+    {
+        var path = RequestPath(request.Target);
+        if (clientHintVariants is null || !clientHintVariants.AnyMatches(path))
+        {
+            return path;
+        }
+
+        var choice = clientHintVariants.Choose(path, request.Fields);
+        context.Events.Publish(new ClientHintRuleAppliedEvent(context.ExchangeId, context.Scheme, path, choice.RuleNumber, choice.Field, choice.Value, choice.File));
+
+        return choice.RuleNumber == 0 ? path : choice.File.StartsWith('/') ? choice.File : "/" + choice.File;
     }
 
     // The path of an origin-form target, or of an absolute-form one (RFC 9112, section 3.2.2),
@@ -332,7 +351,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     }
 
     private HttpAnswer RefuseBody(HttpRequest request, HttpRequestBodyDiscardOutcome bodyOutcome, IReadOnlyList<string> challenges) =>
-        request.Body is ReceivedBytesCutBody { WasCut: true }
+        request.Body is ReceivedBytesCutBody { WasCut: true } or UploadRecordingBody { WasCutByFault: true }
             ? DroppedAnswer
             : RefuseBodyOutcome(request, bodyOutcome, challenges);
 

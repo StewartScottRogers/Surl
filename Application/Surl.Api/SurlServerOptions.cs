@@ -234,6 +234,27 @@ public sealed class SurlServerOptions
     public long? WireGuardSeed { get; set; }
 
     /// <summary>
+    /// Whether the WebSocket server echoes every client message back instead of sending the path's content (<c>--ws-echo</c>). A
+    /// subprotocol named in <see cref="WebSocketSubprotocols"/> speaks its own protocol instead. <see langword="false"/> is the
+    /// default. Needs a <c>ws</c> or <c>wss</c> listen URL.
+    /// </summary>
+    public bool WebSocketEcho { get; set; }
+
+    /// <summary>
+    /// The WebSocket subprotocols the server speaks (<c>--ws-subprotocol</c>, once each, ADR-0225): <c>graphql-transport-ws</c>,
+    /// <c>wamp.2.json</c> or <c>v12.stomp</c>, exactly as written. An upgrade offering one is answered <c>101</c> naming it. Empty by
+    /// default, so the <c>101</c> names none. May not hold null; <c>surl</c> refuses any other name, or any without a <c>ws</c> or
+    /// <c>wss</c> listen URL.
+    /// </summary>
+    public IList<string> WebSocketSubprotocols { get; } = [];
+
+    /// <summary>
+    /// Whether an upgrade whose offer names no served subprotocol is refused <c>400</c> (<c>--ws-subprotocol-required</c>, ADR-0225).
+    /// <see langword="false"/> is the default, which upgrades without a subprotocol. Needs <see cref="WebSocketSubprotocols"/>;
+    /// <c>surl</c> refuses it otherwise.
+    /// </summary>
+    public bool RequireWebSocketSubprotocol { get; set; }
+    /// <summary>
     /// The compression dictionaries the HTTP server serves (<c>--compression-dictionary</c>, ADR-0214 decision 9), one option each, at
     /// most 16: the file at a dictionary's path is answered with <c>Use-As-Dictionary</c>, and a request that fits its match and names
     /// its SHA-256 in <c>Available-Dictionary</c> is answered <c>dcz</c> or <c>dcb</c> when <c>Accept-Encoding</c> offers it (RFC 9842).

@@ -33,3 +33,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 - 2026-12-11: Created.
 - 2026-12-12: Amended by BL-2772 (ADR-0226): three options, not two; refusals pinned in decision 6.
+- 2026-12-12: Backlog -> Doing.

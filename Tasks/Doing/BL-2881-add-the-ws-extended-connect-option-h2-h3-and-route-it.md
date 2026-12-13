@@ -32,3 +32,4 @@ ADR-0227 decision 3 and 5. Source: Surly bug report 2026-12-10T2320, item 7. `h2
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
