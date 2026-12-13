@@ -38,3 +38,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 decided: the fault spelling is after-received-bytes; the prose also names --resumable-upload-lifetime and the uploads store; depends on BL-2813.
+- 2026-12-12: Backlog -> Doing.
