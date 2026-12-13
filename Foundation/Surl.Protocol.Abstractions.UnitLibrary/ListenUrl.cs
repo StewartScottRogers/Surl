@@ -70,6 +70,13 @@ public sealed record ListenUrl(string Scheme, string Host, int Port)
     public bool IsDnsOverHttps { get; init; }
 
     /// <summary>
+    /// Whether this <c>wss</c> listen URL offers ALPN <c>h2</c> before <c>http/1.1</c>, so a client may open a WebSocket over HTTP/2
+    /// (RFC 8441): the composition sets it for <c>--ws-extended-connect h2</c> (ADR-0227 decision 3). <see langword="false"/> unless set,
+    /// and then <c>wss</c> offers <c>http/1.1</c> only (ADR-0081 decision 2).
+    /// </summary>
+    public bool OffersHttp2 { get; init; }
+
+    /// <summary>
     /// The path the listen URL was written with, as written (<c>/chat/</c>), or <see langword="null"/>
     /// when it had none or only <c>/</c>. Only the schemes <c>Surl.Cli</c>'s <c>ListenUrlParser</c> lists
     /// as taking a path (<c>signalr</c> and <c>signalrs</c>) ever carry one; every other listen URL

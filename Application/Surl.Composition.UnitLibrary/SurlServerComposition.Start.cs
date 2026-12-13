@@ -82,6 +82,9 @@ public static partial class SurlServerComposition
         // --gs-plaintext does the same for every gs listen URL (ADR-0110 decision 5).
         commandLine = GsPlaintextComposition.MarkGsListenUrlsPlain(commandLine);
 
+        // --ws-extended-connect h2 makes every wss listen URL offer ALPN h2 before http/1.1 (ADR-0227 decision 3).
+        commandLine = WebSocketExtendedConnectComposition.MarkWssListenUrlsToOfferHttp2(commandLine);
+
         if ((FindOptionRefusal(commandLine) ?? DnsTransportComposition.FindRefusal(commandLine)) is { } optionRefusal)
         {
             return Refuse(SurlExitCode.FailedInit, optionRefusal);

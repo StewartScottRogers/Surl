@@ -577,6 +577,29 @@ public sealed class SurlServerOptions
     public IList<string> ResponseHeaders { get; } = [];
 
     /// <summary>
+    /// The client-hint requests the HTTP servers make (<c>--accept-ch</c>, once each, in order; ADR-0226 decision 12), each item as
+    /// <c>surl</c> reads the option's value: <c>&lt;path pattern&gt;=&lt;hint&gt;[,&lt;hint&gt;...]</c>, for example
+    /// <c>/=Sec-CH-UA-Mobile</c>. A matching response carries <c>Accept-CH</c>. None by default. A item <c>surl</c> would refuse
+    /// refuses the start with its text. May not hold null.
+    /// </summary>
+    public IList<string> AcceptClientHints { get; } = [];
+
+    /// <summary>
+    /// The critical client hints the HTTP servers name (<c>--critical-ch</c>, once each, in order; ADR-0226 decision 12), each item
+    /// <c>&lt;path pattern&gt;=&lt;hint&gt;[,&lt;hint&gt;...]</c> as <c>surl</c> reads the option's value. None by default. A item
+    /// <c>surl</c> would refuse refuses the start with its text. May not hold null.
+    /// </summary>
+    public IList<string> CriticalClientHints { get; } = [];
+
+    /// <summary>
+    /// The files the HTTP servers choose by a request header (<c>--vary</c>, once each, in order; ADR-0226 decision 12), each item
+    /// <c>&lt;path pattern&gt;=&lt;Field&gt;:&lt;value&gt;=&lt;file&gt;</c> as <c>surl</c> reads the option's value, for example
+    /// <c>/=Sec-CH-UA-Mobile:?1=mobile.html</c>; the response carries <c>Vary</c>. None by default. A item <c>surl</c> would refuse
+    /// refuses the start with its text. May not hold null.
+    /// </summary>
+    public IList<string> ClientHintVariants { get; } = [];
+
+    /// <summary>
     /// The OAuth 2.0 clients that may ask the HTTP server's token endpoint for a client credentials token
     /// (<c>--oauth2-client id:secret</c>, once each, in order; ADR-0211). None by default; giving one turns the provider on.
     /// A secret is never written to <see cref="Log"/> or to any exception text, and <see cref="SurlOAuth2Client.ToString"/>

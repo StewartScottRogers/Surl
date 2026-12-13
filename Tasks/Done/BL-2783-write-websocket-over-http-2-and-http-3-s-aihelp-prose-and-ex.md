@@ -8,7 +8,7 @@ depends-on: [BL-2782, BL-2770, BL-2881]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Websocket.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Websocket.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2783 — Write WebSocket over HTTP/2 and HTTP/3's --aihelp prose and examples
 
@@ -24,9 +24,9 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The websocket prose names the three ways in, the listen URLs and any opt-in.
-- [ ] One example serves WebSocket with HTTP/2 extended CONNECT enabled.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The websocket prose names the three ways in, the listen URLs and any opt-in.
+- [x] One example serves WebSocket with HTTP/2 extended CONNECT enabled.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
@@ -36,3 +36,5 @@ ADR-0227 decision 5: the prose names `--ws-extended-connect <h2|h3>` (off by def
 
 - 2026-12-11: Created.
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
+- 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. surl --aihelp websocket now explains the three ways in (Upgrade, h2 and h3 extended CONNECT), --ws-extended-connect, upstream curl's HTTP/1.1-only open and WebSocketOpenedEvent, with an h2 example

@@ -30,6 +30,9 @@ internal sealed class LiveFakeConnection : IConnection
     /// <summary>Hands the server <paramref name="text"/> as what the client sent next.</summary>
     public void Send(string text) => clientBytes.Writer.TryWrite(Encoding.ASCII.GetBytes(text));
 
+    /// <summary>Hands the server <paramref name="bytes"/> as what the client sent next. The server's own output is read back as ASCII, so a test looks for text.</summary>
+    public void Send(byte[] bytes) => clientBytes.Writer.TryWrite(bytes);
+
     /// <summary>Ends what the client sends, as a half-close does.</summary>
     public void Close() => clientBytes.Writer.TryComplete();
 

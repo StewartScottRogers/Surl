@@ -63,4 +63,18 @@ public sealed class TlsApplicationProtocolsTests
         Assert.AreEqual(
             expected,
             string.Join(",", TlsApplicationProtocols.ForListener(new ListenUrl("dns", "127.0.0.1", 443) { IsImplicitTls = isImplicitTls, IsDnsOverHttps = isDnsOverHttps })));
+
+    [TestMethod]
+    [DataRow(true, "h2,http/1.1")]
+    [DataRow(false, "http/1.1")]
+    public void ForListener_WssListenerOffersH2ThenHttp11OnlyWhenMarkedToOfferHttp2(bool offersHttp2, string expected) =>
+        Assert.AreEqual(
+            expected,
+            string.Join(",", TlsApplicationProtocols.ForListener(new ListenUrl("wss", "127.0.0.1", 443) { OffersHttp2 = offersHttp2 })));
+
+    [TestMethod]
+    public void ForListener_AnotherSchemeMarkedToOfferHttp2_OffersWhatItAlwaysDid() =>
+        Assert.AreEqual(
+            "http/1.1",
+            string.Join(",", TlsApplicationProtocols.ForListener(new ListenUrl("s3", "127.0.0.1", 443) { OffersHttp2 = true })));
 }

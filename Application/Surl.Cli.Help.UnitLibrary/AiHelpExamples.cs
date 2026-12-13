@@ -67,6 +67,7 @@ public static partial class AiHelpExamples
         ..WireguardExamples,
         ..WebsocketEchoExamples,
         ..WebsocketSubprotocolExamples,
+        ..WebsocketExtendedConnectExamples,
         ..XmppExamples,
         ..ExtendedExamples,
         ..ControlExamples,

@@ -136,6 +136,8 @@ Its tests drive it over the in-memory QUIC test connection, `Http3TestClient`, a
 `Surl.Http3.TestClient.UnitTests` `Http3TestQuicClient` (referenced), which starts from pinned
 upstream curl's recorded Initials (`Fixtures/h3-client-initial`).
 
+Extended CONNECT handlers (ADR-0086 decision 3, ADR-0227 decision 1; BL-2782): `Http3ProtocolServer.ExtendedConnectHandlerFactories` (init-only, null for none) are functions from a connection's `ExchangeContext` and `IHttpAuthenticationSession` to an `IHttp3ExtendedConnectHandler`; `Http3ApplicationProtocol` calls each once per QUIC connection and puts the results in that connection's `Http3ServerOptions.ExtendedConnectHandlers`, which makes its `SETTINGS` carry `SETTINGS_ENABLE_CONNECT_PROTOCOL`. The server knows only the interface (`Surl.Composition` hands in the WebSocket server's handler), so no protocol server references another. With none, every connection is as before.
+
 Cookies (ADR-0189; BL-1660, BL-1674): `CookieHandler` wraps each connection's answerer - HTTP/1.x,
 HTTP/2 streams and the `h2c` upgrade under `HttpProtocolServer`, HTTP/3 streams under
 `Http3ProtocolServer`. It publishes a `CookieReceivedEvent` for each pair of each `Cookie` request

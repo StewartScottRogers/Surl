@@ -388,6 +388,49 @@ public sealed class Http3ProtocolServerTests
         Assert.AreEqual("200", client.Response(0).Status);
     }
 
+    // BL-2782 (ADR-0227 decision 1): a factory in ExtendedConnectHandlerFactories makes one handler for each connection, from that
+    // connection's exchange and authentication session, and the connection's SETTINGS then carry SETTINGS_ENABLE_CONNECT_PROTOCOL = 1 (RFC 9220 section 3).
+    [TestMethod]
+    public async Task ServeAsync_AnExtendedConnectHandlerFactory_IsAskedOncePerConnectionAndEnablesConnectProtocol()
+    {
+        var made = new List<(ExchangeContext Context, IHttpAuthenticationSession Session)>();
+        using var client = new Http3TestClient
+        {
+            ProtocolServerPolicy = new AnonymousAuthenticationPolicy(),
+            ExtendedConnectHandlerFactories =
+            [
+                (context, session) =>
+                {
+                    made.Add((context, session));
+                    return new UnitTestExtendedConnectHandler();
+                },
+            ],
+        };
+        await client.StartAsync(Token);
+
+        client.Send(0, client.Request("GET", "/file.txt"), fin: true);
+        await client.UntilAsync(() => client.HasEnded(0), Token);
+        var serverControl = client.StreamSent(Http3TestQuicClient.ServerControlStreamId).Data;
+
+        var (_, session) = Assert.ContainsSingle(made);
+        Assert.IsNotNull(session);
+        Assert.IsGreaterThanOrEqualTo(0, serverControl.AsSpan().IndexOf(new byte[] { 0x08, 0x01 }), "SETTINGS_ENABLE_CONNECT_PROTOCOL was not sent");
+        Assert.AreEqual("200", client.Response(0).Status);
+    }
+
+    private sealed class UnitTestExtendedConnectHandler : Surl.Http3.IHttp3ExtendedConnectHandler
+    {
+        public string Protocol => "websocket";
+
+        public ulong? BidirectionalStreamSignal => null;
+
+        public ulong? UnidirectionalStreamType => null;
+
+        public Task ServeSessionAsync(Surl.Http3.Http3ExtendedConnectSession session, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task ServeStreamWithoutSessionAsync(Surl.Http3.Http3SessionStream stream, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
     // A 1024-bit key keeps the client's Certificate, CertificateVerify and Finished inside one datagram.
     private static X509Certificate2 ClientCertificate()
     {

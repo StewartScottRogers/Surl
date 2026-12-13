@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Surl.Protocol.Ssh.UnitTests" />
+    <InternalsVisibleTo Include="Surl.Api.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

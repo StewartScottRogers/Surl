@@ -230,4 +230,15 @@ public sealed class ListenUrlTests
         Assert.IsTrue(overHttps.IsDnsOverHttps);
         Assert.AreNotEqual(plain, overHttps);
     }
+
+    [TestMethod]
+    public void OffersHttp2_NewListenUrl_IsFalseAndTakesPartInEquality()
+    {
+        var plain = new ListenUrl("wss", "127.0.0.1", 443);
+        var offering = plain with { OffersHttp2 = true };
+
+        Assert.IsFalse(plain.OffersHttp2);
+        Assert.IsTrue(offering.OffersHttp2);
+        Assert.AreNotEqual(plain, offering);
+    }
 }

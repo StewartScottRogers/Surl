@@ -76,6 +76,13 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
         this.cookies = cookies ?? [];
     }
 
+    /// <summary>
+    /// Makes the extended <c>CONNECT</c> handlers of one HTTP/3 connection (ADR-0086 decision 3, ADR-0227 decision 1) from the connection's
+    /// exchange and authentication session; <see langword="null"/> for none, which leaves every connection without a handler and every answer unchanged.
+    /// A handler holds per-connection state, so one is made for each connection. Composition hands in the WebSocket one (BL-2782).
+    /// </summary>
+    public IReadOnlyList<Func<ExchangeContext, IHttpAuthenticationSession, IHttp3ExtendedConnectHandler>>? ExtendedConnectHandlerFactories { get; init; }
+
     /// <summary>The scripted answers a test added (ADR-0201); <see langword="null"/> for none.</summary>
     public ScriptedHttpResponses? ScriptedResponses { get; init; }
 
@@ -184,7 +191,7 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
             DecryptedBytes = context.DecryptedBytes,
         };
         using var random = RandomNumberGenerator.Create();
-        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries, OtlpReceiver, Dpop, PrivacyPassIssuer, ObliviousGateway, PrivacyPassOrigin, WebDavState, ObliviousRelays, ClientHintHeaders, ClientHintVariants);
+        var application = new Http3ApplicationProtocol(contentStore, authenticationPolicy, cookies, context, ScriptedResponses, ResponseHeaders, OpenIdProvider, WebDav, EventStreams, ResumableUploads, CompressionDictionaries, OtlpReceiver, Dpop, PrivacyPassIssuer, ObliviousGateway, PrivacyPassOrigin, WebDavState, ObliviousRelays, ClientHintHeaders, ClientHintVariants, ExtendedConnectHandlerFactories);
 
         // Once HTTP/3 is served, cancelling the exchange is the HTTP/3 server's to answer, with
         // GOAWAY and CONNECTION_CLOSE H3_NO_ERROR, and the flow loop ends after it (ADR-0082

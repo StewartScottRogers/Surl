@@ -225,6 +225,35 @@ public sealed partial class SurlServerArgumentsTests
         Assert.ThrowsExactly<ArgumentException>(() => SurlServerArguments.ThrowIfMisused(options));
     }
 
+    // BL-2775 (ADR-0226 decision 12): one --accept-ch, --critical-ch and --vary each, after --add-header and before --seed.
+    [TestMethod]
+    public void Compose_ClientHintMembers_ComposeOneOptionEachInOrderBetweenAddHeaderAndSeed()
+    {
+        var options = ApiTestSeams.Options("http://127.0.0.1:0");
+        options.Seeds.Add("routes:clear");
+        options.ClientHintVariants.Add("/=F:v=a.html");
+        options.CriticalClientHints.Add("/=B");
+        options.AcceptClientHints.Add("/=A");
+        options.AcceptClientHints.Add("*=C");
+        options.ResponseHeaders.Add("*=X: y");
+
+        var text = string.Join(' ', SurlServerArguments.Compose(options));
+
+        StringAssert.Contains(text, "--add-header *=X: y --accept-ch /=A --accept-ch *=C --critical-ch /=B --vary /=F:v=a.html --seed routes:clear");
+    }
+
+    [TestMethod]
+    public void ThrowIfMisused_ANullClientHintItem_IsAnArgumentException()
+    {
+        foreach (var list in new Func<SurlServerOptions, IList<string>>[] { o => o.AcceptClientHints, o => o.CriticalClientHints, o => o.ClientHintVariants })
+        {
+            var options = ApiTestSeams.Options("http://127.0.0.1:0");
+            list(options).Add(null!);
+
+            Assert.ThrowsExactly<ArgumentException>(() => SurlServerArguments.ThrowIfMisused(options));
+        }
+    }
+
     [TestMethod]
     public void ThrowIfMisused_ANullWebSocketSubprotocol_IsAnArgumentException()
     {

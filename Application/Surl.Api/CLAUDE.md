@@ -126,11 +126,12 @@ measures it by name.
 - Response headers (BL-2619, ADR-0209): `SurlServerOptions.ResponseHeaders` is an `IList<string>`, each item a `--add-header`
   value (`*=Repr-Digest: sha-256=:AAAA:`) composed once per item after `--set-cookie` and before `--seed`; a null item is an
   `ArgumentException`, every other refusal is `surl`'s. `start_server` has no field for it: `--add-header` travels in `arguments`.
+- Client hints (BL-2775, ADR-0226 decision 12): `SurlServerOptions.AcceptClientHints`, `CriticalClientHints` and `ClientHintVariants` (each `IList<string>`, one `--accept-ch`, `--critical-ch` and `--vary` per item, in that order) are composed after `--add-header` and before `--seed`. A null item is an `ArgumentException`; every other refusal is `surl`'s exit 2. `start_server` takes the options in `arguments`, with no new field. Tests: `SurlServerTests.ClientHints.cs`, `SurlServerArgumentsTests.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
 - TCP forwarding (BL-2666, ADR-0051 Amendment 3): `SurlServerOptions.AllowTcpForwarding` (`bool`, `--allow-tcp-forwarding`, warns on start) and
   `SurlServerOptions.TcpForwardingDestinations` (`IReadOnlyList<string>`, one `--tcp-forwarding-destination` per item) make an SSH
   server a bastion to loopback or the listed destinations; composed after `--throwaway-hostkey`. A null item is an
   `ArgumentException`; a list without the switch, or a text that is not a destination, is `surl`'s own refusal. `start_server`
-  takes both in `arguments` and refuses a destination other than loopback unless `surl-mcp` was started with `--allow-non-loopback`.
+  takes both in `arguments` and refuses a destination other than loopback unless `surl-mcp` was started with `--allow-non-loopback`. Events are `SurlEventKind.SshForwardedChannel` (BL-2802; the record lives in `Surl.Protocol.Abstractions`). Test: `SurlServerTests.SshForwardingRelay.cs` drives the SSH test client of `Surl.Protocol.Ssh.UnitTests`, linked into `Surl.Api.UnitTests`, through the fake `sftp` listener to a real loopback echo listener.
 - OAuth 2.0 token endpoint (BL-2629, ADR-0211 decisions 3 and 7): `SurlServerOptions.OAuth2Clients` (`IList<SurlOAuth2Client>`, each
   `SurlOAuth2Client(Id, Secret)`, one `--oauth2-client id:secret` per item), `OAuth2TokenPath` (`--oauth2-token-path`),
   `OAuth2TokenLifetime` (`TimeSpan?`, whole seconds, `--oauth2-token-lifetime`) and `OAuth2AllowPlainHttp` (`--oauth2-allow-http`, a

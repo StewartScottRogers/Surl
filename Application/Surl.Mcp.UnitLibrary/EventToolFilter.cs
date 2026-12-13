@@ -131,6 +131,7 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
             typeof(PrivacyPassEvent),
             typeof(WebSocketOpenedEvent),
             typeof(WebSocketSubprotocolEvent),
+            typeof(SshForwardedChannelEvent),
         }
         .Select(type => KindNameOf(type.Name))
         .Order(StringComparer.Ordinal)

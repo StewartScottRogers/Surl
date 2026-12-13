@@ -64,6 +64,9 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
     /// <summary>The idle timeout <see cref="Http3ProtocolServer"/> is given.</summary>
     public TimeSpan IdleTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>The extended CONNECT handler factories <see cref="Http3ProtocolServer"/> is given; null gives it none.</summary>
+    public IReadOnlyList<Func<ExchangeContext, IHttpAuthenticationSession, Surl.Http3.IHttp3ExtendedConnectHandler>>? ExtendedConnectHandlerFactories { get; set; }
+
     /// <summary>The cookies <see cref="Http3ProtocolServer"/> is given to set; null gives it none.</summary>
     public IReadOnlyList<CookieDefinition>? Cookies { get; set; }
 
@@ -141,7 +144,7 @@ internal sealed class Http3TestClient(Func<byte[], byte[]>? editClientHello = nu
         if (ProtocolServerPolicy is { } policy)
         {
             Clock = Time;
-            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, Dpop = Dpop, WebDav = WebDav, WebDavState = WebDavState, EventStreams = EventStreams, OtlpReceiver = OtlpReceiver, PrivacyPassIssuer = PrivacyPassIssuer, PrivacyPassOrigin = PrivacyPassOrigin, ObliviousGateway = ObliviousGateway, ObliviousRelays = ObliviousRelays }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
+            Serving = new Http3ProtocolServer(store, policy, [SelfSignedCertificate()], Key, IdleTimeout, TrustsClientCertificateChain, Cookies) { ResponseHeaders = ResponseHeaders, CompressionDictionaries = CompressionDictionaries?.Invoke(store), OpenIdProvider = OpenIdProvider, Dpop = Dpop, WebDav = WebDav, WebDavState = WebDavState, EventStreams = EventStreams, OtlpReceiver = OtlpReceiver, PrivacyPassIssuer = PrivacyPassIssuer, PrivacyPassOrigin = PrivacyPassOrigin, ObliviousGateway = ObliviousGateway, ObliviousRelays = ObliviousRelays, ExtendedConnectHandlerFactories = ExtendedConnectHandlerFactories }.ServeAsync(WrapFlow?.Invoke(Flow) ?? Flow, context);
             return Serving;
         }
 

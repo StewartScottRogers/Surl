@@ -1,4 +1,4 @@
-namespace Surl.Protocol.Ssh;
+namespace Surl.Protocol.Abstractions;
 
 /// <summary>
 /// Where a <c>direct-tcpip</c> channel is in its life, as <see cref="SshForwardedChannelEvent"/> reports it.

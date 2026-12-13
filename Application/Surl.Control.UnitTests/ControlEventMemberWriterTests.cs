@@ -33,6 +33,7 @@ public sealed class ControlEventMemberWriterTests
         new PrivacyPassEvent(8, PrivacyPassAction.IssuanceRefused, "/privacy-pass/token-request", "AB", "unknown-key-id"),
         new WebSocketOpenedEvent(8, "wss", "alice", "2", "/chat", "v12.stomp"),
         new WebSocketSubprotocolEvent(8, "ws", "alice", WebSocketSubprotocolPhase.Negotiated, "v12.stomp", ["v12.stomp", "v11.stomp"], "subscribe", "1", "{}"),
+        new SshForwardedChannelEvent(8, "alice", "db.test:5432", SshForwardedChannelPhase.Closed) { Originator = "192.0.2.9:5555", BytesToOrigin = 3, BytesFromOrigin = 4, ClosedBy = SshForwardedChannelEnd.Client },
     ];
 
     private static IEnumerable<Type> ExportedEventTypes() =>

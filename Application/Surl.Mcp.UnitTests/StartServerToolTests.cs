@@ -136,7 +136,7 @@ public sealed class StartServerToolTests
         StringAssert.StartsWith(sent, "HTTP/1.1 401");
         StringAssert.Contains(sent, "WWW-Authenticate: DPoP");
     }
-// BL-2769 (ADR-0225 decision 6): --ws-subprotocol travels in start_server's arguments, and get_exchanges shows the 101 naming it.
+    // BL-2769 (ADR-0225 decision 6): --ws-subprotocol travels in start_server's arguments, and get_exchanges shows the 101 naming it.
     [TestMethod]
     public async Task StartServer_WsSubprotocolInArguments_GetExchangesShowsTheUpgradeNamingIt()
     {
@@ -162,6 +162,43 @@ public sealed class StartServerToolTests
         StringAssert.StartsWith(sent, "HTTP/1.1 101");
         StringAssert.Contains(sent, "Sec-WebSocket-Protocol: graphql-transport-ws");
     }
+    // BL-2782 (ADR-0227 decision 3): --ws-extended-connect h2 travels in start_server's arguments; a client speaking HTTP/2 prior knowledge
+    // (RFC 9113's preface, then RFC 8441 section 5's extended CONNECT with literal HPACK fields) opens a WebSocket, and get_exchanges shows
+    // the server's SETTINGS_ENABLE_CONNECT_PROTOCOL and the opened WebSocket event.
+    [TestMethod]
+    public async Task StartServer_WsExtendedConnectH2InArguments_GetExchangesShowsTheWebSocketOpenedOverHttp2()
+    {
+        static byte[] Frame(byte type, byte flags, byte[] payload) =>
+            [0, (byte)(payload.Length >> 8), (byte)payload.Length, type, flags, 0, 0, 0, 1, .. payload];
+        static byte[] Literal(string name, string value) =>
+            [0, (byte)name.Length, .. Encoding.ASCII.GetBytes(name), (byte)value.Length, .. Encoding.ASCII.GetBytes(value)];
+        var headers = new[]
+        {
+            ("method", "CONNECT"), ("protocol", "websocket"), ("scheme", "http"), ("path", "/"), ("authority", "127.0.0.1"), ("version", "13"),
+        }.SelectMany(field => field.Item1 == "version" ? Literal("sec-websocket-version", field.Item2) : Literal(":" + field.Item1, field.Item2)).ToArray();
+        var connection = new FakeConnection([
+            .. Encoding.ASCII.GetBytes("PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"), 0, 0, 0, 4, 0, 0, 0, 0, 0, .. Frame(1, 4, headers)]);
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "ws://127.0.0.1:0" },
+            arguments = new[] { "--allow-anonymous", "--ws-echo", "--ws-extended-connect", "h2" },
+        });
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+        var events = await McpTestHost.CallAsync(host.GetEvents, """{"server_id": "s1", "kinds": ["web_socket_opened"]}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        Assert.IsFalse(sent.StartsWith("HTTP/1.1", StringComparison.Ordinal), sent);
+        StringAssert.Contains(events.StructuredContent!.Value.GetRawText(), "\"http_version\":\"2\"");
+    }
+
     // BL-2682 (ADR-0215 decision 7): the --ohttp-* options travel in start_server's arguments (a seed is not a path so it is not refused),
     // and get_exchanges shows the message/ohttp-res answer to a sealed request. A relay to a non-loopback gateway needs no second check
     // (Amendment 4): the start is accepted and the origin connector's loopback-only rule refuses the connection when a request comes.
@@ -270,6 +307,36 @@ public sealed class StartServerToolTests
             .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
             .Select(chunk => chunk.GetProperty("data").GetString()));
         StringAssert.Contains(sent, "Cache-Status: surl; hit");
+    }
+
+    // BL-2775 (ADR-0226 decision 12): --accept-ch and --vary travel in start_server's arguments.
+    [TestMethod]
+    public async Task StartServer_AcceptChAndVaryInArguments_GetExchangesShowsAcceptChAndTheMobileFile()
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            "GET / HTTP/1.1\r\nHost: x\r\nSec-CH-UA-Mobile: ?1\r\nConnection: close\r\n\r\n"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            files = new { index_html = "desktop page", mobile_html = "mobile page" },
+            arguments = new[]
+            {
+                "--allow-anonymous", "--accept-ch", "/=Sec-CH-UA-Mobile", "--vary", "/=Sec-CH-UA-Mobile:?1=mobile.html",
+            },
+        }).Replace("index_html", "index.html", StringComparison.Ordinal).Replace("mobile_html", "mobile.html", StringComparison.Ordinal);
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.Contains(sent, "Accept-CH: Sec-CH-UA-Mobile");
+        StringAssert.Contains(sent, "mobile page");
     }
 
     // BL-2760: a gRPC-Web call to a grpc:// server started through start_server is answered with gRPC-Web frames (the built-in

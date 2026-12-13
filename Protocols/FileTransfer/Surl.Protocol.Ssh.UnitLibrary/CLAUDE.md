@@ -46,7 +46,7 @@ subsystem) are the glossary's, section "SSH, SCP and SFTP".
   reason 1, a failed connect or a chosen `error` fault reason 2, past ten channels reason 4, a
   malformed open `DISCONNECT` 2. `delay`/`drop`/`error` faults ask at the command stage (scheme `ssh`,
   command `direct-tcpip`, path `<host>:<port>`) after the allow check and before the connect. Each
-  open, close and refusal is an `SshForwardedChannelEvent`. Without an `SshTcpForwarding` every
+  open, close and refusal is an `SshForwardedChannelEvent` (a record of `Surl.Protocol.Abstractions`, so the hosts can name its kind, BL-2802). Without an `SshTcpForwarding` every
   `direct-tcpip` is refused with reason 1. The allow and room checks answer on the message loop; the
   fault and the connect run off it (BL-2794, RFC 4254 section 7.2), so one slow open never stalls the
   connection's other channels. A pending open holds a place toward the ten, and the channel number is

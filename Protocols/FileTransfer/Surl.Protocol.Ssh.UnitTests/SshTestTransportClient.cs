@@ -82,6 +82,18 @@ internal sealed class SshTestTransportClient
     {
         var context = Context(timeProvider, cancellationToken, limits, Log);
         var serving = server.ServeAsync(Connection, configureContext is null ? context : configureContext(context));
+        await RunFirstKeyExchangeAsync();
+
+        return serving;
+    }
+
+    /// <summary>
+    /// Runs the first key exchange against a server that is already serving <see cref="Connection"/>,
+    /// as when <see cref="Connection"/> was handed to a listener (the server's host key must be
+    /// <see cref="SshTestKeys.Rsa2048"/>).
+    /// </summary>
+    public async Task RunFirstKeyExchangeAsync()
+    {
         using var client = NewKeyExchangeClient(strict: true, extensionInfo);
         Connection.Send(client.InboundBytes());
         CollectionAssert.AreEqual(Ascii(ServerLine), await ReadServerAsync(ServerLine.Length));
@@ -97,8 +109,6 @@ internal sealed class SshTestTransportClient
         var (sharedSecret, exchangeHash) = client.CheckKeyExchange(packets, HostKeyBlob);
         sessionIdentifier = exchangeHash;
         UseKeys(client, sharedSecret, exchangeHash);
-
-        return serving;
     }
 
     /// <summary>

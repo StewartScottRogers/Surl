@@ -20,7 +20,8 @@ What it holds:
   `VmSocketFamilyUnavailable`, `VmSocketServiceNotRegistered` and `VmSocketEndpointInvalid`. `OnlyTransport` (a `ListenTransport?`: `Connections`, `Datagrams`,
   or `null` for every listener its scheme's servers take) names the one listener a listen URL
   binds, so one `dns` listen URL serves UDP alone beside another serving TCP (ADR-0092,
-  Amendment 1; BL-1036).
+  Amendment 1; BL-1036). `OffersHttp2` (a `bool`, `false` by default) marks a `wss` listen URL that offers ALPN `h2` before `http/1.1` (`--ws-extended-connect h2`, ADR-0227 decision 3; BL-2782).
+
 - The transports a protocol server receives: `IConnection` (stream-oriented) and
   `IDatagramFlow` (TFTP, and HTTP/3 over QUIC).
 - The protocol server contracts: `IProtocolServer`, `IConnectionProtocolServer` and

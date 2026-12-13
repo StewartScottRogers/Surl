@@ -1,6 +1,4 @@
-using Surl.Protocol.Abstractions;
-
-namespace Surl.Protocol.Ssh;
+namespace Surl.Protocol.Abstractions;
 
 /// <summary>
 /// What a <see cref="SshForwardedChannelEvent"/> says of itself: scheme <c>ssh</c>, command
