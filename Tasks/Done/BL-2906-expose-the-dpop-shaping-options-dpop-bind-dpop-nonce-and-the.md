@@ -8,7 +8,7 @@ depends-on: [BL-2885]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2906 — Expose the DPoP shaping options (--dpop-bind, --dpop-nonce and the rest) to Surl.Api
 
@@ -31,3 +31,4 @@ ADR-0223 decision 8 names the members; BL-2885 added the command-line options an
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. SurlServerOptions has DpopBind, DpopNonce, DpopNonceLifetimeSeconds, DpopIatWindowSeconds, DpopAlgorithms and DpopSeed, composed as the --dpop-* options
