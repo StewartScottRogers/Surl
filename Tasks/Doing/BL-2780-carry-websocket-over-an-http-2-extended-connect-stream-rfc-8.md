@@ -42,3 +42,4 @@ ADR-0227 decisions 1, 2 and 4: `Surl.Protocol.Ws` gains references to `Surl.Http
 
 - 2026-12-11: Created.
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
+- 2026-12-12: Backlog -> Doing.
