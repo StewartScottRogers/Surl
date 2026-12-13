@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Ws.UnitTests/WsHttp2Tests.cs, Protocols/Http/Surl.Protocol.Ws.UnitLibrary]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2911 — Make WsHttp2Tests.ShutdownDuringTheSession_EndsItWithNoMoreWritten deterministic
 
@@ -39,3 +39,4 @@ Cause: a race in the test, not in production. The test cancelled only the exchan
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The HTTP/2 shutdown test now models a real shutdown (ShutdownToken set); the race was in the test

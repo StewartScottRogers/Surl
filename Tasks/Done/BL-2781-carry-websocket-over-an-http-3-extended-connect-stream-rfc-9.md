@@ -8,7 +8,7 @@ depends-on: [BL-2780, BL-2880]
 touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2781 — Carry WebSocket over an HTTP/3 extended CONNECT stream (RFC 9220)
 
@@ -42,3 +42,4 @@ Done (BL-2781): `WebSocketHttp3ExtendedConnectHandler` (public), `Http3StreamWeb
 - 2026-12-11: Created.
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. WebSocket opens over an HTTP/3 extended CONNECT stream (RFC 9220) through WebSocketHttp3ExtendedConnectHandler
