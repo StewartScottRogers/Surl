@@ -76,7 +76,17 @@ public sealed class CompressionDictionaryCodingTests
         var withDictionary = BrotliCompoundDictionaryDecoder.Decode(body.AsSpan(36), Page.Length, Dictionary);
         Assert.AreEqual(DecompressionOutcome.Decompressed, withDictionary.Outcome, withDictionary.Reason);
         CollectionAssert.AreEqual(Page, withDictionary.Output);
-        var withoutDictionary = BrotliCompoundDictionaryDecoder.Decode(body.AsSpan(36), Page.Length);
-        CollectionAssert.AreEqual(Page, withoutDictionary.Output);
+    }
+
+    [TestMethod]
+    public void Encode_Dcb_IsSmallerThanTheQualityOneBclBodyForAFileSharingTextWithTheDictionary()
+    {
+        var hash = SHA256.HashData(Dictionary);
+        var buffer = new byte[System.IO.Compression.BrotliEncoder.GetMaxCompressedLength(Page.Length)];
+        System.IO.Compression.BrotliEncoder.TryCompress(Page, buffer, out var bclLength, 1, 22);
+
+        var body = CompressionDictionaryCoding.Encode("dcb", Dictionary, hash, Page);
+
+        Assert.IsLessThan(bclLength, body.Length - 36, "The dictionary did not make the stream smaller.");
     }
 }

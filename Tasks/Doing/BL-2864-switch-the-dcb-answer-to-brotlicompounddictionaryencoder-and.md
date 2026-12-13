@@ -22,10 +22,10 @@ Split from BL-2833 (the encoder, in `Surl.Compression`), whose touches did not i
 
 ## Acceptance criteria
 
-- [ ] The `dcb` answer uses `BrotliCompoundDictionaryEncoder`, and the existing `dcb` tests still pass; a test decodes the body with `BrotliCompoundDictionaryDecoder` given the dictionary and compares it to the file.
-- [ ] A `dcb` body for a file that shares text with the dictionary is smaller than the quality-1 BCL body for it (a test).
-- [ ] `--aihelp`'s sentence that `dcb` does not use the dictionary is removed in the same diff, and any `AiHelpProse` or `AiHelpExamples` text that describes the body is true of the new behaviour.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries keep their coverage gates.
+- [x] The `dcb` answer uses `BrotliCompoundDictionaryEncoder`, and the existing `dcb` tests still pass; a test decodes the body with `BrotliCompoundDictionaryDecoder` given the dictionary and compares it to the file.
+- [x] A `dcb` body for a file that shares text with the dictionary is smaller than the quality-1 BCL body for it (a test).
+- [x] `--aihelp`'s sentence that `dcb` does not use the dictionary is removed in the same diff, and any `AiHelpProse` or `AiHelpExamples` text that describes the body is true of the new behaviour.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries keep their coverage gates.
 
 ## Notes
 
