@@ -8,7 +8,7 @@ depends-on: [BL-2778]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests, Application/Surl.Api, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests, Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2880 — Add WebSocketOpenedEvent (HTTP version) to the event stream
 
@@ -34,3 +34,4 @@ WebSocketOpenedEvent(ExchangeId, Scheme, Account, HttpVersion, Path, Subprotocol
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. WebSocketOpenedEvent (HttpVersion, Path, Subprotocol, Account) reaches Surl.Api, Surl.Mcp and the control endpoint
