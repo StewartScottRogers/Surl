@@ -37,3 +37,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 - 2026-12-11: Created.
 - 2026-12-12: Amended by BL-2772 (ADR-0226): argument names and defaults are in decision 12.
+- 2026-12-12: Backlog -> Doing.
