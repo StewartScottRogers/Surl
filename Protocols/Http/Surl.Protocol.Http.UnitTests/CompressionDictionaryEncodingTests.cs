@@ -140,11 +140,32 @@ public sealed class CompressionDictionaryEncodingTests
     }
 
     [TestMethod]
-    public async Task AnswerAsync_Head_GetsVaryAndNoCoding()
+    [DataRow("dcz")]
+    [DataRow("dcb")]
+    public async Task AnswerAsync_HeadOfACodedFile_GetsTheGetsHeadAndNoBody(string coding)
     {
-        var answer = await AnswerAsync("HEAD", "/pages/page.html", [("Accept-Encoding", "dcz"), ("Available-Dictionary", DictionaryHash)]);
+        var fields = new[] { ("Accept-Encoding", coding), ("Available-Dictionary", DictionaryHash) };
+
+        var head = await AnswerAsync("HEAD", "/pages/page.html", fields);
+        var get = await AnswerAsync("GET", "/pages/page.html", fields);
+
+        Assert.AreSame(HttpAnswerBody.None, head.Body);
+        Assert.IsNull(head.HeadSource);
+        CollectionAssert.AreEqual(get.Fields.ToArray(), head.Fields.ToArray());
+        Assert.AreEqual(coding, Field(head, "Content-Encoding"));
+        Assert.AreEqual(Body(get).Length.ToString(System.Globalization.CultureInfo.InvariantCulture), Field(head, "Content-Length"));
+        Assert.AreEqual("\"tag-" + coding + "\"", Field(head, "ETag"));
+        Assert.AreEqual("Accept-Encoding, Available-Dictionary", Field(head, "Vary"));
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_HeadWithNoCodingOffered_GetsVaryAndTheFilesOwnHead()
+    {
+        var answer = await AnswerAsync("HEAD", "/pages/page.html", [("Accept-Encoding", "gzip"), ("Available-Dictionary", DictionaryHash)]);
 
         Assert.IsNull(Field(answer, "Content-Encoding"));
+        Assert.AreEqual("\"tag\"", Field(answer, "ETag"));
+        Assert.AreEqual(Page.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), Field(answer, "Content-Length"));
         Assert.AreEqual("Accept-Encoding, Available-Dictionary", Field(answer, "Vary"));
     }
 
@@ -232,8 +253,9 @@ public sealed class CompressionDictionaryEncodingTests
             new("Content-Length", served.ByteCount.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             .. extraAnswerFields ?? [],
         ];
-        HttpAnswerBody body = method == "GET" ? new HttpAnswerBody.ContentFile(store, mapping, served) : HttpAnswerBody.None;
-        var inner = new FixedHandler(new HttpAnswer(HttpStatus.Ok, fields, body, false, false));
+        var file = new HttpAnswerBody.ContentFile(store, mapping, served);
+        HttpAnswerBody body = method == "GET" ? file : HttpAnswerBody.None;
+        var inner = new FixedHandler(new HttpAnswer(HttpStatus.Ok, fields, body, false, false, HeadSource: method == "HEAD" ? file : null));
 
         return await Handler(inner, dictionaryPath, store).AnswerAsync(Request(method, target, requestFields), TestContext.CancellationToken);
     }

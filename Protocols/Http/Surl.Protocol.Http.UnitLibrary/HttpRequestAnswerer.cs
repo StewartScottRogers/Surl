@@ -446,7 +446,9 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
         var answerStatus = range is null ? HttpStatus.Ok : PartialContent;
         context.Log.Note($"{request.Method} {request.Target}: {answerStatus.Code}, {servedRange.ByteCount} bytes of {mapping.Location}");
 
-        return new HttpAnswer(answerStatus, AddChallenges(fields, challenges), body, IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced);
+        var headSource = request.Method == "HEAD" ? new HttpAnswerBody.ContentFile(contentStore, mapping, servedRange) : null;
+
+        return new HttpAnswer(answerStatus, AddChallenges(fields, challenges), body, IsRefusal: false, LeavesRequestBodyUnread: request.Body.IsAnnounced, HeadSource: headSource);
     }
 
     // The range a GET's Range asks for, when its If-Range (if any) is sent once and is the

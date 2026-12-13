@@ -138,6 +138,76 @@ public sealed class CompressionDictionaryServingTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_Http1HeadDczOffered_CarriesTheGetsHeadAndNoBody()
+    {
+        var get = await ServeHttp1Async("GET");
+        var head = await ServeHttp1Async("HEAD");
+
+        var getHeadEnd = Encoding.Latin1.GetString(get).IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4;
+        Assert.AreEqual(head.Length, Encoding.Latin1.GetString(head).IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4);
+        var headText = Encoding.Latin1.GetString(head);
+        StringAssert.Contains(headText, "Content-Encoding: dcz\r\n", StringComparison.Ordinal);
+        StringAssert.Contains(headText, $"Content-Length: {get.Length - getHeadEnd}\r\n", StringComparison.Ordinal);
+        StringAssert.Contains(headText, "ETag: \"", StringComparison.Ordinal);
+        StringAssert.Contains(headText, "-dcz\"\r\n", StringComparison.Ordinal);
+        StringAssert.Contains(headText, "Vary: Accept-Encoding, Available-Dictionary\r\n", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http2HeadDczOffered_CarriesTheGetsHeadAndNoBody()
+    {
+        var client = new Http2TestClient();
+        var request = Http2TestClient.Concat(
+            Http2TestClient.Start(),
+            client.Headers(1, Http2TestClient.RequestFields("HEAD", "/page.html", ("accept-encoding", "dcz"), ("available-dictionary", DictionaryHash)), true),
+            client.Get(3, "/page.html", true, ("accept-encoding", "dcz"), ("available-dictionary", DictionaryHash)));
+        var connection = new InMemoryConnection(RecordedFixture.Whole(request));
+
+        await PagesServer().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        var responses = Http2TestClient.Responses(connection.WrittenBytes);
+        var head = responses[1];
+        var get = responses[3];
+        Assert.IsEmpty(head.Body);
+        Assert.AreEqual("dcz", head.Fields.Single(field => field.Name == "content-encoding").Value);
+        Assert.AreEqual(get.Body.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), head.Fields.Single(field => field.Name == "content-length").Value);
+        Assert.AreEqual(get.Fields.Single(field => field.Name == "etag").Value, head.Fields.Single(field => field.Name == "etag").Value);
+        Assert.AreEqual("accept-encoding, available-dictionary", head.Fields.Single(field => field.Name == "vary").Value.ToLowerInvariant());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_Http3HeadDcbOffered_CarriesTheGetsHeadAndNoBody()
+    {
+        using var client = new Http3TestClient
+        {
+            ProtocolServerPolicy = new AnonymousAuthenticationPolicy(),
+            CompressionDictionaries = store => PagesRules(store),
+        };
+        await client.StartAsync(TestContext.CancellationToken, fileSystem: PagesFileSystem());
+
+        client.Send(0, client.Request("GET", "/page.html", ("accept-encoding", "dcb"), ("available-dictionary", DictionaryHash)), fin: true);
+        client.Send(4, client.Request("HEAD", "/page.html", ("accept-encoding", "dcb"), ("available-dictionary", DictionaryHash)), fin: true);
+        await client.UntilAsync(() => client.HasEnded(0) && client.HasEnded(4), TestContext.CancellationToken);
+
+        var get = client.Response(0);
+        var head = client.Response(4);
+        Assert.IsEmpty(head.Body);
+        Assert.IsTrue(head.RegularFields.Contains("content-encoding: dcb"));
+        Assert.IsTrue(head.RegularFields.Contains($"content-length: {get.Body.Count}"));
+        Assert.IsTrue(head.RegularFields.Contains("vary: Accept-Encoding, Available-Dictionary"));
+    }
+
+    private async Task<byte[]> ServeHttp1Async(string method)
+    {
+        var request = $"{method} /page.html HTTP/1.1\r\nHost: 127.0.0.1:18050\r\nAccept-Encoding: dcz\r\nAvailable-Dictionary: {DictionaryHash}\r\n\r\n";
+        var connection = new InMemoryConnection(RecordedFixture.Whole(Ascii(request)));
+
+        await PagesServer().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+
+        return connection.WrittenBytes;
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ADictionaryAnswerAndAMiss_AreRecordedWithTheirPathsCodingsReasonsAndSizes()
     {
         var store = new ContentStore(Root, PagesFileSystem(), ContentExposureOptions.ServeEverythingInsideTheRoot);

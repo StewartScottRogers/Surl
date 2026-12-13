@@ -22,10 +22,12 @@ BL-2670 gave a `HEAD` `Vary` only (ADR-0214 Amendment 2, decision 3): `Compressi
 
 ## Acceptance criteria
 
-- [ ] A `HEAD` with the same request fields as a `dcz` or `dcb` `GET` carries that `GET`'s `Content-Encoding`, `Content-Length`, `ETag` and `Vary` and no body, over HTTP/1.1, HTTP/2 and HTTP/3 (tests).
-- [ ] The library stays at 100% line and branch coverage and `dotnet build -warnaserror` is clean.
+- [x] A `HEAD` with the same request fields as a `dcz` or `dcb` `GET` carries that `GET`'s `Content-Encoding`, `Content-Length`, `ETag` and `Vary` and no body, over HTTP/1.1, HTTP/2 and HTTP/3 (tests).
+- [x] The library stays at 100% line and branch coverage and `dotnet build -warnaserror` is clean.
 
 ## Notes
+
+HttpAnswer.HeadSource (HttpServing) carries the whole file of a HEAD answer; CompressionDictionaryHandler encodes it as for a GET and drops the body. ADR-0214 Amendment 4. Measured: Surl.Protocol.Http.UnitLibrary and Surl.HttpServing.UnitLibrary 100% line and branch, 0 failing members.
 
 ## Log
 
