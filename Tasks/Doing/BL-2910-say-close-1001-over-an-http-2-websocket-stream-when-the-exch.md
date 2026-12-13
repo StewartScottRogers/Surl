@@ -33,3 +33,4 @@ BL-2780 carries WebSocket over HTTP/2 through Http2StreamWebSocketTransport, who
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
