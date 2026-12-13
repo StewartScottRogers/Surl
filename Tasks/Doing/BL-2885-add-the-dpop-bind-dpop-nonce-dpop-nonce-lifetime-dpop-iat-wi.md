@@ -31,3 +31,4 @@ BL-2889 handed over: also test `use_dpop_nonce` end to end (first request asked 
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
