@@ -1,0 +1,32 @@
+---
+id: BL-2910
+title: Say CLOSE 1001 over an HTTP/2 WebSocket stream when the exchange reaches its idle timeout or maximum duration
+priority: Low
+assignee: Claude
+pipeline: feature
+depends-on: [BL-2780]
+touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
+requirement: none
+created: 2026-12-12
+completed:
+---
+# BL-2910 — Say CLOSE 1001 over an HTTP/2 WebSocket stream when the exchange reaches its idle timeout or maximum duration
+
+## Goal
+
+A WebSocket on an HTTP/2 extended CONNECT stream whose exchange reaches its idle timeout or maximum duration is told CLOSE 1001, as an HTTP/1.1 one is, instead of having its writes cut off.
+
+## Context
+
+BL-2780 carries WebSocket over HTTP/2 through Http2StreamWebSocketTransport, whose writes Surl.Http2 cuts off once the exchange is cancelled, so WebSocketExchange.SayGoodbyeAtALimitAsync writes nothing. Http2RequestStream.TryWriteFarewellDataAsync is the farewell write (one DATA frame ending the stream on its own deadline, ADR-0116 amendment 1). Oracle: specification (ADR-0227, ADR-0059 decision 3, RFC 6455 section 7.4).
+
+## Acceptance criteria
+
+- [ ] An HTTP/2 WebSocket session cancelled for the idle timeout or maximum duration gets a CLOSE 1001 in one DATA frame ending the stream (a test).
+- [ ] A session cancelled at shutdown gets nothing more written (a test), and the library stays at 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-12: Created.

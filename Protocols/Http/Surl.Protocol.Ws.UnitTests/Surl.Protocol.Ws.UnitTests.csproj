@@ -12,6 +12,14 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
+  <!-- The HTTP/2 test client Surl.Http2.UnitTests owns: client frames encoded, the server's decoded (RFC 8441 tests). -->
+  <ItemGroup>
+    <Compile Include="..\Surl.Http2.UnitTests\Http2TestBytes.cs" Link="Http2TestBytes.cs" />
+    <Compile Include="..\Surl.Http2.UnitTests\Http2TestClient.cs" Link="Http2TestClient.cs" />
+    <Compile Include="..\Surl.Http2.UnitTests\Http2TestResponse.cs" Link="Http2TestResponse.cs" />
+    <Compile Include="..\Surl.Http2.UnitTests\Http2TestStream.cs" Link="Http2TestStream.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Surl.Protocol.Ws.UnitLibrary\Surl.Protocol.Ws.UnitLibrary.csproj" />
   </ItemGroup>

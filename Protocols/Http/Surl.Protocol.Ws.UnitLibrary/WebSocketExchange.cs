@@ -92,10 +92,9 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
         [WebSocketFrameReadOutcome.CloseCodeNotAllowed] = "a client CLOSE carries a code not allowed on the wire",
     };
 
-    private readonly IConnection connection;
+    private readonly IWebSocketTransport connection;
     private readonly ExchangeContext context;
     private readonly ContentStore contentStore;
-    private readonly WebSocketLingeringClose lingeringClose;
     private readonly WebSocketFrameReader frameReader;
     private readonly WebSocketMessageReassembler reassembler;
     private readonly CancellationTokenSource readCancellation;
@@ -129,19 +128,16 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     /// <summary>
     /// Creates the exchange that follows one <c>101</c>.
     /// </summary>
-    /// <param name="connection">Where frames are written.</param>
-    /// <param name="reader">The reader that read the upgrade request, through which frames are read, so bytes it already buffered come first.</param>
+    /// <param name="transport">What frames are read from and written to: an HTTP/1.1 connection after the <c>101</c>, or an HTTP/2 stream.</param>
     /// <param name="context">The exchange: its clock, limits, log and cancellation.</param>
     /// <param name="contentStore">Where the served file or directory is read.</param>
-    /// <param name="lingeringClose">The connection's lingering close.</param>
-    public WebSocketExchange(IConnection connection, HttpConnectionReader reader, ExchangeContext context, ContentStore contentStore, WebSocketLingeringClose lingeringClose)
+    public WebSocketExchange(IWebSocketTransport transport, ExchangeContext context, ContentStore contentStore)
     {
-        this.connection = connection;
+        connection = transport;
         this.context = context;
         this.contentStore = contentStore;
-        this.lingeringClose = lingeringClose;
         var maxMessageBytes = context.Limits.MaxMessageBytes;
-        frameReader = new WebSocketFrameReader(reader.ReadAsync, maxMessageBytes == 0 ? 0 : maxMessageBytes + MaxClientFrameHeaderBytes);
+        frameReader = new WebSocketFrameReader(transport.ReadAsync, maxMessageBytes == 0 ? 0 : maxMessageBytes + MaxClientFrameHeaderBytes);
         reassembler = new WebSocketMessageReassembler(maxMessageBytes);
         readCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
         writeCancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
@@ -574,7 +570,7 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
         await StopReadingAsync();
         if (closed)
         {
-            await lingeringClose.LingerAsync(context.CancellationToken);
+            await connection.LingerAsync(context.CancellationToken);
         }
     }
 
@@ -605,7 +601,7 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
         context.Log.Note("Closing with 1001: the exchange reached its idle timeout or maximum duration");
         if (await TryWriteGoingAwayCloseAsync())
         {
-            await lingeringClose.LingerAsync(context.ShutdownToken);
+            await connection.LingerAsync(context.ShutdownToken);
         }
     }
 

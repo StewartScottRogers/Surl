@@ -1,4 +1,5 @@
 using Surl.Content;
+using Surl.Http2;
 using Surl.HttpMessage;
 using Surl.Protocol.Abstractions;
 using Surl.WebSocket;
@@ -70,6 +71,12 @@ public sealed class WsProtocolServer : IConnectionProtocolServer, IExchangeBytes
 
     private readonly bool requiresSubprotocol;
 
+    private const string Http2OverTlsApplicationProtocol = "h2";
+
+    private static readonly TimeSpan MaxTimerDelay = TimeSpan.FromMilliseconds(uint.MaxValue - 1.0);
+
+    private readonly bool servesHttp2;
+
     /// <summary>
     /// Creates a WebSocket server that upgrades requests for paths in
     /// <paramref name="contentStore"/> that <paramref name="authenticationPolicy"/> lets in
@@ -113,6 +120,24 @@ public sealed class WsProtocolServer : IConnectionProtocolServer, IExchangeBytes
     /// <param name="subprotocols">The subprotocols served; empty for none.</param>
     /// <param name="requiresSubprotocol">Whether an upgrade whose offer names none served is refused <c>400</c> (<c>--ws-subprotocol-required</c>).</param>
     public WsProtocolServer(ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, bool echoesMessages, WebSocketSubprotocolSet subprotocols, bool requiresSubprotocol)
+        : this(contentStore, authenticationPolicy, echoesMessages, subprotocols, requiresSubprotocol, servesHttp2: false)
+    {
+    }
+
+    /// <summary>
+    /// Creates a WebSocket server that, when <paramref name="servesHttp2"/> is set, also serves a connection that is HTTP/2:
+    /// one whose first bytes are the client preface (prior knowledge, on <c>ws</c>), or, over TLS, whose agreed ALPN
+    /// protocol is <c>h2</c> (<c>wss</c>). Its <c>SETTINGS</c> then carry <c>SETTINGS_ENABLE_CONNECT_PROTOCOL</c> and a
+    /// WebSocket opens by extended <c>CONNECT</c> with <c>:protocol</c> <c>websocket</c> (RFC 8441; ADR-0227). Without it
+    /// the server is byte for byte what it was: no preface is looked for. <c>Upgrade: h2c</c> is never served.
+    /// </summary>
+    /// <param name="contentStore">The content store every request path is looked up in when the server does not echo.</param>
+    /// <param name="authenticationPolicy">Judges every upgrade request.</param>
+    /// <param name="echoesMessages">Whether an upgrade that chooses no subprotocol echoes client messages instead of sending its path.</param>
+    /// <param name="subprotocols">The subprotocols served; empty for none.</param>
+    /// <param name="requiresSubprotocol">Whether an upgrade whose offer names none served is refused <c>400</c>.</param>
+    /// <param name="servesHttp2">Whether an HTTP/2 connection is served (<c>--ws-extended-connect h2</c>).</param>
+    public WsProtocolServer(ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, bool echoesMessages, WebSocketSubprotocolSet subprotocols, bool requiresSubprotocol, bool servesHttp2)
     {
         ArgumentNullException.ThrowIfNull(contentStore);
         ArgumentNullException.ThrowIfNull(authenticationPolicy);
@@ -123,6 +148,7 @@ public sealed class WsProtocolServer : IConnectionProtocolServer, IExchangeBytes
         this.echoesMessages = echoesMessages;
         this.subprotocols = subprotocols;
         this.requiresSubprotocol = requiresSubprotocol;
+        this.servesHttp2 = servesHttp2;
     }
 
     /// <summary>
@@ -139,7 +165,7 @@ public sealed class WsProtocolServer : IConnectionProtocolServer, IExchangeBytes
     /// <param name="context">The exchange the redactor is for.</param>
     /// <returns>A redactor used by that exchange alone.</returns>
     public IReceivedBytesRedactor CreateRedactor(ExchangeRedactionContext context) =>
-        new WebSocketUpgradeHeadBytesRedactor();
+        servesHttp2 ? new WebSocketConnectionBytesRedactor() : new WebSocketUpgradeHeadBytesRedactor();
 
     /// <summary>
     /// Answers every upgrade request on <paramref name="connection"/> until the client closes
@@ -153,6 +179,29 @@ public sealed class WsProtocolServer : IConnectionProtocolServer, IExchangeBytes
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(context);
 
+        if (servesHttp2 && connection.TlsSession is not { ApplicationProtocol: not Http2OverTlsApplicationProtocol })
+        {
+            var preface = new Http2ConnectionPreface();
+            if (!await ReadPrefaceWithinFirstHeadTimeLeftAsync(preface, connection, context))
+            {
+                return;
+            }
+
+            if (preface.IsComplete)
+            {
+                await ServeHttp2Async(connection, context, preface.BytesReadAfterPreface);
+
+                return;
+            }
+
+            connection = new PrefacedConnection(connection, preface.BytesRead);
+        }
+
+        await ServeHttp1Async(connection, context);
+    }
+
+    private async Task ServeHttp1Async(IConnection connection, ExchangeContext context)
+    {
         var reader = new HttpConnectionReader(connection, context.Limits.MaxRequestHeadBytes);
         var authenticationSession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
         var responder = new WebSocketUpgradeResponder(connection, reader, context, contentStore, authenticationSession, echoesMessages, subprotocols, requiresSubprotocol);
@@ -166,6 +215,39 @@ public sealed class WsProtocolServer : IConnectionProtocolServer, IExchangeBytes
             keepsConnectionOpen = result.Head is { } head
                 ? await responder.AnswerUpgradeRequestAsync(head)
                 : await responder.AnswerHeadNotReadAsync(result.Outcome);
+        }
+    }
+
+    // RFC 8441: the connection's SETTINGS carry SETTINGS_ENABLE_CONNECT_PROTOCOL because it is given the one handler.
+    private async Task ServeHttp2Async(IConnection connection, ExchangeContext context, ReadOnlyMemory<byte> bytesReadAfterPreface)
+    {
+        var authenticationSession = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
+        var policy = new WebSocketHandshakePolicy(context, contentStore, echoesMessages, subprotocols, requiresSubprotocol);
+        var handler = new WebSocketHttp2Connection(context, contentStore, authenticationSession, policy);
+        await new Http2ConnectionServer(handler, context, new PrefacedConnection(connection, bytesReadAfterPreface), [handler]).ServeAsync();
+    }
+
+    // The preface has what is left of the first head clock (ADR-0006, amendment 6), as the HTTP/1.1 head read after a
+    // mismatch does, so the two share that one clock. False when it ran out: the connection closes with no bytes
+    // (ADR-0081, decision 5), as one that sent no byte of its head does.
+    private static async Task<bool> ReadPrefaceWithinFirstHeadTimeLeftAsync(Http2ConnectionPreface preface, IConnection connection, ExchangeContext context)
+    {
+        var headTime = context.GetFirstHeadTimeLeft();
+        using var headTimeout = new CancellationTokenSource(headTime > MaxTimerDelay ? Timeout.InfiniteTimeSpan : headTime, context.TimeProvider);
+        using var headTimeoutOrExchange = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
+        try
+        {
+            await preface.ReadAsync(connection, headTimeoutOrExchange.Token);
+
+            return true;
+        }
+        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+        {
+            context.Log.Note(preface.BytesRead.IsEmpty
+                ? $"No request head was read: {HttpRequestHeadReadOutcome.HeadTimedOutBeforeAnyByte}; closed with no bytes."
+                : $"The {preface.BytesRead.Length} bytes read are the start of the HTTP/2 connection preface, which was not complete within the head timeout; closed with no bytes.");
+
+            return false;
         }
     }
 }

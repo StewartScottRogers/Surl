@@ -24,15 +24,15 @@ Oracle: specification (ADR-0210): RFC 8441 section 5 and RFC 6455 section 5 (fra
 
 ## Acceptance criteria
 
-- [ ] An HTTP/2 extended CONNECT for `/` with `--ws-echo` on gets `200`, and a masked text frame sent on the stream comes back unmasked (a test).
-- [ ] Two WebSockets on two streams of one connection are served independently (a test).
-- [ ] A subprotocol offered in `sec-websocket-protocol` is chosen and named in the `200` (a test).
-- [ ] A missing or wrong `sec-websocket-version` gets the answer ADR-0227 names (a test).
-- [ ] The event stream shows the WebSocket opened over HTTP/2 (a test).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
-- [ ] A request that fails a row of ADR-0227 decision 2's table gets exactly that row's answer (one test per row), and a `sec-websocket-key` is ignored with no `sec-websocket-accept` in the `200` (tests).
-- [ ] An HTTP/1.1 `Upgrade` on the same `ws` listener still gets `101` after the preface check (a test).
-- [ ] A client `RST_STREAM` `CANCEL` ends the session with no `CLOSE`, and the server's orderly close ends the stream with END_STREAM (tests).
+- [x] An HTTP/2 extended CONNECT for `/` with `--ws-echo` on gets `200`, and a masked text frame sent on the stream comes back unmasked (a test).
+- [x] Two WebSockets on two streams of one connection are served independently (a test).
+- [x] A subprotocol offered in `sec-websocket-protocol` is chosen and named in the `200` (a test).
+- [x] A missing or wrong `sec-websocket-version` gets the answer ADR-0227 names (a test).
+- [x] The event stream shows the WebSocket opened over HTTP/2 (a test).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] A request that fails a row of ADR-0227 decision 2's table gets exactly that row's answer (one test per row), and a `sec-websocket-key` is ignored with no `sec-websocket-accept` in the `200` (tests).
+- [x] An HTTP/1.1 `Upgrade` on the same `ws` listener still gets `101` after the preface check (a test).
+- [x] A client `RST_STREAM` `CANCEL` ends the session with no `CLOSE`, and the server's orderly close ends the stream with END_STREAM (tests).
 
 ## Notes
 
@@ -43,3 +43,4 @@ ADR-0227 decisions 1, 2 and 4: `Surl.Protocol.Ws` gains references to `Surl.Http
 - 2026-12-11: Created.
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Delivered in `Surl.Protocol.Ws.UnitLibrary`: `WsProtocolServer`'s `servesHttp2` flag, `WebSocketHttp2Connection` (decision 2's table over the `Surl.Http2` extended-CONNECT seam), one session body over `IWebSocketTransport` (HTTP/1.1 connection or HTTP/2 stream), `WebSocketOpenedEvent` published for HTTP/1.1 (`1.1`) and HTTP/2 (`2`). Library at 100% line and branch, worst CRAP 8. Not done here, as the task says: composition's ALPN offer and the option (BL-2881, BL-2782). A session cancelled at an idle timeout or maximum duration over HTTP/2 ends with the stream's writes cut off rather than a `CLOSE` 1001 farewell; filed as BL-2910.
