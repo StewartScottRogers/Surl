@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Console.UnitTests/CommandLineRunnerAiHelpTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2907 — Fail, not hang, when an --aihelp example's server start is refused
 
@@ -37,3 +37,4 @@ Added WaitForListenerOrFailAsync to the test harness: Task.WhenAny(listener, run
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Console aihelp example harness fails at once with exit code and stderr on a refused start, and at a 60 s deadline otherwise
