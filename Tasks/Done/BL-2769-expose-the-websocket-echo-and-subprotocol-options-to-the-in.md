@@ -8,7 +8,7 @@ depends-on: [BL-2768]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.WebSocket.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2769 — Expose the WebSocket echo and subprotocol options to the in-process hosts
 
@@ -36,3 +36,4 @@ ADR-0225 decision 6: the members are `WebSocketEcho` (bool), `WebSocketSubprotoc
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. SurlServerOptions.WebSocketEcho, WebSocketSubprotocols and RequireWebSocketSubprotocol compose --ws-echo, --ws-subprotocol and --ws-subprotocol-required for Surl.Api and Surl.Mcp
