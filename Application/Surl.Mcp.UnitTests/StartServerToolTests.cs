@@ -378,6 +378,22 @@ public sealed class StartServerToolTests
             new[] { $"masque://127.0.0.1:{FakeListenerFactory.BoundPort}/" }, Strings(server, "bound_urls"));
     }
 
+    // BL-2714 (ADR-0219 decision 7): the WireGuard peer starts by listen URL, with its keys in arguments, and the start log names its public key.
+    [TestMethod]
+    public async Task StartServer_AWireGuardListenUrlWithASeededPeer_StartsAndTheLogNamesThePublicKey()
+    {
+        await using var host = new McpTestHost(areExtensionsTurnedOn: true);
+
+        var started = await McpTestHost.CallAsync(
+            host.StartServer,
+            """{"listen_urls": ["wireguard://127.0.0.1:0/"], "arguments": ["--wireguard-seed", "1", "--wireguard-peer", "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=,10.77.0.2"]}""",
+            TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var logLines = Strings(started.StructuredContent!.Value, "log_lines");
+        Assert.Contains("wireguard public key: IvSguqMp/P05ynBFGMSD4pCO7ztM3Cy3LRIFI1zP/Cs=", logLines);
+    }
+
     // BL-2797: the MASQUE addresses travel in arguments, and StartServerSafetyCheck needs no rule for them.
     [TestMethod]
     public async Task StartServer_MasqueAddressesInArguments_StartsWithoutAnySafetyRule()

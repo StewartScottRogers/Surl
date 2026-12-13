@@ -422,6 +422,9 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// </summary>
     public string? BoundNamedPipe { get; private init; }
 
+    /// <summary>The WireGuard peer's public key, base64 of 32 bytes (ADR-0219 decision 7), for the test's initiator: the key of <see cref="SurlServerOptions.WireGuardPrivateKey"/> or the one made at start; <see langword="null"/> without a <c>wireguard</c> listen URL.</summary>
+    public string? WireGuardPublicKey => composedServing.WireGuardPublicKey;
+
     /// <summary>
     /// The Hyper-V socket or vsock the server listens on, in <see cref="SurlServerOptions.VmSocket"/>'s grammar with a vsock
     /// port <c>*</c> replaced by the port the system chose and a Hyper-V service in GUID form (ADR-0218, decision 8), or
@@ -485,8 +488,8 @@ public sealed partial class SurlServer : IAsyncDisposable
         var timeProvider = options.TimeProvider;
         var areExtensionsTurnedOn = options.AreExtensionsTurnedOn ?? ExtendedProtocolServers.AreTurnedOn(host.EnvironmentVariables);
         var custom = CustomProtocolServers.Of(options);
-        var readStartFile = ObliviousHttpArguments.ReadStartFileWithKey(options, PrivacyPassArguments.ReadStartFileWithKeys(
-            options, ObliviousDohArguments.ReadStartFileWithKey(options, OAuth2OpenIdArguments.ReadStartFileWithSigningKey(options, host.ReadStartFile))));
+        var readStartFile = WireGuardArguments.ReadStartFileWithKeys(options, ObliviousHttpArguments.ReadStartFileWithKey(options, PrivacyPassArguments.ReadStartFileWithKeys(
+            options, ObliviousDohArguments.ReadStartFileWithKey(options, OAuth2OpenIdArguments.ReadStartFileWithSigningKey(options, host.ReadStartFile)))));
         var commandLine = SurlServerArguments.Parse(
             options, SurlServerComposition.ComposeExtendedSchemes(areExtensionsTurnedOn, null, timeProvider), readStartFile, custom);
         if (McpStdioComposition.IsAsked(commandLine))

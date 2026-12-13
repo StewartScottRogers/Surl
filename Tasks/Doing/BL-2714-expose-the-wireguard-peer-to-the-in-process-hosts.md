@@ -24,11 +24,11 @@ A key held in memory is passed through `ApiTestSeams.StartFiles`, as other key f
 
 ## Acceptance criteria
 
-- [ ] The members exist with XML doc comments, each composed as its option, and a private key is never written to `Log` (tests in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.WireGuard.cs` handshakes with a test initiator through the fake listener and fetches a file over HTTP inside the tunnel.
-- [ ] A test in `StartServerToolTests.cs` starts the peer through `start_server`, and the start log shows the public key line ADR-0219 decides.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the members.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] The members exist with XML doc comments, each composed as its option, and a private key is never written to `Log` (tests in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.WireGuard.cs` handshakes with a test initiator through the fake listener and fetches a file over HTTP inside the tunnel.
+- [x] A test in `StartServerToolTests.cs` starts the peer through `start_server`, and the start log shows the public key line ADR-0219 decides.
+- [x] `Application/Surl.Api/CLAUDE.md` names the members.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
 

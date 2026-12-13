@@ -42,6 +42,9 @@ public sealed class ComposedServing : IAsyncDisposable
     /// <summary>The WireGuard peer (BL-2713): listen URLs whose host is its tunnel address bind inside the tunnel, others through the socket factory; <see langword="null"/> without a <c>wireguard</c> listen URL.</summary>
     internal WireGuardTunnelComposition? WireGuard { get; init; }
 
+    /// <summary>The WireGuard peer's public key, base64 of 32 bytes (BL-2714), whether it was read from a key file or made at start; <see langword="null"/> without a <c>wireguard</c> listen URL.</summary>
+    public string? WireGuardPublicKey => WireGuard is null ? null : Convert.ToBase64String(WireGuard.Tunnel.Server.PublicKey);
+
     internal ComposedServing(
         SurlCommandLine commandLine,
         SurlServerCompositionSeams seams,

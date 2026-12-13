@@ -199,6 +199,41 @@ public sealed class SurlServerOptions
     public bool OhttpRelayInsecure { get; set; }
 
     /// <summary>
+    /// The WireGuard peer's private key, base64 of 32 bytes (<c>--wireguard-private-key</c>, ADR-0219 decision 7), held in memory: Surl.Api writes no file
+    /// and the key is never written to <see cref="Log"/>, an event or any exception text. <see langword="null"/>, the default, makes a key at start;
+    /// <see cref="SurlServer.WireGuardPublicKey"/> and the <c>wireguard public key:</c> status line then name its public key. An empty value is an
+    /// <see cref="ArgumentException"/>; a key <c>surl</c> would refuse refuses the start naming only the in-memory file. Needs a <c>wireguard</c> listen URL.
+    /// </summary>
+    public string? WireGuardPrivateKey { get; set; }
+
+    /// <summary>
+    /// The clients the WireGuard peer allows (<c>--wireguard-peer</c>, with <c>--wireguard-preshared-key</c> for a client that has one), at most 64.
+    /// None by default; <c>surl</c> refuses a peer without one unless <see cref="WireGuardAcceptAnyPeer"/> is on. May not hold null.
+    /// </summary>
+    public IList<SurlWireGuardPeer> WireGuardPeers { get; } = [];
+
+    /// <summary>
+    /// The peer's own tunnel address (<c>--wireguard-address</c>), where a listen URL of that host binds inside the tunnel; <see langword="null"/>, the
+    /// default, is <c>10.77.0.1</c>. An empty value is an <see cref="ArgumentException"/>; <c>surl</c> refuses a loopback or other unusable address.
+    /// </summary>
+    public string? WireGuardAddress { get; set; }
+
+    /// <summary>The tunnel MTU (<c>--wireguard-mtu</c>), 576 to 1500; <see langword="null"/>, the default, is 1420. <c>surl</c> refuses a value outside the range.</summary>
+    public int? WireGuardMtu { get; set; }
+
+    /// <summary>
+    /// Whether any client key opens a tunnel (<c>--wireguard-accept-any-peer</c>); a security loosening that warns. The peer does not serve it yet, so
+    /// <c>surl</c> refuses the start. <see langword="false"/>, the default, lists each client in <see cref="WireGuardPeers"/>.
+    /// </summary>
+    public bool WireGuardAcceptAnyPeer { get; set; }
+
+    /// <summary>
+    /// Makes the peer's generated key, ephemeral keys, sender indexes and cookie secrets repeatable (<c>--wireguard-seed</c>, ADR-0219 decision 8), from 0 to
+    /// 2^63-1; a security loosening that warns on <see cref="Log"/>, since a seeded key is guessable. <see langword="null"/> is the default.
+    /// </summary>
+    public long? WireGuardSeed { get; set; }
+
+    /// <summary>
     /// The compression dictionaries the HTTP server serves (<c>--compression-dictionary</c>, ADR-0214 decision 9), one option each, at
     /// most 16: the file at a dictionary's path is answered with <c>Use-As-Dictionary</c>, and a request that fits its match and names
     /// its SHA-256 in <c>Available-Dictionary</c> is answered <c>dcz</c> or <c>dcb</c> when <c>Accept-Encoding</c> offers it (RFC 9842).

@@ -201,6 +201,7 @@ public sealed class WireGuardTunnelCompositionTests
         Assert.AreEqual(80, listenUrls.Single(url => url.Host == "10.77.0.1").BoundPort);
         Assert.AreEqual(FakeListenerFactory.BoundPort, listenUrls.Single(url => url.Scheme == "http" && url.Host == "127.0.0.1").BoundPort);
         StringAssert.Contains(log.ToString(), "wireguard public key: " + Convert.ToBase64String(serving.Servers.OfType<WireGuardProtocolServer>().Single().PublicKey));
+        Assert.AreEqual(Convert.ToBase64String(serving.Servers.OfType<WireGuardProtocolServer>().Single().PublicKey), serving.WireGuardPublicKey);
     }
 
     [TestMethod]

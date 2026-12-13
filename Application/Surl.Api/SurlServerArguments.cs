@@ -49,6 +49,7 @@ internal static class SurlServerArguments
         MasqueArguments.ThrowIfMisused(options);
         PrivacyPassArguments.ThrowIfMisused(options);
         ObliviousHttpArguments.ThrowIfMisused(options);
+        WireGuardArguments.ThrowIfMisused(options);
         ThrowIfOtlpMisused(options);
         ResumableUploadArguments.ThrowIfMisused(options);
         CompressionDictionaryArguments.ThrowIfMisused(options);
@@ -236,6 +237,7 @@ internal static class SurlServerArguments
         MasqueArguments.Add(arguments, options);
         PrivacyPassArguments.Add(arguments, options);
         ObliviousHttpArguments.Add(arguments, options);
+        WireGuardArguments.Add(arguments, options);
         CompressionDictionaryArguments.Add(arguments, options);
         AddValue(arguments, options.ControlListenUrl, "--control");
         AddValue(arguments, options.ControlTokenFile, "--control-token-file");
