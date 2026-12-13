@@ -31,3 +31,4 @@ BL-2725 (e985461d5) built draft resumable uploads, interop version 6, in `HttpRe
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
