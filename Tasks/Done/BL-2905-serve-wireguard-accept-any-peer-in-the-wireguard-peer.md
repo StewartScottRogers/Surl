@@ -8,7 +8,7 @@ depends-on: [BL-2713]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests, Application/Surl.Composition.UnitLibrary/WireGuardTunnelComposition.cs, Application/Surl.Composition.UnitTests/WireGuardTunnelCompositionTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2905 — Serve --wireguard-accept-any-peer in the WireGuard peer
 
@@ -35,3 +35,4 @@ BL-2905: `WireGuardProtocolServer.AcceptsAnyPeer` (init) and `WireGuardTunnel`'s
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. --wireguard-accept-any-peer is served: an unlisted client handshakes with no preshared key, the tunnel learns its inner address, the warning is written from info up, and the refusal is gone
