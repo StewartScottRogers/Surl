@@ -22,6 +22,10 @@ public sealed class UpstreamCurlNegotiatesAWebSocketSubprotocolWithSurlTests
     // CURLE_HTTP_RETURNED_ERROR: curl ends a WebSocket transfer whose answer is not 101 with it.
     private const int HttpReturnedError = 22;
 
+    // Run-LibcurlWebSocketScript.cs exits 4, printing "Inconclusive: ...", when no libcurl is pinned
+    // for this platform, as on Linux and macOS, whose static builds carry no shared library.
+    private const int NoPinnedLibcurlForThisPlatform = 4;
+
     private static readonly string[] ServedNames = ["--ws-subprotocol", "v12.stomp", "--ws-subprotocol", "graphql-transport-ws"];
 
     private readonly List<string> files = [];
@@ -103,6 +107,11 @@ public sealed class UpstreamCurlNegotiatesAWebSocketSubprotocolWithSurlTests
         var run = await RunLibcurlScriptAsync(
             "--header", "Sec-WebSocket-Protocol: graphql-transport-ws", surl.UrlOf(string.Empty),
             "send:TEXT:{\"type\":\"connection_init\"}", "recv");
+
+        if (run.ExitCode == NoPinnedLibcurlForThisPlatform)
+        {
+            Assert.Inconclusive(run.StandardError.Trim());
+        }
 
         Assert.AreEqual(0, run.ExitCode, run.StandardError + surl.Log);
         StringAssert.Contains(run.StandardOutput, "perform: CURLcode 0 (No error)");
