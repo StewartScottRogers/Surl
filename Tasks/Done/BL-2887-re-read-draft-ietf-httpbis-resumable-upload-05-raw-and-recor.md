@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2887 — Re-read draft-ietf-httpbis-resumable-upload-05 raw and record a ?1 creation as ADR-0221 says
 
@@ -34,3 +34,4 @@ Raw draft SHA-256 DF9A63EC...4E3A, recorded in ADR-0221 Amendment 3 with the sec
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A ?1 PUT cut part way is recorded as a resumable draft upload; draft -05 re-read raw, ADR-0221 Amendment 3
