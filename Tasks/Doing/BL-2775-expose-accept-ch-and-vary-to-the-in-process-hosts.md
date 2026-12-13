@@ -22,11 +22,11 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The members exist with XML doc comments, each composed as its option, once per item in order, after `ResponseHeaders` and before `Seeds` (a null item is an `ArgumentException`) (tests in `SurlServerArgumentsTests.cs`).
-- [ ] A test in `SurlServerTests.ClientHints.cs` fetches `/` through the fake listener with and without `Sec-CH-UA-Mobile: ?1` and gets the two files, each with `Vary`.
-- [ ] A test in `StartServerToolTests.cs` (no `start_server` field is added; the options ride in `arguments`) starts with the options in `arguments`, and `get_exchanges` shows `Accept-CH` and the mobile file served.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the members.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] The members exist with XML doc comments, each composed as its option, once per item in order, after `ResponseHeaders` and before `Seeds` (a null item is an `ArgumentException`) (tests in `SurlServerArgumentsTests.cs`).
+- [x] A test in `SurlServerTests.ClientHints.cs` fetches `/` through the fake listener with and without `Sec-CH-UA-Mobile: ?1` and gets the two files, each with `Vary`.
+- [x] A test in `StartServerToolTests.cs` (no `start_server` field is added; the options ride in `arguments`) starts with the options in `arguments`, and `get_exchanges` shows `Accept-CH` and the mobile file served.
+- [x] `Application/Surl.Api/CLAUDE.md` names the members.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
 
