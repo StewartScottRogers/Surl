@@ -32,3 +32,4 @@ Split from BL-2833 (the encoder, in `Surl.Compression`), whose touches did not i
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
