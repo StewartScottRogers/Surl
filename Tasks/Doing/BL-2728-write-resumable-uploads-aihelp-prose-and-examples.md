@@ -28,11 +28,13 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The prose names the opt-in, both protocols, the staging rule, the error answers and the fault.
-- [ ] One example creates, appends and completes a tus upload with upstream curl's requests.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The prose names the opt-in, both protocols, the staging rule, the error answers and the fault.
+- [x] One example creates, appends and completes a tus upload with upstream curl's requests.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
+
+Added one http About paragraph (opt-in, both protocols, staging, 409/412/460/415/404, lifetime and limits, the after-received-bytes fault, uploads store) and two http examples (tus create+append; fault then HEAD).
 
 ## Log
 
