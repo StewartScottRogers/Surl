@@ -376,6 +376,18 @@ public sealed class ComposedProtocolServices(
     public IReadOnlyList<ResponseHeaderDefinition> ResponseHeaders { get; init; } = [];
 
     /// <summary>
+    /// Gets the <c>--accept-ch</c> and <c>--critical-ch</c> advertisements, which the HTTP server and the HTTP/3 server share
+    /// (ADR-0226); <see langword="null"/>, the default, when neither was given.
+    /// </summary>
+    public Surl.Protocol.Http.ClientHintHeaderRules? ClientHintHeaders { get; init; }
+
+    /// <summary>
+    /// Gets the <c>--vary</c> rules, which the HTTP server and the HTTP/3 server share (ADR-0226); <see langword="null"/>,
+    /// the default, when none was given.
+    /// </summary>
+    public Surl.Protocol.Http.ClientHintVariantRules? ClientHintVariants { get; init; }
+
+    /// <summary>
     /// Gets the instance's one OpenID provider (ADR-0211), which the HTTP server and the HTTP/3 server share, as they share
     /// the scripted answers; <see langword="null"/>, the default, when no <c>--oauth2-client</c> was given.
     /// </summary>

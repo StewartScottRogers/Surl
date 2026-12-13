@@ -22,12 +22,14 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] `ClientHintOptionTests` covers the valid forms, repeats, and each refusal (a malformed item, a name that is not a token, a `--critical-ch` hint no `--accept-ch` names, `Authorization` and `Cookie` as a `--vary` field, a file with `..`, a backslash or CR/LF/NUL, the 64 and 32 limits), with exit codes and texts.
-- [ ] With the options, the composed HTTP servers answer by the rules. Without them, nothing changes, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
-- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
+- [x] `ClientHintOptionTests` covers the valid forms, repeats, and each refusal (a malformed item, a name that is not a token, a `--critical-ch` hint no `--accept-ch` names, `Authorization` and `Cookie` as a `--vary` field, a file with `..`, a backslash or CR/LF/NUL, the 64 and 32 limits), with exit codes and texts.
+- [x] With the options, the composed HTTP servers answer by the rules. Without them, nothing changes, and `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says so.
+- [x] `AiHelpFactsTests` and `AiHelpTextTests` pass, and `Application/Surl.Cli.UnitLibrary/CLAUDE.md` lists the options.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and both libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+Built in Surl.Cli (ClientHintOptionReader, ConfiguredClientHintHeader and ConfiguredClientHintVariant, three option rows in category http with arguments <hints> and <variant>, shortened so --help http keeps its column) and Surl.Composition (ClientHintHeaders and ClientHintVariants on ComposedProtocolServices, null without the options). Measured 2026-12-12: Surl.Cli.UnitLibrary 100 line, 100 branch; Surl.Composition.UnitLibrary 100, 100. --aihelp prose and examples are BL-2776 (facts are generated and pass).
 
 ## Log
 

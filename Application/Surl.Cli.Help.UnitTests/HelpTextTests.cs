@@ -419,6 +419,7 @@ public sealed class HelpTextTests
         AssertOutput(
             answer,
             Row(38, "    --abstract-unix-socket <name>", "Listen on an abstract socket (Linux)"),
+            Row(38, "    --accept-ch <hints>", "Advertise client hints (repeatable)"),
             Row(38, "    --add-header <field>", "Add a response field (repeatable)"),
             Row(38, "    --aihelp <topic>", "Markdown help for AI agents"),
             Row(38, "    --allow-anonymous", "Accept most logins or none (warns)"),
@@ -438,6 +439,7 @@ public sealed class HelpTextTests
             Row(38, "-K, --config <file>", "Read options from a file (repeatable)"),
             Row(38, "    --control <listen URL>", "Serve the test control endpoint"),
             Row(38, "    --control-token-file <file>", "Bearer token file for --control"),
+            Row(38, "    --critical-ch <hints>", "Mark hints critical (repeatable)"),
             Row(38, "    --directory <directory>", "Data directory, else in memory"),
             Row(38, "    --dns-transport <list>", "DNS transports to serve"),
             Row(38, "    --dpop-alg <name>", "Allowed DPoP signature (repeatable)"),
@@ -564,6 +566,7 @@ public sealed class HelpTextTests
             Row(38, "-u, --user <user:password>", "Add an account (repeatable)"),
             Row(38, "    --user-file <file>", "Read accounts from a file"),
             Row(38, "    --user-ldap <ldap-url>[;...]", "Check logins against LDAP"),
+            Row(38, "    --vary <variant>", "Serve a file by a field (repeatable)"),
             Row(38, "-v, --verbose", "Log every exchange event"),
             Row(38, "-V, --version", "Show version number and quit"),
             Row(38, "    --vm-socket <endpoint>", "Listen on a Hyper-V socket or vsock"),
@@ -812,11 +815,13 @@ public sealed class HelpTextTests
         AssertOutput(
             HelpText.Answer("http"),
             "http: HTTP and HTTPS protocol",
+            Row(41, "    --accept-ch <hints>", "Advertise client hints (repeatable)"),
             Row(41, "    --add-header <field>", "Add a response field (repeatable)"),
             Row(41, "    --allow-anonymous", "Accept most logins or none (warns)"),
             Row(41, "    --allow-plaintext-auth", "Accept passwords in clear (warns)"),
             Row(41, "    --auth <methods>", "Authentication methods accepted"),
             Row(41, "    --compression-dictionary <path>", "Serve a dictionary (repeatable)"),
+            Row(41, "    --critical-ch <hints>", "Mark hints critical (repeatable)"),
             Row(41, "    --directory <directory>", "Data directory, else in memory"),
             Row(41, "    --dpop-alg <name>", "Allowed DPoP signature (repeatable)"),
             Row(41, "    --dpop-bind <jkt>", "Bind DPoP tokens to a key (repeatable)"),
@@ -863,6 +868,7 @@ public sealed class HelpTextTests
             Row(41, "    --sse <path>=<file>", "Serve a file as events (repeatable)"),
             Row(41, "-u, --user <user:password>", "Add an account (repeatable)"),
             Row(41, "    --user-file <file>", "Read accounts from a file"),
+            Row(41, "    --vary <variant>", "Serve a file by a field (repeatable)"),
             Row(41, "    --webdav", "Answer WebDAV PROPFIND (warns)"));
 
     [TestMethod]

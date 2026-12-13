@@ -397,6 +397,23 @@ public sealed record SurlCommandLine
     public IReadOnlyList<ConfiguredResponseHeader> ResponseHeaders { get; init; } = [];
 
     /// <summary>
+    /// The items from every <c>--accept-ch</c>, in command-line order, at most 64 (ADR-0226 decision 1). None by default.
+    /// <c>Surl.Composition</c> hands them to the HTTP and HTTP/3 servers.
+    /// </summary>
+    public IReadOnlyList<ConfiguredClientHintHeader> AcceptClientHints { get; init; } = [];
+
+    /// <summary>
+    /// The items from every <c>--critical-ch</c>, in command-line order, at most 64, each hint also in an <see cref="AcceptClientHints"/>
+    /// item with the same pattern (ADR-0226 decisions 1 and 4). None by default.
+    /// </summary>
+    public IReadOnlyList<ConfiguredClientHintHeader> CriticalClientHints { get; init; } = [];
+
+    /// <summary>
+    /// The rules from every <c>--vary</c>, in command-line order, at most 64 (ADR-0226 decisions 1 and 6). None by default.
+    /// </summary>
+    public IReadOnlyList<ConfiguredClientHintVariant> ClientHintVariants { get; init; } = [];
+
+    /// <summary>
     /// The streams from every <c>--sse</c>, in command-line order, at most 64 (ADR-0220 decision 11). None by default.
     /// <c>Surl.Composition</c> reads each file at start and hands the streams to the HTTP and HTTP/3 servers.
     /// </summary>
