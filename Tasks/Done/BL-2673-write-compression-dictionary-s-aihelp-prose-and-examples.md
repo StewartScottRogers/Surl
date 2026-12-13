@@ -8,7 +8,7 @@ depends-on: [BL-2671]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Http.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2673 — Write --compression-dictionary's --aihelp prose and examples
 
@@ -40,3 +40,4 @@ The full prose and two more examples live in the new `compression` topic (`AiHel
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Compression topic documents --compression-dictionary with four examples; http points to it; fast suite green
