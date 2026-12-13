@@ -22,8 +22,8 @@ BL-2725 (e985461d5) proved creation, offset, resume, completion, cancel and the 
 
 ## Acceptance criteria
 
-- [ ] Tests over HTTP/3 in `Surl.Protocol.Http.UnitTests` prove creation with the `104` ahead of the `201`, a resumed append, completion stored in the content store, and a `409` on a wrong offset.
-- [ ] Any fault found is fixed, with the coverage of each library changed measured at 100% line and branch.
+- [x] Tests over HTTP/3 in `Surl.Protocol.Http.UnitTests` prove creation with the `104` ahead of the `201`, a resumed append, completion stored in the content store, and a `409` on a wrong offset.
+- [x] Any fault found is fixed, with the coverage of each library changed measured at 100% line and branch.
 
 ## Notes
 
