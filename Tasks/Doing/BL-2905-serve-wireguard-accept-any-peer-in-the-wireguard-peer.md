@@ -32,3 +32,4 @@ ADR-0219 decision 3. BL-2713 composed the peer from `--wireguard-peer` clients o
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
