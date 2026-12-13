@@ -22,8 +22,8 @@ ADR-0223 decision 8 names the members; BL-2885 added the command-line options an
 
 ## Acceptance criteria
 
-- [ ] Each member exists with an XML doc comment and is composed as its option, with a test in `SurlServerArgumentsTests.cs`.
-- [ ] `Application/Surl.Api/CLAUDE.md` names the members, `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
+- [x] Each member exists with an XML doc comment and is composed as its option, with a test in `SurlServerArgumentsTests.cs`.
+- [x] `Application/Surl.Api/CLAUDE.md` names the members, `dotnet build -warnaserror` is clean, the fast tests pass, and `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
 

@@ -588,6 +588,33 @@ public sealed class SurlServerOptions
     public bool DpopRequired { get; set; }
 
     /// <summary>
+    /// The key thumbprints a DPoP-bound token may be proven with (<c>--dpop-bind</c>, once each, RFC 7638; ADR-0223): 43 characters of base64url, at most 16.
+    /// Empty by default, so any key proves a token. May not hold null; <c>surl</c> refuses a malformed thumbprint, or any without <see cref="DpopRequired"/>.
+    /// </summary>
+    public IList<string> DpopBind { get; } = [];
+
+    /// <summary>
+    /// Whether the server demands a DPoP server nonce (<c>--dpop-nonce</c>): a proof without the current nonce is refused with <c>use_dpop_nonce</c> and a fresh one.
+    /// <see langword="false"/>, the default, asks for none. Needs <see cref="DpopRequired"/>; <c>surl</c> refuses the start without it.
+    /// </summary>
+    public bool DpopNonce { get; set; }
+
+    /// <summary>The seconds a DPoP nonce stays current (<c>--dpop-nonce-lifetime</c>), 1 to 86400; <see langword="null"/>, the default, is 300. Needs <see cref="DpopNonce"/>; <c>surl</c> refuses any other value.</summary>
+    public int? DpopNonceLifetimeSeconds { get; set; }
+
+    /// <summary>The seconds a proof's <c>iat</c> may differ from the server's clock (<c>--dpop-iat-window</c>), 1 to 3600; <see langword="null"/> keeps the default. Needs <see cref="DpopRequired"/>; <c>surl</c> refuses any other value.</summary>
+    public int? DpopIatWindowSeconds { get; set; }
+
+    /// <summary>
+    /// The signature algorithms a proof may use (<c>--dpop-alg</c>, once each): <c>ES256</c>, <c>PS256</c> or <c>RS256</c>, upper case. Empty by default, which allows all three.
+    /// May not hold null; <c>surl</c> refuses any other name, or any without <see cref="DpopRequired"/>.
+    /// </summary>
+    public IList<string> DpopAlgorithms { get; } = [];
+
+    /// <summary>Makes the DPoP nonces repeatable (<c>--dpop-seed</c>, warns); <see langword="null"/>, the default, makes them unpredictable. Needs <see cref="DpopNonce"/>; <c>surl</c> refuses it otherwise.</summary>
+    public long? DpopSeed { get; set; }
+
+    /// <summary>
     /// The ids of the public OAuth 2.0 clients, which hold no secret and use the authorization code grant with PKCE or the
     /// device grant (<c>--oauth2-public-client</c>, once each, in order; ADR-0211 decision 4). None by default; giving one
     /// turns the OpenID Connect endpoints on. An id <c>surl</c> would refuse (empty, over 128 characters, a duplicate) refuses
