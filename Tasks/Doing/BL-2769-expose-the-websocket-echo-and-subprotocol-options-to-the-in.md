@@ -35,3 +35,4 @@ ADR-0225 decision 6: the members are `WebSocketEcho` (bool), `WebSocketSubprotoc
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
