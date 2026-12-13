@@ -30,3 +30,4 @@ BL-2725 (e985461d5) proved creation, offset, resume, completion, cancel and the 
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
