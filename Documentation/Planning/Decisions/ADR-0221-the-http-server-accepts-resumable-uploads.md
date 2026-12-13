@@ -348,3 +348,32 @@ quoted only where short). It settles the points the Oracle section marked unveri
   (a `PUT` is stored by ADR-0133); the optimistic recording of decision 6 is not built. A creation `?0` has the body, if any, staged as
   the upload's first bytes, and `Upload-Length`, when given, is kept; without it the length is unknown
   (`ResumableUploadState.UnknownLength`) and `Upload-Complete: ?1` alone finishes the upload. A creation path ending in `/` is `400`.
+
+## Amendment 2 (2026-12-12, BL-2815): the four tus extensions decision 13 left out are built
+
+Decided by Claude under Stewart's delegation. Read from https://tus.io/protocols/resumable-upload (the extension sections of the
+same names) on 2026-12-11. Decisions 6, 7 and 13 are amended: `Tus-Extension` now reads
+`creation,creation-with-upload,creation-defer-length,expiration,termination,checksum,concatenation` and `OPTIONS` also sends
+`Tus-Checksum-Algorithm: sha1`. Each extension is advertised because it is built.
+
+- **creation-with-upload.** A creation `POST` may carry a body of `application/offset+octet-stream` (any other type is `415`;
+  replacing decision 6's "a body is `400`"). The body is the upload's first bytes, appended as a `PATCH` at offset 0 would
+  be: `201` with `Location`, `Upload-Expires` and `Upload-Offset`; a body reaching `Upload-Length` stores the file before the
+  `201`. A body that is refused (past the length `413`, the staging limit `507`, the store's refusal at completion) leaves no
+  upload behind (`cancelled`). A zero-length or final creation with a body is `400`.
+- **creation-defer-length.** `Upload-Defer-Length: 1` in place of `Upload-Length` (anything else, or both, is `400`) makes an
+  upload of unknown length (`ResumableUploadState.UnknownLength`). `HEAD` sends `Upload-Defer-Length: 1` and no `Upload-Length`
+  until a `PATCH` carrying `Upload-Length` sets it; the length is then fixed (the same value again is accepted, another or one
+  below the offset is `400`, one over `--max-filesize` `413`) and the upload completes by length as any other.
+- **checksum.** A `PATCH` with `Upload-Checksum: sha1 <base64 digest>` is appended only when the body's SHA-1 matches; a mismatch
+  is `460 Checksum Mismatch` with the chunk discarded and the offset unchanged. An unknown algorithm or a malformed field is
+  `400` (the text says so for an unsupported algorithm). The check follows reading the body and precedes the offset check.
+- **concatenation.** `Upload-Concat: partial` makes a partial upload, with `Upload-Length` or a deferred length; its path is
+  never written (so a creation at a folder needs no `filename`), it stays in the book once whole, and `HEAD` sends
+  `Upload-Concat: partial`. A creation with `Upload-Concat: final;<url> <url>...` (relative or absolute upload urls, no
+  `Upload-Length`, no body) joins those partial uploads, in order, into the creation's destination, which is proved writable first
+  and stored as a `PUT` would be (`201` with `Location`). A url that is missing, not partial or not yet whole is `400`; a joined
+  size over `--max-filesize` `413`; a store refusal its `PUT` status, and in both cases the partial uploads stay. After a
+  success the partial uploads are removed (`concatenated` events, as the text allows). The final upload is complete at
+  once, so, as decision 6 says of every finished upload, a later `HEAD` of its url is `404`.
+- **Events** gain the change name `concatenated` (one per partial upload removed), beside decision 10's.

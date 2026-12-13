@@ -63,8 +63,9 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
     /// <param name="metadata">The tus <c>Upload-Metadata</c> value as sent, or <see langword="null"/>.</param>
     /// <param name="now">The instant the upload is made.</param>
     /// <param name="protocol">Which protocol made the upload; <see cref="ResumableUploadState.TusProtocol"/> unless given.</param>
+    /// <param name="isPartial">Whether it is a tus partial upload: it stays in the book once whole, to be joined by <see cref="Concatenate"/>.</param>
     /// <returns>The upload as it stands, or <see langword="null"/> when <see cref="MaxUploads"/> are in progress.</returns>
-    public ResumableUploadState? Create(string id, string destinationPath, long length, string? metadata, DateTimeOffset now, string protocol = ResumableUploadState.TusProtocol)
+    public ResumableUploadState? Create(string id, string destinationPath, long length, string? metadata, DateTimeOffset now, string protocol = ResumableUploadState.TusProtocol, bool isPartial = false)
     {
         lock (gate)
         {
@@ -73,7 +74,7 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
                 return null;
             }
 
-            var entry = new Entry(id, destinationPath, length, metadata, now + Lifetime, protocol);
+            var entry = new Entry(id, destinationPath, length, metadata, now + Lifetime, protocol, isPartial);
             entries.Add(id, entry);
 
             return entry.State();
@@ -151,11 +152,76 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
                 return new ResumableAppendResult(ResumableAppendOutcome.Appended, entry.State(), null);
             }
 
-            entries.Remove(id);
+            if (!entry.IsPartial)
+            {
+                entries.Remove(id);
+            }
 
             return new ResumableAppendResult(ResumableAppendOutcome.Completed, entry.State(), entry.Staged.ToArray());
         }
     }
+
+    /// <summary>
+    /// Sets the length of an upload created with a deferred length (tus creation-defer-length). A length that is already set
+    /// is never changed, though setting it to the same value again is allowed.
+    /// </summary>
+    /// <param name="id">The upload's id.</param>
+    /// <param name="length">The length, 0 or more.</param>
+    /// <returns>How it went.</returns>
+    public ResumableLengthOutcome SetLength(string id, long length)
+    {
+        lock (gate)
+        {
+            if (!entries.TryGetValue(id, out var entry))
+            {
+                return ResumableLengthOutcome.Missing;
+            }
+
+            if (entry.IsKnownLength)
+            {
+                return entry.Length == length ? ResumableLengthOutcome.Set : ResumableLengthOutcome.Conflicts;
+            }
+
+            if (length < entry.Staged.Length)
+            {
+                return ResumableLengthOutcome.BelowOffset;
+            }
+
+            entry.Length = length;
+
+            return ResumableLengthOutcome.Set;
+        }
+    }
+
+    /// <summary>
+    /// Joins complete partial uploads, in the order named (tus concatenation). The partial uploads stay in the book; the caller
+    /// removes them once the joined file is stored.
+    /// </summary>
+    /// <param name="ids">The ids of the partial uploads, in order.</param>
+    /// <returns>The joined bytes, or why they could not be joined.</returns>
+    public ResumableConcatenation Concatenate(IReadOnlyList<string> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        lock (gate)
+        {
+            using var joined = new MemoryStream();
+            foreach (var id in ids)
+            {
+                var refusal = entries.TryGetValue(id, out var entry) ? RefusalToJoin(entry) : ResumableConcatenationOutcome.Missing;
+                if (refusal != ResumableConcatenationOutcome.Joined)
+                {
+                    return new ResumableConcatenation(refusal, null);
+                }
+
+                joined.Write(entry!.Staged.GetBuffer(), 0, (int)entry.Staged.Length);
+            }
+
+            return new ResumableConcatenation(ResumableConcatenationOutcome.Joined, joined.ToArray());
+        }
+    }
+
+    private static ResumableConcatenationOutcome RefusalToJoin(Entry entry) =>
+        !entry.IsPartial ? ResumableConcatenationOutcome.NotPartial : entry.IsWhole ? ResumableConcatenationOutcome.Joined : ResumableConcatenationOutcome.Incomplete;
 
     /// <summary>Drops an upload and its staged bytes.</summary>
     /// <param name="id">The upload's id.</param>
@@ -202,7 +268,7 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
             foreach (var kept in snapshot)
             {
                 var state = kept.State;
-                var entry = new Entry(state.Id, state.DestinationPath, state.Length, state.Metadata, state.ExpiresAt, state.Protocol);
+                var entry = new Entry(state.Id, state.DestinationPath, state.Length, state.Metadata, state.ExpiresAt, state.Protocol, state.IsPartial);
                 entry.Staged.Write(kept.StagedBytes);
                 entries.Add(state.Id, entry);
             }
@@ -222,11 +288,11 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
         }
     }
 
-    private sealed class Entry(string id, string destinationPath, long length, string? metadata, DateTimeOffset expiresAt, string protocol)
+    private sealed class Entry(string id, string destinationPath, long length, string? metadata, DateTimeOffset expiresAt, string protocol, bool isPartial)
     {
         public string Id { get; } = id;
 
-        public long Length { get; } = length;
+        public long Length { get; set; } = length;
 
         public MemoryStream Staged { get; } = new();
 
@@ -245,6 +311,10 @@ public sealed class ResumableUploads(TimeSpan lifetime, long stagedByteLimit = R
         public bool IsFinished(ResumableCompletion completion) =>
             completion == ResumableCompletion.Complete || (completion == ResumableCompletion.ByLength && IsKnownLength && Staged.Length >= Length);
 
-        public ResumableUploadState State() => new(Id, destinationPath, Length, Staged.Length, metadata, ExpiresAt, protocol);
+        public ResumableUploadState State() => new(Id, destinationPath, Length, Staged.Length, metadata, ExpiresAt, protocol, IsPartial);
+
+        public bool IsPartial { get; } = isPartial;
+
+        public bool IsWhole => IsKnownLength && Staged.Length == Length;
     }
 }
