@@ -8,7 +8,7 @@ depends-on: [BL-2726, BL-2721, BL-2813]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Http.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2728 — Write --resumable-uploads' --aihelp prose and examples
 
@@ -41,3 +41,4 @@ Added one http About paragraph (opt-in, both protocols, staging, 409/412/460/415
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 decided: the fault spelling is after-received-bytes; the prose also names --resumable-upload-lifetime and the uploads store; depends on BL-2813.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. --aihelp http explains resumable uploads; two examples (tus create+append, fault then HEAD)
