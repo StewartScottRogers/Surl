@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2781, BL-2769, BL-2881]
-touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerTests.WebSocketExtendedConnect.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
+touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Serving.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/WebSocketExtendedConnectComposition.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Composition.UnitTests/WebSocketExtendedConnectCompositionTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.WebSocketExtendedConnect.cs, Application/Surl.Api.UnitTests/LiveFakeConnection.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ListenUrl.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/CLAUDE.md, Foundation/Surl.Protocol.Abstractions.UnitTests/ListenUrlTests.cs, Foundation/Surl.Networking.UnitLibrary/TlsApplicationProtocols.cs, Foundation/Surl.Networking.UnitLibrary/CLAUDE.md, Foundation/Surl.Networking.UnitTests/TlsApplicationProtocolsTests.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3ProtocolServer.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3ApplicationProtocol.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/CLAUDE.md, Protocols/Http/Surl.Protocol.Http.UnitTests/Http3ProtocolServerTests.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/Http3TestClient.cs]
 requirement: none
 created: 2026-12-11
 completed:

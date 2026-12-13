@@ -63,7 +63,8 @@ public static partial class SurlServerComposition
         Surl.Protocol.Http.ObliviousGatewayEndpoint? obliviousGateway = null,
         IReadOnlyList<Surl.Protocol.Http.ObliviousRelayEndpoint>? obliviousRelays = null,
         Surl.Protocol.Http.CompressionDictionaryRules? compressionDictionaries = null,
-        Surl.Otlp.OtlpReceiver? otlpReceiver = null)
+        Surl.Otlp.OtlpReceiver? otlpReceiver = null,
+        Func<ExchangeContext, IHttpAuthenticationSession, Surl.Http3.IHttp3ExtendedConnectHandler>? webSocketHttp3Handler = null)
     {
         ServerTlsComposition tls;
         try
@@ -94,7 +95,7 @@ public static partial class SurlServerComposition
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
-            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop, privacyPassIssuer, privacyPassOrigin, webDavState, obliviousGateway, obliviousRelays, compressionDictionaries, otlpReceiver)]
+            ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop, privacyPassIssuer, privacyPassOrigin, webDavState, obliviousGateway, obliviousRelays, compressionDictionaries, otlpReceiver, webSocketHttp3Handler)]
             : servers;
         return new SurlServerStart(
             null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints) { PrivacyPassIssuer = privacyPassIssuer, MasqueTunnel = masqueTunnel, WireGuard = wireGuard });
@@ -122,7 +123,8 @@ public static partial class SurlServerComposition
         Surl.Protocol.Http.ObliviousGatewayEndpoint? obliviousGateway = null,
         IReadOnlyList<Surl.Protocol.Http.ObliviousRelayEndpoint>? obliviousRelays = null,
         Surl.Protocol.Http.CompressionDictionaryRules? compressionDictionaries = null,
-        Surl.Otlp.OtlpReceiver? otlpReceiver = null) =>
+        Surl.Otlp.OtlpReceiver? otlpReceiver = null,
+        Func<ExchangeContext, IHttpAuthenticationSession, Surl.Http3.IHttp3ExtendedConnectHandler>? webSocketHttp3Handler = null) =>
         new(
             contentStore,
             policy,
@@ -148,6 +150,7 @@ public static partial class SurlServerComposition
             ObliviousRelays = obliviousRelays,
             CompressionDictionaries = compressionDictionaries,
             OtlpReceiver = otlpReceiver,
+            ExtendedConnectHandlerFactories = webSocketHttp3Handler is null ? null : [webSocketHttp3Handler],
         };
 
     /// <summary>The HTTP servers' own form of every <c>--accept-ch</c> and <c>--critical-ch</c> item; null when neither was given (ADR-0226).</summary>

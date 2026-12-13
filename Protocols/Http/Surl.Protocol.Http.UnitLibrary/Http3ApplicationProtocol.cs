@@ -3,6 +3,7 @@ using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using Surl.Content;
 using Surl.Cookies;
+using Surl.Http3;
 using Surl.HttpMessage;
 using Surl.HttpServing;
 using Surl.Otlp;
@@ -40,8 +41,9 @@ namespace Surl.Protocol.Http;
 /// <param name="obliviousRelays">The Oblivious HTTP relays (ADR-0215 decision 4); null or empty for none.</param>
 /// <param name="clientHintHeaders">The <c>Accept-CH</c> and <c>Critical-CH</c> advertisements (ADR-0226); null for none.</param>
 /// <param name="clientHintVariants">The <c>--vary</c> rules (ADR-0226); null for none.</param>
+/// <param name="extendedConnectHandlerFactories">Makes each extended <c>CONNECT</c> handler of the connection (ADR-0227); null for none.</param>
 internal sealed class Http3ApplicationProtocol(
-    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, CompressionDictionaryRules? compressionDictionaries = null, OtlpReceiver? otlpReceiver = null, DpopRequirement? dpop = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null, ObliviousGatewayEndpoint? obliviousGateway = null, PrivacyPassOriginRequirement? privacyPassOrigin = null, WebDavState? webDavState = null, IReadOnlyList<ObliviousRelayEndpoint>? obliviousRelays = null, ClientHintHeaderRules? clientHintHeaders = null, ClientHintVariantRules? clientHintVariants = null)
+    ContentStore contentStore, IAuthenticationPolicy authenticationPolicy, IReadOnlyList<CookieDefinition> cookies, ExchangeContext context, ScriptedHttpResponses? scriptedResponses = null, IReadOnlyList<ResponseHeaderDefinition>? responseHeaders = null, OpenIdProviderHost? openIdProvider = null, PropfindAnswerer? webDav = null, ServerSentEventStreams? eventStreams = null, ResumableUploads? resumableUploads = null, CompressionDictionaryRules? compressionDictionaries = null, OtlpReceiver? otlpReceiver = null, DpopRequirement? dpop = null, PrivacyPassIssuerEndpoint? privacyPassIssuer = null, ObliviousGatewayEndpoint? obliviousGateway = null, PrivacyPassOriginRequirement? privacyPassOrigin = null, WebDavState? webDavState = null, IReadOnlyList<ObliviousRelayEndpoint>? obliviousRelays = null, ClientHintHeaderRules? clientHintHeaders = null, ClientHintVariantRules? clientHintVariants = null, IReadOnlyList<Func<ExchangeContext, IHttpAuthenticationSession, IHttp3ExtendedConnectHandler>>? extendedConnectHandlerFactories = null)
     : IQuicApplicationProtocol
 {
     private volatile bool hasStarted;
@@ -71,7 +73,11 @@ internal sealed class Http3ApplicationProtocol(
         handler = privacyPassIssuer is null ? handler : new PrivacyPassDirectoryHandler(handler, answerer, privacyPassIssuer);
         handler = privacyPassOrigin is null ? handler : new PrivacyPassOriginHandler(handler, answerer, privacyPassOrigin);
         handler = compressionDictionaries is null ? handler : new CompressionDictionaryHandler(handler, compressionDictionaries);
-        var options = new Http3ServerOptions { ServerFieldValue = HttpResponseHead.ServerName };
+        var options = new Http3ServerOptions
+        {
+            ServerFieldValue = HttpResponseHead.ServerName,
+            ExtendedConnectHandlers = [.. (extendedConnectHandlerFactories ?? []).Select(make => make(context, session))],
+        };
         IHttpRequestHandler decorated = ClientHintHandler.Wrap(new ResponseHeaderHandler(new CookieHandler(handler, cookies, context), responseHeaders ?? []), clientHintHeaders, clientHintVariants);
         decorated = WrapInOblivious(decorated, answerer, obliviousGateway, obliviousRelays);
         var streamAnswers = new Http3StreamAnswerWriter(decorated, context);
@@ -84,4 +90,5 @@ internal sealed class Http3ApplicationProtocol(
         var outermost = gateway is null ? decorated : new ObliviousGatewayHandler(decorated, answerer, gateway);
 
         return relays is { Count: > 0 } ? new ObliviousRelayHandler(outermost, answerer, relays) : outermost;
-    }}
+    }
+}
