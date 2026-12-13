@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary]
+touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-12
 completed:
@@ -26,11 +26,15 @@ test798's request reached test673's server half. macOS and the earlier runs on L
 
 ## Acceptance criteria
 
-- [ ] The cause is found and stated in this task's Notes, with the code path.
-- [ ] Two cases running at once cannot share a port or a recording. A test proves it, for example a fake that hands two cases the same port in turn.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] The cause is found and stated in this task's Notes, with the code path.
+- [x] Two cases running at once cannot share a port or a recording. A test proves it, for example a fake that hands two cases the same port in turn.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Cause: the runner is not in the library but in the test project (`UpstreamTestCasesAgainstSurlTests.CaseRun.RunSelectedCaseOnceAsync` -> `UpstreamTestCaseServerHalves.StartAsync`). Cases run side by side (`Parallel.ForEachAsync`), and each case binds its listeners on port 0, so the operating system numbers each listener on its own. `StartAsync` already redraws when two listeners of one case share a number across hosts (BL-1414), but nothing compared different cases: case A's IPv4 HTTP listener (`%HTTPPORT`) could draw the number case B's `::1` HTTP listener held. test798 uses `http://localhost:%HTTPPORT/...`, `localhost` resolves to `::1` first, so its curl reached test673's `::1` server half: test673 recorded `GET /we/want/798` and test798's own half recorded nothing.
+
+Fix: `UpstreamTestCasePortRegistry` (one per run) holds every nonzero port of every live case; `StartAsync` redraws until its ports are free of other cases (as well as free of cross-host collisions) and `DisposeAsync` releases them. Tests: `UpstreamTestCasePortRegistryTests` and `UpstreamTestCaseServerHalvesPortTests` (a registry fake refusing the first draws proves the redraw; two live halves share no port, IPv4 against IPv6 included). Library production code is unchanged, so its coverage is unchanged; the whole-run upstream test passes locally on Windows.
 
 ## Log
 

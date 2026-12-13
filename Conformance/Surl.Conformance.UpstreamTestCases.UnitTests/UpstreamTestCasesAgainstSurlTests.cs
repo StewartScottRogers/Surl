@@ -366,6 +366,9 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         /// </summary>
         public UpstreamTestCaseFailureReport Failures { get; } = new();
 
+        // The ports every case of this run holds, so no case's listener shares a number with another case's (BL-2912).
+        private UpstreamTestCasePortRegistry PortRegistry { get; } = new();
+
         /// <summary>
         /// Gets the stdout and stderr each timed-out case's client had written, for the timeout output file.
         /// </summary>
@@ -569,7 +572,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             const string logDirectory = "log";
             Directory.CreateDirectory(Path.Combine(caseDirectory, logDirectory));
             var selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
-            await using var serverHalves = await UpstreamTestCaseServerHalves.StartAsync(tlsSettings.For(selected), tlsSettings.MutualTls, httpUnixSocketPath, socksUnixSocketPath, cancellationToken);
+            await using var serverHalves = await UpstreamTestCaseServerHalves.StartAsync(tlsSettings.For(selected), tlsSettings.MutualTls, httpUnixSocketPath, socksUnixSocketPath, PortRegistry, cancellationToken);
             await using var tlsSrp = UpstreamTestCaseTlsSrpServerHalf.Start(tlsSrpAccounts, cancellationToken);
 
             var environment = RunEnvironment(number, caseDirectory, logDirectory, serverHalves, tlsSrp, client, httpUnixSocketPath, socksUnixSocketPath, source);

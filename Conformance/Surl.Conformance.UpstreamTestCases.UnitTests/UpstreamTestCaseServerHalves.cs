@@ -117,6 +117,7 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
     private readonly Task<SurlExitCode> serving;
     private readonly NoteCollectingExchangeLogFactory log;
     private readonly IReadOnlyDictionary<string, int> ports;
+    private UpstreamTestCasePortRegistry? registry;
 
     private UpstreamTestCaseServerHalves(
         CaseServer[] servers, CaseDatagramServer tftp, CaseDatagramServer dns, CaseDatagramServer http3, CancellationTokenSource stop, Task<SurlExitCode> serving, NoteCollectingExchangeLogFactory log, IReadOnlyDictionary<string, int> ports)
@@ -261,9 +262,10 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
     /// case's <c>%HTTPUNIXPATH</c>, or <see langword="null"/> for none.
     /// </param>
     /// <param name="socksUnixSocketPath">The socket file the SOCKS5 server half also listens on, for a <c>socks5unix</c> case's <c>%SOCKSUNIXPATH</c>, or <see langword="null"/> for none.</param>
+    /// <param name="portRegistry">The ports the cases running side by side hold; this case holds its own until it is disposed, so none shares a number with another (BL-2912).</param>
     /// <param name="cancellationToken">Stops the serving engine.</param>
     public static async Task<UpstreamTestCaseServerHalves> StartAsync(
-        ServerTlsSettings tlsSettings, ServerTlsSettings mutualTlsSettings, string? httpUnixSocketPath, string? socksUnixSocketPath, CancellationToken cancellationToken)
+        ServerTlsSettings tlsSettings, ServerTlsSettings mutualTlsSettings, string? httpUnixSocketPath, string? socksUnixSocketPath, UpstreamTestCasePortRegistry portRegistry, CancellationToken cancellationToken)
     {
         // `localhost` resolves to ::1 first, and the operating system numbers each listener on its own: an
         // IPv4-only TLS listener can draw the very number a plaintext ::1 listener drew, so curl reaches the
@@ -272,7 +274,13 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
         for (var attempt = 1; ; attempt++)
         {
             var halves = await StartOnceAsync(tlsSettings, mutualTlsSettings, httpUnixSocketPath, socksUnixSocketPath, cancellationToken);
-            if (attempt == MostPortDraws || !UpstreamTestCasePortCollisions.AnyAcrossHosts(halves.ports))
+            if (!UpstreamTestCasePortCollisions.AnyAcrossHosts(halves.ports) && portRegistry.TryHold(halves.ports.Values))
+            {
+                halves.registry = portRegistry;
+                return halves;
+            }
+
+            if (attempt == MostPortDraws)
             {
                 return halves;
             }
@@ -370,6 +378,7 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
         await stop.CancelAsync();
         await serving;
         stop.Dispose();
+        registry?.Release(ports.Values);
     }
 
     private static string PortKey(string scheme, string host) => $"{scheme} {host}";
