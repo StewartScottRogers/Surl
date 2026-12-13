@@ -8,7 +8,7 @@ depends-on: [BL-2670]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2862 — Answer a HEAD of a dictionary-compressed file with the dcz or dcb head
 
@@ -33,3 +33,4 @@ HttpAnswer.HeadSource (HttpServing) carries the whole file of a HEAD answer; Com
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A HEAD of a dictionary-coded file gets the GET's dcz or dcb head over HTTP/1.1, HTTP/2 and HTTP/3
