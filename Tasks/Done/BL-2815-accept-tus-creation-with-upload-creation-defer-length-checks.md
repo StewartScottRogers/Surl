@@ -8,7 +8,7 @@ depends-on: [BL-2724]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2815 — Accept tus creation-with-upload, creation-defer-length, checksum and concatenation
 
@@ -22,14 +22,17 @@ Source: ADR-0221 (BL-2723), from item 13 of `Z:\repos\Surly\Documentation\Bug-Re
 
 ## Acceptance criteria
 
-- [ ] Each of the four extensions works as the tus text says, with specification-written tests, and appears in `Tus-Extension` and `Tus-Checksum-Algorithm` only then.
-- [ ] ADR-0221's decision 6 text is amended to match what was built.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
+- [x] Each of the four extensions works as the tus text says, with specification-written tests, and appears in `Tus-Extension` and `Tus-Checksum-Algorithm` only then.
+- [x] ADR-0221's decision 6 text is amended to match what was built.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the library stays at 100% line and branch coverage.
 
 ## Notes
+
+Built in HttpRequestAnswerer.ResumableUploads.cs, TusChecksum.cs and the book (ResumableUploads: SetLength, Concatenate, partial uploads); ADR-0221 Amendment 2. Library measured 100% line, 100% branch, 0 failing members (Measure-CodeQuality -Library). Fast suite: 106 projects Passed, 0 failed.
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0221 filed this task.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. tus creation-with-upload, creation-defer-length, checksum (sha1) and concatenation are built and advertised; ADR-0221 amendment 2
