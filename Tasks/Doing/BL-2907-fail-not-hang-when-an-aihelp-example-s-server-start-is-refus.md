@@ -24,12 +24,14 @@ Start in `Application/Surl.Console.UnitTests/CommandLineRunnerAiHelpTests.cs`, w
 
 ## Acceptance criteria
 
-- [ ] When an example's `surl` run completes before its listener starts, the test fails at once, and its message holds the run's exit code and standard error.
-- [ ] The listener wait has a deadline, so a start that never completes and never listens fails the test instead of hanging.
-- [ ] A test proves both cases with a deliberately refused start, for example an example seeding a store the instance does not hold, and it finishes in seconds.
-- [ ] Whole-solution `dotnet build -warnaserror` is clean and the fast suite is green.
+- [x] When an example's `surl` run completes before its listener starts, the test fails at once, and its message holds the run's exit code and standard error.
+- [x] The listener wait has a deadline, so a start that never completes and never listens fails the test instead of hanging.
+- [x] A test proves both cases with a deliberately refused start, for example an example seeding a store the instance does not hold, and it finishes in seconds.
+- [x] Whole-solution `dotnet build -warnaserror` is clean and the fast suite is green.
 
 ## Notes
+
+Added WaitForListenerOrFailAsync to the test harness: Task.WhenAny(listener, run) bounded by a 60 s TimeProvider deadline; three tests cover refused start, deadline and normal listen.
 
 ## Log
 
