@@ -24,8 +24,11 @@ BL-2780 carries WebSocket over HTTP/2 through Http2StreamWebSocketTransport, who
 
 - [ ] An HTTP/2 WebSocket session cancelled for the idle timeout or maximum duration gets a CLOSE 1001 in one DATA frame ending the stream (a test).
 - [ ] A session cancelled at shutdown gets nothing more written (a test), and the library stays at 100% line and branch coverage.
+- [ ] The same is checked for HTTP/3 (BL-2781's Http3StreamWebSocketTransport): either a test shows a limit already gets CLOSE 1001 there, or it is made to, or a sibling task is filed naming why it belongs elsewhere.
 
 ## Notes
+
+- 2026-12-12 (coordinator): BL-2781's lane reports the same gap very likely exists for HTTP/3, where the connection cuts the stream's writes once the exchange is cancelled; unconfirmed. Hence the third criterion. BL-2911 showed a test must set ExchangeContext's ShutdownToken to mean shutdown; cancelling only the exchange token means a limit.
 
 ## Log
 
