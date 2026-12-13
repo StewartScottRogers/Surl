@@ -35,3 +35,4 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0212 (BL-2641) decided: the receiver is in the `http` topic, no new topic; options `--otlp-receiver` and `--otlp-path-prefix`.
+- 2026-12-12: Backlog -> Doing.
