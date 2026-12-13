@@ -16,7 +16,7 @@ over a connection already secured, and the server never tells the two apart by s
 
 What it holds, all in namespace `Surl.Protocol.Ws`:
 
-- `WsProtocolServer` - the one public type: the `IConnectionProtocolServer` that reads each
+- `WsProtocolServer` - the public type of the HTTP/1.1 and HTTP/2 server: the `IConnectionProtocolServer` that reads each
   upgrade head with `Surl.HttpMessage`'s `HttpConnectionReader`.
 - The upgrade (ADR-0071 decisions 1 to 3): `WebSocketUpgradeResponder` (the checks in order,
   the login through `IHttpAuthenticationSession`, the `101` - built by `Surl.WebSocket`'s
@@ -64,16 +64,29 @@ What it holds, all in namespace `Surl.Protocol.Ws`:
   `Http2StreamWebSocketTransport` for the stream's `DATA`, no linger: its server half ends with `END_STREAM`,
   a client `RST_STREAM` ends the session with no `CLOSE`, and a session given up on is reset `CANCEL`).
   `WebSocketHandshakePolicy` and `WebSocketLoginJudge` are what the upgrade and the extended `CONNECT` decide
-  the same way. `WebSocketOpenedEvent` (BL-2880) is published on every accepted open: `HttpVersion` `1.1` or `2`.
+  the same way. `WebSocketOpenedEvent` (BL-2880) is published on every accepted open: `HttpVersion` `1.1`, `2` or `3`.
   `WebSocketConnectionBytesRedactor` moves a connection to `Http2RequestBytesRedactor` on the preface.
+- WebSocket over HTTP/3 (RFC 9220; ADR-0227 decisions 1, 2 and 4; BL-2781): the public
+  `WebSocketHttp3ExtendedConnectHandler` is an `IHttp3ExtendedConnectHandler` for `:protocol` `websocket`, built
+  per HTTP/3 connection from its `ExchangeContext`, content store, `IHttpAuthenticationSession` and the
+  `--ws-echo` and subprotocol settings. Composition registers it in `Http3ServerOptions.ExtendedConnectHandlers`
+  (BL-2782), which is what makes the connection's `SETTINGS` carry `SETTINGS_ENABLE_CONNECT_PROTOCOL`; a request
+  with no `:protocol` never reaches it, an unregistered `:protocol` is `501` and the malformed rows of decision 2
+  (a missing `:scheme`, `:path` or `:authority`, a `connection` or `upgrade` field) are `H3_MESSAGE_ERROR` before
+  it, in `Surl.Http3`. The handler judges a `:scheme` that is not `https` (`H3_MESSAGE_ERROR`), then answers as
+  `WebSocketHttp2Connection` does, in `QpackFieldLine`s, over `Http3StreamWebSocketTransport` (the request
+  stream's `DATA`; its server half ends with `FIN`; a client reset ends the session with no `CLOSE`; a session
+  given up on or a fault rule's drop is reset `H3_REQUEST_CANCELLED`, 0x10c, which `Http3ErrorCode` does not name).
+  `WebSocketOpenedEvent.HttpVersion` is `3`. `WebSocketHandshakePolicy` also holds what the two extended
+  `CONNECT` versions share: the version check, the path, the offer's head and the `date`.
 
-Every type but `WsProtocolServer` is `internal`, visible to `Surl.Protocol.Ws.UnitTests` only.
+Every type but `WsProtocolServer` and `WebSocketHttp3ExtendedConnectHandler` is `internal`, visible to `Surl.Protocol.Ws.UnitTests` only.
 The handshake checks, the frame codec, reassembly, close codes and the lingering close are in
 `Protocols/Http/Surl.WebSocket.UnitLibrary`
 ([ADR-0084](../../../Documentation/Planning/Decisions/ADR-0084-the-libraries-the-extended-servers-share-for-http-1-1-websocket-and-dtls.md)
 decision 2), which the extended servers share.
 
-This library references `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Http2.UnitLibrary` (extended `CONNECT`, ADR-0227), `Surl.Content.UnitLibrary`
+This library references `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.Http2.UnitLibrary` and `Surl.Http3.UnitLibrary` (extended `CONNECT`, ADR-0227), `Surl.Content.UnitLibrary`
 (the content store a request path is looked up and read in), `Surl.HttpMessage.UnitLibrary`
 (the upgrade head read and the response heads written,
 [ADR-0070](../../../Documentation/Planning/Decisions/ADR-0070-the-http-message-library-the-http-websocket-and-rtsp-servers-share.md))

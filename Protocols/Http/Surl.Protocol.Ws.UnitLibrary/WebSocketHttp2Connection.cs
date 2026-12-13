@@ -28,9 +28,6 @@ internal sealed class WebSocketHttp2Connection : IHttp2StreamHandler, IHttp2Exte
     private static readonly WebSocketUpgradeRefusal NotGet = new(
         HttpStatus.MethodNotAllowed, "the method is not GET or an extended CONNECT", [new("Allow", "GET")]);
 
-    private static readonly WebSocketUpgradeRefusal NotVersion13 = new(
-        WebSocketHttpStatuses.UpgradeRequired, "sec-websocket-version is not exactly one 13", [new("Sec-WebSocket-Version", WebSocketUpgradeChecks.SupportedVersion)]);
-
     private readonly ExchangeContext context;
     private readonly ContentStore contentStore;
     private readonly WebSocketHandshakePolicy policy;
@@ -87,11 +84,11 @@ internal sealed class WebSocketHttp2Connection : IHttp2StreamHandler, IHttp2Exte
             return;
         }
 
-        var offer = WebSocketSubprotocolOffer.Read(AsHttp1Head(head));
+        var offer = WebSocketSubprotocolOffer.Read(WebSocketHandshakePolicy.AsHttp1Head(head.Target, head.Fields));
         var chosen = policy.Subprotocols.Choose(offer.Names);
-        var path = RequestPath(head.Target);
+        var path = WebSocketHandshakePolicy.PathOf(head.Target);
         var (entry, refusal) = chosen is null && !policy.EchoesMessages ? policy.LookUpPath(path) : (null, null);
-        refusal ??= FindFieldRefusal(head) ?? policy.FindSubprotocolRefusal(offer);
+        refusal ??= WebSocketHandshakePolicy.FindVersionRefusal(head.Fields) ?? policy.FindSubprotocolRefusal(offer);
         if (refusal is not null)
         {
             await RefuseAsync(stream, refusal, verdict);
@@ -122,14 +119,6 @@ internal sealed class WebSocketHttp2Connection : IHttp2StreamHandler, IHttp2Exte
 
     private Task<HttpAuthenticationVerdict> JudgeLoginAsync(Http2RequestHead head) =>
         loginJudge.JudgeAsync("GET", head.Target, head.Fields);
-
-    // Check 6 of ADR-0227 decision 2: exactly one sec-websocket-version field, 13.
-    private static WebSocketUpgradeRefusal? FindFieldRefusal(Http2RequestHead head)
-    {
-        var versions = head.Fields.Where(field => field.Key == "sec-websocket-version").ToList();
-
-        return versions.Count == 1 && versions[0].Value == WebSocketUpgradeChecks.SupportedVersion ? null : NotVersion13;
-    }
 
     // The fault plan, then 200 and the session; a drop is an abortive end, a chosen close the 200 and a CLOSE.
     private async Task OpenAsync(Opening opening, CancellationToken cancellationToken)
@@ -193,7 +182,7 @@ internal sealed class WebSocketHttp2Connection : IHttp2StreamHandler, IHttp2Exte
     // RFC 8441 section 5: 200, never 101; no sec-websocket-accept, connection or upgrade; the one subprotocol chosen (ADR-0225).
     private List<HpackHeaderField> AcceptanceFields(Opening opening)
     {
-        var fields = new List<HpackHeaderField> { new(":status", "200"), new("date", FormatHttpDate()), new("server", HttpResponseHead.ServerName) };
+        var fields = new List<HpackHeaderField> { new(":status", "200"), new("date", policy.FormatHttpDate()), new("server", HttpResponseHead.ServerName) };
         if (opening.Chosen is { } chosen)
         {
             fields.Add(new HpackHeaderField("sec-websocket-protocol", chosen.Name));
@@ -211,7 +200,7 @@ internal sealed class WebSocketHttp2Connection : IHttp2StreamHandler, IHttp2Exte
         var fields = new List<HpackHeaderField>
         {
             new(":status", refusal.Status.Code.ToString(CultureInfo.InvariantCulture)),
-            new("date", FormatHttpDate()),
+            new("date", policy.FormatHttpDate()),
             new("server", HttpResponseHead.ServerName),
         };
         fields.AddRange(refusal.Fields.Select(field => new HpackHeaderField(field.Key.ToLowerInvariant(), field.Value)));
@@ -219,21 +208,6 @@ internal sealed class WebSocketHttp2Connection : IHttp2StreamHandler, IHttp2Exte
         fields.AddRange(verdict.WwwAuthenticateValues.Select(value => new HpackHeaderField("www-authenticate", value)));
         await stream.WriteHeadersAsync(fields, endStream: true);
     }
-
-    // The offer is read from the same fields the HTTP/1.1 upgrade reads it from.
-    private static HttpRequestHead AsHttp1Head(Http2RequestHead head) =>
-        new("GET", head.Target, new Version(1, 1), head.Fields.Select(field => new HttpRequestField(field.Key, field.Value)));
-
-    // The path of the :path, without its query.
-    private static string RequestPath(string target)
-    {
-        var query = target.IndexOf('?', StringComparison.Ordinal);
-
-        return query < 0 ? target : target[..query];
-    }
-
-    // IMF-fixdate (RFC 9110, section 5.6.7): "r" is exactly that format, in UTC.
-    private string FormatHttpDate() => context.TimeProvider.GetUtcNow().ToUniversalTime().ToString("r", CultureInfo.InvariantCulture);
 
     // An extended CONNECT that passed every check: its stream, path, login, what the client offered, the subprotocol chosen and the entry served.
     private sealed record Opening(

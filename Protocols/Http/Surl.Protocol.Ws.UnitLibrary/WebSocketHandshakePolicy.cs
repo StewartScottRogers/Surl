@@ -7,9 +7,9 @@ using Surl.WebSocket;
 namespace Surl.Protocol.Ws;
 
 /// <summary>
-/// What the HTTP/1.1 upgrade and the HTTP/2 extended <c>CONNECT</c> decide the same way (ADR-0227 decision 1): which
+/// What the HTTP/1.1 upgrade and the HTTP/2 and HTTP/3 extended <c>CONNECT</c> decide the same way (ADR-0227 decision 1): which
 /// subprotocol offers are refused, whether a path is served, which fault rule's chosen close applies, and the events and
-/// session context a let-in WebSocket gets. Written once, so the two versions cannot drift.
+/// session context a let-in WebSocket gets. Written once, so the three versions cannot drift.
 /// </summary>
 internal sealed class WebSocketHandshakePolicy(
     ExchangeContext context,
@@ -126,7 +126,7 @@ internal sealed class WebSocketHandshakePolicy(
     /// Publishes the subprotocol negotiation, then the open itself, both before the client is answered, as the client
     /// waits on the answer (BL-2892).
     /// </summary>
-    /// <param name="httpVersion">The HTTP version the WebSocket opens on: <c>1.1</c> or <c>2</c>.</param>
+    /// <param name="httpVersion">The HTTP version the WebSocket opens on: <c>1.1</c>, <c>2</c> or <c>3</c>.</param>
     /// <param name="path">The request path.</param>
     /// <param name="accountName">The login's account, or <see langword="null"/>.</param>
     /// <param name="offer">What the client offered.</param>
@@ -151,6 +151,43 @@ internal sealed class WebSocketHandshakePolicy(
     /// <returns>The session context.</returns>
     public WebSocketSubprotocolContext SessionContextOf(string? accountName, IWebSocketMessageSender sender) =>
         new(context.TimeProvider, context.Log, context.Events, context.ExchangeId, context.Scheme, accountName, sender);
+
+    /// <summary>
+    /// Check 6 of ADR-0227 decision 2, the same over HTTP/2 and HTTP/3: exactly one <c>sec-websocket-version</c> field, <c>13</c>
+    /// (RFC 6455 section 4.4; ADR-0071).
+    /// </summary>
+    /// <param name="fields">The request's regular fields, lowercase names.</param>
+    /// <returns>The <c>426</c> refusal, or <see langword="null"/> when the version is right.</returns>
+    public static WebSocketUpgradeRefusal? FindVersionRefusal(IEnumerable<KeyValuePair<string, string>> fields)
+    {
+        var versions = fields.Where(field => field.Key == "sec-websocket-version").ToList();
+
+        return versions.Count == 1 && versions[0].Value == WebSocketUpgradeChecks.SupportedVersion ? null : NotVersion13;
+    }
+
+    /// <summary>The path of a <c>:path</c>, without its query.</summary>
+    /// <param name="target">The <c>:path</c>.</param>
+    /// <returns>The path.</returns>
+    public static string PathOf(string target)
+    {
+        var query = target.IndexOf('?', StringComparison.Ordinal);
+
+        return query < 0 ? target : target[..query];
+    }
+
+    /// <summary>The offer is read from the same fields the HTTP/1.1 upgrade reads it from.</summary>
+    /// <param name="target">The <c>:path</c>.</param>
+    /// <param name="fields">The request's regular fields.</param>
+    /// <returns>The fields as the head of an HTTP/1.1 <c>GET</c>.</returns>
+    public static HttpRequestHead AsHttp1Head(string target, IEnumerable<KeyValuePair<string, string>> fields) =>
+        new("GET", target, new Version(1, 1), fields.Select(field => new HttpRequestField(field.Key, field.Value)));
+
+    /// <summary>The <c>date</c> of an answer: IMF-fixdate (RFC 9110, section 5.6.7), which <c>"r"</c> is exactly, in UTC.</summary>
+    /// <returns>The date text.</returns>
+    public string FormatHttpDate() => context.TimeProvider.GetUtcNow().ToUniversalTime().ToString("r", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static readonly WebSocketUpgradeRefusal NotVersion13 = new(
+        WebSocketHttpStatuses.UpgradeRequired, "sec-websocket-version is not exactly one 13", [new("Sec-WebSocket-Version", WebSocketUpgradeChecks.SupportedVersion)]);
 
     /// <summary>Describes what a let-in WebSocket does, for the exchange log.</summary>
     /// <param name="chosen">The subprotocol chosen, or <see langword="null"/>.</param>

@@ -275,6 +275,21 @@ public sealed class ProtocolIsolationTests
     }
 
     /// <summary>
+    /// The WebSocket server's HTTP/3 reference (ADR-0227 decision 1, BL-2781) is allowed: it names <c>Surl.Http3</c>
+    /// directly and no protocol server.
+    /// </summary>
+    [TestMethod]
+    public void ProtocolServers_IncludeTheWebSocketServer_ReferencingHttp3ForExtendedConnect()
+    {
+        var ws = ProtocolServers().Single(path => ProjectName(path) == "Surl.Protocol.Ws.UnitLibrary");
+
+        var references = ProjectReferences(ws);
+
+        CollectionAssert.Contains(references.ToList(), Http3);
+        Assert.IsEmpty(ForbiddenProtocolReferences(references));
+    }
+
+    /// <summary>
     /// The MASQUE server (ADR-0216 decision 1) is found as a protocol server and references the abstractions,
     /// <c>Surl.Http3</c>, <c>Surl.Quic</c> and <c>Surl.TunnelIp</c> (the last for CONNECT-IP) and nothing else.
     /// </summary>
