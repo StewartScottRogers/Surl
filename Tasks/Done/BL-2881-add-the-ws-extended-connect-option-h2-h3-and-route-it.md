@@ -8,7 +8,7 @@ depends-on: [BL-2778, BL-2769]
 touches: [Application/Surl.Cli.UnitLibrary/WebSocketExtendedConnectOptions.cs, Application/Surl.Cli.UnitTests/WebSocketExtendedConnectOptionsTests.cs, Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpFacts/AiHelpFacts.WebSocketExtendedConnect.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2881 — Add the --ws-extended-connect option (h2, h3) and route it
 
@@ -33,3 +33,4 @@ ADR-0227 decision 3 and 5. Source: Surly bug report 2026-12-10T2320, item 7. `h2
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. --ws-extended-connect h2/h3 is an option, -K line, SurlServerOptions.WebSocketExtendedConnect and Surl.Api argument; h2 enables the ws HTTP/2 path; Cli, Composition, Api, Mcp libraries 100% line and branch
