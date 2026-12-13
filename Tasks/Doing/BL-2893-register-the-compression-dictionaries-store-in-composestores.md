@@ -22,11 +22,11 @@ BL-2834 built `CompressionDictionaryStoreRegistration.For(rules, events)` in `Su
 
 ## Acceptance criteria
 
-- [ ] A started instance serving `http` lists `compression_dictionaries` among its stores with its four operations (test in `Surl.Composition.UnitTests`).
-- [ ] A rule added through `add_dictionary` is the rule the HTTP server answers with `Use-As-Dictionary`, and a `dcz` answer is read back through `read_uses` (test).
-- [ ] Rules from `--compression-dictionary` survive a reset; an added rule without `keep_on_reset` does not (test).
-- [ ] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says where the store is registered.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] A started instance serving `http` lists `compression_dictionaries` among its stores with its four operations (test in `Surl.Composition.UnitTests`).
+- [x] A rule added through `add_dictionary` is the rule the HTTP server answers with `Use-As-Dictionary`, and a `dcz` answer is read back through `read_uses` (test).
+- [x] Rules from `--compression-dictionary` survive a reset; an added rule without `keep_on_reset` does not (test).
+- [x] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` says where the store is registered.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
