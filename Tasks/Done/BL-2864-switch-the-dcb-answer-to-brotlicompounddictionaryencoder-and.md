@@ -8,7 +8,7 @@ depends-on: [BL-2833, BL-2670]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2864 — Switch the dcb answer to BrotliCompoundDictionaryEncoder and drop the --aihelp sentence
 
@@ -33,3 +33,4 @@ Split from BL-2833 (the encoder, in `Surl.Compression`), whose touches did not i
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. dcb answer uses BrotliCompoundDictionaryEncoder; --aihelp sentence removed
