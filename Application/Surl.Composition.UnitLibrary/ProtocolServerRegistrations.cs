@@ -79,7 +79,8 @@ public static class ProtocolServerRegistrations
             services.AuthenticationPolicyFor("ws"),
             services.EchoesWebSocketMessages,
             WebSocketSubprotocolComposition.Compose(services.WebSocketSubprotocols, services.GetStore<MessageBus.MessageBus>(), services.IdentifiersForServer("ws")),
-            services.RequiresWebSocketSubprotocol)),
+            services.RequiresWebSocketSubprotocol,
+            servesHttp2: services.WebSocketExtendedConnect.Contains("h2"))),
         ProtocolServerRegistration.ImplicitTls("wss", "ws"),
     ];
 

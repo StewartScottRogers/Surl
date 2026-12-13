@@ -580,6 +580,7 @@ public sealed class HelpTextTests
             Row(38, "    --wireguard-seed <n>", "Repeatable WireGuard keys (warns)"),
             Row(38, "-w, --write-out <format>", "Print <format> after each exchange"),
             Row(38, "    --ws-echo", "Echo client messages, not the path"),
+            Row(38, "    --ws-extended-connect <version>", "WebSocket over h2 or h3 (repeatable)"),
             Row(38, "    --ws-subprotocol <name>", "Speak a WebSocket subprotocol (repeatable)"),
             Row(38, "    --ws-subprotocol-required", "Refuse offers naming none served"));
     }
@@ -869,7 +870,8 @@ public sealed class HelpTextTests
             Row(41, "-u, --user <user:password>", "Add an account (repeatable)"),
             Row(41, "    --user-file <file>", "Read accounts from a file"),
             Row(41, "    --vary <variant>", "Serve a file by a field (repeatable)"),
-            Row(41, "    --webdav", "Answer WebDAV PROPFIND (warns)"));
+            Row(41, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
+            Row(41, "    --ws-extended-connect <version>", "WebSocket over h2 or h3 (repeatable)"));
 
     [TestMethod]
     public void Answer_Limits_ListsItsOptions() =>

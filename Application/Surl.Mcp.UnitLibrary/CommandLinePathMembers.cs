@@ -179,6 +179,7 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.WsEcho),
         nameof(SurlCommandLine.WsSubprotocols),
         nameof(SurlCommandLine.WsSubprotocolRequired),
+        nameof(SurlCommandLine.WsExtendedConnect),
         nameof(SurlCommandLine.Http3),
     ], StringComparer.Ordinal);
 

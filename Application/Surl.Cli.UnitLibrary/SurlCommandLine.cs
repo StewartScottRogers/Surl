@@ -848,6 +848,13 @@ public sealed record SurlCommandLine
     public bool WsSubprotocolRequired { get; init; }
 
     /// <summary>
+    /// Every <c>--ws-extended-connect</c> version, in command-line order and each once (ADR-0227 decision 3): <c>h2</c> and <c>h3</c>
+    /// open a WebSocket by extended CONNECT over HTTP/2 and HTTP/3. None by default. Needs a <c>ws</c> or <c>wss</c> listen URL, and
+    /// <c>h3</c> an <c>https</c> one and <see cref="Http3"/>.
+    /// </summary>
+    public IReadOnlyList<string> WsExtendedConnect { get; init; } = [];
+
+    /// <summary>
     /// <c>--http3</c>: every <c>https</c> listen URL also serves HTTP/3 over QUIC on UDP at the
     /// same address and port, and its HTTP/1.x and HTTP/2 answers carry <c>Alt-Svc</c> (ADR-0082
     /// decision 6). Off by default.

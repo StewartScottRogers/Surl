@@ -22,10 +22,10 @@ ADR-0227 decision 3 and 5. Source: Surly bug report 2026-12-10T2320, item 7. `h2
 
 ## Acceptance criteria
 
-- [ ] The option parses `h2` and `h3`, rejects any other value naming both, and is a usage error without the listeners ADR-0227 decision 3 names (tests).
-- [ ] The `-K` file takes the line, `SurlServerOptions.WebSocketExtendedConnect` exists and `SurlServerArguments` renders it as the command line does (tests).
-- [ ] Without the option nothing changes: no setting, `wss` ALPN `http/1.1` only (a test).
-- [ ] `AiHelpFactsTests` and `AiHelpTextTests` pass, `dotnet build -warnaserror` is clean, the fast tests pass and the touched libraries stay at 100% line and branch coverage.
+- [x] The option parses `h2` and `h3`, rejects any other value naming both, and is a usage error without the listeners ADR-0227 decision 3 names (tests).
+- [x] The `-K` file takes the line, `SurlServerOptions.WebSocketExtendedConnect` exists and `SurlServerArguments` renders it as the command line does (tests).
+- [x] Without the option nothing changes: no setting, `wss` ALPN `http/1.1` only (a test).
+- [x] `AiHelpFactsTests` and `AiHelpTextTests` pass, `dotnet build -warnaserror` is clean, the fast tests pass and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
 

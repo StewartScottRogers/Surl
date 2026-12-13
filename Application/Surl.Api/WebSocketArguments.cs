@@ -26,5 +26,10 @@ internal static class WebSocketArguments
         {
             arguments.Add("--ws-subprotocol-required");
         }
+
+        foreach (var version in options.WebSocketExtendedConnect)
+        {
+            arguments.AddRange(["--ws-extended-connect", version]);
+        }
     }
 }

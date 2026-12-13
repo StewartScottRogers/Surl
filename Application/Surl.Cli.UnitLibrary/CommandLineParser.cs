@@ -912,8 +912,8 @@ public static class CommandLineParser
         ?? OtlpReceiverOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
         ?? ResumableUploadsOptionReader.RefuseCombination(reading.CommandLine)
         ?? ClientHintOptionReader.RefuseCombination(reading.CommandLine)
-        ?? ClientHintOptionReader.RefuseCombination(reading.CommandLine)
-        ?? WebSocketSubprotocolOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls);
+        ?? WebSocketSubprotocolOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
+        ?? WebSocketExtendedConnectOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls);
 
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)

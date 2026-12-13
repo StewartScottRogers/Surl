@@ -254,6 +254,15 @@ public sealed class SurlServerOptions
     /// <c>surl</c> refuses it otherwise.
     /// </summary>
     public bool RequireWebSocketSubprotocol { get; set; }
+
+    /// <summary>
+    /// The HTTP versions a WebSocket may also open over by extended CONNECT (<c>--ws-extended-connect</c>, once each, ADR-0227): <c>h2</c>
+    /// (RFC 8441) or <c>h3</c> (RFC 9220), exactly as written. Empty by default, so a WebSocket opens by HTTP/1.1 <c>Upgrade</c> only. May
+    /// not hold null; <c>surl</c> refuses any other value, any without a <c>ws</c> or <c>wss</c> listen URL, and <c>h3</c> without an
+    /// <c>https</c> listen URL and <c>--http3</c> in the same instance (<c>--http3</c> may come in <see cref="AdditionalArguments"/>).
+    /// </summary>
+    public IList<string> WebSocketExtendedConnect { get; } = [];
+
     /// <summary>
     /// The compression dictionaries the HTTP server serves (<c>--compression-dictionary</c>, ADR-0214 decision 9), one option each, at
     /// most 16: the file at a dictionary's path is answered with <c>Use-As-Dictionary</c>, and a request that fits its match and names

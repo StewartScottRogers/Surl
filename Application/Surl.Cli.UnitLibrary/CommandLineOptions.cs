@@ -579,6 +579,9 @@ internal static class CommandLineOptions
             new("<name>", "Speak a WebSocket subprotocol (repeatable)", ["websocket"], IsInShortList: false, Default: "none")),
         Flag("ws-subprotocol-required", null, negatable: true, (c, on) => c with { WsSubprotocolRequired = on },
             new(null, "Refuse offers naming none served", ["websocket"], IsInShortList: false, Default: "off")),
+        WithArgument<string>("ws-extended-connect", null, WebSocketExtendedConnectOptionReader.Version,
+            (c, v) => c with { WsExtendedConnect = c.WsExtendedConnect.Contains(v) ? c.WsExtendedConnect : [.. c.WsExtendedConnect, v] },
+            new("<version>", "WebSocket over h2 or h3 (repeatable)", ["websocket", "http"], IsInShortList: false, Default: "none")),
         Flag("http3", null, negatable: true, (c, on) => c with { Http3 = on },
             new(null, "Also serve HTTP/3 over QUIC on https", ["http"], IsInShortList: false, Default: "off")),
     ];
