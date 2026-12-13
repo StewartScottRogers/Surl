@@ -8,7 +8,7 @@ depends-on: [BL-2782, BL-2881]
 touches: [Application/Surl.Mcp.UnitTests/SurlyRecipeWsExtendedConnectTests.cs]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2901 — Prove the Surly book's ws-extended-connect-open-a-websocket-over-http2-from-an-agent exchange through surl-mcp with no front fixture
 
@@ -36,3 +36,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\2026-12-11T1520-Surl-bug-repor
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The Surly ws-extended-connect recipe's exchange is proved through start_server over HTTP/2 and HTTP/3 with no front fixture
