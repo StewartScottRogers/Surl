@@ -26,10 +26,10 @@ Oracle: upstream curl and RFC 8942 (ADR-0226; `Critical-CH` is the expired draft
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlSendsClientHintsToSurlTests` holds both cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
-- [ ] A third case with `--critical-ch` shows `Critical-CH` on the answer, and that curl neither retries nor changes its exit code.
-- [ ] Each case checks curl's exit code, the `Accept-CH` and `Vary` fields, and the body bytes.
-- [ ] `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] `UpstreamCurlSendsClientHintsToSurlTests` holds both cases, each `[TestCategory("Integration")]` and passing with the pinned build present.
+- [x] A third case with `--critical-ch` shows `Critical-CH` on the answer, and that curl neither retries nor changes its exit code.
+- [x] Each case checks curl's exit code, the `Accept-CH` and `Vary` fields, and the body bytes.
+- [x] `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
