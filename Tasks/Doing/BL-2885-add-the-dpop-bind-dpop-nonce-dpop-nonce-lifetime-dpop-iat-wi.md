@@ -14,19 +14,22 @@ completed:
 
 ## Goal
 
-<!-- One sentence: the observable outcome once this task is done. -->
+`surl --user :t0ken --dpop-required --dpop-nonce --dpop-seed 7 ...` demands a server nonce, and `--dpop-bind`, `--dpop-nonce-lifetime`, `--dpop-iat-window` and `--dpop-alg` shape what the proof checker takes (ADR-0223 decision 2).
 
 ## Context
 
-<!-- Why this matters, and where to start: requirement IDs, ADRs, projects, files, upstream curl links with the curl version. -->
+ADR-0223 decision 2 fixes the grammar and refusals; BL-2741 built `--dpop-required`, BL-2889 and BL-2823 the nonce source reset and the `dpop` store. This task adds the other six options and composes them.
 
 ## Acceptance criteria
 
-- [ ] <!-- A statement someone else can check from the repository without asking a question. -->
+- [x] Each option is read with its range and refusals, tested in `DpopShapingOptionTests` (exit codes and texts).
+- [x] The composed requirement carries them: algorithms, `iat` window, bound thumbprints, nonce source and seed; `use_dpop_nonce` is tested end to end (first request asked for a nonce, the retry served, a stale nonce asked again) in `SurlServerCompositionTests.DpopOptions.cs`.
+- [x] `--dpop-seed` writes its warning and has an `Explanation`; the `auth` and `http` `--aihelp` prose is updated, `AiHelpFactsTests` and `AiHelpTextTests` pass, and the CLAUDE.md files name the options.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and Surl.Cli, Surl.Composition, Surl.Cli.Help and Surl.Mcp.UnitLibrary measure 100% line and branch.
 
 ## Notes
 
-BL-2889 handed over: also test `use_dpop_nonce` end to end (first request asked for a nonce, the retry served, a stale nonce asked again) through the new option, and update the `auth` and `http` `--aihelp` prose, whose `auth` paragraph still says "this option sets no nonce, so surl sends none".
+Coverage measured: all four 100/100 (line/branch). Follow-up filed: BL-2905 (Surl.Api members). `--dpop-seed` is also in the `security` category (as every other seed loosening), so it appears on that page. BL-2889 handed over: also test `use_dpop_nonce` end to end (first request asked for a nonce, the retry served, a stale nonce asked again) through the new option, and update the `auth` and `http` `--aihelp` prose, whose `auth` paragraph still says "this option sets no nonce, so surl sends none".
 
 ## Log
 

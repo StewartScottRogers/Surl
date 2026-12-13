@@ -173,6 +173,11 @@ internal static class CommandLineOptions
         + "so a test that starts twice with the same seed gets the same key, key ID and directory. It is not --random-seed, which never "
         + "seeds a secret. A seeded key can be guessed by anyone who knows the seed, so a start writes a warning.";
 
+    private const string DpopSeedExplanation =
+        "Makes the DPoP nonces the server issues come from the seed, so a test that starts twice with the same seed is sent the same nonces. "
+        + "It is not --random-seed, which never seeds a secret. A nonce only limits replay and is not a credential, but a seeded one can be "
+        + "guessed by anyone who knows the seed, so a start writes a warning.";
+
     private const string OhttpSeedExplanation =
         "Makes the Oblivious HTTP gateway's key (unless --ohttp-key gives it) and every response nonce come from the seed, so a test that "
         + "starts twice with the same seed fetches the same key configuration. It is not --random-seed, which never seeds a secret. "
@@ -502,6 +507,19 @@ internal static class CommandLineOptions
             new("<n>", "Seconds an idle resumable upload lasts", ["http", "testing"], IsInShortList: false, Default: "3600")),
         Flag("dpop-required", null, negatable: true, (c, on) => c with { DpopRequired = on },
             new(null, "Take tokens only with a DPoP proof", ["auth", "http"], IsInShortList: false, Default: "off")),
+        WithArgument<string>(DpopOptionReader.BindLongName, null, DpopOptionReader.Thumbprint, (c, v) => c with { DpopBind = c.DpopBind.Contains(v) ? c.DpopBind : [.. c.DpopBind, v] },
+            new("<jkt>", "Bind DPoP tokens to a key (repeatable)", ["auth", "http"], IsInShortList: false, Default: "any key")),
+        Flag("dpop-nonce", null, negatable: true, (c, on) => c with { DpopNonce = on },
+            new(null, "Demand a DPoP server nonce", ["auth", "http"], IsInShortList: false, Default: "off")),
+        WithArgument<int>("dpop-nonce-lifetime", null, DpopOptionReader.NonceLifetime, (c, v) => c with { DpopNonceLifetimeSeconds = v },
+            new("<n>", "Seconds a DPoP nonce is current", ["auth", "http"], IsInShortList: false, Default: "300")),
+        WithArgument<int>("dpop-iat-window", null, DpopOptionReader.IatWindow, (c, v) => c with { DpopIatWindowSeconds = v },
+            new("<n>", "Seconds a proof's iat may be off", ["auth", "http"], IsInShortList: false, Default: "300")),
+        WithArgument<string>("dpop-alg", null, DpopOptionReader.Algorithm, (c, v) => c with { DpopAlgorithms = c.DpopAlgorithms.Contains(v) ? c.DpopAlgorithms : [.. c.DpopAlgorithms, v] },
+            new("<name>", "Allowed DPoP signature (repeatable)", ["auth", "http"], IsInShortList: false, Default: "ES256, PS256 and RS256")),
+        WithArgument<long>("dpop-seed", null, OptionArgumentReader.Seed, (c, v) => c with { DpopSeed = v },
+            new("<n>", "Repeatable DPoP nonces (warns)", ["auth", "http", "security", "testing"], IsInShortList: false, Default: "unpredictable",
+                DpopSeedExplanation)),
         Flag("privacy-pass-issuer", null, negatable: true, (c, on) => c with { PrivacyPassIssuer = on },
             new(null, "Host a Privacy Pass issuer", ["auth", "http"], IsInShortList: false, Default: "off")),
         WithArgument<string>("privacy-pass-issuer-path", null, PrivacyPassOptionReader.Path, (c, v) => c with { PrivacyPassIssuerPath = v },

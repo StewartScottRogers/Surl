@@ -439,6 +439,9 @@ public static class CommandLineParser
             _ when ObliviousDohOptionReader.IsGivenOnce(longName) => RefuseSecondGivenOnceValue(reading, longName, reportedName),
             _ when ObliviousHttpOptionReader.IsGivenOnce(longName) => RefuseSecondGivenOnceValue(reading, longName, reportedName),
             ObliviousHttpOptionReader.RelayLongName => RefuseLatestOhttpRelay(reading, reportedName),
+            DpopOptionReader.BindLongName => DpopOptionReader.RefuseLatest(reading.CommandLine.DpopBind) is { } bindReason
+                ? RefusedOption(reportedName, bindReason)
+                : null,
             _ => null,
         };
 

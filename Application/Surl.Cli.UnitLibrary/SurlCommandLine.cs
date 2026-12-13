@@ -550,6 +550,24 @@ public sealed record SurlCommandLine
     /// </summary>
     public bool DpopRequired { get; init; }
 
+    /// <summary><c>--dpop-bind</c>: the RFC 7638 thumbprints a configured token's proof key must be one of, each once, in the order given (ADR-0223 decision 2); empty means any key.</summary>
+    public IReadOnlyList<string> DpopBind { get; init; } = [];
+
+    /// <summary><c>--dpop-nonce</c>: the resource server demands a server nonce in every proof (ADR-0223 decision 6). Off by default.</summary>
+    public bool DpopNonce { get; init; }
+
+    /// <summary><c>--dpop-nonce-lifetime</c>: how many seconds a nonce is current, 1 to 86400; <see langword="null"/> means 300.</summary>
+    public int? DpopNonceLifetimeSeconds { get; init; }
+
+    /// <summary><c>--dpop-iat-window</c>: how many seconds a proof's <c>iat</c> may be from the clock, 1 to 3600; <see langword="null"/> means 300.</summary>
+    public int? DpopIatWindowSeconds { get; init; }
+
+    /// <summary><c>--dpop-alg</c>: the signature algorithm names a proof may use, each once, in the order given; empty means ES256, PS256 and RS256.</summary>
+    public IReadOnlyList<string> DpopAlgorithms { get; init; } = [];
+
+    /// <summary><c>--dpop-seed</c>: makes the DPoP nonces repeatable (ADR-0223 decision 8); <see langword="null"/> means unpredictable. A loosening.</summary>
+    public long? DpopSeed { get; init; }
+
     /// <summary><c>--privacy-pass-issuer</c>: the HTTP servers host a Privacy Pass issuer (ADR-0224 decision 3). Off by default.</summary>
     public bool PrivacyPassIssuer { get; init; }
 
