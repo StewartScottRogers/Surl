@@ -188,6 +188,13 @@ public static partial class AiHelpExamples
             [ListeningOnHttp],
             ["surl: warning: --allow-anonymous: most requests and logins are accepted without checking credentials (see surl --help --allow-anonymous)"],
             ["curl --json @span.json http://127.0.0.1:<port>/v1/traces"]),
+        Serving(
+            "http",
+            "For a test: serve a different file to a mobile client hint (ADR-0226)",
+            ["--accept-ch", "/=Sec-CH-UA-Mobile", "--vary", "/=Sec-CH-UA-Mobile:?1=mobile.html", HttpListenUrl],
+            [ListeningOnHttp],
+            [],
+            ["curl -i http://127.0.0.1:<port>/", "curl -i -H \"Sec-CH-UA-Mobile: ?1\" http://127.0.0.1:<port>/"]),
         Refused(
             "http",
             "An Oblivious HTTP key with no gateway to hold it",

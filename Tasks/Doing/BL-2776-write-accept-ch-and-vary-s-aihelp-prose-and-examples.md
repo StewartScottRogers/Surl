@@ -27,11 +27,13 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The prose names the options, the rule grammar, the fallback and `Vary`.
-- [ ] One example serves a different file to a mobile hint.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The prose names the options, the rule grammar, the fallback and `Vary`.
+- [x] One example serves a different file to a mobile hint.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
+
+One `http` paragraph in AiHelpProse.Http.cs and one Serving example (mobile hint serves mobile.html); pinned in AiHelpExamplesTests. Measure-CodeQuality -Library Surl.Cli.Help.UnitLibrary: 0 failing members.
 
 ## Log
 
