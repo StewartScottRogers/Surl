@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2913 — Register the TLS-SRP server half's ports in the upstream test-case port registry
 
@@ -34,3 +34,4 @@ UpstreamTestCaseTlsSrpServerHalf.Start now takes the run's UpstreamTestCasePortR
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The TLS-SRP server half now holds its ports in the upstream test-case port registry and redraws past other live cases' ports
