@@ -32,3 +32,4 @@ BL-2680 (ef7a94c76) built the OHTTP relay (ADR-0215) on `HttpProtocolServer`: `O
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
