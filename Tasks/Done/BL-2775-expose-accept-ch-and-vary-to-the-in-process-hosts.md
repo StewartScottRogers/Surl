@@ -8,7 +8,7 @@ depends-on: [BL-2774, BL-2619]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.ClientHints.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2775 — Expose --accept-ch and --vary to the in-process hosts
 
@@ -35,3 +35,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 - 2026-12-11: Created.
 - 2026-12-12: Amended by BL-2772 (ADR-0226): member names fixed.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. SurlServerOptions.AcceptClientHints, CriticalClientHints and ClientHintVariants compose --accept-ch, --critical-ch and --vary; proven through the fake listener and start_server
