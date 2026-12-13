@@ -8,7 +8,7 @@ depends-on: [BL-2772, BL-2617, BL-2878]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2773 — Send Accept-CH and serve a file chosen by a request field with Vary
 
@@ -45,3 +45,4 @@ Built in Surl.Protocol.Http.UnitLibrary: ClientHintHeaderRule(s), ClientHintVari
 - 2026-12-11: Created.
 - 2026-12-12: Amended by BL-2772 (ADR-0226): Critical-CH, the event, first-match and merge rules named; depends on BL-2878.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The HTTP server sends merged Accept-CH and Critical-CH, serves the file a --vary rule chooses by a request field, adds Vary, and publishes ClientHintRuleAppliedEvent (ADR-0226)
