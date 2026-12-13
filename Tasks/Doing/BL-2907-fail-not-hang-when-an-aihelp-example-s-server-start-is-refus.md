@@ -34,3 +34,4 @@ Start in `Application/Surl.Console.UnitTests/CommandLineRunnerAiHelpTests.cs`, w
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
