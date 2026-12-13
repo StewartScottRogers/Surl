@@ -25,8 +25,8 @@ public sealed record WireGuardTunnelComposition(WireGuardTunnel Tunnel, Deferred
     /// <summary>The start-up warning of <c>--wireguard-seed</c>, a constant.</summary>
     internal const string SeedWarning = "surl: warning: --wireguard-seed makes the WireGuard peer's keys guessable";
 
-    /// <summary>The refusal of <c>--wireguard-accept-any-peer</c>, which the peer does not serve yet.</summary>
-    internal const string AcceptAnyPeerRefusal = "(2) --wireguard-accept-any-peer: the WireGuard peer does not serve it yet; list each client with --wireguard-peer";
+    /// <summary>The start-up warning of <c>--wireguard-accept-any-peer</c>, a constant.</summary>
+    internal const string AcceptAnyPeerWarning = "surl: warning: --wireguard-accept-any-peer lets any client open a tunnel";
 
     private const int KeyByteCount = WireGuardPeer.KeyLength;
     private const int KeyTextLength = 44;
@@ -43,11 +43,6 @@ public sealed record WireGuardTunnelComposition(WireGuardTunnel Tunnel, Deferred
     /// <returns>The keys, or <see langword="null"/> when no <c>wireguard</c> option was given; or the failure's exit code and message after <c>surl: </c>.</returns>
     internal static (WireGuardStartKeys? Keys, SurlExitCode ExitCode, string? FailureMessage) ReadKeys(SurlCommandLine commandLine, Func<string, byte[]> readFile)
     {
-        if (commandLine.WireGuardAcceptAnyPeer)
-        {
-            return (null, SurlExitCode.FailedInit, AcceptAnyPeerRefusal);
-        }
-
         byte[]? privateKey = null;
         if (commandLine.WireGuardPrivateKeyFile is { } path)
         {
@@ -99,7 +94,8 @@ public sealed record WireGuardTunnelComposition(WireGuardTunnel Tunnel, Deferred
             Convert.FromBase64String(peer.PublicKey), presharedKeys.GetValueOrDefault(peer.PublicKey), peer.ClientAddress));
         var upgrader = new DeferredTlsStreamUpgrader();
         var tunnel = new WireGuardTunnel(
-            privateKey, clients, random, commandLine.WireGuardAddress ?? DefaultAddress, timeProvider, identifiers, commandLine.WireGuardMtu ?? DefaultMtu, upgrader);
+            privateKey, clients, random, commandLine.WireGuardAddress ?? DefaultAddress, timeProvider, identifiers, commandLine.WireGuardMtu ?? DefaultMtu, upgrader,
+            commandLine.WireGuardAcceptAnyPeer);
 
         return new WireGuardTunnelComposition(tunnel, upgrader, keys?.PrivateKey is null);
     }
@@ -109,14 +105,24 @@ public sealed record WireGuardTunnelComposition(WireGuardTunnel Tunnel, Deferred
     internal string? FormatPublicKeyLine() =>
         IsKeyGenerated ? "wireguard public key: " + Convert.ToBase64String(Tunnel.Server.PublicKey) : null;
 
-    /// <summary>Writes the warning of <c>--wireguard-seed</c>, from the info level up, when a <c>wireguard</c> listen URL is served.</summary>
+    /// <summary>Writes the warnings of <c>--wireguard-seed</c> and <c>--wireguard-accept-any-peer</c>, from the info level up, when a <c>wireguard</c> listen URL is served.</summary>
     /// <param name="commandLine">The command line.</param>
     /// <param name="log">Where the start-up warnings go.</param>
     internal static void WriteLooseningWarning(SurlCommandLine commandLine, TextWriter log)
     {
-        if (commandLine.LogLevel >= LogLevel.Info && commandLine.WireGuardSeed is not null && ServesWireGuard(commandLine))
+        if (commandLine.LogLevel < LogLevel.Info || !ServesWireGuard(commandLine))
+        {
+            return;
+        }
+
+        if (commandLine.WireGuardSeed is not null)
         {
             log.WriteLine(SeedWarning);
+        }
+
+        if (commandLine.WireGuardAcceptAnyPeer)
+        {
+            log.WriteLine(AcceptAnyPeerWarning);
         }
     }
 

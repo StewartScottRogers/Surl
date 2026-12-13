@@ -222,8 +222,8 @@ public sealed class SurlServerOptions
     public int? WireGuardMtu { get; set; }
 
     /// <summary>
-    /// Whether any client key opens a tunnel (<c>--wireguard-accept-any-peer</c>); a security loosening that warns. The peer does not serve it yet, so
-    /// <c>surl</c> refuses the start. <see langword="false"/>, the default, lists each client in <see cref="WireGuardPeers"/>.
+    /// Whether any client key opens a tunnel (<c>--wireguard-accept-any-peer</c>); a security loosening that warns. An unlisted client has no
+    /// preshared key and no address limit. <see langword="false"/>, the default, lists each client in <see cref="WireGuardPeers"/>.
     /// </summary>
     public bool WireGuardAcceptAnyPeer { get; set; }
 

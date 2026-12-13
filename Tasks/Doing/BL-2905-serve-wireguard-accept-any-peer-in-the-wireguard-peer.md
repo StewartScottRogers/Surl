@@ -22,12 +22,14 @@ ADR-0219 decision 3. BL-2713 composed the peer from `--wireguard-peer` clients o
 
 ## Acceptance criteria
 
-- [ ] A test initiator whose key no `--wireguard-peer` lists handshakes and fetches a file through the tunnel with the option, and is refused without it.
-- [ ] The option's constant warning is written from info up, and `AcceptAnyPeerRefusal` is gone.
-- [ ] The `wireguard` `--aihelp` prose no longer says the option is refused.
-- [ ] Build clean, fast tests green, touched libraries at 100% line and branch coverage.
+- [x] A test initiator whose key no `--wireguard-peer` lists handshakes and fetches a file through the tunnel with the option, and is refused without it.
+- [x] The option's constant warning is written from info up, and `AcceptAnyPeerRefusal` is gone.
+- [x] The `wireguard` `--aihelp` prose no longer says the option is refused.
+- [x] Build clean, fast tests green, touched libraries at 100% line and branch coverage.
 
 ## Notes
+
+BL-2905: `WireGuardProtocolServer.AcceptsAnyPeer` (init) and `WireGuardTunnel`'s `acceptAnyPeer` argument; the tunnel learns an unlisted client's inner address from packet sources (capped at 4096). `AcceptAnyPeerRefusal` is now `AcceptAnyPeerWarning`. A client with a preshared key cannot use the mode (the peer has none for an unlisted key).
 
 ## Log
 

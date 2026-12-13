@@ -74,13 +74,36 @@ public sealed class WireGuardTunnelCompositionTests
     }
 
     [TestMethod]
-    public void ReadKeys_AcceptAnyPeer_IsRefusedUntilThePeerServesIt()
+    public void ReadKeys_AcceptAnyPeer_IsNotRefused()
     {
         var (keys, exitCode, failure) = WireGuardTunnelComposition.ReadKeys(Parse("--wireguard-accept-any-peer", "wireguard://127.0.0.1:0/"), _ => []);
 
-        Assert.IsNull(keys);
-        Assert.AreEqual(SurlExitCode.FailedInit, exitCode);
-        Assert.AreEqual(WireGuardTunnelComposition.AcceptAnyPeerRefusal, failure);
+        Assert.IsNotNull(keys);
+        Assert.AreEqual(SurlExitCode.Ok, exitCode);
+        Assert.IsNull(failure);
+    }
+
+    [TestMethod]
+    public void Compose_AcceptAnyPeer_BuildsAPeerThatAcceptsAnyClient()
+    {
+        Assert.IsTrue(ComposeTunnel(Parse("--wireguard-accept-any-peer", "wireguard://127.0.0.1:0/")).Tunnel.Server.AcceptsAnyPeer);
+        Assert.IsFalse(ComposeTunnel(Parse("--wireguard-peer", ClientPublicKey, "wireguard://127.0.0.1:0/")).Tunnel.Server.AcceptsAnyPeer);
+    }
+
+    [TestMethod]
+    public void WriteLooseningWarning_AcceptAnyPeer_WritesTheConstantWarningFromInfoUpOnAWireGuardLine()
+    {
+        using var log = new StringWriter();
+
+        WireGuardTunnelComposition.WriteLooseningWarning(Parse("--log-level", "info", "--wireguard-accept-any-peer", "wireguard://127.0.0.1:0/"), log);
+        WireGuardTunnelComposition.WriteLooseningWarning(Parse("--log-level", "error", "--wireguard-accept-any-peer", "wireguard://127.0.0.1:0/"), log);
+        WireGuardTunnelComposition.WriteLooseningWarning(Parse("--log-level", "info", "--wireguard-accept-any-peer", "wireguard://127.0.0.1:0/", "--wireguard-seed", "3"), log);
+
+        Assert.AreEqual(
+            WireGuardTunnelComposition.AcceptAnyPeerWarning + Environment.NewLine
+            + WireGuardTunnelComposition.SeedWarning + Environment.NewLine + WireGuardTunnelComposition.AcceptAnyPeerWarning + Environment.NewLine,
+            log.ToString());
+        Assert.AreEqual("surl: warning: --wireguard-accept-any-peer lets any client open a tunnel", WireGuardTunnelComposition.AcceptAnyPeerWarning);
     }
 
     [TestMethod]
@@ -228,6 +251,68 @@ public sealed class WireGuardTunnelCompositionTests
         var reply = await client.RequestAsync(80, "GET /a.txt HTTP/1.1\r\nHost: 10.77.0.1\r\nConnection: close\r\n\r\n", "hello through the tunnel", TestContext.CancellationToken);
 
         StringAssert.StartsWith(reply, "HTTP/1.1 200");
+        await stop.CancelAsync();
+        await serve;
+    }
+
+    [TestMethod]
+    [Timeout(30000, CooperativeCancellation = true)]
+    public async Task ServeAsync_UnlistedInitiatorWithAcceptAnyPeer_HandshakesAndFetchesAFileThroughTheTunnel()
+    {
+        var datagramFlows = Channel.CreateUnbounded<IDatagramFlow>();
+        var seams = new StartTestSeams(new FakeListenerFactory { DatagramFlows = datagramFlows }).Seams with { AreExtensionsTurnedOn = true };
+        var commandLine = Parse(
+            "--seed", "content:put_file;request_path=/a.txt;contents=hello any peer",
+            "--wireguard-accept-any-peer", "wireguard://127.0.0.1:0/", "http://10.77.0.1:80/");
+        var start = await SurlServerComposition.ComposeAsync(commandLine, seams, TestContext.CancellationToken);
+        await using var serving = start.Serving!;
+        var client = new WireGuardTestClient(ClientPrivateKey, serving.Servers.OfType<WireGuardProtocolServer>().Single().PublicKey);
+        using var log = new StringWriter();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var bound = new TaskCompletionSource<IReadOnlyList<ListenUrl>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var serve = serving.ServeAsync(StartTestSeams.Outputs(log, listenUrls => bound.TrySetResult(listenUrls)), stop.Token);
+        await bound.Task.WaitAsync(TestContext.CancellationToken);
+
+        await datagramFlows.Writer.WriteAsync(client.Flow, TestContext.CancellationToken);
+        await client.FinishHandshakeAsync(TestContext.CancellationToken);
+        var reply = await client.RequestAsync(80, "GET /a.txt HTTP/1.1\r\nHost: 10.77.0.1\r\nConnection: close\r\n\r\n", "hello any peer", TestContext.CancellationToken);
+
+        StringAssert.StartsWith(reply, "HTTP/1.1 200");
+        StringAssert.Contains(log.ToString(), WireGuardTunnelComposition.AcceptAnyPeerWarning);
+        await stop.CancelAsync();
+        await serve;
+    }
+
+    [TestMethod]
+    [Timeout(30000, CooperativeCancellation = true)]
+    public async Task ServeAsync_UnlistedInitiatorWithoutAcceptAnyPeer_IsRefusedAndGetsNoAnswer()
+    {
+        var datagramFlows = Channel.CreateUnbounded<IDatagramFlow>();
+        var seams = new StartTestSeams(new FakeListenerFactory { DatagramFlows = datagramFlows }).Seams with { AreExtensionsTurnedOn = true };
+        var commandLine = Parse("--wireguard-peer", KeyText(4), "wireguard://127.0.0.1:0/", "http://10.77.0.1:80/");
+        var start = await SurlServerComposition.ComposeAsync(commandLine, seams, TestContext.CancellationToken);
+        await using var serving = start.Serving!;
+        await using var events = serving.Events.Subscribe(new SurlEventSubscriptionOptions());
+        var client = new WireGuardTestClient(ClientPrivateKey, serving.Servers.OfType<WireGuardProtocolServer>().Single().PublicKey);
+        using var log = new StringWriter();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var bound = new TaskCompletionSource<IReadOnlyList<ListenUrl>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var serve = serving.ServeAsync(StartTestSeams.Outputs(log, listenUrls => bound.TrySetResult(listenUrls)), stop.Token);
+        await bound.Task.WaitAsync(TestContext.CancellationToken);
+
+        await datagramFlows.Writer.WriteAsync(client.Flow, TestContext.CancellationToken);
+        LoginJudgedEvent? judged = null;
+        await foreach (var surlEvent in events.ReadAllAsync(TestContext.CancellationToken))
+        {
+            if (surlEvent is LoginJudgedEvent login)
+            {
+                judged = login;
+                break;
+            }
+        }
+
+        Assert.IsFalse(judged!.IsAccepted);
+        Assert.DoesNotContain(WireGuardTunnelComposition.AcceptAnyPeerWarning, log.ToString());
         await stop.CancelAsync();
         await serve;
     }
