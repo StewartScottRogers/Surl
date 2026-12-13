@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-2666]
-touches: [Application/Surl.Control.UnitLibrary/ControlEventKinds.cs, Application/Surl.Control.UnitTests/ControlEventKindsTests.cs, Application/Surl.Mcp.UnitLibrary/EventToolFilter.cs, Application/Surl.Mcp.UnitTests, Application/Surl.Api/SurlEventKind.cs, Application/Surl.Api.UnitTests/SurlServerTests.TcpForwarding.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
+touches: [Application/Surl.Control.UnitLibrary/ControlEventKinds.cs, Application/Surl.Control.UnitTests/ControlEventKindsTests.cs, Application/Surl.Mcp.UnitLibrary/EventToolFilter.cs, Application/Surl.Mcp.UnitTests, Application/Surl.Api/SurlEventKind.cs, Application/Surl.Api.UnitTests/SurlServerTests.TcpForwarding.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests, Application/Surl.Api.UnitTests, Application/Surl.Api/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
 completed:
@@ -22,11 +22,16 @@ Found in BL-2666 (ADR-0051 Amendment 3 decision 7). `SshForwardedChannelEvent` c
 
 ## Acceptance criteria
 
-- [ ] `ssh_forwarded_channel` is in each of the three event-kind lists, with tests.
-- [ ] A test in `Surl.Api.UnitTests` starts an `sftp` instance with `AllowTcpForwarding`, opens a `direct-tcpip` channel through the fake listener to a loopback echo listener and relays bytes both ways.
-- [ ] Build is clean with -warnaserror, fast tests pass, `Surl.Api` stays at 100% line and branch coverage.
+- [x] `ssh_forwarded_channel` is in each of the three event-kind lists, with tests.
+- [x] A test in `Surl.Api.UnitTests` starts an `sftp` instance with `AllowTcpForwarding`, opens a `direct-tcpip` channel through the fake listener to a loopback echo listener and relays bytes both ways.
+- [x] Build is clean with -warnaserror, fast tests pass, `Surl.Api` stays at 100% line and branch coverage.
 
 ## Notes
+
+- Shared client decision (2026-12-12): linked sources, not a new project. `Surl.Api.UnitTests` links `SshTestTransportClient`, `SshTestKeyExchangeClient`, `SshTestPacketProtection`, `SshTestChaCha20Poly1305`, `SshTestExchange`, `SshTestKeys` and `SshTestPipeConnection` from `Surl.Protocol.Ssh.UnitTests` (`<Compile Include Link>`, as `WireGuardTestClient` is), and `Surl.Protocol.Ssh.UnitLibrary` makes its internals visible to `Surl.Api.UnitTests`. A test-support project would have needed solution, naming and ADR work for seven internal files. `SshTestTransportClient.OpenAsync` is split so `RunFirstKeyExchangeAsync` runs the exchange against a server a listener already serves.
+- `SshForwardedChannelEvent`, `SshForwardedChannelPhase` and `SshForwardedChannelEnd` moved from `Surl.Protocol.Ssh.UnitLibrary` to `Surl.Protocol.Abstractions.UnitLibrary` (namespace `Surl.Protocol.Abstractions`, like `TunnelSessionEvent`): `Surl.Control.UnitLibrary` references only the abstractions and the control endpoint's `Known` list is pinned against the abstractions' exported `SurlEvent` records, so the kind could not be named while the record sat in the SSH library. Their test moved with them.
+- `ssh_forwarded_channel` added to `ControlEventKinds.Known`, `EventToolFilter.AllKinds` and `SurlEventKind.SshForwardedChannel`.
+
 
 ## Log
 

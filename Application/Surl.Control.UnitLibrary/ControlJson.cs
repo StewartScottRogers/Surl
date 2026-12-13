@@ -149,6 +149,18 @@ internal sealed record ControlEventJson
     public string? MessageId { get; init; }
 
     public string? Text { get; init; }
+
+    public string? Command { get; init; }
+
+    public string? Originator { get; init; }
+
+    public long? ReasonCode { get; init; }
+
+    public long? BytesToOrigin { get; init; }
+
+    public long? BytesFromOrigin { get; init; }
+
+    public string? ClosedBy { get; init; }
 }
 
 /// <summary>The answer to <c>GET /v1/events</c>.</summary>

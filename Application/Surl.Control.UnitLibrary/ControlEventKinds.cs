@@ -35,6 +35,7 @@ internal static class ControlEventKinds
         NameOfType(typeof(PrivacyPassEvent)),
         NameOfType(typeof(WebSocketOpenedEvent)),
         NameOfType(typeof(WebSocketSubprotocolEvent)),
+        NameOfType(typeof(SshForwardedChannelEvent)),
     };
 
     /// <summary>The kind a record type's events have, as <see cref="SurlEvent.KindName"/> spells it.</summary>

@@ -31,6 +31,7 @@ public sealed class SurlEventFactsTests
         [new PrivacyPassEvent(5, PrivacyPassAction.TokenAccepted, "/hello.txt", "AB", string.Empty), SurlEventKind.PrivacyPass, 5L],
         [new WebSocketOpenedEvent(6, "wss", null, "2", "/chat", string.Empty), SurlEventKind.WebSocketOpened, 6L],
         [new WebSocketSubprotocolEvent(6, "ws", null, WebSocketSubprotocolPhase.Negotiated, "v12.stomp", ["v12.stomp"], string.Empty, string.Empty, string.Empty), SurlEventKind.WebSocketSubprotocol, 6L],
+        [new SshForwardedChannelEvent(6, "alice", "db.test:5432", SshForwardedChannelPhase.Opened), SurlEventKind.SshForwardedChannel, 6L],
         [new UnknownEvent(), null, null],
     ];
 

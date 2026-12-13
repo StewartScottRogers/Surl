@@ -30,6 +30,7 @@ public sealed class SurlEventContractTests
                 nameof(ObliviousRequestEvent),
                 nameof(PeerRefusedEvent),
                 nameof(PrivacyPassEvent),
+                nameof(SshForwardedChannelEvent),
                 nameof(StoreChangedEvent),
                 nameof(TunnelSessionEvent),
                 nameof(WebSocketOpenedEvent),

@@ -131,7 +131,7 @@ measures it by name.
   `SurlServerOptions.TcpForwardingDestinations` (`IReadOnlyList<string>`, one `--tcp-forwarding-destination` per item) make an SSH
   server a bastion to loopback or the listed destinations; composed after `--throwaway-hostkey`. A null item is an
   `ArgumentException`; a list without the switch, or a text that is not a destination, is `surl`'s own refusal. `start_server`
-  takes both in `arguments` and refuses a destination other than loopback unless `surl-mcp` was started with `--allow-non-loopback`.
+  takes both in `arguments` and refuses a destination other than loopback unless `surl-mcp` was started with `--allow-non-loopback`. Events are `SurlEventKind.SshForwardedChannel` (BL-2802; the record lives in `Surl.Protocol.Abstractions`). Test: `SurlServerTests.SshForwardingRelay.cs` drives the SSH test client of `Surl.Protocol.Ssh.UnitTests`, linked into `Surl.Api.UnitTests`, through the fake `sftp` listener to a real loopback echo listener.
 - OAuth 2.0 token endpoint (BL-2629, ADR-0211 decisions 3 and 7): `SurlServerOptions.OAuth2Clients` (`IList<SurlOAuth2Client>`, each
   `SurlOAuth2Client(Id, Secret)`, one `--oauth2-client id:secret` per item), `OAuth2TokenPath` (`--oauth2-token-path`),
   `OAuth2TokenLifetime` (`TimeSpan?`, whole seconds, `--oauth2-token-lifetime`) and `OAuth2AllowPlainHttp` (`--oauth2-allow-http`, a

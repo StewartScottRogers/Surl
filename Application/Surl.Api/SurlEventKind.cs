@@ -62,4 +62,7 @@ public enum SurlEventKind
 
     /// <summary>A <see cref="WebSocketOpenedEvent"/>: a WebSocket was opened, on HTTP/1.1, HTTP/2 or HTTP/3 (ADR-0227).</summary>
     WebSocketOpened,
+
+    /// <summary>An <see cref="SshForwardedChannelEvent"/>: an SSH <c>direct-tcpip</c> channel was opened, closed or refused (ADR-0051 Amendment 3).</summary>
+    SshForwardedChannel,
 }

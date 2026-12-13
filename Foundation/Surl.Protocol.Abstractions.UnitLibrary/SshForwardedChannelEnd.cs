@@ -1,4 +1,4 @@
-namespace Surl.Protocol.Ssh;
+namespace Surl.Protocol.Abstractions;
 
 /// <summary>
 /// Which side ended a <c>direct-tcpip</c> channel.

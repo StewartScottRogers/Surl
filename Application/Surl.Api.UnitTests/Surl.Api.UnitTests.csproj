@@ -24,6 +24,18 @@
     <Compile Include="..\Surl.Composition.UnitTests\WireGuardTestClient.cs" Link="WireGuardTestClient.cs" />
   </ItemGroup>
 
+  <!-- The SSH test client (transport, key exchange, packet protection, host keys, pipe connection), shared with
+       Surl.Protocol.Ssh.UnitTests (BL-2802); the SSH library makes its internals visible to this project. -->
+  <ItemGroup>
+    <Compile Include="..\..\Protocols\FileTransfer\Surl.Protocol.Ssh.UnitTests\SshTestTransportClient.cs" Link="SshTestClient\SshTestTransportClient.cs" />
+    <Compile Include="..\..\Protocols\FileTransfer\Surl.Protocol.Ssh.UnitTests\SshTestKeyExchangeClient.cs" Link="SshTestClient\SshTestKeyExchangeClient.cs" />
+    <Compile Include="..\..\Protocols\FileTransfer\Surl.Protocol.Ssh.UnitTests\SshTestPacketProtection.cs" Link="SshTestClient\SshTestPacketProtection.cs" />
+    <Compile Include="..\..\Protocols\FileTransfer\Surl.Protocol.Ssh.UnitTests\SshTestChaCha20Poly1305.cs" Link="SshTestClient\SshTestChaCha20Poly1305.cs" />
+    <Compile Include="..\..\Protocols\FileTransfer\Surl.Protocol.Ssh.UnitTests\SshTestExchange.cs" Link="SshTestClient\SshTestExchange.cs" />
+    <Compile Include="..\..\Protocols\FileTransfer\Surl.Protocol.Ssh.UnitTests\SshTestKeys.cs" Link="SshTestClient\SshTestKeys.cs" />
+    <Compile Include="..\..\Protocols\FileTransfer\Surl.Protocol.Ssh.UnitTests\SshTestPipeConnection.cs" Link="SshTestClient\SshTestPipeConnection.cs" />
+  </ItemGroup>
+
   <!-- The encapsulating client written from RFC 9458, shared with the HTTP server tests. -->
   <ItemGroup>
     <Compile Include="..\..\Protocols\Http\Surl.Protocol.Http.UnitTests\ObliviousGatewayTestClient.cs" Link="ObliviousGatewayTestClient.cs" />

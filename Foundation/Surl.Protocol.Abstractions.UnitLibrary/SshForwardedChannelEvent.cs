@@ -1,6 +1,4 @@
-using Surl.Protocol.Abstractions;
-
-namespace Surl.Protocol.Ssh;
+namespace Surl.Protocol.Abstractions;
 
 /// <summary>
 /// A <c>direct-tcpip</c> channel (RFC 4254, section 7.2) opened, closed or refused (ADR-0051
