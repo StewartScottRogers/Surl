@@ -8,7 +8,7 @@ depends-on: [BL-2780]
 touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2910 — Say CLOSE 1001 over an HTTP/2 WebSocket stream when the exchange reaches its idle timeout or maximum duration
 
@@ -36,3 +36,4 @@ BL-2780 carries WebSocket over HTTP/2 through Http2StreamWebSocketTransport, who
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. An HTTP/2 WebSocket stream cancelled for a limit gets CLOSE 1001 in one DATA frame ending the stream; HTTP/3 shown to already do so
