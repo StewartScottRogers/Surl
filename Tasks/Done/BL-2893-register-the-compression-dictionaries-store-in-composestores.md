@@ -8,7 +8,7 @@ depends-on: [BL-2671, BL-2834]
 touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.Stores.cs, Application/Surl.Composition.UnitTests/CompressionDictionaryStoreCompositionTests.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2893 — Register the compression_dictionaries store in ComposeStores
 
@@ -34,3 +34,4 @@ BL-2834 built `CompressionDictionaryStoreRegistration.For(rules, events)` in `Su
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. compression_dictionaries store registered in ComposeStores for http/https instances
