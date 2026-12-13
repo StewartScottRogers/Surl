@@ -33,3 +33,4 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\2026-12-11T1520-Surl-bug-repor
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.

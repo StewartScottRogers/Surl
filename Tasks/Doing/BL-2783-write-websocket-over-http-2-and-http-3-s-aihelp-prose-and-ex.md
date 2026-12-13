@@ -36,3 +36,4 @@ ADR-0227 decision 5: the prose names `--ws-extended-connect <h2|h3>` (off by def
 
 - 2026-12-11: Created.
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
+- 2026-12-12: Backlog -> Doing.
