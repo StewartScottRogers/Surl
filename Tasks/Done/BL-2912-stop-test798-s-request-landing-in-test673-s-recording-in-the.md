@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2912 — Stop test798's request landing in test673's recording in the upstream test-case run
 
@@ -40,3 +40,4 @@ Fix: `UpstreamTestCasePortRegistry` (one per run) holds every nonzero port of ev
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Each upstream test case now holds its ports in a run-wide registry, so no two cases share a port number across hosts
