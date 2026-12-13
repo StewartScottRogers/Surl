@@ -34,3 +34,4 @@ Keep the bytes the body check read, within the same 1 MiB `PROPFIND` cap, and ha
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
