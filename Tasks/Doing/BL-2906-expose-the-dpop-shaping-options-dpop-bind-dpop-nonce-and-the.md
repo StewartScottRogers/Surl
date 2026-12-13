@@ -30,3 +30,4 @@ ADR-0223 decision 8 names the members; BL-2885 added the command-line options an
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
