@@ -309,6 +309,36 @@ public sealed class StartServerToolTests
         StringAssert.Contains(sent, "Cache-Status: surl; hit");
     }
 
+    // BL-2775 (ADR-0226 decision 12): --accept-ch and --vary travel in start_server's arguments.
+    [TestMethod]
+    public async Task StartServer_AcceptChAndVaryInArguments_GetExchangesShowsAcceptChAndTheMobileFile()
+    {
+        var connection = new FakeConnection(Encoding.ASCII.GetBytes(
+            "GET / HTTP/1.1\r\nHost: x\r\nSec-CH-UA-Mobile: ?1\r\nConnection: close\r\n\r\n"));
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { ConnectionToAccept = connection });
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            files = new { index_html = "desktop page", mobile_html = "mobile page" },
+            arguments = new[]
+            {
+                "--allow-anonymous", "--accept-ch", "/=Sec-CH-UA-Mobile", "--vary", "/=Sec-CH-UA-Mobile:?1=mobile.html",
+            },
+        }).Replace("index_html", "index.html", StringComparison.Ordinal).Replace("mobile_html", "mobile.html", StringComparison.Ordinal);
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+        await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        var exchanges = await McpTestHost.CallAsync(host.GetExchanges, """{"server_id": "s1"}""", TestContext.CancellationToken);
+
+        Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
+        var exchange = Assert.ContainsSingle(exchanges.StructuredContent!.Value.GetProperty("exchanges").EnumerateArray());
+        var sent = string.Concat(exchange.GetProperty("chunks").EnumerateArray()
+            .Where(chunk => chunk.GetProperty("direction").GetString() == "sent")
+            .Select(chunk => chunk.GetProperty("data").GetString()));
+        StringAssert.Contains(sent, "Accept-CH: Sec-CH-UA-Mobile");
+        StringAssert.Contains(sent, "mobile page");
+    }
+
     // BL-2760: a gRPC-Web call to a grpc:// server started through start_server is answered with gRPC-Web frames (the built-in
     // surl.test.Echo, over HTTP/1.1), and get_exchanges shows the message frame and the 0x80 trailers frame, not grpc-status 12.
     [TestMethod]

@@ -131,7 +131,7 @@ internal static class SurlServerArguments
         if (ItemLists(options).Any(items => items.Contains(null!)))
         {
             throw new ArgumentException(
-                "Groups, the mail, share, bucket, topic and queue item lists, Cookies, ResponseHeaders, Seeds, ConfigFiles, TcpForwardingDestinations, DpopBind, DpopAlgorithms, WebSocketSubprotocols and WebSocketExtendedConnect may not hold null.", nameof(options));
+                "Groups, the mail, share, bucket, topic and queue item lists, Cookies, ResponseHeaders, AcceptClientHints, CriticalClientHints, ClientHintVariants, Seeds, ConfigFiles, TcpForwardingDestinations, DpopBind, DpopAlgorithms, WebSocketSubprotocols and WebSocketExtendedConnect may not hold null.", nameof(options));
         }
 
         if (options.ConfigFiles.Contains("-"))
@@ -144,7 +144,7 @@ internal static class SurlServerArguments
     [
         options.Groups, options.MailDomains, options.Mailboxes, options.MailboxFiles, options.MailAliases,
         options.MailCatchAlls, options.SharedFolders, options.Shares, options.ShareAccess, options.Buckets,
-        options.Topics, options.Queues, options.TopicMaps, options.TopicAccess, options.Cookies, options.ResponseHeaders, options.Seeds, options.ConfigFiles, options.TcpForwardingDestinations,
+        options.Topics, options.Queues, options.TopicMaps, options.TopicAccess, options.Cookies, options.ResponseHeaders, options.AcceptClientHints, options.CriticalClientHints, options.ClientHintVariants, options.Seeds, options.ConfigFiles, options.TcpForwardingDestinations,
         options.RequirePrivateTokenPaths, options.DpopBind, options.DpopAlgorithms, options.WebSocketSubprotocols, options.WebSocketExtendedConnect,
     ];
 
@@ -265,6 +265,9 @@ internal static class SurlServerArguments
         AddItems(arguments, "--topic-access", options.TopicAccess);
         AddItems(arguments, "--set-cookie", options.Cookies);
         AddItems(arguments, "--add-header", options.ResponseHeaders);
+        AddItems(arguments, "--accept-ch", options.AcceptClientHints);
+        AddItems(arguments, "--critical-ch", options.CriticalClientHints);
+        AddItems(arguments, "--vary", options.ClientHintVariants);
         AddOAuth2(arguments, options);
         AddItems(arguments, "--seed", options.Seeds);
         if (options.LogLevel != LogLevel.Info)
