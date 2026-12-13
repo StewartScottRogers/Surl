@@ -30,3 +30,4 @@ BL-2670 gave a `HEAD` `Vary` only (ADR-0214 Amendment 2, decision 3): `Compressi
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
