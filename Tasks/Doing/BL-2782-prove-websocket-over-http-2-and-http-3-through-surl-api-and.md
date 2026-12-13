@@ -37,3 +37,4 @@ ADR-0227 decisions 1 and 3: the option is BL-2881's. With `--ws-extended-connect
 
 - 2026-12-11: Created.
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
+- 2026-12-12: Backlog -> Doing.
