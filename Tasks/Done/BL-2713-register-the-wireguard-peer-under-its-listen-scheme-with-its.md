@@ -8,7 +8,7 @@ depends-on: [BL-2712, BL-2690]
 touches: [Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Cli.UnitLibrary/ExtendedSchemeDefaultPorts.cs, Application/Surl.Cli.UnitLibrary/HelpCategories.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpTopics.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Wireguard.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Wireguard.cs, Application/Surl.Cli.Help.UnitTests/AiHelpTextTests.cs, Application/Surl.Composition.UnitTests/PeerDisclosureCoverageTests.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2713 — Register the WireGuard peer under its listen scheme with its wireguard --aihelp topic
 
@@ -39,3 +39,4 @@ Registered `wireguard` in `ExtendedProtocolServers` (the instance's `WireGuardTu
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: the scheme is wireguard, default port 51820, topic wireguard; by-address rule and public key line added; two criteria.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. WireGuard peer registered under wireguard with composition, routing, topic, example and peer-disclosure tests; accept-any-peer split to BL-2905
