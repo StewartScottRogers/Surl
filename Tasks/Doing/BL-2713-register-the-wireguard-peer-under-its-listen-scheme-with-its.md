@@ -24,13 +24,15 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] The server is registered in `ExtendedProtocolServers.cs`, with its scheme and port in `ExtendedSchemeDefaultPorts.cs` and a source column. With `SURL_EXTENSIONS=0`, the scheme is `UnsupportedProtocol` (1) (a test).
-- [ ] A composition test with the fake listener factory starts the peer and an inner `http` listen URL, handshakes with a test initiator, and fetches a file through the tunnel.
-- [ ] `HelpCategories` has the row with the scheme. `AiHelpProse.Wireguard.cs` holds the about text with ADR-0083 decision 8's sentence. `AiHelpExamples.Wireguard.cs` holds an example, and the topic list in `AiHelpTextTests` grows by `wireguard`.
-- [ ] `PeerDisclosureCoverageTests` names the server's peer-disclosure test class, which exists and passes.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] The server is registered in `ExtendedProtocolServers.cs`, with its scheme and port in `ExtendedSchemeDefaultPorts.cs` and a source column. With `SURL_EXTENSIONS=0`, the scheme is `UnsupportedProtocol` (1) (a test).
+- [x] A composition test with the fake listener factory starts the peer and an inner `http` listen URL, handshakes with a test initiator, and fetches a file through the tunnel.
+- [x] `HelpCategories` has the row with the scheme. `AiHelpProse.Wireguard.cs` holds the about text with ADR-0083 decision 8's sentence. `AiHelpExamples.Wireguard.cs` holds an example, and the topic list in `AiHelpTextTests` grows by `wireguard`.
+- [x] `PeerDisclosureCoverageTests` names the server's peer-disclosure test class, which exists and passes.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+Registered `wireguard` in `ExtendedProtocolServers` (the instance's `WireGuardTunnelComposition`, read keys before the lock, key line, seed warning, `TunnelRoutingListenerFactory.Over` routing both MASQUE and WireGuard tunnels); port 51820; `wireguard` help category on all seven options; topic, prose, example (seeded, so its key line is pinned); fault shapes (`error` does not apply; `out-of-space` refused); peer-disclosure tests. Coverage measured with Measure-CodeQuality.ps1 for Composition, Cli, Cli.Help and WireGuard libraries: 100% line and branch, no failing member. `--wireguard-accept-any-peer` is read but refused at start (exit 2) until the peer serves it: filed as a follow-up.
 
 ## Log
 

@@ -91,7 +91,7 @@ public static partial class SurlServerComposition
 
         // The control token file, the last start file read before the data-directory lock (ADR-0124 decision 7).
         // After the lock, ComposeServing reads the server TLS files.
-        var (controlToken, oauth2SigningKey, obliviousDohKey, privacyPassKeys, obliviousHttpKey, lastFileFailure) = ReadLastStartFiles(commandLine, readStartFile, accountNames);
+        var (controlToken, oauth2SigningKey, obliviousDohKey, privacyPassKeys, obliviousHttpKey, wireGuardKeys, lastFileFailure) = ReadLastStartFiles(commandLine, readStartFile, accountNames);
         return lastFileFailure is not null
             ? (null, lastFileFailure)
             : (new ComposedAuthentication(
@@ -111,40 +111,47 @@ public static partial class SurlServerComposition
                 ObliviousDohPrivateKey = obliviousDohKey,
                 PrivacyPassKeys = privacyPassKeys,
                 ObliviousHttpPrivateKey = obliviousHttpKey,
+                WireGuardKeys = wireGuardKeys,
             }, null);
     }
 
     // The control token file, then the OAuth 2.0 signing key file and the --oauth2-user accounts (ADR-0211 decision 4), then the --odoh-key file (ADR-0222),
     // then the Privacy Pass key files (ADR-0224), then the --ohttp-key file (ADR-0215).
-    private static (Surl.Control.ControlToken? ControlToken, Surl.OpenIdProvider.OAuth2SigningKey? SigningKey, byte[]? ObliviousDohKey, PrivacyPassStartKeys? PrivacyPassKeys, byte[]? ObliviousHttpKey, SurlStartFailure? Failure) ReadLastStartFiles(
+    private static (Surl.Control.ControlToken? ControlToken, Surl.OpenIdProvider.OAuth2SigningKey? SigningKey, byte[]? ObliviousDohKey, PrivacyPassStartKeys? PrivacyPassKeys, byte[]? ObliviousHttpKey, WireGuardStartKeys? WireGuardKeys, SurlStartFailure? Failure) ReadLastStartFiles(
         SurlCommandLine commandLine, Func<string, byte[]> readStartFile, IReadOnlyList<string> accountNames)
     {
         var (controlToken, controlExitCode, controlFailureMessage) = ControlComposition.ReadToken(commandLine, readStartFile);
         if (controlFailureMessage is not null)
         {
-            return (null, null, null, null, null, new SurlStartFailure(controlExitCode, [controlFailureMessage]));
+            return (null, null, null, null, null, null, new SurlStartFailure(controlExitCode, [controlFailureMessage]));
         }
 
         var (signingKey, oauth2ExitCode, oauth2FailureMessage) = OAuth2Composition.ReadStartInputs(commandLine, readStartFile, accountNames);
         if (oauth2FailureMessage is not null)
         {
-            return (controlToken, signingKey, null, null, null, new SurlStartFailure(oauth2ExitCode, [oauth2FailureMessage]));
+            return (controlToken, signingKey, null, null, null, null, new SurlStartFailure(oauth2ExitCode, [oauth2FailureMessage]));
         }
 
         var (obliviousDohKey, odohExitCode, odohFailureMessage) = ObliviousDohComposition.ReadKey(commandLine, readStartFile);
         if (odohFailureMessage is not null)
         {
-            return (controlToken, signingKey, null, null, null, new SurlStartFailure(odohExitCode, [odohFailureMessage]));
+            return (controlToken, signingKey, null, null, null, null, new SurlStartFailure(odohExitCode, [odohFailureMessage]));
         }
 
         var (privacyPassKeys, privacyPassExitCode, privacyPassFailureMessage) = PrivacyPassComposition.ReadKeys(commandLine, readStartFile);
         if (privacyPassFailureMessage is not null)
         {
-            return (controlToken, signingKey, obliviousDohKey, null, null, new SurlStartFailure(privacyPassExitCode, [privacyPassFailureMessage]));
+            return (controlToken, signingKey, obliviousDohKey, null, null, null, new SurlStartFailure(privacyPassExitCode, [privacyPassFailureMessage]));
         }
 
         var (obliviousHttpKey, ohttpExitCode, ohttpFailureMessage) = ObliviousHttpComposition.ReadKey(commandLine, readStartFile);
+        if (ohttpFailureMessage is not null)
+        {
+            return (controlToken, signingKey, obliviousDohKey, privacyPassKeys, null, null, new SurlStartFailure(ohttpExitCode, [ohttpFailureMessage]));
+        }
 
-        return (controlToken, signingKey, obliviousDohKey, privacyPassKeys, obliviousHttpKey, ohttpFailureMessage is null ? null : new SurlStartFailure(ohttpExitCode, [ohttpFailureMessage]));
+        var (wireGuardKeys, wireGuardExitCode, wireGuardFailureMessage) = WireGuardTunnelComposition.ReadKeys(commandLine, readStartFile);
+
+        return (controlToken, signingKey, obliviousDohKey, privacyPassKeys, obliviousHttpKey, wireGuardKeys, wireGuardFailureMessage is null ? null : new SurlStartFailure(wireGuardExitCode, [wireGuardFailureMessage]));
     }
 }

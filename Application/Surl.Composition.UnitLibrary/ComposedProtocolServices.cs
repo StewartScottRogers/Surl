@@ -315,6 +315,12 @@ public sealed class ComposedProtocolServices(
     public MasqueTunnelComposition? MasqueTunnel { get; init; }
 
     /// <summary>
+    /// Gets the WireGuard peer and its user-space IP endpoint (ADR-0219, BL-2713): the one tunnel whose listener factory serves the listen URLs
+    /// on the tunnel address; <see langword="null"/> when the instance serves no <c>wireguard</c> listen URL.
+    /// </summary>
+    public WireGuardTunnelComposition? WireGuard { get; init; }
+
+    /// <summary>
     /// Gets the <c>direct-tcpip</c> forwarding the SSH server is given (ADR-0051 Amendment 3): the destinations a client may
     /// open channels to and the connector that reaches them; <see langword="null"/> without <c>--allow-tcp-forwarding</c>.
     /// </summary>

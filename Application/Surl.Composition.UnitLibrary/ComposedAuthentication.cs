@@ -44,4 +44,7 @@ internal sealed record ComposedAuthentication(
 
     /// <summary>The private key <c>--ohttp-key</c> names, read before the lock (ADR-0215 decision 2); <see langword="null"/> without it.</summary>
     public byte[]? ObliviousHttpPrivateKey { get; init; }
+
+    /// <summary>The keys <c>--wireguard-private-key</c> and <c>--wireguard-preshared-key</c> name, read before the lock (ADR-0219 decision 3); <see langword="null"/> without a <c>wireguard</c> option.</summary>
+    internal WireGuardStartKeys? WireGuardKeys { get; init; }
 }

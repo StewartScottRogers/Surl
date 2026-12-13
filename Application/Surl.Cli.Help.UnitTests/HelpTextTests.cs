@@ -63,6 +63,7 @@ public sealed class HelpTextTests
         " tls            TLS certificates and versions",
         " websocket      WebSocket protocol",
         " webtransport   WebTransport over HTTP/3 protocol (extended)",
+        " wireguard      WireGuard peer over UDP protocol (extended)",
         " xmpp           XMPP and XMPPS protocol (extended)",
     ];
 
@@ -392,7 +393,7 @@ public sealed class HelpTextTests
             "gopher, grpc, gs, http, imap, kafka, ldap, limits, logging, mail, masque, mcp,",
             "messages, mqtt, mqtt5, nats, oci, pop3, proxy, redis, rtsp, s3, security,",
             "signalr, smb, smtp, socketio, socks, ssh, stomp, surl, telnet, testing, tftp,",
-            "tls, websocket, webtransport, xmpp.",
+            "tls, websocket, webtransport, wireguard, xmpp.",
             "Use \"--help all\" to list all options",
             "Use \"--help [option]\" to view documentation for a given option");
     }
@@ -1374,6 +1375,8 @@ public sealed class HelpTextTests
         ["ldap"] = AllFive,
         // MASQUE judges the proxy accounts (-U) only, never --user or --auth, as the proxy and SOCKS do.
         ["masque"] = "",
+        // WireGuard has no login: a client is known by its public key (--wireguard-peer), never by --user or --auth.
+        ["wireguard"] = "",
         ["mcp"] = AllFive,
         ["mqtt"] = AccountsAndBothLoosenings,
         ["mqtt5"] = AllFive,

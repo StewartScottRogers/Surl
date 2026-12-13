@@ -105,6 +105,7 @@ internal static partial class AiHelpProse
         ["socketio"] = SocketioAbout,
         ["socks"] = SocksAbout,
         ["webtransport"] = WebtransportAbout,
+        ["wireguard"] = WireguardAbout,
         ["xmpp"] = XmppAbout,
         ["security"] = SecurityAbout,
         ["smb"] = SmbAbout,

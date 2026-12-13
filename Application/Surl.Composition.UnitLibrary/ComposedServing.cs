@@ -39,6 +39,9 @@ public sealed class ComposedServing : IAsyncDisposable
     /// <summary>The MASQUE CONNECT-IP tunnel (BL-2883): listen URLs whose host is its proxy address bind inside it, others through the socket factory; <see langword="null"/> without a <c>masque</c> listen URL.</summary>
     internal MasqueTunnelComposition? MasqueTunnel { get; init; }
 
+    /// <summary>The WireGuard peer (BL-2713): listen URLs whose host is its tunnel address bind inside the tunnel, others through the socket factory; <see langword="null"/> without a <c>wireguard</c> listen URL.</summary>
+    internal WireGuardTunnelComposition? WireGuard { get; init; }
+
     internal ComposedServing(
         SurlCommandLine commandLine,
         SurlServerCompositionSeams seams,
@@ -196,13 +199,17 @@ public sealed class ComposedServing : IAsyncDisposable
         return await ServeProtocolsAsync(listenerFactory, outputs, outputs.AllListenersBound, cancellationToken);
     }
 
-    /// <summary>Releases the TLS certificates and then the data-directory lock.</summary>
-    /// <returns>A completed task.</returns>
-    public ValueTask DisposeAsync()
+    /// <summary>Ends the WireGuard tunnel's sessions, then releases the TLS certificates and the data-directory lock.</summary>
+    /// <returns>A task that completes when everything is released.</returns>
+    public async ValueTask DisposeAsync()
     {
+        if (WireGuard is not null)
+        {
+            await WireGuard.Tunnel.DisposeAsync();
+        }
+
         tls.Dispose();
         dataDirectoryLock?.Dispose();
-        return ValueTask.CompletedTask;
     }
 
     private IDataConnectionOpener CreateDataConnectionOpener() =>
@@ -226,6 +233,11 @@ public sealed class ComposedServing : IAsyncDisposable
         {
             statusOutput.WriteLine(voprfLine);
         }
+
+        if (WireGuard?.FormatPublicKeyLine() is { } publicKeyLine)
+        {
+            statusOutput.WriteLine(publicKeyLine);
+        }
     }
 
     private Task<SurlServingOutcome> ServeProtocolsAsync(
@@ -235,7 +247,7 @@ public sealed class ComposedServing : IAsyncDisposable
         CancellationToken cancellationToken)
     {
         var reporter = new ListenerStartReporter(
-            MasqueTunnel is { } tunnel ? new TunnelRoutingListenerFactory(listenerFactory, tunnel.Listeners) : listenerFactory,
+            TunnelRoutingListenerFactory.Over(listenerFactory, MasqueTunnel, WireGuard),
             new ListenerStatusLine(StatusOutputOf(outputs)),
             commandLine.ListenUrls.Count,
             listenUrls =>
@@ -381,6 +393,7 @@ public sealed class ComposedServing : IAsyncDisposable
         WebDavComposition.WriteLooseningWarning(commandLine, log);
         VmSocketComposition.WriteLooseningWarning(commandLine, log);
         MasqueTunnelComposition.WriteLooseningWarning(commandLine, log);
+        WireGuardTunnelComposition.WriteLooseningWarning(commandLine, log);
 
         // The --fault warning, once, with the other loosening warnings (ADR-0124, decision 4).
         FaultPlanComposition.WriteWarning(commandLine, log);

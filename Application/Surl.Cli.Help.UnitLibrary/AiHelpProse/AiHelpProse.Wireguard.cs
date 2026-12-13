@@ -1,0 +1,13 @@
+namespace Surl.Cli.Help;
+
+internal static partial class AiHelpProse
+{
+    /// <summary>The <c>wireguard</c> topic's <c>About</c> paragraphs.</summary>
+    private static IReadOnlyList<string> WireguardAbout =>
+    [
+        "The WireGuard peer answers a WireGuard client's handshake and carries its IP packets, for `wireguard` listen URLs, over UDP, and serves the instance's other servers inside the tunnel. It is an extended server (see the extended topic): it is judged by the WireGuard whitepaper and the Noise protocol, not by upstream curl, which has no `wireguard` scheme and no WireGuard option. The default port is 51820. The Curl port's client is the client for this scheme and may reach it as a live client in the `Integration` tests only; its output is never evidence.",
+        "The peer is a Noise IKpsk2 responder (`Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s`). `--wireguard-peer <public key>[,<client address>]` allows one client by its public key (base64 of 32 bytes, as `wg pubkey` writes it) and optionally the inner address it uses; the option is repeatable up to 64 times, and `--wireguard-preshared-key <public key>=<file>` gives a listed client a preshared key. `--wireguard-private-key <file>` gives the peer's own key; without it a key is generated and `wireguard public key: <base64>` is written on the status line after the `Listening on` lines, so a test learns the key to hand its client. A client that is not listed, a replayed timestamp and a datagram that is not authentic get silence, as the whitepaper says; a handshake that reaches the client's key is a refused or accepted login on the event stream.",
+        "A listen URL whose host is the peer's tunnel address (`--wireguard-address`, default `10.77.0.1`) is served inside the tunnel, on a user-space IP stack of surl's own (IPv4 and IPv6, ICMP echo, UDP and TCP, MTU `--wireguard-mtu`, default 1420), and every other listen URL is served through sockets as ever. The servers share their stores either way, so a file put over loopback is a file got through the tunnel. A port nobody serves inside the tunnel is answered with a reset or an ICMP port-unreachable. `https`, `ftps` and `imaps` listen URLs inside the tunnel need a certificate as they do outside it.",
+        "`--wireguard-seed <n>` makes the generated key, ephemeral keys, sender indexes and cookie secrets repeatable, and warns because a seeded key is guessable. `--wireguard-accept-any-peer` is read but not yet served: it is refused at start with exit 2. No private key, preshared key or cookie secret reaches a peer, and keys are never written to the exchange log. A `--fault` with `scheme=wireguard` can `refuse-login`, `drop` or `delay` transport data.",
+    ];
+}

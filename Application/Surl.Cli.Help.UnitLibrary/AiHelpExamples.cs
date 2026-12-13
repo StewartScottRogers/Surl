@@ -64,6 +64,7 @@ public static partial class AiHelpExamples
         ..TftpExamples,
         ..WebsocketServeExamples,
         ..WebtransportExamples,
+        ..WireguardExamples,
         ..WebsocketEchoExamples,
         ..XmppExamples,
         ..ExtendedExamples,

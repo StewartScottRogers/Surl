@@ -19,6 +19,7 @@ public sealed class ExtendedSchemeDefaultPortsTests
     [DataRow("mcp", 80)]
     [DataRow("mcps", 443)]
     [DataRow("webtransport", 443)]
+    [DataRow("wireguard", 51820)]
     [DataRow("masque", 443)]
     [DataRow("coap", 5683)]
     [DataRow("coaps", 5684)]
@@ -49,11 +50,11 @@ public sealed class ExtendedSchemeDefaultPortsTests
     }
 
     [TestMethod]
-    public void Schemes_AreTheAdrsThirtySixSchemesWithAPort()
+    public void Schemes_AreTheAdrsThirtySevenSchemesWithAPort()
     {
         var schemes = ExtendedSchemeDefaultPorts.Schemes;
 
-        Assert.HasCount(36, schemes);
+        Assert.HasCount(37, schemes);
     }
 
     [TestMethod]

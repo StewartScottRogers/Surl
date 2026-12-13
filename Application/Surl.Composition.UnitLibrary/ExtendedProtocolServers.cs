@@ -20,6 +20,7 @@ using Surl.Extended.Protocol.SignalR;
 using Surl.Extended.Protocol.SocketIo;
 using Surl.Extended.Protocol.Stomp;
 using Surl.Extended.Protocol.WebTransport;
+using Surl.Extended.Protocol.WireGuard;
 using Surl.Extended.Protocol.Xmpp;
 using Surl.Protocol.Abstractions;
 
@@ -202,6 +203,10 @@ public static class ExtendedProtocolServers
             services.AuthenticationPolicyFor(WebTransportProtocolServer.Scheme),
             () => services.QuicCertificate.Certificate is { } certificate ? new WebTransportServerCertificate(certificate.Chain, certificate.Key) : null,
             services.IdleTimeout)),
+        // The WireGuard peer (ADR-0219, BL-2713) over UDP: the instance's one tunnel when it serves a wireguard listen URL, else (only the
+        // schemes are wanted, nothing is served) a peer with a key of its own and no client.
+        new([WireGuardProtocolServer.Scheme], services => services.WireGuard?.Tunnel.Server
+            ?? new WireGuardProtocolServer(RandomNumberGenerator.GetBytes(WireGuardPeer.KeyLength), [], new CryptographicWireGuardRandom())),
         new(["xmpp"], services => new XmppServer(new XmppServerOptions
         {
             MailDomains = services.MailDomains,

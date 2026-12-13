@@ -59,6 +59,7 @@ public static partial class SurlServerComposition
         Surl.Protocol.Http.PrivacyPassOriginRequirement? privacyPassOrigin = null,
         Surl.WebDav.WebDavState? webDavState = null,
         MasqueTunnelComposition? masqueTunnel = null,
+        WireGuardTunnelComposition? wireGuard = null,
         Surl.Protocol.Http.ObliviousGatewayEndpoint? obliviousGateway = null,
         IReadOnlyList<Surl.Protocol.Http.ObliviousRelayEndpoint>? obliviousRelays = null,
         Surl.Protocol.Http.CompressionDictionaryRules? compressionDictionaries = null,
@@ -89,13 +90,14 @@ public static partial class SurlServerComposition
         var stores = composeStores(tls.Settings?.TlsSrpAccounts);
 
         masqueTunnel?.TlsUpgrader.Use(tls.Settings);
+        wireGuard?.TlsUpgrader.Use(tls.Settings);
         quicCertificateSource.Certificate = tls.QuicCertificate;
         quicCertificateSource.ClientTrustAnchors = tls.ClientTrustAnchors;
         IProtocolServer[] served = commandLine.Http3 && tls.QuicCertificate is { } quicCertificate
             ? [.. servers, ComposeHttp3ProtocolServer(commandLine, stores.Content, authentication.SchemePolicies.For("https"), quicCertificate, tls.ClientTrustAnchors, seams.TimeProvider, scriptedResponses, openIdProvider, webDav, eventStreams, resumableUploads, dpop, privacyPassIssuer, privacyPassOrigin, webDavState, obliviousGateway, obliviousRelays, compressionDictionaries, otlpReceiver)]
             : servers;
         return new SurlServerStart(
-            null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints) { PrivacyPassIssuer = privacyPassIssuer, MasqueTunnel = masqueTunnel });
+            null, new ComposedServing(commandLine, seams, served, authentication, instruments, stores, tls, dataDirectoryLock, boundProxyEndPoints) { PrivacyPassIssuer = privacyPassIssuer, MasqueTunnel = masqueTunnel, WireGuard = wireGuard });
     }
 
     // --http3: the HTTP/3 server on every https listen URL's UDP side, sharing the scheme with the
