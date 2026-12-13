@@ -636,8 +636,8 @@ public sealed partial class HttpRequestAnswererTests
                 .Select(change => (change.Change.Text, change.Name, change.ByteCount)),
         ];
 
-        public Task<HttpAnswer> SendAsync(string method, string target, IReadOnlyList<KeyValuePair<string, string>>? fields = null, IHttpRequestBody? body = null) =>
-            AnswererFor(null).AnswerAsync(
+        public Task<HttpAnswer> SendAsync(string method, string target, IReadOnlyList<KeyValuePair<string, string>>? fields = null, IHttpRequestBody? body = null, ScriptedFaultPlan? plan = null) =>
+            AnswererFor(plan).AnswerAsync(
                 new HttpRequest(method, target, "example.test", fields ?? [], body ?? new UnitTestRequestBody(isReadable: true, isAnnounced: false)),
                 tests.TestContext.CancellationToken);
 

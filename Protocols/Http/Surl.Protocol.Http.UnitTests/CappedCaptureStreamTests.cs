@@ -22,6 +22,19 @@ public sealed class CappedCaptureStreamTests
     }
 
     [TestMethod]
+    public async Task Write_WithAPassthrough_WritesEveryByteOnEvenPastTheLimit()
+    {
+        using var through = new MemoryStream();
+        using var stream = new CappedCaptureStream(2, through);
+
+        stream.Write([1, 2, 3]);
+        await stream.WriteAsync(new byte[] { 4, 5 }, TestContext.CancellationToken);
+
+        CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 4, 5 }, through.ToArray());
+        CollectionAssert.AreEqual(new byte[] { 1, 2 }, stream.Content());
+    }
+
+    [TestMethod]
     public void Write_WithinTheLimit_IsNotTruncated()
     {
         using var stream = new CappedCaptureStream(3);

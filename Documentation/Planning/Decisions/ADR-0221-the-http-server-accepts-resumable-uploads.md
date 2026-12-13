@@ -377,3 +377,36 @@ same names) on 2026-12-11. Decisions 6, 7 and 13 are amended: `Tus-Extension` no
   success the partial uploads are removed (`concatenated` events, as the text allows). The final upload is complete at
   once, so, as decision 6 says of every finished upload, a later `HEAD` of its url is `404`.
 - **Events** gain the change name `concatenated` (one per partial upload removed), beside decision 10's.
+
+## Amendment 3 (2026-12-12, BL-2887): draft -05 read raw, and a `?1` creation is recorded
+
+Decided by Claude under Stewart's delegation. Amendment 1 and the Oracle section had read draft -05 only through a fetch that
+paraphrases. This amendment re-reads the raw text.
+
+- **Source.** https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-05.txt, fetched on 2026-12-12 as a file
+  (1,960 lines, "Expires 24 April 2025", October 2024), **SHA-256 `DF9A63EC9F08C4148375FA45A7681C8E598EC8229BE6AAD8258DF8D2B4DA4E3A`**.
+  Read line by line: 3 overview (Figures 1 to 6), 4 creation, 4.1 feature detection, 4.2 version identification ("The current interop
+  version is 6"), 5 offset retrieval, 6 append, 7 cancellation, 8.1 to 8.4 the fields, 9 the media type, 10.1 and 10.2 the problem
+  types, 11 offsets, 12 redirection, 17.1 and 17.1.1 optimistic creation and upgrading, 17.2, 18 security, 19 IANA and Appendix A.
+- **Amendment 1 against the raw text.** Every point it records agrees: section 6 does say "201 (Created) status code and the
+  Upload-Complete field value set to true" for an incomplete append, where section 4 and Figure 5 say false (a typo of the draft,
+  and Surl sends `?0`); `Upload-Limit` keys and `expires` in seconds (8.2); `Location` required on creation (4); the `104` rules
+  (4, 4.2); `HEAD` `204` or `200` (5); `409` with the 10.1 problem; a body past the final size `400`. Two refinements: (1) section 4
+  says the upload "is not automatically completed if the offset reaches the upload's final size", so a client must say
+  `Upload-Complete: ?1`; Surl's `400` for `?0` reaching the length stays an addition for a test's clarity, not a draft rule; (2)
+  section 6 allows any 2xx for a completing append (201 recommended), so `201` is a choice, not a requirement.
+- **Where Amendment 1 disagreed.** Its last bullet said the optimistic recording of decision 6 "is not built". The raw text
+  asks for it: section 4 ("If the server does not receive the entire request content ... it SHOULD append as much of the request
+  content starting at its beginning and without discontinuities as possible", and then "MUST NOT be considered complete") and
+  section 17.1.1, where a client upgrades a plain upload by adding `Upload-Complete: ?1` and the server "can create a resumable upload
+  resource". The section number cited in decision 6 (17.1) is right.
+- **Decision.** A `PUT` with `Upload-Complete: ?1` is stored and answered exactly as a `PUT` is (ADR-0133), and its body is recorded
+  as it is read (`UploadRecordingBody`, up to the staging limit). Read to its end it leaves nothing behind. Cut part way, whether
+  by a dropped or malformed body or by a `drop` fault with `after-received-bytes`, the bytes that arrived stay as an incomplete
+  draft upload at the path, with `Upload-Length` recorded when the request gave a numeric one, and publish `created` and
+  `appended`; a `HEAD` reports the offset with `Upload-Complete: ?0` and a `PATCH` of `application/partial-upload` resumes it. The
+  recording is best effort and never changes the answer: it is skipped when 64 uploads are held, when the body is past the staging
+  limit, and cancelled (`created` then `cancelled`) when the bytes already go past the recorded `Upload-Length`. A `POST` with `?1`
+  is unchanged (it is no stored upload without a tus or draft creation). The `104` for a `?1` creation is not sent, since the answer
+  writers send interim responses with the final answer (BL-2816), so the `Location` of a cut upload is found through the `uploads`
+  store or the event stream.

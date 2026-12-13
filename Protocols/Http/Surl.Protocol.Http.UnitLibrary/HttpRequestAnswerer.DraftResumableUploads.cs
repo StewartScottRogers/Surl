@@ -35,12 +35,57 @@ internal sealed partial class HttpRequestAnswerer
 
         if (complete == "?1")
         {
-            return null;
+            return request.Method == "PUT" ? await AnswerOptimisticPutAsync(request, path, caller, challenges, cancellationToken) : null;
         }
 
         return complete == "?0"
             ? await CreateDraftUploadAsync(request, path, caller, challenges, cancellationToken)
             : DraftAnswer(request, HttpStatus.BadRequest, challenges, "Upload-Complete is a boolean, ?0 or ?1");
+    }
+
+    // Section 17.1, optimistic upload creation: a PUT that says Upload-Complete: ?1 is stored as a PUT is and answered as one, but
+    // its body is recorded as it arrives. Read to its end, the body leaves nothing behind; cut part way (a dropped connection, a
+    // malformed body, an after-received-bytes fault), the bytes that arrived stay as an incomplete upload that a HEAD reports and
+    // a PATCH resumes (section 4: the server SHOULD append as much of the content as it can).
+    private async Task<HttpAnswer> AnswerOptimisticPutAsync(HttpRequest request, string path, ContentCaller caller, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
+    {
+        var recording = new UploadRecordingBody(request.Body, (int)Math.Min(resumableUploads!.StagedByteLimit, int.MaxValue - 1) + 1);
+        var answer = await AnswerPutAsync(request with { Body = recording }, caller, null, challenges, cancellationToken);
+        if (recording.Outcome is HttpRequestBodyDiscardOutcome.Incomplete && !recording.IsTruncated)
+        {
+            RecordCutUpload(request, path, recording.Received);
+        }
+
+        return answer;
+    }
+
+    private void RecordCutUpload(HttpRequest request, string path, byte[] received)
+    {
+        var lengthField = FieldValue(request, "Upload-Length");
+        var length = long.TryParse(lengthField, NumberStyles.None, CultureInfo.InvariantCulture, out var declared) ? declared : ResumableUploadState.UnknownLength;
+        var now = Now();
+        var state = resumableUploads!.Create(NewUploadId(), path, length, null, now, ResumableUploadState.DraftProtocol);
+        if (state is null)
+        {
+            return;
+        }
+
+        PublishUploadChange("created", state.Url, 0);
+        if (received.Length == 0)
+        {
+            return;
+        }
+
+        if (resumableUploads.Append(state.Id, 0, received, now, ResumableCompletion.Incomplete).Outcome != ResumableAppendOutcome.Appended)
+        {
+            resumableUploads.Remove(state.Id);
+            PublishUploadChange("cancelled", state.Url, null);
+
+            return;
+        }
+
+        context.Log.Note($"{request.Method} {request.Target}: the body was cut after {received.Length} bytes, kept as upload {state.Id}");
+        PublishUploadChange("appended", state.Url, received.Length);
     }
 
     private async Task<HttpAnswer> CreateDraftUploadAsync(HttpRequest request, string path, ContentCaller caller, IReadOnlyList<string> challenges, CancellationToken cancellationToken)

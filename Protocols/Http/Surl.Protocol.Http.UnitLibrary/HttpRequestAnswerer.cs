@@ -332,7 +332,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     }
 
     private HttpAnswer RefuseBody(HttpRequest request, HttpRequestBodyDiscardOutcome bodyOutcome, IReadOnlyList<string> challenges) =>
-        request.Body is ReceivedBytesCutBody { WasCut: true }
+        request.Body is ReceivedBytesCutBody { WasCut: true } or UploadRecordingBody { WasCutByFault: true }
             ? DroppedAnswer
             : RefuseBodyOutcome(request, bodyOutcome, challenges);
 
