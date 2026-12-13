@@ -70,6 +70,9 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.AllowZoneTransfer),
         nameof(SurlCommandLine.Cookies),
         nameof(SurlCommandLine.ResponseHeaders),
+        nameof(SurlCommandLine.AcceptClientHints),
+        nameof(SurlCommandLine.CriticalClientHints),
+        nameof(SurlCommandLine.ClientHintVariants),
         nameof(SurlCommandLine.OAuth2Clients),
         nameof(SurlCommandLine.OAuth2TokenPath),
         nameof(SurlCommandLine.OAuth2TokenLifetimeSeconds),
@@ -176,6 +179,7 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.WsEcho),
         nameof(SurlCommandLine.WsSubprotocols),
         nameof(SurlCommandLine.WsSubprotocolRequired),
+        nameof(SurlCommandLine.WsExtendedConnect),
         nameof(SurlCommandLine.Http3),
     ], StringComparer.Ordinal);
 

@@ -90,6 +90,74 @@ public sealed partial class HttpRequestAnswererTests
         Assert.AreEqual(413, answer.Status.Code);
     }
 
+    private static UnitTestAuthenticationPolicy BodyCheckingPolicy(UnitTestRequestBodyCheck bodyCheck) =>
+        new(_ => new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Proceed, [], null, BodyCheck: bodyCheck));
+
+    private static UnitTestRequestBodyCheck AcceptingBodyCheck() =>
+        new(_ => new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Proceed, [], null));
+
+    [TestMethod]
+    public async Task AnswerAsync_PropfindWithAPropBodyUnderABodyCheckingLogin_AnswersOnlyThatPropertyFromTheBodyTheCheckHashed()
+    {
+        var content = "<propfind xmlns=\"DAV:\"><prop><getcontentlength/></prop></propfind>"u8.ToArray();
+        var bodyCheck = AcceptingBodyCheck();
+
+        var answer = await WebDavAnswerer(BodyCheckingPolicy(bodyCheck)).AnswerAsync(Request("PROPFIND", "/file.txt", new CopyingRequestBody(content), "0"), TestContext.CancellationToken);
+
+        Assert.AreEqual(207, answer.Status.Code);
+        var text = Encoding.UTF8.GetString(((HttpAnswerBody.Bytes)answer.Body).Content.Span);
+        StringAssert.Contains(text, "getcontentlength");
+        Assert.DoesNotContain("getetag", text);
+        CollectionAssert.AreEqual(SHA256.HashData(content), bodyCheck.JudgedBodySha256s.Single());
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_PropfindWithNoBodyUnderABodyCheckingLogin_AnswersAllProperties()
+    {
+        var bodyCheck = AcceptingBodyCheck();
+
+        var answer = await WebDavAnswerer(BodyCheckingPolicy(bodyCheck)).AnswerAsync(Request("PROPFIND", "/file.txt", "0"), TestContext.CancellationToken);
+
+        Assert.AreEqual(207, answer.Status.Code);
+        StringAssert.Contains(Encoding.UTF8.GetString(((HttpAnswerBody.Bytes)answer.Body).Content.Span), "getetag");
+        CollectionAssert.AreEqual(SHA256.HashData([]), bodyCheck.JudgedBodySha256s.Single());
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_PropfindWithABodyOverOneMebibyteUnderABodyCheckingLogin_Is413AfterTheCheckHashedAllOfIt()
+    {
+        var content = new byte[(1024 * 1024) + 5];
+        var bodyCheck = AcceptingBodyCheck();
+
+        var answer = await WebDavAnswerer(BodyCheckingPolicy(bodyCheck)).AnswerAsync(Request("PROPFIND", "/", new CopyingRequestBody(content), "0"), TestContext.CancellationToken);
+
+        Assert.AreEqual(413, answer.Status.Code);
+        CollectionAssert.AreEqual(SHA256.HashData(content), bodyCheck.JudgedBodySha256s.Single());
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_PropfindWhoseBodyEndsEarlyUnderABodyCheckingLogin_AbandonsTheBodyCheck()
+    {
+        var bodyCheck = AcceptingBodyCheck();
+        var body = new CopyingRequestBody([1], outcome: HttpRequestBodyDiscardOutcome.Incomplete);
+
+        var answer = await WebDavAnswerer(BodyCheckingPolicy(bodyCheck)).AnswerAsync(Request("PROPFIND", "/", body, "0"), TestContext.CancellationToken);
+
+        Assert.IsTrue(answer.IsRefusal);
+        Assert.AreEqual(1, bodyCheck.AbandonCount);
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_PostWithABodyUnderABodyCheckingLoginWithWebDavOn_IsDiscardedAndHashed()
+    {
+        var content = "abc"u8.ToArray();
+        var bodyCheck = AcceptingBodyCheck();
+
+        await WebDavAnswerer(BodyCheckingPolicy(bodyCheck)).AnswerAsync(Request("POST", "/file.txt", new CopyingRequestBody(content), null), TestContext.CancellationToken);
+
+        Assert.HasCount(1, bodyCheck.JudgedBodySha256s);
+    }
+
     [TestMethod]
     public async Task AnswerAsync_PropfindWithAFolderOfMoreThanTenThousandMembers_Is507InsufficientStorage()
     {

@@ -8,7 +8,7 @@ depends-on: [BL-2652]
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2817 — Read a PROPFIND body under a login that checks the body
 
@@ -24,13 +24,15 @@ Keep the bytes the body check read, within the same 1 MiB `PROPFIND` cap, and ha
 
 ## Acceptance criteria
 
-- [ ] A test sends a `PROPFIND` with a `prop` body under a body-checking login and gets a `207` with only the asked property.
-- [ ] A body over the 1 MiB cap under a body-checking login is still refused, as it is without one.
-- [ ] The CLAUDE.md note about the empty body is removed.
-- [ ] `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
+- [x] A test sends a `PROPFIND` with a `prop` body under a body-checking login and gets a `207` with only the asked property.
+- [x] A body over the 1 MiB cap under a body-checking login is still refused, as it is without one.
+- [x] The CLAUDE.md note about the empty body is removed.
+- [x] `Surl.Protocol.Http.UnitLibrary` stays at 100% line and branch coverage.
 
 ## Notes
 
 ## Log
 
 - 2026-12-11: Created.
+- 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. A PROPFIND body under a body-checking login is kept as the check hashes it and answered from, 1 MiB cap kept

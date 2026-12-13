@@ -134,6 +134,8 @@ public static partial class SurlServerComposition
         {
             ScriptedResponses = scriptedResponses,
             ResponseHeaders = ComposeResponseHeaders(commandLine),
+            ClientHintHeaders = ComposeClientHintHeaders(commandLine),
+            ClientHintVariants = ComposeClientHintVariants(commandLine),
             OpenIdProvider = openIdProvider,
             WebDav = webDav,
             WebDavState = webDavState,
@@ -147,6 +149,20 @@ public static partial class SurlServerComposition
             CompressionDictionaries = compressionDictionaries,
             OtlpReceiver = otlpReceiver,
         };
+
+    /// <summary>The HTTP servers' own form of every <c>--accept-ch</c> and <c>--critical-ch</c> item; null when neither was given (ADR-0226).</summary>
+    private static Surl.Protocol.Http.ClientHintHeaderRules? ComposeClientHintHeaders(SurlCommandLine commandLine) =>
+        commandLine.AcceptClientHints.Count == 0 && commandLine.CriticalClientHints.Count == 0
+            ? null
+            : new(
+                [.. commandLine.AcceptClientHints.Select(item => new Surl.Protocol.Http.ClientHintHeaderRule(item.PathPattern, item.Hints))],
+                [.. commandLine.CriticalClientHints.Select(item => new Surl.Protocol.Http.ClientHintHeaderRule(item.PathPattern, item.Hints))]);
+
+    /// <summary>The HTTP servers' own form of every <c>--vary</c> rule, in command-line order; null when none was given (ADR-0226).</summary>
+    private static Surl.Protocol.Http.ClientHintVariantRules? ComposeClientHintVariants(SurlCommandLine commandLine) =>
+        commandLine.ClientHintVariants.Count == 0
+            ? null
+            : new([.. commandLine.ClientHintVariants.Select(rule => new Surl.Protocol.Http.ClientHintVariantRule(rule.PathPattern, rule.Field, rule.ValuePattern, rule.File))]);
 
     /// <summary>The HTTP servers' own form of every <c>--add-header</c>, in command-line order (ADR-0209).</summary>
     private static ResponseHeaderDefinition[] ComposeResponseHeaders(SurlCommandLine commandLine) =>

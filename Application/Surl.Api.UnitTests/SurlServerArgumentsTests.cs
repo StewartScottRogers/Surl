@@ -203,6 +203,28 @@ public sealed partial class SurlServerArgumentsTests
         Assert.IsFalse(arguments.Any(word => word.StartsWith("--ws-", StringComparison.Ordinal)));
     }
 
+    // BL-2881 (ADR-0227 decision 5): WebSocketExtendedConnect is one --ws-extended-connect each.
+    [TestMethod]
+    public void Compose_WebSocketExtendedConnect_ComposesOneOptionEach()
+    {
+        var options = ApiTestSeams.Options("ws://127.0.0.1:0");
+        options.WebSocketExtendedConnect.Add("h2");
+        options.WebSocketExtendedConnect.Add("h3");
+
+        var text = string.Join(' ', SurlServerArguments.Compose(options));
+
+        StringAssert.Contains(text, "--ws-extended-connect h2 --ws-extended-connect h3");
+    }
+
+    [TestMethod]
+    public void ThrowIfMisused_ANullWebSocketExtendedConnect_IsAnArgumentException()
+    {
+        var options = ApiTestSeams.Options("ws://127.0.0.1:0");
+        options.WebSocketExtendedConnect.Add(null!);
+
+        Assert.ThrowsExactly<ArgumentException>(() => SurlServerArguments.ThrowIfMisused(options));
+    }
+
     [TestMethod]
     public void ThrowIfMisused_ANullWebSocketSubprotocol_IsAnArgumentException()
     {

@@ -47,6 +47,9 @@ public static class CommandLineParser
     private const string FaultLongName = "fault";
     private const string SetCookieLongName = "set-cookie";
     private const string AddHeaderLongName = "add-header";
+    private const string AcceptChLongName = "accept-ch";
+    private const string CriticalChLongName = "critical-ch";
+    private const string VaryLongName = "vary";
     private const string SseLongName = "sse";
     private const string CompressionDictionaryLongName = "compression-dictionary";
     private const string MailDomainLongName = "mail-domain";
@@ -422,7 +425,8 @@ public static class CommandLineParser
     /// </summary>
     private static CommandLineParseResult? ActOnAcceptedLimitedOption(
         CommandLineReading reading, string longName, string reportedName) =>
-        longName switch
+        RefuseTooManyClientHints(reading.CommandLine, longName, reportedName)
+        ?? longName switch
         {
             FaultLongName => CountFault(reading, reportedName),
             SetCookieLongName => CountCookie(reading, reportedName),
@@ -707,6 +711,19 @@ public static class CommandLineParser
     /// Refuses the <c>--add-header</c> past <see cref="ConfiguredResponseHeaderReader.MaxHeaders"/> (ADR-0209 decision 3),
     /// counted across the command line and every config file; null otherwise.
     /// </summary>
+    private static CommandLineParseResult? RefuseTooManyClientHints(SurlCommandLine commandLine, string longName, string reportedName)
+    {
+        var reason = longName switch
+        {
+            AcceptChLongName when commandLine.AcceptClientHints.Count > ClientHintOptionReader.MaxHeaderItems => ClientHintOptionReader.TooManyItems,
+            CriticalChLongName when commandLine.CriticalClientHints.Count > ClientHintOptionReader.MaxHeaderItems => ClientHintOptionReader.TooManyItems,
+            VaryLongName when commandLine.ClientHintVariants.Count > ClientHintOptionReader.MaxVariantRules => ClientHintOptionReader.TooManyRules,
+            _ => null,
+        };
+
+        return reason is null ? null : RefusedOption(reportedName, reason);
+    }
+
     private static CommandLineParseResult? CountResponseHeader(CommandLineReading reading, string reportedName) =>
         reading.CommandLine.ResponseHeaders.Count > ConfiguredResponseHeaderReader.MaxHeaders
             ? RefusedOption(reportedName, ConfiguredResponseHeaderReader.TooManyHeaders)
@@ -894,7 +911,9 @@ public static class CommandLineParser
         ?? ObliviousHttpOptionReader.RefuseCombination(reading.CommandLine)
         ?? OtlpReceiverOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
         ?? ResumableUploadsOptionReader.RefuseCombination(reading.CommandLine)
-        ?? WebSocketSubprotocolOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls);
+        ?? ClientHintOptionReader.RefuseCombination(reading.CommandLine)
+        ?? WebSocketSubprotocolOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
+        ?? WebSocketExtendedConnectOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls);
 
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)

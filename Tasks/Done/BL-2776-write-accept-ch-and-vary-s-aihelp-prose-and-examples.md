@@ -8,7 +8,7 @@ depends-on: [BL-2774, BL-2728]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Http.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2776 — Write --accept-ch and --vary's --aihelp prose and examples
 
@@ -27,13 +27,17 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The prose names the options, the rule grammar, the fallback and `Vary`.
-- [ ] One example serves a different file to a mobile hint.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The prose names the options, the rule grammar, the fallback and `Vary`.
+- [x] One example serves a different file to a mobile hint.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
+
+One `http` paragraph in AiHelpProse.Http.cs and one Serving example (mobile hint serves mobile.html); pinned in AiHelpExamplesTests. Measure-CodeQuality -Library Surl.Cli.Help.UnitLibrary: 0 failing members.
 
 ## Log
 
 - 2026-12-11: Created.
 - 2026-12-12: Amended by BL-2772 (ADR-0226): argument names and defaults are in decision 12.
+- 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. surl --aihelp http now explains --accept-ch, --critical-ch and --vary with a mobile-hint example

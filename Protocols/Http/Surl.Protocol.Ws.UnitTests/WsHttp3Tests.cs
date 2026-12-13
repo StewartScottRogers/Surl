@@ -190,6 +190,25 @@ public sealed class WsHttp3Tests
         Assert.IsFalse(run.Client.StreamSent(0).Fin);
     }
 
+    // BL-2910: the idle timeout and the maximum duration cancel the exchange with no shutdown (ADR-0059).
+    [TestMethod]
+    public async Task ExchangeCancelledForALimit_DuringTheSession_SaysClose1001AndEndsTheStream()
+    {
+        var run = await StartAsync();
+        run.Send(0, Connect());
+        await run.Client.UntilAsync(() => run.Client.StreamSent(0).Data.Length > 0, Token);
+        var before = run.Client.StreamSent(0).Data.Length;
+
+        await run.Exchange.CancelAsync();
+        await run.Watcher.Ended.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        await run.Client.UntilAsync(() => true, Token);
+
+        var sent = run.Client.StreamSent(0);
+        Assert.IsTrue(sent.Fin, "The stream was not ended with FIN.");
+        CollectionAssert.AreEqual(new byte[] { 0x88, 0x02, 0x03, 0xE9 }, run.Client.Response(0).Body.ToArray());
+        Assert.IsGreaterThan(before, sent.Data.Length);
+    }
+
     [TestMethod]
     public async Task ChosenCloseRule_Is200ThenTheCloseAndFin()
     {
@@ -425,6 +444,9 @@ public sealed class WsHttp3Tests
         var log = new RecordingExchangeLog();
         var events = new RecordingSurlEventPublisher();
         var shutdown = CancellationTokenSource.CreateLinkedTokenSource(Token);
+
+        // As the engine does: a shutdown cancels the exchange too, but a limit cancels the exchange alone.
+        var exchange = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
         var clock = new ManualTimeProvider(Now);
         var context = new ExchangeContext(
             1,
@@ -433,7 +455,7 @@ public sealed class WsHttp3Tests
             new IPEndPoint(IPAddress.Loopback, 50000),
             log,
             clock,
-            shutdown.Token)
+            exchange.Token)
         {
             Limits = ExchangeLimits.Default,
             Events = events,
@@ -451,7 +473,7 @@ public sealed class WsHttp3Tests
         _ = client.Serve(new Http3ConnectionServer(new UnreachableRequestHandler(), new Http3ServerOptions { ExtendedConnectHandlers = [watcher] }, context), clock, Token, maxDatagramFrameSize: 1200);
         await client.OpenAsync(Token);
 
-        return new Run(client, log, events, watcher, handler, context, shutdown, Token);
+        return new Run(client, log, events, watcher, handler, context, shutdown, Token, exchange);
     }
 
     private sealed record Run(
@@ -462,7 +484,8 @@ public sealed class WsHttp3Tests
         WebSocketHttp3ExtendedConnectHandler Handler,
         ExchangeContext Context,
         CancellationTokenSource Shutdown,
-        CancellationToken Token)
+        CancellationToken Token,
+        CancellationTokenSource Exchange)
     {
         /// <summary>Sends the request <c>HEADERS</c> and then <paramref name="frames"/> on <paramref name="streamId"/>.</summary>
         public void Send(ulong streamId, (string Name, string Value)[] fields, params byte[][] frames) =>

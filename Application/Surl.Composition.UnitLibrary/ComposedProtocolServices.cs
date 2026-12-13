@@ -360,6 +360,9 @@ public sealed class ComposedProtocolServices(
     /// <summary>Gets a value indicating whether <c>--ws-subprotocol-required</c> is given.</summary>
     public bool RequiresWebSocketSubprotocol { get; init; }
 
+    /// <summary>Gets the <c>--ws-extended-connect</c> versions given, each once (ADR-0227 decision 3); none serves WebSocket by HTTP/1.1 only.</summary>
+    public IReadOnlyList<string> WebSocketExtendedConnect { get; init; } = [];
+
     /// <summary>Gets a value indicating whether <c>--http3</c> is given, so the HTTP server adds <c>Alt-Svc</c> on https.</summary>
     public bool AdvertisesHttp3 { get; } = advertisesHttp3;
 
@@ -374,6 +377,18 @@ public sealed class ComposedProtocolServices(
     /// answers each pattern matches (ADR-0209); none unless set.
     /// </summary>
     public IReadOnlyList<ResponseHeaderDefinition> ResponseHeaders { get; init; } = [];
+
+    /// <summary>
+    /// Gets the <c>--accept-ch</c> and <c>--critical-ch</c> advertisements, which the HTTP server and the HTTP/3 server share
+    /// (ADR-0226); <see langword="null"/>, the default, when neither was given.
+    /// </summary>
+    public Surl.Protocol.Http.ClientHintHeaderRules? ClientHintHeaders { get; init; }
+
+    /// <summary>
+    /// Gets the <c>--vary</c> rules, which the HTTP server and the HTTP/3 server share (ADR-0226); <see langword="null"/>,
+    /// the default, when none was given.
+    /// </summary>
+    public Surl.Protocol.Http.ClientHintVariantRules? ClientHintVariants { get; init; }
 
     /// <summary>
     /// Gets the instance's one OpenID provider (ADR-0211), which the HTTP server and the HTTP/3 server share, as they share

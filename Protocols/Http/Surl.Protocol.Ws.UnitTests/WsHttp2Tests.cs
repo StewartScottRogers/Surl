@@ -483,6 +483,27 @@ public sealed class WsHttp2Tests
 
         Assert.IsFalse(Http2TestClient.Responses(connection.WrittenBytes)[1].EndedOnData);
     }
+
+    // BL-2910: the idle timeout and the maximum duration cancel the exchange with no shutdown (ADR-0059).
+    [TestMethod]
+    public async Task ExchangeCancelledForALimit_DuringTheSession_SaysClose1001InOneDataFrameEndingTheStream()
+    {
+        using var exchange = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection(
+            [Http2TestClient.Concat(Http2TestClient.Start(), client.Headers(1, Connect(), endStream: false))],
+            peerHalfClosesWhenExhausted: false);
+        var serving = Server().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), exchange.Token));
+        await WaitUntilAsync(() => Http2TestClient.Responses(connection.WrittenBytes).ContainsKey(1));
+
+        await exchange.CancelAsync();
+        await WithinTimeout(serving);
+
+        var dataFrames = Http2TestClient.Frames(connection.WrittenBytes).OfType<Http2DataFrame>().ToArray();
+        Assert.HasCount(1, dataFrames);
+        Assert.IsTrue(dataFrames[0] is { StreamId: 1, EndStream: true, Data: [0x88, 0x02, 0x03, 0xE9] });
+    }
+
     [TestMethod]
     public void CreateRedactor_WithHttp2_WithholdsTheTunnelsDataAndMasksTheUpgradeCredentials()
     {
