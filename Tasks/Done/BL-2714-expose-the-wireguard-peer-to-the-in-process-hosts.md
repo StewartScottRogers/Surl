@@ -8,7 +8,7 @@ depends-on: [BL-2713]
 touches: [Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Api.UnitTests/SurlServerArgumentsTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.WireGuard.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2714 — Expose the WireGuard peer to the in-process hosts
 
@@ -37,3 +37,4 @@ A key held in memory is passed through `ApiTestSeams.StartFiles`, as other key f
 - 2026-12-11: Created.
 - 2026-12-11: ADR-0219 decided: member names are decision 7's; one criterion added.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. The WireGuard peer is a SurlServerOptions listener (WireGuardPrivateKey, WireGuardPeers, WireGuardAddress, WireGuardMtu, WireGuardAcceptAnyPeer, WireGuardSeed) and SurlServer.WireGuardPublicKey; start_server takes it in arguments
