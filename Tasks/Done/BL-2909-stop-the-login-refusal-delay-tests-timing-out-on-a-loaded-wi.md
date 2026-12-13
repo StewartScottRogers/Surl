@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Authentication.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2909 — Stop the login-refusal delay tests timing out on a loaded Windows CI runner
 
@@ -42,3 +42,4 @@ Stress: 50 consecutive `dotnet test Foundation/Surl.Authentication.UnitTests --n
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Tests wait on the clock's timer-created signal; 30 s hang guard; 50-run stress clean
