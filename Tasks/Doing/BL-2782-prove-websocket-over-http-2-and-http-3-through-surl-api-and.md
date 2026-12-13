@@ -22,12 +22,12 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] A test in `SurlServerTests.WebSocketExtendedConnect.cs` opens a WebSocket by HTTP/2 extended CONNECT through the fake listener and echoes a message.
-- [ ] A test in `StartServerToolTests.cs` starts a `ws://` server, opens the WebSocket over HTTP/2 prior knowledge, and `get_exchanges` shows it.
-- [ ] HTTP/1.1 `Upgrade` still works on the same listen URL (a test).
-- [ ] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` describes the routing.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
-- [ ] With `--ws-extended-connect h3` and an `https --http3` listener, a test opens a WebSocket over HTTP/3 and `get_events` shows `WebSocketOpenedEvent` with `HttpVersion` `3` (a test).
+- [x] A test in `SurlServerTests.WebSocketExtendedConnect.cs` opens a WebSocket by HTTP/2 extended CONNECT through the fake listener and echoes a message.
+- [x] A test in `StartServerToolTests.cs` starts a `ws://` server, opens the WebSocket over HTTP/2 prior knowledge, and `get_exchanges` shows it.
+- [x] HTTP/1.1 `Upgrade` still works on the same listen URL (a test).
+- [x] `Application/Surl.Composition.UnitLibrary/CLAUDE.md` describes the routing.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass, and the touched libraries stay at 100% line and branch coverage.
+- [x] With `--ws-extended-connect h3` and an `https --http3` listener, a test opens a WebSocket over HTTP/3 and `get_events` shows `WebSocketOpenedEvent` with `HttpVersion` `3` (a test).
 
 ## Notes
 
@@ -38,3 +38,4 @@ ADR-0227 decisions 1 and 3: the option is BL-2881's. With `--ws-extended-connect
 - 2026-12-11: Created.
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: wss ALPN h2 via ListenUrl.OffersHttp2; HTTP/3 via Http3ProtocolServer.ExtendedConnectHandlerFactories filled by WebSocketExtendedConnectComposition (no new project references). Tests: Api (h2, h3, Upgrade), Mcp start_server (h2), Composition, Http, Networking, Abstractions.
