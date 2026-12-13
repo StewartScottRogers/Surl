@@ -19,7 +19,7 @@ public sealed class AiHelpExamplesTests
         [
             "overview", "listen-urls", "listen-urls", "surl", "surl", "surl", "surl", "surl", "surl", "content", "content", "content", "content", "auth", "auth", "auth", "auth", "auth", "auth", "auth", "auth", "auth", "auth", "mail", "mail", "messages", "proxy", "proxy", "testing", "testing", "testing", "testing", "tls", "tls", "tls", "tls",
             "logging", "limits", "compression", "compression", "compression", "compression", "amqp", "amqp1", "azure-storage", "azure-storage", "coap", "dict", "dns", "dns", "dns", "ftp", "gopher", "grpc", "grpc", "gs", "gs", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "http", "imap", "kafka", "ldap", "masque", "masque", "masque", "mcp", "mcp", "mqtt", "mqtt5", "nats", "oci", "oci", "pop3", "redis", "rtsp", "s3", "s3", "smb", "smtp", "signalr", "socketio", "socks", "socks", "ssh", "ssh", "stomp", "telnet", "telnet", "tftp",
-            "websocket", "webtransport", "wireguard", "websocket", "websocket", "xmpp", "xmpp", "extended", "control",
+            "websocket", "webtransport", "wireguard", "websocket", "websocket", "websocket", "xmpp", "xmpp", "extended", "control",
         ];
 
         CollectionAssert.AreEqual(topics, AiHelpExamples.All.Select(example => example.Topic).ToArray());

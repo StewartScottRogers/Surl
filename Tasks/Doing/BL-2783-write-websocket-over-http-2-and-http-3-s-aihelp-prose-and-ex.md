@@ -24,9 +24,9 @@ Every example is run by `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExampl
 
 ## Acceptance criteria
 
-- [ ] The websocket prose names the three ways in, the listen URLs and any opt-in.
-- [ ] One example serves WebSocket with HTTP/2 extended CONNECT enabled.
-- [ ] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
+- [x] The websocket prose names the three ways in, the listen URLs and any opt-in.
+- [x] One example serves WebSocket with HTTP/2 extended CONNECT enabled.
+- [x] `AiHelpTextTests`, `AiHelpExamplesTests` and `CommandLineRunnerAiHelpTests` pass, `dotnet build -warnaserror` is clean, and the fast tests pass.
 
 ## Notes
 
