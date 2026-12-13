@@ -138,6 +138,8 @@ internal sealed record ControlEventJson
 
     public string? Subprotocol { get; init; }
 
+    public string? HttpVersion { get; init; }
+
     public IReadOnlyList<string>? Offered { get; init; }
 
     public string? Phase { get; init; }

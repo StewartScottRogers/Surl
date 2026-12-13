@@ -22,11 +22,13 @@ ADR-0227 decision 4 and ADR-0171 (the route a new event kind takes). Published f
 
 ## Acceptance criteria
 
-- [ ] The record, its `SurlEventKind` member and its host output exist, and the ADR-0171 guard tests in `Surl.Protocol.Abstractions.UnitTests`, `Surl.Api.UnitTests`, `Surl.Mcp.UnitTests` and `Surl.Control.UnitTests` pass with it (tests).
-- [ ] It is queryable by kind and filterable through the three hosts (tests).
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass and the touched libraries stay at 100% line and branch coverage.
+- [x] The record, its `SurlEventKind` member and its host output exist, and the ADR-0171 guard tests in `Surl.Protocol.Abstractions.UnitTests`, `Surl.Api.UnitTests`, `Surl.Mcp.UnitTests` and `Surl.Control.UnitTests` pass with it (tests).
+- [x] It is queryable by kind and filterable through the three hosts (tests).
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass and the touched libraries stay at 100% line and branch coverage.
 
 ## Notes
+
+WebSocketOpenedEvent(ExchangeId, Scheme, Account, HttpVersion, Path, Subprotocol); kind web_socket_opened; SurlEventKind.WebSocketOpened; control JSON gains http_version (path and subprotocol members already existed). Modelled on BL-2876. Publishing is BL-2780 and BL-2781.
 
 ## Log
 

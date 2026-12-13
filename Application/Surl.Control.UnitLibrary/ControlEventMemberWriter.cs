@@ -41,6 +41,7 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         ["KeyId"] = (json, value) => json with { KeyId = value },
         ["Thumbprint"] = (json, value) => json with { Thumbprint = value },
         ["Subprotocol"] = (json, value) => json with { Subprotocol = value },
+        ["HttpVersion"] = (json, value) => json with { HttpVersion = value },
         ["MessageType"] = (json, value) => json with { MessageType = value },
         ["MessageId"] = (json, value) => json with { MessageId = value },
         ["Text"] = (json, value) => json with { Text = value },

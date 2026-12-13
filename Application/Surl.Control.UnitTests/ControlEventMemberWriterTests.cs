@@ -31,6 +31,7 @@ public sealed class ControlEventMemberWriterTests
         new PeerRefusedEvent("vsock://x", "http", VmSocketPeer.ForVsock(3, 4), PeerRefusedEvent.WrongVirtualMachine),
         new DpopEvent(8, DpopEvent.TokenRefused, "/hello.txt", "AB", "token-key-mismatch"),
         new PrivacyPassEvent(8, PrivacyPassAction.IssuanceRefused, "/privacy-pass/token-request", "AB", "unknown-key-id"),
+        new WebSocketOpenedEvent(8, "wss", "alice", "2", "/chat", "v12.stomp"),
         new WebSocketSubprotocolEvent(8, "ws", "alice", WebSocketSubprotocolPhase.Negotiated, "v12.stomp", ["v12.stomp", "v11.stomp"], "subscribe", "1", "{}"),
     ];
 
