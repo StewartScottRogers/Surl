@@ -475,11 +475,11 @@ public sealed class WsHttp2Tests
         var connection = new InMemoryConnection(
             [Http2TestClient.Concat(Http2TestClient.Start(), client.Headers(1, Connect(), endStream: false))],
             peerHalfClosesWhenExhausted: false);
-        var serving = Server().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), shutdown.Token));
+        var serving = Server().ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), shutdown.Token) with { ShutdownToken = shutdown.Token });
         await WaitUntilAsync(() => Http2TestClient.Responses(connection.WrittenBytes).ContainsKey(1));
 
         await shutdown.CancelAsync();
-        await WithinTimeout(serving);
+        await Assert.ThrowsAsync<OperationCanceledException>(() => WithinTimeout(serving));
 
         Assert.IsFalse(Http2TestClient.Responses(connection.WrittenBytes)[1].EndedOnData);
     }
