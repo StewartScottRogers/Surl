@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 ---
 # BL-2888 — Prove draft resumable uploads and their 104 over HTTP/3
 
@@ -31,3 +31,4 @@ BL-2725 (e985461d5) proved creation, offset, resume, completion, cancel and the 
 
 - 2026-12-12: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. Draft resumable uploads, the 104 before the 201, resumed append, completion and 409 proven over HTTP/3; no fault found
