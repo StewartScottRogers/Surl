@@ -173,6 +173,11 @@ internal static class CommandLineOptions
         + "so a test that starts twice with the same seed gets the same key, key ID and directory. It is not --random-seed, which never "
         + "seeds a secret. A seeded key can be guessed by anyone who knows the seed, so a start writes a warning.";
 
+    private const string DpopSeedExplanation =
+        "Makes the DPoP nonces the server issues come from the seed, so a test that starts twice with the same seed is sent the same nonces. "
+        + "It is not --random-seed, which never seeds a secret. A nonce only limits replay and is not a credential, but a seeded one can be "
+        + "guessed by anyone who knows the seed, so a start writes a warning.";
+
     private const string OhttpSeedExplanation =
         "Makes the Oblivious HTTP gateway's key (unless --ohttp-key gives it) and every response nonce come from the seed, so a test that "
         + "starts twice with the same seed fetches the same key configuration. It is not --random-seed, which never seeds a secret. "
@@ -445,26 +450,26 @@ internal static class CommandLineOptions
             new("<n>", "Repeatable OAuth 2.0 tokens (warns)", ["auth", "security", "testing"], IsInShortList: false, Default: "random",
                 OAuth2SeedExplanation)),
         WithArgument<string>("wireguard-private-key", null, OptionArgumentReader.Path, (c, v) => c with { WireGuardPrivateKeyFile = v },
-            new("<file>", "WireGuard peer's private key file", ["testing"], IsInShortList: false, Default: "a key made at start"))
+            new("<file>", "WireGuard peer's private key file", ["testing", "wireguard"], IsInShortList: false, Default: "a key made at start"))
             with { ArgumentHoldsSecret = true },
         WithArgument<ConfiguredWireGuardPeer>("wireguard-peer", null, WireGuardOptionReader.Peer, (c, v) => c with { WireGuardPeers = [.. c.WireGuardPeers, v] },
-            new("<key>[,<address>]", "Allow a WireGuard client (repeatable)", ["testing"], IsInShortList: false, Default: "none")),
+            new("<key>[,<address>]", "Allow a WireGuard client (repeatable)", ["testing", "wireguard"], IsInShortList: false, Default: "none")),
         WithArgument<ConfiguredWireGuardPresharedKey>("wireguard-preshared-key", null, WireGuardOptionReader.PresharedKey, (c, v) => c with { WireGuardPresharedKeys = [.. c.WireGuardPresharedKeys, v] },
-            new("<key>=<file>", "Preshared key file (repeatable)", ["testing"], IsInShortList: false, Default: "32 zero bytes"))
+            new("<key>=<file>", "Preshared key file (repeatable)", ["testing", "wireguard"], IsInShortList: false, Default: "32 zero bytes"))
             with { ArgumentHoldsSecret = true },
         WithArgument<System.Net.IPAddress>("wireguard-address", null, WireGuardOptionReader.Address, (c, v) => c with { WireGuardAddress = v },
-            new("<address>", "WireGuard peer's own tunnel address", ["testing"], IsInShortList: false, Default: "10.77.0.1")),
+            new("<address>", "WireGuard peer's own tunnel address", ["testing", "wireguard"], IsInShortList: false, Default: "10.77.0.1")),
         WithArgument<int>("wireguard-mtu", null, WireGuardOptionReader.Mtu, (c, v) => c with { WireGuardMtu = v },
-            new("<n>", "WireGuard tunnel MTU", ["testing"], IsInShortList: false, Default: "1420")),
+            new("<n>", "WireGuard tunnel MTU", ["testing", "wireguard"], IsInShortList: false, Default: "1420")),
         Flag("wireguard-accept-any-peer", null, negatable: true, (c, on) => c with { WireGuardAcceptAnyPeer = on },
-            new(null, "Accept any WireGuard client (warns)", ["security", "testing"], IsInShortList: false, Default: "off",
+            new(null, "Accept any WireGuard client (warns)", ["security", "testing", "wireguard"], IsInShortList: false, Default: "off",
                 WireGuardAcceptAnyPeerExplanation)),
         WithArgument<System.Net.IPAddress>("masque-address", null, MasqueOptionReader.Address, (c, v) => c with { MasqueAddress = v },
             new("<address>", "MASQUE proxy's own tunnel address", ["masque", "security"], IsInShortList: false, Default: "10.78.0.1")),
         WithArgument<System.Net.IPAddress>("masque-client-address", null, MasqueOptionReader.Address, (c, v) => c with { MasqueClientAddress = v },
             new("<address>", "Address a MASQUE client is assigned", ["masque", "security"], IsInShortList: false, Default: "10.78.0.2")),
         WithArgument<long>("wireguard-seed", null, OptionArgumentReader.Seed, (c, v) => c with { WireGuardSeed = v },
-            new("<n>", "Repeatable WireGuard keys (warns)", ["security", "testing"], IsInShortList: false, Default: "random",
+            new("<n>", "Repeatable WireGuard keys (warns)", ["security", "testing", "wireguard"], IsInShortList: false, Default: "random",
                 WireGuardSeedExplanation)),
         Flag("odoh-target", null, negatable: true, (c, on) => c with { OdohTarget = on },
             new(null, "Answer Oblivious DoH as a target", ["dns", "testing"], IsInShortList: false, Default: "off")),
@@ -502,6 +507,19 @@ internal static class CommandLineOptions
             new("<n>", "Seconds an idle resumable upload lasts", ["http", "testing"], IsInShortList: false, Default: "3600")),
         Flag("dpop-required", null, negatable: true, (c, on) => c with { DpopRequired = on },
             new(null, "Take tokens only with a DPoP proof", ["auth", "http"], IsInShortList: false, Default: "off")),
+        WithArgument<string>(DpopOptionReader.BindLongName, null, DpopOptionReader.Thumbprint, (c, v) => c with { DpopBind = c.DpopBind.Contains(v) ? c.DpopBind : [.. c.DpopBind, v] },
+            new("<jkt>", "Bind DPoP tokens to a key (repeatable)", ["auth", "http"], IsInShortList: false, Default: "any key")),
+        Flag("dpop-nonce", null, negatable: true, (c, on) => c with { DpopNonce = on },
+            new(null, "Demand a DPoP server nonce", ["auth", "http"], IsInShortList: false, Default: "off")),
+        WithArgument<int>("dpop-nonce-lifetime", null, DpopOptionReader.NonceLifetime, (c, v) => c with { DpopNonceLifetimeSeconds = v },
+            new("<n>", "Seconds a DPoP nonce is current", ["auth", "http"], IsInShortList: false, Default: "300")),
+        WithArgument<int>("dpop-iat-window", null, DpopOptionReader.IatWindow, (c, v) => c with { DpopIatWindowSeconds = v },
+            new("<n>", "Seconds a proof's iat may be off", ["auth", "http"], IsInShortList: false, Default: "300")),
+        WithArgument<string>("dpop-alg", null, DpopOptionReader.Algorithm, (c, v) => c with { DpopAlgorithms = c.DpopAlgorithms.Contains(v) ? c.DpopAlgorithms : [.. c.DpopAlgorithms, v] },
+            new("<name>", "Allowed DPoP signature (repeatable)", ["auth", "http"], IsInShortList: false, Default: "ES256, PS256 and RS256")),
+        WithArgument<long>("dpop-seed", null, OptionArgumentReader.Seed, (c, v) => c with { DpopSeed = v },
+            new("<n>", "Repeatable DPoP nonces (warns)", ["auth", "http", "security", "testing"], IsInShortList: false, Default: "unpredictable",
+                DpopSeedExplanation)),
         Flag("privacy-pass-issuer", null, negatable: true, (c, on) => c with { PrivacyPassIssuer = on },
             new(null, "Host a Privacy Pass issuer", ["auth", "http"], IsInShortList: false, Default: "off")),
         WithArgument<string>("privacy-pass-issuer-path", null, PrivacyPassOptionReader.Path, (c, v) => c with { PrivacyPassIssuerPath = v },
@@ -550,6 +568,11 @@ internal static class CommandLineOptions
             new("<names>", "Offer only these SSH MACs", ["ssh"], IsInShortList: false, Default: "every MAC offered")),
         Flag("ws-echo", null, negatable: true, (c, on) => c with { WsEcho = on },
             new(null, "Echo client messages, not the path", ["websocket"], IsInShortList: false, Default: "off")),
+        WithArgument<string>("ws-subprotocol", null, WebSocketSubprotocolOptionReader.Name,
+            (c, v) => c with { WsSubprotocols = c.WsSubprotocols.Contains(v) ? c.WsSubprotocols : [.. c.WsSubprotocols, v] },
+            new("<name>", "Speak a WebSocket subprotocol (repeatable)", ["websocket"], IsInShortList: false, Default: "none")),
+        Flag("ws-subprotocol-required", null, negatable: true, (c, on) => c with { WsSubprotocolRequired = on },
+            new(null, "Refuse offers naming none served", ["websocket"], IsInShortList: false, Default: "off")),
         Flag("http3", null, negatable: true, (c, on) => c with { Http3 = on },
             new(null, "Also serve HTTP/3 over QUIC on https", ["http"], IsInShortList: false, Default: "off")),
     ];

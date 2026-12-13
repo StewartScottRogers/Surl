@@ -31,7 +31,8 @@ public sealed partial class HttpRequestAnswererTests
         Assert.AreEqual(204, answer.Status.Code);
         Assert.AreEqual("1.0.0", FieldOf(answer, "Tus-Resumable"));
         Assert.AreEqual("1.0.0", FieldOf(answer, "Tus-Version"));
-        Assert.AreEqual("creation,expiration,termination", FieldOf(answer, "Tus-Extension"));
+        Assert.AreEqual("creation,creation-with-upload,creation-defer-length,expiration,termination,checksum,concatenation", FieldOf(answer, "Tus-Extension"));
+        Assert.AreEqual("sha1", FieldOf(answer, "Tus-Checksum-Algorithm"));
         Assert.AreEqual("GET, HEAD, OPTIONS, PUT, POST", FieldOf(answer, "Allow"));
         Assert.AreEqual(ExchangeLimits.Default.MaxUploadBytes.ToString(CultureInfo.InvariantCulture), FieldOf(answer, "Tus-Max-Size"));
         Assert.IsNull(FieldOf(answer, "DAV"));
@@ -388,13 +389,13 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
-    public async Task AnswerAsync_CreationWithABody_Is400()
+    public async Task AnswerAsync_CreationWithABodyThatIsNoOffsetStream_Is415()
     {
         var tus = new TusHarness(this);
 
         var answer = await tus.SendAsync("POST", "/new.bin", Tus(("Upload-Length", "5")), new UnitTestCopyingRequestBody("abc"u8.ToArray()));
 
-        Assert.AreEqual(400, answer.Status.Code);
+        Assert.AreEqual(415, answer.Status.Code);
         Assert.IsTrue(answer.LeavesRequestBodyUnread);
     }
 

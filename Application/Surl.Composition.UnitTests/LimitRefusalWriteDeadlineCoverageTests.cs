@@ -59,6 +59,7 @@ public sealed class LimitRefusalWriteDeadlineCoverageTests
         (["tftp"], Datagram),
         (["coap", "coaps"], Datagram),
         (["masque"], Datagram),
+        (["wireguard"], Datagram),
         (["mcp+stdio"], "it listens on standard input and output, not on a connection a peer can stall"),
     ];
 

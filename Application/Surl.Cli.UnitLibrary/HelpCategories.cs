@@ -54,6 +54,7 @@ internal static class HelpCategories
         new("tls", "TLS certificates and versions", []),
         new("websocket", "WebSocket protocol", ["ws", "wss"]),
         new("webtransport", "WebTransport over HTTP/3 protocol (extended)", ["webtransport"]),
+        new("wireguard", "WireGuard peer over UDP protocol (extended)", ["wireguard"]),
         new("xmpp", "XMPP and XMPPS protocol (extended)", ["xmpp", "xmpps"]),
     ];
 

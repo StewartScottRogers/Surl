@@ -115,6 +115,7 @@ internal static class ConfiguredFaultReader
         ["webtransport"] = NoStoreWrite,
         ["ws"] = NoStoreWrite,
         ["wss"] = NoStoreWrite,
+        ["wireguard"] = NoStoreWrite,
         ["xmpp"] = NoStoreWrite,
         ["xmpps"] = NoStoreWrite,
     }.ToFrozenDictionary(StringComparer.Ordinal);

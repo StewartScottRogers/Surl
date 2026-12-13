@@ -6,7 +6,7 @@
 // (ADR-0071 decision 10). Record-CurlExchange.ps1 -LibcurlWebSocket runs it in place of curl.exe:
 //
 //   dotnet run Run-LibcurlWebSocketScript.cs -- [--library <path>] [--recv-timeout <ms>]
-//       <ws:// or wss:// URL> <step> [<step> ...]
+//       [--header "Name: value"]... <ws:// or wss:// URL> <step> [<step> ...]
 //
 // The library is the libcurl pinned in UpstreamCurlBuilds.json for this platform, or the file
 // --library names; either way its SHA-256 must match a pin of kind library before it is loaded,
@@ -105,10 +105,21 @@ internal static class LibcurlWebSocketDriver
     {
         Libcurl.curl_global_init(Libcurl.GlobalDefault);
         IntPtr easy = Libcurl.curl_easy_init();
+        IntPtr headerList = IntPtr.Zero;
         try
         {
             Libcurl.curl_easy_setopt(easy, Libcurl.OptionUrl, arguments.Url);
             Libcurl.curl_easy_setopt(easy, Libcurl.OptionConnectOnly, 2);
+            foreach (string header in arguments.Headers)
+            {
+                headerList = Libcurl.curl_slist_append(headerList, header);
+            }
+
+            if (headerList != IntPtr.Zero)
+            {
+                Libcurl.curl_easy_setopt(easy, Libcurl.OptionHttpHeader, headerList);
+            }
+
             int performed = Libcurl.curl_easy_perform(easy);
             Console.WriteLine(LibcurlWebSocketReport.PerformLine(Libcurl.Describe(performed)));
             if (performed != 0)
@@ -126,6 +137,11 @@ internal static class LibcurlWebSocketDriver
         finally
         {
             Libcurl.curl_easy_cleanup(easy);
+            if (headerList != IntPtr.Zero)
+            {
+                Libcurl.curl_slist_free_all(headerList);
+            }
+
             Libcurl.curl_global_cleanup();
         }
     }
@@ -203,6 +219,7 @@ internal static class Libcurl
     public const int GlobalDefault = 3;
     public const int OptionUrl = 10002;
     public const int OptionConnectOnly = 141;
+    public const int OptionHttpHeader = 10023;
     public const int ResultAgain = 81;
 
     public static string Describe(int result) => $"CURLcode {result} ({Marshal.PtrToStringUTF8(curl_easy_strerror(result))})";
@@ -223,6 +240,15 @@ internal static class Libcurl
 
     [DllImport(Name)]
     public static extern int curl_easy_setopt(IntPtr easy, int option, int value);
+
+    [DllImport(Name)]
+    public static extern int curl_easy_setopt(IntPtr easy, int option, IntPtr value);
+
+    [DllImport(Name, CharSet = CharSet.Ansi, BestFitMapping = false, ThrowOnUnmappableChar = true)]
+    public static extern IntPtr curl_slist_append(IntPtr list, string value);
+
+    [DllImport(Name)]
+    public static extern void curl_slist_free_all(IntPtr list);
 
     [DllImport(Name)]
     public static extern int curl_easy_perform(IntPtr easy);

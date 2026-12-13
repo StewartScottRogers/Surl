@@ -20,6 +20,8 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
 
     private readonly TunnelEndpoint endpoint;
     private readonly List<WireGuardPeer> peers;
+    private readonly bool acceptAnyPeer;
+    private readonly Dictionary<IPAddress, byte[]> learnedRoutes = [];
     private readonly CancellationTokenSource stopped = new();
     private int disposed;
 
@@ -32,6 +34,7 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
     /// <param name="identifiers">Where the TCP initial sequence numbers come from.</param>
     /// <param name="mtu">The tunnel MTU, 576 to 1500; it fixes the MSS the endpoint offers.</param>
     /// <param name="tlsUpgrader">Runs the server TLS handshake for a connection whose server upgrades to TLS (<c>https</c>, <c>ftps</c>, <c>imaps</c> listen URLs inside the tunnel, ADR-0219 decision 5); null serves no TLS and such an upgrade throws <see cref="NotSupportedException"/>.</param>
+    /// <param name="acceptAnyPeer">Whether a client whose key is not listed may open a tunnel too, with no preshared key and no address limit; the tunnel then learns each such client's inner address from the source of its packets (<c>--wireguard-accept-any-peer</c>).</param>
     /// <exception cref="ArgumentException">A key is not 32 bytes, a client is listed twice.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The MTU is out of range.</exception>
     public WireGuardTunnel(
@@ -42,12 +45,14 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
         TimeProvider timeProvider,
         IIdentifierRandom identifiers,
         int mtu = 1420,
-        ITlsStreamUpgrader? tlsUpgrader = null)
+        ITlsStreamUpgrader? tlsUpgrader = null,
+        bool acceptAnyPeer = false)
     {
         ArgumentNullException.ThrowIfNull(allowedPeers);
         ArgumentNullException.ThrowIfNull(tunnelAddress);
         peers = [.. allowedPeers];
-        Server = new WireGuardProtocolServer(privateKey, peers, random, this);
+        this.acceptAnyPeer = acceptAnyPeer;
+        Server = new WireGuardProtocolServer(privateKey, peers, random, this) { AcceptsAnyPeer = acceptAnyPeer };
         endpoint = new TunnelEndpoint(tunnelAddress, this, timeProvider, identifiers, mtu);
         Listeners = new TunnelListenerFactory(tunnelAddress, endpoint, tlsUpgrader);
     }
@@ -61,7 +66,7 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
     /// <inheritdoc />
     public ValueTask ReceivePacketAsync(byte[] peerPublicKey, ReadOnlyMemory<byte> packet, CancellationToken cancellationToken)
     {
-        if (InnerSourceOf(packet.Span) is { } source && IsAllowedFor(peerPublicKey, source))
+        if (InnerSourceOf(packet.Span) is { } source && Admits(peerPublicKey, source))
         {
             endpoint.Receive(packet.Span);
         }
@@ -122,12 +127,41 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
             : null;
     }
 
-    /// <summary>Cryptokey routing for a packet that arrived (whitepaper section 2): its source must be an address the client may use.</summary>
-    private bool IsAllowedFor(byte[] peerPublicKey, IPAddress source) =>
-        peers.Find(peer => peer.PublicKey.AsSpan().SequenceEqual(peerPublicKey)) is { } client
-        && (client.ClientAddress is null || client.ClientAddress.Equals(source));
+    /// <summary>Whether a packet that arrived may enter: a listed client by cryptokey routing, an unlisted one only when any peer is accepted, and then its source address is learned.</summary>
+    private bool Admits(byte[] peerPublicKey, IPAddress source)
+    {
+        if (peers.Find(peer => peer.PublicKey.AsSpan().SequenceEqual(peerPublicKey)) is { } client)
+        {
+            // Cryptokey routing (whitepaper section 2): the source must be an address the listed client may use.
+            return client.ClientAddress is null || client.ClientAddress.Equals(source);
+        }
+
+        if (!acceptAnyPeer)
+        {
+            return false;
+        }
+
+        lock (learnedRoutes)
+        {
+            if (learnedRoutes.Count < WireGuardProtocolServer.MaxSessions || learnedRoutes.ContainsKey(source))
+            {
+                learnedRoutes[source] = peerPublicKey;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>Cryptokey routing for a packet to send: the client whose address is the destination, else the first client that may use any address.</summary>
     private WireGuardPeer? RouteOf(IPAddress destination) =>
-        peers.Find(peer => destination.Equals(peer.ClientAddress)) ?? peers.Find(peer => peer.ClientAddress is null);
+        peers.Find(peer => destination.Equals(peer.ClientAddress)) ?? LearnedClient(destination) ?? peers.Find(peer => peer.ClientAddress is null);
+
+    /// <summary>The unlisted client whose packets came from <paramref name="destination"/>, when any peer is accepted.</summary>
+    private WireGuardPeer? LearnedClient(IPAddress destination)
+    {
+        lock (learnedRoutes)
+        {
+            return learnedRoutes.TryGetValue(destination, out byte[]? key) ? new WireGuardPeer(key) : null;
+        }
+    }
 }

@@ -137,11 +137,90 @@ public sealed class CommandLineRunnerAiHelpTests
             .RunAsync(Substitute(example.Arguments, dataDirectory), output, error, stop.Token);
         if (example.ServesUntilStopped)
         {
-            await factory.AcceptStarted.Task.WaitAsync(TestContext.CancellationToken);
+            await WaitForListenerOrFailAsync(
+                factory.AcceptStarted.Task, running, error, ListenerDeadline, TimeProvider.System, TestContext.CancellationToken);
             await stop.CancelAsync();
         }
 
         var exitCode = await running;
         return (exitCode, SplitLines(output.ToString()), SplitLines(error.ToString()));
+    }
+
+    private static readonly TimeSpan ListenerDeadline = TimeSpan.FromSeconds(60);
+
+    // Waits until the example's listener is up. Fails the test at once, with the run's exit code and
+    // standard error, when the run completes first (a refused start), and fails when neither happens
+    // before the deadline, so a start that never listens cannot hang the suite (BL-2907).
+    private static async Task WaitForListenerOrFailAsync(
+        Task listening,
+        Task<SurlExitCode> running,
+        StringWriter error,
+        TimeSpan deadline,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        Task first;
+        try
+        {
+            first = await Task.WhenAny(listening, running).WaitAsync(deadline, timeProvider, cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            Assert.Fail($"The example's listener did not start within {deadline}, and the run had not finished.");
+            return;
+        }
+
+        if (!listening.IsCompleted && ReferenceEquals(first, running))
+        {
+            Assert.Fail($"surl finished before its listener started: exit code {await running}, standard error: {error}");
+        }
+    }
+
+    [TestMethod]
+    public async Task WaitForListenerOrFail_RunCompletesBeforeListening_FailsWithExitCodeAndStandardError()
+    {
+        using var error = new StringWriter();
+        var factory = new FakeListenerFactory();
+        using var output = new StringWriter();
+        var runner = new CommandLineRunner(_ => factory, _ => true, _ => DataDirectoryLockOutcome.NoLock, TimeProvider.System);
+        var running = runner.RunAsync(["--no-such-option-bl2907"], output, error, TestContext.CancellationToken);
+
+        var failure = await Assert.ThrowsExactlyAsync<AssertFailedException>(() =>
+            WaitForListenerOrFailAsync(
+                factory.AcceptStarted.Task, running, error, ListenerDeadline, TimeProvider.System, TestContext.CancellationToken));
+
+        var exitCode = await running;
+        Assert.AreNotEqual(SurlExitCode.Ok, exitCode);
+        StringAssert.Contains(failure.Message, "exit code " + exitCode);
+        Assert.IsGreaterThan(0, error.ToString().Length);
+        StringAssert.Contains(failure.Message, error.ToString().TrimEnd());
+    }
+
+    [TestMethod]
+    public async Task WaitForListenerOrFail_NeitherListensNorCompletes_FailsAtTheDeadline()
+    {
+        using var error = new StringWriter();
+        var never = new TaskCompletionSource<SurlExitCode>();
+
+        var failure = await Assert.ThrowsExactlyAsync<AssertFailedException>(() =>
+            WaitForListenerOrFailAsync(
+                new TaskCompletionSource().Task,
+                never.Task,
+                error,
+                TimeSpan.FromMilliseconds(200),
+                TimeProvider.System,
+                TestContext.CancellationToken));
+
+        StringAssert.Contains(failure.Message, "did not start");
+    }
+
+    [TestMethod]
+    public async Task WaitForListenerOrFail_ListenerComesUp_ReturnsWithoutFailing()
+    {
+        using var error = new StringWriter();
+        var never = new TaskCompletionSource<SurlExitCode>();
+
+        await WaitForListenerOrFailAsync(
+            Task.CompletedTask, never.Task, error, ListenerDeadline, TimeProvider.System, TestContext.CancellationToken);
     }
 }

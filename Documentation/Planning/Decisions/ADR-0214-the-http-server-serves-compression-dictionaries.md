@@ -327,3 +327,11 @@ Decided by Claude under Stewart's delegation. Amends decisions 7 and 8 and Amend
 3. **Change names** are `seeded`, `removed`, `used`, `missed`, `reset` and `restored`. `StoreChangedEvent` has no reason member, so `missed` carries the reason in `Name`: the page's path, one space, the reason (`hash-mismatch`, `not-matching`, `dictionary-missing`, `too-large` or `cors`; a path holds no space, so it parts unambiguously). `used` has `Name` the page's path and `ByteCount` the encoded bytes. `read_uses` has the rest (`dictionary_path`, `coding`, `dictionary_id`, `original_bytes`, `encoded_bytes`). No event holds a byte of a dictionary or a page. A request that names no dictionary, or offers neither coding, records nothing.
 4. **`list_dictionaries`** writes `path`, `match`, `match_dest` (comma list), `id`, `sha256_hex` (no value when the file is missing or past 1 MiB, never the stale hash), `size` (left out when the file is missing) and `keep_on_reset`. A `put_file` of the dictionary changes `sha256_hex` at once.
 5. **Reset** removes rules added without `keep_on_reset` and empties `read_uses`; **restore** puts every rule back, with its `keep_on_reset`, and empties `read_uses`.
+
+## Amendment 4 (BL-2862, 2026-12-12): a HEAD gets the GET's head
+
+Decided by Claude under Stewart's delegation. Replaces Amendment 2 decision 3; the rest stands.
+
+1. **A `HEAD` that would have been coded gets the coded head.** RFC 9110 section 9.3.2 says a `HEAD` answer carries the fields a `GET` would, so a `HEAD` with the same `Accept-Encoding` and `Available-Dictionary` as a `dcz` or `dcb` `GET` gets that `GET`'s `Content-Encoding`, encoded `Content-Length`, coded `ETag` and `Vary`, and no body, over HTTP/1.1, HTTP/2 and HTTP/3.
+2. **How, without asking the login or the share rules again.** The answerer already mapped the file for the caller. For a `HEAD` of a whole file it now sets `HttpAnswer.HeadSource`, the `ContentFile` a `GET` would send; writers ignore it. `CompressionDictionaryHandler` encodes that file as it does a `GET`'s (at most 4 MiB, so a `HEAD` reads the file) and clears `HeadSource`. A `HEAD` that is not a whole file, or an answer that sets none, is as before: `Vary` only.
+3. A coded `HEAD` is recorded as a use, as a `GET` is.

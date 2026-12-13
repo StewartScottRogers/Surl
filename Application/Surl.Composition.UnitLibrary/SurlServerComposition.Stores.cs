@@ -72,10 +72,7 @@ public static partial class SurlServerComposition
         registry.AddBuiltIn(
             ScriptedResponseStoreRegistration.For(services.RegisterScriptedResponses(), instruments.Events),
             ServesScheme(served, "http", "https"));
-        if (services.EventStreams is { } eventStreams && ServesScheme(served, "http", "https"))
-        {
-            registry.AddBuiltIn(ServerSentEventStoreRegistration.For(eventStreams, instruments.Events));
-        }
+        ControlledHttpServerState(services, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
 
         if (services.OpenIdProvider is { } provider && ServesScheme(served, "http", "https"))
         {
@@ -101,6 +98,16 @@ public static partial class SurlServerComposition
         additionalStores.ToList().ForEach(store => registry.AddBuiltIn(store));
         return new ComposedStores(registry);
     }
+
+    // The event streams and the compression dictionaries the HTTP servers read, each held only by an instance that serves `http` or
+    // `https` (ADR-0220 decision 7, ADR-0214 decision 8, BL-2719, BL-2893), the `sse` store first.
+    // Both are made only for an instance serving them (`UnderTheLock`), so the services say whether the store is held.
+    internal static List<ISurlStore> ControlledHttpServerState(ComposedProtocolServices services, ISurlEventPublisher events) =>
+        [.. new ISurlStore?[]
+        {
+            services.EventStreams is { } streams ? ServerSentEventStoreRegistration.For(streams, events) : null,
+            services.CompressionDictionaries is { } rules ? CompressionDictionaryStoreRegistration.For(rules, events) : null,
+        }.OfType<ISurlStore>()];
 
     // The Redis keyspace joins the order after the accounts when a redis server is composed and a redis or rediss
     // listen URL is served (ADR-0158 decision 5); with SURL_EXTENSIONS=0 there is no server and so no store.

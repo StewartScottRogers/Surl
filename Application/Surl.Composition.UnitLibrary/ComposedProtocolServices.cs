@@ -315,6 +315,12 @@ public sealed class ComposedProtocolServices(
     public MasqueTunnelComposition? MasqueTunnel { get; init; }
 
     /// <summary>
+    /// Gets the WireGuard peer and its user-space IP endpoint (ADR-0219, BL-2713): the one tunnel whose listener factory serves the listen URLs
+    /// on the tunnel address; <see langword="null"/> when the instance serves no <c>wireguard</c> listen URL.
+    /// </summary>
+    public WireGuardTunnelComposition? WireGuard { get; init; }
+
+    /// <summary>
     /// Gets the <c>direct-tcpip</c> forwarding the SSH server is given (ADR-0051 Amendment 3): the destinations a client may
     /// open channels to and the connector that reaches them; <see langword="null"/> without <c>--allow-tcp-forwarding</c>.
     /// </summary>
@@ -347,6 +353,12 @@ public sealed class ComposedProtocolServices(
 
     /// <summary>Gets a value indicating whether <c>--ws-echo</c> is given.</summary>
     public bool EchoesWebSocketMessages { get; } = echoesWebSocketMessages;
+
+    /// <summary>Gets the <c>--ws-subprotocol</c> names given, each once (ADR-0225 decision 3); none serves no subprotocol.</summary>
+    public IReadOnlyList<string> WebSocketSubprotocols { get; init; } = [];
+
+    /// <summary>Gets a value indicating whether <c>--ws-subprotocol-required</c> is given.</summary>
+    public bool RequiresWebSocketSubprotocol { get; init; }
 
     /// <summary>Gets a value indicating whether <c>--http3</c> is given, so the HTTP server adds <c>Alt-Svc</c> on https.</summary>
     public bool AdvertisesHttp3 { get; } = advertisesHttp3;

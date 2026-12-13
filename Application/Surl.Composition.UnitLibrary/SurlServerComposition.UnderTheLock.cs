@@ -111,6 +111,8 @@ public static partial class SurlServerComposition
         {
             Events = instruments.Events,
             Faults = instruments.Faults,
+            WebSocketSubprotocols = commandLine.WsSubprotocols,
+            RequiresWebSocketSubprotocol = commandLine.WsSubprotocolRequired,
             AuthenticationPolicyForScheme = authentication.SchemePolicies.For,
             IdleTimeout = ComposeConnectionLimits(commandLine).IdleTimeout,
             AllowsZoneTransfer = commandLine.AllowZoneTransfer,
@@ -138,6 +140,7 @@ public static partial class SurlServerComposition
             ObliviousDohProxy = ObliviousDohComposition.ComposeProxy(commandLine, CreateOriginTlsConnector(seams, allowedOrigins), seams.TimeProvider),
             UdpOriginConnector = new SocketUdpOriginConnector(allowedOrigins, seams.TimeProvider),
             MasqueTunnel = MasqueTunnelComposition.Compose(commandLine, seams.TimeProvider, identifiersForServer("masque")),
+            WireGuard = WireGuardTunnelComposition.Compose(commandLine, authentication.WireGuardKeys, seams.TimeProvider, identifiersForServer("wireguard")),
             SshTcpForwarding = TcpForwardingComposition.Compose(commandLine, rule => CreateOriginConnector(seams, rule)),
             ProxyAuthenticationPolicy = authentication.ProxyPolicy,
             SocksGssApiLogin = ComposeSocksGssApiLogin(authentication.Policy.Settings.KerberosAcceptor),
@@ -182,7 +185,7 @@ public static partial class SurlServerComposition
             servers,
             tlsSrpAccounts => ComposeStores(served, servers, loaded.State, contentStore, authentication, services, instruments, additionalStores, tlsSrpAccounts)
                 .SavingInto(fileSystem, served.DataDirectory),
-            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel, services.ObliviousGateway, services.ObliviousRelays, services.CompressionDictionaries, services.OtlpReceiver);
+            authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel, services.WireGuard, services.ObliviousGateway, services.ObliviousRelays, services.CompressionDictionaries, services.OtlpReceiver);
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 

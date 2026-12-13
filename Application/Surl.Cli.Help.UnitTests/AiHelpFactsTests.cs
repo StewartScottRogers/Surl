@@ -100,14 +100,14 @@ public sealed class AiHelpFactsTests
     }
 
     [TestMethod]
-    public void LoosensSecurityForTestsOnly_IsExactlyTheTwentyOneTestingOptions()
+    public void LoosensSecurityForTestsOnly_IsExactlyTheTwentyTwoTestingOptions()
     {
         var testing = CommandLineOptions.All
             .Where(option => option.Help.Categories.Contains("testing") && option.Help.Categories.Contains("security"))
             .ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "allow-anonymous", "allow-plaintext-auth", "auth", "az-plaintext", "control", "control-token-file", "fault", "gs-plaintext", "oci-plaintext", "oauth2-seed", "s3-plaintext", "self-signed", "throwaway-hostkey", "webdav", "wireguard-accept-any-peer", "wireguard-seed", "odoh-seed", "odoh-proxy-insecure", "privacy-pass-seed", "ohttp-seed", "ohttp-relay-insecure" },
+            new[] { "allow-anonymous", "allow-plaintext-auth", "auth", "az-plaintext", "control", "control-token-file", "dpop-seed", "fault", "gs-plaintext", "oci-plaintext", "oauth2-seed", "s3-plaintext", "self-signed", "throwaway-hostkey", "webdav", "wireguard-accept-any-peer", "wireguard-seed", "odoh-seed", "odoh-proxy-insecure", "privacy-pass-seed", "ohttp-seed", "ohttp-relay-insecure" },
             testing.Select(option => option.LongName).ToArray());
         foreach (var option in testing)
         {
@@ -200,6 +200,7 @@ public sealed class AiHelpFactsTests
     [DataRow("tftp", new[] { "tftp" })]
     [DataRow("masque", new[] { "masque" })]
     [DataRow("webtransport", new[] { "webtransport" })]
+    [DataRow("wireguard", new[] { "wireguard" })]
     [DataRow("xmpp", new[] { "xmpp", "xmpps" })]
     public void ProtocolCategory_ClaimsItsSchemes(string name, string[] schemes)
     {
@@ -213,7 +214,7 @@ public sealed class AiHelpFactsTests
     {
         var withSchemes = HelpCategories.All.Where(category => category.Schemes.Count > 0).Select(category => category.Name);
 
-        CollectionAssert.AreEqual(new[] { "amqp", "amqp1", "azure-storage", "coap", "dict", "dns", "ftp", "gopher", "grpc", "gs", "http", "imap", "kafka", "ldap", "masque", "mcp", "mqtt", "mqtt5", "nats", "oci", "pop3", "redis", "rtsp", "s3", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "telnet", "tftp", "websocket", "webtransport", "xmpp" }, withSchemes.ToArray());
+        CollectionAssert.AreEqual(new[] { "amqp", "amqp1", "azure-storage", "coap", "dict", "dns", "ftp", "gopher", "grpc", "gs", "http", "imap", "kafka", "ldap", "masque", "mcp", "mqtt", "mqtt5", "nats", "oci", "pop3", "redis", "rtsp", "s3", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "telnet", "tftp", "websocket", "webtransport", "wireguard", "xmpp" }, withSchemes.ToArray());
     }
 
     [TestMethod]

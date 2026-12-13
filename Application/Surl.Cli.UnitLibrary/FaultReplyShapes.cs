@@ -84,6 +84,7 @@ internal static class FaultReplyShapes
         ["webtransport"] = reply => IsCodeWithOptionalText(reply, 400, 599),
         ["ws"] = IsWebSocketClose,
         ["wss"] = IsWebSocketClose,
+        ["wireguard"] = DoesNotApply,
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>Whether <paramref name="scheme"/> has an error shape a reply can be checked against.</summary>
@@ -98,6 +99,9 @@ internal static class FaultReplyShapes
     public static bool Fits(string scheme, string reply) => FitsByScheme[scheme](reply);
 
     private static bool IsText(string reply) => reply.Length > 0;
+
+    /// <summary>The WireGuard peer answers no request with an error (ADR-0219 decision 6), so no reply fits as one and an <c>error</c> fault for it is refused.</summary>
+    private static bool DoesNotApply(string reply) => false;
 
     /// <summary>A status 400 to 599 and one of the OCI Distribution Specification v1.1.0 error codes (BL-1189).</summary>
     private static bool IsOciError(string reply) =>

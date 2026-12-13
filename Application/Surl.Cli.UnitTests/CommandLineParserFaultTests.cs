@@ -52,6 +52,8 @@ public sealed class CommandLineParserFaultTests
     [DataRow("refuse-login;scheme=masque", FaultKind.RefuseLogin)]
     [DataRow("delay;ms=5;scheme=masque", FaultKind.Delay)]
     [DataRow("drop;scheme=masque", FaultKind.Drop)]
+    [DataRow("refuse-login;scheme=wireguard", FaultKind.RefuseLogin)]
+    [DataRow("drop;scheme=wireguard", FaultKind.Drop)]
     public void Parse_AKindTheSchemeApplies_IsAccepted(string fault, FaultKind kind) =>
         Assert.AreEqual(kind, Served("--fault", fault, Url).Faults.Single().Kind);
 
@@ -82,7 +84,7 @@ public sealed class CommandLineParserFaultTests
         string[] neverStoreWrite =
         [
             "dict", "dns", "gopher", "gophers", "grpc", "grpcs", "http-proxy", "https-proxy", "ldap", "ldaps", "masque", "pop3", "pop3s",
-            "signalr", "signalrs", "socketio", "socketios", "socks4", "socks4a", "socks5", "socks5h", "telnet", "webtransport", "ws", "wss", "xmpp", "xmpps",
+            "signalr", "signalrs", "socketio", "socketios", "socks4", "socks4a", "socks5", "socks5h", "telnet", "webtransport", "wireguard", "ws", "wss", "xmpp", "xmpps",
         ];
         string[] neverLogin = ["coap", "dict", "gopher", "socks4", "socks4a", "telnet", "tftp"];
         var schemes = SchemeDefaultPorts.Schemes.Concat(ExtendedSchemeDefaultPorts.Schemes).Concat(["http-proxy", "https-proxy"]);
@@ -366,7 +368,9 @@ public sealed class CommandLineParserFaultTests
     [DataRow("error;scheme=webtransport;reply=200", "option --fault: key reply does not fit the webtransport error shape", DisplayName = "WebTransport success status")]
     [DataRow("error;scheme=webtransport;reply=boom", "option --fault: key reply does not fit the webtransport error shape", DisplayName = "WebTransport not a status")]
     [DataRow("error;scheme=masque;reply=200", "option --fault: key reply does not fit the masque error shape", DisplayName = "MASQUE success status")]
+    [DataRow("error;scheme=wireguard;reply=503", "option --fault: key reply does not fit the wireguard error shape", DisplayName = "WireGuard takes no error")]
     [DataRow("out-of-space;scheme=masque", "option --fault: kind out-of-space does not apply to scheme masque", DisplayName = "Out-of-space for MASQUE")]
+    [DataRow("out-of-space;scheme=wireguard", "option --fault: kind out-of-space does not apply to scheme wireguard", DisplayName = "Out-of-space for WireGuard")]
     [DataRow("out-of-space;listener=masque://127.0.0.1:0", "option --fault: kind out-of-space does not apply to scheme masque", DisplayName = "Out-of-space on a MASQUE listener")]
     [DataRow("delay;ms=1;ms=2", "option --fault: key ms is given twice", DisplayName = "A key twice")]
     [DataRow(";ms=1", "option --fault: the name is empty", DisplayName = "No kind")]

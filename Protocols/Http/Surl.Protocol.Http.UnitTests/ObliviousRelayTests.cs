@@ -494,5 +494,12 @@ public sealed class ObliviousRelayTests
         var answer = h3.Response(0);
         Assert.AreEqual("200", answer.Status);
         Assert.AreEqual("message/ohttp-res", answer.Fields.Single(field => field.Name == "content-type").Value);
+        CollectionAssert.AreEqual(System.Text.Encoding.Latin1.GetBytes("ÿ\u0000abc"), System.Text.Encoding.Latin1.GetBytes(answer.BodyText));
+        var forwarded = Latin1(gateway.WrittenBytes);
+        StringAssert.StartsWith(forwarded, "POST /gateway HTTP/1.1\r\n");
+        StringAssert.Contains(forwarded, "Accept: message/ohttp-res\r\n");
+        Assert.DoesNotContain("Via", forwarded, StringComparison.Ordinal);
+        Assert.DoesNotContain("Forwarded", forwarded, StringComparison.Ordinal);
         Assert.DoesNotContain("Cookie", Latin1(gateway.WrittenBytes), StringComparison.Ordinal);
-    }}
+    }
+}

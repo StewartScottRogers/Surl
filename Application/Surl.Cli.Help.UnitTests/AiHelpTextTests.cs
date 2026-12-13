@@ -14,7 +14,7 @@ public sealed partial class AiHelpTextTests
     private static readonly string[] AdrTopicNames =
     [
         "amqp", "amqp1", "auth", "azure-storage", "coap", "compression", "content", "control", "dict", "dns", "exit-codes", "extended", "ftp", "gopher", "grpc", "gs", "http", "imap", "kafka", "ldap", "limits", "listen-urls",
-        "logging", "mail", "masque", "mcp", "messages", "mqtt", "mqtt5", "nats", "oci", "pop3", "proxy", "redis", "rtsp", "s3", "security", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "surl", "telnet", "testing", "tftp", "tls", "websocket", "webtransport", "xmpp",
+        "logging", "mail", "masque", "mcp", "messages", "mqtt", "mqtt5", "nats", "oci", "pop3", "proxy", "redis", "rtsp", "s3", "security", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "surl", "telnet", "testing", "tftp", "tls", "websocket", "webtransport", "wireguard", "xmpp",
     ];
 
     // ADR-0046 decision 4's section headings, in order, on every topic page.
@@ -75,6 +75,7 @@ public sealed partial class AiHelpTextTests
         "| `tls` | TLS certificates and versions |",
         "| `websocket` | WebSocket protocol |",
         "| `webtransport` | WebTransport over HTTP/3 protocol (extended) |",
+        "| `wireguard` | WireGuard peer over UDP protocol (extended) |",
         "| `xmpp` | XMPP and XMPPS protocol (extended) |",
     ];
 
@@ -1253,6 +1254,10 @@ public sealed partial class AiHelpTextTests
             // Written by Surl.Composition's ObliviousHttpComposition, whose tests pin each (BL-2681).
             "surl: warning: --ohttp-seed makes the Oblivious HTTP gateway key and every response nonce predictable",
             "surl: warning: --ohttp-relay-insecure lets the Oblivious HTTP relay trust any gateway certificate",
+            // Written by Surl.Composition's DpopComposition, whose tests pin it (BL-2885).
+            "surl: warning: --dpop-seed makes the DPoP nonces predictable",
+            // Written by Surl.Composition's WireGuardTunnelComposition, whose tests pin it (BL-2905).
+            "surl: warning: --wireguard-accept-any-peer lets any client open a tunnel",
             // Written by Surl.Composition's AccountGroupExpansion, whose tests pin each (BL-646).
             "surl: (2) option --group: member <member> names no account or group",
             "surl: (2) option --group: group <name> includes itself",

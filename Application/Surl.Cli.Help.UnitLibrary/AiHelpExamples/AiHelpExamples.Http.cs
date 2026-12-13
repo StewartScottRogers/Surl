@@ -158,6 +158,29 @@ public static partial class AiHelpExamples
             [ListeningOnHttp],
             ["surl: warning: --ohttp-seed makes the Oblivious HTTP gateway key and every response nonce predictable"],
             ["curl -o keys.bin http://127.0.0.1:<port>/gateway"]),
+        Serving(
+            "http",
+            "For a test: create, append to and complete a tus upload (ADR-0221)",
+            ["--allow-uploads", "--allow-anonymous", "--resumable-uploads", "--random-seed", "7", HttpListenUrl],
+            [ListeningOnHttp],
+            ["surl: warning: --allow-anonymous: most requests and logins are accepted without checking credentials (see surl --help --allow-anonymous)"],
+            [
+                "curl -i -X POST -H \"Tus-Resumable: 1.0.0\" -H \"Upload-Length: 11\" http://127.0.0.1:<port>/report.bin",
+                "curl -i -X PATCH -H \"Tus-Resumable: 1.0.0\" -H \"Upload-Offset: 0\" -H \"Content-Type: application/offset+octet-stream\" --data-binary \"hello world\" http://127.0.0.1:<port>/.surl-uploads/<id>",
+            ]),
+        Serving(
+            "http",
+            "For a test: break a resumable upload's append, then ask where it stopped",
+            ["--allow-uploads", "--allow-anonymous", "--resumable-uploads", "--fault", "drop;after-received-bytes=5;command=PATCH", HttpListenUrl],
+            [ListeningOnHttp],
+            [
+                "surl: warning: --allow-anonymous: most requests and logins are accepted without checking credentials (see surl --help --allow-anonymous)",
+                "surl: warning: --fault: 1 fault rule(s) make this server misbehave on purpose",
+            ],
+            [
+                "curl -i -X PATCH -H \"Tus-Resumable: 1.0.0\" -H \"Upload-Offset: 0\" -H \"Content-Type: application/offset+octet-stream\" --data-binary \"hello world\" http://127.0.0.1:<port>/.surl-uploads/<id>",
+                "curl -I -H \"Tus-Resumable: 1.0.0\" http://127.0.0.1:<port>/.surl-uploads/<id>",
+            ]),
         Refused(
             "http",
             "An Oblivious HTTP key with no gateway to hold it",

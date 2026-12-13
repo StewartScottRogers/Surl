@@ -64,6 +64,7 @@ public sealed class ProtocolIsolationTests
     private const string WebDav = "Surl.WebDav.UnitLibrary";
     private const string WebSocketGraphqlTransportWs = "Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary";
     private const string WebSocketWamp = "Surl.WebSocketSubprotocol.Wamp.UnitLibrary";
+    private const string WebSocketStomp = "Surl.WebSocketSubprotocol.Stomp.UnitLibrary";
     private const string ExtendedRedis = "Surl.Extended.Protocol.Redis.UnitLibrary";
     private const string ExtendedDnsQuery = "Surl.Extended.Protocol.DnsQuery.UnitLibrary";
     private const string ExtendedServerPrefix = "Surl.Extended.Protocol.";
@@ -133,6 +134,7 @@ public sealed class ProtocolIsolationTests
         [WebSocket] = [Abstractions, HttpMessage],
         [WebSocketGraphqlTransportWs] = [Abstractions, MessageBus, WebSocket],
         [WebSocketWamp] = [Abstractions, MessageBus, WebSocket],
+        [WebSocketStomp] = [Abstractions, MessageBus, WebSocket],
     };
 
     [TestMethod]
@@ -359,6 +361,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(WebSocket)]
     [DataRow(WebSocketGraphqlTransportWs)]
     [DataRow(WebSocketWamp)]
+    [DataRow(WebSocketStomp)]
     public void ForbiddenProtocolReferences_AllowedLibrary_IsNotForbidden(string referenced)
     {
         Assert.IsEmpty(ForbiddenProtocolReferences([referenced]));
@@ -424,6 +427,9 @@ public sealed class ProtocolIsolationTests
     [DataRow(WebSocketWamp, Abstractions)]
     [DataRow(WebSocketWamp, MessageBus)]
     [DataRow(WebSocketWamp, WebSocket)]
+    [DataRow(WebSocketStomp, Abstractions)]
+    [DataRow(WebSocketStomp, MessageBus)]
+    [DataRow(WebSocketStomp, WebSocket)]
     [DataRow(Qpack, Hpack)]
     [DataRow(Quic, Abstractions)]
     [DataRow(Quic, Tls13)]
@@ -511,6 +517,11 @@ public sealed class ProtocolIsolationTests
     [DataRow(WebSocketWamp, HttpMessage)]
     [DataRow(WebSocketWamp, "Surl.Protocol.Ws.UnitLibrary")]
     [DataRow(WebSocketWamp, WebSocketGraphqlTransportWs)]
+    [DataRow(WebSocketStomp, Content)]
+    [DataRow(WebSocketStomp, HttpMessage)]
+    [DataRow(WebSocketStomp, "Surl.Protocol.Ws.UnitLibrary")]
+    [DataRow(WebSocketStomp, WebSocketGraphqlTransportWs)]
+    [DataRow(WebSocketStomp, WebSocketWamp)]
     [DataRow(Qpack, Abstractions)]
     [DataRow(Qpack, Quic)]
     [DataRow(Quic, Hpack)]

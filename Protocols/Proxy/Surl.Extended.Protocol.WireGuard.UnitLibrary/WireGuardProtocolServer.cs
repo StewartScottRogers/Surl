@@ -90,6 +90,12 @@ public sealed class WireGuardProtocolServer : IDatagramProtocolServer
     /// <inheritdoc />
     public IReadOnlyList<string> Schemes { get; } = [Scheme];
 
+    /// <summary>
+    /// Whether a client whose key is not listed may handshake too (<c>--wireguard-accept-any-peer</c>, ADR-0219 decision 3): it has no preshared
+    /// key, so only a client that uses none connects. <see langword="false"/> by default: an unlisted key is refused.
+    /// </summary>
+    public bool AcceptsAnyPeer { get; init; }
+
     /// <summary>This peer's static public key, which a client must be configured with.</summary>
     public byte[] PublicKey => responder.StaticPublicKey;
 
@@ -153,7 +159,8 @@ public sealed class WireGuardProtocolServer : IDatagramProtocolServer
         }
 
         string account = Convert.ToBase64String(initiation.InitiatorStaticPublicKey);
-        WireGuardInitiationOutcome? refusal = await RefuseAsync(account, initiation.Timestamp, context).ConfigureAwait(false);
+        WireGuardPeer? client = FindClient(account, initiation.InitiatorStaticPublicKey);
+        WireGuardInitiationOutcome? refusal = await RefuseAsync(client, account, initiation.Timestamp, context).ConfigureAwait(false);
         if (refusal is { } refused)
         {
             context.Events.Publish(new LoginJudgedEvent(context.ExchangeId, Scheme, account, Mechanism, false, refused == WireGuardInitiationOutcome.RefusedByFault));
@@ -161,7 +168,7 @@ public sealed class WireGuardProtocolServer : IDatagramProtocolServer
             return refused;
         }
 
-        (WireGuardSession session, byte[] noisePayload) = Respond(initiation, WireGuardMessages.SenderIndexOf(datagram.Span), peers[account], flow, context);
+        (WireGuardSession session, byte[] noisePayload) = Respond(initiation, WireGuardMessages.SenderIndexOf(datagram.Span), client!, flow, context);
         context.Events.Publish(new LoginJudgedEvent(context.ExchangeId, Scheme, account, Mechanism, true, false));
         byte[] response = WireGuardMessages.BuildResponse(
             session.LocalIndex, session.RemoteIndex, noisePayload, session.PeerPublicKey);
@@ -170,9 +177,13 @@ public sealed class WireGuardProtocolServer : IDatagramProtocolServer
         return WireGuardInitiationOutcome.Answered;
     }
 
-    private async ValueTask<WireGuardInitiationOutcome?> RefuseAsync(string account, byte[] timestamp, ExchangeContext context)
+    /// <summary>The listed client with this key; with <see cref="AcceptsAnyPeer"/>, an unlisted key's client has no preshared key and no address limit; otherwise <see langword="null"/>.</summary>
+    private WireGuardPeer? FindClient(string account, byte[] publicKey) =>
+        peers.GetValueOrDefault(account) ?? (AcceptsAnyPeer ? new WireGuardPeer(publicKey) : null);
+
+    private async ValueTask<WireGuardInitiationOutcome?> RefuseAsync(WireGuardPeer? client, string account, byte[] timestamp, ExchangeContext context)
     {
-        if (!peers.ContainsKey(account))
+        if (client is null)
         {
             return WireGuardInitiationOutcome.UnknownPeer;
         }

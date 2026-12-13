@@ -199,6 +199,41 @@ public sealed class SurlServerOptions
     public bool OhttpRelayInsecure { get; set; }
 
     /// <summary>
+    /// The WireGuard peer's private key, base64 of 32 bytes (<c>--wireguard-private-key</c>, ADR-0219 decision 7), held in memory: Surl.Api writes no file
+    /// and the key is never written to <see cref="Log"/>, an event or any exception text. <see langword="null"/>, the default, makes a key at start;
+    /// <see cref="SurlServer.WireGuardPublicKey"/> and the <c>wireguard public key:</c> status line then name its public key. An empty value is an
+    /// <see cref="ArgumentException"/>; a key <c>surl</c> would refuse refuses the start naming only the in-memory file. Needs a <c>wireguard</c> listen URL.
+    /// </summary>
+    public string? WireGuardPrivateKey { get; set; }
+
+    /// <summary>
+    /// The clients the WireGuard peer allows (<c>--wireguard-peer</c>, with <c>--wireguard-preshared-key</c> for a client that has one), at most 64.
+    /// None by default; <c>surl</c> refuses a peer without one unless <see cref="WireGuardAcceptAnyPeer"/> is on. May not hold null.
+    /// </summary>
+    public IList<SurlWireGuardPeer> WireGuardPeers { get; } = [];
+
+    /// <summary>
+    /// The peer's own tunnel address (<c>--wireguard-address</c>), where a listen URL of that host binds inside the tunnel; <see langword="null"/>, the
+    /// default, is <c>10.77.0.1</c>. An empty value is an <see cref="ArgumentException"/>; <c>surl</c> refuses a loopback or other unusable address.
+    /// </summary>
+    public string? WireGuardAddress { get; set; }
+
+    /// <summary>The tunnel MTU (<c>--wireguard-mtu</c>), 576 to 1500; <see langword="null"/>, the default, is 1420. <c>surl</c> refuses a value outside the range.</summary>
+    public int? WireGuardMtu { get; set; }
+
+    /// <summary>
+    /// Whether any client key opens a tunnel (<c>--wireguard-accept-any-peer</c>); a security loosening that warns. An unlisted client has no
+    /// preshared key and no address limit. <see langword="false"/>, the default, lists each client in <see cref="WireGuardPeers"/>.
+    /// </summary>
+    public bool WireGuardAcceptAnyPeer { get; set; }
+
+    /// <summary>
+    /// Makes the peer's generated key, ephemeral keys, sender indexes and cookie secrets repeatable (<c>--wireguard-seed</c>, ADR-0219 decision 8), from 0 to
+    /// 2^63-1; a security loosening that warns on <see cref="Log"/>, since a seeded key is guessable. <see langword="null"/> is the default.
+    /// </summary>
+    public long? WireGuardSeed { get; set; }
+
+    /// <summary>
     /// The compression dictionaries the HTTP server serves (<c>--compression-dictionary</c>, ADR-0214 decision 9), one option each, at
     /// most 16: the file at a dictionary's path is answered with <c>Use-As-Dictionary</c>, and a request that fits its match and names
     /// its SHA-256 in <c>Available-Dictionary</c> is answered <c>dcz</c> or <c>dcb</c> when <c>Accept-Encoding</c> offers it (RFC 9842).
@@ -269,6 +304,23 @@ public sealed class SurlServerOptions
     /// prefix refused by those rules, or given without the receiver, is an <see cref="ArgumentException"/> at start.
     /// </summary>
     public string? OtlpPathPrefix { get; set; }
+
+    /// <summary>
+    /// Makes the HTTP and HTTP/3 servers accept tus 1.0.0 and IETF draft resumable uploads (<c>--resumable-uploads</c>, ADR-0221; off by
+    /// default): a client creates an upload, appends to it in <c>PATCH</c>es, reads the offset with <c>HEAD</c> and resumes after a
+    /// break, and the finished file lands in the content store. Needs <see cref="AllowUploads"/>; without it, start throws an
+    /// <see cref="ArgumentException"/>. Uploads in progress are read, seeded and cancelled through the <c>uploads</c> store with
+    /// <see cref="SurlServer.RunStoreOperationAsync"/>, and a test breaks one on purpose with
+    /// <see cref="SurlFault.AfterReceivedBytes"/> on a <c>drop</c> rule scoped to <c>command=PATCH</c>.
+    /// </summary>
+    public bool ResumableUploads { get; set; }
+
+    /// <summary>
+    /// Seconds an upload may lie untouched before it expires (<c>--resumable-upload-lifetime</c>, ADR-0221), from 1 to 604800;
+    /// <see langword="null"/> is the default, 3600. Needs <see cref="ResumableUploads"/>; a value outside the range, or one given
+    /// without it, is an <see cref="ArgumentException"/> at start.
+    /// </summary>
+    public int? ResumableUploadLifetimeSeconds { get; set; }
 
     /// <summary>Follows links that stay in the served root (<c>--follow-symlinks</c>); off by default.</summary>
     public bool FollowSymlinks { get; set; }
@@ -534,6 +586,33 @@ public sealed class SurlServerOptions
     /// <see cref="OAuth2Clients"/> or <see cref="OAuth2PublicClients"/> entry, and that refusal refuses the start.
     /// </summary>
     public bool DpopRequired { get; set; }
+
+    /// <summary>
+    /// The key thumbprints a DPoP-bound token may be proven with (<c>--dpop-bind</c>, once each, RFC 7638; ADR-0223): 43 characters of base64url, at most 16.
+    /// Empty by default, so any key proves a token. May not hold null; <c>surl</c> refuses a malformed thumbprint, or any without <see cref="DpopRequired"/>.
+    /// </summary>
+    public IList<string> DpopBind { get; } = [];
+
+    /// <summary>
+    /// Whether the server demands a DPoP server nonce (<c>--dpop-nonce</c>): a proof without the current nonce is refused with <c>use_dpop_nonce</c> and a fresh one.
+    /// <see langword="false"/>, the default, asks for none. Needs <see cref="DpopRequired"/>; <c>surl</c> refuses the start without it.
+    /// </summary>
+    public bool DpopNonce { get; set; }
+
+    /// <summary>The seconds a DPoP nonce stays current (<c>--dpop-nonce-lifetime</c>), 1 to 86400; <see langword="null"/>, the default, is 300. Needs <see cref="DpopNonce"/>; <c>surl</c> refuses any other value.</summary>
+    public int? DpopNonceLifetimeSeconds { get; set; }
+
+    /// <summary>The seconds a proof's <c>iat</c> may differ from the server's clock (<c>--dpop-iat-window</c>), 1 to 3600; <see langword="null"/> keeps the default. Needs <see cref="DpopRequired"/>; <c>surl</c> refuses any other value.</summary>
+    public int? DpopIatWindowSeconds { get; set; }
+
+    /// <summary>
+    /// The signature algorithms a proof may use (<c>--dpop-alg</c>, once each): <c>ES256</c>, <c>PS256</c> or <c>RS256</c>, upper case. Empty by default, which allows all three.
+    /// May not hold null; <c>surl</c> refuses any other name, or any without <see cref="DpopRequired"/>.
+    /// </summary>
+    public IList<string> DpopAlgorithms { get; } = [];
+
+    /// <summary>Makes the DPoP nonces repeatable (<c>--dpop-seed</c>, warns); <see langword="null"/>, the default, makes them unpredictable. Needs <see cref="DpopNonce"/>; <c>surl</c> refuses it otherwise.</summary>
+    public long? DpopSeed { get; set; }
 
     /// <summary>
     /// The ids of the public OAuth 2.0 clients, which hold no secret and use the authorization code grant with PKCE or the

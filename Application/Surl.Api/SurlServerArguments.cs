@@ -49,7 +49,9 @@ internal static class SurlServerArguments
         MasqueArguments.ThrowIfMisused(options);
         PrivacyPassArguments.ThrowIfMisused(options);
         ObliviousHttpArguments.ThrowIfMisused(options);
+        WireGuardArguments.ThrowIfMisused(options);
         ThrowIfOtlpMisused(options);
+        ResumableUploadArguments.ThrowIfMisused(options);
         CompressionDictionaryArguments.ThrowIfMisused(options);
         ThrowIfTlsVersionMisused(options.LowestTlsVersion, nameof(options.LowestTlsVersion));
         ThrowIfTlsVersionMisused(options.HighestTlsVersion, nameof(options.HighestTlsVersion));
@@ -129,7 +131,7 @@ internal static class SurlServerArguments
         if (ItemLists(options).Any(items => items.Contains(null!)))
         {
             throw new ArgumentException(
-                "Groups, the mail, share, bucket, topic and queue item lists, Cookies, ResponseHeaders, Seeds, ConfigFiles, and TcpForwardingDestinations may not hold null.", nameof(options));
+                "Groups, the mail, share, bucket, topic and queue item lists, Cookies, ResponseHeaders, Seeds, ConfigFiles, TcpForwardingDestinations, DpopBind and DpopAlgorithms may not hold null.", nameof(options));
         }
 
         if (options.ConfigFiles.Contains("-"))
@@ -143,7 +145,7 @@ internal static class SurlServerArguments
         options.Groups, options.MailDomains, options.Mailboxes, options.MailboxFiles, options.MailAliases,
         options.MailCatchAlls, options.SharedFolders, options.Shares, options.ShareAccess, options.Buckets,
         options.Topics, options.Queues, options.TopicMaps, options.TopicAccess, options.Cookies, options.ResponseHeaders, options.Seeds, options.ConfigFiles, options.TcpForwardingDestinations,
-        options.RequirePrivateTokenPaths,
+        options.RequirePrivateTokenPaths, options.DpopBind, options.DpopAlgorithms,
     ];
 
     private static void ThrowIfRecordBoundNotPositive(SurlServerOptions options)
@@ -224,6 +226,7 @@ internal static class SurlServerArguments
         AddFlag(arguments, options.WebDav, "--webdav");
         AddFlag(arguments, options.OtlpReceiver, "--otlp-receiver");
         AddValue(arguments, options.OtlpPathPrefix, "--otlp-path-prefix");
+        ResumableUploadArguments.Add(arguments, options);
         AddFlag(arguments, options.FollowSymlinks, "--follow-symlinks");
         AddFlag(arguments, options.ServeDotFiles, "--serve-dot-files");
         AddAuthentication(arguments, options);
@@ -234,6 +237,7 @@ internal static class SurlServerArguments
         MasqueArguments.Add(arguments, options);
         PrivacyPassArguments.Add(arguments, options);
         ObliviousHttpArguments.Add(arguments, options);
+        WireGuardArguments.Add(arguments, options);
         CompressionDictionaryArguments.Add(arguments, options);
         AddValue(arguments, options.ControlListenUrl, "--control");
         AddValue(arguments, options.ControlTokenFile, "--control-token-file");
@@ -380,6 +384,12 @@ internal static class SurlServerArguments
         AddFlag(arguments, options.AllowAnonymous, "--allow-anonymous");
         AddFlag(arguments, options.AllowPlaintextAuthentication, "--allow-plaintext-auth");
         AddFlag(arguments, options.DpopRequired, "--dpop-required");
+        AddItems(arguments, "--dpop-bind", options.DpopBind);
+        AddFlag(arguments, options.DpopNonce, "--dpop-nonce");
+        AddValue(arguments, options.DpopNonceLifetimeSeconds?.ToString(CultureInfo.InvariantCulture), "--dpop-nonce-lifetime");
+        AddValue(arguments, options.DpopIatWindowSeconds?.ToString(CultureInfo.InvariantCulture), "--dpop-iat-window");
+        AddItems(arguments, "--dpop-alg", options.DpopAlgorithms);
+        AddValue(arguments, options.DpopSeed?.ToString(CultureInfo.InvariantCulture), "--dpop-seed");
     }
 
     private static void AddTls(List<string> arguments, SurlServerOptions options)

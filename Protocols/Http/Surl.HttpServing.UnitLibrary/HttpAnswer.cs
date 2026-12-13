@@ -48,6 +48,12 @@ namespace Surl.HttpServing;
 /// a <c>HEADERS</c> frame that does not end the stream. A refusal, a <see cref="Takeover"/> and a
 /// dropped exchange write none.
 /// </param>
+/// <param name="HeadSource">
+/// For the answer to a <c>HEAD</c> only (BL-2862): the file body the same request as a <c>GET</c> would have been
+/// answered with, so a handler wrapping the answer can work out the head that <c>GET</c> would get (RFC 9110
+/// section 9.3.2) without asking the content store, the login or the share rules again. Writers never send it;
+/// <see langword="null"/>, the default, for every other answer.
+/// </param>
 public sealed record HttpAnswer(
     HttpStatus Status,
     IReadOnlyList<KeyValuePair<string, string>> Fields,
@@ -58,4 +64,5 @@ public sealed record HttpAnswer(
     bool DrainsBeforeClose = true,
     bool DropsExchange = false,
     bool AsksForWriteDeadline = false,
-    IReadOnlyList<HttpInterimResponse>? InterimResponses = null);
+    IReadOnlyList<HttpInterimResponse>? InterimResponses = null,
+    HttpAnswerBody.ContentFile? HeadSource = null);

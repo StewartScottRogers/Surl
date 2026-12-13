@@ -51,6 +51,12 @@ internal static class CurlPortLibcurlWebSocketDriver
             return 2;
         }
 
+        if (script.Headers.Count > 0)
+        {
+            await Console.Error.WriteLineAsync("Run-CurlPortLibcurlWebSocketScript.cs: --header is not supported by this driver.");
+            return 2;
+        }
+
         var choice = await CurlPortLibcurlLoading.ChooseAsync(script.LibraryPath);
         if (choice.LibraryPath is null)
         {

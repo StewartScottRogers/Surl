@@ -93,6 +93,12 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.OdohSeed),
         nameof(SurlCommandLine.OdohProxyInsecure),
         nameof(SurlCommandLine.DpopRequired),
+        nameof(SurlCommandLine.DpopBind),
+        nameof(SurlCommandLine.DpopNonce),
+        nameof(SurlCommandLine.DpopNonceLifetimeSeconds),
+        nameof(SurlCommandLine.DpopIatWindowSeconds),
+        nameof(SurlCommandLine.DpopAlgorithms),
+        nameof(SurlCommandLine.DpopSeed),
         nameof(SurlCommandLine.MasqueAddress),
         nameof(SurlCommandLine.MasqueClientAddress),
         nameof(SurlCommandLine.CompressionDictionaries),
@@ -168,6 +174,8 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.SshCiphers),
         nameof(SurlCommandLine.SshMacs),
         nameof(SurlCommandLine.WsEcho),
+        nameof(SurlCommandLine.WsSubprotocols),
+        nameof(SurlCommandLine.WsSubprotocolRequired),
         nameof(SurlCommandLine.Http3),
     ], StringComparer.Ordinal);
 

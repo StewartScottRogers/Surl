@@ -63,6 +63,7 @@ public sealed class HelpTextTests
         " tls            TLS certificates and versions",
         " websocket      WebSocket protocol",
         " webtransport   WebTransport over HTTP/3 protocol (extended)",
+        " wireguard      WireGuard peer over UDP protocol (extended)",
         " xmpp           XMPP and XMPPS protocol (extended)",
     ];
 
@@ -275,6 +276,15 @@ public sealed class HelpTextTests
         "        start writes a warning.",
     ];
 
+    private static readonly string[] DpopSeedExplanationLines =
+    [
+        "        Makes the DPoP nonces the server issues come from the seed, so a test",
+        "        that starts twice with the same seed is sent the same nonces. It is not",
+        "        --random-seed, which never seeds a secret. A nonce only limits replay",
+        "        and is not a credential, but a seeded one can be guessed by anyone who",
+        "        knows the seed, so a start writes a warning.",
+    ];
+
     private static readonly string[] OhttpSeedExplanationLines =
     [
         "        Makes the Oblivious HTTP gateway's key (unless --ohttp-key gives it)",
@@ -392,7 +402,7 @@ public sealed class HelpTextTests
             "gopher, grpc, gs, http, imap, kafka, ldap, limits, logging, mail, masque, mcp,",
             "messages, mqtt, mqtt5, nats, oci, pop3, proxy, redis, rtsp, s3, security,",
             "signalr, smb, smtp, socketio, socks, ssh, stomp, surl, telnet, testing, tftp,",
-            "tls, websocket, webtransport, xmpp.",
+            "tls, websocket, webtransport, wireguard, xmpp.",
             "Use \"--help all\" to list all options",
             "Use \"--help [option]\" to view documentation for a given option");
     }
@@ -430,7 +440,13 @@ public sealed class HelpTextTests
             Row(38, "    --control-token-file <file>", "Bearer token file for --control"),
             Row(38, "    --directory <directory>", "Data directory, else in memory"),
             Row(38, "    --dns-transport <list>", "DNS transports to serve"),
+            Row(38, "    --dpop-alg <name>", "Allowed DPoP signature (repeatable)"),
+            Row(38, "    --dpop-bind <jkt>", "Bind DPoP tokens to a key (repeatable)"),
+            Row(38, "    --dpop-iat-window <n>", "Seconds a proof's iat may be off"),
+            Row(38, "    --dpop-nonce", "Demand a DPoP server nonce"),
+            Row(38, "    --dpop-nonce-lifetime <n>", "Seconds a DPoP nonce is current"),
             Row(38, "    --dpop-required", "Take tokens only with a DPoP proof"),
+            Row(38, "    --dpop-seed <n>", "Repeatable DPoP nonces (warns)"),
             Row(38, "    --fault <kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)"),
             Row(38, "    --follow-symlinks", "Follow links that stay in the root"),
             Row(38, "    --group <name>=<member>,...", "Name a group of accounts (repeatable)"),
@@ -560,7 +576,9 @@ public sealed class HelpTextTests
             Row(38, "    --wireguard-private-key <file>", "WireGuard peer's private key file"),
             Row(38, "    --wireguard-seed <n>", "Repeatable WireGuard keys (warns)"),
             Row(38, "-w, --write-out <format>", "Print <format> after each exchange"),
-            Row(38, "    --ws-echo", "Echo client messages, not the path"));
+            Row(38, "    --ws-echo", "Echo client messages, not the path"),
+            Row(38, "    --ws-subprotocol <name>", "Speak a WebSocket subprotocol (repeatable)"),
+            Row(38, "    --ws-subprotocol-required", "Refuse offers naming none served"));
     }
 
     [TestMethod]
@@ -590,7 +608,13 @@ public sealed class HelpTextTests
             Row(38, "    --allow-plaintext-auth", "Accept passwords in clear (warns)"),
             Row(38, "    --auth <methods>", "Authentication methods accepted"),
             Row(38, "    --authorized-keys <user:file>", "SSH public keys a user may use"),
+            Row(38, "    --dpop-alg <name>", "Allowed DPoP signature (repeatable)"),
+            Row(38, "    --dpop-bind <jkt>", "Bind DPoP tokens to a key (repeatable)"),
+            Row(38, "    --dpop-iat-window <n>", "Seconds a proof's iat may be off"),
+            Row(38, "    --dpop-nonce", "Demand a DPoP server nonce"),
+            Row(38, "    --dpop-nonce-lifetime <n>", "Seconds a DPoP nonce is current"),
             Row(38, "    --dpop-required", "Take tokens only with a DPoP proof"),
+            Row(38, "    --dpop-seed <n>", "Repeatable DPoP nonces (warns)"),
             Row(38, "    --group <name>=<member>,...", "Name a group of accounts (repeatable)"),
             Row(38, "    --hostcert <file>", "SSH host certificate file"),
             Row(38, "    --hostkey <file>", "SSH host private key file"),
@@ -643,6 +667,7 @@ public sealed class HelpTextTests
                 Row(43, "    --compression-dictionary <path>", "Serve a dictionary (repeatable)"),
                 Row(43, "    --control <listen URL>", "Serve the test control endpoint"),
                 Row(43, "    --control-token-file <file>", "Bearer token file for --control"),
+                Row(43, "    --dpop-seed <n>", "Repeatable DPoP nonces (warns)"),
                 Row(43, "    --fault <kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)"),
                 Row(43, "    --gs-plaintext", "Serve gs as plain HTTP (warns)"),
                 Row(43, "    --oauth2-seed <n>", "Repeatable OAuth 2.0 tokens (warns)"),
@@ -694,6 +719,9 @@ public sealed class HelpTextTests
                 "",
                 "    --control-token-file <file>",
                 .. ControlTokenFileExplanationLines,
+                "",
+                "    --dpop-seed <n>",
+                .. DpopSeedExplanationLines,
                 "",
                 "    --fault <kind>[;<key>=<value>]",
                 .. FaultExplanationLines,
@@ -790,7 +818,13 @@ public sealed class HelpTextTests
             Row(41, "    --auth <methods>", "Authentication methods accepted"),
             Row(41, "    --compression-dictionary <path>", "Serve a dictionary (repeatable)"),
             Row(41, "    --directory <directory>", "Data directory, else in memory"),
+            Row(41, "    --dpop-alg <name>", "Allowed DPoP signature (repeatable)"),
+            Row(41, "    --dpop-bind <jkt>", "Bind DPoP tokens to a key (repeatable)"),
+            Row(41, "    --dpop-iat-window <n>", "Seconds a proof's iat may be off"),
+            Row(41, "    --dpop-nonce", "Demand a DPoP server nonce"),
+            Row(41, "    --dpop-nonce-lifetime <n>", "Seconds a DPoP nonce is current"),
             Row(41, "    --dpop-required", "Take tokens only with a DPoP proof"),
+            Row(41, "    --dpop-seed <n>", "Repeatable DPoP nonces (warns)"),
             Row(41, "    --follow-symlinks", "Follow links that stay in the root"),
             Row(41, "    --head-timeout <seconds>", "Time to send a request head"),
             Row(41, "    --http3", "Also serve HTTP/3 over QUIC on https"),
@@ -1210,6 +1244,7 @@ public sealed class HelpTextTests
             Row(43, "    --az-plaintext", "Serve az as plain HTTP (warns)"),
             Row(43, "    --control <listen URL>", "Serve the test control endpoint"),
             Row(43, "    --control-token-file <file>", "Bearer token file for --control"),
+            Row(43, "    --dpop-seed <n>", "Repeatable DPoP nonces (warns)"),
             Row(43, "    --fault <kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)"),
             Row(43, "    --follow-symlinks", "Follow links that stay in the root"),
             Row(43, "    --gs-plaintext", "Serve gs as plain HTTP (warns)"),
@@ -1372,6 +1407,8 @@ public sealed class HelpTextTests
         ["ldap"] = AllFive,
         // MASQUE judges the proxy accounts (-U) only, never --user or --auth, as the proxy and SOCKS do.
         ["masque"] = "",
+        // WireGuard has no login: a client is known by its public key (--wireguard-peer), never by --user or --auth.
+        ["wireguard"] = "",
         ["mcp"] = AllFive,
         ["mqtt"] = AccountsAndBothLoosenings,
         ["mqtt5"] = AllFive,

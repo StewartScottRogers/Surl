@@ -550,6 +550,24 @@ public sealed record SurlCommandLine
     /// </summary>
     public bool DpopRequired { get; init; }
 
+    /// <summary><c>--dpop-bind</c>: the RFC 7638 thumbprints a configured token's proof key must be one of, each once, in the order given (ADR-0223 decision 2); empty means any key.</summary>
+    public IReadOnlyList<string> DpopBind { get; init; } = [];
+
+    /// <summary><c>--dpop-nonce</c>: the resource server demands a server nonce in every proof (ADR-0223 decision 6). Off by default.</summary>
+    public bool DpopNonce { get; init; }
+
+    /// <summary><c>--dpop-nonce-lifetime</c>: how many seconds a nonce is current, 1 to 86400; <see langword="null"/> means 300.</summary>
+    public int? DpopNonceLifetimeSeconds { get; init; }
+
+    /// <summary><c>--dpop-iat-window</c>: how many seconds a proof's <c>iat</c> may be from the clock, 1 to 3600; <see langword="null"/> means 300.</summary>
+    public int? DpopIatWindowSeconds { get; init; }
+
+    /// <summary><c>--dpop-alg</c>: the signature algorithm names a proof may use, each once, in the order given; empty means ES256, PS256 and RS256.</summary>
+    public IReadOnlyList<string> DpopAlgorithms { get; init; } = [];
+
+    /// <summary><c>--dpop-seed</c>: makes the DPoP nonces repeatable (ADR-0223 decision 8); <see langword="null"/> means unpredictable. A loosening.</summary>
+    public long? DpopSeed { get; init; }
+
     /// <summary><c>--privacy-pass-issuer</c>: the HTTP servers host a Privacy Pass issuer (ADR-0224 decision 3). Off by default.</summary>
     public bool PrivacyPassIssuer { get; init; }
 
@@ -799,6 +817,18 @@ public sealed record SurlCommandLine
     /// requested path (ADR-0071 decision 4). Off by default.
     /// </summary>
     public bool WsEcho { get; init; }
+
+    /// <summary>
+    /// Every <c>--ws-subprotocol</c> name, in command-line order and each once (ADR-0225 decision 3): the subprotocols the WebSocket
+    /// server speaks. None by default. Needs a <c>ws</c> or <c>wss</c> listen URL.
+    /// </summary>
+    public IReadOnlyList<string> WsSubprotocols { get; init; } = [];
+
+    /// <summary>
+    /// <c>--ws-subprotocol-required</c>: an upgrade whose offer names no served subprotocol is refused <c>400</c> (ADR-0225 decision 2).
+    /// Needs a <see cref="WsSubprotocols"/> name. Off by default.
+    /// </summary>
+    public bool WsSubprotocolRequired { get; init; }
 
     /// <summary>
     /// <c>--http3</c>: every <c>https</c> listen URL also serves HTTP/3 over QUIC on UDP at the

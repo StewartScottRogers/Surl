@@ -19,10 +19,20 @@ public sealed class LibcurlWebSocketScriptTests
     }
 
     [TestMethod]
+    public void Parse_RepeatedHeaderOption_ReadsEachHeaderInOrder()
+    {
+        var script = LibcurlWebSocketScript.Parse(["--header", "Sec-WebSocket-Protocol: v12.stomp", "--header", "X-Test: 1", "ws://h/echo"]);
+
+        CollectionAssert.AreEqual(new[] { "Sec-WebSocket-Protocol: v12.stomp", "X-Test: 1" }, script.Headers.ToList());
+        Assert.AreEqual("ws://h/echo", script.Url);
+    }
+
+    [TestMethod]
     public void Parse_UrlOnly_TakesTheDefaults()
     {
         var script = LibcurlWebSocketScript.Parse(["ws://h/echo"]);
 
+        Assert.IsEmpty(script.Headers);
         Assert.IsNull(script.LibraryPath);
         Assert.AreEqual(TimeSpan.FromSeconds(5), script.ReceiveTimeout);
         Assert.IsEmpty(script.Steps);

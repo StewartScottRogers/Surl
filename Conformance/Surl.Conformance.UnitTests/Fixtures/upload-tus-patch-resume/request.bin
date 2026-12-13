@@ -1,0 +1,10 @@
+PATCH /.surl-uploads/0123456789abcdef0123456789abcdef HTTP/1.1
+Host: 127.0.0.1:18180
+User-Agent: curl/8.21.0
+Accept: */*
+Tus-Resumable: 1.0.0
+Content-Type: application/offset+octet-stream
+Upload-Offset: 4
+Content-Length: 6
+
+456789

@@ -439,6 +439,9 @@ public static class CommandLineParser
             _ when ObliviousDohOptionReader.IsGivenOnce(longName) => RefuseSecondGivenOnceValue(reading, longName, reportedName),
             _ when ObliviousHttpOptionReader.IsGivenOnce(longName) => RefuseSecondGivenOnceValue(reading, longName, reportedName),
             ObliviousHttpOptionReader.RelayLongName => RefuseLatestOhttpRelay(reading, reportedName),
+            DpopOptionReader.BindLongName => DpopOptionReader.RefuseLatest(reading.CommandLine.DpopBind) is { } bindReason
+                ? RefusedOption(reportedName, bindReason)
+                : null,
             _ => null,
         };
 
@@ -890,7 +893,8 @@ public static class CommandLineParser
         PrivacyPassOptionReader.RefuseCombination(reading.CommandLine)
         ?? ObliviousHttpOptionReader.RefuseCombination(reading.CommandLine)
         ?? OtlpReceiverOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls)
-        ?? ResumableUploadsOptionReader.RefuseCombination(reading.CommandLine);
+        ?? ResumableUploadsOptionReader.RefuseCombination(reading.CommandLine)
+        ?? WebSocketSubprotocolOptionReader.RefuseCombination(reading.CommandLine, reading.ListenUrls);
 
     /// <summary>The checks made once the whole command line is read.</summary>
     private static CommandLineParseResult Finish(CommandLineReading reading)

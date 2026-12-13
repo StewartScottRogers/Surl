@@ -1,0 +1,7 @@
+POST /tus.bin HTTP/1.1
+Host: 127.0.0.1:18180
+User-Agent: curl/8.21.0
+Accept: */*
+Tus-Resumable: 1.0.0
+Upload-Length: 10
+

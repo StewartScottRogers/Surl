@@ -7,8 +7,9 @@ namespace Surl.Protocol.Http;
 /// <c>Use-As-Dictionary</c> to the <c>200</c> answer to a <c>GET</c> or <c>HEAD</c> of a dictionary's path; adds
 /// <c>Vary: Accept-Encoding, Available-Dictionary</c> (merged with an existing <c>Vary</c>) to every <c>200</c> and <c>304</c> answer
 /// to a <c>GET</c> or <c>HEAD</c> of a path that fits some dictionary's <c>match</c>; and answers a whole content-store file of at most
-/// 4 MiB as <c>dcz</c> or <c>dcb</c> when the request names a dictionary that fits it and offers the coding. A <c>HEAD</c> gets
-/// <c>Vary</c> and no coding. Other statuses, methods and paths are returned as they are.
+/// 4 MiB as <c>dcz</c> or <c>dcb</c> when the request names a dictionary that fits it and offers the coding. A <c>HEAD</c> gets the head the
+/// <c>GET</c> would (the encoded <c>Content-Length</c>, <c>Content-Encoding</c>, coded <c>ETag</c> and <c>Vary</c>) and no body, from
+/// <see cref="HttpAnswer.HeadSource"/>, and is recorded as a use like the <c>GET</c>. Other statuses, methods and paths are returned as they are.
 /// </summary>
 /// <param name="handler">The handler whose answers are changed.</param>
 /// <param name="rules">The dictionaries.</param>
@@ -30,7 +31,7 @@ internal sealed class CompressionDictionaryHandler(IHttpRequestHandler handler, 
         {
             answer = answer.Status.Code == 200 ? answer with { Fields = [.. answer.Fields, new("Use-As-Dictionary", rule.UseAsDictionaryValue)] } : answer;
         }
-        else if (answer.Status.Code == 200 && request.Method == "GET" && await TryEncodeAsync(request, answer, cancellationToken) is { } encoded)
+        else if (answer.Status.Code == 200 && await TryEncodeAsync(request, answer, cancellationToken) is { } encoded)
         {
             answer = encoded;
         }
@@ -42,7 +43,7 @@ internal sealed class CompressionDictionaryHandler(IHttpRequestHandler handler, 
     // answer), the request offers no coding or names no dictionary that fits.
     private async Task<HttpAnswer?> TryEncodeAsync(HttpRequest request, HttpAnswer answer, CancellationToken cancellationToken)
     {
-        if (answer.Body is not HttpAnswerBody.ContentFile file
+        if (WholeFileOf(request, answer) is not { } file
             || file.Range.FirstByte != 0
             || file.Range.ByteCount != file.Range.FileLength
             || file.Range.ByteCount > CompressionDictionaryCoding.MaxFileBytes
@@ -72,9 +73,18 @@ internal sealed class CompressionDictionaryHandler(IHttpRequestHandler handler, 
         return answer with
         {
             Fields = [.. answer.Fields.Select(field => Recoded(field, coding, body.Length)), new("Content-Encoding", coding)],
-            Body = new HttpAnswerBody.Bytes(body),
+            Body = request.Method == "GET" ? new HttpAnswerBody.Bytes(body) : HttpAnswerBody.None,
+            HeadSource = null,
         };
     }
+
+    // The file a GET's answer sends, or the one the answer to a HEAD says a GET would send (HttpAnswer.HeadSource), so the
+    // head carries the encoded length and tag without the login or the share rules being asked again (RFC 9110 section 9.3.2).
+    private static HttpAnswerBody.ContentFile? WholeFileOf(HttpRequest request, HttpAnswer answer) => request.Method switch
+    {
+        "GET" => answer.Body as HttpAnswerBody.ContentFile,
+        _ => answer.HeadSource,
+    };
 
     // Content-Length becomes the encoded body's, and a strong or weak entity tag names the coding too, since the encoded bytes
     // are another representation (RFC 9110 section 8.8.3).

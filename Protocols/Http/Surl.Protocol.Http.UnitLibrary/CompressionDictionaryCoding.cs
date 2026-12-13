@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Compression;
 using Surl.Compression;
 
 namespace Surl.Protocol.Http;
@@ -25,12 +24,6 @@ internal static class CompressionDictionaryCoding
 
     // RFC 9842 section 5: a skippable frame (magic 0x184D2A5E, little-endian) of 32 bytes (0x00000020).
     private static readonly byte[] ZstandardMagic = [0x5E, 0x2A, 0x4D, 0x18, 0x20, 0x00, 0x00, 0x00];
-
-    // Quality 1 is the encoder's one-pass fast path, which never refers to Brotli's built-in static dictionary. With a
-    // compound dictionary RFC 9841 section 3.2 moves the static word ids, so a stream that referenced one would decode
-    // wrongly for a client that holds the dictionary (ADR-0214 Amendment 2).
-    private const int BrotliQuality = 1;
-    private const int BrotliWindowBits = 22;
 
     /// <summary>
     /// The coding the request's <c>Accept-Encoding</c> fields ask for: the offered one of <c>dcz</c> and <c>dcb</c> with the
@@ -65,15 +58,7 @@ internal static class CompressionDictionaryCoding
     public static byte[] Encode(string coding, byte[] dictionary, byte[] dictionaryHash, byte[] content) =>
         coding == Zstandard
             ? [.. ZstandardMagic, .. dictionaryHash, .. ZstdFrameEncoder.Encode(content, dictionary)]
-            : [.. BrotliMagic, .. dictionaryHash, .. BrotliStreamOf(content)];
-
-    private static byte[] BrotliStreamOf(byte[] content)
-    {
-        var buffer = new byte[BrotliEncoder.GetMaxCompressedLength(content.Length)];
-        BrotliEncoder.TryCompress(content, buffer, out var written, BrotliQuality, BrotliWindowBits);
-
-        return buffer[..written];
-    }
+            : [.. BrotliMagic, .. dictionaryHash, .. BrotliCompoundDictionaryEncoder.Encode(content, dictionary)];
 
     private static (string Coding, double Quality) ReadOffer(string element)
     {

@@ -8,7 +8,8 @@ namespace Surl.Protocol.Http;
 /// <param name="Metadata">The tus <c>Upload-Metadata</c> value as sent, or <see langword="null"/>.</param>
 /// <param name="ExpiresAt">The instant the upload expires if nothing touches it.</param>
 /// <param name="Protocol">Which protocol made the upload: <see cref="ResumableUploadState.TusProtocol"/> or <see cref="ResumableUploadState.DraftProtocol"/>.</param>
-public sealed record ResumableUploadState(string Id, string DestinationPath, long Length, long Offset, string? Metadata, DateTimeOffset ExpiresAt, string Protocol = ResumableUploadState.TusProtocol)
+/// <param name="IsPartial">Whether it is a tus partial upload (concatenation): its bytes are kept to be joined and it is never stored as a file itself.</param>
+public sealed record ResumableUploadState(string Id, string DestinationPath, long Length, long Offset, string? Metadata, DateTimeOffset ExpiresAt, string Protocol = ResumableUploadState.TusProtocol, bool IsPartial = false)
 {
     /// <summary>The path of the segment every upload url starts with.</summary>
     public const string UrlPrefix = "/.surl-uploads/";

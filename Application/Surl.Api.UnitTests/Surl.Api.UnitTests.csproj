@@ -19,6 +19,11 @@
     <ProjectReference Include="..\..\Protocols\Http\Surl.ObliviousHttp.UnitLibrary\Surl.ObliviousHttp.UnitLibrary.csproj" />
   </ItemGroup>
 
+  <!-- The WireGuard test initiator and its datagram flow, shared with Surl.Composition.UnitTests (BL-2714). -->
+  <ItemGroup>
+    <Compile Include="..\Surl.Composition.UnitTests\WireGuardTestClient.cs" Link="WireGuardTestClient.cs" />
+  </ItemGroup>
+
   <!-- The encapsulating client written from RFC 9458, shared with the HTTP server tests. -->
   <ItemGroup>
     <Compile Include="..\..\Protocols\Http\Surl.Protocol.Http.UnitTests\ObliviousGatewayTestClient.cs" Link="ObliviousGatewayTestClient.cs" />

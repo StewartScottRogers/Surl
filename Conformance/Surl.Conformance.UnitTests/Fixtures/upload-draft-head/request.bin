@@ -1,0 +1,6 @@
+HEAD /.surl-uploads/0123456789abcdef0123456789abcdef HTTP/1.1
+Host: 127.0.0.1:18180
+User-Agent: curl/8.21.0
+Accept: */*
+Upload-Draft-Interop-Version: 6
+
