@@ -42,3 +42,4 @@ Oracle: RFC 8942 sections 2.2, 3.1, 3.2 and 4.2, the `Critical-CH` draft (`draft
 
 - 2026-12-11: Created.
 - 2026-12-12: Amended by BL-2772 (ADR-0226): Critical-CH, the event, first-match and merge rules named; depends on BL-2878.
+- 2026-12-12: Backlog -> Doing.
