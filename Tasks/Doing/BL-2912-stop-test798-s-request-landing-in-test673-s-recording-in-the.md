@@ -35,3 +35,4 @@ test798's request reached test673's server half. macOS and the earlier runs on L
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
