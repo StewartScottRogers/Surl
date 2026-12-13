@@ -8,7 +8,7 @@ depends-on: [BL-2666]
 touches: [Application/Surl.Control.UnitLibrary/ControlEventKinds.cs, Application/Surl.Control.UnitTests/ControlEventKindsTests.cs, Application/Surl.Mcp.UnitLibrary/EventToolFilter.cs, Application/Surl.Mcp.UnitTests, Application/Surl.Api/SurlEventKind.cs, Application/Surl.Api.UnitTests/SurlServerTests.TcpForwarding.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests, Application/Surl.Api.UnitTests, Application/Surl.Api/CLAUDE.md, Application/Surl.Mcp.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2802 — Name ssh_forwarded_channel in the hosts' event-kind lists and add an SSH-client end-to-end forwarding test through Surl.Api
 
@@ -37,3 +37,4 @@ Found in BL-2666 (ADR-0051 Amendment 3 decision 7). `SshForwardedChannelEvent` c
 
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. ssh_forwarded_channel is named in the control, MCP and Api event-kind lists, and an SSH client relays bytes through a composed sftp bastion to a loopback echo listener
