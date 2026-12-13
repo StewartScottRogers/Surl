@@ -8,7 +8,7 @@ depends-on: [BL-2781, BL-2769, BL-2881]
 touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Serving.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/WebSocketExtendedConnectComposition.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Composition.UnitTests/WebSocketExtendedConnectCompositionTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.WebSocketExtendedConnect.cs, Application/Surl.Api.UnitTests/LiveFakeConnection.cs, Application/Surl.Mcp.UnitTests/StartServerToolTests.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ListenUrl.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/CLAUDE.md, Foundation/Surl.Protocol.Abstractions.UnitTests/ListenUrlTests.cs, Foundation/Surl.Networking.UnitLibrary/TlsApplicationProtocols.cs, Foundation/Surl.Networking.UnitLibrary/CLAUDE.md, Foundation/Surl.Networking.UnitTests/TlsApplicationProtocolsTests.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3ProtocolServer.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3ApplicationProtocol.cs, Protocols/Http/Surl.Protocol.Http.UnitLibrary/CLAUDE.md, Protocols/Http/Surl.Protocol.Http.UnitTests/Http3ProtocolServerTests.cs, Protocols/Http/Surl.Protocol.Http.UnitTests/Http3TestClient.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2782 — Prove WebSocket over HTTP/2 and HTTP/3 through Surl.Api and start_server
 
@@ -39,3 +39,4 @@ ADR-0227 decisions 1 and 3: the option is BL-2881's. With `--ws-extended-connect
 - 2026-12-12: Amended by ADR-0227 (BL-2778).
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: wss ALPN h2 via ListenUrl.OffersHttp2; HTTP/3 via Http3ProtocolServer.ExtendedConnectHandlerFactories filled by WebSocketExtendedConnectComposition (no new project references). Tests: Api (h2, h3, Upgrade), Mcp start_server (h2), Composition, Http, Networking, Abstractions.
+- 2026-12-12: Doing -> Done. WebSocket opens over HTTP/2 and HTTP/3 extended CONNECT through Surl.Api and start_server under --ws-extended-connect h2/h3; wss offers ALPN h2; Upgrade unchanged
