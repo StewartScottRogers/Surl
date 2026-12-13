@@ -39,6 +39,17 @@ internal sealed class Http2StreamWebSocketTransport(Http2RequestStream stream) :
     public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        // Every write of the session runs on a token the exchange's cancellation cancels, so a write whose
+        // token is not cancelled while the exchange is, is the farewell of a limit (ADR-0116 amendment 1):
+        // one DATA frame ending the stream, on a deadline of its own, since the stream cuts every other write off.
+        if (stream.IsExchangeCancelled)
+        {
+            await WriteFarewellAsync(bytes, cancellationToken);
+
+            return;
+        }
+
         await stream.WriteDataAsync(bytes, endStream: false);
     }
 
@@ -47,8 +58,9 @@ internal sealed class Http2StreamWebSocketTransport(Http2RequestStream stream) :
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // A client that reset the stream, or closed the connection, has nothing to read an END_STREAM.
-        if (stream.HasRequestBodyEndedEarly)
+        // A client that reset the stream, or closed the connection, has nothing to read an END_STREAM;
+        // the farewell has already ended the stream.
+        if (stream.HasRequestBodyEndedEarly || HasEndedServerHalf)
         {
             return;
         }
@@ -59,4 +71,23 @@ internal sealed class Http2StreamWebSocketTransport(Http2RequestStream stream) :
 
     /// <inheritdoc/>
     public Task LingerAsync(CancellationToken endingToken) => Task.CompletedTask;
+
+    private async Task WriteFarewellAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    {
+        if (stream.HasRequestBodyEndedEarly)
+        {
+            return;
+        }
+
+        if (await stream.TryWriteFarewellDataAsync(bytes))
+        {
+            HasEndedServerHalf = true;
+
+            return;
+        }
+
+        // The windows cannot hold the frame and nothing was written: the stream is reset instead.
+        await stream.WriteFarewellResetAsync(Http2ErrorCode.Cancel);
+        throw new OperationCanceledException(cancellationToken);
+    }
 }

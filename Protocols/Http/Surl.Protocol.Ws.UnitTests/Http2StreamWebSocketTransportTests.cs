@@ -93,6 +93,55 @@ public sealed class Http2StreamWebSocketTransportTests
     }
 
     [TestMethod]
+    public async Task WriteAsync_AfterTheExchangeWasCancelled_IsOneDataFrameEndingTheStream_AndCompleteWritesAddsNothing()
+    {
+        using var exchange = new CancellationTokenSource();
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: true, exchange.Token);
+        var transport = new Http2StreamWebSocketTransport(test.Stream);
+        await exchange.CancelAsync();
+
+        await transport.WriteAsync("bye"u8.ToArray(), TestContext.CancellationToken);
+        await transport.CompleteWritesAsync(TestContext.CancellationToken);
+
+        var response = Http2TestClient.Responses(test.Connection.WrittenBytes)[1];
+        Assert.AreEqual("bye", response.BodyText);
+        Assert.IsTrue(response.EndedOnData);
+        Assert.HasCount(1, Http2TestClient.Frames(test.Connection.WrittenBytes).OfType<Http2DataFrame>().ToArray());
+        Assert.IsTrue(transport.HasEndedServerHalf);
+    }
+
+    [TestMethod]
+    public async Task WriteAsync_AfterTheExchangeWasCancelled_WindowTooSmall_ResetsTheStreamCancelAndThrows()
+    {
+        using var exchange = new CancellationTokenSource();
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: true, exchange.Token, initialWindowSize: 2);
+        var transport = new Http2StreamWebSocketTransport(test.Stream);
+        await exchange.CancelAsync();
+
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(async () => await transport.WriteAsync("bye"u8.ToArray(), TestContext.CancellationToken));
+
+        var frames = Http2TestClient.Frames(test.Connection.WrittenBytes);
+        Assert.IsFalse(frames.OfType<Http2DataFrame>().Any());
+        Assert.IsTrue(frames.Single() is Http2RstStreamFrame { StreamId: 1, ErrorCode: Http2ErrorCode.Cancel });
+        Assert.IsFalse(transport.HasEndedServerHalf);
+    }
+
+    [TestMethod]
+    public async Task WriteAsync_AfterTheExchangeWasCancelled_ClientAbandonedTheStream_WritesNothing()
+    {
+        using var exchange = new CancellationTokenSource();
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: true, exchange.Token);
+        var transport = new Http2StreamWebSocketTransport(test.Stream);
+        test.Abandon();
+        await exchange.CancelAsync();
+
+        await transport.WriteAsync("bye"u8.ToArray(), TestContext.CancellationToken);
+
+        Assert.IsEmpty(test.Connection.WrittenBytes);
+        Assert.IsFalse(transport.HasEndedServerHalf);
+    }
+
+    [TestMethod]
     public async Task LingerAsync_HasNothingToWaitFor()
     {
         var transport = new Http2StreamWebSocketTransport(NewStream().Stream);
