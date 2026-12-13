@@ -9,15 +9,15 @@ public sealed partial class SurlServerTests
     private async Task<string> ClientHintReplyToGetAsync(string extraRequestField)
     {
         var connection = new FakeConnection(Encoding.ASCII.GetBytes(
-            $"GET / HTTP/1.1\r\nHost: x\r\n{extraRequestField}Connection: close\r\n\r\n"));
+            $"GET /a.html HTTP/1.1\r\nHost: x\r\n{extraRequestField}Connection: close\r\n\r\n"));
         var seams = new ApiTestSeams(new FakeListenerFactory { ConnectionToAccept = connection });
         var options = ApiTestSeams.Options(Http);
         options.AllowAnonymous = true;
-        options.Files["index.html"] = "desktop page"u8.ToArray();
+        options.Files["a.html"] = "desktop page"u8.ToArray();
         options.Files["mobile.html"] = "mobile page"u8.ToArray();
-        options.AcceptClientHints.Add("/=Sec-CH-UA-Mobile");
-        options.CriticalClientHints.Add("/=Sec-CH-UA-Mobile");
-        options.ClientHintVariants.Add("/=Sec-CH-UA-Mobile:?1=mobile.html");
+        options.AcceptClientHints.Add("/a.html=Sec-CH-UA-Mobile");
+        options.CriticalClientHints.Add("/a.html=Sec-CH-UA-Mobile");
+        options.ClientHintVariants.Add("/a.html=Sec-CH-UA-Mobile:?1=mobile.html");
 
         await using var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
         await connection.Disposed.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
