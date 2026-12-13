@@ -31,3 +31,4 @@ ADR-0227 decision 4 and ADR-0171 (the route a new event kind takes). Published f
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
