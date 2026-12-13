@@ -37,3 +37,4 @@ Oracle: upstream curl and RFC 8942 (ADR-0226; `Critical-CH` is the expired draft
 
 - 2026-12-11: Created.
 - 2026-12-12: Amended by BL-2772 (ADR-0226): Critical-CH case added.
+- 2026-12-12: Backlog -> Doing.
