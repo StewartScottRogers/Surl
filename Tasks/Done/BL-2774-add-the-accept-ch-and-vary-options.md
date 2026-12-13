@@ -8,7 +8,7 @@ depends-on: [BL-2773, BL-2618]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/ClientHintOptionTests.cs, Application/Surl.Composition.UnitLibrary/ProtocolServerRegistrations.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.UnderTheLock.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-12
 ---
 # BL-2774 — Add the --accept-ch, --critical-ch and --vary options
 
@@ -36,3 +36,4 @@ Built in Surl.Cli (ClientHintOptionReader, ConfiguredClientHintHeader and Config
 - 2026-12-11: Created.
 - 2026-12-12: Amended by BL-2772 (ADR-0226): three options, not two; refusals pinned in decision 6.
 - 2026-12-12: Backlog -> Doing.
+- 2026-12-12: Doing -> Done. surl takes --accept-ch, --critical-ch and --vary and the composed HTTP and HTTP/3 servers answer by them
