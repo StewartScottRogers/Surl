@@ -15,6 +15,7 @@ internal sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider
 {
     private readonly Lock gate = new();
     private readonly List<ManualTimer> timers = [];
+    private readonly TaskCompletionSource firstTimerCreated = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private DateTimeOffset utcNow = start;
 
     /// <summary>
@@ -66,8 +67,16 @@ internal sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider
             timers.Add(timer);
         }
 
+        firstTimerCreated.TrySetResult();
+
         return timer;
     }
+
+    /// <summary>
+    /// Completes when the code under test first creates a timer on this clock (a <c>Task.Delay</c> that now waits),
+    /// so a test waits on that signal rather than on elapsed time.
+    /// </summary>
+    public Task FirstTimerCreated => firstTimerCreated.Task;
 
     /// <summary>
     /// Moves the clock on by <paramref name="duration"/> and fires the timers now due.
