@@ -26,17 +26,22 @@ namespace Surl.Conformance.UpstreamTestCases;
 internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
 {
     private const int MaxRequestHeadBytes = 64 * 1024;
+    private const int MostPortDraws = 20;
 
     private readonly TlsSrpAccounts accounts;
     private readonly TcpListener ipv4;
     private readonly TcpListener ipv6;
     private readonly CancellationTokenSource stop;
     private readonly Task[] accepting;
+    private readonly UpstreamTestCasePortRegistry? registry;
+    private readonly int[] heldPorts;
     private int disposed;
 
-    private UpstreamTestCaseTlsSrpServerHalf(TlsSrpAccounts accounts, TcpListener ipv4, TcpListener ipv6, CancellationToken cancellationToken)
+    private UpstreamTestCaseTlsSrpServerHalf(TlsSrpAccounts accounts, TcpListener ipv4, TcpListener ipv6, UpstreamTestCasePortRegistry? registry, CancellationToken cancellationToken)
     {
         this.accounts = accounts;
+        this.registry = registry;
+        heldPorts = [((IPEndPoint)ipv4.LocalEndpoint).Port, ((IPEndPoint)ipv6.LocalEndpoint).Port];
         this.ipv4 = ipv4;
         this.ipv6 = ipv6;
         stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -60,14 +65,34 @@ internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
         return new TlsSrpAccounts(entries, RandomNumberGenerator.GetBytes(TlsSrpAccounts.SimulationSecretLength));
     }
 
-    /// <summary>Binds both listeners on ephemeral ports and starts answering.</summary>
-    public static UpstreamTestCaseTlsSrpServerHalf Start(TlsSrpAccounts accounts, CancellationToken cancellationToken)
+    /// <summary>
+    /// Binds both listeners on ephemeral ports and starts answering. The operating system numbers each
+    /// listener on its own, so it draws again until neither port is one another live case (or this case's
+    /// other server halves) holds in <paramref name="portRegistry"/>, and holds them until it is disposed
+    /// (BL-2913, as BL-2912 does for the other server halves).
+    /// </summary>
+    public static UpstreamTestCaseTlsSrpServerHalf Start(TlsSrpAccounts accounts, UpstreamTestCasePortRegistry portRegistry, CancellationToken cancellationToken)
     {
-        var ipv4 = new TcpListener(IPAddress.Loopback, 0);
-        var ipv6 = new TcpListener(IPAddress.IPv6Loopback, 0);
-        ipv4.Start();
-        ipv6.Start();
-        return new UpstreamTestCaseTlsSrpServerHalf(accounts, ipv4, ipv6, cancellationToken);
+        for (var attempt = 1; ; attempt++)
+        {
+            var ipv4 = new TcpListener(IPAddress.Loopback, 0);
+            var ipv6 = new TcpListener(IPAddress.IPv6Loopback, 0);
+            ipv4.Start();
+            ipv6.Start();
+            var ports = new[] { ((IPEndPoint)ipv4.LocalEndpoint).Port, ((IPEndPoint)ipv6.LocalEndpoint).Port };
+            if (portRegistry.TryHold(ports))
+            {
+                return new UpstreamTestCaseTlsSrpServerHalf(accounts, ipv4, ipv6, portRegistry, cancellationToken);
+            }
+
+            if (attempt == MostPortDraws)
+            {
+                return new UpstreamTestCaseTlsSrpServerHalf(accounts, ipv4, ipv6, null, cancellationToken);
+            }
+
+            ipv4.Stop();
+            ipv6.Stop();
+        }
     }
 
     /// <inheritdoc/>
@@ -83,6 +108,7 @@ internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
         ipv6.Stop();
         await Task.WhenAll(accepting);
         stop.Dispose();
+        registry?.Release(heldPorts);
     }
 
     private async Task AcceptAsync(TcpListener listener, CancellationToken cancellationToken)

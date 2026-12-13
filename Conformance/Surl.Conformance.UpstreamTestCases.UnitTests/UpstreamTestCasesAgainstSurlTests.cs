@@ -573,7 +573,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             Directory.CreateDirectory(Path.Combine(caseDirectory, logDirectory));
             var selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
             await using var serverHalves = await UpstreamTestCaseServerHalves.StartAsync(tlsSettings.For(selected), tlsSettings.MutualTls, httpUnixSocketPath, socksUnixSocketPath, PortRegistry, cancellationToken);
-            await using var tlsSrp = UpstreamTestCaseTlsSrpServerHalf.Start(tlsSrpAccounts, cancellationToken);
+            await using var tlsSrp = UpstreamTestCaseTlsSrpServerHalf.Start(tlsSrpAccounts, PortRegistry, cancellationToken);
 
             var environment = RunEnvironment(number, caseDirectory, logDirectory, serverHalves, tlsSrp, client, httpUnixSocketPath, socksUnixSocketPath, source);
             var testCase = UpstreamTestCaseParser.Parse(source, environment);

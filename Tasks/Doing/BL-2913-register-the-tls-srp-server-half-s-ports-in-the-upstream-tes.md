@@ -22,11 +22,13 @@ BL-2912 (`54bc2d4f9`, 2026-12-12) found that cases running in parallel each bind
 
 ## Acceptance criteria
 
-- [ ] The TLS-SRP server half's ports are taken through `UpstreamTestCasePortRegistry` and released when it is disposed.
-- [ ] A deterministic test shows a TLS-SRP half redrawing a port another live case holds.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] The TLS-SRP server half's ports are taken through `UpstreamTestCasePortRegistry` and released when it is disposed.
+- [x] A deterministic test shows a TLS-SRP half redrawing a port another live case holds.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+UpstreamTestCaseTlsSrpServerHalf.Start now takes the run's UpstreamTestCasePortRegistry, redraws (at most 20 draws, as BL-2912) until neither port is held by another live case or this case's other halves, and releases them on dispose. The whole-run upstream test (Windows, pinned curl) passed.
 
 ## Log
 
