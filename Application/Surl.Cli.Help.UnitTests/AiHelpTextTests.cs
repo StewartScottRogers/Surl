@@ -1256,6 +1256,8 @@ public sealed partial class AiHelpTextTests
             "surl: warning: --ohttp-relay-insecure lets the Oblivious HTTP relay trust any gateway certificate",
             // Written by Surl.Composition's DpopComposition, whose tests pin it (BL-2885).
             "surl: warning: --dpop-seed makes the DPoP nonces predictable",
+            // Written by Surl.Composition's WireGuardTunnelComposition, whose tests pin it (BL-2905).
+            "surl: warning: --wireguard-accept-any-peer lets any client open a tunnel",
             // Written by Surl.Composition's AccountGroupExpansion, whose tests pin each (BL-646).
             "surl: (2) option --group: member <member> names no account or group",
             "surl: (2) option --group: group <name> includes itself",
