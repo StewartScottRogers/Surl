@@ -27,12 +27,16 @@ They came with BL-2818 (`6fbe32128`), passed in earlier CI runs at the same code
 
 ## Acceptance criteria
 
-- [ ] Each of the three tests waits only on a signal the code under test raises, or on a fake `TimeProvider` advanced by the test, never on real elapsed time.
-- [ ] If a method timeout stays, it is only a hang guard and well above any normal run (say 30 s), and the reason is written beside it.
-- [ ] Running `RefusalDelayStopTests` 50 times in a row (`dotnet test --filter ... ` in a loop) with the rest of the fast suite running alongside shows no failure; record the command and result in Notes.
-- [ ] `Surl.Authentication.UnitLibrary` stays at 100% line and branch coverage if production code changes.
+- [x] Each of the three tests waits only on a signal the code under test raises, or on a fake `TimeProvider` advanced by the test, never on real elapsed time.
+- [x] If a method timeout stays, it is only a hang guard and well above any normal run (say 30 s), and the reason is written beside it.
+- [x] Running `RefusalDelayStopTests` 50 times in a row (`dotnet test --filter ... ` in a loop) with the rest of the fast suite running alongside shows no failure; record the command and result in Notes.
+- [x] `Surl.Authentication.UnitLibrary` stays at 100% line and branch coverage if production code changes.
 
 ## Notes
+
+Cause: the production delay (`DelayRefusalAsync`, linked token over `RefusalDelayStop` and the caller's) has no race: a stop or cancel before or after the `Task.Delay` timer exists ends it the same way. The tests only raced the 5 s `[Timeout]` against runner load (thread-pool/JIT stalls), and two of them did not know whether the delay was waiting yet. Fix (tests only): `ManualTimeProvider.FirstTimerCreated` is a signal the code under test raises when its delay starts; the tests await it, and the timeout is now a 30 s hang guard with its reason beside it. No production change, so no coverage change.
+
+Stress: 50 consecutive `dotnet test Foundation/Surl.Authentication.UnitTests --no-build --filter "FullyQualifiedName~RefusalDelayStopTests"` runs while the whole fast suite (`dotnet test Surl.slnx --no-build --filter "TestCategory!=Integration"`, 106 projects, 0 failed) ran alongside: 0 failures.
 
 ## Log
 
