@@ -33,3 +33,4 @@ BL-2834 built `CompressionDictionaryStoreRegistration.For(rules, events)` in `Su
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-12: Backlog -> Doing.
