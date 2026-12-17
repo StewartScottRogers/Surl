@@ -8,7 +8,7 @@ depends-on: [BL-2690, BL-2795, BL-2914]
 touches: [Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortClientRunsHttp3ThroughSurlMasqueTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-17
 ---
 # BL-2798 — Run the Curl port's HTTP/3 client through Surl's MASQUE proxy and assert on the tunnel event
 
@@ -39,3 +39,4 @@ The pinned port client (commit 74f3f45c) has no MASQUE option: its --help all li
 - 2026-12-17: Blocked -> Backlog. the port has --masque now; surl's proxy must also answer over TCP (BL-2914)
 - 2026-12-17: BL-2914 landed the HTTP/1.1 Upgrade on masque://'s TCP listener (RFC 9298 section 3.3). CurlPortClientRunsHttp3ThroughSurlMasqueTests, run in the foreground against the pinned port build b2557fd96b, now runs (not Inconclusive) and passes: a connect-udp tunnel opened and closed with datagrams counted from the client.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Done. Curl port client (--masque) runs HTTP/3 through surl masque://; connect-udp opened and closed event asserted

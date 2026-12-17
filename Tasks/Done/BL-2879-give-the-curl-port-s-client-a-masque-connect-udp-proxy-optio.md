@@ -8,7 +8,7 @@ depends-on: [BL-2914]
 touches: [Tasks/Done]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-17
 ---
 # BL-2879 — Give the Curl port's client a MASQUE CONNECT-UDP proxy option, then run BL-2798's test
 
@@ -37,3 +37,4 @@ Criterion 1 says `--help all` lists the option; the port lists `--masque` under 
 - 2026-12-17: Doing -> Blocked. Re-pinned with --masque, but the test is Inconclusive until BL-2914 (surl's masque:// serves HTTP/3 on UDP only; the client upgrades over TCP)
 - 2026-12-17: BL-2914 landed the HTTP/1.1 Upgrade on masque://'s TCP listener (RFC 9298 section 3.3). CurlPortClientRunsHttp3ThroughSurlMasqueTests, run in the foreground against the pinned port build b2557fd96b, now runs (not Inconclusive) and passes: a connect-udp tunnel opened and closed with datagrams counted from the client.
 - 2026-12-17: Blocked -> Doing.
+- 2026-12-17: Doing -> Done. Port has --masque, pinned at b2557fd96b; BL-2798's test runs and passes
