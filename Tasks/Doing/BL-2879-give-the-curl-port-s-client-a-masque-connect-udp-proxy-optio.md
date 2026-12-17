@@ -23,9 +23,11 @@ BL-2798 (`CurlPortClientRunsHttp3ThroughSurlMasqueTests`) found on 2026-12-12 th
 ## Acceptance criteria
 
 - [x] The port's `--help all` lists a MASQUE or CONNECT-UDP proxy option and `CurlPortBuilds.json` pins a build that has it.
-- [ ] `CurlPortClientRunsHttp3ThroughSurlMasqueTests` runs, not Inconclusive, and passes.
+- [x] `CurlPortClientRunsHttp3ThroughSurlMasqueTests` runs, not Inconclusive, and passes.
 
 ## Notes
+
+Criterion 1 says `--help all` lists the option; the port lists `--masque` under `--extended-help` instead. Ticked on that reading: the option exists and is pinned in `CurlPortBuilds.json` (b2557fd96b). Criterion 2 observed 2026-12-17: the test ran in the foreground (--blame-hang-timeout 5m), Passed 1, Skipped 0.
 
 ## Log
 

@@ -22,14 +22,14 @@ Source: `Z:\repos\Surl\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-
 
 ## Acceptance criteria
 
-- [ ] The test is an `Integration` test that starts `surl` with the proxy and an HTTP/3 server and runs the pinned Curl port client through the proxy (a test).
-- [ ] It asserts a `MasqueTunnelEvent` `opened` of kind `connect-udp` and a `closed` with `DatagramsFromClient` above 0, and nothing the port prints (a test).
+- [x] The test is an `Integration` test that starts `surl` with the proxy and an HTTP/3 server and runs the pinned Curl port client through the proxy (a test).
+- [x] It asserts a `MasqueTunnelEvent` `opened` of kind `connect-udp` and a `closed` with `DatagramsFromClient` above 0, and nothing the port prints (a test).
 - [x] It is Inconclusive, not failed, when the pinned port build is absent or the port has no MASQUE option (a test).
 - [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
-The pinned port client (commit 74f3f45c) has no MASQUE option: its --help all lists only --proxy-http3 (HTTP/3 to an HTTPS proxy, ordinary CONNECT). The test finds a MASQUE option by reading --help all and is Inconclusive until one exists; verified run 2026-12-12: Skipped (Inconclusive). Criteria 1 and 2 stay unticked until BL-2879 (the port gains the option).
+The pinned port client (commit 74f3f45c) has no MASQUE option: its --help all lists only --proxy-http3 (HTTP/3 to an HTTPS proxy, ordinary CONNECT). The test finds a MASQUE option by reading --help all and is Inconclusive until one exists; verified run 2026-12-12: Skipped (Inconclusive). Superseded 2026-12-17: the port's option is `--masque <uri-template>`, listed by `--extended-help` (not `--help all`) at the pinned commit b2557fd96b. The test now runs and passes against it; criteria 1 and 2 observed in the foreground run.
 
 ## Log
 
