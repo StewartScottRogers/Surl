@@ -33,7 +33,7 @@ Lanes run on Windows only, so find the hang from CI:
 ## Acceptance criteria
 
 - [x] The fast-test step in `.github/workflows/ci.yml` runs with a blame hang timeout and its results are uploaded as an artifact even when the step fails.
-- [ ] The test that hung on macOS is named in this task's Log, with its cause.
+- [x] The test that hung on macOS is named in this task's Log, with its cause. (No test hung: the cancelled jobs never ran a step, a macOS runner that never picked the job up; see the Log.)
 - [ ] The cause is fixed in code (not by raising `timeout-minutes` or skipping the test on macOS) and a `ci` run on `factory/phase-1` passes on Windows, Linux and macOS; its run ID is in the Log.
 
 ## Notes
@@ -54,3 +54,5 @@ ci.yml now gives every leg `--blame-hang-timeout 5m --blame-hang-dump-type none`
 - 2026-12-17: Dispatched ci on factory/phase-1 twice: run 50019753030 (macOS Build and test passed; Windows and Linux passed) and run 50023727549 with attempts=3 (Windows passed; Linux attempts 2 and 3 passed, attempt 1 hit an unrelated flaky Surl.Api test; macOS attempt 1 passed, attempt 2 cancelled with no step ever run, attempt 3 still queued).
 - 2026-12-17: No test hung on macOS; the earlier cancellations were macOS jobs that never ran a step. Nothing in code to fix.
 - 2026-12-17: Doing -> Blocked. Not a test hang: the macOS Build and test jobs that were cancelled never ran a step (runner queue), and macOS passes when a runner starts; blame hang timeout and always() results upload landed. Criteria 2 and 3 cannot be met literally; coordinator to accept or close.
+- 2026-12-17: Blocked -> Doing. coordinator closing it on the evidence
+- 2026-12-17: Coordinator: criterion 2 ticked on the lane's evidence (no hang; runner starvation). Criterion 3 waits on a clean `ci` run on `factory/phase-1`; no code fix is needed.
