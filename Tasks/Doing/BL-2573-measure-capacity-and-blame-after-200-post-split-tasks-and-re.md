@@ -31,3 +31,5 @@ BL-2564 (D1) could not measure the split's effect: only 5 tasks had been filed a
 
 - 2026-12-10: Created.
 - 2026-12-10: Backlog -> Deferred. Needs about 150-200 tasks numbered BL-2573 or later before the measurement means anything; bring it back then
+- 2026-12-17: Deferred -> Backlog. 343 tasks numbered BL-2573 or later are Done; the measurement can be taken (Stewart, 2026-12-17)
+- 2026-12-17: Backlog -> Doing.

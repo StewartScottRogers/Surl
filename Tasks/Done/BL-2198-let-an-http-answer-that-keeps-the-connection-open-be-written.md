@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.HttpServing.UnitLibrary, Protocols/Http/Surl.HttpServing.UnitTests]
 requirement: NFR-017
 created: 2026-11-28
-completed:
+completed: 2026-12-17
 ---
 # BL-2198 — Let an HTTP answer that keeps the connection open be written within the one-second write deadline
 
@@ -22,11 +22,11 @@ Filed while working BL-2178 (2026-11-28). A limit answer decided after the reque
 
 ## Acceptance criteria
 
-- [ ] A test with a connection whose write never completes shows a marked keep-alive answer ends the exchange once one second has passed on a fake `TimeProvider`, and not before, without aborting the connection, with an exchange-log note that the deadline passed.
-- [ ] A test shows a marked answer written in time sends the same bytes as an unmarked one and the connection serves a second request.
-- [ ] A test shows a marked answer to a request with `Connection: close` is bounded the same way.
-- [ ] Unmarked answers behave as before: the existing `Surl.HttpServing.UnitTests` pass unchanged.
-- [ ] `dotnet build Protocols/Http/Surl.HttpServing.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
+- [x] A test with a connection whose write never completes shows a marked keep-alive answer ends the exchange once one second has passed on a fake `TimeProvider`, and not before, without aborting the connection, with an exchange-log note that the deadline passed.
+- [x] A test shows a marked answer written in time sends the same bytes as an unmarked one and the connection serves a second request.
+- [x] A test shows a marked answer to a request with `Connection: close` is bounded the same way.
+- [x] Unmarked answers behave as before: the existing `Surl.HttpServing.UnitTests` pass unchanged.
+- [x] `dotnet build Protocols/Http/Surl.HttpServing.UnitTests -warnaserror` is clean and the fast tests pass with no `TestCategory=Integration` needed.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Filed while working BL-2178 (2026-11-28). A limit answer decided after the reque
 
 - 2026-11-28: Created.
 - 2026-11-28: Backlog -> Deferred. Duplicate of BL-2196, filed by another lane at the same time under the same ID (renumbered from BL-2196 by dedupe). BL-2199 depends on BL-2196 instead. Nothing to revisit.
+- 2026-12-17: Deferred -> Done. Closed by its parts, all Done: BL-2196

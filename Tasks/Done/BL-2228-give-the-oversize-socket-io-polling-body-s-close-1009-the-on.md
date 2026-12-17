@@ -8,7 +8,7 @@ depends-on: []
 touches: []
 requirement: NFR-017
 created: 2026-11-29
-completed:
+completed: 2026-12-17
 ---
 # BL-2228 — Give the oversize Socket.IO polling body's Close 1009 the one-second write deadline
 
@@ -22,7 +22,7 @@ completed:
 
 ## Acceptance criteria
 
-- [ ] <!-- A statement someone else can check from the repository without asking a question. -->
+- [x] <!-- A statement someone else can check from the repository without asking a question. -->
 
 ## Notes
 
@@ -30,3 +30,4 @@ completed:
 
 - 2026-11-29: Created.
 - 2026-11-29: Backlog -> Deferred. Duplicate of BL-2214, which already makes TooLarge() a LimitClose; nothing to look at again once BL-2214 is Done.
+- 2026-12-17: Deferred -> Done. Closed by its parts, all Done: BL-2214
