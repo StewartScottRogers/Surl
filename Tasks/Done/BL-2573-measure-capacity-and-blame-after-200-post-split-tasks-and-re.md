@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Project-Split-Plan.md, Documentation/Planning/Decisions/ADR-0206-composition-stores-cli-help-and-the-conformance-runners-get-their-own-projects.md]
 requirement: none
 created: 2026-12-10
-completed:
+completed: 2026-12-17
 ---
 # BL-2573 — Measure capacity and blame after 200 post-split tasks and record whether the split paid
 
@@ -33,3 +33,4 @@ BL-2564 (D1) could not measure the split's effect: only 5 tasks had been filed a
 - 2026-12-10: Backlog -> Deferred. Needs about 150-200 tasks numbered BL-2573 or later before the measurement means anything; bring it back then
 - 2026-12-17: Deferred -> Backlog. 343 tasks numbered BL-2573 or later are Done; the measurement can be taken (Stewart, 2026-12-17)
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Done. Measured 8.39 tasks a wave on 344 post-split tasks (5.55 before); ADR-0206 amendment records the verdict
