@@ -2,13 +2,13 @@
 id: BL-2890
 title: Re-pin the Curl port's client at a commit whose ODoH options honour -k and --cacert, then run BL-2737's test
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: []
 touches: [Tasks/Done]
 requirement: none
 created: 2026-12-12
-completed:
+completed: 2026-12-17
 ---
 # BL-2890 — Re-pin the Curl port's client at a commit whose ODoH options honour -k and --cacert, then run BL-2737's test
 
@@ -22,11 +22,14 @@ BL-2737 (`CurlPortClientResolvesThroughSurlObliviousDohTests`) found on 2026-12-
 
 ## Acceptance criteria
 
-- [ ] `CurlPortBuilds.json` pins a build of the port at or after commit 8f0899efce, on every platform it lists.
-- [ ] `CurlPortClientResolvesThroughSurlObliviousDohTests` runs, not Inconclusive, and passes.
+- [x] `CurlPortBuilds.json` pins a build of the port at or after commit 8f0899efce, on every platform it lists.
+- [x] `CurlPortClientResolvesThroughSurlObliviousDohTests` runs, not Inconclusive, and passes.
 
 ## Notes
 
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-16: Backlog -> Doing.
+- 2026-12-17: Passed on Windows with --blame-hang-timeout 5m (not Inconclusive): target event names files.test NOERROR, proxy event has TargetHost and no name, file bytes on stdout. Re-pinned CurlPortBuilds.json at Curl port commit b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99 (master 2026-12-16): win-x64 curl 0231F0AB..., ciSha256 C0C30541... (curl-port-phase-7 run 49998892154), linux-x64 D760FEE7... and osx-arm64 8B661BE4... (same run, publish one = publish two), Libcurl 71298CF1.... The port's project paths moved (publish Hosts/Curl/Curl.Console), the build needs a short source folder (C:\s\b2557fd) to avoid MSB3030, and the port lists its extension options in --extended-help, not --help all; the tests now read both.
+- 2026-12-17: Doing -> Done. Curl port re-pinned at b2557fd96b on every platform; the ODoH Integration test runs and passes

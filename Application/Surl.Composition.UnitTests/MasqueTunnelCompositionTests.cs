@@ -142,7 +142,7 @@ public sealed class MasqueTunnelCompositionTests
 
         await using var serving = start.Serving!;
         Assert.HasCount(1, serving.Servers.Where(server => server.Schemes.Contains("http")));
-        Assert.HasCount(1, serving.Servers.Where(server => server.Schemes.Contains("masque")));
+        Assert.HasCount(2, serving.Servers.Where(server => server.Schemes.Contains("masque")));
     }
 
     [TestMethod]

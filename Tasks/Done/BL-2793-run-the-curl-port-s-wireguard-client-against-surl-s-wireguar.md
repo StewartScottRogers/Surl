@@ -4,11 +4,11 @@ title: Run the Curl port's WireGuard client against Surl's WireGuard peer and as
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2713, BL-2908]
+depends-on: [BL-2713, BL-2908, BL-2915]
 touches: [Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortClientTunnelsSurlWireGuardTests.cs]
 requirement: none
 created: 2026-12-11
-completed:
+completed: 2026-12-17
 ---
 # BL-2793 — Run the Curl port's WireGuard client against Surl's WireGuard peer and assert on the tunnel event
 
@@ -22,8 +22,8 @@ Source: `Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl
 
 ## Acceptance criteria
 
-- [ ] `CurlPortClientTunnelsSurlWireGuardTests` is an `Integration` test that starts `surl` with the peer and runs the pinned Curl port client through it (a test).
-- [ ] It asserts the accepted `LoginJudgedEvent` and a `TunnelSessionEvent` `established` and `ended` with packets received, and nothing the port prints or the tunnelled HTTP bytes (a test).
+- [x] `CurlPortClientTunnelsSurlWireGuardTests` is an `Integration` test that starts `surl` with the peer and runs the pinned Curl port client through it (a test).
+- [x] It asserts the accepted `LoginJudgedEvent` and a `TunnelSessionEvent` `established` and `ended` with packets received, and nothing the port prints or the tunnelled HTTP bytes (a test).
 - [x] It is Inconclusive, not failed, when the pinned port build is absent (a test).
 - [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
@@ -36,3 +36,8 @@ The pinned port client (commit 74f3f45c) lists no WireGuard option in --help all
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Doing -> Blocked. Pinned Curl port client has no WireGuard option; test written and Inconclusive until BL-2908 (Stewart: add and re-pin the port's WireGuard client)
+- 2026-12-17: Blocked -> Backlog. BL-2908 re-pinned the port with --wireguard; the ended-event criterion waits on BL-2915
+- 2026-12-17: BL-2915 made stopping the peer publish the ended event (SurlServer stop now disposes the serving before the recording ends). CurlPortClientTunnelsSurlWireGuardTests asserts established then ended and passed against the pinned port build (1 passed, 0 skipped).
+- 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Verified in the foreground: the test passed against the pinned port build (1 passed, 0 skipped); it asserts the accepted wireguard LoginJudgedEvent and TunnelSessionEvent established and ended with packets received, and nothing the port prints or the tunnelled HTTP. No code change.
+- 2026-12-17: Doing -> Done. Verified: test passes against pinned port build; criteria observed

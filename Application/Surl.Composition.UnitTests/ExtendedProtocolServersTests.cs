@@ -63,7 +63,7 @@ public sealed class ExtendedProtocolServersTests
 
         var servers = ExtendedProtocolServers.Compose(services);
 
-        Assert.HasCount(27, servers);
+        Assert.HasCount(28, servers);
         Assert.IsInstanceOfType<Amqp0Broker>(servers[0]);
         Assert.IsInstanceOfType<Amqp1Container>(servers[1]);
         Assert.IsInstanceOfType<AzureStorageProtocolServer>(servers[2]);
@@ -75,26 +75,27 @@ public sealed class ExtendedProtocolServersTests
         Assert.IsInstanceOfType<GrpcProtocolServer>(servers[8]);
         Assert.IsInstanceOfType<KafkaBroker>(servers[9]);
         Assert.IsInstanceOfType<MasqueProtocolServer>(servers[10]);
-        var mcp = Assert.IsInstanceOfType<McpProtocolServer>(servers[11]);
+        Assert.IsInstanceOfType<MasqueUpgradeProtocolServer>(servers[11]);
+        var mcp = Assert.IsInstanceOfType<McpProtocolServer>(servers[12]);
         CollectionAssert.AreEqual(new[] { "mcp", "mcps" }, mcp.Schemes.ToArray());
-        Assert.IsInstanceOfType<McpStdioListenUrlServer>(servers[12]);
-        Assert.IsInstanceOfType<Mqtt5Broker>(servers[13]);
-        Assert.IsInstanceOfType<Mqtt5WebSocketServer>(servers[14]);
-        Assert.IsInstanceOfType<NatsServer>(servers[15]);
-        Assert.IsInstanceOfType<OciRegistryProtocolServer>(servers[16]);
-        Assert.IsInstanceOfType<RedisServer>(servers[17]);
-        Assert.IsInstanceOfType<S3ProtocolServer>(servers[18]);
-        Assert.IsInstanceOfType<SignalRHubRoutingProtocolServer>(servers[19]);
-        Assert.IsInstanceOfType<SocketIoProtocolServer>(servers[20]);
-        Assert.IsInstanceOfType<StompServer>(servers[21]);
-        CollectionAssert.AreEqual(new[] { "stomps" }, servers[22].Schemes.ToArray());
-        Assert.IsInstanceOfType<WebTransportProtocolServer>(servers[23]);
-        Assert.IsInstanceOfType<WireGuardProtocolServer>(servers[24]);
-        Assert.IsInstanceOfType<XmppServer>(servers[25]);
-        CollectionAssert.AreEqual(new[] { "xmpps" }, servers[26].Schemes.ToArray());
-        CollectionAssert.AreEqual(new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "mcp", "mcps", "mcp+stdio", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "webtransport", "wireguard", "xmpp", "xmpps" }, servers.SelectMany(server => server.Schemes).ToArray());
+        Assert.IsInstanceOfType<McpStdioListenUrlServer>(servers[13]);
+        Assert.IsInstanceOfType<Mqtt5Broker>(servers[14]);
+        Assert.IsInstanceOfType<Mqtt5WebSocketServer>(servers[15]);
+        Assert.IsInstanceOfType<NatsServer>(servers[16]);
+        Assert.IsInstanceOfType<OciRegistryProtocolServer>(servers[17]);
+        Assert.IsInstanceOfType<RedisServer>(servers[18]);
+        Assert.IsInstanceOfType<S3ProtocolServer>(servers[19]);
+        Assert.IsInstanceOfType<SignalRHubRoutingProtocolServer>(servers[20]);
+        Assert.IsInstanceOfType<SocketIoProtocolServer>(servers[21]);
+        Assert.IsInstanceOfType<StompServer>(servers[22]);
+        CollectionAssert.AreEqual(new[] { "stomps" }, servers[23].Schemes.ToArray());
+        Assert.IsInstanceOfType<WebTransportProtocolServer>(servers[24]);
+        Assert.IsInstanceOfType<WireGuardProtocolServer>(servers[25]);
+        Assert.IsInstanceOfType<XmppServer>(servers[26]);
+        CollectionAssert.AreEqual(new[] { "xmpps" }, servers[27].Schemes.ToArray());
+        CollectionAssert.AreEqual(new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "masque", "mcp", "mcps", "mcp+stdio", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "webtransport", "wireguard", "xmpp", "xmpps" }, servers.SelectMany(server => server.Schemes).ToArray());
         CollectionAssert.AreEqual(
-            new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "mcp", "mcps", "mcp+stdio", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "webtransport", "wireguard", "xmpp", "xmpps" }, ExtendedProtocolServers.Registrations.SelectMany(registration => registration.Schemes).ToArray());
+            new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "masque", "mcp", "mcps", "mcp+stdio", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "webtransport", "wireguard", "xmpp", "xmpps" }, ExtendedProtocolServers.Registrations.SelectMany(registration => registration.Schemes).ToArray());
     }
 
     [TestMethod]
@@ -141,7 +142,7 @@ public sealed class ExtendedProtocolServersTests
     public async Task Compose_MasqueServer_ServesWithTheCertificateTheCompositionFillsIntoItsSourceLater()
     {
         var services = SurlServerComposition.ComposeUnservedExtendedServices(TimeProvider.System);
-        var server = (MasqueProtocolServer)ExtendedProtocolServers.Compose(services).Single(composed => composed.Schemes.Contains("masque"));
+        var server = ExtendedProtocolServers.Compose(services).OfType<MasqueProtocolServer>().Single();
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
         var context = new ExchangeContext(

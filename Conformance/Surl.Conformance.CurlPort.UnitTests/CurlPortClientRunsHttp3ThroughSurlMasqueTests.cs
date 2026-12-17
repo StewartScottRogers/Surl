@@ -8,11 +8,11 @@ namespace Surl.Conformance.CurlPort;
 /// The pinned Curl port client's HTTP/3 through a live <c>surl masque://</c> proxy (BL-2798, ADR-0216 decision 8,
 /// ADR-0083 decisions 1 to 3). The proxy and an HTTP/3 target run in two <see cref="SurlServer"/> instances started
 /// through <c>Surl.Api</c>. The only assertions are on surl's side: the <see cref="MasqueTunnelEvent"/> the proxy
-/// published (<c>opened</c> then <c>closed</c> of kind <c>connect-udp</c>, with datagrams counted from the client)
-/// and that the target saw an HTTP/3 request. What the client prints is never an expected value. Inconclusive when
-/// no pinned client is installed, or when the pinned client's <c>--help all</c> lists no MASQUE or CONNECT-UDP option
-/// (at the pinned commit it lists only <c>--proxy-http3</c>, an ordinary CONNECT to an HTTPS proxy over HTTP/3,
-/// which is not MASQUE).
+/// published (<c>opened</c> then <c>closed</c> of kind <c>connect-udp</c>, with datagrams counted from the client).
+/// The client reaches the proxy over TCP and TLS with an HTTP/1.1 Upgrade
+/// (RFC 9298 section 3.3), which the same listen URL serves beside HTTP/3 on UDP (BL-2914). What the client prints is never an expected value. Inconclusive when
+/// no pinned client is installed, or when the pinned client lists no MASQUE or CONNECT-UDP option (<c>--masque</c> in
+/// <c>--extended-help</c> at the pinned commit).
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -38,7 +38,7 @@ public sealed class CurlPortClientRunsHttp3ThroughSurlMasqueTests
         await using var proxy = await SurlServer.StartAsync(ProxyOptions(), TestContext.CancellationToken);
 
         var result = await runner.RunAsync(
-            ["-sS", "-k", "--http3-only", masqueOption, $"https://127.0.0.1:{proxy.BoundUrl.Port}/", $"https://127.0.0.1:{target.BoundUrl.Port}/hello.txt"],
+            ["-sS", "-k", "--http3-only", masqueOption, $"https://127.0.0.1:{proxy.BoundUrl.Port}/.well-known/masque/udp/{{target_host}}/{{target_port}}/", $"https://127.0.0.1:{target.BoundUrl.Port}/hello.txt"],
             ReadOnlyMemory<byte>.Empty,
             new Dictionary<string, string>(),
             TestContext.CancellationToken);
@@ -72,12 +72,19 @@ public sealed class CurlPortClientRunsHttp3ThroughSurlMasqueTests
 
     private async Task<string?> FindMasqueProxyOptionAsync(CurlPortClientRunner runner)
     {
-        var help = await runner.RunAsync(["--help", "all"], ReadOnlyMemory<byte>.Empty, new Dictionary<string, string>(), TestContext.CancellationToken);
-        var text = System.Text.Encoding.UTF8.GetString(help.StandardOutput.ToArray());
+        // The port lists its own extension options in --extended-help, one extension per line ("Options: --masque <value>."),
+        // not in --help all (measured at b2557fd96b, 2026-12-16).
+        var text = string.Empty;
+        foreach (var helpArguments in new[] { new[] { "--help", "all" }, new[] { "--extended-help" } })
+        {
+            var help = await runner.RunAsync(helpArguments, ReadOnlyMemory<byte>.Empty, new Dictionary<string, string>(), TestContext.CancellationToken);
+            text += System.Text.Encoding.UTF8.GetString(help.StandardOutput.ToArray()) + "\n";
+        }
+
         var line = text.Split('\n').FirstOrDefault(candidate =>
             candidate.Contains("masque", StringComparison.OrdinalIgnoreCase) ||
             candidate.Contains("connect-udp", StringComparison.OrdinalIgnoreCase));
-        return line is null ? null : Regex.Match(line, "--[a-z0-9][a-z0-9-]*").Value.NullIfEmpty();
+        return line is null ? null : Regex.Match(line, "(?:Options: )?(--[a-z0-9][a-z0-9-]*)").Groups[1].Value.NullIfEmpty();
     }
 
     private static SurlServerOptions TargetOptions()
@@ -91,7 +98,7 @@ public sealed class CurlPortClientRunsHttp3ThroughSurlMasqueTests
 
     private static SurlServerOptions ProxyOptions()
     {
-        var options = new SurlServerOptions { SelfSigned = true, AreExtensionsTurnedOn = true };
+        var options = new SurlServerOptions { SelfSigned = true, AreExtensionsTurnedOn = true, RecordExchanges = true };
         options.ListenUrls.Add("masque://127.0.0.1:0/");
         return options;
     }

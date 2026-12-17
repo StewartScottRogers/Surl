@@ -1,42 +1,42 @@
 {
-  "comment": "Curl port clients (https://github.com/StewartScottRogers/Curl) the extended servers' Integration tests may connect with, and Phase 7 measures beside pinned upstream curl, pinned by SHA-256 (ADR-0083 decision 2, ADR-0089). Never an oracle, never an expected value, never ADR evidence, and never a test client for an original protocol; never list an upstream curl build here, nor a port client in UpstreamCurlBuilds.json, and the two files never share a SHA-256. Each entry's kind is 'curl' (the port's curl executable, run as a command; an entry with no kind is a curl) or 'library' (the port's managed Libcurl assembly, compiled against and called only by Run-CurlPortLibcurlWebSocketScript.cs and Run-CurlPortLibcurlRtspScript.cs, never run as a curl; ADR-0089 decision 1 (c)); a library is pinned at the same commit as its curl. To add an entry: take a commit of the port's master into a folder outside both repositories (for example 'git archive <commit>' from a clone, so no working tree is disturbed), publish its curl executable ('dotnet publish Curl.Console -c Release -r win-x64 -o %LOCALAPPDATA%\\Surl\\curl-port\\<commit>') or its Libcurl assembly ('dotnet publish Libcurl -c Release -o %LOCALAPPDATA%\\Surl\\curl-port\\<commit>\\libcurl') under %LOCALAPPDATA%\\Surl\\curl-port\\<commit>\\ on Windows (%HOME%/.local/share/surl/curl-port/<commit>/ elsewhere), then add {platform, path, sha256, commit, publishCommand, published} and, for a library, kind. A path may name environment variables as %NAME%; they are expanded when the client is located. Re-pinning is an ordinary commit, not an ADR.",
+  "comment": "Curl port clients (https://github.com/StewartScottRogers/Curl) the extended servers' Integration tests may connect with, and Phase 7 measures beside pinned upstream curl, pinned by SHA-256 (ADR-0083 decision 2, ADR-0089). Never an oracle, never an expected value, never ADR evidence, and never a test client for an original protocol; never list an upstream curl build here, nor a port client in UpstreamCurlBuilds.json, and the two files never share a SHA-256. Each entry's kind is 'curl' (the port's curl executable, run as a command; an entry with no kind is a curl) or 'library' (the port's managed Libcurl assembly, compiled against and called only by Run-CurlPortLibcurlWebSocketScript.cs and Run-CurlPortLibcurlRtspScript.cs, never run as a curl; ADR-0089 decision 1 (c)); a library is pinned at the same commit as its curl. To add an entry: take a commit of the port's master into a folder outside both repositories (for example 'git archive <commit>' from a clone, so no working tree is disturbed), publish its curl executable ('dotnet publish Hosts/Curl/Curl.Console -c Release -r win-x64 -o %LOCALAPPDATA%\\Surl\\curl-port\\<commit>') or its Libcurl assembly ('dotnet publish Hosts/Libcurl/Libcurl -c Release -o %LOCALAPPDATA%\\Surl\\curl-port\\<commit>\\libcurl') under %LOCALAPPDATA%\\Surl\\curl-port\\<commit>\\ on Windows (%HOME%/.local/share/surl/curl-port/<commit>/ elsewhere), then add {platform, path, sha256, commit, publishCommand, published} and, for a library, kind. A path may name environment variables as %NAME%; they are expanded when the client is located. Extract the commit to a SHORT folder (for example C:\\s\\<first 7 characters>): the port's project paths are deep enough that a folder under %LOCALAPPDATA% overruns the Windows path limit and the build fails with MSB3030. Re-pinning is an ordinary commit, not an ADR.",
   "builds": [
     {
       "platform": "win-x64",
-      "path": "%LOCALAPPDATA%\\Surl\\curl-port\\74f3f45c47e86300b2b262dc1dacd43b508b09aa\\curl.exe",
-      "sha256": "7F4ED0559C543A1E2C415C8EC2C4C458F1906A54910907D3546479A42ECFE467",
-      "ciSha256": "4B6345363E6133CD1769677177276164C56F181A915A45617DE4DAC177FB414A",
+      "path": "%LOCALAPPDATA%\\Surl\\curl-port\\b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99\\curl.exe",
+      "sha256": "0231F0AB4D4A0FA7CC12E130453F32AE27A27F488C1C02D587058F314B307726",
+      "ciSha256": "C0C305419A6BDCACA39950BE2AB9DFA351F14A45C727F67066EAED8DC8483A19",
       "ciHashStable": false,
-      "commit": "74f3f45c47e86300b2b262dc1dacd43b508b09aa",
-      "publishCommand": "dotnet publish Curl.Console -c Release -r win-x64 -o \"C:\\Users\\Stewart Rogers\\AppData\\Local\\Surl\\curl-port\\74f3f45c47e86300b2b262dc1dacd43b508b09aa\"",
-      "published": "2026-11-16"
+      "commit": "b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99",
+      "publishCommand": "dotnet publish Hosts/Curl/Curl.Console -c Release -r win-x64 -o \"C:\\Users\\Stewart Rogers\\AppData\\Local\\Surl\\curl-port\\b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99\"",
+      "published": "2026-12-17"
     },
     {
       "platform": "linux-x64",
       "ciHashStable": false,
-      "path": "%HOME%/.local/share/surl/curl-port/74f3f45c47e86300b2b262dc1dacd43b508b09aa/curl",
-      "sha256": "DF507F32E8B3E5F0444F89544A62C18C4CFA96C838AF8C98D74B9B044F8CF57A",
-      "commit": "74f3f45c47e86300b2b262dc1dacd43b508b09aa",
-      "publishCommand": "dotnet publish Curl.Console -c Release -r linux-x64 -o \"%HOME%/.local/share/surl/curl-port/74f3f45c47e86300b2b262dc1dacd43b508b09aa\"",
-      "published": "2026-11-16"
+      "path": "%HOME%/.local/share/surl/curl-port/b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99/curl",
+      "sha256": "D760FEE75083846EEA2FD146275F6FD88B6DC40EE82D41590190A38E51D22DE8",
+      "commit": "b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99",
+      "publishCommand": "dotnet publish Hosts/Curl/Curl.Console -c Release -r linux-x64 -o \"%HOME%/.local/share/surl/curl-port/b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99\"",
+      "published": "2026-12-17"
     },
     {
       "platform": "osx-arm64",
       "ciHashStable": false,
-      "path": "%HOME%/.local/share/surl/curl-port/74f3f45c47e86300b2b262dc1dacd43b508b09aa/curl",
-      "sha256": "B5B48DC7CB11F42F41BD7F45E127ADF08E6BD1A0D3CAA0F80840E1971046BBEE",
-      "commit": "74f3f45c47e86300b2b262dc1dacd43b508b09aa",
-      "publishCommand": "dotnet publish Curl.Console -c Release -r osx-arm64 -o \"%HOME%/.local/share/surl/curl-port/74f3f45c47e86300b2b262dc1dacd43b508b09aa\"",
-      "published": "2026-11-16"
+      "path": "%HOME%/.local/share/surl/curl-port/b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99/curl",
+      "sha256": "8B661BE405CD930E81048CA80C524F6E2F85EDE627920DE5711791B098BEAAFA",
+      "commit": "b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99",
+      "publishCommand": "dotnet publish Hosts/Curl/Curl.Console -c Release -r osx-arm64 -o \"%HOME%/.local/share/surl/curl-port/b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99\"",
+      "published": "2026-12-17"
     },
     {
       "platform": "win-x64",
       "kind": "library",
-      "path": "%LOCALAPPDATA%\\Surl\\curl-port\\74f3f45c47e86300b2b262dc1dacd43b508b09aa\\libcurl\\Libcurl.dll",
-      "sha256": "FA53A0C83925E7A3326721E8C0243CE888E815AD40E37883DF78A151230AB953",
-      "commit": "74f3f45c47e86300b2b262dc1dacd43b508b09aa",
-      "publishCommand": "git archive 74f3f45c47e86300b2b262dc1dacd43b508b09aa | tar -x -C \"C:\\Users\\Stewart Rogers\\AppData\\Local\\Surl\\curl-port-source\\74f3f45c47e86300b2b262dc1dacd43b508b09aa\", then in that folder: dotnet publish Libcurl -c Release -o \"C:\\Users\\Stewart Rogers\\AppData\\Local\\Surl\\curl-port\\74f3f45c47e86300b2b262dc1dacd43b508b09aa\\libcurl\"",
-      "published": "2026-11-16"
+      "path": "%LOCALAPPDATA%\\Surl\\curl-port\\b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99\\libcurl\\Libcurl.dll",
+      "sha256": "71298CF198DD4313C248BE25A02E45067BBFB23B3AEE1255CAA04F9B560D209D",
+      "commit": "b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99",
+      "publishCommand": "git archive b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99 | tar -x -C \"C:\\s\\b2557fd\", then in that folder: dotnet publish Hosts/Libcurl/Libcurl -c Release -o \"C:\\Users\\Stewart Rogers\\AppData\\Local\\Surl\\curl-port\\b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99\\libcurl\"",
+      "published": "2026-12-17"
     }
   ]
 }

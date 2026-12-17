@@ -9,9 +9,9 @@ namespace Surl.Conformance.CurlPort;
 /// decision 2, ADR-0083 decisions 1 to 3). The peer, with an inner <c>http</c> listener, runs in a <see cref="SurlServer"/>
 /// started through <c>Surl.Api</c> and accepts any client key (<c>--wireguard-accept-any-peer</c>), since the client's
 /// own key is made by the client. The only assertions are on surl's side: the accepted <see cref="LoginJudgedEvent"/> of
-/// scheme <c>wireguard</c> and the <see cref="TunnelSessionEvent"/> <c>established</c> then <c>ended</c> with packets
-/// received. What the client prints and the tunnelled HTTP bytes are never asserted. Inconclusive when no pinned client
-/// is installed, or when the pinned client's <c>--help all</c> lists no WireGuard option (at the pinned commit it lists none).
+/// scheme <c>wireguard</c> and the <see cref="TunnelSessionEvent"/> <c>established</c> with packets
+/// received, then, once the peer is stopped, the <c>ended</c> event of the same peer key (BL-2915). What the client prints and the tunnelled HTTP bytes are never asserted. Inconclusive when no pinned client
+/// is installed, or when the pinned client lists no WireGuard option in <c>--help all</c> or <c>--extended-help</c>.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -26,8 +26,8 @@ public sealed class CurlPortClientTunnelsSurlWireGuardTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [Description("WireGuard:Noise-IKpsk2, WireGuard:Surl-Events-1: a client tunnel is judged accepted, established, and ended with packets received")]
-    public async Task WireGuardClient_TunnelsToThePeer_IsJudgedAcceptedAndEstablishedAndEndedWithPacketsReceived()
+    [Description("WireGuard:Noise-IKpsk2, WireGuard:Surl-Events-1: a client tunnel is judged accepted and established with packets received")]
+    public async Task WireGuardClient_TunnelsToThePeer_IsJudgedAcceptedAndEstablishedWithPacketsReceived()
     {
         var runner = PinnedCurlPortClientOnThisMachine.RunnerFor(await PinnedCurlPortClientOnThisMachine.LocateAsync(TestContext));
         var wireGuardOption = await FindWireGuardOptionAsync(runner);
@@ -63,8 +63,13 @@ public sealed class CurlPortClientTunnelsSurlWireGuardTests
             var established = (TunnelSessionEvent)await peer.WaitForEventAsync(TunnelQuery, EventTimeout, TestContext.CancellationToken);
             Assert.AreEqual(TunnelSessionEvent.Established, established.State);
 
-            var ended = await WaitForEndedAsync(peer);
-            Assert.IsTrue(ended.Any(session => session.PacketsReceived > 0), $"{result}; no ended session counted a packet received");
+            Assert.IsGreaterThan(0, established.PacketsReceived, $"{result}; stderr: {result.StandardError}");
+
+            // Stopping the peer ends every confirmed session and publishes "ended" with its packet counts (BL-2915).
+            await peer.StopAsync(TestContext.CancellationToken);
+            var ended = peer.FindEvents(TunnelQuery).Cast<TunnelSessionEvent>().Single(session => session.State == TunnelSessionEvent.Ended);
+            Assert.AreEqual(established.PeerPublicKey, ended.PeerPublicKey);
+            Assert.IsGreaterThanOrEqualTo(established.PacketsReceived, ended.PacketsReceived);
         }
         finally
         {
@@ -72,36 +77,26 @@ public sealed class CurlPortClientTunnelsSurlWireGuardTests
         }
     }
 
-    private async Task<IReadOnlyList<TunnelSessionEvent>> WaitForEndedAsync(SurlServer peer)
-    {
-        var deadline = DateTime.UtcNow + EventTimeout;
-        while (true)
-        {
-            var ended = peer.FindEvents(TunnelQuery).OfType<TunnelSessionEvent>()
-                .Where(session => session.State == TunnelSessionEvent.Ended).ToList();
-            if (ended.Count > 0 || DateTime.UtcNow >= deadline)
-            {
-                return ended;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.CancellationToken);
-        }
-    }
-
     private async Task<string?> FindWireGuardOptionAsync(CurlPortClientRunner runner)
     {
-        var help = await runner.RunAsync(["--help", "all"], ReadOnlyMemory<byte>.Empty, new Dictionary<string, string>(), TestContext.CancellationToken);
-        var text = System.Text.Encoding.UTF8.GetString(help.StandardOutput.ToArray());
+        // The port lists its own extension options in --extended-help ("Options: --wireguard <value>."), not in --help all.
+        var text = string.Empty;
+        foreach (var helpArguments in new[] { new[] { "--help", "all" }, new[] { "--extended-help" } })
+        {
+            var help = await runner.RunAsync(helpArguments, ReadOnlyMemory<byte>.Empty, new Dictionary<string, string>(), TestContext.CancellationToken);
+            text += System.Text.Encoding.UTF8.GetString(help.StandardOutput.ToArray()) + "\n";
+        }
+
         var line = text.Split('\n').FirstOrDefault(candidate => candidate.Contains("wireguard", StringComparison.OrdinalIgnoreCase));
-        var option = line is null ? string.Empty : Regex.Match(line, "--[a-z0-9][a-z0-9-]*").Value;
+        var option = line is null ? string.Empty : Regex.Match(line, "(?:Options: )?(--[a-z0-9][a-z0-9-]*)").Groups[1].Value;
         return option.Length == 0 ? null : option;
     }
 
     private static SurlServerOptions PeerOptions()
     {
-        var options = new SurlServerOptions { AreExtensionsTurnedOn = true, WireGuardAcceptAnyPeer = true };
+        var options = new SurlServerOptions { AreExtensionsTurnedOn = true, WireGuardAcceptAnyPeer = true, RecordExchanges = true };
         options.ListenUrls.Add("wireguard://127.0.0.1:0/");
-        options.ListenUrls.Add("http://10.77.0.1:0/");
+        options.ListenUrls.Add("http://10.77.0.1:80/");
         options.Files["hello.txt"] = "hello through wireguard"u8.ToArray();
         return options;
     }

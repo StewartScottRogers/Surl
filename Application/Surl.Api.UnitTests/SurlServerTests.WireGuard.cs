@@ -36,6 +36,32 @@ public sealed partial class SurlServerTests
         Assert.DoesNotContain("wireguard public key:", log.ToString(), StringComparison.Ordinal);
     }
 
+    // BL-2915: stopping the server ends every confirmed session, and the recording still holds the ended events.
+    [TestMethod]
+    [Timeout(30000, CooperativeCancellation = true)]
+    public async Task StopAsync_WireGuardSessionConfirmed_RecordsTheSessionEndedWithItsPacketCounts()
+    {
+        var datagramFlows = Channel.CreateUnbounded<IDatagramFlow>();
+        var seams = new ApiTestSeams(new FakeListenerFactory { DatagramFlows = datagramFlows });
+        var options = WireGuardOptions("http://10.77.0.1:80/");
+        options.AllowAnonymous = true;
+        options.RecordExchanges = true;
+        options.WireGuardPrivateKey = Convert.ToBase64String(WireGuardPeerPrivateKey);
+        options.WireGuardPeers[0] = new SurlWireGuardPeer(options.WireGuardPeers[0].PublicKey) { ClientAddress = "10.77.0.2" };
+        options.Files["a.txt"] = "hello through the tunnel"u8.ToArray();
+        var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
+        var client = new WireGuardTestClient(WireGuardClientPrivateKey, Convert.FromBase64String(server.WireGuardPublicKey!));
+        await datagramFlows.Writer.WriteAsync(client.Flow, TestContext.CancellationToken);
+        await client.FinishHandshakeAsync(TestContext.CancellationToken);
+        await client.RequestAsync(80, "GET /a.txt HTTP/1.1\r\nHost: 10.77.0.1\r\nConnection: close\r\n\r\n", "hello through the tunnel", TestContext.CancellationToken);
+
+        await server.StopAsync(TestContext.CancellationToken);
+
+        var states = server.FindEvents(new SurlEventQuery { Kind = SurlEventKind.TunnelSession }).Cast<TunnelSessionEvent>().ToList();
+        CollectionAssert.AreEqual(new[] { TunnelSessionEvent.Established, TunnelSessionEvent.Ended }, states.Select(session => session.State).ToArray());
+        Assert.IsGreaterThan(0, states[1].PacketsReceived);
+    }
+
     [TestMethod]
     public async Task StartAsync_WireGuardPeerWithNoKeyGiven_MakesOneAndNamesItsPublicKeyOnTheLogAndTheServer()
     {

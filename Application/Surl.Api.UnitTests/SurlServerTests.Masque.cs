@@ -16,7 +16,7 @@ public sealed partial class SurlServerTests
         await using var server = await SurlServer.StartAsync(MasqueOptions(), seams.Host, TestContext.CancellationToken);
 
         Assert.AreEqual(new Uri($"masque://127.0.0.1:{FakeListenerFactory.BoundPort}/"), server.BoundUrl);
-        Assert.AreEqual(1, seams.ListenerFactory.OpenListenerCount);
+        Assert.AreEqual(2, seams.ListenerFactory.OpenListenerCount, "The TCP and the UDP listener of one shared port.");
         Assert.IsNotNull(server.SelfSignedCertificatePem);
     }
 

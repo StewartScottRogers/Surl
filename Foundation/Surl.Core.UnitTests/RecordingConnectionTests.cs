@@ -102,6 +102,18 @@ public sealed class RecordingConnectionTests
     }
 
     [TestMethod]
+    public async Task WriteAsync_ReportsTheBytesBeforeThePeerCanReadThem()
+    {
+        var log = new RecordingExchangeLog();
+        var connection = new LogCountingWriteConnection(log);
+        var recording = new RecordingConnection(connection, log);
+
+        await recording.WriteAsync("220 ready\r\n"u8.ToArray(), CancellationToken.None);
+
+        Assert.AreEqual(1, connection.EntriesLoggedWhenTheWriteReachedTheTransport);
+    }
+
+    [TestMethod]
     public async Task UpgradeToTlsAsync_FailedHandshake_ReachesTheCaller()
     {
         var recording = new RecordingConnection(new InMemoryConnection([], upgradeFails: true), new RecordingExchangeLog());

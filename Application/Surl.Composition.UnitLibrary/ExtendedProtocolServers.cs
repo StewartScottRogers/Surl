@@ -156,6 +156,13 @@ public static class ExtendedProtocolServers
             services.IdleTimeout,
             services.MasqueTunnel?.Settings,
             services.MasqueTunnel?.Listeners)),
+        // The same proxy over TCP with TLS from the first byte and an HTTP/1.1 Upgrade (RFC 9298 section 3.3, BL-2914), on the port the
+        // HTTP/3 server above uses on UDP: the two share one masque listen URL as an https listen URL shares its port with --http3.
+        new([MasqueProtocolServer.Scheme], services => new MasqueUpgradeProtocolServer(
+            services.ProxyAuthenticationPolicy,
+            services.UdpOriginConnector ?? new InMemoryUdpOriginConnector(),
+            services.MasqueTunnel?.Settings,
+            services.MasqueTunnel?.Listeners)),
         // The MCP server (ADR-0111, BL-978) at /mcp, since an mcp listen URL takes no path; mcps is TLS from the first byte
         // through TlsSchemes with ALPN http/1.1, so the one registration claims both schemes.
         new([McpProtocolServer.PlainScheme, McpProtocolServer.SecureScheme], services => new McpProtocolServer(

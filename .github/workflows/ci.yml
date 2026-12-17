@@ -83,7 +83,7 @@ jobs:
 
       # --logger trx leaves the failed tests' names in a file; a flake-hunt leg uploads it below.
       - name: Fast tests
-        run: dotnet test -c Release --no-build --filter "TestCategory!=Integration" --logger trx --results-directory "${{ runner.temp }}/test-results"
+        run: dotnet test -c Release --no-build --filter "TestCategory!=Integration" --logger trx --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory "${{ runner.temp }}/test-results"
 
       # Obtains and verifies the pinned reference build, and on Linux the OpenLDAP build and
       # kinit; release.yml's conformance jobs run the same action (ADR-0085, decision 2).
@@ -121,7 +121,7 @@ jobs:
       # The upstream test cases run in their own job below (ADR-0080, decision 6).
       - name: Conformance tests
         if: matrix.upstream-curl-platform && (success() || (matrix.attempt && !cancelled()))
-        run: dotnet test -c Release --no-build --filter "FullyQualifiedName~Surl.Conformance&TestCategory!=UpstreamTestCases&FullyQualifiedName!~UpstreamCurlShowsItsBuildOptionsTests" --logger trx --results-directory "${{ runner.temp }}/test-results"
+        run: dotnet test -c Release --no-build --filter "FullyQualifiedName~Surl.Conformance&TestCategory!=UpstreamTestCases&FullyQualifiedName!~UpstreamCurlShowsItsBuildOptionsTests" --logger trx --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory "${{ runner.temp }}/test-results"
 
       # The build option probe test runs on its own with detailed console verbosity, because
       # dotnet test prints a passing test's TestContext lines nowhere at normal verbosity. Its
@@ -129,15 +129,16 @@ jobs:
       # run's log (BL-1038); the rest of the conformance log stays at normal verbosity.
       - name: Build option probe test
         if: matrix.upstream-curl-platform && (success() || (matrix.attempt && !cancelled()))
-        run: dotnet test -c Release --no-build --filter "FullyQualifiedName~UpstreamCurlShowsItsBuildOptionsTests" --logger "console;verbosity=detailed" --logger trx --results-directory "${{ runner.temp }}/test-results"
+        run: dotnet test -c Release --no-build --filter "FullyQualifiedName~UpstreamCurlShowsItsBuildOptionsTests" --logger "console;verbosity=detailed" --logger trx --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory "${{ runner.temp }}/test-results"
 
-      # Flake hunt only (BL-1104): the .trx files of this attempt, named by OS and attempt.
-      - name: Publish this attempt's test results
-        if: matrix.attempt && !cancelled()
+      # The .trx files and any blame Sequence file (the test a hang stopped in, BL-2916) of this
+      # leg, named by OS and, on a flake hunt (BL-1104), attempt; uploaded even when a step failed.
+      - name: Publish this leg's test results
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-${{ matrix.os }}-attempt-${{ matrix.attempt }}
-          path: ${{ runner.temp }}/test-results/*.trx
+          name: test-results-${{ matrix.os }}${{ matrix.attempt && format('-attempt-{0}', matrix.attempt) || '' }}
+          path: ${{ runner.temp }}/test-results
           if-no-files-found: warn
 
   # Runs upstream curl's own test cases against Surl's server halves with each leg's pinned

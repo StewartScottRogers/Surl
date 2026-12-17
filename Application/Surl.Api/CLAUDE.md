@@ -21,6 +21,7 @@ measures it by name.
 - It returns once every listener has bound; `BoundUrls` lists each listen URL in order with
   its bound port, as the status line writes it. `StopAsync` and `DisposeAsync` stop serving and
   release the data directory's lock, the serving and the callbacks even when the recording's pump faulted (BL-2529).
+  The stop disposes the serving before it ends the recording and the callbacks, so what disposing publishes (a WireGuard peer's `ended` `TunnelSessionEvent` for each confirmed session, BL-2915) is recorded and reaches hooks.
   `StopAsync` returns the exit code `surl` would have exited with (`InternalError` when serving crashed,
   `CouldNotWriteFile` when a store could not be saved under `--directory`), and `StopFailure` holds the `surl` lines
   saying why (null when clean); it never throws for them (ADR-0200 Amendment 2026-12-10).

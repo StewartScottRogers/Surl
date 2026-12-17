@@ -250,6 +250,30 @@ Each change is logged in the task; tasks filed by this ADR are marked:
 - **BL-2690** registers the scheme, port, topic and peer-disclosure row; the options arrive in BL-2797.
 - **Filed (seven):** BL-2795 `MasqueTunnelEvent` and its reach; BL-2796 the faults; BL-2797 the two options and the `SurlServerOptions` members; BL-2798 the Curl port's `Integration` test; BL-2799 IPv6 in CONNECT-IP; BL-2800 listen URLs inside the CONNECT-IP tunnel; BL-2801 the `Surl.Api` and `surl-mcp` end-to-end proof.
 
+## Amendment 1 (2026-12-17, BL-2914): the HTTP/1.1 Upgrade on TCP
+
+Decided by Claude under Stewart's delegation.
+
+RFC 9298 section 3.3 and RFC 9484 let a client reach a MASQUE proxy over HTTP/1.1 with `Upgrade: connect-udp` (or `connect-ip`) on a TCP
+connection, and the Curl port's `--masque` does so. Decision 1 served HTTP/3 on UDP only, so that client was refused at the TCP connect.
+
+- A `masque` listen URL now binds TCP and UDP on one port, as `https` does with `--http3` (ADR-0082 decision 6): `MasqueUpgradeProtocolServer`
+  is an `IConnectionProtocolServer` for the scheme beside `MasqueProtocolServer`'s datagram server. `masque` joined `TlsSchemes`, so the
+  engine runs the TLS handshake from the first byte (no ALPN); the certificate rule is the one QUIC already imposed.
+- Each connection carries one `GET` with `Connection: Upgrade` and an `Upgrade` naming `connect-udp` or `connect-ip`. The request is
+  judged by the same `MasqueRequestJudge` as an extended `CONNECT` (scheme `https`, authority from `Host`, or from an absolute-form
+  target, which RFC 9112 section 3.2.2 requires a server to accept; login, then path, then the fault plan), so the refusals are the same
+  statuses with the same `proxy-status`, written as HTTP/1.1 with `connection: close`; the one change is `allow: GET` on a `405`. A request
+  that is not such an upgrade is answered `405` after the login. Success is `101 Switching Protocols` with `connection: Upgrade`,
+  `upgrade: <protocol>` and `capsule-protocol: ?1`.
+- After the `101` the connection carries the Capsule Protocol (RFC 9297 section 3.2). TCP has no datagram frames, so every HTTP Datagram
+  is a `DATAGRAM` capsule (section 3.5), both ways; a capsule over 131072 bytes ends the tunnel. The tunnels (`MasqueUdpTunnel`,
+  `MasqueIpTunnel`), their fault stream and their `MasqueTunnelEvent`s (`refused`, `opened`, `closed`) are the HTTP/3 path's, over an
+  `IMasqueTunnelStream` whose `Http1MasqueTunnelStream` reads and writes capsules on the connection. A `connect-ip` tunnel the client aborts
+  (RFC 9484 section 4.7) is a connection reset.
+- Secure by default is unchanged: the same allowed-target rule, the same login, TLS always, and nothing here widens what a peer may do.
+  `Proxy-Authorization` is withheld from the exchange log by the HTTP/1.x head redactor.
+
 ## Consequences
 
 Good:
