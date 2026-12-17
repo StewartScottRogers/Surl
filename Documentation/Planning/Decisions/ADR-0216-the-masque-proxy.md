@@ -273,6 +273,10 @@ connection, and the Curl port's `--masque` does so. Decision 1 served HTTP/3 on 
   (RFC 9484 section 4.7) is a connection reset.
 - Secure by default is unchanged: the same allowed-target rule, the same login, TLS always, and nothing here widens what a peer may do.
   `Proxy-Authorization` is withheld from the exchange log by the HTTP/1.x head redactor.
+- To read that head and redact it, the server now references `Surl.HttpMessage.UnitLibrary` beside the four in decision 1's table. It
+  is a horizontal library in ADR-0002 decision 3's table (ADR-0070), so no library joins the table; ADR-0002's "Amended" line for this
+  ADR records the reference, and `ProtocolIsolationTests.ProtocolServers_IncludeTheMasqueServer_ReferencingOnlyAbstractionsHttp3HttpMessageQuicAndTunnelIp`
+  allows exactly those five.
 
 ## Consequences
 

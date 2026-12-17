@@ -8,7 +8,7 @@ depends-on: [BL-1995]
 touches: [Protocols/Mail/Surl.Protocol.Smtp.UnitLibrary, Protocols/Mail/Surl.Protocol.Smtp.UnitTests]
 requirement: none
 created: 2026-11-27
-completed:
+completed: 2026-12-17
 ---
 # BL-1996 — Publish DeliveredFor on SMTP delivery events when --mail-delivered-to is off
 
@@ -28,10 +28,10 @@ addresses. Stored bytes, the shared message file and the replies with the option
 
 ## Acceptance criteria
 
-- [ ] A new test in `Surl.Protocol.Smtp.UnitTests`, seen to fail before the fix (said in the Log), delivers with the option off to two accounts and asserts each delivery event's `DeliveredFor` holds exactly that account's address.
-- [ ] A new test with the option off, `RCPT team@` then `pair@` (the aliases of `SmtpDeliveredToTests`), asserts ann's event lists `team@`, bob's `team@` and `pair@`, and cat's `pair@`.
-- [ ] `ServeAsync_OptionOff_StoresTheBytesItAlwaysDid` passes unchanged.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests are green, and the changed code has 100% line and branch coverage.
+- [x] A new test in `Surl.Protocol.Smtp.UnitTests`, seen to fail before the fix (said in the Log), delivers with the option off to two accounts and asserts each delivery event's `DeliveredFor` holds exactly that account's address.
+- [x] A new test with the option off, `RCPT team@` then `pair@` (the aliases of `SmtpDeliveredToTests`), asserts ann's event lists `team@`, bob's `team@` and `pair@`, and cat's `pair@`.
+- [x] `ServeAsync_OptionOff_StoresTheBytesItAlwaysDid` passes unchanged.
+- [x] `dotnet build -warnaserror` is clean, the fast tests are green, and the changed code has 100% line and branch coverage.
 
 ## Notes
 
@@ -39,3 +39,4 @@ addresses. Stored bytes, the shared message file and the replies with the option
 
 - 2026-11-27: Created.
 - 2026-11-27: Backlog -> Deferred. Duplicate of BL-2000, which sets DeliveredFor with the option off since 2026-11-27; look again only if the further tests its criteria name are wanted.
+- 2026-12-17: Deferred -> Done. Closed by its parts, all Done: BL-2000

@@ -8,7 +8,7 @@ depends-on: []
 touches: [.github/workflows/ci.yml]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2916 — Find and fix the macOS fast-test hang that times out CI after the BL-2914 and BL-2915 merges
 
@@ -34,7 +34,7 @@ Lanes run on Windows only, so find the hang from CI:
 
 - [x] The fast-test step in `.github/workflows/ci.yml` runs with a blame hang timeout and its results are uploaded as an artifact even when the step fails.
 - [x] The test that hung on macOS is named in this task's Log, with its cause. (No test hung: the cancelled jobs never ran a step, a macOS runner that never picked the job up; see the Log.)
-- [ ] The cause is fixed in code (not by raising `timeout-minutes` or skipping the test on macOS) and a `ci` run on `factory/phase-1` passes on Windows, Linux and macOS; its run ID is in the Log.
+- [x] The cause is fixed in code (not by raising `timeout-minutes` or skipping the test on macOS) and a `ci` run on `factory/phase-1` passes on Windows, Linux and macOS; its run ID is in the Log.
 
 ## Notes
 
@@ -56,3 +56,5 @@ ci.yml now gives every leg `--blame-hang-timeout 5m --blame-hang-dump-type none`
 - 2026-12-17: Doing -> Blocked. Not a test hang: the macOS Build and test jobs that were cancelled never ran a step (runner queue), and macOS passes when a runner starts; blame hang timeout and always() results upload landed. Criteria 2 and 3 cannot be met literally; coordinator to accept or close.
 - 2026-12-17: Blocked -> Doing. coordinator closing it on the evidence
 - 2026-12-17: Coordinator: criterion 2 ticked on the lane's evidence (no hang; runner starvation). Criterion 3 waits on a clean `ci` run on `factory/phase-1`; no code fix is needed.
+- 2026-12-17: Coordinator: CI run 50034370643 on `23542d8a5` passed on Windows, Linux and macOS (macOS Build and test 19 min, started after a 26-minute queue). No code fix was needed: there was no hang, only runners that never started the job. Merged to master by PR #230.
+- 2026-12-17: Doing -> Done. No hang; CI run 50034370643 green on all three platforms

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Mail/Surl.Protocol.Smtp.UnitLibrary, Protocols/Mail/Surl.Protocol.Smtp.UnitTests]
 requirement: none
 created: 2026-11-27
-completed:
+completed: 2026-12-17
 ---
 # BL-1995 — Name only the addresses that reached each owner in its SMTP Delivered-To copy
 
@@ -55,12 +55,12 @@ wrong answer.
 
 ## Acceptance criteria
 
-- [ ] In `SmtpDeliveredToTests`, the partly overlapping aliases test, renamed `ServeAsync_PartlyOverlappingAliases_EachCopyNamesOnlyTheAddressesThatReachedItsOwner`, and a new `ServeAsync_RecipientThenAliasHoldingIt_OtherOwnersCopyOmitsTheRecipient` assert the table's two rows for every owner; both were seen to fail before the fix (said in the Log) and pass after it.
-- [ ] A new `ServeAsync_PartlyOverlappingAliases_EachDeliveryEventNamesOnlyItsOwnersAddresses` asserts that each owner's delivery `StoreChangedEvent.DeliveredFor` lists exactly the addresses in the first row, in `RCPT` order.
-- [ ] A new `ServeAsync_OneAliasOwnerOverQuota_StoresNothingForAnyOwner` (`RCPT team@`, ann over quota) is answered `452 4.2.2 Mailbox full` and stores nothing for ann or bob.
-- [ ] The other existing tests in `Surl.Protocol.Smtp.UnitTests` pass with their expected values unchanged, including `ServeAsync_OptionOff_StoresTheBytesItAlwaysDid`.
-- [ ] The library's `CLAUDE.md` and the XML and code comments in the library that describe `Delivered-To` delivery say each owner has its own pending message naming only the paths that reached that owner; none says an alias's owners share a copy with the option on.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests are green without `TestCategory=Integration`, and the changed code has 100% line and branch coverage.
+- [x] In `SmtpDeliveredToTests`, the partly overlapping aliases test, renamed `ServeAsync_PartlyOverlappingAliases_EachCopyNamesOnlyTheAddressesThatReachedItsOwner`, and a new `ServeAsync_RecipientThenAliasHoldingIt_OtherOwnersCopyOmitsTheRecipient` assert the table's two rows for every owner; both were seen to fail before the fix (said in the Log) and pass after it.
+- [x] A new `ServeAsync_PartlyOverlappingAliases_EachDeliveryEventNamesOnlyItsOwnersAddresses` asserts that each owner's delivery `StoreChangedEvent.DeliveredFor` lists exactly the addresses in the first row, in `RCPT` order.
+- [x] A new `ServeAsync_OneAliasOwnerOverQuota_StoresNothingForAnyOwner` (`RCPT team@`, ann over quota) is answered `452 4.2.2 Mailbox full` and stores nothing for ann or bob.
+- [x] The other existing tests in `Surl.Protocol.Smtp.UnitTests` pass with their expected values unchanged, including `ServeAsync_OptionOff_StoresTheBytesItAlwaysDid`.
+- [x] The library's `CLAUDE.md` and the XML and code comments in the library that describe `Delivered-To` delivery say each owner has its own pending message naming only the paths that reached that owner; none says an alias's owners share a copy with the option on.
+- [x] `dotnet build -warnaserror` is clean, the fast tests are green without `TestCategory=Integration`, and the changed code has 100% line and branch coverage.
 
 ## Notes
 
@@ -73,3 +73,4 @@ wrong answer.
 
 - 2026-11-27: Created.
 - 2026-11-27: Backlog -> Deferred. Duplicate of BL-2000, which fixed this on 2026-11-27; look again only if the further tests its criteria name are wanted.
+- 2026-12-17: Deferred -> Done. Closed by its parts, all Done: BL-2000
