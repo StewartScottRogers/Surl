@@ -38,7 +38,7 @@ public sealed class CurlPortClientRunsHttp3ThroughSurlMasqueTests
         await using var proxy = await SurlServer.StartAsync(ProxyOptions(), TestContext.CancellationToken);
 
         var result = await runner.RunAsync(
-            ["-sS", "-k", "--http3-only", masqueOption, $"https://127.0.0.1:{proxy.BoundUrl.Port}/", $"https://127.0.0.1:{target.BoundUrl.Port}/hello.txt"],
+            ["-sS", "-k", "--http3-only", masqueOption, $"https://127.0.0.1:{proxy.BoundUrl.Port}/.well-known/masque/udp/{{target_host}}/{{target_port}}/", $"https://127.0.0.1:{target.BoundUrl.Port}/hello.txt"],
             ReadOnlyMemory<byte>.Empty,
             new Dictionary<string, string>(),
             TestContext.CancellationToken);
@@ -72,12 +72,19 @@ public sealed class CurlPortClientRunsHttp3ThroughSurlMasqueTests
 
     private async Task<string?> FindMasqueProxyOptionAsync(CurlPortClientRunner runner)
     {
-        var help = await runner.RunAsync(["--help", "all"], ReadOnlyMemory<byte>.Empty, new Dictionary<string, string>(), TestContext.CancellationToken);
-        var text = System.Text.Encoding.UTF8.GetString(help.StandardOutput.ToArray());
+        // The port lists its own extension options in --extended-help, one extension per line ("Options: --masque <value>."),
+        // not in --help all (measured at b2557fd96b, 2026-12-16).
+        var text = string.Empty;
+        foreach (var helpArguments in new[] { new[] { "--help", "all" }, new[] { "--extended-help" } })
+        {
+            var help = await runner.RunAsync(helpArguments, ReadOnlyMemory<byte>.Empty, new Dictionary<string, string>(), TestContext.CancellationToken);
+            text += System.Text.Encoding.UTF8.GetString(help.StandardOutput.ToArray()) + "\n";
+        }
+
         var line = text.Split('\n').FirstOrDefault(candidate =>
             candidate.Contains("masque", StringComparison.OrdinalIgnoreCase) ||
             candidate.Contains("connect-udp", StringComparison.OrdinalIgnoreCase));
-        return line is null ? null : Regex.Match(line, "--[a-z0-9][a-z0-9-]*").Value.NullIfEmpty();
+        return line is null ? null : Regex.Match(line, "(?:Options: )?(--[a-z0-9][a-z0-9-]*)").Groups[1].Value.NullIfEmpty();
     }
 
     private static SurlServerOptions TargetOptions()

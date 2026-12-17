@@ -90,10 +90,16 @@ public sealed class CurlPortClientTunnelsSurlWireGuardTests
 
     private async Task<string?> FindWireGuardOptionAsync(CurlPortClientRunner runner)
     {
-        var help = await runner.RunAsync(["--help", "all"], ReadOnlyMemory<byte>.Empty, new Dictionary<string, string>(), TestContext.CancellationToken);
-        var text = System.Text.Encoding.UTF8.GetString(help.StandardOutput.ToArray());
+        // The port lists its own extension options in --extended-help ("Options: --wireguard <value>."), not in --help all.
+        var text = string.Empty;
+        foreach (var helpArguments in new[] { new[] { "--help", "all" }, new[] { "--extended-help" } })
+        {
+            var help = await runner.RunAsync(helpArguments, ReadOnlyMemory<byte>.Empty, new Dictionary<string, string>(), TestContext.CancellationToken);
+            text += System.Text.Encoding.UTF8.GetString(help.StandardOutput.ToArray()) + "\n";
+        }
+
         var line = text.Split('\n').FirstOrDefault(candidate => candidate.Contains("wireguard", StringComparison.OrdinalIgnoreCase));
-        var option = line is null ? string.Empty : Regex.Match(line, "--[a-z0-9][a-z0-9-]*").Value;
+        var option = line is null ? string.Empty : Regex.Match(line, "(?:Options: )?(--[a-z0-9][a-z0-9-]*)").Groups[1].Value;
         return option.Length == 0 ? null : option;
     }
 
