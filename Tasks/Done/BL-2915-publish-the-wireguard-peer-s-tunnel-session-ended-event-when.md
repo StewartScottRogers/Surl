@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2915 — Publish the WireGuard peer's tunnel-session ended event when the peer stops, not only after REJECT_AFTER_TIME
 
@@ -33,3 +33,4 @@ Cause: WireGuardTunnel.DisposeAsync already ended every confirmed session, but S
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Done. Stopping a SurlServer now records each confirmed WireGuard session's ended event (serving disposed before the recording ends)
