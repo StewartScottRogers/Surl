@@ -38,3 +38,4 @@ The pinned port client (commit 74f3f45c) lists no WireGuard option in --help all
 - 2026-12-12: Doing -> Blocked. Pinned Curl port client has no WireGuard option; test written and Inconclusive until BL-2908 (Stewart: add and re-pin the port's WireGuard client)
 - 2026-12-17: Blocked -> Backlog. BL-2908 re-pinned the port with --wireguard; the ended-event criterion waits on BL-2915
 - 2026-12-17: BL-2915 made stopping the peer publish the ended event (SurlServer stop now disposes the serving before the recording ends). CurlPortClientTunnelsSurlWireGuardTests asserts established then ended and passed against the pinned port build (1 passed, 0 skipped).
+- 2026-12-17: Backlog -> Doing.
