@@ -50,15 +50,17 @@ internal sealed class RecordingConnection(IConnection connection, IExchangeLog l
         connection.WatchForPeerCloseAsync(maxBufferedBytes, cancellationToken);
 
     /// <summary>
-    /// Writes to the connection, then reports the bytes as sent.
+    /// Reports the bytes as sent, then writes them to the connection: a peer can read them the moment
+    /// they reach the transport, so a test that has seen them must find them in the event stream already.
     /// </summary>
     /// <param name="bytes">The bytes to send.</param>
     /// <param name="cancellationToken">Cuts the write off.</param>
     /// <returns>A task that completes once every byte has been handed to the transport.</returns>
-    public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
-        await connection.WriteAsync(bytes, cancellationToken);
         log.BytesSent(bytes.Span);
+
+        return connection.WriteAsync(bytes, cancellationToken);
     }
 
     /// <inheritdoc/>
