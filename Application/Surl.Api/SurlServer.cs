@@ -637,10 +637,13 @@ public sealed partial class SurlServer : IAsyncDisposable
     {
         await stop.CancelAsync();
         var outcome = await serving;
+
+        // The serving goes first, while the recording and the callbacks still subscribe: disposing it ends the WireGuard
+        // tunnel's sessions, and each publishes its ended event (BL-2915).
+        await composedServing.DisposeAsync();
         var recording = StopRecordingAsync(record).AsTask();
         await recording.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         StopCallbacks();
-        await composedServing.DisposeAsync();
         stop.Dispose();
         await recording;
         StopFailure = outcome.Failure is { } failure ? string.Join(Environment.NewLine, failure.Lines) : null;

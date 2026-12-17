@@ -22,10 +22,12 @@ BL-2908 found 2026-12-17 that WireGuardProtocolServer publishes TunnelSessionEve
 
 ## Acceptance criteria
 
-- [ ] Stopping a SurlServer with a confirmed WireGuard session publishes TunnelSessionEvent ended with its packet counts, covered by a unit test.
-- [ ] CurlPortClientTunnelsSurlWireGuardTests may again assert ended.
+- [x] Stopping a SurlServer with a confirmed WireGuard session publishes TunnelSessionEvent ended with its packet counts, covered by a unit test.
+- [x] CurlPortClientTunnelsSurlWireGuardTests may again assert ended.
 
 ## Notes
+
+Cause: WireGuardTunnel.DisposeAsync already ended every confirmed session, but SurlServer.StopServingAsync stopped the recording before disposing the composed serving, so the ended events were published after the record subscription closed. Fix: dispose the serving first (SurlServer.cs). Test: SurlServerTests.WireGuard.cs StopAsync_WireGuardSessionConfirmed_RecordsTheSessionEndedWithItsPacketCounts.
 
 ## Log
 

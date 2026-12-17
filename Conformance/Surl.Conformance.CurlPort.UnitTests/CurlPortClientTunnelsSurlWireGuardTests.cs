@@ -10,7 +10,7 @@ namespace Surl.Conformance.CurlPort;
 /// started through <c>Surl.Api</c> and accepts any client key (<c>--wireguard-accept-any-peer</c>), since the client's
 /// own key is made by the client. The only assertions are on surl's side: the accepted <see cref="LoginJudgedEvent"/> of
 /// scheme <c>wireguard</c> and the <see cref="TunnelSessionEvent"/> <c>established</c> with packets
-/// received (the peer publishes <c>ended</c> only after 180 s of silence, too late for a test). What the client prints and the tunnelled HTTP bytes are never asserted. Inconclusive when no pinned client
+/// received, then, once the peer is stopped, the <c>ended</c> event of the same peer key (BL-2915). What the client prints and the tunnelled HTTP bytes are never asserted. Inconclusive when no pinned client
 /// is installed, or when the pinned client lists no WireGuard option in <c>--help all</c> or <c>--extended-help</c>.
 /// </summary>
 [TestClass]
@@ -63,9 +63,13 @@ public sealed class CurlPortClientTunnelsSurlWireGuardTests
             var established = (TunnelSessionEvent)await peer.WaitForEventAsync(TunnelQuery, EventTimeout, TestContext.CancellationToken);
             Assert.AreEqual(TunnelSessionEvent.Established, established.State);
 
-            // The peer publishes "ended" only when a session passes REJECT_AFTER_TIME (180 s) or is replaced (measured 2026-12-17:
-            // stopping the peer publishes none), so a test cannot wait for it; the packets counted at "established" are the proof.
             Assert.IsGreaterThan(0, established.PacketsReceived, $"{result}; stderr: {result.StandardError}");
+
+            // Stopping the peer ends every confirmed session and publishes "ended" with its packet counts (BL-2915).
+            await peer.StopAsync(TestContext.CancellationToken);
+            var ended = peer.FindEvents(TunnelQuery).Cast<TunnelSessionEvent>().Single(session => session.State == TunnelSessionEvent.Ended);
+            Assert.AreEqual(established.PeerPublicKey, ended.PeerPublicKey);
+            Assert.IsGreaterThanOrEqualTo(established.PacketsReceived, ended.PacketsReceived);
         }
         finally
         {
