@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortClientRunsHttp3ThroughSurlMasqueTests.cs]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2914 — Serve the masque:// proxy over HTTP/1.1 Upgrade on TCP as well as HTTP/3 on UDP, so the Curl port's --masque client can use it
 
@@ -33,3 +33,4 @@ BL-2879 re-pinned the Curl port at b2557fd96b. Its --masque <uri-template> (Opti
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
 - 2026-12-17: Done in the Masque library as MasqueUpgradeProtocolServer (a second masque registration; masque joined TlsSchemes so TCP is TLS from the first byte and shares the UDP port) over Http1MasqueTunnelStream. ADR-0216 amendment 1. Measured: the port sends an absolute-form request target (GET https://host:port/path), which RFC 9112 3.2.2 requires accepting; handled. Library coverage 100% line, 100% branch, worst CRAP 9.
+- 2026-12-17: Doing -> Done. masque:// now serves connect-udp and connect-ip over an HTTP/1.1 Upgrade on TCP; the Curl port's --masque test passes
