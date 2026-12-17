@@ -30,3 +30,4 @@ BL-2908 found 2026-12-17 that WireGuardProtocolServer publishes TunnelSessionEve
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.

@@ -31,3 +31,4 @@ BL-2879 re-pinned the Curl port at b2557fd96b. Its --masque <uri-template> (Opti
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.

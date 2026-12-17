@@ -4,7 +4,7 @@ title: Run the Curl port's WireGuard client against Surl's WireGuard peer and as
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2713, BL-2908]
+depends-on: [BL-2713, BL-2908, BL-2915]
 touches: [Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortClientTunnelsSurlWireGuardTests.cs]
 requirement: none
 created: 2026-12-11
@@ -36,3 +36,4 @@ The pinned port client (commit 74f3f45c) lists no WireGuard option in --help all
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Doing -> Blocked. Pinned Curl port client has no WireGuard option; test written and Inconclusive until BL-2908 (Stewart: add and re-pin the port's WireGuard client)
+- 2026-12-17: Blocked -> Backlog. BL-2908 re-pinned the port with --wireguard; the ended-event criterion waits on BL-2915

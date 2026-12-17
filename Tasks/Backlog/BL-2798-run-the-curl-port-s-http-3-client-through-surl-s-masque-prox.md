@@ -4,7 +4,7 @@ title: Run the Curl port's HTTP/3 client through Surl's MASQUE proxy and assert 
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-2690, BL-2795]
+depends-on: [BL-2690, BL-2795, BL-2914]
 touches: [Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortClientRunsHttp3ThroughSurlMasqueTests.cs]
 requirement: none
 created: 2026-12-11
@@ -36,3 +36,4 @@ The pinned port client (commit 74f3f45c) has no MASQUE option: its --help all li
 - 2026-12-11: Created.
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Doing -> Blocked. Pinned Curl port client has no MASQUE option (BL-2879, Stewart); test written, Inconclusive until then
+- 2026-12-17: Blocked -> Backlog. the port has --masque now; surl's proxy must also answer over TCP (BL-2914)
