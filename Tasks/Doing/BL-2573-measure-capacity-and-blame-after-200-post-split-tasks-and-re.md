@@ -22,8 +22,8 @@ BL-2564 (D1) could not measure the split's effect: only 5 tasks had been filed a
 
 ## Acceptance criteria
 
-- [ ] At least 150 tasks numbered BL-2573 or later exist when this runs (otherwise it stays in Backlog).
-- [ ] ADR-0206 gains a dated amendment with the simulated tasks per wave, the top blocking paths, and the landing, claim-to-done and lock-hold figures, compared with M1 and D1, saying whether the split paid.
+- [x] At least 150 tasks numbered BL-2573 or later exist when this runs (otherwise it stays in Backlog).
+- [x] ADR-0206 gains a dated amendment with the simulated tasks per wave, the top blocking paths, and the landing, claim-to-done and lock-hold figures, compared with M1 and D1, saying whether the split paid.
 
 ## Notes
 

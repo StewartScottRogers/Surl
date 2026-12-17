@@ -532,7 +532,7 @@ Full figures and their limits are in the amendment to ADR-0206's Log. Beside the
 | Simulated tasks per wave from BL-2568 | n/a | 2.50 (5 tasks, 2 waves): too small to read |
 | Coverage gate | 84 assemblies at 100%/100% | 88 assemblies at 100%/100%, worst CRAP 10, 0 failing |
 
-The 8.06 prediction is untested until about 200 tasks exist that were filed with the new paths.
+The 8.06 prediction was untested at D1. BL-2573 (D2, 2026-12-17) measured it on 344 tasks filed with the new paths: 8.39 tasks a wave against 5.55 for the 344 tasks before (ADR-0206 Log, amendment by BL-2573). Landings an hour and claim to done did not improve, with fewer lanes and a thin board; lock hold could not be measured, as no lock log exists.
 
 ## 5b. C0 decided (2026-12-10, BL-2551)
 
