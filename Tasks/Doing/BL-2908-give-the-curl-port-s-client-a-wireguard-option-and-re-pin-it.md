@@ -22,8 +22,8 @@ BL-2793 (`CurlPortClientTunnelsSurlWireGuardTests`) found on 2026-12-12 that the
 
 ## Acceptance criteria
 
-- [ ] `CurlPortBuilds.json` pins a port build with a WireGuard option on every platform it lists.
-- [ ] `CurlPortClientTunnelsSurlWireGuardTests` runs, not Inconclusive, and passes.
+- [x] `CurlPortBuilds.json` pins a port build with a WireGuard option on every platform it lists.
+- [x] `CurlPortClientTunnelsSurlWireGuardTests` runs, not Inconclusive, and passes.
 
 ## Notes
 
@@ -31,3 +31,4 @@ BL-2793 (`CurlPortClientTunnelsSurlWireGuardTests`) found on 2026-12-12 that the
 
 - 2026-12-12: Created.
 - 2026-12-16: Backlog -> Doing.
+- 2026-12-17: Passed on Windows. Test adjusted: option read from --extended-help (--wireguard), inner listener http://10.77.0.1:80/ (the client URL port is 80; :0 gave a random port), RecordExchanges on, and the assertion is the established event's PacketsReceived above 0 because surl publishes ended only after 180 s (filed BL-2915). Re-pinned CurlPortBuilds.json at Curl port commit b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99 (master 2026-12-16): win-x64 curl 0231F0AB..., ciSha256 C0C30541... (curl-port-phase-7 run 49998892154), linux-x64 D760FEE7... and osx-arm64 8B661BE4... (same run, publish one = publish two), Libcurl 71298CF1.... The port's project paths moved (publish Hosts/Curl/Curl.Console), the build needs a short source folder (C:\s\b2557fd) to avoid MSB3030, and the port lists its extension options in --extended-help, not --help all; the tests now read both.

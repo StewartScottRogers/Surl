@@ -5,6 +5,7 @@
       "platform": "win-x64",
       "path": "%LOCALAPPDATA%\\Surl\\curl-port\\b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99\\curl.exe",
       "sha256": "0231F0AB4D4A0FA7CC12E130453F32AE27A27F488C1C02D587058F314B307726",
+      "ciSha256": "C0C305419A6BDCACA39950BE2AB9DFA351F14A45C727F67066EAED8DC8483A19",
       "ciHashStable": false,
       "commit": "b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99",
       "publishCommand": "dotnet publish Hosts/Curl/Curl.Console -c Release -r win-x64 -o \"C:\\Users\\Stewart Rogers\\AppData\\Local\\Surl\\curl-port\\b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99\"",
@@ -14,7 +15,7 @@
       "platform": "linux-x64",
       "ciHashStable": false,
       "path": "%HOME%/.local/share/surl/curl-port/b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99/curl",
-      "sha256": "PENDING-CI-LINUX",
+      "sha256": "D760FEE75083846EEA2FD146275F6FD88B6DC40EE82D41590190A38E51D22DE8",
       "commit": "b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99",
       "publishCommand": "dotnet publish Hosts/Curl/Curl.Console -c Release -r linux-x64 -o \"%HOME%/.local/share/surl/curl-port/b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99\"",
       "published": "2026-12-17"
@@ -23,7 +24,7 @@
       "platform": "osx-arm64",
       "ciHashStable": false,
       "path": "%HOME%/.local/share/surl/curl-port/b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99/curl",
-      "sha256": "PENDING-CI-OSX",
+      "sha256": "8B661BE405CD930E81048CA80C524F6E2F85EDE627920DE5711791B098BEAAFA",
       "commit": "b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99",
       "publishCommand": "dotnet publish Hosts/Curl/Curl.Console -c Release -r osx-arm64 -o \"%HOME%/.local/share/surl/curl-port/b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99\"",
       "published": "2026-12-17"
