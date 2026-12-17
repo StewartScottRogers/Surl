@@ -37,3 +37,4 @@ The pinned port client (commit 74f3f45c) has no MASQUE option: its --help all li
 - 2026-12-12: Backlog -> Doing.
 - 2026-12-12: Doing -> Blocked. Pinned Curl port client has no MASQUE option (BL-2879, Stewart); test written, Inconclusive until then
 - 2026-12-17: Blocked -> Backlog. the port has --masque now; surl's proxy must also answer over TCP (BL-2914)
+- 2026-12-17: BL-2914 landed the HTTP/1.1 Upgrade on masque://'s TCP listener (RFC 9298 section 3.3). CurlPortClientRunsHttp3ThroughSurlMasqueTests, run in the foreground against the pinned port build b2557fd96b, now runs (not Inconclusive) and passes: a connect-udp tunnel opened and closed with datagrams counted from the client.

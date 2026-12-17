@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\..\Foundation\Surl.Protocol.Abstractions.UnitLibrary\Surl.Protocol.Abstractions.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.TunnelIp.UnitLibrary\Surl.TunnelIp.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Http\Surl.Http3.UnitLibrary\Surl.Http3.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Http\Surl.HttpMessage.UnitLibrary\Surl.HttpMessage.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Http\Surl.Quic.UnitLibrary\Surl.Quic.UnitLibrary.csproj" />
   </ItemGroup>
 

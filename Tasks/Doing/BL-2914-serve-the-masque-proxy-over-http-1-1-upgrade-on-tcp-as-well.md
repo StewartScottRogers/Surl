@@ -22,9 +22,9 @@ BL-2879 re-pinned the Curl port at b2557fd96b. Its --masque <uri-template> (Opti
 
 ## Acceptance criteria
 
-- [ ] A masque:// listener accepts an HTTP/1.1 Upgrade: connect-udp request on TCP and answers 101, with unit tests replaying bytes written from RFC 9298.
-- [ ] It publishes MasqueTunnelEvent opened and closed as the HTTP/3 path does.
-- [ ] CurlPortClientRunsHttp3ThroughSurlMasqueTests runs, not Inconclusive, and passes.
+- [x] A masque:// listener accepts an HTTP/1.1 Upgrade: connect-udp request on TCP and answers 101, with unit tests replaying bytes written from RFC 9298.
+- [x] It publishes MasqueTunnelEvent opened and closed as the HTTP/3 path does.
+- [x] CurlPortClientRunsHttp3ThroughSurlMasqueTests runs, not Inconclusive, and passes.
 
 ## Notes
 
@@ -32,3 +32,4 @@ BL-2879 re-pinned the Curl port at b2557fd96b. Its --masque <uri-template> (Opti
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Done in the Masque library as MasqueUpgradeProtocolServer (a second masque registration; masque joined TlsSchemes so TCP is TLS from the first byte and shares the UDP port) over Http1MasqueTunnelStream. ADR-0216 amendment 1. Measured: the port sends an absolute-form request target (GET https://host:port/path), which RFC 9112 3.2.2 requires accepting; handled. Library coverage 100% line, 100% branch, worst CRAP 9.

@@ -32,6 +32,7 @@ public sealed class TlsContractTests
     [DataRow("amqp1s", DisplayName = "The extended amqp1s is AMQP 1.0 behind implicit TLS (ADR-0107, decision 7)")]
     [DataRow("grpcs", DisplayName = "The extended grpcs is gRPC over implicit TLS (ADR-0116, decision 0)")]
     [DataRow("kafkas", DisplayName = "The extended kafkas is Kafka inside TLS from the first byte (ADR-0105, decision 7)")]
+    [DataRow("masque", DisplayName = "The extended masque is the HTTP/1.1 Upgrade of MASQUE over TLS beside HTTP/3 on UDP (RFC 9298 section 3.3, ADR-0216, BL-2914)")]
     [DataRow("HTTPS")]
     public void IsImplicitTls_ImplicitTlsScheme_IsTrue(string scheme)
     {

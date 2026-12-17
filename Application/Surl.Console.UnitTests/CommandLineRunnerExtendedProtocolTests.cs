@@ -661,7 +661,8 @@ public sealed class CommandLineRunnerExtendedProtocolTests
         var exitCode = await running;
 
         Assert.AreEqual(SurlExitCode.Ok, exitCode);
-        Assert.AreEqual(new ListenUrl(scheme, "127.0.0.1", port), factory.StartedListenUrls.Single());
+        Assert.AreEqual(new ListenUrl(scheme, "127.0.0.1", port), factory.StartedListenUrls.First());
+        Assert.HasCount(scheme == "masque" ? 2 : 1, factory.StartedListenUrls, "masque binds its TCP and its UDP listener on one port.");
     }
 
     [TestMethod]
