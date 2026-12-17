@@ -2,7 +2,7 @@
 id: BL-2879
 title: Give the Curl port's client a MASQUE CONNECT-UDP proxy option, then run BL-2798's test
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: []
 touches: [Tasks/Done]
@@ -30,3 +30,4 @@ BL-2798 (`CurlPortClientRunsHttp3ThroughSurlMasqueTests`) found on 2026-12-12 th
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-16: Backlog -> Doing.

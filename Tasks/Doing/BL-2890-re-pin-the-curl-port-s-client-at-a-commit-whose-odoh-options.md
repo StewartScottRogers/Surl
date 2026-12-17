@@ -2,7 +2,7 @@
 id: BL-2890
 title: Re-pin the Curl port's client at a commit whose ODoH options honour -k and --cacert, then run BL-2737's test
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: []
 touches: [Tasks/Done]
@@ -30,3 +30,4 @@ BL-2737 (`CurlPortClientResolvesThroughSurlObliviousDohTests`) found on 2026-12-
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-16: Backlog -> Doing.

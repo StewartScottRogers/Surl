@@ -2,7 +2,7 @@
 id: BL-2908
 title: Give the Curl port's client a WireGuard option and re-pin it, then run BL-2793's test
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: []
 touches: [Tasks/Done]
@@ -30,3 +30,4 @@ BL-2793 (`CurlPortClientTunnelsSurlWireGuardTests`) found on 2026-12-12 that the
 ## Log
 
 - 2026-12-12: Created.
+- 2026-12-16: Backlog -> Doing.
