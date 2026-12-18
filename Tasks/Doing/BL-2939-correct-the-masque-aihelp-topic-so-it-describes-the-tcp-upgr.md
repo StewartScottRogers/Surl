@@ -22,10 +22,10 @@ completed:
 
 ## Acceptance criteria
 
-- [ ] The topic's paragraphs name both transports, give the HTTP/3 refusals (`405` with `allow: CONNECT`) and the TCP ones (`101`, and `405` with `allow: GET`) separately, and contain no sentence contradicting the TCP paragraph.
-- [ ] `AiHelpExamples.Masque.cs` shows or is consistent with the TCP form where it shows the transport; `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows` still passes.
-- [ ] A test in `AiHelpTextTests` pins that the masque topic mentions `Upgrade` and both `allow:` values.
-- [ ] `dotnet build -warnaserror` of `Surl.Cli.Help.UnitLibrary` is clean and `dotnet test Application/Surl.Cli.Help.UnitTests --filter "TestCategory!=Integration"` and the `Surl.Console.UnitTests` aihelp tests pass; coverage of changed lines is 100%.
+- [x] The topic's paragraphs name both transports, give the HTTP/3 refusals (`405` with `allow: CONNECT`) and the TCP ones (`101`, and `405` with `allow: GET`) separately, and contain no sentence contradicting the TCP paragraph.
+- [x] `AiHelpExamples.Masque.cs` shows or is consistent with the TCP form where it shows the transport; `CommandLineRunnerAiHelpTests.RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows` still passes.
+- [x] A test in `AiHelpTextTests` pins that the masque topic mentions `Upgrade` and both `allow:` values.
+- [x] `dotnet build -warnaserror` of `Surl.Cli.Help.UnitLibrary` is clean and `dotnet test Application/Surl.Cli.Help.UnitTests --filter "TestCategory!=Integration"` and the `Surl.Console.UnitTests` aihelp tests pass; coverage of changed lines is 100%.
 
 ## Log
 

@@ -466,6 +466,19 @@ public sealed partial class AiHelpTextTests
     }
 
     [TestMethod]
+    public void Answer_MasqueTopic_GivesTheHttp3AndTheTcpUpgradeRefusalsSeparately()
+    {
+        var masque = AiHelpText.Answer("masque").Output;
+
+        Assert.Contains("An HTTP/3 client sends an extended `CONNECT`", masque);
+        Assert.Contains("`Upgrade: connect-udp`", masque);
+        Assert.Contains("`405` with `allow: CONNECT`", masque);
+        Assert.Contains("`405` with `allow: GET`", masque);
+        Assert.Contains("`101 Switching Protocols`", masque);
+        Assert.DoesNotContain("for HTTP/3 clients", masque);
+    }
+
+    [TestMethod]
     public void Answer_KafkaTopic_NamesTheGroupApisAndGroupAccess()
     {
         var kafka = AiHelpText.Answer("kafka").Output;
