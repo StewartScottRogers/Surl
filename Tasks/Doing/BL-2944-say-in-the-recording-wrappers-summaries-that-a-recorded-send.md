@@ -22,10 +22,10 @@ The recording wrappers' XML docs say that a send is recorded before the write, s
 
 ## Acceptance criteria
 
-- [ ] `RecordingConnection.WriteAsync`'s summary says a write that throws or is cancelled has already been recorded as sent, so a recorded send is not proof the peer received it.
-- [ ] Its `<returns>` agrees (it faults with the inner write's failure, after the record).
-- [ ] `RecordingDatagramFlow`'s send summary says the same.
-- [ ] `dotnet build Foundation/Surl.Core.UnitLibrary -warnaserror` is clean.
+- [x] `RecordingConnection.WriteAsync`'s summary says a write that throws or is cancelled has already been recorded as sent, so a recorded send is not proof the peer received it.
+- [x] Its `<returns>` agrees (it faults with the inner write's failure, after the record).
+- [x] `RecordingDatagramFlow`'s send summary says the same.
+- [x] `dotnet build Foundation/Surl.Core.UnitLibrary -warnaserror` is clean.
 
 ## Log
 

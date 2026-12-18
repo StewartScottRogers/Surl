@@ -52,10 +52,15 @@ internal sealed class RecordingConnection(IConnection connection, IExchangeLog l
     /// <summary>
     /// Reports the bytes as sent, then writes them to the connection: a peer can read them the moment
     /// they reach the transport, so a test that has seen them must find them in the event stream already.
+    /// The report comes before the write, so a write that throws or is cancelled has already been
+    /// recorded as sent: a recorded send is not proof that the peer received the bytes.
     /// </summary>
     /// <param name="bytes">The bytes to send.</param>
     /// <param name="cancellationToken">Cuts the write off.</param>
-    /// <returns>A task that completes once every byte has been handed to the transport.</returns>
+    /// <returns>
+    /// A task that completes once every byte has been handed to the transport, or faults with the
+    /// wrapped write's failure after the bytes were recorded as sent.
+    /// </returns>
     public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         log.BytesSent(bytes.Span);

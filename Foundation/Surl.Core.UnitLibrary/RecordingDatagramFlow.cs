@@ -37,10 +37,15 @@ internal sealed class RecordingDatagramFlow(IDatagramFlow flow, IExchangeLog log
 
     /// <summary>
     /// Reports one datagram as sent, then sends it on the flow, so it is in the event stream before a peer can read it.
+    /// The report comes before the send, so a send that throws or is cancelled has already been
+    /// recorded as sent: a recorded send is not proof that the peer received the datagram.
     /// </summary>
     /// <param name="datagram">The whole datagram.</param>
     /// <param name="cancellationToken">Cuts the send off.</param>
-    /// <returns>A task that completes once the datagram has been sent.</returns>
+    /// <returns>
+    /// A task that completes once the datagram has been sent, or faults with the wrapped send's
+    /// failure after the datagram was recorded as sent.
+    /// </returns>
     public ValueTask SendAsync(ReadOnlyMemory<byte> datagram, CancellationToken cancellationToken)
     {
         log.BytesSent(datagram.Span);
