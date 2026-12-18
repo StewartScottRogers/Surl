@@ -33,6 +33,11 @@
 #     binary (SURL_EXECUTABLE) with its pinned upstream curl reference build, obtained by the
 #     same composite action ci.yml uses (decision 2; BL-361 pinned linux-arm64, win-arm64 and
 #     osx-x64). win-x64's conformance run is local: CI has no pinned x64 Windows build.
+#   * The aot-consumer job, on a runner of each of the six runtime identifiers, restores the packed
+#     Surly.Surl.Api from the pack job's nuget-packages artifact, publishes Surl.Api.AotConsumer native AOT
+#     against it, runs it and opens a debugger session on it (Test-AotConsumer.ps1 -RequireDebugger;
+#     ADR-0229 decision 5, BL-2935). The release job needs aot-consumer, publish (native symbol checks) and
+#     pack (symbol and Source Link checks), so one failure blocks the GitHub release and the nuget.org push.
 #   * linux-arm64, win-arm64 and osx-x64 also run the fast tests on their own runner
 #     (decision 4), in the fast-tests job beside publish, so a slow runner's test run cannot
 #     cancel a publish leg at its time limit (BL-2568).
@@ -62,6 +67,8 @@ on:
       - Directory.Build.props
       - global.json
       - Protocols/Http/Surl.McpServing.UnitLibrary/**
+      - Application/Surl.Api.AotConsumer/**
+      - Test-AotConsumer.ps1
       - Test-NativeSymbols.ps1
       - Test-NuGetSymbolPackages.ps1
       - Test-PublishedSurl.ps1
@@ -537,6 +544,83 @@ jobs:
             nupkg/*.snupkg
           if-no-files-found: error
 
+  # Consumes the packed Surly.Surl.Api the way a user's test project does, on a runner of each of the six
+  # runtime identifiers (ADR-0229 decisions 3 and 5; BL-2935): Test-AotConsumer.ps1 restores the package
+  # from the nuget-packages artifact the pack job made (the exact package that ships, not a second pack),
+  # publishes Application/Surl.Api.AotConsumer native AOT against it, runs it, and ends with a debugger
+  # session on the result (-RequireDebugger; BL-2933 measured gdb, lldb and cdb on these images).
+  # The release job needs this job, so one failing leg blocks the GitHub release and the nuget.org push.
+  aot-consumer:
+    name: AOT consumer ${{ matrix.rid }}
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64,     runner: windows-latest }
+          - { rid: win-arm64,   runner: windows-11-arm }
+          - { rid: linux-x64,   runner: ubuntu-22.04 }
+          - { rid: linux-arm64, runner: ubuntu-22.04-arm }
+          - { rid: osx-x64,     runner: macos-15-intel }
+          - { rid: osx-arm64,   runner: macos-latest }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Work out the version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          fi
+
+      # The AOT linker finds MSVC through vswhere, which must be on PATH.
+      - name: Put vswhere on PATH
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer" >> "$GITHUB_PATH"
+
+      - name: Install the native toolchain
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v clang >/dev/null || [ ! -f /usr/include/zlib.h ]; then
+            sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+          fi
+
+      # gdb is the image package manager's own; macOS carries lldb and Windows cdb (BL-2933).
+      - name: Install gdb when the image lacks it
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v gdb >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y gdb
+          fi
+          gdb --version | head -1
+
+      - name: Make sure PowerShell 7 is there
+        shell: bash
+        run: |
+          if ! command -v pwsh >/dev/null; then
+            dotnet tool install --global PowerShell
+            echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          fi
+
+      - name: Fetch the packed NuGet packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nuget-packages
+          path: nupkg
+
+      - name: Test-AotConsumer against the packed Surly.Surl.Api (ends with the debugger session)
+        shell: bash
+        run: pwsh -NoProfile -File ./Test-AotConsumer.ps1 -PackageDirectory nupkg -Version "$VERSION" -RuntimeIdentifier ${{ matrix.rid }} -RequireDebugger
+
   # States the upstream test-case pass rate (ADR-0080 decision 5): on a tag, the releases rows
   # of Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md for the tag's version, failing
   # when there are none, so a release cannot ship without stating its rate; on a dry run, the
@@ -596,7 +680,7 @@ jobs:
 
   release:
     name: Create the GitHub release
-    needs: [publish, fast-tests, conformance, pass-rate, pack]
+    needs: [publish, fast-tests, conformance, pass-rate, pack, aot-consumer]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
