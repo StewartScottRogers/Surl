@@ -31,3 +31,4 @@ Every assembly that `Surly.Surl.Api` bundles into `lib/net10.0` has its portable
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Added the `BundleReferencedProjectSymbols` target to `Surl.Api.csproj` (hooked through `TargetsForTfmSpecificDebugSymbolsInPackage`; each item carries `FinalOutputPath`, `TargetPath` and `TargetFramework`). Packed with `dotnet pack Application/Surl.Api -c Release -p:Version=0.0.0-test -p:BundledProjectReferencesPrivateAssets=all`: the `.nupkg` holds 0 `.pdb` files; every one of its 98 `lib/net10.0/*.dll` has a same-named `.pdb` in the `.snupkg`; for all 98 pairs the PDB header id (GUID and stamp) equals the DLL's CodeView debug-directory entry and the PDB has the Source Link custom debug information. Shown: Surl.Api 2f4bffc0-e20f-4f0a-8c2f-ba5c99432b16, Surl.Core.UnitLibrary 0e734982-6aba-45f2-9740-276e37704778, Surl.Networking.UnitLibrary 5e8c270c-e344-4d81-aef4-65cd99ed51fb, each idmatch=True sourcelink=True.
