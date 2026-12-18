@@ -4,14 +4,17 @@
 # MCP `initialize`, and packages it as its own archive, `surl-mcp-<rid>` (ADR-0103 decision 7).
 # The pack job also packs Surl.Api, Surl.Mcp and the surl command line (Surl.Console, as the .NET
 # tool Surly.Surl.Console, ADR-0191) as NuGet packages and keeps them as the nuget-packages
-# artifact on every run, a tag included. On a tag the GitHub release carries the three `.nupkg`
-# files beside the archives (BL-1789, BL-1984), and the release job pushes all three to nuget.org
+# artifact on every run, a tag included, each with its `.snupkg` symbol package (ADR-0229). On a tag the
+# GitHub release carries the three `.nupkg` and three `.snupkg` files beside the archives (BL-1789,
+# BL-1984, BL-2934), and the release job pushes all three packages, and so their symbols, to nuget.org
 # (BL-1795, replacing BL-643's "never pushed"). A dry run pushes nothing.
+# The pack job fails when a package's PDBs, Source Link or repository commit are wrong
+# (Test-NuGetSymbolPackages.ps1, Test-SourceLinkInPackages.ps1; BL-2934).
 # Each leg also checks both native binaries against their symbol files (Test-NativeSymbols.ps1) and
 # archives the symbols as `surl-symbols-<rid>` and `surl-mcp-symbols-<rid>` (ADR-0229 decision 4).
 #
-#   * Pushing a tag `v*` (e.g. v0.1.0) builds all twelve archives, the twelve symbol archives and the three NuGet packages,
-#     proves them, and attaches all twenty-seven files, with a SHA256SUMS file listing them, to a GitHub
+#   * Pushing a tag `v*` (e.g. v0.1.0) builds all twelve archives, the twelve symbol archives, the three NuGet packages and their three symbol packages,
+#     proves them, and attaches all thirty files, with a SHA256SUMS file listing them, to a GitHub
 #     release of that name. A tag with a hyphen
 #     (v0.1.0-preview.1) makes a pre-release. Tags and releases need Stewart's say-so
 #     (CLAUDE.md), so this workflow never creates a tag itself. Rerunning a tag's release job
@@ -60,7 +63,9 @@ on:
       - global.json
       - Protocols/Http/Surl.McpServing.UnitLibrary/**
       - Test-NativeSymbols.ps1
+      - Test-NuGetSymbolPackages.ps1
       - Test-PublishedSurl.ps1
+      - Test-SourceLinkInPackages.ps1
       - UpstreamCurlBuilds.json
   schedule:
     # Mondays 05:00 UTC, against master: finds a change elsewhere that breaks the native
@@ -455,13 +460,12 @@ jobs:
       - name: Pack Surl.Mcp
         run: dotnet pack Application/Surl.Mcp -c Release -p:Version="$VERSION" -o nupkg
 
-      # The last three switches are the publish step's: they leave the libraries' symbol and XML
-      # documentation files out of the package.
+      # The two documentation switches are the publish step's. AllowedReferenceRelatedFileExtensions=.none
+      # is not here: it dropped 98 of the 99 PDBs from the symbol package (BL-2922).
       - name: Pack Surl.Console
         run: >-
           dotnet pack Application/Surl.Console -c Release -p:Version="$VERSION"
-          -p:PublishDocumentationFile=false -p:PublishReferencesDocumentationFiles=false
-          -p:AllowedReferenceRelatedFileExtensions=.none -o nupkg
+          -p:PublishDocumentationFile=false -p:PublishReferencesDocumentationFiles=false -o nupkg
 
       - name: Check the packages
         shell: pwsh
@@ -502,6 +506,16 @@ jobs:
           $console.Dispose()
           Get-ChildItem nupkg | Format-Table Name, Length
 
+      # ADR-0229 decision 3, BL-2923 and BL-2924: each package has a .snupkg whose portable PDBs match its
+      # DLLs, and its PDBs carry Source Link at this workflow's commit. A failure fails the job before upload.
+      - name: Check the packages' symbols
+        shell: pwsh
+        run: ./Test-NuGetSymbolPackages.ps1 -PackageDirectory nupkg -Version $env:VERSION
+
+      - name: Check the packages' Source Link and repository commit
+        shell: pwsh
+        run: ./Test-SourceLinkInPackages.ps1 -PackageDirectory nupkg -Version $env:VERSION -Commit $env:GITHUB_SHA
+
       # Proves the tool package installs and starts: the installed surl exits 0 and its first line
       # names the version it was packed with.
       - name: Install Surly.Surl.Console from nupkg and run surl --version
@@ -518,7 +532,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: nuget-packages
-          path: nupkg/*.nupkg
+          path: |
+            nupkg/*.nupkg
+            nupkg/*.snupkg
           if-no-files-found: error
 
   # States the upstream test-case pass rate (ADR-0080 decision 5): on a tag, the releases rows
@@ -587,6 +603,8 @@ jobs:
       contents: write
       id-token: write   # nuget.org trusted publishing exchanges this token for a short-lived key
     steps:
+      - uses: actions/checkout@v4   # for Test-SourceLinkInPackages.ps1
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -603,13 +621,15 @@ jobs:
           name: pass-rate-notes
           path: notes
 
-      # surl-* takes surl-mcp-*'s six archives and the twelve symbol archives (surl-symbols-*,\n      # surl-mcp-symbols-*) as well as surl's six: 24 files, plus the three packages. The packages are named at the
-      # tag's version, so a missing or misversioned package fails the release here.
+      # surl-* takes surl-mcp-*'s six archives and the twelve symbol archives (surl-symbols-*,
+      # surl-mcp-symbols-*) as well as surl's six: 24 files, plus the three packages and their three symbol
+      # packages: 30. They are named at the tag's version, so a missing or misversioned one fails the release here.
       - name: Checksums
         working-directory: dist
         run: |
           version="${GITHUB_REF_NAME#v}"
-          sha256sum surl-* "Surly.Surl.Api.$version.nupkg" "Surly.Surl.Mcp.$version.nupkg" "Surly.Surl.Console.$version.nupkg" > SHA256SUMS
+          sha256sum surl-* "Surly.Surl.Api.$version.nupkg" "Surly.Surl.Mcp.$version.nupkg" "Surly.Surl.Console.$version.nupkg" \
+            "Surly.Surl.Api.$version.snupkg" "Surly.Surl.Mcp.$version.snupkg" "Surly.Surl.Console.$version.snupkg" > SHA256SUMS
           cat SHA256SUMS
 
       # A rerun of this job after the release was created finds it here and goes on to the
@@ -632,7 +652,14 @@ jobs:
           [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" "${flags[@]}"
 
-      # Pushes the three packages to nuget.org (Stewart, 2026-11-26; BL-1795, BL-1984). Trusted publishing: the
+      # The tag is on GitHub now, so the Source Link of one packed source file is fetched from
+      # raw.githubusercontent.com and its hash compared with the PDB's. It runs before the nuget.org push, so a
+      # bad mapping stops the push (ADR-0229 decision 3; BL-2934).
+      - name: Fetch one mapped source file through the packages' Source Link
+        shell: pwsh
+        run: ./Test-SourceLinkInPackages.ps1 -PackageDirectory dist -Version $env:GITHUB_REF_NAME.Substring(1) -Commit $env:GITHUB_SHA -FetchOne
+
+      # Pushes the three packages and their symbol packages to nuget.org (Stewart, 2026-11-26; BL-1795, BL-1984, BL-2934). Trusted publishing: the
       # nuget.org account StewartRogers86 (not the GitHub name StewartScottRogers) created a policy
       # for this repository's release.yml, and NuGet/login, given that policy creator's nuget.org
       # name, trades the job's OIDC token for a key that lasts one hour, so no secret is stored.
@@ -653,6 +680,14 @@ jobs:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
           version="${GITHUB_REF_NAME#v}"
+          # Microsoft's symbol-packages-snupkg page: "nuget push MyPackage.nupkg ... Both .nupkg and .snupkg
+          # files need to be present in the current folder ... MyPackage.nupkg will be published first, followed
+          # by MyPackage.snupkg." So each nupkg push below sends the sibling .snupkg to nuget.org's symbol
+          # server too. The second push names the .snupkg itself, so the log shows it pushed (or skipped as a
+          # duplicate of the one just sent, or of an earlier run's), and a rerun that skipped the .nupkg still
+          # pushes the symbols. --skip-duplicate never hides a package that is missing.
           for id in Surly.Surl.Api Surly.Surl.Mcp Surly.Surl.Console; do
+            ls -l "$id.$version.nupkg" "$id.$version.snupkg"
             dotnet nuget push "$id.$version.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+            dotnet nuget push "$id.$version.snupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
           done

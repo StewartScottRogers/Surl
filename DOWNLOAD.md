@@ -63,6 +63,8 @@ to list it too:
 | --- | --- |
 | `Surly.Surl.Console.<version>.nupkg` | the `surl` command line as a framework-dependent .NET tool package, command `surl` |
 
+Each of the three packages has a symbol package beside it, `<id>.<version>.snupkg`, holding the portable PDBs of every Surl assembly in the package, with Source Link pointing at the release's commit on GitHub. The release attaches the `.snupkg` files and lists them in `SHA256SUMS`, and they are pushed to nuget.org with the packages. Visual Studio and `dotnet` find them on nuget.org's symbol server, `https://symbols.nuget.org/download/symbols`, so you can step into Surl's source while debugging; you need not download them.
+
 ## NuGet packages on nuget.org
 
 `Surly.Surl.Api` and `Surly.Surl.Mcp` are on nuget.org from 0.1.12: the release job pushes
