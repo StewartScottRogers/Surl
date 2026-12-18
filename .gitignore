@@ -373,3 +373,6 @@ CLAUDE.local.md
 
 # Claude Code agent worktrees (isolated subagent checkouts; their work is pushed, not committed here)
 .claude/worktrees/
+
+# The Native AOT consumer's local package feed (BL-2931)
+Application/Surl.Api.AotConsumer/packages-local/
