@@ -8,7 +8,7 @@ depends-on: [BL-2925, BL-2926, BL-2927, BL-2933, BL-2935]
 touches: [Documentation/Wiki/Native-AOT-And-Debugging.md, Documentation/Wiki/Home.md, Application/Surl.Api/README.md, Documentation/Product/Requirements.md]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2936 — Write the developer guide to Native AOT, managed debugging and native debugging, and mark NFR-021 Enforced
 
@@ -36,3 +36,4 @@ ADR-0229 and requirement item 9 ("Native AOT limitations documented"), and the d
 - 2026-12-17: Wrote Documentation/Wiki/Native-AOT-And-Debugging.md, linked it from Wiki/Home.md, added three Glossary rows (symbol package, symbol archive, AOT consumer), added "Using Surl.Api from a Native AOT app" to Application/Surl.Api/README.md (snippet is Application/Surl.Api.AotConsumer/Program.cs cut short; PublishAot and PackageReference as the consumer csproj has them), and ADR-0229 Amendment 1. Checked: a script over every backticked file name in the guide found each at its path (Test-Path or a search for the file name), and the jobs `test`, `native-symbols`, `native-debug-session` (ci.yml) and `publish`, `fast-tests`, `pack`, `aot-consumer`, `release` (release.yml) exist. Commands: the pack commands are release.yml's pack steps with the version swapped; the script commands are copied from each script's own .EXAMPLE or parameter help; the debugger commands (gdb, lldb, WinDbg) are BL-2937's checklist and were not run by this lane.
 - 2026-12-17: Findings in earlier docs, now corrected or stated: ADR-0229 decision 2 said the consumer's nuget.config clears the sources (BL-2933 added nuget.org with source mapping); decision 5 said one failure blocks both the GitHub release and the nuget.org push, but the -FetchOne step runs after the release exists and so blocks only the push. The task text named ci.yml jobs native_symbols and debug_session; those are the dispatch inputs, the jobs are native-symbols and native-debug-session.
 - 2026-12-17: NFR-021 status: Enforced by (script and job names listed in Requirements.md), with the three steps no workflow has run (nuget.org .snupkg push, Checksums with .snupkg, -FetchOne step; BL-2934 Log) written into the row as not yet proved until the next real release. Enforced is true of the measured figures (0 warnings, 0 mismatched ids, Source Link JSON at the commit, a symbol archive per binary), each proved by a release.yml dry run; it is not claimed that the publishing steps are proved. Interactive stepping stays BL-2937.
+- 2026-12-17: Doing -> Done. Developer guide to Native AOT and debugging written; NFR-021 Enforced with three release steps listed as not yet proved
