@@ -8,7 +8,7 @@ depends-on: [BL-2919]
 touches: [Application/Surl.Console/Surl.Console.csproj, Application/Surl.Mcp/Surl.Mcp.csproj]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2926 — Make trim and AOT warnings fail every native publish of surl and surl-mcp
 
@@ -35,3 +35,4 @@ ADR-0229, requirement items 1, 6 and 8 ("AOT and trim warnings block a release")
 - 2026-12-17: Verified switches. Microsoft docs (Context7, dotnet/docs trimming-options.md): ILLinkTreatWarningsAsErrors, TrimmerSingleWarn. Read on disk: Microsoft.NET.ILLink.targets defaults ILLinkTreatWarningsAsErrors from TreatWarningsAsErrors and TrimmerSingleWarn to true; Microsoft.NETCore.Native.targets (ILCompiler 10.0.13) defaults IlcTreatWarningsAsErrors from TreatWarningsAsErrors, passes its warn-as-error switch when true and a single-warn switch when TrimmerSingleWarn is true. Set all three explicitly in both csproj (ILLinkTreatWarningsAsErrors=true, IlcTreatWarningsAsErrors=true, TrimmerSingleWarn=false).
 - 2026-12-17: Planted JsonSerializer.Serialize(new { A = 1 }) in Surl.Console: `dotnet publish Application/Surl.Console -c Release -r win-x64` exit 1, first line `Planted.cs(1,88): error IL2026: Using member 'System.Text.Json.JsonSerializer.Serialize<TValue>(TValue, JsonSerializerOptions)' which has 'RequiresUnreferencedCodeAttribute'...` plus error IL3050. Note: these two came from the compile-time analyzers (IsAotCompatible) as errors; the linker and ILCompiler switches act on warnings the analyzers cannot see, and TreatWarningsAsErrors already fed their defaults, so the explicit settings pin that rather than change today's result. Planted file removed, not committed.
 - 2026-12-17: Without it: Surl.Console win-x64 native publish exit 0 (any warning would be an error); Surl.Mcp ends `Build succeeded. 0 Warning(s) 0 Error(s)`. No existing warnings found. dotnet pack of both still makes Surly.Surl.Console and Surly.Surl.Mcp 1.0.0 nupkg (framework-dependent, _IsPacking condition unchanged).
+- 2026-12-17: Doing -> Done. surl and surl-mcp native publishes fail on any IL trim or AOT warning, listed per assembly
