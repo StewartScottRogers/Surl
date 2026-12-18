@@ -30,3 +30,4 @@ The glossary has no entry for any of these (grep 2026-12-17). Add, each checked 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
