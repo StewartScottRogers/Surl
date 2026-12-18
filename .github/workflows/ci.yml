@@ -361,7 +361,7 @@ jobs:
   # BL-2933: dispatched with debug_session=true only. Probes which debuggers each runner image has,
   # packs Surly.Surl.Api, then Test-AotConsumer.ps1 publishes the consumer native and its last step
   # (Test-NativeDebugSession.ps1) runs gdb, lldb or cdb in batch mode. Linux and macOS require the
-  # debugger (a skip fails); Windows does not, so its probe result is recorded either way.
+  # debugger (a skip fails); Windows requires it too: both Windows images carry Debugging Tools for Windows (cdb.exe under the Windows Kits folder).
   native-debug-session:
     name: Native debug session ${{ matrix.rid }}
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_session }}
@@ -369,8 +369,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { rid: win-x64,     runner: windows-latest,  require: false }
-          - { rid: win-arm64,   runner: windows-11-arm,  require: false }
+          - { rid: win-x64,     runner: windows-latest,  require: true }
+          - { rid: win-arm64,   runner: windows-11-arm,  require: true }
           - { rid: linux-x64,   runner: ubuntu-22.04,    require: true }
           - { rid: linux-arm64, runner: ubuntu-22.04-arm, require: true }
           - { rid: osx-x64,     runner: macos-15-intel,  require: true }
