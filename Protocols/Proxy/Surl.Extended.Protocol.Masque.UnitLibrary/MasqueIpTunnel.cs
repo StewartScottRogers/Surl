@@ -76,7 +76,7 @@ internal sealed class MasqueIpTunnel(
     /// <summary>Whether the client sent a malformed capsule, or an <c>ADDRESS_REQUEST</c> with no address, which RFC 9484 section 4.7 says aborts the stream.</summary>
     public bool IsAborted => isAborted;
 
-    /// <summary>Relays until the tunnel ends; the caller closes the stream.</summary>
+    /// <summary>Relays until the tunnel ends; the caller ends the exchange (an HTTP/3 request stream is ended or, when <see cref="IsAborted"/>, reset; an upgraded connection is aborted when <see cref="IsAborted"/>, else left to the serving engine to dispose).</summary>
     /// <param name="cancellationToken">Cancelled when the connection ends.</param>
     /// <returns>A task that completes when the tunnel has ended and its flows are closed.</returns>
     public async Task RunAsync(CancellationToken cancellationToken)

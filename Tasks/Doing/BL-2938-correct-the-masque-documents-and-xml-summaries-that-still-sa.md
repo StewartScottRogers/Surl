@@ -28,12 +28,12 @@ No behaviour changes; ADR edits go in Amendment 1 or a new Amendment 2, marked "
 
 ## Acceptance criteria
 
-- [ ] The Masque `CLAUDE.md` says HTTP/3 and the TCP Upgrade path, lists the real project references, names `MasqueUpgradeProtocolServer`, `MasqueUpgradeExchange` and `Http1MasqueTunnelStream`, and its faults section states what each path does; no "BL-" tracking text remains in the file.
-- [ ] A new `README.md` in the Masque library folder holds the descriptive material moved out of `CLAUDE.md` (what each tunnel kind does, options), in present tense.
-- [ ] `Surl.Api/CLAUDE.md` says the masque URL binds UDP and TCP and that either a QUIC or a TLS-over-TCP client produces `MasqueTunnelEvent`.
-- [ ] The five XML summaries named above are true of both stream implementations and both transports.
-- [ ] ADR-0216's title, Status and the two future-tense passages are corrected or superseded by a marked amendment; FR-091 names both transports.
-- [ ] `dotnet build -warnaserror` of the Masque library, `Surl.Protocol.Abstractions.UnitLibrary` and `Surl.Api` is clean.
+- [x] The Masque `CLAUDE.md` says HTTP/3 and the TCP Upgrade path, lists the real project references, names `MasqueUpgradeProtocolServer`, `MasqueUpgradeExchange` and `Http1MasqueTunnelStream`, and its faults section states what each path does; no "BL-" tracking text remains in the file.
+- [x] A new `README.md` in the Masque library folder holds the descriptive material moved out of `CLAUDE.md` (what each tunnel kind does, options), in present tense.
+- [x] `Surl.Api/CLAUDE.md` says the masque URL binds UDP and TCP and that either a QUIC or a TLS-over-TCP client produces `MasqueTunnelEvent`.
+- [x] The five XML summaries named above are true of both stream implementations and both transports.
+- [x] ADR-0216's title, Status and the two future-tense passages are corrected or superseded by a marked amendment; FR-091 names both transports.
+- [x] `dotnet build -warnaserror` of the Masque library, `Surl.Protocol.Abstractions.UnitLibrary` and `Surl.Api` is clean.
 
 ## Notes
 

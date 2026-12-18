@@ -1,6 +1,6 @@
-# ADR-0216 — The MASQUE proxy: CONNECT-UDP and CONNECT-IP over HTTP/3, and the outbound UDP seam behind them
+# ADR-0216 — The MASQUE proxy: CONNECT-UDP and CONNECT-IP over HTTP/3 and an HTTP/1.1 Upgrade, and the outbound UDP seam behind them
 
-- **Status:** Accepted
+- **Status:** Accepted. Decisions 1 to 9 describe the HTTP/3 path on UDP; Amendment 1 adds the HTTP/1.1 Upgrade on TCP and TLS, and Amendment 2 corrects passages that outlived the work they described.
 - **Date:** 2026-12-11
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-11, in BL-2684, from the Surly
   book's request list (`Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 6).
@@ -40,7 +40,7 @@ extended CONNECT stream. Three gaps stand between that and `surl` today:
    already read and write capsules, send and receive HTTP datagrams by quarter stream ID (128 held, oldest dropped), hold
    datagrams that arrive before their `CONNECT`, and send `SETTINGS_ENABLE_CONNECT_PROTOCOL` and `SETTINGS_H3_DATAGRAM` whenever a
    handler is registered. WebTransport uses all of it. Little is missing (decision 2).
-3. **IP packets.** `Surl.TunnelIp` (ADR-0219) will hold IPv4, ICMP and UDP packet codecs and a passive TCP; it is built by BL-2708
+3. **IP packets.** `Surl.TunnelIp` (ADR-0219) holds IPv4, ICMP and UDP packet codecs and a passive TCP, built by BL-2708
    to BL-2711.
 
 The proxy is a stand-in as well as a server: a test starts it on port 0 in front of a second instance's HTTP/3 or CoAP or DNS
@@ -288,7 +288,7 @@ Good:
 - Secure by default: loopback only, extended and opt-in, TLS required; the one widening is `--proxy-allow-origin`, which already warns.
 
 Costs and caveats:
-- CONNECT-IP is not a router: UDP and ICMP echo only, the rest answered with ICMP, until BL-2800 adds the instance's own TCP servers; IPv6 is carried when the settings give the tunnel its two IPv6 addresses (BL-2799; IPv4 only otherwise).
+- CONNECT-IP is not a router: UDP and ICMP echo only, and TCP only to the instance's own listen URLs on the proxy address (BL-2800), the rest answered with ICMP; IPv6 is carried when the settings give the tunnel its two IPv6 addresses (BL-2799; IPv4 only otherwise).
 - Datagrams to a `surl` UDP listener travel real loopback UDP, so they are subject to kernel buffer drops under load; the in-memory fake has none.
 - ICMP echo to a relayed address is dropped (no raw socket), so `ping` through the tunnel works only to the proxy's own address.
 - `Proxy-Status` carries a fixed `surl` name, so a test cannot tell proxy versions apart, which NFR-019 wants.
@@ -309,3 +309,9 @@ Costs and caveats:
   BL-2689 and BL-2799, not a rewrite.
 - **A new horizontal library for the templates and capsules.** Nothing else uses them; they stay in the server (copying, not sharing,
   as ADR-0215 and ADR-0219 did for the AEAD).
+
+## Amendment 2 (2026-12-17, BL-2938): passages that outlived their work
+
+Decided by Claude under Stewart's delegation.
+
+Amendment 1 made the title and Status incomplete, and two passages spoke of built work as future. Corrected in place: the title and Status name both transports; the `Surl.TunnelIp` sentence in the Context says it holds the codecs (BL-2708 to BL-2711 built it); and the Consequences bullet on CONNECT-IP's scope says TCP reaches the instance's own listen URLs on the proxy address, which BL-2800 built. Decision 5's "later" and decision 1's "in BL-2800" record the order of the work; what is built is as that Consequences bullet now says. The fault `drop` of decision 6 item 4 resets the request stream `H3_REQUEST_REJECTED` on HTTP/3 and aborts the connection on the Upgrade path. No behaviour changes.
