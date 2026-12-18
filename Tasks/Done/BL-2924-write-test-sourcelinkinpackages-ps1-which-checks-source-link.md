@@ -8,7 +8,7 @@ depends-on: [BL-2921, BL-2922]
 touches: [Test-SourceLinkInPackages.ps1]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2924 — Write Test-SourceLinkInPackages.ps1, which checks Source Link and repository metadata in each package
 
@@ -37,3 +37,4 @@ Managed validation, ADR-0229 decision 3 ("Source Link works", requirement 8). Po
 - Finding: packing with `-p:PublishRepositoryUrl=false` still writes the <repository> element in this repository (RepositoryUrl comes from the git remote), so that switch is not a way to produce the missing-repository case; the nuspec was stripped in a copy instead.
 - -FetchOne at the pushed commit c9a5b89bd: downloaded Application/Surl.Api/ApiConfigFileSource.cs (1967 bytes) from raw.githubusercontent.com and its SHA-256 equals the PDB's document checksum. The Windows checkout compiles CRLF bytes while GitHub serves LF, so the script also accepts the same file with its line ends converted to CRLF; a changed file still fails (self-test).
 - Solution build -warnaserror clean; fast suite 106 projects Passed, none Failed.
+- 2026-12-17: Doing -> Done. Test-SourceLinkInPackages.ps1 checks nuspec repository commit and Source Link in every package PDB; positive on 3 packages, negatives and -FetchOne verified
