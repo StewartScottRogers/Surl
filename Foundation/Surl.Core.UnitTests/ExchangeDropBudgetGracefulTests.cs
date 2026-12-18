@@ -22,6 +22,21 @@ public sealed class ExchangeDropBudgetGracefulTests
     }
 
     [TestMethod]
+    public async Task DropAsync_Graceful_WhenADisposeThrows_StillClosesTheOthersAndReportsTheDrop()
+    {
+        var order = new List<string>();
+        var drops = 0;
+        var budget = new ExchangeDropBudget(2, () => drops++, graceful: true);
+        budget.Join(new OrderRecordingConnection("control", order));
+        budget.Join(new OrderRecordingConnection("data", order, throwOnDispose: true));
+
+        await budget.DropAsync();
+
+        CollectionAssert.AreEqual(new[] { "data disposed", "control disposed" }, order);
+        Assert.AreEqual(1, drops);
+    }
+
+    [TestMethod]
     public async Task DropAsync_Reset_AbortsInJoinOrder_AndNeverDisposes()
     {
         var order = new List<string>();
@@ -34,7 +49,7 @@ public sealed class ExchangeDropBudgetGracefulTests
         CollectionAssert.AreEqual(new[] { "control aborted", "data aborted" }, order);
     }
 
-    private sealed class OrderRecordingConnection(string name, List<string> order) : IConnection
+    private sealed class OrderRecordingConnection(string name, List<string> order, bool throwOnDispose = false) : IConnection
     {
         public EndPoint LocalEndPoint => new IPEndPoint(IPAddress.Loopback, 1);
 
@@ -60,7 +75,7 @@ public sealed class ExchangeDropBudgetGracefulTests
         public ValueTask DisposeAsync()
         {
             order.Add(name + " disposed");
-            return ValueTask.CompletedTask;
+            return throwOnDispose ? throw new IOException("close failed") : ValueTask.CompletedTask;
         }
     }
 }

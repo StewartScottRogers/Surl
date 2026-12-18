@@ -103,6 +103,19 @@ internal sealed class ExchangeDropBudget(long afterBytes, Action onDropped, bool
 
         foreach (var connection in toClose)
         {
+            await CloseAsync(connection);
+        }
+
+        onDropped();
+    }
+
+    // A connection that fails to close (a peer already gone, a TLS stream that cannot shut down) must not
+    // keep the other joined connections open or the drop unreported: BL-2949 found the graceful HTTPS cut
+    // on win-arm64 published no FaultApplied event because a failing dispose skipped onDropped.
+    private async ValueTask CloseAsync(IConnection connection)
+    {
+        try
+        {
             if (graceful)
             {
                 await connection.DisposeAsync();
@@ -112,7 +125,9 @@ internal sealed class ExchangeDropBudget(long afterBytes, Action onDropped, bool
                 connection.Abort();
             }
         }
-
-        onDropped();
+        catch (Exception)
+        {
+            // The connection is as closed as it will get; the cut still happened.
+        }
     }
 }
