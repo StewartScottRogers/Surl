@@ -33,3 +33,4 @@ Isolation: the folder carries its own `Directory.Build.props` and `Directory.Pac
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
