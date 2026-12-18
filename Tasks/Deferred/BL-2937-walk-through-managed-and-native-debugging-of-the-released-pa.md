@@ -53,3 +53,4 @@ Never claimed by an agent. Move straight to Done on Stewart's own word, with his
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Deferred. Cancelled by Stewart on 2026-12-18 ('Cancel 2937'). The automated gates (symbols, Source Link, AOT consumer, the cdb/gdb/lldb batch session) stay as the proof; look again only if a manual debugger check is wanted.
