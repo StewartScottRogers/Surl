@@ -22,13 +22,14 @@ ADR-0229 decision 3; requirement items 6 and 8. PowerShell 7 at the repository r
 
 ## Acceptance criteria
 
-- [ ] On Windows, after packing Surl.Api as in BL-2931 (`-p:Version=0.0.0-consumer`), `Test-AotConsumer.ps1 -PackageDirectory <dir> -Version 0.0.0-consumer -RuntimeIdentifier win-x64` exits 0 and prints one `ok` per step (output in the Log).
-- [ ] `-SelfTest` exits 0 and proves the warning filter fires on IL3050, IL2026 and NU1603 fixtures and stays quiet on the clean log.
-- [ ] Running it with the `-PackageDirectory` of a directory that holds no package exits 1 at step 1, and with a package of another version exits 1 at step 3 (restore fails), each with its own message.
-- [ ] The script never writes outside `Application/Surl.Api.AotConsumer/packages-local`, `bin`, `obj` and the temp directory.
-- [ ] No Python, no package; runs under `pwsh`.
+- [x] On Windows, after packing Surl.Api as in BL-2931 (`-p:Version=0.0.0-consumer`), `Test-AotConsumer.ps1 -PackageDirectory <dir> -Version 0.0.0-consumer -RuntimeIdentifier win-x64` exits 0 and prints one `ok` per step (output in the Log).
+- [x] `-SelfTest` exits 0 and proves the warning filter fires on IL3050, IL2026 and NU1603 fixtures and stays quiet on the clean log.
+- [x] Running it with the `-PackageDirectory` of a directory that holds no package exits 1 at step 1, and with a package of another version exits 1 at step 3 (restore fails), each with its own message.
+- [x] The script never writes outside `Application/Surl.Api.AotConsumer/packages-local`, `bin`, `obj` and the temp directory.
+- [x] No Python, no package; runs under `pwsh`.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Built Test-AotConsumer.ps1 (params -PackageDirectory -Version -RuntimeIdentifier, or -SelfTest; steps 1-6 as in Context; Get-PublishWarningLines and Get-RunOutputProblem are the functions with fixtures). Proof on win-x64 (pack with -p:Version=0.0.0-consumer into a temp folder): steps 1-6 each print ok, 'aot consumer ok', exit 0, 2 min 48 s. -SelfTest: 9 checks ok (clean quiet; IL3050, IL2026, NU1603 and an ILC line fire). Empty package folder: exit 1 'Step 1 (package present) failed'. Package copied as 0.0.0-other: exit 1 'Step 3 (native publish) failed' (NU1603 as error, restore). Planted ILC-only warning: a temporary Type.GetType(<runtime string>).GetMethod under #pragma disable of the Roslyn analyzer ids was not flagged by the compiler but ILC reported 'Trim analysis error IL2057' and MSB3077 'errors were detected', so dotnet publish exited 1 and step 3 failed with the log tail; reverted, not committed. Note the planted warning surfaces as 'Trim analysis error' under TreatWarningsAsErrors, which the warning-line filter does not match; the nonzero publish exit code is what catches it. A constant typeof(string).GetMethod(...) is resolved by ILC and gives no warning.
