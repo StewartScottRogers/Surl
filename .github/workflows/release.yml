@@ -69,6 +69,7 @@ on:
       - Protocols/Http/Surl.McpServing.UnitLibrary/**
       - Application/Surl.Api.AotConsumer/**
       - Test-AotConsumer.ps1
+      - Test-NativeDebugSession.ps1
       - Test-NativeSymbols.ps1
       - Test-NuGetSymbolPackages.ps1
       - Test-PublishedSurl.ps1

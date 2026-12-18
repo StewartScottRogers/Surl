@@ -136,7 +136,7 @@ tool the SDK lacks), it stops and files a task assigned to Stewart rather than a
 ## Consequences
 
 - Requirement NFR-021 (`Documentation/Product/Requirements.md`) states the measurable rule: 0 AOT or trim warnings and 0 mismatched
-  symbol ids at release. It is `Draft` until BL-2920 to BL-2935 land and BL-2936 moves it to Enforced.
+  symbol ids at release. It is Enforced (BL-2936; Amendment 1).
 - `Application/Surl.Api.AotConsumer/` is the one `PublishAot` project outside `Surl.Console` and `Surl.Mcp`; the repository scans
   carry that exemption by name, not by a loose skip.
 - The `Package` steps of `release.yml` and `DOWNLOAD.md` gain 12 symbol archives and 3 `.snupkg` files; the installers pick
@@ -157,3 +157,6 @@ nothing is decided differently.
   nuget.org push but leaves the GitHub release as it is.
 - NFR-021 is `Enforced by` its scripts and jobs, with the three release-job steps no workflow has yet run listed as not yet proved (guide:
   `Documentation/Wiki/Native-AOT-And-Debugging.md`).
+- Decision 2 says the consumer has its own empty `Directory.Build.props` and `Directory.Packages.props`. It also has an empty
+  `Directory.Build.targets`, so no repository-root targets apply either.
+- The Consequences once said NFR-021 is `Draft`; it is Enforced.
