@@ -31,3 +31,4 @@ Both are framework-dependent .NET tool packages (`PackAsTool`), packed with `_Is
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.

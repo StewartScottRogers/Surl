@@ -34,3 +34,4 @@ Create the script at the repository root, PowerShell 7, with the header and fail
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
