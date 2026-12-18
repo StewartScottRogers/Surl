@@ -24,6 +24,37 @@
     -->
     <PublishAot Condition=" '$(PublishAot)' == '' And '$(_IsPacking)' != 'true' ">true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!--
+      A trim or ahead-of-time warning (IL2xxx, IL3xxx) fails a native publish and is listed per
+      assembly, never collapsed into one line (ADR-0229, NFR-021, BL-2926). TreatWarningsAsErrors
+      already feeds both defaults, but the SDK defaults each of these independently, so they are
+      stated here: ILLinkTreatWarningsAsErrors for the IL linker, IlcTreatWarningsAsErrors for
+      ILCompiler (Microsoft.NETCore.Native.targets passes its warn-as-error switch), and TrimmerSingleWarn
+      false (the default is true, which hides per-assembly detail; ILCompiler is not told to collapse warnings).
+      Keep these identical in Surl.Mcp.csproj. They only act on publish, so pack is unchanged.
+    -->
+    <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
+    <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+
+  <!--
+    Native debug symbols are pinned, not left to SDK defaults (ADR-0229 decision 4, NFR-021, BL-2927).
+    Each platform keeps its own format beside the native binary: Windows a .pdb, Linux a stripped
+    binary plus a separate .dbg (objcopy keeps the debug part, then adds a gnu debuglink), macOS a stripped
+    binary plus a .dSYM bundle (dsymutil). Names read from Microsoft.NETCore.Native.targets of the
+    ILCompiler package: DebugType and DebugSymbols make the compiler emit debug information;
+    NativeDebugSymbols (the property ILCompiler reads; it defaults from DebugType) is stated true so it
+    cannot silently turn off; StripSymbols (ILCompiler defaults it to true off Windows and ignores it on
+    Windows) is stated true so the shipped Linux and macOS binary is small, and that is only safe
+    because NativeDebugSymbols is true: a binary is never stripped without its separate symbol file.
+    Release optimizations stay on. Keep identical in Surl.Mcp.csproj and Surl.Console.csproj.
+  -->
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <NativeDebugSymbols>true</NativeDebugSymbols>
+    <StripSymbols>true</StripSymbols>
   </PropertyGroup>
 
   <!--

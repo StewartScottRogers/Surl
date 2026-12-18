@@ -25,6 +25,27 @@ with a `SHA256SUMS` file, to a GitHub release:
 server, and its tools let the agent start, list and stop Surl protocol servers and see what
 their clients sent. Each archive holds the one executable, `LICENSE.txt` and `README.md`.
 
+### Symbol archives
+
+Each native binary's debug symbols are released in a separate archive of the same platform, so a native crash of a released binary can be
+symbolised and its machine code stepped through in a debugger (ADR-0229 decision 4). Before an
+archive is attached, `Test-NativeSymbols.ps1` proves the binary and its symbol file were built
+together (PE CodeView GUID and `.pdb` on Windows, ELF build id and `.dbg` on Linux, Mach-O UUID
+and `.dSYM` on macOS).
+
+| Platform | `surl` symbols | `surl-mcp` symbols | Holds |
+| --- | --- | --- | --- |
+| Windows x64 | `surl-symbols-win-x64.zip` | `surl-mcp-symbols-win-x64.zip` | the `.pdb` |
+| Windows Arm64 | `surl-symbols-win-arm64.zip` | `surl-mcp-symbols-win-arm64.zip` | the `.pdb` |
+| Linux x64 | `surl-symbols-linux-x64.tar.gz` | `surl-mcp-symbols-linux-x64.tar.gz` | the `.dbg` |
+| Linux Arm64 | `surl-symbols-linux-arm64.tar.gz` | `surl-mcp-symbols-linux-arm64.tar.gz` | the `.dbg` |
+| macOS x64 | `surl-symbols-osx-x64.tar.gz` | `surl-mcp-symbols-osx-x64.tar.gz` | the `.dSYM` bundle |
+| macOS Arm64 | `surl-symbols-osx-arm64.tar.gz` | `surl-mcp-symbols-osx-arm64.tar.gz` | the `.dSYM` bundle |
+
+Every symbol archive also holds `SYMBOLS.txt`, naming the binary's build id or GUID, the
+version and the commit. They are large (the Windows `.pdb` of `surl` is about 190 MB before
+compression): download one only to debug. `SHA256SUMS` lists the symbol archives too, and the
+installers never fetch them, because they ask for `surl-<rid>.<zip|tar.gz>` by exact name.
 From `v0.1.10`, the first release after BL-1789, a release also carries the two NuGet
 packages. `<version>` is the tag without its `v`:
 
@@ -33,7 +54,7 @@ packages. `<version>` is the tag without its `v`:
 | `Surly.Surl.Api.<version>.nupkg` | `Surl.Api`, which starts and stops Surl servers inside a .NET test suite |
 | `Surly.Surl.Mcp.<version>.nupkg` | `surl-mcp` as a framework-dependent .NET tool package of type `McpServer` |
 
-`SHA256SUMS` in such a release lists both `.nupkg` files as well as the twelve archives.
+`SHA256SUMS` in such a release lists both `.nupkg` files as well as the archives.
 
 From the first release after `v0.1.12`, a release is to carry a third package, and `SHA256SUMS` is
 to list it too:
@@ -41,6 +62,8 @@ to list it too:
 | NuGet package file | Holds |
 | --- | --- |
 | `Surly.Surl.Console.<version>.nupkg` | the `surl` command line as a framework-dependent .NET tool package, command `surl` |
+
+Each of the three packages has a symbol package beside it, `<id>.<version>.snupkg`, holding the portable PDBs of every Surl assembly in the package, with Source Link pointing at the release's commit on GitHub. The release attaches the `.snupkg` files and lists them in `SHA256SUMS`, and they are pushed to nuget.org with the packages. Visual Studio and `dotnet` find them on nuget.org's symbol server, `https://symbols.nuget.org/download/symbols`, so you can step into Surl's source while debugging; you need not download them.
 
 ## NuGet packages on nuget.org
 

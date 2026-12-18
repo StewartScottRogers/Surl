@@ -21,6 +21,12 @@ public sealed class PackageDependencyTests
     private const string PackageVersion = "PackageVersion";
     private const string PackageReference = "PackageReference";
 
+    /// <summary>
+    /// The Native AOT consumer sits outside <c>Surl.slnx</c> with its own empty build files and takes the one package it
+    /// validates, <c>Surly.Surl.Api</c> from a local feed, so the package scans leave it out (ADR-0229 decision 2, BL-2931).
+    /// </summary>
+    private const string AotConsumerFolder = "Application/Surl.Api.AotConsumer/";
+
     /// <summary>The one MSBuild SDK allowed: it ships in the .NET SDK, so it brings no package in.</summary>
     private const string OnlySdk = "Microsoft.NET.Sdk";
 
@@ -548,6 +554,7 @@ public sealed class PackageDependencyTests
             .Where(path => extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)
                 && !ProtocolIsolationTests.IsUnderBuildOutput(root, path))
             .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
+            .Where(path => !path.StartsWith(AotConsumerFolder, StringComparison.Ordinal))
             .ToList();
     }
 

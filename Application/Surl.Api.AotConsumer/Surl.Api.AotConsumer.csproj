@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A validation program, not a library (ADR-0229 decision 2, BL-2931): it consumes only the packed Surly.Surl.Api
+    package, published native, so it proves the package a consumer gets works under Native AOT. It is outside Surl.slnx,
+    has its own empty Directory.Build.props, Directory.Build.targets and Directory.Packages.props so nothing from the
+    repository root applies, and never holds a ProjectReference. Pack first into packages-local, then publish with
+    -p:SurlApiVersion=<the packed version>.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>AotConsumer</AssemblyName>
+    <RootNamespace>Surl.Api.AotConsumer</RootNamespace>
+  </PropertyGroup>
+
+  <Target Name="RequireSurlApiVersion" BeforeTargets="CollectPackageReferences;_GenerateRestoreGraph;Restore" Condition="'$(SurlApiVersion)' == ''">
+    <Error Text="Pass the version of the packed Surly.Surl.Api package: -p:SurlApiVersion=&lt;version&gt; (the version given to dotnet pack, from the packages-local folder)." />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="Surly.Surl.Api" Version="$(SurlApiVersion)" />
+  </ItemGroup>
+
+</Project>

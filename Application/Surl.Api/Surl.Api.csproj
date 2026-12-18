@@ -27,6 +27,7 @@
     <RepositoryUrl>https://github.com/StewartScottRogers/Surl</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);BundleReferencedProjectAssemblies</TargetsForTfmSpecificBuildOutput>
+    <TargetsForTfmSpecificDebugSymbolsInPackage>$(TargetsForTfmSpecificDebugSymbolsInPackage);BundleReferencedProjectSymbols</TargetsForTfmSpecificDebugSymbolsInPackage>
   </PropertyGroup>
 
   <ItemGroup>
@@ -38,6 +39,23 @@
   <Target Name="BundleReferencedProjectAssemblies" DependsOnTargets="ResolveReferences">
     <ItemGroup>
       <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' And '%(ReferenceCopyLocalPaths.Extension)' == '.dll'" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    The symbol package (.snupkg) takes only this project's own PDB, so the PDB beside each bundled assembly is added
+    here, in the same lib/net10.0 folder as its DLL (BL-2921, ADR-0229 decision 1). A referenced assembly with no
+    PDB beside it adds nothing.
+  -->
+  <Target Name="BundleReferencedProjectSymbols" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <_BundledAssemblyForSymbols Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' And '%(ReferenceCopyLocalPaths.Extension)' == '.dll'" />
+      <_BundledSymbolFile Include="@(_BundledAssemblyForSymbols->'%(RootDir)%(Directory)%(Filename).pdb')" Condition="Exists('%(RootDir)%(Directory)%(Filename).pdb')" />
+      <TfmSpecificDebugSymbolsFile Include="@(_BundledSymbolFile)">
+        <FinalOutputPath>%(FullPath)</FinalOutputPath>
+        <TargetPath>%(Filename)%(Extension)</TargetPath>
+        <TargetFramework>$(TargetFramework)</TargetFramework>
+      </TfmSpecificDebugSymbolsFile>
     </ItemGroup>
   </Target>
 
