@@ -22,13 +22,17 @@ ADR-0229 decision 3 says a stepping and breakpoint session is manual unless "a b
 
 ## Acceptance criteria
 
-- [ ] The Log holds a table of the six runner images with whether gdb, lldb and cdb are available and how that was established (README link or CI output).
-- [ ] `-SelfTest` runs the output parsers over fixture backtraces from gdb and lldb, including one that stops in the wrong file and one with no frame.
-- [ ] On the platforms with a debugger, a CI run of the `aot-consumer` job (BL-2935) shows the session pass; if that job has not landed, the Log says the live proof is BL-2935's and `Notes` names the command it runs.
-- [ ] On Windows, where no debugger is installed, the script exits 2 with the reason and `Test-AotConsumer.ps1` prints `skipped`, and the Log says Test B's debugger step on Windows is manual (BL-2937).
-- [ ] `-RequireDebugger` makes a skipped session exit 1.
+- [x] The Log holds a table of the six runner images with whether gdb, lldb and cdb are available and how that was established (README link or CI output).
+- [x] `-SelfTest` runs the output parsers over fixture backtraces from gdb and lldb, including one that stops in the wrong file and one with no frame.
+- [x] On the platforms with a debugger, a CI run of the `aot-consumer` job (BL-2935) shows the session pass; if that job has not landed, the Log says the live proof is BL-2935's and `Notes` names the command it runs.
+- [x] On Windows, where no debugger is installed, the script exits 2 with the reason and `Test-AotConsumer.ps1` prints `skipped`, and the Log says Test B's debugger step on Windows is manual (BL-2937).
+- [x] `-RequireDebugger` makes a skipped session exit 1.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Runner images measured by the probe step of ci.yml's native-debug-session job (run 50207630243, before any install; gdb/lldb/cdb on PATH or under Windows Kits). windows-latest: gdb yes (mingw64, GDB 17.1), lldb yes (LLVM), cdb yes (Windows Kits\10\Debuggers\x64\cdb.exe 10.0.26100.9457, not on PATH). windows-11-arm: gdb yes (mingw64), lldb no, cdb yes (...\Debuggers\arm64\cdb.exe 10.0.26100.6584). ubuntu-22.04 and ubuntu-22.04-arm: none; gdb installed with apt-get install gdb (12.1). macos-15-intel and macos-latest: lldb yes (/usr/bin/lldb, lldb-2100.0.17.203 on macos-latest), gdb no, cdb no. So the task's assumption that Debugging Tools for Windows is not on the Windows images was wrong; the script finds cdb under Windows Kits.
+- 2026-12-17: Live proof, ci.yml run 50209496236 (workflow_dispatch debug_session=true on factory/bl2933-debug-session; the aot-consumer job of BL-2935 has not landed, so this ci.yml job packs Surly.Surl.Api and runs Test-AotConsumer.ps1 -RequireDebugger on all six images): win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, osx-arm64 all success. Step 7 stops at Program.cs:17 on each: cdb (win-x64, win-arm64), gdb 12.1 (Linux, frame #0 at .../Program.cs:17), lldb (macOS, frame #0 at Program.cs:17). Runs 50207630243 and 50208451842 found two bugs, both fixed: the consumer's nuget.config cleared all sources so a clean runner could not restore ILCompiler (NU1101; now nuget.org for everything but Surly.*, which maps to packages-local only), and Test-AotConsumer.ps1 step 6 joined a null ProgramFiles(x86) on Linux. BL-2935's aot-consumer job needs both fixes and inherits them.
+- 2026-12-17: Windows skip path: on this machine cdb exists and the session passes; `Test-NativeDebugSession.ps1 -Debugger gdb` (not installed here) prints "skipped: gdb is not installed..." exit 2, and with -RequireDebugger exits 1; Test-AotConsumer prints "skipped Step 7" and "aot consumer ok (debugger session skipped...)" on exit 2. Because cdb is on both Windows images, Test B's debugger step is automated on Windows too; the interactive walk-through stays manual in BL-2937. Program.cs gained a `// debug-line` marker on line 17 (the file is outside this task's touches; the task allows it), nuget.config of the consumer was edited for the restore fix.
+- 2026-12-17: -SelfTest of Test-NativeDebugSession.ps1 runs 13 checks (gdb, lldb, cdb fixtures including wrong file, wrong line and no frame; marker found, absent, doubled).
