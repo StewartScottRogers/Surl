@@ -9,7 +9,7 @@ namespace Surl.Composition;
 /// <summary>
 /// The MASQUE proxy's CONNECT-IP tunnel as one instance holds it (ADR-0216 decision 5, BL-2883): the addresses from
 /// <c>--masque-address</c> and <c>--masque-client-address</c>, the one <see cref="MasqueTunnelListeners"/> that serves every listen URL
-/// whose host is the proxy address, and the TLS upgrader that factory is given.
+/// whose host is the tunnel address, and the TLS upgrader that factory is given.
 /// </summary>
 /// <param name="Settings">The tunnel addresses, which the <c>masque</c> server and <paramref name="Listeners"/> are both built from.</param>
 /// <param name="Listeners">The listener factory of the tunnel listen URLs.</param>
@@ -36,7 +36,7 @@ public sealed record MasqueTunnelComposition(MasqueIpSettings Settings, MasqueTu
         var settings = MasqueIpSettings.Default with
         {
             AllowedRanges = AllowedRangesOf(commandLine),
-            ProxyAddress = commandLine.MasqueAddress ?? DefaultAddress,
+            TunnelAddress = commandLine.MasqueAddress ?? DefaultAddress,
             ClientAddress = commandLine.MasqueClientAddress ?? DefaultClientAddress,
         };
         var upgrader = new DeferredTlsStreamUpgrader();

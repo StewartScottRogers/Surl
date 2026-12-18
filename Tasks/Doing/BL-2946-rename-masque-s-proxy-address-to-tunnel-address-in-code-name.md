@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: docs
 depends-on: []
-touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
+touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Cli.UnitLibrary, Documentation]
 requirement: none
 created: 2026-12-17
 completed:
@@ -22,9 +22,9 @@ BL-2943 made "tunnel address" canonical (Glossary, "MASQUE and IP tunnels"); the
 
 ## Acceptance criteria
 
-- [ ] No doc comment or identifier in `Surl.Extended.Protocol.Masque.UnitLibrary` or its tests says "proxy address" for the tunnel's own address.
-- [ ] The Glossary row "proxy address" is updated to say the code now uses "tunnel address".
-- [ ] `dotnet build Surl.slnx -warnaserror` is clean and the Masque and Composition fast tests pass.
+- [x] No doc comment or identifier in `Surl.Extended.Protocol.Masque.UnitLibrary` or its tests says "proxy address" for the tunnel's own address.
+- [x] The Glossary row "proxy address" is updated to say the code now uses "tunnel address".
+- [x] `dotnet build Surl.slnx -warnaserror` is clean and the Masque and Composition fast tests pass.
 
 ## Notes
 

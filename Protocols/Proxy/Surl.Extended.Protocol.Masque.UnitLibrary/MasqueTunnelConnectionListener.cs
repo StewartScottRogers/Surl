@@ -5,7 +5,7 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.Masque;
 
 /// <summary>
-/// An <see cref="IConnectionListener"/> for one TCP port on a proxy address: it hands out each connection that arrived in any
+/// An <see cref="IConnectionListener"/> for one TCP port on a tunnel address: it hands out each connection that arrived in any
 /// CONNECT-IP tunnel as a socket's accept would, with the client's inner address and port as its remote end point. Disposing it
 /// frees the port and resets the connections not yet accepted.
 /// </summary>

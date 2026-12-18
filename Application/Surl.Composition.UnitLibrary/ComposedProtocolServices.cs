@@ -310,7 +310,7 @@ public sealed class ComposedProtocolServices(
 
     /// <summary>
     /// Gets the MASQUE proxy's CONNECT-IP tunnel (ADR-0216 decision 5, BL-2883): the addresses and the one listener factory of the listen URLs on the
-    /// proxy address; <see langword="null"/> when the instance serves no <c>masque</c> listen URL.
+    /// tunnel address; <see langword="null"/> when the instance serves no <c>masque</c> listen URL.
     /// </summary>
     public MasqueTunnelComposition? MasqueTunnel { get; init; }
 

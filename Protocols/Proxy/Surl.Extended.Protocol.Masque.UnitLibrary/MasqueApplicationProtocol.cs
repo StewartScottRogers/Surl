@@ -36,7 +36,7 @@ public sealed class MasqueApplicationProtocol : IQuicApplicationProtocol
     /// <param name="connector">Opens the outbound UDP flows; the allowed-target rule is its own.</param>
     /// <param name="context">The exchange: its clock, limits, log, events and cancellation.</param>
     /// <param name="ipSettings">The addresses and routes of a <c>connect-ip</c> tunnel; <see cref="MasqueIpSettings.Default"/> when <see langword="null"/>.</param>
-    /// <param name="tunnelListeners">Serves the listen URLs whose host is the proxy address to TCP connections inside a connect-ip tunnel (BL-2800); null serves none. Built from the same settings.</param>
+    /// <param name="tunnelListeners">Serves the listen URLs whose host is the tunnel address to TCP connections inside a connect-ip tunnel (BL-2800); null serves none. Built from the same settings.</param>
     public MasqueApplicationProtocol(
         string pathPrefix,
         IAuthenticationPolicy authenticationPolicy,

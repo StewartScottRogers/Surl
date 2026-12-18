@@ -29,7 +29,7 @@ internal static class MasqueOptionReader
     /// <summary>A <c>--masque-*</c> option with no <c>masque</c> listen URL.</summary>
     public const string NeedsAListenUrl = "(2) the --masque-* options need a masque:// listen URL";
 
-    /// <summary>The proxy's address and the client's address being one address.</summary>
+    /// <summary>The tunnel address and the client's address being one address.</summary>
     public const string AddressesAreEqual = "(2) --masque-address and --masque-client-address: the two addresses must differ";
 
     /// <summary><see cref="ReadAddress"/> with its argument type (ADR-0046 decision 6).</summary>

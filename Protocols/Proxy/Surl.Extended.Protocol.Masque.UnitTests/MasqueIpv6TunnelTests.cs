@@ -125,7 +125,7 @@ public sealed class MasqueIpv6TunnelTests
     }
 
     [TestMethod]
-    public async Task RunAsync_EchoRequestToTheProxyAddress_GetsAnEchoReplyWithTheChecksumWorkedByHand()
+    public async Task RunAsync_EchoRequestToTheTunnelAddress_GetsAnEchoReplyWithTheChecksumWorkedByHand()
     {
         await using var run = Start();
         byte[] request = [0x80, 0x00, 0x83, 0xC3, 0x01, 0x02, 0x00, 0x03];
@@ -157,7 +157,7 @@ public sealed class MasqueIpv6TunnelTests
     [TestMethod]
     [DataRow(17, 1, 4, DisplayName = "UDP to the proxy: port unreachable, code 4")]
     [DataRow(6, 1, 1, DisplayName = "TCP to the proxy: administratively prohibited, code 1")]
-    public async Task RunAsync_UdpOrTcpToTheProxyAddress_GetsDestinationUnreachable(int nextHeader, int type, int code)
+    public async Task RunAsync_UdpOrTcpToTheTunnelAddress_GetsDestinationUnreachable(int nextHeader, int type, int code)
     {
         await using var run = Start();
 
@@ -369,10 +369,10 @@ public sealed class MasqueIpv6TunnelTests
     public void IsIpv6Enabled_NeedsBothIpv6Addresses()
     {
         Assert.IsFalse(MasqueIpSettings.Default.IsIpv6Enabled);
-        Assert.IsFalse((MasqueIpSettings.Default with { ProxyAddressV6 = IPAddress.Parse("fd78::1") }).IsIpv6Enabled);
+        Assert.IsFalse((MasqueIpSettings.Default with { TunnelAddressV6 = IPAddress.Parse("fd78::1") }).IsIpv6Enabled);
         Assert.IsFalse((MasqueIpSettings.Default with { ClientAddressV6 = IPAddress.Parse("fd78::2") }).IsIpv6Enabled);
         Assert.IsTrue(MasqueIpSettings.DefaultWithIpv6.IsIpv6Enabled);
-        Assert.AreEqual(IPAddress.Parse("fd78::1"), MasqueIpSettings.DefaultWithIpv6.ProxyAddressV6);
+        Assert.AreEqual(IPAddress.Parse("fd78::1"), MasqueIpSettings.DefaultWithIpv6.TunnelAddressV6);
         Assert.AreEqual(IPAddress.Parse("fd78::2"), MasqueIpSettings.DefaultWithIpv6.ClientAddressV6);
     }
 }

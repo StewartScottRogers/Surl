@@ -4,7 +4,7 @@ using RunningTunnel = Surl.Extended.Protocol.Masque.MasqueIpTunnelTests.RunningT
 
 namespace Surl.Extended.Protocol.Masque;
 
-/// <summary>BL-2882: datagram listen URLs whose host is the proxy address, served to UDP datagrams sent inside a CONNECT-IP tunnel by a hand-written client.</summary>
+/// <summary>BL-2882: datagram listen URLs whose host is the tunnel address, served to UDP datagrams sent inside a CONNECT-IP tunnel by a hand-written client.</summary>
 [TestClass]
 public sealed class MasqueTunnelDatagramListenersTests
 {
@@ -57,7 +57,7 @@ public sealed class MasqueTunnelDatagramListenersTests
         var listeners = Create(settings);
         await using var listener = await Listen(listeners, "fd78::1", 53, "dns");
         await using var run = RunningTunnel.Start(Token, ipSettings: settings, listeners: listeners);
-        var client = new UnitTestTunnelUdpClient(run.Stream, settings.ClientAddressV6!, settings.ProxyAddressV6!, Token);
+        var client = new UnitTestTunnelUdpClient(run.Stream, settings.ClientAddressV6!, settings.TunnelAddressV6!, Token);
 
         client.Send(53, [5, 6]);
         await using var flow = await listener.AcceptFlowAsync(Token);
@@ -92,7 +92,7 @@ public sealed class MasqueTunnelDatagramListenersTests
         var listeners = Create(settings);
         await using var listener = await Listen(listeners, "fd78::1", 53);
         await using var run = RunningTunnel.Start(Token, ipSettings: settings, listeners: listeners);
-        var client = new UnitTestTunnelUdpClient(run.Stream, settings.ClientAddressV6!, settings.ProxyAddressV6!, Token);
+        var client = new UnitTestTunnelUdpClient(run.Stream, settings.ClientAddressV6!, settings.TunnelAddressV6!, Token);
 
         client.Send(54, [1]);
 
@@ -101,7 +101,7 @@ public sealed class MasqueTunnelDatagramListenersTests
 
     [TestMethod]
     [Timeout(30000)]
-    public async Task Tunnel_NoDatagramListenUrlBound_AnswersUdpToTheProxyAddressWithPortUnreachableAsBefore()
+    public async Task Tunnel_NoDatagramListenUrlBound_AnswersUdpToTheTunnelAddressWithPortUnreachableAsBefore()
     {
         var listeners = Create();
         await using var tcp = await listeners.StartConnectionListenerAsync(new ListenUrl("http", "10.78.0.1", 80), CancellationToken.None);
@@ -244,7 +244,7 @@ public sealed class MasqueTunnelDatagramListenersTests
     [DataRow("localhost")]
     [DataRow("10.78.0.2")]
     [DataRow("fd78::1")]
-    public async Task StartDatagramListener_HostThatIsNotAProxyAddress_IsRefused(string host)
+    public async Task StartDatagramListener_HostThatIsNotATunnelAddress_IsRefused(string host)
     {
         var listeners = Create();
 

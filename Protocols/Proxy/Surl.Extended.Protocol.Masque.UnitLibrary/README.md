@@ -53,18 +53,18 @@ carries IPv6, and a DNS name is refused (`502`) because the tunnel has no resolv
   other gets `0.0.0.0/32` or `::/128` (RFC 9484 section 4.7.2). A malformed one, or one with no address, aborts the tunnel: the
   HTTP/3 request stream is reset `H3_MESSAGE_ERROR`, and the Upgrade connection is aborted.
 - IPv4 packets (context ID 0): UDP is relayed through `IUdpOriginConnector`, one flow per (source port, destination, destination
-  port), at most 64, idle 120 s; an echo to `MasqueIpSettings.ProxyAddress` (`10.78.0.1`) is answered; ICMP to another address,
+  port), at most 64, idle 120 s; an echo to `MasqueIpSettings.TunnelAddress` (`10.78.0.1`) is answered; ICMP to another address,
   malformed packets, fragments and a wrong source are dropped; the rest get ICMP destination unreachable (13 outside the scope, for
   a refused destination, a 65th flow or TCP; 2 for another protocol; 3 for UDP to the proxy; 1 for an unreachable one) or time
   exceeded (TTL 0 or 1). The packet codecs are `Surl.TunnelIp`'s; the ICMP error messages are `MasqueIcmpErrors`'.
-- IPv6 is on only when `MasqueIpSettings.IsIpv6Enabled`: it has `ProxyAddressV6` and `ClientAddressV6`
+- IPv6 is on only when `MasqueIpSettings.IsIpv6Enabled`: it has `TunnelAddressV6` and `ClientAddressV6`
   (`MasqueIpSettings.DefaultWithIpv6` is `fd78::1`, `fd78::2` and `::1/128` also allowed; `Default` has none, so an IPv6 packet is
   dropped). Then the first `ADDRESS_ASSIGN` carries both addresses (request ID 0, prefix 32 and 128), `ROUTE_ADVERTISEMENT` lists
   the IPv4 ranges then the IPv6 ones (an IPv6 `target` narrows only the IPv6 side, an IPv4 one only the IPv4 side), and one
   `ADDRESS_REQUEST` of each version is granted when it asks for no address or the assigned one. An IPv6 packet is chosen by its
   version nibble and read by `Surl.TunnelIp`'s `Ipv6PacketReader`; malformed, with any extension header, or from another source it
   is dropped. UDP (checksum required, RFC 8200 section 8.1) shares the flow table, the 64-flow limit and the 120 s idle timeout
-  with IPv4. ICMPv6 echo to the proxy is answered, and the errors are `Icmpv6Messages`' (from the proxy address, quoting the packet
+  with IPv4. ICMPv6 echo to the proxy is answered, and the errors are `Icmpv6Messages`' (from the tunnel address, quoting the packet
   to 1280 bytes in all): destination unreachable code 1 outside the scope, for TCP, a 65th flow or a refused destination, code 3
   for an unreachable one, code 4 for UDP to the proxy; time exceeded for hop limit 0 or 1; parameter problem code 1 pointing at
   byte 6 for another next header (RFC 8200 section 4). ICMPv6 to another address and every packet to a multicast address are
@@ -72,20 +72,20 @@ carries IPv6, and a DNS name is refused (`502`) because the tunnel has no resolv
 
 ### Listen URLs inside the tunnel
 
-`MasqueTunnelListeners` is the `IListenerFactory` the composition starts a listen URL with when its host is a proxy address
+`MasqueTunnelListeners` is the `IListenerFactory` the composition starts a listen URL with when its host is a tunnel address
 (`IsTunnelHost`; `--masque-address`, and the IPv6 one when the tunnel carries IPv6); every other listen URL goes through the
 socket factory. Unlike the WireGuard peer's `TunnelListenerFactory` (one tunnel, one endpoint) the instance has a tunnel per
 CONNECT-IP session, so a bound port is a queue (`BoundPort`) that every open session's `MasqueTunnelSession` feeds: a session owns
-one `Surl.TunnelIp` `TunnelEndpoint` per proxy address, listens on every port already bound when it opens and on each port bound
-later, and a session that ends resets its connections. A TCP packet to a proxy address that some listen URL serves goes to the
+one `Surl.TunnelIp` `TunnelEndpoint` per tunnel address, listens on every port already bound when it opens and on each port bound
+later, and a session that ends resets its connections. A TCP packet to a tunnel address that some listen URL serves goes to the
 session's endpoint (a SYN to a port nobody serves gets a RST); with no listen URL bound there, TCP is refused with ICMP code 13.
 The endpoint's packets leave through one queue and one loop, so segments keep their order. Port 0 takes the lowest free port from
 49152; TLS upgrades go through the optional `ITlsStreamUpgrader`; the MTU is 1280.
 
-Datagram listen URLs bind UDP ports on the proxy address, a port space apart from TCP (port 0 also from 49152):
+Datagram listen URLs bind UDP ports on the tunnel address, a port space apart from TCP (port 0 also from 49152):
 `StartDatagramListenerAsync` gives an `IDatagramListener` (`MasqueTunnelDatagramListener`) over a `BoundDatagramPort`, a queue of
 flows every session's `TunnelEndpoint.ListenUdp` feeds, one flow per inner address and port, whose replies leave through the
-same ordered send loop as TCP segments. UDP to a proxy address some datagram listen URL serves goes to the session's endpoint,
+same ordered send loop as TCP segments. UDP to a tunnel address some datagram listen URL serves goes to the session's endpoint,
 which answers an unbound port with ICMP or ICMPv6 port unreachable; with none bound the tunnel answers it as above.
 
 ## The server a composition registers

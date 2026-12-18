@@ -12,7 +12,7 @@ internal sealed class UnitTestTunnelUdpClient(UnitTestMasqueTunnelStream stream,
 {
     private bool IsIpv6 => server.AddressFamily == AddressFamily.InterNetworkV6;
 
-    /// <summary>Sends <paramref name="payload"/> to <paramref name="port"/> of the proxy address.</summary>
+    /// <summary>Sends <paramref name="payload"/> to <paramref name="port"/> of the tunnel address.</summary>
     public void Send(ushort port, byte[] payload)
     {
         var bytes = UdpDatagramWriter.Write(new UdpDatagram(clientPort, port, payload), client, server);

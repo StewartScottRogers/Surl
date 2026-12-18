@@ -5,7 +5,7 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.Masque;
 
 /// <summary>
-/// An <see cref="IDatagramListener"/> for one UDP port on a proxy address: it hands out one flow for each inner address and port that
+/// An <see cref="IDatagramListener"/> for one UDP port on a tunnel address: it hands out one flow for each inner address and port that
 /// sent to the port in any CONNECT-IP tunnel, as a socket listener does, with the client's inner address and port as the flow's remote
 /// end point. Disposing it frees the port and ends the flows not yet accepted.
 /// </summary>

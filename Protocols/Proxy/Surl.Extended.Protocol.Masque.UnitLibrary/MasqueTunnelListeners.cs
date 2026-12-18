@@ -8,11 +8,11 @@ namespace Surl.Extended.Protocol.Masque;
 /// <summary>
 /// The <see cref="IListenerFactory"/> of the CONNECT-IP tunnels (ADR-0216 decision 5, BL-2800): it binds a port on the MASQUE proxy's own
 /// address (<c>--masque-address</c>, and the IPv6 one when the tunnel carries IPv6) instead of a socket, so a composed server serves the TCP
-/// connections made inside any CONNECT-IP tunnel of the instance. It takes only a listen URL whose host is a proxy address; the composition
+/// connections made inside any CONNECT-IP tunnel of the instance. It takes only a listen URL whose host is a tunnel address; the composition
 /// applies that rule by address and starts every other listen URL through the socket factory. Unlike the WireGuard peer, which is one tunnel,
 /// the instance has a tunnel for each CONNECT-IP session, so a bound port is a queue that every open session's endpoint feeds
 /// (<see cref="MasqueTunnelSession"/>) and a session that opens later listens on every port already bound. Port 0 takes the lowest free
-/// port from <see cref="FirstEphemeralPort"/> up. A datagram listen URL on the proxy address (BL-2882) binds a UDP port, a port space of its own, in the same way: a queue of
+/// port from <see cref="FirstEphemeralPort"/> up. A datagram listen URL on the tunnel address (BL-2882) binds a UDP port, a port space of its own, in the same way: a queue of
 /// flows, one for each inner address and port that sends to it, which every open session feeds.
 /// </summary>
 public sealed class MasqueTunnelListeners : IListenerFactory
@@ -42,13 +42,13 @@ public sealed class MasqueTunnelListeners : IListenerFactory
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(identifiers);
-        addresses = settings.IsIpv6Enabled ? [settings.ProxyAddress, settings.ProxyAddressV6!] : [settings.ProxyAddress];
+        addresses = settings.IsIpv6Enabled ? [settings.TunnelAddress, settings.TunnelAddressV6!] : [settings.TunnelAddress];
         this.timeProvider = timeProvider;
         this.identifiers = new LockedIdentifierRandom(identifiers);
         this.tlsUpgrader = tlsUpgrader;
     }
 
-    /// <summary>Whether <paramref name="host"/> is a proxy address, which makes a listen URL a tunnel listen URL.</summary>
+    /// <summary>Whether <paramref name="host"/> is a tunnel address, which makes a listen URL a tunnel listen URL.</summary>
     /// <param name="host">The host of a listen URL.</param>
     /// <returns><see langword="true"/> when the factory serves it.</returns>
     public bool IsTunnelHost(string host) => IPAddress.TryParse(host, out var parsed) && addresses.Contains(parsed);
@@ -106,8 +106,8 @@ public sealed class MasqueTunnelListeners : IListenerFactory
         }
     }
 
-    /// <summary>Whether a TCP port is bound on <paramref name="address"/>: until one is, TCP to the proxy address is refused as it was before BL-2800.</summary>
-    /// <param name="address">A proxy address.</param>
+    /// <summary>Whether a TCP port is bound on <paramref name="address"/>: until one is, TCP to the tunnel address is refused as it was before BL-2800.</summary>
+    /// <param name="address">A tunnel address.</param>
     /// <returns><see langword="true"/> when some listen URL serves a port of it.</returns>
     internal bool IsListeningOn(IPAddress address)
     {
@@ -117,8 +117,8 @@ public sealed class MasqueTunnelListeners : IListenerFactory
         }
     }
 
-    /// <summary>Whether a UDP port is bound on <paramref name="address"/>: until one is, the tunnel answers UDP to the proxy address with ICMP port unreachable itself.</summary>
-    /// <param name="address">A proxy address.</param>
+    /// <summary>Whether a UDP port is bound on <paramref name="address"/>: until one is, the tunnel answers UDP to the tunnel address with ICMP port unreachable itself.</summary>
+    /// <param name="address">A tunnel address.</param>
     /// <returns><see langword="true"/> when some datagram listen URL serves a port of it.</returns>
     internal bool IsServingDatagramsOn(IPAddress address)
     {
@@ -227,14 +227,14 @@ public sealed class MasqueTunnelListeners : IListenerFactory
         }
     }
 
-    /// <summary>A datagram listen URL's port on a proxy address: the queue of the flows every session's endpoint opened for it.</summary>
+    /// <summary>A datagram listen URL's port on a tunnel address: the queue of the flows every session's endpoint opened for it.</summary>
     internal sealed class BoundDatagramPort
     {
         /// <summary>The opened flows not yet taken by the server.</summary>
         public Channel<IDatagramFlow> Flows { get; } = Channel.CreateUnbounded<IDatagramFlow>();
     }
 
-    /// <summary>A listen URL's port on a proxy address: the queue of the connections every session's endpoint accepted for it.</summary>
+    /// <summary>A listen URL's port on a tunnel address: the queue of the connections every session's endpoint accepted for it.</summary>
     internal sealed class BoundPort(ListenUrl listenUrl)
     {
         /// <summary>The listen URL with its bound port, which the TLS upgrader is told.</summary>

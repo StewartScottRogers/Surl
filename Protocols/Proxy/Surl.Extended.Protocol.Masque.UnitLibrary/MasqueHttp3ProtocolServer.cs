@@ -43,7 +43,7 @@ public sealed class MasqueHttp3ProtocolServer : IGracefulCutDatagramProtocolServ
     /// <param name="connector">Opens the outbound UDP flows; the allowed-target rule is its own.</param>
     /// <param name="idleTimeout">QUIC's <c>max_idle_timeout</c>; zero for none.</param>
     /// <param name="ipSettings">The addresses and routes of a <c>connect-ip</c> tunnel; <see cref="MasqueIpSettings.Default"/> when <see langword="null"/>.</param>
-    /// <param name="tunnelListeners">The factory that serves listen URLs on the proxy address inside the tunnels (BL-2800), built from the same <paramref name="ipSettings"/>; null serves none.</param>
+    /// <param name="tunnelListeners">The factory that serves listen URLs on the tunnel address inside the tunnels (BL-2800), built from the same <paramref name="ipSettings"/>; null serves none.</param>
     public MasqueHttp3ProtocolServer(
         IAuthenticationPolicy authenticationPolicy,
         Func<MasqueServerCertificate?> certificateSource,

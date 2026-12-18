@@ -27,7 +27,7 @@ public sealed class MasqueUpgradeProtocolServer : IConnectionProtocolServer, IEx
     /// <param name="authenticationPolicy">The policy every request's <c>Proxy-Authorization</c> is judged by.</param>
     /// <param name="connector">Opens the outbound UDP flows; the allowed-target rule is its own.</param>
     /// <param name="ipSettings">The addresses and routes of a <c>connect-ip</c> tunnel; <see cref="MasqueIpSettings.Default"/> when <see langword="null"/>.</param>
-    /// <param name="tunnelListeners">The factory that serves listen URLs on the proxy address inside the tunnels; null serves none.</param>
+    /// <param name="tunnelListeners">The factory that serves listen URLs on the tunnel address inside the tunnels; null serves none.</param>
     public MasqueUpgradeProtocolServer(
         IAuthenticationPolicy authenticationPolicy,
         IUdpOriginConnector connector,
