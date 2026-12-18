@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Core.UnitLibrary/RecordingConnection.cs, Foundation/Surl.Core.UnitLibrary/RecordingDatagramFlow.cs]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2944 — Say in the recording wrappers' summaries that a recorded send is not proof of delivery
 
@@ -31,3 +31,4 @@ The recording wrappers' XML docs say that a send is recorded before the write, s
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Done. Recording wrappers' summaries and returns now say a recorded send is not proof of delivery
