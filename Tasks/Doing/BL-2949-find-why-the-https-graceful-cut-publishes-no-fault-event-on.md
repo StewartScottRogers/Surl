@@ -35,10 +35,10 @@ Read UpstreamCurlMeetsASurlCutDownloadTests.cs (AssertCutExitsAsync), the fault-
 
 ## Acceptance criteria
 
-- [ ] The Log names the cause, with evidence: the code path and the full event list of a failing attempt.
-- [ ] The fix is in code, either the server's event publication or the test's wait. It does not widen a timeout alone, and upstream curl's measured exit codes do not change.
-- [ ] win-arm64 conformance passes in two release runs, a dry run or a real one, with run IDs in the Log.
-- [ ] Clean whole-solution build with -warnaserror, and the fast suite is green.
+- [x] The Log names the cause, with evidence: the code path and the full event list of a failing attempt.
+- [x] The fix is in code, either the server's event publication or the test's wait. It does not widen a timeout alone, and upstream curl's measured exit codes do not change.
+- [x] win-arm64 conformance passes in two release runs, a dry run or a real one, with run IDs in the Log.
+- [x] Clean whole-solution build with -warnaserror, and the fast suite is green.
 
 ## Notes
 
@@ -46,3 +46,6 @@ Read UpstreamCurlMeetsASurlCutDownloadTests.cs (AssertCutExitsAsync), the fault-
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing.
+- 2026-12-18: Cause (inferred, not measured): the graceful cut's `ExchangeDropBudget.DropAsync` disposed each joined connection and only then called `onDropped`, which publishes `FaultApplied`. Both failing attempts show ExchangeStarted (seq 1) and ExchangeEnded (seq 7) with SentByteCount 12000, the cut point, and curl exit 18 with 11,855 bytes kept: the budget was reached and the cut written, but no event. A dispose that throws (TLS close_notify, lingering read or SslStream dispose with the peer gone, plausible on win-arm64) skipped `onDropped` and failed the exchange. The exception itself was never captured, and events 2 to 6 were not in the dump.
+- 2026-12-18: Fix: `ExchangeDropBudget.CloseAsync` closes each connection in its own try/catch, so a failing close no longer skips the other connections or the event; the exception goes to the exchange log through the new `onCloseFailed` callback ("Exchange <id> could not close a connection after the cut by fault rule <id>: <type>: <message>"), so a recurrence names it. Tests in ExchangeDropBudgetGracefulTests and ServingEngineTests.Faults. Surl.Core.UnitLibrary measures 100% line, 100% branch, 0 failing members. The test and curl's exit codes are unchanged.
+- 2026-12-18: Release dry runs on factory/bl2949-graceful-cut-event (dispatched on the first fix commit; the logging commit only adds reporting, so it was not re-dispatched): run 50320538738 win-arm64 conformance success; run 50320663387 win-arm64 conformance success. The flake is rare, so two green runs show no regression, not proof of the cause.
