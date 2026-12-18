@@ -22,10 +22,14 @@ The glossary has no entry for any of these (grep 2026-12-17). Add, each checked 
 
 ## Acceptance criteria
 
-- [ ] Glossary entries exist for the nine terms above, each one to three sentences and true of the code.
-- [ ] One entry says "proxy address" and "tunnel address" are the same thing and names the canonical term.
-- [ ] Any code rename judged worthwhile is filed as a separate task and its ID is in Notes; otherwise Notes says none.
-- [ ] Alphabetical or existing ordering of the glossary is kept.
+- [x] Glossary entries exist for the nine terms above, each one to three sentences and true of the code.
+- [x] One entry says "proxy address" and "tunnel address" are the same thing and names the canonical term.
+- [x] Any code rename judged worthwhile is filed as a separate task and its ID is in Notes; otherwise Notes says none.
+- [x] Alphabetical or existing ordering of the glossary is kept.
+
+## Notes
+
+Added a "MASQUE and IP tunnels" section to the Glossary (before Authentication) with MASQUE, CONNECT-UDP, CONNECT-IP, capsule, tunnel address, proxy address, listen URL inside a tunnel, cryptokey routing, accept-any-peer and passive TCP. Canonical term: "tunnel address" (used by Surl.TunnelIp, ADR-0219 and --wireguard-address; "proxy" misleads for WireGuard). Rename of MASQUE's code names filed as BL-2946; options are never renamed. The glossary's sections are topical, so the new section is topical and its rows alphabetical-free, in reading order.
 
 ## Log
 
