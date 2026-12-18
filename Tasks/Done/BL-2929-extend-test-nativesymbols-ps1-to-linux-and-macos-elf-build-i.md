@@ -8,7 +8,7 @@ depends-on: [BL-2928]
 touches: [Test-NativeSymbols.ps1]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2929 — Extend Test-NativeSymbols.ps1 to Linux and macOS: ELF build id against .dbg, Mach-O UUID against .dSYM, disassembly
 
@@ -41,3 +41,4 @@ ADR-0229 decision 3; requirement items 4 and 6. Add Linux and macOS functions to
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
 - 2026-12-17: Live Linux and macOS behaviour proved by ci.yml run 50201895481 (dispatched once on factory/native-symbols-bl2929 with native_symbols=true): linux-x64, linux-arm64, osx-x64 and osx-arm64 all green. Build ids and UUIDs the script matched equal what readelf and dwarfdump printed (e.g. linux-x64 surl 96107745e2d07ba72fa7c9adf03b5664723acca0, osx-arm64 surl 9E4CBA65-4084-379C-A3F0-B6DED83B1FA6). The release.yml legs wired in BL-2930 will run the same script on every release.
+- 2026-12-17: Doing -> Done. Test-NativeSymbols.ps1 checks the ELF build id and debuglink on Linux and the Mach-O UUID on macOS, proved by CI run 50201895481 on all four runners
