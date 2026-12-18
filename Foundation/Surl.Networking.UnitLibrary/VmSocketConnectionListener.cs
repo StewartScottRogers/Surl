@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using Surl.Protocol.Abstractions;
@@ -206,18 +205,8 @@ public sealed class VmSocketConnectionListener : IConnectionListener
         endPoint is VmSocketEndPoint vmSocketEndPoint ? vmSocketEndPoint.ToPeer() : endPoint;
 
     // Reads Socket.RemoteEndPoint; a client gone before it could be read is null, and is closed.
-    [ExcludeFromCodeCoverage(Justification = "The SocketException arm needs a peer that vanished between accept and the read; no fast test can make one happen on demand.")]
-    private static EndPoint? RemoteEndPointOf(Socket socket)
-    {
-        try
-        {
-            return socket.RemoteEndPoint;
-        }
-        catch (SocketException)
-        {
-            return null;
-        }
-    }
+    private static EndPoint? RemoteEndPointOf(Socket socket) =>
+        AcceptedSocketReading.RemoteEndPointOrNull(socket, static accepted => accepted.RemoteEndPoint);
 
     internal static void ReleaseSocket(Socket socket) => socket.Dispose();
 

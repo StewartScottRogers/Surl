@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net.Sockets;
 
 namespace Surl.Networking;
@@ -40,7 +39,6 @@ internal static class VsockSocketFactory
     /// </summary>
     /// <returns>The socket; the caller owns it.</returns>
     /// <exception cref="SocketException">The system refused to make the socket.</exception>
-    [ExcludeFromCodeCoverage(Justification = "It only hands the real C library call to the overload below, and that call exists only on Linux; the Linux Integration vsock tests reach it.")]
     public static Socket Create() => NativeSocketCall.CreateVsockSocket();
 
     /// <summary>

@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 
@@ -65,21 +64,13 @@ internal sealed class SocketDataConnectionSockets : IDataConnectionSockets
 
     // Sets NoDelay on the accepted socket and wraps it; a client that reset before those calls
     // is an AcceptedSocketLostException (ADR-0022).
-    [ExcludeFromCodeCoverage(Justification = "The SocketException arm needs a client that reset between accept and these calls; whether the system refuses them then differs by platform, so no fast test can make it happen on demand.")]
-    private static DataTransport TransportOfAccepted(Socket accepted)
-    {
-        try
+    private static DataTransport TransportOfAccepted(Socket accepted) =>
+        AcceptedSocketReading.ReadOrReleaseLost(accepted, static socket =>
         {
-            accepted.NoDelay = true;
+            socket.NoDelay = true;
 
-            return TransportOf(accepted);
-        }
-        catch (SocketException exception)
-        {
-            accepted.Dispose();
-            throw new AcceptedSocketLostException(exception);
-        }
-    }
+            return TransportOf(socket);
+        });
 
     // One listening socket; every member is one socket call.
     private sealed class ListeningDataSocket(Socket socket) : IPassiveDataSocket
