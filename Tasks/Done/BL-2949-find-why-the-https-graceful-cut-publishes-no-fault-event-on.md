@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlMeetsASurlCutDownloadTests.cs]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-2949 — Find why the HTTPS graceful cut publishes no fault event on win-arm64
 
@@ -49,3 +49,4 @@ Read UpstreamCurlMeetsASurlCutDownloadTests.cs (AssertCutExitsAsync), the fault-
 - 2026-12-18: Cause (inferred, not measured): the graceful cut's `ExchangeDropBudget.DropAsync` disposed each joined connection and only then called `onDropped`, which publishes `FaultApplied`. Both failing attempts show ExchangeStarted (seq 1) and ExchangeEnded (seq 7) with SentByteCount 12000, the cut point, and curl exit 18 with 11,855 bytes kept: the budget was reached and the cut written, but no event. A dispose that throws (TLS close_notify, lingering read or SslStream dispose with the peer gone, plausible on win-arm64) skipped `onDropped` and failed the exchange. The exception itself was never captured, and events 2 to 6 were not in the dump.
 - 2026-12-18: Fix: `ExchangeDropBudget.CloseAsync` closes each connection in its own try/catch, so a failing close no longer skips the other connections or the event; the exception goes to the exchange log through the new `onCloseFailed` callback ("Exchange <id> could not close a connection after the cut by fault rule <id>: <type>: <message>"), so a recurrence names it. Tests in ExchangeDropBudgetGracefulTests and ServingEngineTests.Faults. Surl.Core.UnitLibrary measures 100% line, 100% branch, 0 failing members. The test and curl's exit codes are unchanged.
 - 2026-12-18: Release dry runs on factory/bl2949-graceful-cut-event (dispatched on the first fix commit; the logging commit only adds reporting, so it was not re-dispatched): run 50320538738 win-arm64 conformance success; run 50320663387 win-arm64 conformance success. The flake is rare, so two green runs show no regression, not proof of the cause.
+- 2026-12-18: Doing -> Done. Graceful-cut close failures no longer skip the FaultApplied event and are noted; two win-arm64 dry runs green
