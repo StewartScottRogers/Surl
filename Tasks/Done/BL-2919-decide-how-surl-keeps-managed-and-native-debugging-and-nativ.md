@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0229-managed-and-native-debugging-and-native-aot-consumption-gate-every-release.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Requirements.md]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2919 — Decide how Surl keeps managed and native debugging and Native AOT consumption provable at every release (ADR-0229, NFR-021)
 
@@ -52,3 +52,4 @@ Later tasks depend on this one. The ADR's file list is the contract between them
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
 - 2026-12-17: ADR-0229 and NFR-021 (Draft) written. Source Link verified in the SDK (10.0.405 satisfies the 10.0.401 pin) by a scratch pack: no package needed, no question for Stewart. Added a Notes line to BL-2925 (the AotConsumer exemption). Unverified here: dotnet nuget push of .snupkg (BL-2934), ILLink warning switches (BL-2926).
+- 2026-12-17: Doing -> Done. ADR-0229 and NFR-021 (Draft) record how managed and native debugging and Native AOT consumption gate every release
