@@ -1,0 +1,102 @@
+# Publishes surl and surl-mcp native on each Linux and macOS runner and runs Test-NativeSymbols.ps1
+# against them: the live proof of the ELF build id and .gnu_debuglink checks and the Mach-O UUID
+# checks (BL-2929; ADR-0229 decision 3). Dispatched by hand only; release.yml runs the same script on
+# every leg of a release (BL-2930). Before the script runs, the tools' own readings of the same
+# files are printed (readelf, dwarfdump) so a mismatch with the script's parsers shows in the log.
+name: Native symbols
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-symbols:
+    name: Native symbols ${{ matrix.rid }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64,   runner: ubuntu-22.04 }
+          - { rid: linux-arm64, runner: ubuntu-22.04-arm }
+          - { rid: osx-x64,     runner: macos-15-intel }
+          - { rid: osx-arm64,   runner: macos-latest }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install the native toolchain
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v clang >/dev/null || [ ! -f /usr/include/zlib.h ]; then
+            sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+          fi
+
+      - name: Make sure PowerShell 7 is there
+        shell: bash
+        run: |
+          if ! command -v pwsh >/dev/null; then
+            dotnet tool install --global PowerShell
+            echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          fi
+
+      - name: Self-test
+        shell: bash
+        run: pwsh -NoProfile -File ./Test-NativeSymbols.ps1 -SelfTest
+
+      - name: Publish surl
+        shell: bash
+        run: >-
+          dotnet publish Application/Surl.Console -c Release -r ${{ matrix.rid }} -p:Version=0.0.0-native-symbols
+          -p:PublishDocumentationFile=false -p:PublishReferencesDocumentationFiles=false
+          -p:AllowedReferenceRelatedFileExtensions=.none -o publish
+
+      - name: Publish surl-mcp
+        shell: bash
+        run: >-
+          dotnet publish Application/Surl.Mcp -c Release -r ${{ matrix.rid }} -p:Version=0.0.0-native-symbols
+          -p:PublishDocumentationFile=false -p:PublishReferencesDocumentationFiles=false
+          -p:AllowedReferenceRelatedFileExtensions=.none -o publish-mcp
+
+      - name: What the publish directories hold
+        shell: bash
+        run: ls -la publish publish-mcp
+
+      - name: The platform tools' own reading of surl (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          objdump --version | head -1
+          readelf -h publish/surl | grep -E 'Class|Machine|Entry'
+          readelf -n publish/surl | grep -A1 -i 'build id' || true
+          readelf -n publish/surl.dbg | grep -A1 -i 'build id' || true
+          readelf -p .gnu_debuglink publish/surl || true
+          readelf -S publish/surl | grep -E 'note.gnu.build-id|gnu_debuglink' || true
+          objdump -t publish/surl | grep -E ' _start$| main$' | head -5 || true
+
+      - name: The platform tools' own reading of surl (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          dwarfdump --uuid publish/surl || true
+          dwarfdump --uuid publish/surl.dSYM || true
+          find publish/surl.dSYM -type f | head
+          otool -tv publish/surl | head -12 || true
+
+      - name: Test-NativeSymbols surl
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Linux" ]; then symbols=publish/surl.dbg; else symbols=publish/surl.dSYM; fi
+          pwsh -NoProfile -File ./Test-NativeSymbols.ps1 -Binary publish/surl -SymbolFile "$symbols"
+
+      - name: Test-NativeSymbols surl-mcp
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Linux" ]; then symbols=publish-mcp/surl-mcp.dbg; else symbols=publish-mcp/surl-mcp.dSYM; fi
+          pwsh -NoProfile -File ./Test-NativeSymbols.ps1 -Binary publish-mcp/surl-mcp -SymbolFile "$symbols"
