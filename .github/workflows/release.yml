@@ -7,9 +7,11 @@
 # artifact on every run, a tag included. On a tag the GitHub release carries the three `.nupkg`
 # files beside the archives (BL-1789, BL-1984), and the release job pushes all three to nuget.org
 # (BL-1795, replacing BL-643's "never pushed"). A dry run pushes nothing.
+# Each leg also checks both native binaries against their symbol files (Test-NativeSymbols.ps1) and
+# archives the symbols as `surl-symbols-<rid>` and `surl-mcp-symbols-<rid>` (ADR-0229 decision 4).
 #
-#   * Pushing a tag `v*` (e.g. v0.1.0) builds all twelve archives and the three NuGet packages,
-#     proves them, and attaches all fifteen files, with a SHA256SUMS file listing them, to a GitHub
+#   * Pushing a tag `v*` (e.g. v0.1.0) builds all twelve archives, the twelve symbol archives and the three NuGet packages,
+#     proves them, and attaches all twenty-seven files, with a SHA256SUMS file listing them, to a GitHub
 #     release of that name. A tag with a hyphen
 #     (v0.1.0-preview.1) makes a pre-release. Tags and releases need Stewart's say-so
 #     (CLAUDE.md), so this workflow never creates a tag itself. Rerunning a tag's release job
@@ -57,6 +59,7 @@ on:
       - Directory.Build.props
       - global.json
       - Protocols/Http/Surl.McpServing.UnitLibrary/**
+      - Test-NativeSymbols.ps1
       - Test-PublishedSurl.ps1
       - UpstreamCurlBuilds.json
   schedule:
@@ -96,6 +99,9 @@ jobs:
     env:
       PACKAGE: surl-${{ matrix.rid }}.${{ matrix.archive }}
       MCP_PACKAGE: surl-mcp-${{ matrix.rid }}.${{ matrix.archive }}
+      SYMBOLS_PACKAGE: surl-symbols-${{ matrix.rid }}.${{ matrix.archive }}
+      MCP_SYMBOLS_PACKAGE: surl-mcp-symbols-${{ matrix.rid }}.${{ matrix.archive }}
+      RID: ${{ matrix.rid }}
     steps:
       - uses: actions/checkout@v4
 
@@ -199,6 +205,61 @@ jobs:
           }
           Write-Output "surl-mcp $env:VERSION answered initialize."
 
+      # Each native binary is checked against the symbol file built with it (ADR-0229 decisions 3 and
+      # 4; BL-2930): Test-NativeSymbols.ps1 matches the PE CodeView GUID and the .pdb (Windows), the
+      # ELF build id and the .dbg (Linux) or the Mach-O UUID and the .dSYM (macOS), and checks the
+      # machine code disassembles; a mismatch fails the leg. The symbol file is then archived whole
+      # with a SYMBOLS.txt naming the id, the version and the commit, as surl-symbols-<rid> and
+      # surl-mcp-symbols-<rid>. Nothing here strips or deletes a symbol file.
+      - name: Check the native symbols and archive them
+        shell: pwsh
+        run: |
+          function Save-NativeSymbols([string] $directory, [string] $name, [string] $archive) {
+            $extension = if ($IsWindows) { 'pdb' } elseif ($IsLinux) { 'dbg' } else { 'dSYM' }
+            $binary = Join-Path $directory $(if ($IsWindows) { "$name.exe" } else { $name })
+            $symbolFile = Join-Path $directory "$name.$extension"
+            $output = @(& pwsh -NoProfile -File ./Test-NativeSymbols.ps1 -Binary $binary -SymbolFile $symbolFile)
+            $exitCode = $LASTEXITCODE
+            $output | Write-Output
+            if ($exitCode -ne 0) { throw "Test-NativeSymbols.ps1 failed for $binary with exit code $exitCode." }
+            $ids = @($output | Select-String -Pattern '^ok\s+(?:GUID|build id|UUID) equal - (.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+            if ($ids.Count -eq 0) { throw "Test-NativeSymbols.ps1 printed no matching id for $binary." }
+            $stage = "symbols-$name"
+            New-Item -ItemType Directory -Path $stage | Out-Null
+            Copy-Item -LiteralPath $symbolFile -Destination $stage -Recurse
+            @(
+              "Symbol file for $name $env:VERSION ($env:RID)."
+              "Binary:  $(Split-Path -Leaf $binary)"
+              "Symbols: $(Split-Path -Leaf $symbolFile)"
+              "Id:      $($ids -join '; ')"
+              "Version: $env:VERSION"
+              "Commit:  $env:GITHUB_SHA"
+            ) | Set-Content -LiteralPath (Join-Path $stage 'SYMBOLS.txt')
+            $members = @((Get-ChildItem -LiteralPath $stage).Name)
+            if ($IsWindows) {
+              Compress-Archive -Path ($members | ForEach-Object { Join-Path $stage $_ }) -DestinationPath $archive
+              & 7z l $archive
+            } else {
+              & tar -czf $archive -C $stage @members
+              if ($LASTEXITCODE -ne 0) { throw "tar failed for $archive." }
+              & tar -tzf $archive | Select-Object -First 20
+            }
+            "{0}: {1:N0} bytes" -f $archive, (Get-Item -LiteralPath $archive).Length
+          }
+          Save-NativeSymbols 'publish' 'surl' $env:SYMBOLS_PACKAGE
+          Save-NativeSymbols 'publish-mcp' 'surl-mcp' $env:MCP_SYMBOLS_PACKAGE
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.SYMBOLS_PACKAGE }}
+          path: ${{ env.SYMBOLS_PACKAGE }}
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.MCP_SYMBOLS_PACKAGE }}
+          path: ${{ env.MCP_SYMBOLS_PACKAGE }}
+          if-no-files-found: error
       - name: Keep the published binary for the conformance job
         if: matrix.conformance
         uses: actions/upload-artifact@v4
@@ -542,7 +603,7 @@ jobs:
           name: pass-rate-notes
           path: notes
 
-      # surl-* takes surl-mcp-*'s six archives as well as surl's six. The packages are named at the
+      # surl-* takes surl-mcp-*'s six archives and the twelve symbol archives (surl-symbols-*,\n      # surl-mcp-symbols-*) as well as surl's six: 24 files, plus the three packages. The packages are named at the
       # tag's version, so a missing or misversioned package fails the release here.
       - name: Checksums
         working-directory: dist
