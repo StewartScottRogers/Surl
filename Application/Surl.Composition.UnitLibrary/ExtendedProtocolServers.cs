@@ -104,7 +104,13 @@ public static class ExtendedProtocolServers
     /// accounts allowed on <c>webtransport</c>. It reads the certificate from
     /// <see cref="ComposedProtocolServices.QuicCertificate"/>, which the TLS composition fills because a
     /// <c>webtransport</c> listen URL needs a certificate (<c>--cert</c> or <c>--self-signed</c>), under TLS-SRP too.
-    /// The MASQUE proxy answers <c>masque</c> over QUIC and HTTP/3 on UDP, relaying CONNECT-UDP (RFC 9298) and CONNECT-IP (RFC 9484) to the origins\r\n    /// the allowed-target rule admits (loopback unless <c>--proxy-allow-origin</c> widens it), judging each request by the proxy's accounts\r\n    /// (<c>-U</c>, <c>--proxy-user-file</c>). It reads the certificate from <see cref="ComposedProtocolServices.QuicCertificate"/> as WebTransport does, so a\r\n    /// <c>masque</c> listen URL needs <c>--cert</c> or <c>--self-signed</c>, under TLS-SRP too.\r\n    /// The STOMP broker answers <c>stomp</c> over the one message bus the MQTT server shares, judging logins by the policy over the accounts allowed on <c>stomp</c>, with <c>--idle-timeout</c>; <c>stomps</c> is TLS from the first byte through <see cref="TlsSchemes"/> and an <c>ImplicitTls</c> entry.
+    /// The MASQUE proxy answers <c>masque</c> twice, as two entries: a <see cref="MasqueHttp3ProtocolServer"/> over QUIC and HTTP/3 on UDP and a
+    /// <see cref="MasqueUpgradeProtocolServer"/> over TLS and the HTTP/1.1 Upgrade on TCP (ADR-0216 amendment 1), so the serving engine binds UDP and TCP
+    /// on the one port of each <c>masque</c> listen URL. Both relay CONNECT-UDP (RFC 9298) and CONNECT-IP (RFC 9484) to the origins
+    /// the allowed-target rule admits (loopback unless <c>--proxy-allow-origin</c> widens it), judging each request by the proxy's accounts
+    /// (<c>-U</c>, <c>--proxy-user-file</c>). They read the certificate from <see cref="ComposedProtocolServices.QuicCertificate"/> as WebTransport does, so a
+    /// <c>masque</c> listen URL needs <c>--cert</c> or <c>--self-signed</c>, under TLS-SRP too.
+    /// The STOMP broker answers <c>stomp</c> over the one message bus the MQTT server shares, judging logins by the policy over the accounts allowed on <c>stomp</c>, with <c>--idle-timeout</c>; <c>stomps</c> is TLS from the first byte through <see cref="TlsSchemes"/> and an <c>ImplicitTls</c> entry.
     /// The XMPP server answers <c>xmpp</c> (STARTTLS offered when a TLS upgrade is available, with a certificate or
     /// under TLS-SRP, and then required unless <c>--allow-plaintext-auth</c>), serving the listen URL host and every <c>--mail-domain</c>, and <c>xmpps</c>, the same server
     /// over a connection TLS from the first byte (XEP-0368, ALPN <c>xmpp-client</c>), judging logins by the policy over the accounts allowed on <c>xmpp</c>.
@@ -149,7 +155,7 @@ public static class ExtendedProtocolServers
         // --proxy-user-file) and opening its outbound UDP flows through the one seam, whose allowed-target rule is the HTTP proxy's
         // and SOCKS's (--proxy-allow-origin). The certificate comes from QuicCertificate, as WebTransport's does. A composition
         // that offers no UDP seam (nothing is served through it) gets one that connects nowhere.
-        new([MasqueProtocolServer.Scheme], services => new MasqueProtocolServer(
+        new([MasqueHttp3ProtocolServer.Scheme], services => new MasqueHttp3ProtocolServer(
             services.ProxyAuthenticationPolicy,
             () => services.QuicCertificate.Certificate is { } certificate ? new MasqueServerCertificate(certificate.Chain, certificate.Key) : null,
             services.UdpOriginConnector ?? new InMemoryUdpOriginConnector(),
@@ -158,7 +164,7 @@ public static class ExtendedProtocolServers
             services.MasqueTunnel?.Listeners)),
         // The same proxy over TCP with TLS from the first byte and an HTTP/1.1 Upgrade (RFC 9298 section 3.3, BL-2914), on the port the
         // HTTP/3 server above uses on UDP: the two share one masque listen URL as an https listen URL shares its port with --http3.
-        new([MasqueProtocolServer.Scheme], services => new MasqueUpgradeProtocolServer(
+        new([MasqueHttp3ProtocolServer.Scheme], services => new MasqueUpgradeProtocolServer(
             services.ProxyAuthenticationPolicy,
             services.UdpOriginConnector ?? new InMemoryUdpOriginConnector(),
             services.MasqueTunnel?.Settings,

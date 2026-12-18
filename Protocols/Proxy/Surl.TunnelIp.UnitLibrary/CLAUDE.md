@@ -1,7 +1,7 @@
 # Surl.TunnelIp.UnitLibrary
 
-The user-space IP endpoint of ADR-0219 decision 4 (BL-2708 builds the IPv4, ICMP and UDP layers; BL-2709 the passive TCP handshake, in-order data, FIN and RST; BL-2710 adds retransmission). RFC 791, 768,
-792, 1071, 8200, 4443 and 9293 are the oracle (BL-2791 adds IPv6); the Curl port is never a client. References `Surl.Protocol.Abstractions.UnitLibrary` only. No sockets: the
+The user-space IP endpoint of ADR-0219 decision 4: IPv4 and IPv6, ICMP and ICMPv6, UDP, and passive TCP with its handshake, in-order data, FIN, RST and retransmission. RFC 791, 768,
+792, 1071, 8200, 4443 and 9293 are the oracle; the Curl port is never a client. References `Surl.Protocol.Abstractions.UnitLibrary` only. No sockets: the
 library parses and writes bytes, and hands packets to an injected `ITunnelPacketSink`.
 
 - `InternetChecksum` - RFC 1071 (`Add`, `Finish`, `Compute`); valid bytes sum to a checksum of 0.

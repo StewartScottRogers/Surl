@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using Surl.Protocol.Abstractions;
@@ -161,12 +160,16 @@ public sealed class UnixSocketConnectionListener : IConnectionListener
         createdFilePath is null ? default : File.GetLastWriteTimeUtc(createdFilePath);
 
     // Sets the socket file's mode to 0600 on Linux and macOS; Windows keeps its directory's ACL.
-    [ExcludeFromCodeCoverage(Justification = "File.SetUnixFileMode runs only off Windows, and the abstract-name arm is refused on Windows before any bind, so no fast test on Windows reaches either.")]
-    private static void MakeOwnerOnly(UnixSocketAddress address)
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Interoperability", "CA1416:Validate platform compatibility", Justification = "The overload below calls setMode only when isWindows is false.")]
+    private static void MakeOwnerOnly(UnixSocketAddress address) =>
+        MakeOwnerOnly(address, OperatingSystem.IsWindows(), File.SetUnixFileMode);
+
+    // The seams isWindows and setMode let the fast tests reach the off-Windows arm, and the abstract-name arm, on any platform.
+    internal static void MakeOwnerOnly(UnixSocketAddress address, bool isWindows, Action<string, UnixFileMode> setMode)
     {
-        if (!address.IsAbstract && !OperatingSystem.IsWindows())
+        if (!address.IsAbstract && !isWindows)
         {
-            File.SetUnixFileMode(address.Name, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            setMode(address.Name, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         }
     }
 
@@ -211,18 +214,8 @@ public sealed class UnixSocketConnectionListener : IConnectionListener
     };
 
     // Reads Socket.RemoteEndPoint; a client gone before it could be read is named unnamed.
-    [ExcludeFromCodeCoverage(Justification = "The SocketException arm needs a peer that vanished between accept and the read; no fast test can make one happen on demand.")]
-    private static EndPoint? RemoteEndPointOf(Socket socket)
-    {
-        try
-        {
-            return socket.RemoteEndPoint;
-        }
-        catch (SocketException)
-        {
-            return null;
-        }
-    }
+    private static EndPoint? RemoteEndPointOf(Socket socket) =>
+        AcceptedSocketReading.RemoteEndPointOrNull(socket, static accepted => accepted.RemoteEndPoint);
 
     internal static void ReleaseSocket(Socket socket) => socket.Dispose();
 
@@ -255,12 +248,15 @@ public sealed class UnixSocketConnectionListener : IConnectionListener
     }
 
     // Accepts the queued client, or null after waiting out one the runtime could not accept.
-    [ExcludeFromCodeCoverage(Justification = "The ArgumentException arm is thrown only by macOS's runtime for a client bound to a named socket; no fast test on Windows reaches it.")]
-    private Socket? AcceptOrDropClient(CancellationToken cancellationToken)
+    private Socket? AcceptOrDropClient(CancellationToken cancellationToken) =>
+        AcceptOrDropClient(listeningSocket.Accept, cancellationToken);
+
+    // The seam accept lets the fast tests throw what macOS's runtime throws, on any platform.
+    internal static Socket? AcceptOrDropClient(Func<Socket> accept, CancellationToken cancellationToken)
     {
         try
         {
-            return listeningSocket.Accept();
+            return accept();
         }
         catch (ArgumentException)
         {

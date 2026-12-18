@@ -253,7 +253,7 @@ public sealed class MasqueIpTunnelTests
     }
 
     [TestMethod]
-    public async Task RunAsync_EchoRequestToTheProxyAddress_GetsAnEchoReply()
+    public async Task RunAsync_EchoRequestToTheTunnelAddress_GetsAnEchoReply()
     {
         await using var run = RunningTunnel.Start(Token);
         var request = UnitTestIpPackets.EchoRequest([0xAA, 0xBB]);
@@ -271,7 +271,7 @@ public sealed class MasqueIpTunnelTests
     }
 
     [TestMethod]
-    public async Task RunAsync_EchoRequestToTheProxyAddress_IsAnsweredWhateverTheScopedProtocol()
+    public async Task RunAsync_EchoRequestToTheTunnelAddress_IsAnsweredWhateverTheScopedProtocol()
     {
         await using var run = RunningTunnel.Start(Token, ipProtocol: 17);
 
@@ -284,7 +284,7 @@ public sealed class MasqueIpTunnelTests
     [DataRow(17, 3, DisplayName = "UDP to the proxy: port unreachable")]
     [DataRow(6, 13, DisplayName = "TCP to the proxy: administratively prohibited")]
     [DataRow(47, 2, DisplayName = "Another protocol to the proxy: protocol unreachable")]
-    public async Task RunAsync_NonIcmpToTheProxyAddress_GetsDestinationUnreachable(int protocol, int code)
+    public async Task RunAsync_NonIcmpToTheTunnelAddress_GetsDestinationUnreachable(int protocol, int code)
     {
         await using var run = RunningTunnel.Start(Token);
 
@@ -476,7 +476,7 @@ public sealed class MasqueIpTunnelTests
     {
         var settings = MasqueIpSettings.Default;
 
-        Assert.AreEqual(IPAddress.Parse("10.78.0.1"), settings.ProxyAddress);
+        Assert.AreEqual(IPAddress.Parse("10.78.0.1"), settings.TunnelAddress);
         Assert.AreEqual(IPAddress.Parse("10.78.0.2"), settings.ClientAddress);
         Assert.AreEqual((IPAddress.Parse("127.0.0.0"), 8), settings.AllowedRanges.Single());
     }

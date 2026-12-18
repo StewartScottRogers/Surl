@@ -26,7 +26,7 @@
   - RFC 7693 (BLAKE2s), RFC 2104 (HMAC), RFC 7748 (X25519), RFC 8439 (ChaCha20-Poly1305) and the XChaCha20 construction of
     `draft-irtf-cfrg-xchacha` (HChaCha20 then ChaCha20, for the cookie reply);
   - inside the tunnel RFC 791, RFC 792, RFC 768, RFC 1071, RFC 9293 and RFC 6298 (IPv4, ICMP, UDP, checksums, TCP,
-    retransmission timer) and, in a filed task, RFC 8200 and RFC 4443 (IPv6).
+    retransmission timer) and RFC 8200 and RFC 4443 (IPv6; Amendment 1).
 
   The Curl port is not evidence. Its own WireGuard client (its ADR-1117, ADR-1121, ADR-1136, ADR-1159, ADR-1161) was read for what a
   real client sends - an IPv4 or IPv6 interface address, a TCP connection per transfer, DNS over TCP to the tunnel's DNS server,
@@ -110,7 +110,7 @@ echoes a key's bytes or value.
 | Option | Meaning |
 | --- | --- |
 | `--wireguard-private-key <file>` | The peer's private key. Without it a key is generated (decision 8) and `wireguard public key: <base64>` is written on the status line, so a test or agent learns the key to hand its client. |
-| `--wireguard-peer <public key>[,<client address>]` | One allowed client, repeatable (64). `<client address>` is the inner address the client uses, an IPv4 address (an IPv6 address is accepted once the filed IPv6 task lands). Omitted, the client's allowed addresses are every address. |
+| `--wireguard-peer <public key>[,<client address>]` | One allowed client, repeatable (64). `<client address>` is the inner address the client uses, an IPv4 address (an IPv6 address is accepted too; Amendment 1). Omitted, the client's allowed addresses are every address. |
 | `--wireguard-preshared-key <public key>=<file>` | The preshared key (`psk`) for that client, which must already be a `--wireguard-peer`. Absent, `psk` is 32 zero bytes, as the whitepaper says. |
 | `--wireguard-address <address>` | The peer's own tunnel address. Default `10.77.0.1`. Loopback, unspecified, multicast and link-local addresses are refused. |
 | `--wireguard-mtu <n>` | The tunnel MTU, 576 to 1500, default 1420 (wg-quick's). It fixes the MSS the stack offers (MTU less 40). |
@@ -136,7 +136,7 @@ first two avoid writing TCP, and both are ruled out. What the endpoint does and 
   encrypted, so `--random-seed` makes them repeatable). Nothing static.
 - **Layers.** IPv4 headers (no options accepted, no fragment reassembly; More Fragments or a non-zero offset is dropped; RFC 791),
   header and pseudo-header checksums (RFC 1071), ICMP echo reply and destination-unreachable port-unreachable (RFC 792), UDP
-  packets (RFC 768; datagram listeners on them are a filed task), and passive TCP (RFC 9293 sections 3.5, 3.6, 3.8, 3.10).
+  packets (RFC 768; datagram listeners on them shipped in BL-2790; Amendment 1), and passive TCP (RFC 9293 sections 3.5, 3.6, 3.8, 3.10).
 - **TCP scope, passive only.** The stack never opens a connection. It does: the three-way handshake with the MSS option; in-order
   and out-of-order (within a 65,535-byte receive window, no window scaling) delivery; cumulative ACK; retransmission on RFC 6298's
   timer (1 s initial RTO, backoff doubling, Karn's rule, clamp 1 s to 60 s), reset after 15 retransmissions; the peer's window,
@@ -169,9 +169,9 @@ The rule is by address, which a test or agent can read off the command line:
   UDP datagram ICMP port-unreachable.
 - **Stream protocols** (`http`, `ftp`, `smtp`, `imap`, `pop3`, `ldap`, `mqtt`, `telnet`, `dict`, `gopher`, `rtsp`, `ssh`/`sftp`/`scp`,
   `smb`, the extended TCP servers and the DNS server's TCP port) get `IConnectionListener`s. **Datagram protocols** (`dns`, `tftp`,
-  `coap`, `http3`'s UDP) need UDP inside the tunnel: the filed UDP task (decision 9).
+  `coap`, `http3`'s UDP) need UDP inside the tunnel: the datagram listeners of BL-2790 (Amendment 1).
 - **TLS** (`https`, `ftps`, `imaps`) needs a tunnel connection that can `UpgradeToTlsAsync`. Protocol servers never construct an
-  `SslStream` (root `CLAUDE.md`), and `Surl.Networking` alone does, so the filed TLS task adds an `ITlsStreamUpgrader` to
+  `SslStream` (root `CLAUDE.md`), and `Surl.Networking` alone does, so BL-2792 added an `ITlsStreamUpgrader` to
   `Surl.Protocol.Abstractions`, implemented in `Surl.Networking` over `ServerTlsHandshake` and handed to the tunnel endpoint by
   `Surl.Composition`. Landed in BL-2792: `ITlsStreamUpgrader.UpgradeAsync(transport, listenUrl, token)` and `TlsStreamUpgrader` over the listener's
   `ServerTlsSettings`; `WireGuardTunnel` takes the upgrader, and `Surl.Composition` passes it when it composes the tunnel (BL-2713), so no TLS refusal
@@ -263,7 +263,7 @@ Each change is logged in the task; tasks filed by this ADR are marked:
   of decision 2, and the `TunnelSessionEvent`'s `established`; it depends on the event task.
 - **BL-2707** adds HChaCha20 to `Surl.Cryptography.ChaCha20` (touches it), the under-load rule of decision 2, the cookie rotation,
   and the `rekeyed` and `ended` events and the three-session rule.
-- **BL-2708** is IPv4, ICMP echo and unreachable, UDP packets and the sink; datagram listeners on UDP are a filed task.
+- **BL-2708** is IPv4, ICMP echo and unreachable, UDP packets and the sink; datagram listeners on UDP shipped in BL-2790 (Amendment 1).
 - **BL-2709** and **BL-2710** are unchanged except for the limits of decision 4 (15 retransmissions, TIME-WAIT 2 minutes).
 - **BL-2711** adds `TunnelListenerFactory` and the by-address rule of decision 5, the inner-address cryptokey check, and the `drop`
   and `delay` faults of decision 6.
@@ -285,8 +285,7 @@ Good:
 - Handshake and session facts (a client's key, a refused handshake, packets carried) are on the one event stream.
 
 Costs and caveats:
-- IPv4 first. IPv6 inside the tunnel, UDP, and TLS (so `https`) arrive in filed tasks; until then each is refused with a named
-  message (never served wrongly).
+- IPv4 first. IPv6 inside the tunnel (BL-2791), UDP datagram listeners (BL-2790) and TLS (BL-2792, so `https`) have since shipped; see Amendment 1.
 - The TCP is deliberately small: no congestion control, SACK or window scaling. Throughput over a fast link is limited to a
   65,535-byte window per round trip, ample for a test.
 - A server that opens further listeners itself (`ftp` passive mode) gets them from the same listener factory, so inside the tunnel
@@ -308,3 +307,16 @@ Costs and caveats:
   the by-address rule serves every protocol at once.
 - **Initiating handshakes (a full peer).** Rejected: `surl` answers, as every server does; a test's client initiates.
 - **Seeding the key from `--random-seed`.** Rejected for ADR-0124 decision 6's reason; the seed is its own opt-in with a warning.
+
+## Amendment 1 (2026-12-17): IPv6, UDP datagram listeners and TLS shipped
+
+Decided by Claude under Stewart's delegation. The three pieces this ADR first named as filed tasks are built, so the lines above that
+spoke of them in the future tense now point here:
+
+- **IPv6 inside the tunnel** shipped as BL-2791: the endpoint speaks the family of its own address, and a client's address may be IPv4 or IPv6.
+- **UDP datagram listeners** shipped as BL-2790: `TunnelEndpoint.ListenUdp` hands out one flow per inner address and port, so `dns`, `tftp`, `coap` and the UDP of `http3` can be served inside the tunnel.
+- **TLS inside the tunnel** shipped as BL-2792: a tunnel connection upgrades through an `ITlsStreamUpgrader`, so `https`, `ftps` and `imaps` listen URLs on the tunnel address work.
+
+The routing order for a packet the endpoint writes is, as `WireGuardTunnel.RouteOf` has it: (1) the listed client whose address is the
+destination, else (2) the client learned from the source address of an accepted unlisted peer's packets, else (3) the first listed
+client with no address; a packet nobody may receive is dropped.

@@ -96,7 +96,7 @@ public sealed class MasqueConnectIpTests
     }
 
     [TestMethod]
-    public async Task Packet_EchoToTheProxyAddressInADatagramCapsule_GetsAnEchoReplyInADatagramCapsule()
+    public async Task Packet_EchoToTheTunnelAddressInADatagramCapsule_GetsAnEchoReplyInADatagramCapsule()
     {
         using var client = new Http3TestQuicClient(UnitTestMasque.ClientRefusingDatagramFrames);
         _ = await UnitTestMasque.StartAsync(client, Token);

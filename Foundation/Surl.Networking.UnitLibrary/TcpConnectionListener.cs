@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using Surl.Protocol.Abstractions;
@@ -178,21 +177,13 @@ public sealed class TcpConnectionListener : IConnectionListener
     }
 
     // Turns Nagle's algorithm off on the accepted socket and reads its endpoints.
-    [ExcludeFromCodeCoverage(Justification = "The SocketException arm needs a client that reset between accept and these reads; whether the system refuses them then differs by platform, so no fast test can make it happen on demand.")]
-    private static AcceptedSocket DescribeAccepted(Socket socket)
-    {
-        try
+    private static AcceptedSocket DescribeAccepted(Socket socket) =>
+        AcceptedSocketReading.ReadOrReleaseLost(socket, static accepted =>
         {
-            socket.NoDelay = true;
+            accepted.NoDelay = true;
 
-            return new AcceptedSocket(socket, socket.LocalEndPoint!, socket.RemoteEndPoint!);
-        }
-        catch (SocketException exception)
-        {
-            socket.Dispose();
-            throw new AcceptedSocketLostException(exception);
-        }
-    }
+            return new AcceptedSocket(accepted, accepted.LocalEndPoint!, accepted.RemoteEndPoint!);
+        });
 
     // An accepted socket with the endpoints read from it while its client was still there.
     private readonly record struct AcceptedSocket(Socket Socket, EndPoint LocalEndPoint, EndPoint RemoteEndPoint);

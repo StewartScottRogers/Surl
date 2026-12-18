@@ -5,7 +5,7 @@ using Surl.Protocol.Abstractions;
 namespace Surl.TunnelIp;
 
 /// <summary>
-/// The user-space IP endpoint of ADR-0219 decision 4, as far as BL-2708 to BL-2710 and BL-2791 build it: it takes IPv4 or IPv6 packets in
+/// The user-space IP endpoint of ADR-0219 decision 4: it takes IPv4 or IPv6 packets in
 /// (its own address says which family it speaks), answers ICMP or ICMPv6 echo, hands UDP to the flow of a port it serves (see <see cref="ListenUdp"/>) and answers UDP to a port nobody serves with port unreachable,
 /// accepts passive TCP connections on the ports it listens on (see <see cref="ListenTcp"/>) and keeps them alive across loss with
 /// retransmission, and hands what it writes to a sink. All its state is its own.

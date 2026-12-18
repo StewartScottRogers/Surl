@@ -9,7 +9,7 @@ namespace Surl.Composition;
 
 /// <summary>
 /// The MASQUE CONNECT-IP tunnel in the composition (ADR-0216 decision 5, BL-2883): the addresses the options give, the listen URLs on the
-/// proxy address bound inside the tunnel and every other through the socket factory, and the stores both share.
+/// tunnel address bound inside the tunnel and every other through the socket factory, and the stores both share.
 /// </summary>
 [TestClass]
 public sealed class MasqueTunnelCompositionTests
@@ -33,7 +33,7 @@ public sealed class MasqueTunnelCompositionTests
 
         var tunnel = MasqueTunnelComposition.Compose(commandLine, TimeProvider.System, CryptographicIdentifierRandom.Instance)!;
 
-        Assert.AreEqual(IPAddress.Parse("10.78.0.1"), tunnel.Settings.ProxyAddress);
+        Assert.AreEqual(IPAddress.Parse("10.78.0.1"), tunnel.Settings.TunnelAddress);
         Assert.AreEqual(IPAddress.Parse("10.78.0.2"), tunnel.Settings.ClientAddress);
         Assert.IsTrue(tunnel.Listeners.IsTunnelHost("10.78.0.1"));
     }
@@ -106,7 +106,7 @@ public sealed class MasqueTunnelCompositionTests
 
         var tunnel = MasqueTunnelComposition.Compose(commandLine, TimeProvider.System, CryptographicIdentifierRandom.Instance)!;
 
-        Assert.AreEqual(IPAddress.Parse("10.99.0.1"), tunnel.Settings.ProxyAddress);
+        Assert.AreEqual(IPAddress.Parse("10.99.0.1"), tunnel.Settings.TunnelAddress);
         Assert.AreEqual(IPAddress.Parse("10.99.0.2"), tunnel.Settings.ClientAddress);
         Assert.IsTrue(tunnel.Listeners.IsTunnelHost("10.99.0.1"));
         Assert.IsFalse(tunnel.Listeners.IsTunnelHost("10.78.0.1"));
@@ -181,7 +181,7 @@ public sealed class MasqueTunnelCompositionTests
     }
 
     [TestMethod]
-    public async Task Factory_EachKindOfListener_GoesToTheTunnelForTheProxyAddressAndToTheSocketsForAnyOther()
+    public async Task Factory_EachKindOfListener_GoesToTheTunnelForTheTunnelAddressAndToTheSocketsForAnyOther()
     {
         var sockets = new FakeListenerFactory();
         var tunnel = new MasqueTunnelListeners(MasqueIpSettings.Default, TimeProvider.System, CryptographicIdentifierRandom.Instance);

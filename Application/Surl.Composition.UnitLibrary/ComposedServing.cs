@@ -36,7 +36,7 @@ public sealed class ComposedServing : IAsyncDisposable
     /// <summary>The Privacy Pass issuer this instance hosts (ADR-0224), whose key ID the status line names when the key was made at start; <see langword="null"/> without one.</summary>
     internal PrivacyPassIssuerEndpoint? PrivacyPassIssuer { get; init; }
 
-    /// <summary>The MASQUE CONNECT-IP tunnel (BL-2883): listen URLs whose host is its proxy address bind inside it, others through the socket factory; <see langword="null"/> without a <c>masque</c> listen URL.</summary>
+    /// <summary>The MASQUE CONNECT-IP tunnel (BL-2883): listen URLs whose host is its tunnel address bind inside it, others through the socket factory; <see langword="null"/> without a <c>masque</c> listen URL.</summary>
     internal MasqueTunnelComposition? MasqueTunnel { get; init; }
 
     /// <summary>The WireGuard peer (BL-2713): listen URLs whose host is its tunnel address bind inside the tunnel, others through the socket factory; <see langword="null"/> without a <c>wireguard</c> listen URL.</summary>

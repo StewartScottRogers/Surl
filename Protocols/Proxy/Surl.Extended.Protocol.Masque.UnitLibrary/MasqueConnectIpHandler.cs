@@ -14,7 +14,7 @@ namespace Surl.Extended.Protocol.Masque;
 /// <param name="connector">Opens the outbound UDP flows of the tunnel.</param>
 /// <param name="settings">The proxy's and the client's addresses and the routes.</param>
 /// <param name="context">The exchange: its clock, limits, log and events.</param>
-/// <param name="listeners">The listen URLs served inside the tunnel on the proxy address (BL-2800); null serves none.</param>
+/// <param name="listeners">The listen URLs served inside the tunnel on the tunnel address (BL-2800); null serves none.</param>
 internal sealed class MasqueConnectIpHandler(MasqueRequestJudge judge, IUdpOriginConnector connector, MasqueIpSettings settings, ExchangeContext context, MasqueTunnelListeners? listeners = null) : IHttp3ExtendedConnectHandler
 {
     /// <summary>The <c>:protocol</c> RFC 9484 section 4.2 names.</summary>

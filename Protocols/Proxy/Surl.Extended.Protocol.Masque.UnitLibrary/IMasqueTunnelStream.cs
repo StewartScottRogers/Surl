@@ -3,9 +3,10 @@ using Surl.Http3;
 namespace Surl.Extended.Protocol.Masque;
 
 /// <summary>
-/// What a <see cref="MasqueUdpTunnel"/> needs of the extended <c>CONNECT</c> session it relays for: the capsules and HTTP
-/// Datagrams of the client, and a way to send one back. <see cref="Http3MasqueTunnelStream"/> is the real one; tests of the
-/// tunnel's own rules use a hand-written one.
+/// What a <see cref="MasqueUdpTunnel"/> or <see cref="MasqueIpTunnel"/> needs of the exchange it relays for: the capsules and
+/// HTTP Datagrams of the client, and a way to send one back. There are two real ones, <see cref="Http3MasqueTunnelStream"/>
+/// over an HTTP/3 extended <c>CONNECT</c> session and <see cref="Http1MasqueTunnelStream"/> over an upgraded HTTP/1.1
+/// connection; tests of the tunnels' own rules use a hand-written one.
 /// </summary>
 internal interface IMasqueTunnelStream
 {

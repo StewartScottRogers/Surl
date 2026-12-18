@@ -271,11 +271,11 @@ seams and bind real loopback sockets; they are fast tests, not `Integration`
 
 A test that needs an extended server (STOMP) sets `AreExtensionsTurnedOn = true` on its options, which overrides the seams' `SURL_EXTENSIONS=0`. The STOMP broker refuses a CONNECT without `login`/`passcode` when no policy loosens it, so such a test seeds an account (`StoreOptions`) and logs in as it; a queue exists for `Messages.EnqueueAsync` only after a client SENDs or SUBSCRIBEs to `/queue/<name>`.
 
-The MASQUE proxy (BL-2691, ADR-0216 decision 7) is the extended scheme `masque`: a listen URL `masque://127.0.0.1:0/` with
+The MASQUE proxy (BL-2691, ADR-0216 decision 7) is the extended scheme `masque`: a listen URL `masque://127.0.0.1:0/` binds UDP (HTTP/3) and TCP (HTTP/1.1 `Upgrade` over TLS) on one port, with
 `AreExtensionsTurnedOn = true` and `SelfSigned` (or `CertificateFile` and `KeyFile`; none is exit 58, `CertificateProblem`). Its login (`-U`, `--proxy-user-file`) and its relay targets (`--proxy-allow-origin`, loopback only
 without it) go in `AdditionalArguments`; `--masque-address` and `--masque-client-address` are `SurlServerOptions.MasqueAddress` and
 `MasqueClientAddress` (BL-2797, `MasqueArguments`: `string?` IPv4 texts composed after the `--odoh-*` words; a value that is no IPv4 address
 is an `ArgumentException`, every other refusal is `surl`'s, exit 2; `start_server` takes both in `arguments`; BL-2883: they set the CONNECT-IP tunnel's addresses, and a listen URL whose host is `MasqueAddress` binds inside the tunnel, not on a socket). `FakeListenerFactory`'s datagram listener never delivers a flow, so `SurlServerTests.Masque.cs`
-proves the start, the bound URL, the refusals and the stop, not a tunnel; a `MasqueTunnelEvent` needs a QUIC client (BL-2801, BL-2866).
+proves the start, the bound URL, the refusals and the stop, not a tunnel; a `MasqueTunnelEvent` needs a client that reaches the proxy, either a QUIC client on the UDP port (HTTP/3) or a TLS-over-TCP client on the TCP port (an HTTP/1.1 `Upgrade`) (BL-2801, BL-2866).
 
 

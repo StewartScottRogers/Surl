@@ -74,7 +74,7 @@ public sealed class ExtendedProtocolServersTests
         Assert.IsInstanceOfType<GoogleCloudStorageProtocolServer>(servers[7]);
         Assert.IsInstanceOfType<GrpcProtocolServer>(servers[8]);
         Assert.IsInstanceOfType<KafkaBroker>(servers[9]);
-        Assert.IsInstanceOfType<MasqueProtocolServer>(servers[10]);
+        Assert.IsInstanceOfType<MasqueHttp3ProtocolServer>(servers[10]);
         Assert.IsInstanceOfType<MasqueUpgradeProtocolServer>(servers[11]);
         var mcp = Assert.IsInstanceOfType<McpProtocolServer>(servers[12]);
         CollectionAssert.AreEqual(new[] { "mcp", "mcps" }, mcp.Schemes.ToArray());
@@ -142,7 +142,7 @@ public sealed class ExtendedProtocolServersTests
     public async Task Compose_MasqueServer_ServesWithTheCertificateTheCompositionFillsIntoItsSourceLater()
     {
         var services = SurlServerComposition.ComposeUnservedExtendedServices(TimeProvider.System);
-        var server = ExtendedProtocolServers.Compose(services).OfType<MasqueProtocolServer>().Single();
+        var server = ExtendedProtocolServers.Compose(services).OfType<MasqueHttp3ProtocolServer>().Single();
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
         var context = new ExchangeContext(
@@ -188,11 +188,11 @@ public sealed class ExtendedProtocolServersTests
             IdleTimeout = TimeSpan.FromSeconds(7),
         };
 
-        var server = ExtendedProtocolServers.Compose(new ExtendedProtocolServerServices(services)).OfType<MasqueProtocolServer>().Single();
+        var server = ExtendedProtocolServers.Compose(new ExtendedProtocolServerServices(services)).OfType<MasqueHttp3ProtocolServer>().Single();
 
         Assert.AreSame(proxyPolicy, ComposedServerFields.Single<IAuthenticationPolicy>(server));
         Assert.AreSame(connector, ComposedServerFields.Single<IUdpOriginConnector>(server));
-        Assert.AreEqual(TimeSpan.FromSeconds(7), (TimeSpan)typeof(MasqueProtocolServer).GetField("idleTimeout", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(server)!);
+        Assert.AreEqual(TimeSpan.FromSeconds(7), (TimeSpan)typeof(MasqueHttp3ProtocolServer).GetField("idleTimeout", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(server)!);
     }
 
     [TestMethod]
@@ -200,7 +200,7 @@ public sealed class ExtendedProtocolServersTests
     {
         var services = SurlServerComposition.ComposeUnservedExtendedServices(TimeProvider.System);
 
-        var server = ExtendedProtocolServers.Compose(services).OfType<MasqueProtocolServer>().Single();
+        var server = ExtendedProtocolServers.Compose(services).OfType<MasqueHttp3ProtocolServer>().Single();
 
         Assert.IsInstanceOfType<InMemoryUdpOriginConnector>(ComposedServerFields.Single<IUdpOriginConnector>(server));
     }

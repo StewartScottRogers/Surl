@@ -117,7 +117,7 @@ public sealed partial class Amqp0BrokerConnectionTests
         var clock = new ManualTimeProvider();
         var plan = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.Delay) { Command = "basic.publish", DelayMilliseconds = 10 });
         byte[][] all = [ProtocolHeader, PlainStartOk, DefaultTuneOk, Open("/"), ChannelOpen(1), QueueDeclare(1, "orders"), PublishText(1, string.Empty, "orders", "hi"), Close()];
-        var connection = new InMemoryConnection(all.Select(chunk => (ReadOnlyMemory<byte>)chunk));
+        var connection = new InMemoryConnection(all.Select(chunk => (ReadOnlyMemory<byte>)chunk), peerHalfClosesWhenExhausted: false);
         var context = new ExchangeContext(
             1,
             new ListenUrl("amqp", "127.0.0.1", 5672).WithBoundPort(5672),

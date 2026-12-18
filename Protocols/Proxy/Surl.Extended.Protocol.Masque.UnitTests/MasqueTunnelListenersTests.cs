@@ -8,7 +8,7 @@ using RunningTunnel = Surl.Extended.Protocol.Masque.MasqueIpTunnelTests.RunningT
 
 namespace Surl.Extended.Protocol.Masque;
 
-/// <summary>BL-2800: listen URLs whose host is the proxy address, served to TCP connections made inside a CONNECT-IP tunnel by a hand-written client.</summary>
+/// <summary>BL-2800: listen URLs whose host is the tunnel address, served to TCP connections made inside a CONNECT-IP tunnel by a hand-written client.</summary>
 [TestClass]
 public sealed class MasqueTunnelListenersTests
 {
@@ -94,13 +94,13 @@ public sealed class MasqueTunnelListenersTests
 
     [TestMethod]
     [Timeout(30000)]
-    public async Task Tunnel_Ipv6ProxyAddress_ServesTheListenUrlOnTheIpv6Address()
+    public async Task Tunnel_Ipv6TunnelAddress_ServesTheListenUrlOnTheIpv6Address()
     {
         var settings = MasqueIpSettings.DefaultWithIpv6;
         var listeners = Create(settings);
         await using var listener = await Listen(listeners, "fd78::1", 443, "https");
         await using var run = RunningTunnel.Start(Token, ipSettings: settings, listeners: listeners);
-        var client = new UnitTestTunnelTcpClient(run.Stream, settings.ClientAddressV6!, settings.ProxyAddressV6!, Token);
+        var client = new UnitTestTunnelTcpClient(run.Stream, settings.ClientAddressV6!, settings.TunnelAddressV6!, Token);
 
         await client.ConnectAsync(443);
         var connection = await listener.AcceptAsync(Token);
@@ -213,7 +213,7 @@ public sealed class MasqueTunnelListenersTests
     [DataRow("localhost")]
     [DataRow("10.78.0.2")]
     [DataRow("fd78::1")]
-    public async Task StartConnectionListener_HostThatIsNotAProxyAddress_IsRefused(string host)
+    public async Task StartConnectionListener_HostThatIsNotATunnelAddress_IsRefused(string host)
     {
         var listeners = Create();
 
@@ -224,7 +224,7 @@ public sealed class MasqueTunnelListenersTests
     }
 
     [TestMethod]
-    public void IsTunnelHost_BothProxyAddressesOfADualStackTunnel_AreTrue()
+    public void IsTunnelHost_BothTunnelAddressesOfADualStackTunnel_AreTrue()
     {
         var listeners = Create(MasqueIpSettings.DefaultWithIpv6);
 

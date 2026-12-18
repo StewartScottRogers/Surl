@@ -15,7 +15,7 @@ namespace Surl.Extended.Protocol.Masque;
 /// Datagrams with context ID 0. It sends <c>ADDRESS_ASSIGN</c> and <c>ROUTE_ADVERTISEMENT</c> first and answers
 /// <c>ADDRESS_REQUEST</c>. A UDP packet is relayed through <see cref="IUdpOriginConnector"/>, one flow per (source port,
 /// destination, destination port), at most <see cref="MaximumFlows"/>, each closed after <see cref="FlowIdleTimeout"/> idle
-/// on the injected clock. An echo request to the proxy's address is answered; every other packet is dropped or answered with
+/// on the injected clock. An echo request to the tunnel address is answered; every other packet is dropped or answered with
 /// an ICMP error as the decision lists, and an ICMP packet is never answered with an ICMP error (RFC 1122 section 3.2.2).
 /// </summary>
 /// <param name="session">The extended <c>CONNECT</c> session's capsules and datagrams.</param>
@@ -25,7 +25,7 @@ namespace Surl.Extended.Protocol.Masque;
 /// <param name="connectTimeout">How long opening a flow may take.</param>
 /// <param name="timeProvider">The clock the flow idle timeout runs on.</param>
 /// <param name="log">Where a relay failure is noted.</param>
-/// <param name="listeners">The listen URLs served on the proxy address (BL-2800): TCP to a proxy address a listen URL serves is handed to this session's endpoints; null refuses TCP as before.</param>
+/// <param name="listeners">The listen URLs served on the tunnel address (BL-2800): TCP to a tunnel address a listen URL serves is handed to this session's endpoints; null refuses TCP as before.</param>
 internal sealed class MasqueIpTunnel(
     IMasqueTunnelStream session,
     IUdpOriginConnector connector,
@@ -76,7 +76,7 @@ internal sealed class MasqueIpTunnel(
     /// <summary>Whether the client sent a malformed capsule, or an <c>ADDRESS_REQUEST</c> with no address, which RFC 9484 section 4.7 says aborts the stream.</summary>
     public bool IsAborted => isAborted;
 
-    /// <summary>Relays until the tunnel ends; the caller closes the stream.</summary>
+    /// <summary>Relays until the tunnel ends; the caller ends the exchange (an HTTP/3 request stream is ended or, when <see cref="IsAborted"/>, reset; an upgraded connection is aborted when <see cref="IsAborted"/>, else left to the serving engine to dispose).</summary>
     /// <param name="cancellationToken">Cancelled when the connection ends.</param>
     /// <returns>A task that completes when the tunnel has ended and its flows are closed.</returns>
     public async Task RunAsync(CancellationToken cancellationToken)
@@ -231,9 +231,9 @@ internal sealed class MasqueIpTunnel(
 
     private async Task RouteIpv6Async(Ipv6Packet packet, ReadOnlyMemory<byte> original, CancellationToken token)
     {
-        if (packet.Destination.Equals(settings.ProxyAddressV6))
+        if (packet.Destination.Equals(settings.TunnelAddressV6))
         {
-            await AnswerIpv6ProxyAddressAsync(packet, original, token);
+            await AnswerIpv6TunnelAddressAsync(packet, original, token);
         }
         else if (packet.Destination.GetAddressBytes()[0] == Ipv6MulticastPrefix || packet.NextHeader == Ipv6NextHeaders.Icmpv6)
         {
@@ -241,11 +241,11 @@ internal sealed class MasqueIpTunnel(
         }
         else if (!scope.Covers(packet.Destination, packet.NextHeader))
         {
-            await SendIpv6IcmpAsync(Icmpv6Messages.WriteDestinationUnreachable(Icmpv6Messages.AdministrativelyProhibitedCode, original.Span, ClientV6, ProxyV6), token);
+            await SendIpv6IcmpAsync(Icmpv6Messages.WriteDestinationUnreachable(Icmpv6Messages.AdministrativelyProhibitedCode, original.Span, ClientV6, TunnelV6), token);
         }
         else if (packet.HopLimit <= 1)
         {
-            await SendIpv6IcmpAsync(Icmpv6Messages.WriteHopLimitExceeded(original.Span, ClientV6, ProxyV6), token);
+            await SendIpv6IcmpAsync(Icmpv6Messages.WriteHopLimitExceeded(original.Span, ClientV6, TunnelV6), token);
         }
         else
         {
@@ -253,11 +253,11 @@ internal sealed class MasqueIpTunnel(
         }
     }
 
-    private async Task AnswerIpv6ProxyAddressAsync(Ipv6Packet packet, ReadOnlyMemory<byte> original, CancellationToken token)
+    private async Task AnswerIpv6TunnelAddressAsync(Ipv6Packet packet, ReadOnlyMemory<byte> original, CancellationToken token)
     {
         if (packet.NextHeader == Ipv6NextHeaders.Icmpv6)
         {
-            if (Icmpv6Messages.AnswerEcho(packet.Payload.Span, ClientV6, ProxyV6).Reply is { } reply)
+            if (Icmpv6Messages.AnswerEcho(packet.Payload.Span, ClientV6, TunnelV6).Reply is { } reply)
             {
                 await SendIpv6IcmpAsync(reply, token);
             }
@@ -273,9 +273,9 @@ internal sealed class MasqueIpTunnel(
 
         var error = packet.NextHeader switch
         {
-            Ipv6NextHeaders.Udp => Icmpv6Messages.WritePortUnreachable(original.Span, ClientV6, ProxyV6),
-            Ipv6NextHeaders.Tcp => Icmpv6Messages.WriteDestinationUnreachable(Icmpv6Messages.AdministrativelyProhibitedCode, original.Span, ClientV6, ProxyV6),
-            _ => Icmpv6Messages.WriteUnrecognizedNextHeader(Ipv6NextHeaderOffset, original.Span, ClientV6, ProxyV6),
+            Ipv6NextHeaders.Udp => Icmpv6Messages.WritePortUnreachable(original.Span, ClientV6, TunnelV6),
+            Ipv6NextHeaders.Tcp => Icmpv6Messages.WriteDestinationUnreachable(Icmpv6Messages.AdministrativelyProhibitedCode, original.Span, ClientV6, TunnelV6),
+            _ => Icmpv6Messages.WriteUnrecognizedNextHeader(Ipv6NextHeaderOffset, original.Span, ClientV6, TunnelV6),
         };
         await SendIpv6IcmpAsync(error, token);
     }
@@ -283,11 +283,11 @@ internal sealed class MasqueIpTunnel(
     private Task RelayIpv6ByProtocolAsync(Ipv6Packet packet, ReadOnlyMemory<byte> original, CancellationToken token) => packet.NextHeader switch
     {
         Ipv6NextHeaders.Udp => RelayUdpAsync(packet.Source, packet.Destination, packet.Payload, original, token),
-        Ipv6NextHeaders.Tcp => SendIpv6IcmpAsync(Icmpv6Messages.WriteDestinationUnreachable(Icmpv6Messages.AdministrativelyProhibitedCode, original.Span, ClientV6, ProxyV6), token),
-        _ => SendIpv6IcmpAsync(Icmpv6Messages.WriteUnrecognizedNextHeader(Ipv6NextHeaderOffset, original.Span, ClientV6, ProxyV6), token),
+        Ipv6NextHeaders.Tcp => SendIpv6IcmpAsync(Icmpv6Messages.WriteDestinationUnreachable(Icmpv6Messages.AdministrativelyProhibitedCode, original.Span, ClientV6, TunnelV6), token),
+        _ => SendIpv6IcmpAsync(Icmpv6Messages.WriteUnrecognizedNextHeader(Ipv6NextHeaderOffset, original.Span, ClientV6, TunnelV6), token),
     };
 
-    // TCP or UDP to a proxy address a listen URL serves belongs to this session's endpoints, which answer an unserved port with a RST or ICMP port unreachable.
+    // TCP or UDP to a tunnel address a listen URL serves belongs to this session's endpoints, which answer an unserved port with a RST or ICMP port unreachable.
     private bool IsServedByAnEndpoint(bool isTcp, bool isUdp, IPAddress destination) =>
         endpoints is not null && (isTcp && listeners!.IsListeningOn(destination) || isUdp && listeners!.IsServingDatagramsOn(destination));
 
@@ -308,13 +308,13 @@ internal sealed class MasqueIpTunnel(
 
     private IPAddress ClientV6 => settings.ClientAddressV6!;
 
-    private IPAddress ProxyV6 => settings.ProxyAddressV6!;
+    private IPAddress TunnelV6 => settings.TunnelAddressV6!;
 
     private async Task RouteAsync(Ipv4Packet packet, ReadOnlyMemory<byte> original, CancellationToken token)
     {
-        if (packet.Destination.Equals(settings.ProxyAddress))
+        if (packet.Destination.Equals(settings.TunnelAddress))
         {
-            await AnswerProxyAddressAsync(packet, original, token);
+            await AnswerTunnelAddressAsync(packet, original, token);
         }
         else if (packet.Protocol == Ipv4Protocols.Icmp)
         {
@@ -334,7 +334,7 @@ internal sealed class MasqueIpTunnel(
         }
     }
 
-    private async Task AnswerProxyAddressAsync(Ipv4Packet packet, ReadOnlyMemory<byte> original, CancellationToken token)
+    private async Task AnswerTunnelAddressAsync(Ipv4Packet packet, ReadOnlyMemory<byte> original, CancellationToken token)
     {
         if (packet.Protocol == Ipv4Protocols.Icmp)
         {
@@ -471,15 +471,15 @@ internal sealed class MasqueIpTunnel(
     private Task SendUnreachableAsync(IPAddress destination, bool isProhibited, ReadOnlyMemory<byte> original, CancellationToken token) =>
         destination.AddressFamily == AddressFamily.InterNetworkV6
             ? SendIpv6IcmpAsync(
-                Icmpv6Messages.WriteDestinationUnreachable(isProhibited ? Icmpv6Messages.AdministrativelyProhibitedCode : Icmpv6Messages.AddressUnreachableCode, original.Span, ClientV6, ProxyV6),
+                Icmpv6Messages.WriteDestinationUnreachable(isProhibited ? Icmpv6Messages.AdministrativelyProhibitedCode : Icmpv6Messages.AddressUnreachableCode, original.Span, ClientV6, TunnelV6),
                 token)
             : SendIcmpAsync(MasqueIcmpErrors.DestinationUnreachable(isProhibited ? MasqueIcmpErrors.AdministrativelyProhibited : MasqueIcmpErrors.HostUnreachable, original.Span), token);
 
     private Task SendIcmpAsync(byte[] message, CancellationToken token) =>
-        SendPacketAsync(Ipv4PacketWriter.Write(new Ipv4Packet(settings.ProxyAddress, settings.ClientAddress, Ipv4Protocols.Icmp, 0, TimeToLive, message)), token);
+        SendPacketAsync(Ipv4PacketWriter.Write(new Ipv4Packet(settings.TunnelAddress, settings.ClientAddress, Ipv4Protocols.Icmp, 0, TimeToLive, message)), token);
 
     private Task SendIpv6IcmpAsync(byte[] message, CancellationToken token) =>
-        SendPacketAsync(Ipv6PacketWriter.Write(new Ipv6Packet(ProxyV6, ClientV6, Ipv6NextHeaders.Icmpv6, TimeToLive, message)), token);
+        SendPacketAsync(Ipv6PacketWriter.Write(new Ipv6Packet(TunnelV6, ClientV6, Ipv6NextHeaders.Icmpv6, TimeToLive, message)), token);
 
     private async Task SendPacketAsync(byte[] packet, CancellationToken token)
     {

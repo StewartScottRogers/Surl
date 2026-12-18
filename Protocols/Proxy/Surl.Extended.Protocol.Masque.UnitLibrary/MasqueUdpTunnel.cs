@@ -49,7 +49,7 @@ internal sealed class MasqueUdpTunnel(IMasqueTunnelStream session, IUdpOriginFlo
     /// <summary>The payload bytes sent to the client.</summary>
     public long BytesToClient => Interlocked.Read(ref bytesToClient);
 
-    /// <summary>Relays until the tunnel ends, which a failure of the flow also does (it is noted); the caller closes the flow and the stream.</summary>
+    /// <summary>Relays until the tunnel ends, which a failure of the flow also does (it is noted); the caller closes the flow and ends the exchange (the HTTP/3 handler ends the request stream, the Upgrade exchange leaves the connection to the serving engine to dispose).</summary>
     /// <param name="cancellationToken">Cancelled when the connection ends.</param>
     /// <returns>A task that completes when the tunnel has ended.</returns>
     public async Task RunAsync(CancellationToken cancellationToken)

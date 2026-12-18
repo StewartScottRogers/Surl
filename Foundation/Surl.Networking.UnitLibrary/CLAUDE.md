@@ -34,9 +34,10 @@ protocol server.
   again. Any other `SocketException` is `IOException`, so `TcpConnectionListener.AcceptAsync`
   throws only when the listening socket itself failed, on cancellation, or after disposal.
 - The members of `TcpConnectionListener` and `SocketTransportControl`, which touch a socket, are fast-tested
-  on `127.0.0.1` (and `[::1]` where the machine has it), port 0. Only `TcpConnectionListener.DescribeAccepted` and
-  `SocketTransportControl.RefuseToLinger` stay excluded: their `SocketException` arms need a client that reset
-  at a chosen instant, and whether the system refuses then differs by platform.
+  on `127.0.0.1` (and `[::1]` where the machine has it), port 0. The `SocketException` arms of a client that reset after accept
+  (`DescribeAccepted`, `TransportOfAccepted`, `RefuseToLinger`, the Unix and VM `RemoteEndPointOf`) go through
+  `AcceptedSocketReading`, which takes the socket call as a delegate; `AcceptedSocketReadingTests` make it throw,
+  on every platform (BL-2947). Only `NativeSocketCall` stays excluded: it is the Linux C library call.
 - An IPv6 listening socket is IPv6-only on every platform, so `[::]` never also claims IPv4.
 - Lingering close (ADR-0021, BL-056). `StreamConnection.DisposeAsync`, after FIN, reads and
   discards what the client still sends - from the raw transport, below any TLS - until it
@@ -86,7 +87,7 @@ protocol server.
   endpoint is the listener's `UnixDomainSocketEndPoint`; a client that bound no name (curl) is
   `UnnamedUnixSocketPeer.Instance`. No `NoDelay` (it does not exist on `AF_UNIX`). The members
   touching the socket or file are covered by
-  `UnixSocketConnectionListenerTests`, fast tests on a socket file under `Path.GetTempPath()`; only `MakeOwnerOnly`, `RemoteEndPointOf` and `AcceptOrDropClient` stay excluded, each with the reason no fast test on Windows reaches it.
+  `UnixSocketConnectionListenerTests`, fast tests on a socket file under `Path.GetTempPath()`; `MakeOwnerOnly` (seams `isWindows` and `setMode`) and `AcceptOrDropClient` (seam `accept`) are reached on every platform by `AcceptedSocketReadingTests` (BL-2947).
 - Windows named pipes (ADR-0217, decisions 4 to 6 and 8; BL-2693). `NamedPipeConnectionListener`
   (public) - `StartAsync(ListenUrl, ServerTlsSettings?, CancellationToken, TimeProvider?, Random?)`
   listens on the listen URL's `NamedPipe`. `NamedPipeBindRules` (fast-tested on every platform) decides
@@ -236,7 +237,7 @@ protocol server.
   the server's settings with no ALPN. A bind failure or a non-IP control end point is
   `Unreachable`. Only `SocketDataConnectionSockets` (behind `IDataConnectionSockets` and
   `IPassiveDataSocket`) touches a socket, covered by
-  `SocketDataConnectionOpenerLoopbackTests` (fast, on loopback) except `TransportOfAccepted`, which stays excluded; the rules are fast-tested over
+  `SocketDataConnectionOpenerLoopbackTests` (fast, on loopback) and `AcceptedSocketReadingTests` (`TransportOfAccepted`'s reset arm); the rules are fast-tested over
   `FakeDataConnectionSockets`.
 - All of that runs over `IDatagramSocket`, so the fast tests drive it with a fake; `UdpDatagramSocket`
   and the public `StartAsync` touch a socket and are covered by `UdpDatagramListenerTests`, fast tests on loopback.

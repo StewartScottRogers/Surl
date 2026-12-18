@@ -7,7 +7,8 @@ namespace Surl.Extended.Protocol.WireGuard;
 /// <summary>
 /// The WireGuard peer and the user-space IP endpoint joined (ADR-0219 decisions 4 and 5): the packets the peer opens go to the endpoint,
 /// after cryptokey routing has checked that each came from an address its client may use (whitepaper section 2), and the packets the
-/// endpoint writes go back through the session of the client whose allowed address holds the destination. It exposes the
+/// endpoint writes go back through the session of (1) the listed client whose address is the destination, else (2) the client learned from the
+/// source address of an accepted unlisted peer's packets, else (3) the first listed client with no address; a packet nobody may receive is dropped. It exposes the
 /// <see cref="WireGuardProtocolServer"/> to register as the <c>wireguard</c> datagram server and the <see cref="TunnelListenerFactory"/>
 /// the composition starts the servers inside the tunnel with. Disposing it resets every tunnel connection and ends every session.
 /// </summary>
@@ -152,7 +153,7 @@ public sealed class WireGuardTunnel : IWireGuardPacketSink, ITunnelPacketSink, I
         return true;
     }
 
-    /// <summary>Cryptokey routing for a packet to send: the client whose address is the destination, else the first client that may use any address.</summary>
+    /// <summary>Routing for a packet to send: (1) the listed client whose address is the destination, else (2) the client learned from the source address of an accepted unlisted peer's packets, else (3) the first listed client with no address.</summary>
     private WireGuardPeer? RouteOf(IPAddress destination) =>
         peers.Find(peer => destination.Equals(peer.ClientAddress)) ?? LearnedClient(destination) ?? peers.Find(peer => peer.ClientAddress is null);
 

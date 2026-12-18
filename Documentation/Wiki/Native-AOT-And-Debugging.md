@@ -66,8 +66,7 @@ What a package consumer gets: the `.snupkg` of each package, on nuget.org's symb
 (`DOWNLOAD.md`, the paragraph on `.snupkg` files). Each PDB records, through Source Link, `https://raw.githubusercontent.com/StewartScottRogers/Surl/<commit>/*`
 for the commit the release was built from, so the debugger downloads the exact source file.
 
-Setting up a debugger (from [BL-2937](../../Tasks/Backlog/BL-2937-walk-through-managed-and-native-debugging-of-the-released-pa.md)'s checklist;
-no one has yet walked through it, see "Checked by hand"):
+Setting up a debugger (no one has yet walked through this by hand; see "Last manual debugging walk-through"):
 
 1. Visual Studio, Tools > Options > Debugging: turn on "Enable Source Link support", add the NuGet.org Symbol Server under Symbols, and turn off "Enable Just My Code".
 2. Add a `PackageReference` to `Surly.Surl.Api`, set a breakpoint on the line that calls `SurlServer.StartAsync`, run, and step into it (F11).
@@ -79,7 +78,7 @@ Checked by machine:
 
 | Script | Checks | Local command |
 | --- | --- | --- |
-| `Test-NuGetSymbolPackages.ps1` | Each package has a `.snupkg`; the `Surly.Surl.Api` `.nupkg` holds no `.pdb` (the tool `.nupkg` files keep theirs, BL-2922); every Surl DLL has a PDB at the same path; each PDB is portable (starts with `BSJB`); the PDB id equals the DLL's CodeView id | `pwsh ./Test-NuGetSymbolPackages.ps1 -PackageDirectory nupkg -Version 0.0.0-test` |
+| `Test-NuGetSymbolPackages.ps1` | Each package has a `.snupkg`; the `Surly.Surl.Api` `.nupkg` holds no `.pdb` (the tool `.nupkg` files keep theirs); every Surl DLL has a PDB at the same path; each PDB is portable (starts with `BSJB`); the PDB id equals the DLL's CodeView id | `pwsh ./Test-NuGetSymbolPackages.ps1 -PackageDirectory nupkg -Version 0.0.0-test` |
 | `Test-SourceLinkInPackages.ps1` | The `.nuspec` `<repository>` names the repository and `-Commit`; each Surl PDB has one Source Link record whose every URL is on `raw.githubusercontent.com` at that commit; no document is unmapped (unless its source is embedded). With `-FetchOne` it downloads one mapped file and compares its hash with the PDB's | `pwsh ./Test-SourceLinkInPackages.ps1 -PackageDirectory nupkg -Version 0.0.0-test -Commit (git rev-parse HEAD)` (add `-FetchOne` only for a commit pushed to GitHub) |
 
 Run the pack commands above first. Each script also has `-SelfTest`, which runs its checks over in-memory fixtures and proves each negative
@@ -123,7 +122,7 @@ Checked by machine:
 | `Test-NativeDebugSession.ps1` | A batch gdb (Linux), lldb (macOS) or cdb (Windows) session stops at the `// debug-line` line of the consumer's `Program.cs` using the native symbols alone and finds a backtrace frame at that file and line. Exit 0 passed, 1 failed, 2 skipped (no debugger installed; a skip is never a pass; `-RequireDebugger` turns it into a failure) | `pwsh ./Test-NativeDebugSession.ps1 -Binary publish/AotConsumer -SymbolFile publish/AotConsumer.dbg -SourceFile Application/Surl.Api.AotConsumer/Program.cs` |
 
 `-SelfTest` exists on all three scripts and needs neither a binary nor a debugger. `Test-AotConsumer.ps1` runs `Test-NativeDebugSession.ps1` as its step 7 and
-without `-RequireDebugger` ends `exit 2` when no debugger is installed, printing that it skipped.
+without `-RequireDebugger` and with no debugger installed prints `skipped` for that step and still ends `exit 0` (`aot consumer ok (debugger session skipped: no debugger installed)`); only `Test-NativeDebugSession.ps1` itself exits 2. `-RequireDebugger` turns the skip into a failure.
 
 ## The AOT consumer
 
@@ -151,17 +150,17 @@ The `ci.yml` jobs are dispatch-gated on purpose: a normal push runs neither. Use
 
 ## Checked by machine in CI / Checked by hand
 
-The nine items of Stewart's 2026-12-17 requirement, in the order BL-2919 records them.
+The nine items of Stewart's 2026-12-17 requirement, in the order ADR-0229 records them.
 
 | # | Requirement item | Checked by machine in CI | Checked by hand |
 | --- | --- | --- | --- |
 | 1 | Every library is AOT-compatible | `IsAotCompatible` and `VerifyAotCompatibility` in the build; `AotPolicyTests` (project rules and source rules) in the fast suite | None |
-| 2 | Source debugging is preserved (deterministic builds, portable PDBs, Source Link) | `pack`: `Test-NuGetSymbolPackages.ps1` (PDB id equals DLL id), `Test-SourceLinkInPackages.ps1` (Source Link at the commit); `release`: `-FetchOne` (see "Not yet proved") | Stepping in a debugger: [BL-2937](../../Tasks/Backlog/BL-2937-walk-through-managed-and-native-debugging-of-the-released-pa.md) |
+| 2 | Source debugging is preserved (deterministic builds, portable PDBs, Source Link) | `pack`: `Test-NuGetSymbolPackages.ps1` (PDB id equals DLL id), `Test-SourceLinkInPackages.ps1` (Source Link at the commit); `release`: `-FetchOne` (see "Not yet proved") | Stepping in a debugger; no walk-through has been done |
 | 3 | Only the hosts publish native | `AotPolicyTests` (`PublishAot` only in `Surl.Console` and `Surl.Mcp`; the consumer is excluded by name) (the consumer sets `PublishAot` in its own project file) | None |
-| 4 | Native debug symbols per platform | `publish`: `Test-NativeSymbols.ps1` per binary; the `ILLinkTreatWarningsAsErrors`/`IlcTreatWarningsAsErrors` settings fail a native publish on any warning | Opening them in WinDbg, Visual Studio, gdb or lldb: BL-2937 |
-| 5 | Packages carry a `.snupkg` and Source Link | `pack`: `Test-NuGetSymbolPackages.ps1`, `Test-SourceLinkInPackages.ps1` | That Visual Studio finds them on nuget.org's symbol server: BL-2937, after the first release that pushes them |
+| 4 | Native debug symbols per platform | `publish`: `Test-NativeSymbols.ps1` per binary; the `ILLinkTreatWarningsAsErrors`/`IlcTreatWarningsAsErrors` settings fail a native publish on any warning | Opening them in WinDbg, Visual Studio, gdb or lldb; no walk-through has been done |
+| 5 | Packages carry a `.snupkg` and Source Link | `pack`: `Test-NuGetSymbolPackages.ps1`, `Test-SourceLinkInPackages.ps1` | That Visual Studio finds them on nuget.org's symbol server; possible only after a release has pushed them, and none has |
 | 6 | A Native AOT consumer of the generated package | `aot-consumer`: `Test-AotConsumer.ps1` steps 1 to 6 on six runtime identifiers | None |
-| 7 | Managed (Test A) and native (Test B) debugging validated separately | `aot-consumer` step 7 and `native-debug-session`: a batch debugger stops at `Program.cs:17` (the `// debug-line` line) on all six images | Interactive stepping, breakpoints, source windows and disassembly in Visual Studio, VS Code, WinDbg, gdb and lldb, one walk-through per platform: BL-2937, assigned to Stewart, not yet done |
+| 7 | Managed (Test A) and native (Test B) debugging validated separately | `aot-consumer` step 7 and `native-debug-session`: a batch debugger stops at `Program.cs:17` (the `// debug-line` line) on all six images | Interactive stepping, breakpoints, source windows and disassembly in Visual Studio, VS Code, WinDbg, gdb and lldb, one walk-through per platform; none has been done |
 | 8 | A release gate | `release` `needs` every job above | None |
 | 9 | Native AOT limitations documented | This page; a reader checks it | Review |
 
@@ -185,8 +184,7 @@ The nine items of Stewart's 2026-12-17 requirement, in the order BL-2919 records
 ## Not yet proved
 
 A dry run of `release.yml` (run 50209836313 for the pack job's checks, 50206725233 for the publish legs, 50214553136 for the AOT consumer) never runs the
-`release` job, because it needs a `v*` tag. These steps of that job have run in no workflow yet and stay unproven until the next real release (BL-2934's Log
-records the same):
+`release` job, because it needs a `v*` tag. These steps of that job have run in no workflow yet and stay unproven until the next real release:
 
 - the nuget.org push of the `.snupkg` files (the loop pushes each `.nupkg`, which per Microsoft's `symbol-packages-snupkg` page sends the sibling `.snupkg`, then each
   `.snupkg` by name with `--skip-duplicate`);
@@ -202,5 +200,6 @@ CI runs 50201895481 and 50209496236, not locally; `-SelfTest` runs anywhere.
 
 ## Last manual debugging walk-through
 
-None yet. [BL-2937](../../Tasks/Backlog/BL-2937-walk-through-managed-and-native-debugging-of-the-released-pa.md) records it here (date, release tag, platform, Test A pass or
-fail, Test B pass or fail, notes) after Stewart runs it on the first release that carries the `aot-consumer` gate.
+None yet. Nobody has stepped through the released packages or native binaries by hand in Visual Studio, VS Code, WinDbg, gdb or lldb. When someone does,
+this section records it (date, release tag, platform, Test A pass or fail, Test B pass or fail, notes); the task that tracks it is
+[BL-2937](../../Tasks/Backlog/BL-2937-walk-through-managed-and-native-debugging-of-the-released-pa.md), assigned to Stewart, for the first release that carries the `aot-consumer` gate.

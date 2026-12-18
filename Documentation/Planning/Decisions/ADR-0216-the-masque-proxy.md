@@ -1,6 +1,6 @@
-# ADR-0216 — The MASQUE proxy: CONNECT-UDP and CONNECT-IP over HTTP/3, and the outbound UDP seam behind them
+# ADR-0216 — The MASQUE proxy: CONNECT-UDP and CONNECT-IP over HTTP/3 and an HTTP/1.1 Upgrade, and the outbound UDP seam behind them
 
-- **Status:** Accepted
+- **Status:** Accepted. Decisions 1 to 9 describe the HTTP/3 path on UDP; Amendment 1 adds the HTTP/1.1 Upgrade on TCP and TLS, and Amendment 2 corrects passages that outlived the work they described.
 - **Date:** 2026-12-11
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-11, in BL-2684, from the Surly
   book's request list (`Z:\repos\Surly\Documentation\Bug-Reports\Completed\2026-12-10T2320-Surl-bug-report.md`, item 6).
@@ -40,7 +40,7 @@ extended CONNECT stream. Three gaps stand between that and `surl` today:
    already read and write capsules, send and receive HTTP datagrams by quarter stream ID (128 held, oldest dropped), hold
    datagrams that arrive before their `CONNECT`, and send `SETTINGS_ENABLE_CONNECT_PROTOCOL` and `SETTINGS_H3_DATAGRAM` whenever a
    handler is registered. WebTransport uses all of it. Little is missing (decision 2).
-3. **IP packets.** `Surl.TunnelIp` (ADR-0219) will hold IPv4, ICMP and UDP packet codecs and a passive TCP; it is built by BL-2708
+3. **IP packets.** `Surl.TunnelIp` (ADR-0219) holds IPv4, ICMP and UDP packet codecs and a passive TCP, built by BL-2708
    to BL-2711.
 
 The proxy is a stand-in as well as a server: a test starts it on port 0 in front of a second instance's HTTP/3 or CoAP or DNS
@@ -160,7 +160,7 @@ in everything else:
   `target` and `ipproto`. The proxy's own address (`--masque-address`, default `10.78.0.1`) answers ICMP echo. An
   `ADDRESS_REQUEST` (0x02) is answered with the configured address: BL-2689 reads RFC 9484 section 4.7 for what a request the proxy
   cannot grant must get and, if the RFC says to end the stream, does, and says which in Notes.
-- **IPv6 (BL-2799, built).** When `MasqueIpSettings` holds an IPv6 proxy and client address the tunnel also carries IPv6, the packet's version nibble choosing the reader (RFC 8200). `ADDRESS_ASSIGN` then holds both addresses (IPv6 prefix 128), `ROUTE_ADVERTISEMENT` the IPv4 ranges then the IPv6 ones (RFC 9484 section 4.7.3), and `ADDRESS_REQUEST` is granted once per IP version. UDP over IPv6 needs its checksum (RFC 8200 section 8.1) and shares the flow table and its limits. The answers are ICMPv6 (RFC 4443) from the proxy address: destination unreachable code 1 where IPv4 uses code 13 (and for TCP), code 3 where IPv4 uses host unreachable, code 4 for UDP to the proxy; time exceeded for hop limit 0 or 1; parameter problem code 1 pointing at the Next Header field for another protocol (RFC 8200 section 4), where IPv4 uses protocol unreachable; none for a multicast destination (RFC 4443 section 2.4 (e.3)). A packet with an extension header is dropped. The default settings carry no IPv6, so today's behaviour holds until BL-2797's options set the addresses. Decided by Claude under Stewart's delegation.
+- **IPv6 (BL-2799, built).** When `MasqueIpSettings` holds an IPv6 proxy and client address the tunnel also carries IPv6, the packet's version nibble choosing the reader (RFC 8200). `ADDRESS_ASSIGN` then holds both addresses (IPv6 prefix 128), `ROUTE_ADVERTISEMENT` the IPv4 ranges then the IPv6 ones (RFC 9484 section 4.7.3), and `ADDRESS_REQUEST` is granted once per IP version. UDP over IPv6 needs its checksum (RFC 8200 section 8.1) and shares the flow table and its limits. The answers are ICMPv6 (RFC 4443) from the tunnel address: destination unreachable code 1 where IPv4 uses code 13 (and for TCP), code 3 where IPv4 uses host unreachable, code 4 for UDP to the proxy; time exceeded for hop limit 0 or 1; parameter problem code 1 pointing at the Next Header field for another protocol (RFC 8200 section 4), where IPv4 uses protocol unreachable; none for a multicast destination (RFC 4443 section 2.4 (e.3)). A packet with an extension header is dropped. The default settings carry no IPv6, so today's behaviour holds until BL-2797's options set the addresses. Decided by Claude under Stewart's delegation.
 - **Packets** are HTTP Datagram payloads with context ID 0 (section 6), IPv4 first; IPv6 as built by BL-2799 (below). A packet is dropped silently
   when malformed (version, IHL other than 5, a length or header checksum that does not hold, a fragment, a source other than the
   assigned address). Of the rest:
@@ -169,9 +169,9 @@ in everything else:
     `TimeProvider`; the reply returns as an IPv4 UDP packet from the destination to the client with correct checksums (RFC 1071).
     A UDP packet to a destination the rule refuses is answered ICMP destination unreachable, code 13 (administratively
     prohibited), as is one to a 65th flow.
-  - **ICMP echo request** (protocol 1, RFC 792) to the proxy's address: an echo reply. To any other address it is dropped, since no
+  - **ICMP echo request** (protocol 1, RFC 792) to the tunnel address: an echo reply. To any other address it is dropped, since no
     raw socket exists.
-  - **TTL** 0 or 1 on a packet that would be relayed: ICMP time exceeded, code 0, from the proxy's address (RFC 792).
+  - **TTL** 0 or 1 on a packet that would be relayed: ICMP time exceeded, code 0, from the tunnel address (RFC 792).
   - **TCP and every other protocol** to a relayed address: ICMP destination unreachable, code 13 (TCP) or code 2 (protocol
     unreachable). An ICMP error is never answered with an ICMP error (RFC 1122).
 - **Why this scope.** CONNECT-UDP is the report's use (HTTP/3 and DNS and CoAP are UDP). CONNECT-IP's value to a stand-in is a test
@@ -258,7 +258,7 @@ RFC 9298 section 3.3 and RFC 9484 let a client reach a MASQUE proxy over HTTP/1.
 connection, and the Curl port's `--masque` does so. Decision 1 served HTTP/3 on UDP only, so that client was refused at the TCP connect.
 
 - A `masque` listen URL now binds TCP and UDP on one port, as `https` does with `--http3` (ADR-0082 decision 6): `MasqueUpgradeProtocolServer`
-  is an `IConnectionProtocolServer` for the scheme beside `MasqueProtocolServer`'s datagram server. `masque` joined `TlsSchemes`, so the
+  is an `IConnectionProtocolServer` for the scheme beside `MasqueHttp3ProtocolServer`'s datagram server. `masque` joined `TlsSchemes`, so the
   engine runs the TLS handshake from the first byte (no ALPN); the certificate rule is the one QUIC already imposed.
 - Each connection carries one `GET` with `Connection: Upgrade` and an `Upgrade` naming `connect-udp` or `connect-ip`. The request is
   judged by the same `MasqueRequestJudge` as an extended `CONNECT` (scheme `https`, authority from `Host`, or from an absolute-form
@@ -288,7 +288,7 @@ Good:
 - Secure by default: loopback only, extended and opt-in, TLS required; the one widening is `--proxy-allow-origin`, which already warns.
 
 Costs and caveats:
-- CONNECT-IP is not a router: UDP and ICMP echo only, the rest answered with ICMP, until BL-2800 adds the instance's own TCP servers; IPv6 is carried when the settings give the tunnel its two IPv6 addresses (BL-2799; IPv4 only otherwise).
+- CONNECT-IP is not a router: UDP and ICMP echo only, and TCP only to the instance's own listen URLs on the tunnel address (BL-2800), the rest answered with ICMP; IPv6 is carried when the settings give the tunnel its two IPv6 addresses (BL-2799; IPv4 only otherwise).
 - Datagrams to a `surl` UDP listener travel real loopback UDP, so they are subject to kernel buffer drops under load; the in-memory fake has none.
 - ICMP echo to a relayed address is dropped (no raw socket), so `ping` through the tunnel works only to the proxy's own address.
 - `Proxy-Status` carries a fixed `surl` name, so a test cannot tell proxy versions apart, which NFR-019 wants.
@@ -309,3 +309,19 @@ Costs and caveats:
   BL-2689 and BL-2799, not a rewrite.
 - **A new horizontal library for the templates and capsules.** Nothing else uses them; they stay in the server (copying, not sharing,
   as ADR-0215 and ADR-0219 did for the AEAD).
+
+## Amendment 2 (2026-12-17, BL-2938): passages that outlived their work
+
+Decided by Claude under Stewart's delegation.
+
+Amendment 1 made the title and Status incomplete, and two passages spoke of built work as future. Corrected in place: the title and Status name both transports; the `Surl.TunnelIp` sentence in the Context says it holds the codecs (BL-2708 to BL-2711 built it); and the Consequences bullet on CONNECT-IP's scope says TCP reaches the instance's own listen URLs on the tunnel address, which BL-2800 built. Decision 5's "later" and decision 1's "in BL-2800" record the order of the work; what is built is as that Consequences bullet now says. The fault `drop` of decision 6 item 4 resets the request stream `H3_REQUEST_REJECTED` on HTTP/3 and aborts the connection on the Upgrade path. No behaviour changes.
+
+## Amendment 3 (2026-12-17, BL-2940): the HTTP/3 server is named for what it serves
+
+Decided by Claude under Stewart's delegation.
+
+`MasqueProtocolServer` served only the UDP half (HTTP/3 over QUIC); since amendment 1 the TCP half is `MasqueUpgradeProtocolServer`, so the bare name hid that the proxy has two servers. It is renamed `MasqueHttp3ProtocolServer` (file, tests `MasqueHttp3ProtocolServerTests`, and every reference), the sibling of `MasqueUpgradeProtocolServer`. The mentions of the old name in decision text above are updated to the new one. No behaviour changes: the registered scheme `masque`, every option, event and the wire behaviour stay as they are.
+
+## Amendment 4 (2026-12-17, BL-2946): the tunnel's own address is the tunnel address
+
+The decision text and the Masque library said "proxy address" for the tunnel's own address in a CONNECT-IP tunnel, while the Glossary (BL-2943) and the WireGuard library say "tunnel address". The decision text above now says "tunnel address", and the code follows: MasqueIpSettings.ProxyAddress and ProxyAddressV6 are TunnelAddress and TunnelAddressV6, with their doc comments, tests and the composition's references. The public options --masque-address and --masque-client-address and the SurlServerOptions members are unchanged. No behaviour changes. Decided by Claude under Stewart's delegation.

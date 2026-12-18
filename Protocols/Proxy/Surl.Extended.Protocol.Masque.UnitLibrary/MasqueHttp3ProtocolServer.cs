@@ -8,7 +8,8 @@ namespace Surl.Extended.Protocol.Masque;
 /// <summary>
 /// Serves the MASQUE proxy (ADR-0216) on the UDP port of a <c>masque</c> listen URL: each datagram flow is one QUIC
 /// connection, run by a <see cref="QuicDatagramFlowServer"/> offering <c>h3</c> with the server certificate and handing the
-/// connection to a <see cref="MasqueApplicationProtocol"/>.
+/// connection to a <see cref="MasqueApplicationProtocol"/>. This is the HTTP/3 over QUIC half; the TCP half, TLS with an HTTP/1.1 Upgrade on the same port, is
+/// <see cref="MasqueUpgradeProtocolServer"/>.
 /// </summary>
 /// <remarks>
 /// The URI templates are served under the listen URL's path (empty or <c>/</c> for the root). QUIC's
@@ -19,7 +20,7 @@ namespace Surl.Extended.Protocol.Masque;
 /// A flow a <c>close=graceful</c> drop fault cuts ends with the QUIC <c>CONNECTION_CLOSE</c> <c>NO_ERROR</c> of type
 /// <c>0x1c</c>, which <c>Surl.Quic</c> sends.
 /// </remarks>
-public sealed class MasqueProtocolServer : IGracefulCutDatagramProtocolServer, IDatagramRefusalWriter, IExchangeBytesRedactingServer
+public sealed class MasqueHttp3ProtocolServer : IGracefulCutDatagramProtocolServer, IDatagramRefusalWriter, IExchangeBytesRedactingServer
 {
     /// <summary>The scheme the server answers.</summary>
     public const string Scheme = "masque";
@@ -42,8 +43,8 @@ public sealed class MasqueProtocolServer : IGracefulCutDatagramProtocolServer, I
     /// <param name="connector">Opens the outbound UDP flows; the allowed-target rule is its own.</param>
     /// <param name="idleTimeout">QUIC's <c>max_idle_timeout</c>; zero for none.</param>
     /// <param name="ipSettings">The addresses and routes of a <c>connect-ip</c> tunnel; <see cref="MasqueIpSettings.Default"/> when <see langword="null"/>.</param>
-    /// <param name="tunnelListeners">The factory that serves listen URLs on the proxy address inside the tunnels (BL-2800), built from the same <paramref name="ipSettings"/>; null serves none.</param>
-    public MasqueProtocolServer(
+    /// <param name="tunnelListeners">The factory that serves listen URLs on the tunnel address inside the tunnels (BL-2800), built from the same <paramref name="ipSettings"/>; null serves none.</param>
+    public MasqueHttp3ProtocolServer(
         IAuthenticationPolicy authenticationPolicy,
         Func<MasqueServerCertificate?> certificateSource,
         IUdpOriginConnector connector,

@@ -7,7 +7,7 @@ namespace Surl.Extended.Protocol.Masque;
 
 /// <summary>The server <c>surl</c> registers for <c>masque</c> (BL-2850): its scheme, the certificate it waits for, and the QUIC connections it serves through an in-memory datagram flow.</summary>
 [TestClass]
-public sealed class MasqueProtocolServerTests
+public sealed class MasqueHttp3ProtocolServerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
 
@@ -29,9 +29,9 @@ public sealed class MasqueProtocolServerTests
         var server = NewServer(() => null);
         using var client = new Http3TestQuicClient(UnitTestMasque.ClientOfferingDatagramFrames);
 
-        Assert.ThrowsExactly<ArgumentNullException>(() => new MasqueProtocolServer(null!, () => null, connector, TimeSpan.Zero));
-        Assert.ThrowsExactly<ArgumentNullException>(() => new MasqueProtocolServer(policy, null!, connector, TimeSpan.Zero));
-        Assert.ThrowsExactly<ArgumentNullException>(() => new MasqueProtocolServer(policy, () => null, null!, TimeSpan.Zero));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new MasqueHttp3ProtocolServer(null!, () => null, connector, TimeSpan.Zero));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new MasqueHttp3ProtocolServer(policy, null!, connector, TimeSpan.Zero));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new MasqueHttp3ProtocolServer(policy, () => null, null!, TimeSpan.Zero));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => server.ServeAsync(null!, NewContext(new ManualTimeProvider(Now), Token)));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => server.ServeAsync(client.Flow, null!));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => server.WriteRefusalAsync(null!, ConnectionRefusal.TooManyConnections, Token).AsTask());
@@ -256,7 +256,7 @@ public sealed class MasqueProtocolServerTests
         Assert.Contains("proxy-authorization: ****", logged);
     }
 
-    private static MasqueProtocolServer NewServer(Func<MasqueServerCertificate?> certificate, IUdpOriginConnector? connector = null, TimeSpan idleTimeout = default) =>
+    private static MasqueHttp3ProtocolServer NewServer(Func<MasqueServerCertificate?> certificate, IUdpOriginConnector? connector = null, TimeSpan idleTimeout = default) =>
         new(new AnonymousAuthenticationPolicy(), certificate, connector ?? new InMemoryUdpOriginConnector(), idleTimeout);
 
     private static ExchangeContext NewContext(TimeProvider time, CancellationToken token, ListenUrl? listenUrl = null) => new(
